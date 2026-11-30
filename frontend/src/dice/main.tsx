@@ -239,7 +239,7 @@ function App(){
   setShowResult(false);setDismissedResult(receiptKey);
  };
  const openSetup=()=>{
-  if(pendingRef.current||activeRollRef.current||celebrationRef.current)return;
+  if(uncertain||pendingRef.current||activeRollRef.current||celebrationRef.current)return;
   setShowResult(false);setShowOpponent(false);setShowSetup(true);
   setConfirmForfeit(false);setConfirmCasual(false);
  };
@@ -323,7 +323,7 @@ function App(){
                   <DiceCube value={number} previousValue={activeRoll?.previous.dice[i]??number}
                     palette={palette} variant={state.diceVariant}
                     rolling={!!activeRoll?.indices.includes(i)} index={i}
-                    onSettled={activeRoll?.indices[activeRoll.indices.length-1]===i?finishRoll:undefined}/>
+                    onSettled={activeRoll&&activeRoll.indices[activeRoll.indices.length-1]===i?finishRoll:undefined}/>
                   <span className="md-die-status">{game.held[i]?t.held:game.rollsUsed===3?t.result:t.free}</span>
 
                </button>)}
@@ -410,7 +410,7 @@ function App(){
       {[['sound.set',t.sound,state.soundEnabled],['animations.set',t.animations,state.animationsEnabled],
        ['music.set',t.music,state.musicEnabled]].map(([action,title,checked])=>
        <label key={String(action)}>
-        <input type="checkbox" checked={Boolean(checked)} aria-disabled={!!pending}
+        <input type="checkbox" checked={Boolean(checked)} disabled={!!pending}
          onChange={e=>report({action:action as 'sound.set'|'animations.set'|'music.set',
            value:e.target.checked?'true':'false'})}/>
         {String(title)}</label>)}

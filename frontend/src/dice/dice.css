@@ -23,7 +23,7 @@ button:disabled{cursor:default;opacity:.48}
 .md-header-stat strong{color:#f0d29b;font-size:19px;white-space:nowrap}
 .md-outline{border:1px solid #927c56;border-radius:9px;background:#1c3435;color:#f1dcb4;
  padding:10px 15px;font-size:12px;font-weight:700;white-space:nowrap;min-height:42px}
-.md-outline:hover:not(:disabled){background:#34534a;border-color:#f1d49a}
+.md-outline:hover:not(:disabled):not([aria-disabled=true]){background:#34534a;border-color:#f1d49a}
 .md-content{width:min(1560px,100%);margin:0 auto;padding:12px clamp(12px,1.8vw,28px) 6px;
  flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow-y:auto;overflow-x:hidden;
  scrollbar-color:#627d6d #152627;scrollbar-width:thin}
@@ -85,7 +85,7 @@ button:disabled{cursor:default;opacity:.48}
 .md-status{margin-top:auto;border:1px solid #4f766d;border-radius:11px;padding:10px 14px;
  display:flex;flex-direction:column;gap:4px;background:linear-gradient(110deg,#1a3b37,#10262d)}
 .md-status small{font-size:9px;letter-spacing:.15em;color:#88bdab}
-.md-status strong{color:#f3dfb7;font-weight:600;font-size:12px}
+.md-status strong{color:#f3dfb7;font-weight:600;font-size:12px;min-height:2.76em}
 .md-status p{margin:2px 0 0;color:#8aa995;font-size:10px}
 .md-xp-reward{color:#c7e9b8;font-weight:700}
 .md-scorecard{min-height:0;display:flex;flex-direction:column;gap:7px;padding:13px;
@@ -108,7 +108,7 @@ button:disabled{cursor:default;opacity:.48}
 .md-category:disabled{opacity:1;cursor:default}
 .md-category-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .md-category strong{font-size:14px;min-width:50px;text-align:center;color:#325745;line-height:1.2;
- padding:2px 5px;border:1px solid transparent;border-radius:4px;font-variant-numeric:tabular-nums}
+ padding:0 6px;border:1px solid transparent;border-radius:4px;font-variant-numeric:tabular-nums}
 .md-category.positive{background:#dcefdc;border-color:#76a98a;box-shadow:inset 3px 0 #33855d;color:#164e38;font-weight:700}
 .md-category.positive strong.candidate{background:#236747;color:#fff4d5;border-color:#205e43}
 .md-category.scratch{background:#efe8d5;border-color:#d1b995;box-shadow:inset 3px 0 #b89a6b;color:#77654d}
@@ -378,11 +378,11 @@ button:disabled{cursor:default;opacity:.48}
 }
 @keyframes md-cube-rotation{
  0%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(var(--die-start-x)) rotateY(var(--die-start-y)) rotateZ(0deg)}
- 14%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-start-x) + 95deg)) rotateY(calc(var(--die-start-y) + 100deg)) rotateZ(var(--die-tilt))}
- 27%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-start-x) + 190deg)) rotateY(calc(var(--die-start-y) + 185deg)) rotateZ(calc(-1 * var(--die-tilt)))}
- 47%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-final-x) + 270deg)) rotateY(calc(var(--die-final-y) + 270deg)) rotateZ(var(--die-tilt));animation-timing-function:cubic-bezier(.15,.55,.35,1)}
- 69%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-final-x) + 360deg)) rotateY(calc(var(--die-final-y) + 360deg)) rotateZ(0deg)}
- 100%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-final-x) + 360deg)) rotateY(calc(var(--die-final-y) + 360deg)) rotateZ(0deg)}
+ 14%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-start-x) + var(--die-spin-x)*.26)) rotateY(calc(var(--die-start-y) + var(--die-spin-y)*.26)) rotateZ(var(--die-tilt))}
+ 27%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-start-x) + var(--die-spin-x)*.54)) rotateY(calc(var(--die-start-y) + var(--die-spin-y)*.54)) rotateZ(calc(-1 * var(--die-tilt)))}
+ 47%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-start-x) + var(--die-spin-x)*.83)) rotateY(calc(var(--die-start-y) + var(--die-spin-y)*.83)) rotateZ(var(--die-tilt));animation-timing-function:cubic-bezier(.15,.55,.35,1)}
+ 69%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-start-x) + var(--die-spin-x))) rotateY(calc(var(--die-start-y) + var(--die-spin-y))) rotateZ(0deg)}
+ 100%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-start-x) + var(--die-spin-x))) rotateY(calc(var(--die-start-y) + var(--die-spin-y))) rotateZ(0deg)}
 }
 @keyframes md-roll-shadow{
  0%,14%,27%,47%,69%,100%{transform:scale(.95);opacity:.65}

@@ -14,6 +14,25 @@ Roll five dice up to three times per turn. Hold selected dice between rolls, the
 
 The shop contains cosmetic dice sets. Equipped visual designs affect the display, not the random rolls or scoring. German and English UI, animation/audio preferences, and completion summaries are supported.
 
+## Roll and score presentation
+
+The 620 ms throw matches the existing 620 ms native dice cue, with diminishing
+contacts around 85, 170, 290 and 430 ms. The six-sided cube uses a persistent
+renderer and a single visible surface; at the final face-on position it
+hands back to the flat SVG without an alpha crossfade. Held dice stay still.
+The selection/focus outline follows the square die stage, not its caption.
+A native roll token starts motion only once; reduced-motion and disabled
+animations reveal the saved result immediately. Actual audio-device latency
+and perceived smoothness remain Windows hardware acceptance checks.
+
+The score sheet keeps its previous previews while the dice move. Positive
+available entries use green score chips, zero-value scratch-only boxes use
+a muted warm highlight, booked and not-yet-available rows remain neutral.
+Selection changes color and inset borders without changing row dimensions.
+Commands remain serialized until both receipt and matching-or-newer snapshot
+arrive; identical snapshots do not restart presentation. The native sound
+cue is prewarmed and is queued only for a newly committed action.
+
 ## Safety and testing
 
 The browser sends only validated roll, hold and score intents. C# resolves each result, persists it and returns a receipt; browser refreshes cannot award the casino entry/prize twice. Windows smoke and .NET unit tests cover AI turns, exactly-once cash and XP accounting, saves, forfeit and recovery.

@@ -2,7 +2,7 @@ import {memo,useId} from 'react';
 import type {CSSProperties} from 'react';
 import type {DicePalette} from './bridge';
 import {diceAppearance} from './diceSkins';
-import {DICE_ROLL_MS,dieOrientation,samePalette} from './presentation';
+import {DICE_ROLL_MS,dieOrientation,dieSpin,samePalette} from './presentation';
 
 function DieFace({value,palette,variant='dice-ivory'}:{value:number;palette:DicePalette;variant?:string}){
  const appearance=diceAppearance(variant,palette);
@@ -86,7 +86,7 @@ export const DiceCube=memo(function DiceCube({value,previousValue,palette,rollin
  const [x,y]=dieOrientation(value),[startX,startY]=dieOrientation(previousValue);
  const appearance=diceAppearance(variant,palette);
  const style={
-  '--die-final-x':x+'deg','--die-final-y':y+'deg',
+  '--die-spin-x':dieSpin(startX,x)+'deg','--die-spin-y':dieSpin(startY,y)+'deg',
   '--die-start-x':startX+'deg','--die-start-y':startY+'deg',
   '--die-duration':DICE_ROLL_MS+'ms',
   '--die-sideways':index%2===0?1:-1,

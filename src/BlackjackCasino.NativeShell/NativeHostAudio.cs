@@ -39,6 +39,12 @@ internal sealed class NativeHostAudio : IDisposable
     [DllImport("winmm.dll", CharSet = CharSet.Unicode, EntryPoint = "mciSendStringW")]
     private static extern int MciSendString(string command, IntPtr result, int count, IntPtr callback);
 
+    internal static void PrewarmDiceCues()
+    {
+        _ = TableCues.GetOrAdd(TableCue.DiceRoll, CasinoSoundSynthesis.Build);
+        _ = TableCues.GetOrAdd(TableCue.Menu, CasinoSoundSynthesis.Build);
+    }
+
     internal static Soundtrack TrackFor(string? mode) => mode switch
     {
         null => Soundtrack.Lobby,

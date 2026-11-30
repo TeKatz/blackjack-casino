@@ -344,7 +344,11 @@ internal sealed partial class NativeShellForm
         if (mode == "neon-vault") runtime.OpenNeonVault();
         if (mode == "nine-lives") runtime.OpenNineLives();
         if (mode == "midnight-merge") runtime.OpenMerge();
-        if (mode == "midnight-dice") runtime.OpenDice();
+        if (mode == "midnight-dice")
+        {
+            NativeHostAudio.PrewarmDiceCues();
+            runtime.OpenDice();
+        }
         if (mode == "casino-empire") runtime.OpenEmpire();
         if (mode == "chill-lounge") runtime.OpenLounge();
         if (mode == "midnight-manor")

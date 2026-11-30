@@ -329,10 +329,15 @@ internal sealed partial class NativeShellForm
                 {
                     ModernDiceCommand? command = ModernDiceProtocol.Parse(args.WebMessageAsJson);
                     if (command is null || diceEpoch is null) break;
+                    long previousRevision = diceEpoch.Revision;
                     ModernDiceReply reply = diceEpoch.Execute(command, runtime.ApplyDice);
-                    Post("midnight-dice.result", reply);
-                    if (reply.Success && command.Action is not ("sound.set" or "animations.set" or "music.set"))
+                    // Queue the original PCM cue immediately before posting the
+                    // committed snapshot. The buffered device and WebView start
+                    // from the same commit; replayed receipts must stay silent.
+                    if (reply.Success && diceEpoch.Revision > previousRevision
+                        && command.Action is not ("sound.set" or "animations.set" or "music.set"))
                         hostAudio.PlayGameCue(activeMode, command.Action, SoundEnabledForCurrentMode());
+                    Post("midnight-dice.result", reply);
                     status.Text = reply.Message;
                     RefreshGameSnapshot();
                     if (runtime.DiceWaiting) _ = AdvanceDiceAiIfNeededAsync();

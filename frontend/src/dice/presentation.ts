@@ -27,3 +27,9 @@ export function dieOrientation(value:number):readonly [number,number]{
  switch(value){case 2:return [0,-90];case 3:return [-90,0];case 4:return [90,0];
  case 5:return [0,90];case 6:return [0,180];default:return [0,0];}
 }
+
+// Unwrap target angles so every throw rotates forward even when the native
+// result switches between opposite faces. Extra complete turns are cosmetic.
+export function dieSpin(start:number,finish:number):number{
+ return finish+360*Math.ceil((start+360-finish)/360)-start;
+}
