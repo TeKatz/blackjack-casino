@@ -69,9 +69,6 @@ internal sealed partial class NativeShellForm
                     else if (mode?.DesktopModeId == "midnight-descent" &&
                              NativeDescentLaunch.IsPackaged(AppContext.BaseDirectory))
                         BeginInvoke(new Action(() => { _ = OpenDescentAsync(); }));
-                    else if (mode?.DesktopModeId == "midnight-industries" &&
-                             NativeIndustriesLaunch.IsPackaged(AppContext.BaseDirectory))
-                        BeginInvoke(new Action(() => { _ = OpenIndustriesAsync(); }));
                     break;
                 }
                 case "lobby.open-secondary" when activeMode is null && listening && ready:

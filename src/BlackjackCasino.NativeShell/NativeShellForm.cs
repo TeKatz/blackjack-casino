@@ -106,7 +106,6 @@ internal sealed partial class NativeShellForm : Form
     // after visiting a game. Never persist this flag in the player's profile.
     private bool startupNewsAcknowledged;
     private Process? descentProcess;
-    private Process? industriesProcess;
     private EmpireModernSession? empireEpoch;
     private NativeLoungeCaseBoardForm? loungeBoard;
     private NativeEmpireDetachedForm? detachedEmpire;
@@ -276,12 +275,6 @@ internal sealed partial class NativeShellForm : Form
         if (descentProcess is { HasExited: false } process)
         {
             try { process.Kill(); }
-            catch (InvalidOperationException) { }
-            catch (System.ComponentModel.Win32Exception) { }
-        }
-        if (industriesProcess is { HasExited: false } factory)
-        {
-            try { factory.Kill(); }
             catch (InvalidOperationException) { }
             catch (System.ComponentModel.Win32Exception) { }
         }

@@ -8,7 +8,7 @@ describe('Modern lobby bridge: read-only C# snapshots', () => {
     expect(new Set(fallbackLobby.modes.map(mode => mode.id)).size).toBe(13);
     expect(fallbackLobby.modes.map(mode => mode.id)).toEqual([
       'roulette', 'blackjack', 'kniffel', 'chill-lounge', 'casino-empire', 'midnight-reels',
-      'indian-ruby', 'neon-vault', 'nine-lives', 'midnight-manor', 'midnight-descent', 'midnight-industries', 'midnight-merge',
+      'indian-ruby', 'neon-vault', 'nine-lives', 'midnight-manor', 'midnight-descent', 'midnight-merge',
     ]);
   });
 

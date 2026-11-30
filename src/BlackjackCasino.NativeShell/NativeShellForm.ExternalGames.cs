@@ -52,47 +52,4 @@ internal sealed partial class NativeShellForm
             }
         }
     }
-
-    private async Task OpenIndustriesAsync()
-    {
-        if (closing || industriesProcess is not null || runtime.HandInProgress) return;
-
-        FormWindowState previousState = WindowState;
-        hostAudio.Suspend();
-        Process? process = null;
-        try
-        {
-            bool german = runtime.Preferences.Language == UiLanguagePreference.German;
-            ProcessStartInfo start = NativeIndustriesLaunch.CreateStartInfo(
-                AppContext.BaseDirectory, german);
-            process = Process.Start(start)
-                ?? throw new InvalidOperationException("Godot could not be started.");
-            industriesProcess = process;
-            Enabled = false;
-            WindowState = FormWindowState.Minimized;
-            status.Text = "Midnight Industries is running.";
-            await process.WaitForExitAsync();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
-            or InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            if (!closing && !IsDisposed)
-                status.Text = "Midnight Industries: " + ex.Message;
-        }
-        finally
-        {
-            if (ReferenceEquals(industriesProcess, process)) industriesProcess = null;
-            process?.Dispose();
-            if (!closing && !IsDisposed)
-            {
-                Enabled = true;
-                WindowState = previousState == FormWindowState.Minimized
-                    ? FormWindowState.Normal : previousState;
-                Activate();
-                RefreshLobbySnapshot();
-                hostAudio.Update(activeMode, runtime.Preferences);
-            }
-        }
-    }
-
 }
