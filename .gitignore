@@ -94,3 +94,24 @@ frontend/.vite/
 /frontend/public/shop/portraits/secret-guest.jpg
 /frontend/public/shop/portraits/velvet-king.png
 /frontend/src/lobby/albumArtManifest.json
+
+# Canonical runtime artwork; retired lobby aliases above stay ignored.
+/frontend/public/empire-art/convention-hall.png
+/frontend/public/empire-art/fine-dining.png
+/frontend/public/empire-art/grand-stage.png
+/frontend/public/empire-art/high-limit-slots.png
+/frontend/public/empire-art/luxury-hotel.png
+/frontend/public/empire-art/penthouse-club.png
+/frontend/public/empire-art/poker-room.png
+/frontend/public/empire-art/private-gaming-salon.png
+/frontend/public/empire-art/rooms-atlas.png
+/frontend/public/empire-art/sky-bar.png
+/frontend/public/empire-art/spa-wellness.png
+/frontend/public/nine-lives-art/bell.jpg
+/frontend/public/nine-lives-art/black-cat.jpg
+/frontend/public/nine-lives-art/bonus.jpg
+/frontend/public/nine-lives-art/fishbone.jpg
+/frontend/public/nine-lives-art/tabby-cat.jpg
+/frontend/public/nine-lives-art/white-cat.jpg
+/frontend/public/nine-lives-art/wild.jpg
+/frontend/public/nine-lives-art/yarn.jpg

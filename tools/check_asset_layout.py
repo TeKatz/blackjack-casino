@@ -25,7 +25,8 @@ def main():
         assert target not in tracked and "/" + target in ignore, target
         if args.generated:
             assert (ROOT / target).read_bytes() == (ROOT / source).read_bytes(), target
-    assert len(targets) >= 59, "Shared browser artwork coverage unexpectedly decreased"
+    assert len(targets) >= 66, "Shared browser artwork coverage unexpectedly decreased"
+    assert len({entry["source"] for entry in entries}) == len(entries), "Duplicate runtime artwork source"
     for path in tracked:
         parts = path.split("/")
         assert not any(part in {".godot", "node_modules", "bin", "obj", "dist", "TestResults"} for part in parts[:-1]), path

@@ -33,7 +33,7 @@ assert 'className="ce-prestige-panel"' in main
 assert "setBuildingsOpen" in main and "setPrestigeOpen" in main
 assert "grid-template-rows:92px minmax(0,1fr)" in css
 assert ".ce-prestige-panel{" in css and "overflow-y:auto" in css
-assert "/lobby/art/ambient.png" in css
+assert "/empire-art/penthouse-club.png" in css
 assert not (ROOT / "src/BlackjackCasino.Core/Empire/EmpireAchievementBoostCatalog.cs").exists()
 assert not (ROOT / "frontend/src/empire/EmpireCommandCenter.tsx").exists()
 print("PASS: Casino Empire clicker has 12 capped buildings, four visual tiers, goals and no old command center.")

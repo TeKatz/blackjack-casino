@@ -112,54 +112,6 @@
     "target": "frontend/public/jigsaw/scenes/sakura-garden.jpg"
   },
   {
-    "source": "src/BlackjackCasino.Assets/Empire/penthouse-club.png",
-    "target": "frontend/public/lobby/art/ambient.png"
-  },
-  {
-    "source": "src/BlackjackCasino.Assets/Empire/poker-room.png",
-    "target": "frontend/public/lobby/art/blackjack.png"
-  },
-  {
-    "source": "src/BlackjackCasino.Assets/Empire/spa-wellness.png",
-    "target": "frontend/public/lobby/art/chill.png"
-  },
-  {
-    "source": "src/BlackjackCasino.Assets/Empire/fine-dining.png",
-    "target": "frontend/public/lobby/art/daily.png"
-  },
-  {
-    "source": "src/BlackjackCasino.Assets/Empire/sky-bar.png",
-    "target": "frontend/public/lobby/art/dice.png"
-  },
-  {
-    "source": "src/BlackjackCasino.Assets/Empire/luxury-hotel.png",
-    "target": "frontend/public/lobby/art/empire.png"
-  },
-  {
-    "source": "src/BlackjackCasino.Assets/Empire/private-gaming-salon.png",
-    "target": "frontend/public/lobby/art/hero.png"
-  },
-  {
-    "source": "src/BlackjackCasino.Assets/CollectionArt/midnight-manor.png",
-    "target": "frontend/public/lobby/art/manor.png"
-  },
-  {
-    "source": "src/BlackjackCasino.Assets/Empire/grand-stage.png",
-    "target": "frontend/public/lobby/art/merge.png"
-  },
-  {
-    "source": "src/BlackjackCasino.Assets/CollectionArt/neon-city.png",
-    "target": "frontend/public/lobby/art/neon.png"
-  },
-  {
-    "source": "src/BlackjackCasino.Assets/NineLives/black-cat.jpg",
-    "target": "frontend/public/lobby/art/nine-lives.jpg"
-  },
-  {
-    "source": "src/BlackjackCasino.Assets/Empire/high-limit-slots.png",
-    "target": "frontend/public/lobby/art/reels.png"
-  },
-  {
     "source": "src/BlackjackCasino.Assets/Portraits/card-shark.png",
     "target": "frontend/public/shop/portraits/card-shark.png"
   },
@@ -234,5 +186,81 @@
   {
     "source": "src/BlackjackCasino.Assets/CollectionArt/manifest.json",
     "target": "frontend/src/lobby/albumArtManifest.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/convention-hall.png",
+    "target": "frontend/public/empire-art/convention-hall.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/fine-dining.png",
+    "target": "frontend/public/empire-art/fine-dining.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/grand-stage.png",
+    "target": "frontend/public/empire-art/grand-stage.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/high-limit-slots.png",
+    "target": "frontend/public/empire-art/high-limit-slots.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/luxury-hotel.png",
+    "target": "frontend/public/empire-art/luxury-hotel.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/penthouse-club.png",
+    "target": "frontend/public/empire-art/penthouse-club.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/poker-room.png",
+    "target": "frontend/public/empire-art/poker-room.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/private-gaming-salon.png",
+    "target": "frontend/public/empire-art/private-gaming-salon.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/rooms-atlas.png",
+    "target": "frontend/public/empire-art/rooms-atlas.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/sky-bar.png",
+    "target": "frontend/public/empire-art/sky-bar.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/spa-wellness.png",
+    "target": "frontend/public/empire-art/spa-wellness.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/NineLives/bell.jpg",
+    "target": "frontend/public/nine-lives-art/bell.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/NineLives/black-cat.jpg",
+    "target": "frontend/public/nine-lives-art/black-cat.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/NineLives/bonus.jpg",
+    "target": "frontend/public/nine-lives-art/bonus.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/NineLives/fishbone.jpg",
+    "target": "frontend/public/nine-lives-art/fishbone.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/NineLives/tabby-cat.jpg",
+    "target": "frontend/public/nine-lives-art/tabby-cat.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/NineLives/white-cat.jpg",
+    "target": "frontend/public/nine-lives-art/white-cat.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/NineLives/wild.jpg",
+    "target": "frontend/public/nine-lives-art/wild.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/NineLives/yarn.jpg",
+    "target": "frontend/public/nine-lives-art/yarn.jpg"
   }
 ]

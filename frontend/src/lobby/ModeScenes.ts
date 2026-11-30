@@ -16,7 +16,7 @@ export type ModeSceneAssets = {back: string; front: string | null};
 export function modeSceneAssets(id: ModeSceneId): ModeSceneAssets {
   if (id === 'nine-lives') {
     // Preserve the much-loved existing cat painting, not a replacement.
-    return {back:'/lobby/art/nine-lives.jpg',front:null};
+    return {back:'/nine-lives-art/black-cat.jpg',front:null};
   }
   return {
     back: '/lobby/custom/' + id + '-back.svg',

@@ -19,7 +19,7 @@ describe('custom PixiJS lobby key art',()=>{
       expect(allPaths.has(assets.back)).toBe(false);
       allPaths.add(assets.back);
       if(id==='nine-lives'){
-        expect(assets.back).toBe('/lobby/art/nine-lives.jpg');
+        expect(assets.back).toBe('/nine-lives-art/black-cat.jpg');
         expect(assets.front).toBeNull();
       }else{
         expect(assets.back).toBe('/lobby/custom/'+id+'-back.svg');

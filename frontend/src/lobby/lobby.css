@@ -180,12 +180,12 @@ button:focus-visible { outline:2px solid #f4d98d; outline-offset:3px; }
    atlas, each image remains sharp on HiDPI screens and during hover zoom. */
 .casino-lobby-shell::before{
   opacity:.15;
-  background-image:linear-gradient(180deg,transparent,#03140f),url('/lobby/art/ambient.png');
+  background-image:linear-gradient(180deg,transparent,#03140f),url('/empire-art/penthouse-club.png');
   background-size:cover; background-position:center;
 }
 .lobby-hero-picture{
   top:0;right:0;transform:none;width:100%;height:100%;
-  background-image:url('/lobby/art/hero.png');
+  background-image:url('/empire-art/private-gaming-salon.png');
   background-position:70% 50%;background-size:cover;
 }
 .game-art-image,.lobby-merge .game-art-image{
@@ -193,15 +193,15 @@ button:focus-visible { outline:2px solid #f4d98d; outline-offset:3px; }
   background-size:cover;background-position:center;background-repeat:no-repeat;
   transform:scale(1.02);opacity:1;
 }
-.game-art-window .art-blackjack{background-image:url('/lobby/art/blackjack.png');background-position:50% 49%;}
-.game-art-window .art-kniffel{background-image:url('/lobby/art/dice.png');background-position:50% 51%;}
-.game-art-window .art-chill-lounge{background-image:url('/lobby/art/chill.png');background-position:50% 53%;}
-.game-art-window .art-casino-empire{background-image:url('/lobby/art/empire.png');background-position:50% 48%;}
-.game-art-window .art-midnight-reels{background-image:url('/lobby/art/reels.png');background-position:50% 50%;}
-.game-art-window .art-neon-vault{background-image:url('/lobby/art/neon.png');background-position:50% 53%;}
-.game-art-window .art-nine-lives{background-image:url('/lobby/art/nine-lives.jpg');background-position:50% 45%;}
-.game-art-window .art-midnight-manor{background-image:url('/lobby/art/manor.png');background-position:50% 40%;}
-.game-art-window .art-midnight-merge{background-image:url('/lobby/art/merge.png');background-position:58% 50%;}
+.game-art-window .art-blackjack{background-image:url('/empire-art/poker-room.png');background-position:50% 49%;}
+.game-art-window .art-kniffel{background-image:url('/empire-art/sky-bar.png');background-position:50% 51%;}
+.game-art-window .art-chill-lounge{background-image:url('/empire-art/spa-wellness.png');background-position:50% 53%;}
+.game-art-window .art-casino-empire{background-image:url('/empire-art/luxury-hotel.png');background-position:50% 48%;}
+.game-art-window .art-midnight-reels{background-image:url('/empire-art/high-limit-slots.png');background-position:50% 50%;}
+.game-art-window .art-neon-vault{background-image:url('/album/atlas/neon-city.png');background-position:50% 53%;}
+.game-art-window .art-nine-lives{background-image:url('/nine-lives-art/black-cat.jpg');background-position:50% 45%;}
+.game-art-window .art-midnight-manor{background-image:url('/album/atlas/midnight-manor.png');background-position:50% 40%;}
+.game-art-window .art-midnight-merge{background-image:url('/empire-art/grand-stage.png');background-position:58% 50%;}
 .lobby-game:hover .game-art-image{transform:scale(1.11);filter:saturate(1.2) brightness(1.08);}
 .lobby-merge .game-art-window{min-width:50%;}
 .lobby-merge:hover .game-art-image{transform:scale(1.06);}
@@ -220,7 +220,7 @@ button:focus-visible { outline:2px solid #f4d98d; outline-offset:3px; }
 .daily-header p{margin:0 auto;max-width:290px;line-height:1.35;color:#b8cabb;font-size:11px;}
 .daily-visual{
   position:relative;flex:0 1 145px;min-height:85px;border-radius:12px;
-  background:linear-gradient(0deg,#08251beb,transparent 80%),url('/lobby/art/daily.png') center 43%/cover;
+  background:linear-gradient(0deg,#08251beb,transparent 80%),url('/empire-art/fine-dining.png') center 43%/cover;
   border:1px solid #745d3499;overflow:hidden;
 }
 .daily-visual::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 80% 22%,#f4d38311,transparent 55%);}
@@ -412,7 +412,7 @@ button:focus-visible { outline:2px solid #f4d98d; outline-offset:3px; }
 .game-art-window .art-neon-vault{background-image:url('/lobby/keyart/neon-vault.svg');background-size:cover;background-position:center;}
 .game-art-window .art-midnight-manor{background-image:url('/lobby/keyart/midnight-manor.svg');background-size:cover;background-position:center;}
 /* The existing Midnight Dice illustration is already the correct single visual. */
-.game-art-window .art-kniffel{background-image:url('/lobby/art/dice.png');background-size:cover;background-position:center;}
+.game-art-window .art-kniffel{background-image:url('/empire-art/sky-bar.png');background-size:cover;background-position:center;}
 /* Unified treatment for every Slot tile: pictorial hero, luxurious glass/metal frame,
    individual signature accent. Nine Lives retains its original high-detail black cat. */
 .lobby-game:is(.game-midnight-reels,.game-neon-vault,.game-nine-lives,.game-midnight-manor){
@@ -620,7 +620,7 @@ button:focus-visible { outline:2px solid #f4d98d; outline-offset:3px; }
 .lobby-game.game-neon-vault .game-art-window{background-image:url('/lobby/custom/neon-vault-front.svg'),url('/lobby/custom/neon-vault-back.svg');background-position:center;background-size:cover;background-repeat:no-repeat}
 .lobby-game.game-midnight-manor .game-art-window{background-image:url('/lobby/custom/midnight-manor-front.svg'),url('/lobby/custom/midnight-manor-back.svg');background-position:center;background-size:cover;background-repeat:no-repeat}
 .lobby-game.game-midnight-merge .game-art-window{background-image:url('/lobby/custom/midnight-merge-front.svg'),url('/lobby/custom/midnight-merge-back.svg');background-position:center;background-size:cover;background-repeat:no-repeat}
-.lobby-game.game-nine-lives .game-art-window{background:url('/lobby/art/nine-lives.jpg') center/cover no-repeat}
+.lobby-game.game-nine-lives .game-art-window{background:url('/nine-lives-art/black-cat.jpg') center/cover no-repeat}
 
 /* Descent uses its own local illustration, independent of the PixiJS context. */
 .lobby-game.game-midnight-descent .game-art-window{background:#100e21 url('/lobby/custom/midnight-descent.svg') center/cover no-repeat;}
@@ -692,7 +692,7 @@ button:focus-visible { outline:2px solid #f4d98d; outline-offset:3px; }
  transform:translate3d(var(--hero-back-x,0px),var(--hero-back-y,0px),0);
  will-change:transform;}
 .lobby-hero-foreground{position:absolute;inset:-5px;z-index:1;pointer-events:none;
- background:url('/lobby/art/hero.png') 70% 50% / cover no-repeat;
+ background:url('/empire-art/private-gaming-salon.png') 70% 50% / cover no-repeat;
  -webkit-mask-image:linear-gradient(to bottom,transparent 45%,#000 82%);
  mask-image:linear-gradient(to bottom,transparent 45%,#000 82%);
  transform:translate3d(var(--hero-front-x,0px),var(--hero-front-y,0px),0);}
@@ -773,7 +773,7 @@ button:focus-visible { outline:2px solid #f4d98d; outline-offset:3px; }
 }
 /* Old hero.png remains a single-frame fallback if AVIF isn't supported. */
 @supports not (background-image:image-set(url('/lobby/art/hero-parallax.avif') type('image/avif'))){
- .lobby-hero-layer-back{background-image:url('/lobby/art/hero.png');background-size:cover;background-position:center;}
+ .lobby-hero-layer-back{background-image:url('/empire-art/private-gaming-salon.png');background-size:cover;background-position:center;}
  .lobby-hero-layer-mid,.lobby-hero-layer-front{display:none;}
 }
 .lobby-hero-art .lobby-hero-light{
@@ -793,7 +793,7 @@ button:focus-visible { outline:2px solid #f4d98d; outline-offset:3px; }
    Canvas texture swaps and the old animated hero container repaint. */
 .lobby-hero{
   animation:none;
-  background:#08231a url('/lobby/art/hero.png') center/cover no-repeat;
+  background:#08231a url('/empire-art/private-gaming-salon.png') center/cover no-repeat;
 }
 .lobby-hero-art{opacity:0;transition:opacity .2s ease;}
 .lobby-hero[data-art-ready="true"] .lobby-hero-art{opacity:1;}
