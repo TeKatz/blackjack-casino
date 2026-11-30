@@ -15,7 +15,6 @@ This is the documentation entry point for **The Midnight Club**. The [README](..
 | Lounge: puzzles | [Sudoku](sudoku.md), [Jigsaw](jigsaw.md), [Solitaire](solitaire-modernization.md), [Word Search](word-search-modernization.md), [Memory](memory-modernization.md) |
 | Lounge: adventure and strategy | [Tales from the Backroom](adventure-engine.md), [Midnight Bastion](tower-defense-phase2.md), [Midnight Sweep](midnight-sweep.md) |
 | Action roguelite | [Midnight Descent](midnight-descent.md) |
-| Factory and management | [Midnight Industries](../games/midnight-industries/README.md) |
 | Progression and customization | [Progression](table-profile-progression.md), [Collector's Album](collectible-album.md), [Casino Vault](casino-vault.md), [Cosmetics](shop-cosmetics-expansion.md) |
 
 ## Development and operations

@@ -12,7 +12,7 @@
 | Rules and persistence | `BlackjackCasino.Core`, shared C# contracts and native write-ahead journals |
 | Compatibility | Verified first-time legacy save import; WPF-free `Desktop.exe` alias for older installations |
 | Historical tools | Isolated `tools/NativeMigrationDiagnostics` regression executable; not published |
-| Visual gameplay | Local browser bundles and Godot-based Manor bonus / Midnight Descent / Midnight Industries |
+| Visual gameplay | Local browser bundles and Godot-based Manor bonus / Midnight Descent |
 
 ## Source hygiene and build maintenance
 

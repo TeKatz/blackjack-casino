@@ -11,7 +11,6 @@ The repository is publicly readable, but does not contain a root source-code lic
 | Synthesized music and soundfont | [Music notes](../../src/BlackjackCasino.Assets/Music/README.md), [GeneralUser GS license](../../src/BlackjackCasino.Assets/Music/GeneralUser-GS-license.txt) |
 | Imported soundtracks | [Track inventory and unresolved attribution](../../src/BlackjackCasino.Assets/Music/Licensed/README.md) |
 | Godot and included fonts | [Godot license](../../games/midnight-descent/licenses/GODOT-LICENSE.txt), [copyright](../../games/midnight-descent/licenses/GODOT-COPYRIGHT.txt), [Alegreya Sans](../../games/midnight-descent/fonts/OFL-AlegreyaSans.txt), [Cinzel](../../games/midnight-descent/fonts/OFL-Cinzel.txt) |
-| Midnight Industries terrain | [Poly Haven CC0 provenance](../../games/midnight-industries/assets/POLYHAVEN-SOURCES.txt) |
 
 **Open licensing item:** exact source pages and licenses for the four imported OpenGameArt tracks are not recorded in the existing inventory. Filenames alone are not evidence of permission. Verify each before public distribution; preserve existing attribution files. No third-party material has been relicensed by the maintenance work.
 

@@ -24,7 +24,6 @@ Play classic table games, original slot machines, puzzles, management games and 
 | **Midnight Dice** | A Kniffel-style dice game, casually or at paid tables against AI. |
 | **Midnight Merge** | Restore a casino room by room through matching, deliveries and unlockable renovations. |
 | **Casino Empire** | Grow a casino with a satisfying chip-stack clicker, twelve evolving buildings and prestige. |
-| **Midnight Industries (prototype)** | A standalone top-down factory with miners, conveyors, smelters and warehouses, launched from the left navigation under Empire. |
 | **Chill Lounge** | Eight activities: Sudoku, Solitaire, Word Search, Memory, Jigsaw Puzzle, Tales from the Backroom, **Midnight Bastion** tower defense and **Midnight Sweep** minesweeper. |
 | **Arcade** | 20 small skill-based games with independent high scores and challenges. |
 | **Midnight Descent** | A separate Godot action roguelite with dungeon exploration, combat, character builds, relics and bosses. |
@@ -54,7 +53,7 @@ Player profiles are stored separately from the application files under `%LOCALAP
 
 ## Technology and project documentation
 
-The casino uses **.NET 10 / C#** for game logic, payouts, progression and saved transactions. A native **WinForms/WebView2** host displays locally bundled **React, TypeScript and PixiJS** interfaces; Godot powers Midnight Descent, Midnight Industries and the Manor 3D bonus. Both `dev` and `main` now contain the WPF-free native host. Publishing a new native Stable release remains a separate, explicitly tagged and validated step.
+The casino uses **.NET 10 / C#** for game logic, payouts, progression and saved transactions. A native **WinForms/WebView2** host displays locally bundled **React, TypeScript and PixiJS** interfaces; Godot powers Midnight Descent and the Manor 3D bonus. Both `dev` and `main` now contain the WPF-free native host. Publishing a new native Stable release remains a separate, explicitly tagged and validated step.
 
 For contributors and curious players:
 
