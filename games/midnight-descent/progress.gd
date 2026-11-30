@@ -162,6 +162,8 @@ func smoke_test() -> bool:
 	model.relics.append("echo")
 	var amount: int=settle(model)
 	if amount!=15 or settle(model)!=0 or wins!=1 or not discovered.has("echo"): return false
+	var summary := challenge_snapshot()
+	if int(summary.wins)!=1 or int(summary.attempts)!=1 or int(summary.discoveredRelics)!=1: return false
 	if boss_souls!=0 or buy_upgrade("vitality"): return false
 	# Every boss, including those conquered in a run ending in defeat,
 	# awards exactly one soul. Settlement is deliberately idempotent.

@@ -80,9 +80,9 @@ internal static class NativeChallengeFacts
             int Read(string name, int maximum)
             {
                 if (!root.TryGetProperty(name, out JsonElement value) || value.ValueKind != JsonValueKind.Number
-                    || !value.TryGetInt32(out int number) || number < 0 || number > maximum)
+                    || !value.TryGetDecimal(out decimal number) || decimal.Truncate(number) != number || number < 0 || number > maximum)
                     throw new JsonException("Invalid Descent progression field.");
-                return number;
+                return (int)number;
             }
             if (Read("schemaVersion", 1) != 1) return facts;
             int attempts = Read("attempts", 100_000_000);

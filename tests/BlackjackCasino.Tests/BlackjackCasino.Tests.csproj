@@ -19,6 +19,7 @@
     <Compile Include="../../src/BlackjackCasino.HostShared/CasinoHostPreferences.cs" Link="Infrastructure/CasinoHostPreferences.cs" />
     <Compile Include="../../src/BlackjackCasino.NativeShell/NativeRouletteJournal.cs" Link="Persistence/NativeRouletteJournal.cs" />
     <Compile Include="../../src/BlackjackCasino.NativeShell/NativeScratchcardJournal.cs" Link="Persistence/NativeScratchcardJournal.cs" />
+    <Compile Include="../../src/BlackjackCasino.NativeShell/NativeChallengeFacts.cs" Link="Persistence/NativeChallengeFacts.cs" />
     <Compile Include="../../src/BlackjackCasino.NativeShell/NativePlayerNews.cs" Link="Presentation/NativePlayerNews.cs" />
     <Compile Include="../../src/BlackjackCasino.HostShared/LicensedSoundtracks.cs" Link="Audio/LicensedSoundtracks.cs" />
     <Compile Include="../../src/BlackjackCasino.HostShared/CollectionSoundSynthesis.cs" Link="Audio/CollectionSoundSynthesis.cs" />

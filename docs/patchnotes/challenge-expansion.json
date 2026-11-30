@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "general"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "110 new Challenges",
+      "titleDe": "110 neue Challenges",
+      "description": "Roulette, Sunset Ruby, Casino Empire, Scratchcards, Midnight Descent and the Collection Album now have their own permanent challenges.",
+      "descriptionDe": "Roulette, Sunset Ruby, Casino Empire, Rubbellose, Midnight Descent und das Sammelalbum erhalten eigene permanente Challenges."
+    },
+    {
+      "category": "feature",
+      "title": "Mastery and exclusive titles",
+      "titleDe": "Meisterschaft und exklusive Titel",
+      "description": "Earn ten exclusive titles through special achievements and milestones across multiple games.",
+      "descriptionDe": "Verdiene zehn exklusive Titel durch besondere Erfolge und spielübergreifende Meilensteine."
+    },
+    {
+      "category": "improvement",
+      "title": "A clearer Challenge Board",
+      "titleDe": "Übersichtlicheres Challenge-Board",
+      "description": "Browse grouped game categories, compare progress and rewards, and filter for endgame or exclusive prizes.",
+      "descriptionDe": "Durchsuche gruppierte Spielbereiche, sortiere nach Fortschritt oder Belohnung und filtere nach Endgame oder exklusiven Preisen."
+    },
+    {
+      "category": "fix",
+      "title": "Consistent achievement progress",
+      "titleDe": "Einheitlicher Challenge-Fortschritt",
+      "description": "Adventure achievements now count in the lobby and can be claimed individually. Existing supported progress is carried over.",
+      "descriptionDe": "Adventure-Erfolge werden nun auch in der Lobby berücksichtigt und können einzeln abgeholt werden. Vorhandener erfassbarer Fortschritt wird übernommen."
+    }
+  ]
+}

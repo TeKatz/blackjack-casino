@@ -28,6 +28,11 @@ describe('Challenges and Statistics bridge',()=>{
     expect(isChallenges({...previewChallenges,entries:[{...previewChallenges.entries[0],id:'../../escape'}]})).toBe(false);
     expect(isStatistics({...previewStatistics,games:[{...previewStatistics.games[0],metrics:[{label:'A',value:3}]}]})).toBe(false);
   });
+  it('accepts typed exclusive title rewards without treating them as portraits',()=>{
+    const entries=previewChallenges.entries.map((entry,i)=>i===0?{...entry,cosmeticReward:'Dice Virtuoso',cosmeticRewardVariant:'title-gold',cosmeticRewardKind:'Title'}:entry);
+    expect(isChallenges({...previewChallenges,entries})).toBe(true);
+    expect(isChallenges({...previewChallenges,entries:entries.map((entry,i)=>i===0?{...entry,cosmeticRewardKind:'invalid'}:entry)})).toBe(false);
+  });
   it('respects category, claim state and search together',()=>{
     expect(filterChallenges(previewChallenges.entries,'Blackjack','ready','seat').map(e=>e.id)).toEqual(['bj-50']);
     expect(filterChallenges(previewChallenges.entries,'All','progress','master').map(e=>e.id)).toEqual(['bj-1000']);
