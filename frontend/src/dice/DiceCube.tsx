@@ -1,9 +1,10 @@
-import {useId} from 'react';
+import {memo,useId} from 'react';
 import type {CSSProperties} from 'react';
 import type {DicePalette} from './bridge';
 import {diceAppearance} from './diceSkins';
+import {DICE_ROLL_MS,dieOrientation,samePalette} from './presentation';
 
-export function Die({value,palette,variant='dice-ivory'}:{value:number;palette:DicePalette;variant?:string}){
+function DieFace({value,palette,variant='dice-ivory'}:{value:number;palette:DicePalette;variant?:string}){
  const appearance=diceAppearance(variant,palette);
  // Every die/animated face needs private paint-server IDs. Shared SVG IDs
  // resolve to whichever face the browser saw first and can flash on rerender.
@@ -71,27 +72,26 @@ export function Die({value,palette,variant='dice-ivory'}:{value:number;palette:D
    fontFamily="Georgia" fontSize="43">✦</text>}
  </svg>;
 }
-/**
- * Idle/held/result: one exact, flat SVG face. No cuboid or side faces exist.
- * Rolling: a temporary six-faced object spins, lands face-on, then hands the
- * visual back to the same SVG. All faces/animations are cosmetic; the native
- * game supplies the value, holds and roll token.
+export const Die=memo(DieFace,(a,b)=>a.value===b.value&&a.variant===b.variant&&samePalette(a.palette,b.palette));
+
+type CubeProps={value:number;previousValue:number;palette:DicePalette;rolling:boolean;index:number;
+ variant?:string;onSettled?:()=>void};
+
+/** A persistent six-face renderer avoids rebuilding dozens of SVGs at throw start.
+ * Only one representation is visible at a time; the final cube face projects
+ * into exactly the same square as the idle SVG, with no alpha crossfade.
+ * Face values are supplied exclusively by native snapshots.
  */
-export function DiceCube({value,palette,rolling,index,token,variant='dice-ivory'}:{
- value:number;palette:DicePalette;rolling:boolean;index:number;token:number;variant?:string;
-}){
- const rotations:Record<number,[number,number]>={
-  1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180],
- };
- const [x,y]=rotations[value]??[0,0];
+export const DiceCube=memo(function DiceCube({value,previousValue,palette,rolling,index,variant='dice-ivory',onSettled}:CubeProps){
+ const [x,y]=dieOrientation(value),[startX,startY]=dieOrientation(previousValue);
  const appearance=diceAppearance(variant,palette);
  const style={
   '--die-final-x':x+'deg','--die-final-y':y+'deg',
-  '--die-delay':(index*64)+'ms',
-  '--die-sideways':(index%2===0?1:-1),
-  '--die-front-color':palette.top,
-  '--die-side-color':palette.bottom,
-  '--die-edge-color':palette.edge,
+  '--die-start-x':startX+'deg','--die-start-y':startY+'deg',
+  '--die-duration':DICE_ROLL_MS+'ms',
+  '--die-sideways':index%2===0?1:-1,
+  '--die-travel':(7+(index%3)*3)+'px',
+  '--die-tilt':(index%2===0?8:-8)+'deg',
   '--die-glow-color':appearance.glow,
  } as CSSProperties;
  return <span className={'md-die-stage'+(rolling?' is-rolling':'')} style={style}
@@ -99,21 +99,19 @@ export function DiceCube({value,palette,rolling,index,token,variant='dice-ivory'
   <span className="md-die-flat-face" data-testid="dice-flat-face" aria-hidden="true">
    <Die value={value} palette={palette} variant={variant}/>
   </span>
-  {rolling&&<span className="md-die-roll-3d" data-testid="dice-rolling-3d" aria-hidden="true">
+  <span className="md-die-roll-3d" data-testid={rolling?'dice-rolling-3d':undefined} aria-hidden="true">
    <span className="md-die-shadow"/>
-   <span className="md-die-rotor" key={token}>
-    {[1,2,6,5,3,4].map((face,i)=><span key={face}
-     className={'md-cube-face md-face-'+['front','right','back','left','top','bottom'][i]}>
-     <span className="md-cube-face-material"><Die value={face} palette={palette} variant={variant}/></span>
-     <span className="md-cube-bevel-light"/>
-    </span>)}
+   <span className="md-die-flight">
+    <span className="md-die-rotor" onAnimationEnd={event=>{
+     if(rolling&&event.target===event.currentTarget&&event.animationName==='md-cube-rotation')onSettled?.();
+    }}>
+     {[1,2,6,5,3,4].map((face,i)=><span key={face}
+      className={'md-cube-face md-face-'+['front','right','back','left','top','bottom'][i]}>
+      <Die value={face} palette={palette} variant={variant}/>
+     </span>)}
+    </span>
    </span>
-   <span className="md-die-landing"/>
-   <span className="md-die-scatter">
-    {Array.from({length:6},(_,k)=><i key={k} style={{
-     '--spark-angle':(k*60)+'deg','--spark-delay':(k*16)+'ms',
-    } as CSSProperties}/>)}
-   </span>
-  </span>}
+  </span>
  </span>;
-}
+},(a,b)=>a.value===b.value&&a.previousValue===b.previousValue&&a.rolling===b.rolling
+ &&a.index===b.index&&a.variant===b.variant&&a.onSettled===b.onSettled&&samePalette(a.palette,b.palette));
