@@ -10,6 +10,8 @@ def read(relative):
 
 def main():
     check_hostshared_sources()
+    from sync_godot_cursor import sync as sync_godot_cursor
+    sync_godot_cursor(check=True)
     from check_retired_game import check as check_retired_game
     check_retired_game()
     problems = []
