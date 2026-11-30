@@ -22,7 +22,7 @@ internal static class NativeLobbySnapshot
         LobbyProgressSnapshot progress = LobbyProgressSnapshot.From(player);
         CasinoVaultSnapshot vault = CasinoVaultService.Snapshot(player);
         int challenges = ChallengeRegistry.All.Count;
-        int complete = ChallengeCatalog.All.Count(challenge =>
+        int complete = ChallengeRegistry.All.Count(challenge =>
             ChallengeRegistry.Complete(player, challenge));
         DailyLoginStatus daily = DailyLoginProgress.GetStatus(
             preferences.LastDailyLoginClaimDate,
