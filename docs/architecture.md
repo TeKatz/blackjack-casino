@@ -10,7 +10,7 @@ WPF, XAML or PresentationFramework references in that Development package. The `
 | --- | --- | --- |
 | Native Windows host | `src/BlackjackCasino.NativeShell/` | Real window, F11/focus, lifecycle, exact-origin WebView2, navigation, native emergency UI, separate Empire and Tales windows |
 | Authoritative C# games | `src/BlackjackCasino.Core/` | RNG, wagers, settlement, completion, progression and game catalogs |
-| Shared host sources | `src/BlackjackCasino.HostShared/` | Original save formats, preference/profile storage, validated command protocols, receipts and sound synthesis; linked as source into NativeShell and unit tests under the `BlackjackCasino.HostShared` namespace |
+| Shared host sources | `src/BlackjackCasino.HostShared/` | Original save formats, preference/profile storage, validated command protocols, receipts and sound synthesis; linked as source into NativeShell, unit tests and AudioRender through an explicit shared-source manifest, under the `BlackjackCasino.HostShared` namespace |
 | React/PixiJS UI | `frontend/` | The packaged local lobby, casino machines, Lounge activities, Arcade, Album and account screens |
 | Godot games | `games/` | Integrated Manor 3D bonus; standalone Midnight Descent and Midnight Industries, exported for offline use |
 | Audio and artwork | `src/BlackjackCasino.Assets/` | Offline graphics, music, licensed material, icons, localization provenance |
@@ -89,6 +89,8 @@ simulated rollback code lives in `tools/NativeMigrationDiagnostics/`, an
 contracts. The published NativeShell no longer embeds these four workflows or
 their old command-line entrypoints. CI runs the synthetic migration/rollback
 rehearsal separately alongside the native casino smoke and real WebView2 tests.
+
+The production runtime and the native form are organized as responsibility-specific partial classes. See [native host maintenance](development/native-maintenance.md) for the source layout and compatibility boundaries.
 
 The production runtime is named `NativeCasinoRuntime`; navigation uses `NativeRouteCatalog` and update transport uses `CasinoUpdateService`. This internal naming cleanup does **not**
 change the existing `NativeShellPreview` on-disk save location, the
