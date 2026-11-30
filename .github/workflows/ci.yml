@@ -35,11 +35,8 @@ jobs:
         uses: ./.github/actions/frontend-build
 
       # Export after Vite rebuilds dist, and before MSBuild globs package it.
-      - name: Cache single-threaded Godot Web and Windows templates
-        uses: actions/cache@v4
-        with:
-          path: ~/AppData/Roaming/Godot/export_templates/4.5.1.stable
-          key: manor-godot-4.5.1-web-nothreads-windows-v1
+      - name: Cache pinned Godot Windows toolchain
+        uses: ./.github/actions/godot-toolchain-cache
 
       - name: Import, smoke-test and export Godot Manor bonus for WebView2
         shell: pwsh
@@ -202,12 +199,6 @@ jobs:
           if (Test-Path artifacts/preview-app/BlackjackCasino.MigrationDiagnostics.exe) {
             throw "Offline WPF migration diagnostics must not ship with the casino."
           }
-
-      - name: Cache Godot Windows export template
-        uses: actions/cache@v4
-        with:
-          path: ~/AppData/Roaming/Godot/export_templates/4.5.1.stable
-          key: godot-4.5.1-windows-x86_64-release-template-v1
 
       - name: Export and smoke-test Godot Midnight Descent
         shell: pwsh

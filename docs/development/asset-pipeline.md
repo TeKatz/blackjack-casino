@@ -1,6 +1,6 @@
 # Offline asset pipeline
 
-The source of shared browser artwork is `src/BlackjackCasino.Assets/`. The explicit [alias map](../../frontend/shared-assets.json) preserves the existing browser URLs for the Album, Jigsaw, Shop portraits and Lobby illustrations. Original source bytes are unchanged. Godot game assets remain self-contained.
+The source of shared browser artwork is `src/BlackjackCasino.Assets/`. The explicit [alias map](../../frontend/shared-assets.json) preserves the existing browser URLs for the Album, Jigsaw, Shop portraits and Lobby illustrations. Original source bytes are unchanged. Godot game assets remain self-contained; the common cursor is synchronized from the browser SVGs and a shared script template. See [Godot maintenance](godot-maintenance.md).
 
 Run `npm ci` in `frontend/` to materialize the ignored browser files. `npm run assets:sync` refreshes them after artwork edits; the dev, test and typecheck lifecycle scripts also synchronize them. `npm run assets:check` fails if a generated alias is missing or differs from its source. Never edit or commit a generated alias. The album manifest is generated in exactly the same way, without changing its crop data.
 

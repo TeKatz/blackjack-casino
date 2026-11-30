@@ -170,7 +170,7 @@ The regression suite verifies all six initially traversable boss gates, trigger 
 
 ## Build and tests
 
-From a Windows checkout run `pwsh ./tools/build_midnight_descent.ps1 -OutputDirectory artifacts/app/MidnightDescent`. The script downloads the pinned Godot 4.5.1 editor and Windows export template, imports the game, runs smoke tests and exports an executable and PCK alongside the casino application.
+From a Windows checkout run `pwsh ./tools/build_midnight_descent.ps1 -OutputDirectory artifacts/app/MidnightDescent`. The script uses the [shared Godot toolchain](development/godot-maintenance.md) to obtain the pinned Godot 4.5.1 editor and Windows export template, imports the game, runs smoke tests and exports an executable and PCK alongside the casino application.
 
 Godot CI imports and parses the project and runs menu/model and gameplay-scene smoke tests. The model checks four forge effects, contract selection and payouts, all class-relic offer pools and their isolation, class gameplay synergy samples, existing synergies, Black Sun stack damage, boss HP and phase gates, dash effects, reset behavior, seating collisions, room traversal and combat progression. Visual validation on Windows, including font sizes and longer German strings, is still required.
 

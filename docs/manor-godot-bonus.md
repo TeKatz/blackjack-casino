@@ -91,7 +91,7 @@ is discarded and a fresh iframe/ready handshake is required.
   must never exist in ordinary slot mode.
 - `frontend/src/graphics/manorGhostClue.ts`: classifies already-authorized
   C# ghost clues for atmospheric feedback, not location prediction.
-- `tools/build_manor_bonus_web.ps1`: pinned Godot editor/export templates,
+- `tools/build_manor_bonus_web.ps1`: [shared pinned Godot toolchain](development/godot-maintenance.md),
   Godot headless checks and self-contained Web export to
   `frontend/dist/manor3d/` before desktop packaging.
 
