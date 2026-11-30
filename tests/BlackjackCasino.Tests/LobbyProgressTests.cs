@@ -1,4 +1,5 @@
 using BlackjackCasino.Core;
+using BlackjackCasino.Core.Adventure;
 using BlackjackCasino.HostShared;
 
 namespace BlackjackCasino.Tests;
@@ -25,15 +26,14 @@ public sealed class LobbyProgressTests
     public void ChallengeSelectionUsesHighestRelativeIncompleteProgressAndSkipsClaimedRewards()
     {
         var profile = new PlayerProfileState { LifetimeStatistics = new StatisticsSnapshot { RoundsPlayed = 912, HandsPlayed = 912, HandsWon = 403, Blackjacks = 41 } };
-        var claimed = profile.ClaimedChallengeIds.ToHashSet();
-        ChallengeDefinition expected = ChallengeCatalog.All.Where(c => !claimed.Contains(c.Id) && ChallengeCatalog.Progress(profile, c) < c.Goal)
-            .OrderByDescending(c => ChallengeCatalog.Progress(profile, c) / c.Goal).First();
+        ChallengeDefinition expected = ChallengeRegistry.All.Where(c => !ChallengeRegistry.IsClaimed(profile, c) && ChallengeRegistry.Progress(profile, c) < c.Goal)
+            .OrderByDescending(c => ChallengeRegistry.Progress(profile, c) / c.Goal).First();
         LobbyProgressSnapshot progress = LobbyProgressSnapshot.From(profile);
         Assert.Equal(expected.Id, progress.ChallengeId);
         Assert.InRange(progress.ChallengeFraction, 0, .999999);
         profile.ClaimedChallengeIds.Add(expected.Id);
         Assert.NotEqual(expected.Id, LobbyProgressSnapshot.From(profile).ChallengeId);
-        foreach (ChallengeDefinition challenge in ChallengeCatalog.All) profile.ClaimedChallengeIds.Add(challenge.Id);
+        foreach (ChallengeDefinition challenge in ChallengeRegistry.All) profile.ClaimedChallengeIds.Add(challenge.Id);
         Assert.Null(LobbyProgressSnapshot.From(profile).ChallengeId);
         Assert.Equal(0, LobbyProgressSnapshot.From(profile).ReadyCount);
     }
