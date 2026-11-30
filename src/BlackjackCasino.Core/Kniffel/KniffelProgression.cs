@@ -19,6 +19,8 @@ public sealed class KniffelStatistics
     public long FullHouses { get; set; }
     public long LargeStraights { get; set; }
     public long CompletedGames { get; set; }
+    public long MultipleKniffelGames { get; set; }
+    public long NoScratchGames { get; set; }
     public long TotalScore { get; set; }
     public int BestScore { get; set; }
 }
@@ -57,6 +59,8 @@ public sealed class KniffelProgression(ProgressionService progression)
         KniffelStatistics stats = progression.State.Kniffel;
         if (!stats.RewardedGameIds.Add(game.GameId)) return ProgressionAward.None;
         stats.CompletedGames++;
+        if (game.KniffelsScored >= 2) stats.MultipleKniffelGames++;
+        if (KniffelGame.Categories.All(category => game.ScoreFor(category) > 0)) stats.NoScratchGames++;
         stats.UpperBonuses += game.UpperBonus > 0 ? 1 : 0;
         stats.FiveOfAKinds += game.KniffelsScored;
         stats.FullHouses += game.ScoreFor(KniffelCategory.FullHouse) > 0 ? 1 : 0;

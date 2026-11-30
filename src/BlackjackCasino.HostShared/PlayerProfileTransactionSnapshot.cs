@@ -46,6 +46,8 @@ internal static class PlayerProfileTransactionSnapshot
             OwnedCosmeticIds = [.. source.OwnedCosmeticIds],
             ClaimedChallengeIds = [.. source.ClaimedChallengeIds],
             Adventure = source.Adventure,
+            ExpandedChallenges = source.ExpandedChallenges,
+            IndianRuby = source.IndianRuby,
             TowerDefense = source.TowerDefense,
             Minesweeper = source.Minesweeper,
             Kniffel = source.Kniffel,

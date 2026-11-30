@@ -8,7 +8,10 @@ public static class ProfileNormalization
     public static void Normalize(PlayerProfileState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        state.ExpandedChallenges ??= new();
         state.Kniffel ??= new();
+        state.Kniffel.MultipleKniffelGames = Math.Clamp(state.Kniffel.MultipleKniffelGames, 0, Math.Max(0, state.Kniffel.CompletedGames));
+        state.Kniffel.NoScratchGames = Math.Clamp(state.Kniffel.NoScratchGames, 0, Math.Max(0, state.Kniffel.CompletedGames));
         state.Kniffel.RewardedGameIds ??= [];
         state.Kniffel.RewardedGameIds.Remove(Guid.Empty);
         state.Kniffel.EnteredTableIds ??= [];

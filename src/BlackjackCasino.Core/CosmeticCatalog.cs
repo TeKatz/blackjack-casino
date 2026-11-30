@@ -19,6 +19,17 @@ public static class CosmeticCatalog
 
         new(DefaultDiceSetId, "House Ivory", CosmeticKind.DiceSet, 0, false, "The original Midnight Dice. Appearance only.", "dice-ivory"),
 
+        new("title-mastery-roulette", "Wheel Virtuoso", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-gold"),
+        new("title-mastery-ruby", "Ruby Sovereign", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-rose"),
+        new("title-mastery-empire", "Empire Architect", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-gold"),
+        new("title-mastery-scratch", "Ticket Connoisseur", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-teal"),
+        new("title-mastery-descent", "Crown of the Depths", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-violet"),
+        new("title-mastery-album", "Grand Curator", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-ice"),
+        new("title-mastery-dice", "Dice Virtuoso", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-amber"),
+        new("title-mastery-lounge", "Lounge Maestro", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-teal"),
+        new("title-mastery-arcade", "Arcade Royalty", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-neon-cyan"),
+        new("title-mastery-club", "Midnight Completionist", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-dynasty-gold"),
+
         // Premium colour titles and quiet, unanimated standard frames.
         new("title-velvet-sovereign", "Velvet Sovereign", CosmeticKind.Title, 6500, true, "A royal violet signature.", "title-violet"),
         new("title-golden-hour", "Golden Hour", CosmeticKind.Title, 7200, true, "A warm gold signature.", "title-gold"),
