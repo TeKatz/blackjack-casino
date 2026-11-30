@@ -1,5 +1,6 @@
 using System.Globalization;
 using BlackjackCasino.Core;
+using BlackjackCasino.Core.Adventure;
 using BlackjackCasino.Core.Collections;
 using BlackjackCasino.Core.Hosting;
 using BlackjackCasino.HostShared;
@@ -20,9 +21,9 @@ internal static class NativeLobbySnapshot
         AppPreferences preferences = session.Preferences;
         LobbyProgressSnapshot progress = LobbyProgressSnapshot.From(player);
         CasinoVaultSnapshot vault = CasinoVaultService.Snapshot(player);
-        int challenges = ChallengeCatalog.All.Count;
+        int challenges = ChallengeRegistry.All.Count;
         int complete = ChallengeCatalog.All.Count(challenge =>
-            ChallengeCatalog.Progress(player, challenge) >= challenge.Goal);
+            ChallengeRegistry.Complete(player, challenge));
         DailyLoginStatus daily = DailyLoginProgress.GetStatus(
             preferences.LastDailyLoginClaimDate,
             preferences.DailyLoginClaims,
@@ -81,7 +82,9 @@ internal static class NativeLobbySnapshot
             SeasonRequired = progress.SeasonRequired,
             SeasonFraction = progress.SeasonFraction,
             SeasonComplete = progress.SeasonComplete,
-            ChallengeName = progress.ChallengeName,
+            ChallengeName = progress.ChallengeId is string challengeId && ChallengeRegistry.TryGet(challengeId) is { } nextChallenge
+                ? ExpandedChallengeCatalog.Localize(nextChallenge, preferences.Language == UiLanguagePreference.German).Name
+                : progress.ChallengeName,
             ChallengeFraction = progress.ChallengeFraction,
             ChallengeTotal = challenges,
             ChallengeCompleted = complete,

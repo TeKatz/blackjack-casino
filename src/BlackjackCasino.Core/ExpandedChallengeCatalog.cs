@@ -155,6 +155,11 @@ public static class ExpandedChallengeCatalog
         ChallengeRegistry.All.Any(c => c.Category == category && c.IsEndgame && ChallengeRegistry.Complete(p,c)));
     private static int EndgameCount(PlayerProfileState p) => ChallengeRegistry.All.Count(c =>
         c.Category != ChallengeCategory.Mastery && c.IsEndgame && ChallengeRegistry.Complete(p,c));
-    private static int NonMasteryClaimed(PlayerProfileState p) => ChallengeRegistry.All.Count(c =>
-        c.Category != ChallengeCategory.Mastery && ChallengeRegistry.IsClaimed(p,c));
+    private static int NonMasteryClaimed(PlayerProfileState p)
+    {
+        var claimed = p.ClaimedChallengeIds.ToHashSet(StringComparer.Ordinal);
+        return ChallengeRegistry.All.Count(c => c.Category != ChallengeCategory.Mastery &&
+            (claimed.Contains(c.Id) || c.Category == ChallengeCategory.Jigsaw &&
+             p.Jigsaw.UnlockedAchievementIds.Contains(c.Id["jigsaw-".Length..])));
+    }
 }

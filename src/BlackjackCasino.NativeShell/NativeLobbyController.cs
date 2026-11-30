@@ -1,5 +1,6 @@
 using BlackjackCasino.Core;
 using BlackjackCasino.Core.Collections;
+using BlackjackCasino.Core.Adventure;
 using BlackjackCasino.Core.Hosting;
 using BlackjackCasino.HostShared;
 
@@ -24,7 +25,7 @@ internal sealed class NativeLobbyController(NativeCasinoRuntime runtime)
     private NativeLobbyOutcome Commit(Func<NativeLobbyOutcome> action)
     {
         if (runtime.HandInProgress || runtime.ManorRequiresRestart
-            || runtime.RouletteRequiresRestart || runtime.LoungeRequiresRestart)
+            || runtime.RouletteRequiresRestart || runtime.LoungeRequiresRestart || runtime.ScratchcardRequiresRestart)
             return new(false, "Finish the active game or restart after save recovery.");
         try
         {
@@ -164,7 +165,8 @@ internal sealed class NativeLobbyController(NativeCasinoRuntime runtime)
 
     internal NativeLobbyOutcome ClaimChallenge(string id) => Commit(() =>
     {
-        if (!ChallengeCatalog.All.Any(challenge => challenge.Id == id))
+        runtime.SyncEmpireChallenges();
+        if (ChallengeRegistry.TryGet(id) is null)
             return new(false, "Unknown challenge.");
         ChallengeClaimResult outcome = Progress.ClaimChallenge(id);
         return new(outcome.Success, outcome.Message);
@@ -172,6 +174,7 @@ internal sealed class NativeLobbyController(NativeCasinoRuntime runtime)
 
     internal NativeLobbyOutcome ClaimAllChallenges() => Commit(() =>
     {
+        runtime.SyncEmpireChallenges();
         ChallengeClaimAllResult result = Progress.ClaimAllChallenges();
         return new(result.Success, result.Message);
     });

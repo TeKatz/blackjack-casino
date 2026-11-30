@@ -7,6 +7,7 @@ export type ChallengeEntry={
   complete:boolean;claimed:boolean;canClaim:boolean;automaticallyAwarded:boolean;
   coinReward:number;pack:string|null;
   cosmeticReward?:string|null;cosmeticRewardVariant?:string|null;
+  cosmeticRewardKind?:'Title'|'Frame'|'Portrait'|'CardSet'|'DiceSet'|null;
 };
 export type ChallengesSnapshot={
   total:number;complete:number;claimed:number;ready:number;readyCoins:number;
@@ -76,6 +77,7 @@ export function isChallenges(x:unknown):x is ChallengesSnapshot{
     &&num(e.progress)&&num(e.goal)&&pct(e.fraction)&&count(e.coinReward)
     &&(e.pack===null||str(e.pack))
     &&(e.cosmeticReward===undefined||e.cosmeticReward===null||str(e.cosmeticReward))
+    &&(e.cosmeticRewardKind===undefined||e.cosmeticRewardKind===null||['Title','Frame','Portrait','CardSet','DiceSet'].includes(String(e.cosmeticRewardKind)))
     &&(e.cosmeticRewardVariant===undefined||e.cosmeticRewardVariant===null
        ||str(e.cosmeticRewardVariant)&&/^[a-z0-9-]{1,100}$/.test(e.cosmeticRewardVariant)));
 }

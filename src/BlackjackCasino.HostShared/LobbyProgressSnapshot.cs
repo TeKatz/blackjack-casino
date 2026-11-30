@@ -22,11 +22,15 @@ internal sealed record LobbyProgressSnapshot(
         ChallengeDefinition? closest = null;
         decimal value = 0, fraction = -1;
         int ready = 0; long coins = 0;
-        foreach (ChallengeDefinition challenge in ChallengeCatalog.All)
+        foreach (ChallengeDefinition challenge in ChallengeRegistry.All)
         {
             if (ChallengeRegistry.IsClaimed(profile, challenge)) continue;
-            decimal progress = Math.Max(0, ChallengeCatalog.Progress(profile, challenge));
-            if (progress >= challenge.Goal) { ready++; coins += challenge.CoinReward; continue; }
+            decimal progress = Math.Max(0, ChallengeRegistry.Progress(profile, challenge));
+            if (progress >= challenge.Goal)
+            {
+                if (challenge.Category != ChallengeCategory.Jigsaw) { ready++; coins += challenge.CoinReward; }
+                continue;
+            }
             decimal ratio = progress / Math.Max(1, challenge.Goal);
             if (ratio <= fraction) continue;
             fraction = ratio; closest = challenge; value = progress;

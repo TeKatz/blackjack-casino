@@ -15,10 +15,20 @@ const statuses:{id:ChallengeStatus;en:string;de:string}[]=[
   {id:'unclaimed',en:'Unclaimed',de:'Nicht abgeholt'},
 ];
 const categoryIcons:Record<string,string>={
+  Roulette:'◉','Sunset Ruby':'♦','Casino Empire':'♛',Scratchcards:'▧','Midnight Descent':'⚔','Collection Album':'▤',Mastery:'♕',
   Blackjack:'♠','Midnight Reels':'▣','Midnight Manor':'☽','Neon Vault':'◇','Nine Lives':'●',
   'Midnight Dice':'⚄',Sudoku:'▦','Word Search':'⌕',Memory:'✦',Solitaire:'♣',
   Jigsaw:'◈','Arcade Games':'✦','Midnight Merge':'♛','Midnight Bastion':'♜','Midnight Sweep':'✺',Adventure:'⚔',Lifetime:'♜',Prestige:'♕',
 };
+const groups=[
+  {id:'casino',de:'Casino-Spiele',en:'Casino games',categories:['Blackjack','Roulette','Midnight Dice','Midnight Reels','Midnight Manor','Neon Vault','Nine Lives','Sunset Ruby','Scratchcards']},
+  {id:'lounge',de:'Chill Lounge',en:'Chill Lounge',categories:['Sudoku','Word Search','Memory','Jigsaw','Solitaire','Midnight Bastion','Midnight Sweep','Adventure']},
+  {id:'worlds',de:'Spielwelten & Arcade',en:'Worlds & arcade',categories:['Midnight Merge','Casino Empire','Midnight Descent','Arcade Games']},
+  {id:'profile',de:'Sammlung & Meisterschaft',en:'Collection & mastery',categories:['Collection Album','Mastery','Lifetime','Prestige']},
+] as const;
+const labelCategory=(category:string,de:boolean)=>de?({'Lifetime':'Lebenszeit','Word Search':'Wortsuche','Collection Album':'Sammelalbum','Scratchcards':'Rubbellose','Mastery':'Meisterschaft'} as Record<string,string>)[category]??category:category;
+const entryCategory=(entry:ChallengeEntry)=>entry.isAdventure?'Adventure':entry.category;
+const rewardName=(entry:ChallengeEntry,de:boolean)=>({Title:de?'Exklusiver Titel':'Exclusive title',Frame:de?'Exklusiver Rahmen':'Exclusive frame',Portrait:de?'Exklusives Porträt':'Exclusive portrait',CardSet:de?'Exklusives Kartenset':'Exclusive card set',DiceSet:de?'Exklusiver Würfelskin':'Exclusive dice set'}[entry.cosmeticRewardKind??'Portrait']);
 const pct=(v:number)=>Math.round(Math.max(0,Math.min(1,v))*100);
 function Card({entry,de,pending,onClaim}:{
   entry:ChallengeEntry;de:boolean;pending:boolean;onClaim:(id:string)=>void;
@@ -29,7 +39,7 @@ function Card({entry,de,pending,onClaim}:{
   return <article data-challenge-id={entry.id}
     className={'record-challenge '+(ready?'record-ready ':entry.claimed?'record-claimed ':'')+(entry.isEndgame?'record-endgame':'')}>
     <header className="record-challenge-head">
-      <span>{categoryIcons[entry.category]||'✦'} &nbsp; {entry.isAdventure?'Adventure':entry.category}</span>
+      <span>{categoryIcons[entryCategory(entry)]||'✦'} &nbsp; {labelCategory(entryCategory(entry),de)}</span>
       <span className={'challenge-state '+(ready?'ready':entry.claimed?'claimed':'')}>{entry.isEndgame?'✧ ENDGAME · ':''}{label}</span>
     </header>
     <h3>{entry.name}</h3>
@@ -44,8 +54,8 @@ function Card({entry,de,pending,onClaim}:{
         <strong>◆ {entry.coinReward.toLocaleString('en-US')}</strong>
         {entry.pack&&<small>+ {entry.pack} {de?'Paket':'pack'}</small>}
         {entry.cosmeticReward&&<span className="challenge-portrait-reward">
-          {entry.cosmeticRewardVariant&&<img src={portraitPath(entry.cosmeticRewardVariant)} alt="" loading="lazy"/>}
-          <small>+ {de?'Exklusives Porträt':'Exclusive portrait'}: {entry.cosmeticReward}</small>
+          {(!entry.cosmeticRewardKind||entry.cosmeticRewardKind==='Portrait')&&entry.cosmeticRewardVariant&&<img src={portraitPath(entry.cosmeticRewardVariant)} alt="" loading="lazy"/>}
+          <small>+ {rewardName(entry,de)}: {entry.cosmeticReward}</small>
         </span>}
         {entry.automaticallyAwarded&&<small>{de?'Automatisch beim Puzzeln vergeben':'Automatically awarded in Jigsaw Puzzle'}</small>}
       </div>
@@ -61,16 +71,30 @@ export function ModernChallenges({data,loaded,language,pending,onBack,onClaim,on
   const [category,setCategory]=useState('All');
   const [status,setStatus]=useState<ChallengeStatus>('all');
   const [query,setQuery]=useState('');
+  const [scope,setScope]=useState('all');
+  const [sort,setSort]=useState('progress');
+  const [masteryOnly,setMasteryOnly]=useState(false);
+  const [exclusiveOnly,setExclusiveOnly]=useState(false);
+  const categoryCounts=useMemo(()=>{
+    const result=new Map<string,{total:number;complete:number;ready:number}>();
+    for(const entry of data.entries){const key=entryCategory(entry);const count=result.get(key)??{total:0,complete:0,ready:0};
+      count.total++;if(entry.complete)count.complete++;if(entry.canClaim)count.ready++;result.set(key,count);}
+    return result;
+  },[data.entries]);
   const [page,setPage]=useState(0);
   const all=useMemo(()=>{
     const text=query.trim().toLocaleLowerCase();
-    return data.entries.filter(e=>(category==='All'||(category==='Adventure'?e.isAdventure:e.category===category))
+    const group=groups.find(g=>g.id===scope);
+    return data.entries.filter(e=>(category==='All'||entryCategory(e)===category)
+      &&(!group||group.categories.some(c=>c===entryCategory(e)))
+      &&(!masteryOnly||e.isEndgame)&&(!exclusiveOnly||!!e.cosmeticReward)
       &&(!text||(e.name+' '+e.description+' '+e.category+(e.isEndgame?' endgame':'')).toLocaleLowerCase().includes(text))
       &&(status==='all'||status==='ready'&&e.canClaim||status==='progress'&&!e.complete&&!e.claimed
         ||status==='claimed'&&e.claimed||status==='unclaimed'&&!e.claimed))
       .sort((a,b)=>(a.claimed?2:a.canClaim?0:1)-(b.claimed?2:b.canClaim?0:1)
-        ||a.category.localeCompare(b.category)||a.name.localeCompare(b.name));
-  },[data.entries,category,status,query]);
+        ||(sort==='reward'?b.coinReward-a.coinReward:sort==='progress'?b.fraction-a.fraction:0)
+        ||entryCategory(a).localeCompare(entryCategory(b))||a.name.localeCompare(b.name));
+  },[data.entries,category,status,query,scope,sort,masteryOnly,exclusiveOnly]);
   const pageSize=12;
   const maxPage=Math.max(0,Math.ceil(all.length/pageSize)-1);
   const current=Math.min(page,maxPage);
@@ -110,13 +134,23 @@ export function ModernChallenges({data,loaded,language,pending,onBack,onClaim,on
         <p className="record-help">{de?
           '„Alle abholen“ berücksichtigt auch Aufgaben außerhalb deiner aktuellen Filter.':
           'Claim all includes every ready reward, even those hidden by your filters.'}</p>
-        <div className="record-category-list">
-          {['All','Adventure',...data.categories.filter(c=>c!=='Adventure')].map(c=>
-            <button type="button" key={c} aria-pressed={category===c}
-              className={'record-category '+(category===c?'active':'')}
-              onClick={()=>{setCategory(c);resetPage();}}>
-              <span aria-hidden="true">{categoryIcons[c]||'✦'}</span> {c==='All'?(de?'Alle Spiele':'All games'):c==='Lifetime'&&de?'Lebenszeit':c==='Prestige'?'Prestige':c}
-            </button>)}
+        <div className="record-challenge-scopes" aria-label={de?'Spielbereiche':'Game groups'}>
+          {[{id:'all',de:'Alle Bereiche',en:'All areas'},...groups].map(group=>
+            <button type="button" className={'record-category '+(scope===group.id?'active':'')} key={group.id}
+              aria-pressed={scope===group.id} onClick={()=>{setScope(group.id);setCategory('All');resetPage();}}>
+              {de?group.de:group.en}</button>)}
+        </div>
+        <div className="record-category-list record-challenge-categories">
+          {['All',...new Set(['Adventure',...data.categories])].filter(c=>c==='All'||scope==='all'||
+            groups.find(g=>g.id===scope)?.categories.some(k=>k===c)).map(c=>{
+              const count=categoryCounts.get(c);
+              return <button type="button" key={c} aria-pressed={category===c}
+                className={'record-category '+(category===c?'active':'')}
+                onClick={()=>{setCategory(c);resetPage();}}>
+                <span aria-hidden="true">{categoryIcons[c]||'✦'}</span> {c==='All'?(de?'Alle Spiele':'All games'):labelCategory(c,de)}
+                {count&&<small>{count.complete}/{count.total}{count.ready>0?' · ✦ '+count.ready:''}</small>}
+              </button>;
+          })}
         </div>
         <div className="record-filter-bottom">
           <label className="record-search"><span className="sr-only">{de?'Aufgaben suchen':'Search challenges'}</span>
@@ -129,6 +163,7 @@ export function ModernChallenges({data,loaded,language,pending,onBack,onClaim,on
           <button type="button" className="record-reset" onClick={()=>{setCategory('All');setQuery('');setStatus('all');setPage(0);}}>
             {de?'Zurücksetzen':'Reset filters'}</button>
         </div>
+        <div className="record-challenge-special"><label><input type="checkbox" checked={masteryOnly} onChange={e=>{setMasteryOnly(e.target.checked);resetPage();}}/> {de?'Nur Endgame':'Endgame only'}</label><label><input type="checkbox" checked={exclusiveOnly} onChange={e=>{setExclusiveOnly(e.target.checked);resetPage();}}/> {de?'Exklusive Belohnungen':'Exclusive rewards'}</label></div>
       </section>
       <div className="record-list-head"><h2>{de?'Meilensteine':'Milestones'}</h2>
         <span>{all.length} {de?'Ergebnisse':'results'}</span></div>

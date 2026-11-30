@@ -56,6 +56,11 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         ChallengeCategory.TowerDefense => "Midnight Bastion",
         ChallengeCategory.Minesweeper => "Midnight Sweep",
         ChallengeCategory.Arcade => "Arcade Games",
+        ChallengeCategory.SunsetRuby => "Sunset Ruby",
+        ChallengeCategory.CasinoEmpire => "Casino Empire",
+        ChallengeCategory.MidnightDescent => "Midnight Descent",
+        ChallengeCategory.Collection => "Collection Album",
+        ChallengeCategory.Scratchcards => "Scratchcards",
         _ => category.ToString(),
     };
 
@@ -79,18 +84,21 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
 
     private object GetModernChallengesSnapshot()
     {
+        runtime.SyncEmpireChallenges();
         PlayerProfileState profile = progressionController!.Profile;
+        bool german = runtime.Preferences.Language == UiLanguagePreference.German;
         var entries = ChallengeRegistry.All.Select(challenge =>
         {
             decimal progress = ChallengeRegistry.Progress(profile, challenge);
             bool complete = progress >= challenge.Goal;
             bool claimed = ChallengeRegistry.IsClaimed(profile, challenge);
+            var localized = ExpandedChallengeCatalog.Localize(challenge, german);
             return new
             {
                 challenge.Id,
-                Name = RecordChallengeName(challenge),
-                Description = RecordChallengeDescription(challenge),
-                Category = RecordCategory(challenge.Category),
+                Name = localized.Name,
+                Description = localized.Description,
+                Category = AdventureChallengeCatalog.IsAdventure(challenge) ? "Adventure" : RecordCategory(challenge.Category),
                 IsAdventure = AdventureChallengeCatalog.IsAdventure(challenge),
                 challenge.IsEndgame,
                 Progress = (double)Math.Max(0m, progress),
@@ -107,6 +115,8 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                     ? CosmeticCatalog.Get(cosmeticId).Name : null,
                 CosmeticRewardVariant = challenge.CosmeticRewardId is string variantId
                     ? CosmeticCatalog.Get(variantId).VisualVariant : null,
+                CosmeticRewardKind = challenge.CosmeticRewardId is string kindId
+                    ? CosmeticCatalog.Get(kindId).Kind.ToString() : null,
                 Pack = challenge.Category == ChallengeCategory.Jigsaw ? null
                     : ProgressionService.ChallengePack(challenge)?.ToString(),
             };
