@@ -374,11 +374,16 @@ internal sealed partial class NativeShellForm
             if (activeMode is null && listening && ready)
                 HandleLobbyAction(message ?? string.Empty, root);
             else if (ready && message is "reels.command" or "indian-ruby.command" or "neon-vault.command"
-                or "nine-lives.command" or "midnight-merge.command" or "midnight-dice.command"
+                or "nine-lives.command" or "midnight-merge.command"
                 or "lounge.sudoku.command" or "lounge.solitaire.command"
                 or "lounge.word-search.command" or "lounge.memory.command"
                 or "lounge.jigsaw.command" or "lounge.adventure.command"
                 or "lounge.tower-defense.command" or "lounge.minesweeper.command")
+                hostAudio.Update(activeMode, runtime.Preferences);
+            else if (ready && activeMode == "midnight-dice" && message == "midnight-dice.command"
+                && root.TryGetProperty("action", out JsonElement diceAction)
+                && diceAction.ValueKind == JsonValueKind.String
+                && diceAction.GetString() is "music.set" or "sound.set" or "animations.set")
                 hostAudio.Update(activeMode, runtime.Preferences);
         }
         catch (JsonException) { }

@@ -343,6 +343,8 @@ internal static class NativeShellWebSmoke
                             }
                         }
                     }
+                    if (mode == "midnight-dice")
+                        await DicePresentationSmoke.VerifyAsync(form.BrowserCore!);
                     Console.WriteLine("PASS: WPF-free WebView2 React UI-ready: " + mode);
                     form.ReturnForAcceptance();
                     if (form.BrowserMode is not null)
