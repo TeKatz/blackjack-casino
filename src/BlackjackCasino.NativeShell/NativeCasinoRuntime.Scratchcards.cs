@@ -76,6 +76,7 @@ internal sealed partial class NativeCasinoRuntime
             table.Session.ResetBankroll(ticket.BankrollAfter);
             table.NormalizeBet();
             Preferences = Preferences with { Bankroll = ticket.BankrollAfter };
+            SyncScratchcardChallenges();
             status = ticket.Prize > 0m ? "Scratchcard payout collected." : "Scratchcard completed.";
             return (true, status);
         }

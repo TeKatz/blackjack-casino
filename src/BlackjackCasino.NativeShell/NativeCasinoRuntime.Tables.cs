@@ -59,7 +59,8 @@ internal sealed partial class NativeCasinoRuntime
         AppPreferences candidate = Preferences with { Bankroll = result.Bankroll };
         try
         {
-            NativeRouletteReceipt receipt = rouletteJournal.Commit(roundId, result, candidate);
+            NativeRouletteReceipt receipt = rouletteJournal.Commit(roundId, result, candidate, bets: bets);
+            SyncRouletteChallenges();
             table.Session.ResetBankroll(result.Bankroll);
             table.NormalizeBet();
             Preferences = candidate;

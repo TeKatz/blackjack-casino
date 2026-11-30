@@ -26,6 +26,7 @@ internal sealed class NativeScratchcardJournal
     }
 
     internal ScratchcardTicket? Latest => state?.Tickets.LastOrDefault();
+    internal IReadOnlyList<ScratchcardTicket> Tickets => state?.Tickets ?? [];
     internal int Purchased => state?.Tickets.Length ?? 0;
     internal bool Contains(Guid id) => state?.Tickets.Any(ticket => ticket.TicketId == id) == true;
     internal ScratchcardTicket? Find(Guid id) => state?.Tickets.FirstOrDefault(ticket => ticket.TicketId == id);

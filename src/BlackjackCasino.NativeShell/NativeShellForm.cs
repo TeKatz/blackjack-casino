@@ -129,6 +129,7 @@ internal sealed partial class NativeShellForm : Form
         profileDirectory ??= HostPreviewStorage.DefaultDirectory(localAppData);
         profileDirectory = HostPreviewStorage.RequireIsolatedDirectory(profileDirectory, localAppData);
         runtime = new NativeCasinoRuntime(profileDirectory);
+        if (managedRelease && !unattendedSmoke) runtime.SyncInstalledDescentChallenges();
         lobbyController = new NativeLobbyController(runtime);
         environment = new Lazy<Task<CoreWebView2Environment>>(() =>
             CoreWebView2Environment.CreateAsync(

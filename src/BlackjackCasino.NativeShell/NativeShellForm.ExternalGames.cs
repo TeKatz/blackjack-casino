@@ -47,6 +47,7 @@ internal sealed partial class NativeShellForm
                 WindowState = previousState == FormWindowState.Minimized
                     ? FormWindowState.Normal : previousState;
                 Activate();
+                if (managedRelease) runtime.SyncInstalledDescentChallenges();
                 RefreshLobbySnapshot();
                 hostAudio.Update(activeMode, runtime.Preferences);
             }

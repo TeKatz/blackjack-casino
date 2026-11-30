@@ -53,6 +53,7 @@ internal sealed partial class NativeCasinoRuntime
                     PlayerStateStore.SaveOrThrow(preferences, directory);
                     Preferences = preferences;
                 });
+            SyncEmpireChallenges();
             status = result.Message;
             return result;
         }

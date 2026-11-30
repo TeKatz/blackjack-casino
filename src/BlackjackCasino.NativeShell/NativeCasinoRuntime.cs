@@ -119,6 +119,9 @@ internal sealed partial class NativeCasinoRuntime : IDisposable
             initialHistory: PlayerProfileStore.LoadHistory(directory),
             historySaver: entries => SaveHistoryToDisk(directory, entries));
         empire = new EmpireService(Preferences.Empire);
+        SyncRouletteChallenges();
+        SyncScratchcardChallenges();
+        SyncEmpireChallenges();
         table = new BlackjackTableController(Preferences);
         reelsBet = Math.Clamp(Preferences.SlotBet, SlotMachineRules.MinimumBet, SlotMachineRules.MaximumBet);
         neonBet = NeonVaultRules.Bets.OrderBy(bet => Math.Abs(bet - Preferences.NeonVaultBet)).First();
@@ -131,8 +134,11 @@ internal sealed partial class NativeCasinoRuntime : IDisposable
         }
     }
 
-    internal object LobbySnapshot(bool showStartupNews = false) =>
-        NativeLobbySnapshot.Create(this, showStartupNews);
+    internal object LobbySnapshot(bool showStartupNews = false)
+    {
+        SyncEmpireChallenges();
+        return NativeLobbySnapshot.Create(this, showStartupNews);
+    }
 
     internal void SetLobbyLanguage(UiLanguagePreference language)
     {

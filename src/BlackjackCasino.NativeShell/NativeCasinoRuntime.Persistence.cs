@@ -36,6 +36,7 @@ internal sealed partial class NativeCasinoRuntime
             MidnightMerge = mergeBoard?.Snapshot ?? Preferences.MidnightMerge,
             Empire = empire.Snapshot,
         };
+        SyncEmpireChallenges();
         // This native profile directory is intentionally separate from the legacy root.
         PlayerStateStore.SaveOrThrow(Preferences, directory);
         SaveProfileToDisk(directory, Profile);
