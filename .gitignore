@@ -24,12 +24,73 @@ Thumbs.db
 *.sha256
 update-manifest.local.json
 
-# Modern Manor frontend
+# Modern casino frontend
 frontend/node_modules/
 frontend/dist/
 frontend/coverage/
 frontend/.vite/
 
 # Godot editor and local export artifacts
-/games/midnight-descent/.godot/
-/games/midnight-descent/build/
+/games/*/.godot/
+/games/*/build/
+
+# Generated browser aliases (source: frontend/shared-assets.json)
+/frontend/public/album/atlas/astral-sovereigns.png
+/frontend/public/album/atlas/celestial-voyage.png
+/frontend/public/album/atlas/clockwork.png
+/frontend/public/album/atlas/desert-gold.png
+/frontend/public/album/atlas/enchanted-forest.png
+/frontend/public/album/atlas/eternal-casino.png
+/frontend/public/album/atlas/frost-kingdom.png
+/frontend/public/album/atlas/midnight-manor.png
+/frontend/public/album/atlas/mythic-relics.png
+/frontend/public/album/atlas/neon-city.png
+/frontend/public/album/atlas/ocean-depths.png
+/frontend/public/album/atlas/pirate-cove.png
+/frontend/public/album/atlas/primordial-dragons.png
+/frontend/public/album/atlas/royal-court.png
+/frontend/public/album/atlas/sakura-garden.png
+/frontend/public/album/atlas/velvet-table.png
+/frontend/public/jigsaw/scenes/celestial-voyage.jpg
+/frontend/public/jigsaw/scenes/clockwork.jpg
+/frontend/public/jigsaw/scenes/desert-gold.jpg
+/frontend/public/jigsaw/scenes/enchanted-forest.jpg
+/frontend/public/jigsaw/scenes/eternal-casino.jpg
+/frontend/public/jigsaw/scenes/frost-kingdom.jpg
+/frontend/public/jigsaw/scenes/midnight-manor.jpg
+/frontend/public/jigsaw/scenes/neon-city.jpg
+/frontend/public/jigsaw/scenes/ocean-depths.jpg
+/frontend/public/jigsaw/scenes/pirate-cove.jpg
+/frontend/public/jigsaw/scenes/primordial-dragons.jpg
+/frontend/public/jigsaw/scenes/sakura-garden.jpg
+/frontend/public/lobby/art/ambient.png
+/frontend/public/lobby/art/blackjack.png
+/frontend/public/lobby/art/chill.png
+/frontend/public/lobby/art/daily.png
+/frontend/public/lobby/art/dice.png
+/frontend/public/lobby/art/empire.png
+/frontend/public/lobby/art/hero.png
+/frontend/public/lobby/art/manor.png
+/frontend/public/lobby/art/merge.png
+/frontend/public/lobby/art/neon.png
+/frontend/public/lobby/art/nine-lives.jpg
+/frontend/public/lobby/art/reels.png
+/frontend/public/shop/portraits/card-shark.png
+/frontend/public/shop/portraits/dynasty-heiress.jpg
+/frontend/public/shop/portraits/eclipse-lady.jpg
+/frontend/public/shop/portraits/eclipse-moon.jpg
+/frontend/public/shop/portraits/eclipse-raven.jpg
+/frontend/public/shop/portraits/eclipse-sovereign.jpg
+/frontend/public/shop/portraits/golden-joker.png
+/frontend/public/shop/portraits/house-guest.jpg
+/frontend/public/shop/portraits/lucky-raven.png
+/frontend/public/shop/portraits/midnight-lady.png
+/frontend/public/shop/portraits/moon-cat.png
+/frontend/public/shop/portraits/neon-ace.png
+/frontend/public/shop/portraits/neon-croupier.jpg
+/frontend/public/shop/portraits/neon-emperor.jpg
+/frontend/public/shop/portraits/neon-overseer.jpg
+/frontend/public/shop/portraits/night-dealer.png
+/frontend/public/shop/portraits/secret-guest.jpg
+/frontend/public/shop/portraits/velvet-king.png
+/frontend/src/lobby/albumArtManifest.json

@@ -1,0 +1,238 @@
+[
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/astral-sovereigns.png",
+    "target": "frontend/public/album/atlas/astral-sovereigns.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/celestial-voyage.png",
+    "target": "frontend/public/album/atlas/celestial-voyage.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/clockwork.png",
+    "target": "frontend/public/album/atlas/clockwork.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/desert-gold.png",
+    "target": "frontend/public/album/atlas/desert-gold.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/enchanted-forest.png",
+    "target": "frontend/public/album/atlas/enchanted-forest.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/eternal-casino.png",
+    "target": "frontend/public/album/atlas/eternal-casino.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/frost-kingdom.png",
+    "target": "frontend/public/album/atlas/frost-kingdom.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/midnight-manor.png",
+    "target": "frontend/public/album/atlas/midnight-manor.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/mythic-relics.png",
+    "target": "frontend/public/album/atlas/mythic-relics.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/neon-city.png",
+    "target": "frontend/public/album/atlas/neon-city.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/ocean-depths.png",
+    "target": "frontend/public/album/atlas/ocean-depths.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/pirate-cove.png",
+    "target": "frontend/public/album/atlas/pirate-cove.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/primordial-dragons.png",
+    "target": "frontend/public/album/atlas/primordial-dragons.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/royal-court.png",
+    "target": "frontend/public/album/atlas/royal-court.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/sakura-garden.png",
+    "target": "frontend/public/album/atlas/sakura-garden.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/velvet-table.png",
+    "target": "frontend/public/album/atlas/velvet-table.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/JigsawScenes/celestial-voyage.jpg",
+    "target": "frontend/public/jigsaw/scenes/celestial-voyage.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/JigsawScenes/clockwork.jpg",
+    "target": "frontend/public/jigsaw/scenes/clockwork.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/JigsawScenes/desert-gold.jpg",
+    "target": "frontend/public/jigsaw/scenes/desert-gold.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/JigsawScenes/enchanted-forest.jpg",
+    "target": "frontend/public/jigsaw/scenes/enchanted-forest.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/JigsawScenes/eternal-casino.jpg",
+    "target": "frontend/public/jigsaw/scenes/eternal-casino.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/JigsawScenes/frost-kingdom.jpg",
+    "target": "frontend/public/jigsaw/scenes/frost-kingdom.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/JigsawScenes/midnight-manor.jpg",
+    "target": "frontend/public/jigsaw/scenes/midnight-manor.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/JigsawScenes/neon-city.jpg",
+    "target": "frontend/public/jigsaw/scenes/neon-city.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/JigsawScenes/ocean-depths.jpg",
+    "target": "frontend/public/jigsaw/scenes/ocean-depths.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/JigsawScenes/pirate-cove.jpg",
+    "target": "frontend/public/jigsaw/scenes/pirate-cove.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/JigsawScenes/primordial-dragons.jpg",
+    "target": "frontend/public/jigsaw/scenes/primordial-dragons.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/JigsawScenes/sakura-garden.jpg",
+    "target": "frontend/public/jigsaw/scenes/sakura-garden.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/penthouse-club.png",
+    "target": "frontend/public/lobby/art/ambient.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/poker-room.png",
+    "target": "frontend/public/lobby/art/blackjack.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/spa-wellness.png",
+    "target": "frontend/public/lobby/art/chill.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/fine-dining.png",
+    "target": "frontend/public/lobby/art/daily.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/sky-bar.png",
+    "target": "frontend/public/lobby/art/dice.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/luxury-hotel.png",
+    "target": "frontend/public/lobby/art/empire.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/private-gaming-salon.png",
+    "target": "frontend/public/lobby/art/hero.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/midnight-manor.png",
+    "target": "frontend/public/lobby/art/manor.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/grand-stage.png",
+    "target": "frontend/public/lobby/art/merge.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/neon-city.png",
+    "target": "frontend/public/lobby/art/neon.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/NineLives/black-cat.jpg",
+    "target": "frontend/public/lobby/art/nine-lives.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Empire/high-limit-slots.png",
+    "target": "frontend/public/lobby/art/reels.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/card-shark.png",
+    "target": "frontend/public/shop/portraits/card-shark.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/dynasty-heiress.jpg",
+    "target": "frontend/public/shop/portraits/dynasty-heiress.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/eclipse-lady.jpg",
+    "target": "frontend/public/shop/portraits/eclipse-lady.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/eclipse-moon.jpg",
+    "target": "frontend/public/shop/portraits/eclipse-moon.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/eclipse-raven.jpg",
+    "target": "frontend/public/shop/portraits/eclipse-raven.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/eclipse-sovereign.jpg",
+    "target": "frontend/public/shop/portraits/eclipse-sovereign.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/golden-joker.png",
+    "target": "frontend/public/shop/portraits/golden-joker.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/house-guest.jpg",
+    "target": "frontend/public/shop/portraits/house-guest.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/lucky-raven.png",
+    "target": "frontend/public/shop/portraits/lucky-raven.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/midnight-lady.png",
+    "target": "frontend/public/shop/portraits/midnight-lady.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/moon-cat.png",
+    "target": "frontend/public/shop/portraits/moon-cat.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/neon-ace.png",
+    "target": "frontend/public/shop/portraits/neon-ace.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/neon-croupier.jpg",
+    "target": "frontend/public/shop/portraits/neon-croupier.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/neon-emperor.jpg",
+    "target": "frontend/public/shop/portraits/neon-emperor.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/neon-overseer.jpg",
+    "target": "frontend/public/shop/portraits/neon-overseer.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/night-dealer.png",
+    "target": "frontend/public/shop/portraits/night-dealer.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/secret-guest.jpg",
+    "target": "frontend/public/shop/portraits/secret-guest.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Portraits/velvet-king.png",
+    "target": "frontend/public/shop/portraits/velvet-king.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CollectionArt/manifest.json",
+    "target": "frontend/src/lobby/albumArtManifest.json"
+  }
+]

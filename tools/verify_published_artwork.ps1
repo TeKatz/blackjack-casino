@@ -41,6 +41,13 @@ try {
     foreach ($atlas in $manifest.Atlases) {
         Require-PackageFile "ModernFrontend/album/atlas/$($atlas.File)" $atlas.Sha256
     }
+    $aliases = Get-Content (Join-Path $PSScriptRoot '../frontend/shared-assets.json') -Raw | ConvertFrom-Json
+    foreach ($alias in $aliases) {
+        if (!$alias.target.StartsWith('frontend/public/')) { continue }
+        $relative = $alias.target.Substring('frontend/public/'.Length)
+        $original = Join-Path (Join-Path $PSScriptRoot '..') $alias.source
+        Require-PackageFile "ModernFrontend/$relative" (Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash
+    }
     $empireArt = @(Get-ChildItem (Join-Path $source 'Empire') -Filter '*.png' -File)
     if ($empireArt.Count -ne 11) { throw 'Empire room artwork set is incomplete.' }
     foreach ($art in $empireArt) {

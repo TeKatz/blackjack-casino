@@ -127,6 +127,7 @@ def main() -> int:
             ".github/workflows/modern-frontend.yml",
             ".github/workflows/presentation-regression.yml",
             ".github/workflows/midnight-descent.yml",
+            ".github/workflows/midnight-industries.yml",
         ):
             candidate = ROOT / path
             if candidate.is_file():
@@ -143,7 +144,7 @@ def main() -> int:
             "blackjack", "kniffel", "chill-lounge", "casino-empire",
             "midnight-reels", "neon-vault", "midnight-manor", "midnight-merge",
         )
-        if not (ROOT / "frontend/public/lobby/art/nine-lives.jpg").is_file():
+        if not (ROOT / "src/BlackjackCasino.Assets/NineLives/black-cat.jpg").is_file():
             problems.append("Nine Lives original cat art is missing")
         for subject in subjects:
             for layer in ("back", "front"):
