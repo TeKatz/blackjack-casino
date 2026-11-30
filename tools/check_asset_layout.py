@@ -36,11 +36,14 @@ def main():
         if args.generated:
             assert not (ROOT / target).exists(), target
     obsolete_urls = {entry["target"].removeprefix("frontend/public") for entry in retired}
-    for path in tracked:
+    obsolete_references = []
+    for path in sorted(tracked):
         if path.startswith("frontend/") and Path(path).suffix in {".ts", ".tsx", ".js", ".css", ".html"}:
             content = (ROOT / path).read_text(encoding="utf-8")
-            for obsolete in obsolete_urls:
-                assert obsolete not in content, f"Obsolete art URL: {path}: {obsolete}"
+            for obsolete in sorted(obsolete_urls):
+                if obsolete in content:
+                    obsolete_references.append(f"Obsolete art URL: {path}: {obsolete}")
+    assert not obsolete_references, "\n".join(obsolete_references)
     for path in tracked:
         parts = path.split("/")
         assert not any(part in {".godot", "node_modules", "bin", "obj", "dist", "TestResults"} for part in parts[:-1]), path

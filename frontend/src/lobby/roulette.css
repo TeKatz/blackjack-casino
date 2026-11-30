@@ -7,7 +7,7 @@
 
 /* Dedicated grand table: no lobby chrome, richly layered walnut and brass. */
 :root{font-family:"Segoe UI",Arial,sans-serif;color:#f5e7ce;background:#051310;font-synthesis:none}*{box-sizing:border-box}html,body,#root{margin:0;min-height:100%;width:100%}button{font:inherit}
-.roulette-shell{min-height:100vh;background:radial-gradient(ellipse at 25% 42%,#173a2d99,transparent 62%),linear-gradient(115deg,#061b15ee,#101710e8),url('/lobby/art/hero.png') center/cover fixed}
+.roulette-shell{min-height:100vh;background:radial-gradient(ellipse at 25% 42%,#173a2d99,transparent 62%),linear-gradient(115deg,#061b15ee,#101710e8),url('/empire-art/private-gaming-salon.png') center/cover fixed}
 .roulette-masthead{height:68px;display:flex;align-items:center;gap:13px;padding:0 clamp(20px,4vw,70px);border-bottom:1px solid #b38e5355;background:linear-gradient(90deg,#061e17,#0b1815);box-shadow:0 6px 25px #0006}
 .roulette-brand-mark{display:grid;place-items:center;width:42px;height:42px;border:2px solid #c5a16a;border-radius:50%;font-size:27px;color:#f2d498;background:radial-gradient(circle,#805a2d,#18291d);box-shadow:0 0 14px #d4ae6140}
 .roulette-masthead strong{font:700 20px Georgia,serif;letter-spacing:.07em;color:#f4dca9}.roulette-masthead small{display:block;letter-spacing:.2em;font-size:9px;color:#b9a16c;margin-top:5px}.roulette-masthead-right{margin-left:auto;color:#a98e63;font-size:11px;letter-spacing:.14em}
@@ -22,7 +22,7 @@
 
 /* Full-viewport grand table. All core controls stay within the window. */
 html,body,#root{height:100%;min-height:0;overflow:hidden}
-.roulette-shell{height:100dvh;min-height:0;overflow:hidden;position:relative;isolation:isolate;display:grid;grid-template-rows:clamp(48px,5.5vh,64px) minmax(0,1fr);background:radial-gradient(ellipse at 15% 20%,#28684a35,transparent 48%),linear-gradient(110deg,#061b15b8,#0b1812c9),url('/lobby/art/hero.png') center/cover}
+.roulette-shell{height:100dvh;min-height:0;overflow:hidden;position:relative;isolation:isolate;display:grid;grid-template-rows:clamp(48px,5.5vh,64px) minmax(0,1fr);background:radial-gradient(ellipse at 15% 20%,#28684a35,transparent 48%),linear-gradient(110deg,#061b15b8,#0b1812c9),url('/empire-art/private-gaming-salon.png') center/cover}
 .roulette-masthead{height:auto;min-height:0;padding:0 clamp(18px,2.5vw,48px);position:relative;z-index:2}
 .roulette-ambience{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 12% 18%,#e8b16b24,transparent 42%),radial-gradient(ellipse at 85% 42%,#42bd8240,transparent 55%)}
 .roulette-ambience::before,.roulette-ambience::after{content:'';position:absolute;inset:-15%;background:radial-gradient(ellipse at 32% 25%,#dfb16d24,transparent 28%),radial-gradient(ellipse at 77% 67%,#2bba7438,transparent 38%);animation:roulette-ambient 17s ease-in-out infinite alternate;mix-blend-mode:screen}
