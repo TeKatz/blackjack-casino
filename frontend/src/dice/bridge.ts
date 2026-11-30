@@ -1,3 +1,5 @@
+import { isRecord as obj, isHyphenatedGuid as guid } from '../bridge/guards';
+import { subscribeWebViewMessage, sendVersionedIntent } from '../bridge/transport';
 export type DiceCategory='Ones'|'Twos'|'Threes'|'Fours'|'Fives'|'Sixes'|
  'ThreeOfAKind'|'FourOfAKind'|'FullHouse'|'SmallStraight'|'LargeStraight'|'Kniffel'|'Chance';
 export const categories:DiceCategory[]=['Ones','Twos','Threes','Fours','Fives','Sixes',
@@ -27,10 +29,11 @@ export type DiceIntent=
  |{action:'score'|'scratch';category:DiceCategory}
  |{action:'casino.start';value:string}
  |{action:'sound.set'|'animations.set'|'music.set';value:'true'|'false'};
-const obj=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+
+
 const count=(v:unknown,max=1000000000):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0&&v<=max;
 const txt=(v:unknown):v is string=>typeof v==='string'&&v.length<=8192;
-const guid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
 // Native bankrolls can retain full System.Decimal precision after multi-game settlements.
 const cash=(v:unknown):v is string=>typeof v==='string'&&/^(0|[1-9]\d{0,28})(\.\d{1,28})?$/.test(v);
 const signedCash=(v:unknown):v is string=>typeof v==='string'&&/^-?(0|[1-9]\d{0,28})(\.\d{1,28})?$/.test(v);
@@ -84,10 +87,7 @@ export function isDiceReply(v:unknown):v is DiceReply{
  return obj(v)&&guid(v.requestId)&&typeof v.success==='boolean'&&txt(v.message)&&count(v.revision);
 }
 export function issueDiceIntent(snapshot:DiceSnapshot,intent:DiceIntent):string{
- const requestId=crypto.randomUUID();
- window.chrome?.webview?.postMessage({type:'midnight-dice.command',version:1,requestId,
-   session:snapshot.session,expectedRevision:snapshot.revision,...intent});
- return requestId;
+ return sendVersionedIntent('midnight-dice.command',snapshot.session,snapshot.revision,intent);
 }
 export function listenDice(onEvent:(event:{type:'snapshot';data:DiceSnapshot}|
  {type:'reply';data:DiceReply})=>void):()=>void{
@@ -135,6 +135,5 @@ export function listenDice(onEvent:(event:{type:'snapshot';data:DiceSnapshot}|
    if(msg.type==='midnight-dice.result'&&isDiceReply(msg.data))
      onEvent({type:'reply',data:msg.data});
  };
- browser?.addEventListener('message',handler);
- return()=>browser?.removeEventListener('message',handler);
+ return subscribeWebViewMessage(handler,browser);
 }

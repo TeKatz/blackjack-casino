@@ -1,3 +1,5 @@
+import { isRecord as obj, isNonnegativeSafeInteger as int, isHyphenatedGuid as guid } from '../bridge/guards';
+import { subscribeWebViewMessage, sendVersionedIntent } from '../bridge/transport';
 export type MergeItem={id:string;definitionId:string;position:number;status:string};
 export type MergeDefinition={id:string;name:string;lineId:string;tier:number;maxTier:number;
  mergeResult:string|null;color:string;mark:string;stackCount:number;tags:string[]};
@@ -33,9 +35,11 @@ export type MergeIntent=
  |{action:'drop';itemId:string;target:number}
  |{action:'deliver';orderId:string}
  |{action:'sound.set'|'animations.set';value:'true'|'false'};
-const obj=(v:unknown):v is Record<string,unknown>=>typeof v==='object'&&v!==null&&!Array.isArray(v);
-const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
-const guid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
+
+
+
+
 const str=(v:unknown):v is string=>typeof v==='string'&&v.length<=4096;
 const arr=(v:unknown):v is unknown[]=>Array.isArray(v)&&v.length<=8192;
 const req=(v:unknown):v is MergeOrder['requirements'][number]=>obj(v)&&str(v.definitionId)&&int(v.count)&&int(v.available);
@@ -104,10 +108,7 @@ export function isMergeReceipt(v:unknown):v is MergeReceipt{
    &&str(v.message)&&int(v.revision);
 }
 export function sendMergeIntent(snapshot:MergeSnapshot,intent:MergeIntent):string{
- const requestId=crypto.randomUUID();
- window.chrome?.webview?.postMessage({type:'midnight-merge.command',version:1,
-   requestId,session:snapshot.session,expectedRevision:snapshot.revision,...intent});
- return requestId;
+ return sendVersionedIntent('midnight-merge.command',snapshot.session,snapshot.revision,intent);
 }
 export function listenMerge(onEvent:(event:{type:'snapshot';data:MergeSnapshot}|
  {type:'receipt';data:MergeReceipt})=>void):()=>void{
@@ -120,6 +121,5 @@ export function listenMerge(onEvent:(event:{type:'snapshot';data:MergeSnapshot}|
    if(payload.type==='midnight-merge.result'&&isMergeReceipt(payload.data))
      onEvent({type:'receipt',data:payload.data});
  };
- browser?.addEventListener('message',handler);
- return()=>browser?.removeEventListener('message',handler);
+ return subscribeWebViewMessage(handler,browser);
 }

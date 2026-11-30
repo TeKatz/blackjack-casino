@@ -1,3 +1,5 @@
+import { isRecord as record, isNonnegativeSafeInteger as int } from '../bridge/guards';
+import { subscribeWebViewMessage } from '../bridge/transport';
 import type {} from '../bridge/protocol';
 export type Building = {
   id:string;name:string;description:string;level:number;maxLevel:number;
@@ -31,9 +33,11 @@ export type EmpireSnapshot={
   state:{language:'de'|'en';animationsEnabled:boolean;soundEnabled:boolean;detached:boolean;economy:Economy};
 };
 export type Command={action:'tap'|'building.upgrade'|'prestige'|'legacy.buy';id?:string;count?:number};
-const record=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+
+
 const decimal=(x:unknown):x is string=>typeof x==='string'&&/^\d+(?:\.\d+)?$/.test(x)&&x.length<=60;
-const int=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0;
+
+
 export function isReply(x:unknown):x is Reply{
   return record(x)&&typeof x.requestId==='string'&&typeof x.success==='boolean'
     &&typeof x.message==='string'&&int(x.revision);
@@ -97,8 +101,7 @@ export function listen(receive:(message:EmpireMessage)=>void){
     else if(m.type==='empire.escape')receive({type:'escape'});
     else if(m.type==='empire.invalid')receive({type:'invalid'});
   };
-  host?.addEventListener('message',handler);
-  return()=>host?.removeEventListener('message',handler);
+  return subscribeWebViewMessage(handler,host);
 }
 export function post(type:string,fields:Record<string,unknown>={}){
   window.chrome?.webview?.postMessage({type,...fields});

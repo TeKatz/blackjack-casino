@@ -1,3 +1,5 @@
+import { isRecord as obj, isNonnegativeSafeInteger as int, isUnsignedDecimal as decimal, isSignedDecimal as signed, isHyphenatedGuid as guid } from '../bridge/guards';
+import { subscribeWebViewMessage, sendVersionedIntent } from '../bridge/transport';
 // A read-only projection of C# outcomes. No client-side RNG, odds or payouts.
 export const symbols=['Yarn','Fishbone','Bell','TabbyCat','WhiteCat','BlackCat','Wild','Bonus'] as const;
 export type NineLivesSymbol=typeof symbols[number];
@@ -25,13 +27,17 @@ export type NineLivesSnapshot={version:1;session:string;revision:number;state:Ni
 export type NineLivesReceipt={requestId:string;success:boolean;message:string;revision:number};
 export type NineLivesIntent={action:'spin'|'bet.set'|'sound.set'|'animations.set';value?:string};
 
-const obj=(v:unknown):v is Record<string,unknown>=>typeof v==='object'&&v!==null&&!Array.isArray(v);
-const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
-const decimal=(v:unknown):v is string=>typeof v==='string'&&/^(?:0|[1-9]\d*)(?:\.\d{1,28})?$/.test(v);
-const signed=(v:unknown):v is string=>typeof v==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d{1,28})?$/.test(v);
+
+
+
+
+
+
+
+
 const finite=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
 const symbol=(v:unknown):v is NineLivesSymbol=>symbols.some(id=>id===v);
-const guid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
 const cells=(v:unknown):v is number[]=>Array.isArray(v)&&v.every(x=>int(x)&&x<9)&&new Set(v).size===v.length;
 const lines=(v:unknown):v is number[]=>Array.isArray(v)&&v.every(x=>int(x)&&x<5)&&new Set(v).size===v.length;
 export const paylineCells=[[0,1,2],[3,4,5],[6,7,8],[0,4,8],[2,4,6]] as const;
@@ -80,10 +86,7 @@ export function isNineLivesReceipt(v:unknown):v is NineLivesReceipt{
     &&typeof v.message==='string'&&v.message.length<=2048&&int(v.revision);
 }
 export function sendNineLivesIntent(snapshot:NineLivesSnapshot,intent:NineLivesIntent):string{
-  const requestId=crypto.randomUUID();
-  window.chrome?.webview?.postMessage({type:'nine-lives.command',version:1,
-    requestId,session:snapshot.session,expectedRevision:snapshot.revision,...intent});
-  return requestId;
+  return sendVersionedIntent('nine-lives.command',snapshot.session,snapshot.revision,intent);
 }
 export function listenNineLives(receive:(event:{type:'snapshot';data:NineLivesSnapshot}|
   {type:'receipt';data:NineLivesReceipt})=>void):()=>void{
@@ -96,6 +99,5 @@ export function listenNineLives(receive:(event:{type:'snapshot';data:NineLivesSn
     if(payload.type==='nine-lives.result'&&isNineLivesReceipt(payload.data))
       receive({type:'receipt',data:payload.data});
   };
-  browser?.addEventListener('message',onMessage);
-  return()=>browser?.removeEventListener('message',onMessage);
+  return subscribeWebViewMessage(onMessage,browser);
 }

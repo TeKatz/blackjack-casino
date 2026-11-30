@@ -1,3 +1,5 @@
+import { isRecord as record, isHyphenatedGuid as guid } from '../bridge/guards';
+import { sendVersionedIntent } from '../bridge/transport';
 export type JigsawMotif={id:string;name:string;category:string;asset:string};
 export type JigsawSize={count:number;columns:number;rows:number;rewardXp:number};
 export type JigsawPiece={id:number;x:number;y:number;onBoard:boolean;locked:boolean};
@@ -21,11 +23,12 @@ export type JigsawIntent=
  | {action:'jigsaw.tray';index:number}
  | {action:'jigsaw.resume'|'jigsaw.back'|'jigsaw.exit'|'jigsaw.achievements'};
 export type JigsawReply={requestId:string;success:boolean;message:string;revision:number};
-const record=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+
+
 const int=(v:unknown,max=Number.MAX_SAFE_INTEGER):v is number=>
  typeof v==='number'&&Number.isSafeInteger(v)&&v>=0&&v<=max;
 const number=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v);
-const guid=(v:unknown)=>typeof v==='string'&&/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(v);
+
 const label=(v:unknown,max=240)=>typeof v==='string'&&v.length<=max;
 export const sizes=[24,48,96,150,300,500,750,1000] as const;
 export const motifs=['enchanted-forest','sakura-garden','ocean-depths','frost-kingdom',
@@ -81,8 +84,5 @@ export function isJigsawReply(v:unknown):v is JigsawReply{
   &&label(v.message,8192)&&int(v.revision);
 }
 export function issueJigsawIntent(session:string,revision:number,intent:JigsawIntent):string{
- const requestId=crypto.randomUUID();
- window.chrome?.webview?.postMessage({type:'lounge.jigsaw.command',version:1,
-  session,expectedRevision:revision,requestId,...intent});
- return requestId;
+ return sendVersionedIntent('lounge.jigsaw.command',session,revision,intent);
 }

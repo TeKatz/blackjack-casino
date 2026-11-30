@@ -1,3 +1,5 @@
+import { isRecord as obj, isNonnegativeSafeInteger as integer, isUnsignedDecimal as money, isSignedDecimal as signed, isHyphenatedGuid as guid } from '../bridge/guards';
+import { subscribeWebViewMessage, sendVersionedIntent } from '../bridge/transport';
 // Native C# is solely responsible for RNG, wagers, payouts, rewards and persistence.
 export const symbols=['Elephant','Ruby','Necklace','Vase','Spices','Ace','King','Queen','Jack','Ten','Empty'] as const;
 export type SymbolId=typeof symbols[number];
@@ -20,11 +22,15 @@ export type RubySnapshot={version:1;session:string;revision:number;state:RubySta
 export type RubyReceipt={requestId:string;success:boolean;message:string;revision:number};
 export type RubyIntent={action:'spin'|'bet.set'|'sound.set'|'animations.set';value?:string};
 
-const obj=(x:unknown):x is Record<string,unknown>=>typeof x==='object'&&x!==null&&!Array.isArray(x);
-const integer=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0;
-const money=(x:unknown):x is string=>typeof x==='string'&&/^(?:0|[1-9]\d*)(?:\.\d{1,28})?$/.test(x);
-const signed=(x:unknown):x is string=>typeof x==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d{1,28})?$/.test(x);
-const guid=(x:unknown):x is string=>typeof x==='string'&&/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(x);
+
+
+
+
+
+
+
+
+
 const symbol=(x:unknown):x is SymbolId=>symbols.some(s=>s===x);
 const grid=(x:unknown):x is SymbolId[]=>Array.isArray(x)&&x.length===15&&x.every(symbol);
 const indices=(x:unknown,max:number):x is number[]=>Array.isArray(x)&&x.every(n=>integer(n)&&n<max)&&new Set(x).size===x.length;
@@ -68,10 +74,7 @@ export function isRubyReceipt(x:unknown):x is RubyReceipt {
   &&typeof x.message==='string'&&x.message.length<=2048&&integer(x.revision);
 }
 export function sendRuby(snapshot:RubySnapshot,intent:RubyIntent):string {
- const requestId=crypto.randomUUID();
- window.chrome?.webview?.postMessage({type:'indian-ruby.command',version:1,requestId,
-  session:snapshot.session,expectedRevision:snapshot.revision,...intent});
- return requestId;
+ return sendVersionedIntent('indian-ruby.command',snapshot.session,snapshot.revision,intent);
 }
 export function onRubyMessage(receiver:(message:{type:'snapshot';data:RubySnapshot}|
  {type:'receipt';data:RubyReceipt})=>void):()=>void {
@@ -84,6 +87,5 @@ export function onRubyMessage(receiver:(message:{type:'snapshot';data:RubySnapsh
   else if(message.type==='indian-ruby.result'&&isRubyReceipt(message.data))
    receiver({type:'receipt',data:message.data});
  };
- host?.addEventListener('message',handler);
- return()=>host?.removeEventListener('message',handler);
+ return subscribeWebViewMessage(handler,host);
 }

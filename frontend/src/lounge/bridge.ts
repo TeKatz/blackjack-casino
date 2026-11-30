@@ -1,3 +1,4 @@
+import { isRecord as record } from '../bridge/guards';
 export const loungeIds = ['sudoku','solitaire','word-search','memory','jigsaw','tales-backroom','tower-defense','minesweeper'] as const;
 export type LoungeId = typeof loungeIds[number];
 export type LoungeGame = { id: LoungeId; status: string | null };
@@ -28,7 +29,8 @@ export type LoungeSnapshot = {
   towerDefenseSession:string;towerDefenseRevision:number;towerDefense:TowerDefenseState|null;
   minesweeperSession:string;minesweeperRevision:number;minesweeper:SweepState|null;
   musicEnabled: boolean; soundEnabled: boolean; animationsEnabled: boolean; games: LoungeGame[] };
-const record = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+
 export const isLoungeId = (value: unknown): value is LoungeId =>
   typeof value === 'string' && loungeIds.some(id => id === value);
 export function isLoungeSnapshot(value: unknown): value is LoungeSnapshot {

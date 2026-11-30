@@ -1,3 +1,5 @@
+import { isRecord as obj, isNonnegativeSafeInteger as integer, isUnsignedDecimal as money, isSignedDecimal as signed, isHyphenatedGuid as guid } from '../bridge/guards';
+import { subscribeWebViewMessage, sendVersionedIntent } from '../bridge/transport';
 // The host owns outcomes, balance, bonuses, payouts and XP. This module accepts display-only snapshots.
 export const symbols=['Pulse','Prism','Chip','Crown','Key','Wild','Scatter','VaultKey'] as const;
 export type NeonSymbol=typeof symbols[number];
@@ -32,11 +34,15 @@ export type NeonState={
 export type NeonSnapshot={version:1;session:string;revision:number;state:NeonState};
 export type NeonReceipt={requestId:string;success:boolean;message:string;revision:number};
 export type NeonIntent={action:'spin'|'bet.set'|'sound.set'|'animations.set';value?:string};
-const obj=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==='object'&&!Array.isArray(v);
-const integer=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
-const money=(v:unknown):v is string=>typeof v==='string'&&/^(?:0|[1-9]\d*)(?:\.\d{1,28})?$/.test(v);
-const signed=(v:unknown):v is string=>typeof v==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d{1,28})?$/.test(v);
-const guid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
+
+
+
+
+
+
+
+
 const pick=<T extends string>(v:unknown,set:readonly T[]):v is T=>typeof v==='string'&&set.includes(v as T);
 const sy=(v:unknown):v is NeonSymbol=>pick(v,symbols);
 const blackouts=['None','Blackout','Overload','Total'] as const;
@@ -98,10 +104,7 @@ export function isNeonReceipt(v:unknown):v is NeonReceipt{
    &&typeof v.message==='string'&&v.message.length<=2048&&integer(v.revision);
 }
 export function sendNeonIntent(snapshot:NeonSnapshot,intent:NeonIntent):string{
- const requestId=crypto.randomUUID();
- window.chrome?.webview?.postMessage({type:'neon-vault.command',version:1,requestId,
-   session:snapshot.session,expectedRevision:snapshot.revision,...intent});
- return requestId;
+ return sendVersionedIntent('neon-vault.command',snapshot.session,snapshot.revision,intent);
 }
 export function listenNeon(receive:(message:{type:'snapshot';data:NeonSnapshot}|
  {type:'receipt';data:NeonReceipt})=>void):()=>void{
@@ -114,6 +117,5 @@ export function listenNeon(receive:(message:{type:'snapshot';data:NeonSnapshot}|
   if(message.type==='neon-vault.result'&&isNeonReceipt(message.data))
     receive({type:'receipt',data:message.data});
  };
- host?.addEventListener('message',handler);
- return()=>host?.removeEventListener('message',handler);
+ return subscribeWebViewMessage(handler,host);
 }
