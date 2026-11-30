@@ -12,10 +12,13 @@ WPF, XAML or PresentationFramework references in that Development package. The `
 | Authoritative C# games | `src/BlackjackCasino.Core/` | RNG, wagers, settlement, completion, progression and game catalogs |
 | Shared host sources | `src/BlackjackCasino.HostShared/` | Original save formats, preference/profile storage, validated command protocols, receipts and sound synthesis; linked as source into NativeShell and unit tests under the `BlackjackCasino.HostShared` namespace |
 | React/PixiJS UI | `frontend/` | The packaged local lobby, casino machines, Lounge activities, Arcade, Album and account screens |
+| Godot games | `games/` | Integrated Manor 3D bonus; standalone Midnight Descent and Midnight Industries, exported for offline use |
 | Audio and artwork | `src/BlackjackCasino.Assets/` | Offline graphics, music, licensed material, icons, localization provenance |
 | Update protocol | `src/BlackjackCasino.Update/` | Version/channel/manifest parsing and SHA-256 verification |
 | External updater | `src/BlackjackCasino.Updater/` | Atomic staged replacement, rollback, restart of NativeShell |
 | Compatibility name | `src/BlackjackCasino.CompatLauncher/` | **WPF-free** `BlackjackCasino.Desktop.exe` that starts NativeShell for older installed shortcuts/update helpers |
+
+Shared browser artwork is materialized during the frontend build from the canonical asset directory. Existing URLs and package paths are preserved; see [asset pipeline](development/asset-pipeline.md).
 
 ## Game authority and browser trust
 

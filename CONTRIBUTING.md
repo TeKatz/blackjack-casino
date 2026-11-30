@@ -15,6 +15,7 @@ Requires .NET 10 SDK matching [global.json](global.json). The current casino Win
 
 ```powershell
 python tools/check_repo_contract.py
+python tools/check_asset_layout.py
 python tools/check_native_cutover.py
 python tools/check_localization.py
 python tools/check_localization_coverage.py --strict-shell
@@ -24,6 +25,8 @@ npm ci --no-audit --no-fund
 npm test
 npm run build
 cd ..
+python tools/check_asset_layout.py --generated
+python tools/check_collection_art.py --check-generated
 dotnet restore BlackjackCasino.sln
 dotnet build BlackjackCasino.sln -c Release
 dotnet test BlackjackCasino.sln -c Release --no-build
@@ -33,6 +36,8 @@ dotnet run --project tools/NativeMigrationDiagnostics -- --rehearsal-smoke
 ```
 
 For affected visual surfaces, run the NativeShell real-Windows WebView2, receipt and game-specific regression tests. Automated tests and local review are complementary: test window sizes, DPI, animation-disabled mode, sound transitions, navigation, save/reopen, and German/English content where relevant.
+
+Shared browser artwork is generated automatically by npm from the canonical sources. See the [asset pipeline](docs/development/asset-pipeline.md); never commit generated browser aliases.
 
 ## Definition of done
 

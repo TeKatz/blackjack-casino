@@ -15,10 +15,13 @@ This is the documentation entry point for **The Midnight Club**. The [README](..
 | Lounge: puzzles | [Sudoku](sudoku.md), [Jigsaw](jigsaw.md), [Solitaire](solitaire-modernization.md), [Word Search](word-search-modernization.md), [Memory](memory-modernization.md) |
 | Lounge: adventure and strategy | [Tales from the Backroom](adventure-engine.md), [Midnight Bastion](tower-defense-phase2.md), [Midnight Sweep](midnight-sweep.md) |
 | Action roguelite | [Midnight Descent](midnight-descent.md) |
+| Factory and management | [Midnight Industries](../games/midnight-industries/README.md) |
 | Progression and customization | [Progression](table-profile-progression.md), [Collector's Album](collectible-album.md), [Casino Vault](casino-vault.md), [Cosmetics](shop-cosmetics-expansion.md) |
 
 ## Development and operations
 
+- [Asset pipeline](development/asset-pipeline.md) — shared source artwork, generated browser paths, packaging and size evidence.
+- [Asset provenance](development/asset-provenance.md) — licensing inventory and unresolved rights verification.
 - [Architecture](architecture.md) — native host, C# rules and receipt journals, WebView2 and native data profiles.
 - [Contributing](../CONTRIBUTING.md) — Windows build, test and pull-request guidance.
 - [Branch and release policy](branching-and-release-policy.md) — current `dev`, `main` and tagged releases.
@@ -27,6 +30,12 @@ This is the documentation entry point for **The Midnight Club**. The [README](..
 - [Localization](localization-overhaul.md) — current English/German coverage and historical rollout details.
 - [Performance notes](performance-phase-7.md) — historical measurements and acceptance context, not a current universal FPS guarantee.
 - [Repository maintenance audit](maintenance-audit.md) — latest verified notes and historical dependency audits.
+
+## Systems and presentation
+
+- [Audio](audio-overhaul.md), [music import](casino-music-importer.md), [lobby cinematic scenes](lobby-cinematic-scenes.md).
+- [Lounge infrastructure](chill-game-infrastructure.md), [progression tracking](progression-tracking-migration.md), [Collector opening](collector-album-opening.md).
+- [Premium Blackjack](premium-blackjack-presentation.md), [shop motion](premium-shop-motion.md).
 
 ## Historical reference and migration archive
 
@@ -38,7 +47,7 @@ These files retain implementation chronology, original requirements and regressi
 - [Host modernization phase 5](host-modernization-phase5.md)
 - [Initial host readiness assessment](host-phase-a-readiness.md)
 - [Migration regression repairs](migration-regression-repairs.md)
-- [Original project phases 1–6](phase-1.md)
+- [Original project phases 1–6](archive/project-phases/index.md)
 - [Midnight Manor acceptance history](midnight-manor-acceptance.md)
 
 Historical WPF return and rollback test code lives only in `tools/NativeMigrationDiagnostics/`; it is **not part of the distributed casino**. The existing `NativeShellPreview` player-data folder is a compatibility path, not an experimental game mode.

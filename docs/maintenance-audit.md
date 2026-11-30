@@ -12,7 +12,11 @@
 | Rules and persistence | `BlackjackCasino.Core`, shared C# contracts and native write-ahead journals |
 | Compatibility | Verified first-time legacy save import; WPF-free `Desktop.exe` alias for older installations |
 | Historical tools | Isolated `tools/NativeMigrationDiagnostics` regression executable; not published |
-| Visual gameplay | Local browser bundles and Godot-based Manor bonus / Midnight Descent |
+| Visual gameplay | Local browser bundles and Godot-based Manor bonus / Midnight Descent / Midnight Industries |
+
+## Source hygiene and build maintenance
+
+The shared artwork alias map consolidates 59 previously tracked browser files (122.25 MB of duplicate file contents). A common frontend build action uses the lockfile-based npm cache, and both release workflows record the actual ZIP component sizes and identical package entries. Runtime file URLs, original artwork bytes, release channel and updater format are unchanged. See [asset pipeline](development/asset-pipeline.md).
 
 ## Maintenance priorities
 

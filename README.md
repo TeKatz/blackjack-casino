@@ -1,6 +1,12 @@
 # The Midnight Club
 
+<p align="center">
+  <img src="src/BlackjackCasino.Assets/Empire/rooms-atlas.png" alt="The Midnight Club — illustrated casino rooms" width="720" />
+</p>
+
 **An atmospheric, offline single-player casino and game collection for Windows.**
+
+[![CI](https://github.com/TeKatz/blackjack-casino/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/TeKatz/blackjack-casino/actions/workflows/ci.yml) [![Development](https://github.com/TeKatz/blackjack-casino/actions/workflows/development-release.yml/badge.svg?branch=dev)](https://github.com/TeKatz/blackjack-casino/releases/tag/development)
 
 Play classic table games, original slot machines, puzzles, management games and an action roguelite in one connected experience. **The feature list below reflects the current Development build.** Everything uses **virtual credits**: no real-money gambling, payments, account registration, ads or online connection are required to play.
 
@@ -48,13 +54,14 @@ Player profiles are stored separately from the application files under `%LOCALAP
 
 ## Technology and project documentation
 
-The casino uses **.NET 10 / C#** for game logic, payouts, progression and saved transactions. A native **WinForms/WebView2** host displays locally bundled **React, TypeScript and PixiJS** interfaces; Godot powers Midnight Descent and the Manor 3D bonus. Both `dev` and `main` now contain the WPF-free native host. Publishing a new native Stable release remains a separate, explicitly tagged and validated step.
+The casino uses **.NET 10 / C#** for game logic, payouts, progression and saved transactions. A native **WinForms/WebView2** host displays locally bundled **React, TypeScript and PixiJS** interfaces; Godot powers Midnight Descent, Midnight Industries and the Manor 3D bonus. Both `dev` and `main` now contain the WPF-free native host. Publishing a new native Stable release remains a separate, explicitly tagged and validated step.
 
 For contributors and curious players:
 
 - **[Documentation hub](docs/index.md)** — gameplay guides, architecture, save behavior and historical design notes.
 - **[Architecture](docs/architecture.md)** — C# authority, local browser security and recovery.
 - **[Contributing and building](CONTRIBUTING.md)** — Windows SDK requirements, build steps and tests.
+- **[Asset pipeline and provenance](docs/development/asset-pipeline.md)** — offline assets, source ownership and packaging checks.
 - **[Releases and branches](docs/branching-and-release-policy.md)** — Stable and Development delivery.
 
 **The Midnight Club is a fictional play-money game. Virtual credits have no cash value.**
