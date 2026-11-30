@@ -10,6 +10,8 @@ def read(relative):
 
 def main():
     check_hostshared_sources()
+    from check_retired_game import check as check_retired_game
+    check_retired_game()
     problems = []
     def require(condition, message):
         if not condition: problems.append(message)

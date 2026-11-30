@@ -132,7 +132,7 @@ internal static class NativeShellContractSmoke
                 {
                     var root = lobby.RootElement;
                     if (!root.GetProperty("nativePreview").GetBoolean()
-                        || root.GetProperty("modes").GetArrayLength() != 13
+                        || root.GetProperty("modes").GetArrayLength() != NativeRouteCatalog.CasinoRoutes.Count
                         || root.GetProperty("bankrollValue").GetDecimal() != session.Bankroll
                         || !root.GetProperty("dailyLogin").GetProperty("canClaim").GetBoolean()
                         || root.GetProperty("showStartupNews").GetBoolean()
