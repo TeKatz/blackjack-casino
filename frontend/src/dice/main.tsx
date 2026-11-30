@@ -2,10 +2,12 @@ import {finishModeBoot} from '../boot/finishModeBoot';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {categories,issueDiceIntent,listenDice} from './bridge';
-import type {DiceCategory,DiceCelebration,DiceGame,DiceIntent,DiceSnapshot} from './bridge';
+import type {DiceCategory,DiceCelebration,DiceGame,DiceIntent,DiceReply,DiceSnapshot} from './bridge';
 import {DiceAmbient} from './Ambient';
 import {DiceCube,Die} from './DiceCube';
 import {diceSkin} from './diceSkins';
+import {DICE_ROLL_FALLBACK_MS,nextPresentedRoll,receiptHasSnapshot,scoreKind} from './presentation';
+import type {PresentedRoll} from './presentation';
 import './dice.css';
 
 const names:Record<'de'|'en',Record<DiceCategory,string>>={
@@ -102,6 +104,7 @@ function App(){
  const current=useRef<DiceSnapshot|null>(null);
  const [pending,setPending]=useState<string|null>(null);
  const pendingRef=useRef<string|null>(null);
+ const pendingReceipt=useRef<DiceReply|null>(null);
  const [error,setError]=useState<string|null>(null);
  const [uncertain,setUncertain]=useState(false);
  const [selected,setSelected]=useState<DiceCategory|null>(null);
@@ -111,10 +114,19 @@ function App(){
  const [confirmCasual,setConfirmCasual]=useState(false);
  const [confirmForfeit,setConfirmForfeit]=useState(false);
  const [stake,setStake]=useState('100');
- const [rolling,setRolling]=useState(false);
- const [rollingCells,setRollingCells]=useState<number[]>([]);
- const lastRoll=useRef(-1);
- const rollTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const [activeRoll,setActiveRoll]=useState<PresentedRoll|null>(null);
+ const activeRollRef=useRef<PresentedRoll|null>(null);
+ const rolling=activeRoll!==null;
+ const finishRoll=useCallback(()=>{
+  activeRollRef.current=null;setActiveRoll(null);
+ },[]);
+ // Animation completion is the primary clock. The fallback covers suspended
+ // rendering and reduced-motion changes, and starts only after React commits.
+ useEffect(()=>{
+  if(!activeRoll)return;
+  const timer=window.setTimeout(finishRoll,DICE_ROLL_FALLBACK_MS);
+  return()=>window.clearTimeout(timer);
+ },[activeRoll,finishRoll]);
  const [celebration,setCelebration]=useState<DiceCelebration|null>(null);
  const celebrationRef=useRef<DiceCelebration|null>(null);
  const celebrationQueue=useRef<DiceCelebration[]>([]);
@@ -123,6 +135,7 @@ function App(){
  const [dismissedResult,setDismissedResult]=useState('');
  const [showResult,setShowResult]=useState(false);
  const state=snapshot?.state,game=state?.game;
+ const displayGame=activeRoll?.previous??game;
  const lang=state?.language??'en',t=labels[lang];
  const animations=!!state?.animationsEnabled&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  // Native commits remain serialized through pendingRef; a very brief save
@@ -138,31 +151,43 @@ function App(){
  const finished=!!game&&(state?.mode==='casino'?!!state.table?.settled:game.isComplete);
  const receiptKey=game?.gameId+'-'+state?.mode+'-'+state?.table?.settled+'-'+state?.table?.forfeited;
  const report=(intent:DiceIntent)=>{
-  if(!current.current||pendingRef.current||uncertain||rolling||celebrationRef.current)return;
+  if(!current.current||pendingRef.current||uncertain||activeRollRef.current||celebrationRef.current)return false;
   const id=issueDiceIntent(current.current,intent);
+  pendingReceipt.current=null;
   pendingRef.current=id;setPending(id);setError(null);
+  return true;
  };
  const back=useCallback(()=>{
   if(uncertain){window.chrome?.webview?.postMessage({type:'midnight-dice.recover'});return;}
   if(!pendingRef.current)window.chrome?.webview?.postMessage({type:'midnight-dice.close'});
  },[uncertain]);
  useEffect(()=>{
+  const releaseReceipt=()=>{
+   if(!pendingReceipt.current||!receiptHasSnapshot(pendingReceipt.current,current.current))return;
+   pendingReceipt.current=null;pendingRef.current=null;setPending(null);
+  };
   const detach=listenDice(msg=>{
    if(msg.type==='reply'){
     if(msg.data.requestId!==pendingRef.current)return;
-    pendingRef.current=null;setPending(null);
+    pendingReceipt.current=msg.data;
     if(!msg.data.success)setError(msg.data.message);
+    releaseReceipt();
     return;
    }
-   const next=msg.data;
-   if(current.current?.session===next.session&&next.revision<current.current.revision)return;
-   if(lastRoll.current>=0&&next.state.rollToken>lastRoll.current
-     &&next.state.animationsEnabled&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-    setRolling(true);setRollingCells(next.state.rollingIndices);
-    if(rollTimer.current)clearTimeout(rollTimer.current);
-    rollTimer.current=setTimeout(()=>{setRolling(false);setRollingCells([]);},1640);
+   const next=msg.data,previous=current.current;
+   if(previous?.session===next.session&&next.revision<previous.revision)return;
+   // Same-revision snapshots can contain changed notices/settings. Ignore only
+   // exact duplicates; never discard an authoritative update just by revision.
+   if(previous?.session===next.session&&previous.revision===next.revision
+      &&JSON.stringify(previous.state)===JSON.stringify(next.state)){
+    releaseReceipt();return;
    }
-   lastRoll.current=next.state.rollToken;
+   if(previous&&(previous.session!==next.session||previous.state.mode!==next.state.mode
+     ||previous.state.game.gameId!==next.state.game.gameId))finishRoll();
+   const roll=nextPresentedRoll(previous,next,next.state.animationsEnabled
+      &&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+   if(roll){activeRollRef.current=roll;setActiveRoll(roll);}
+
    for(const event of next.state.events){
     if(seenEvents.current.has(event.id))continue;
     seenEvents.current.add(event.id);celebrationQueue.current.push(event);
@@ -171,14 +196,14 @@ function App(){
     const event=celebrationQueue.current.shift()!;
     celebrationRef.current=event;setCelebration(event);
    }
-   current.current=next;setSnapshot(next);
+   current.current=next;setSnapshot(next);releaseReceipt();
   });
   window.chrome?.webview?.postMessage({type:'midnight-dice.ready'});
   return()=>{
-   detach();if(rollTimer.current)clearTimeout(rollTimer.current);
+   detach();activeRollRef.current=null;
    if(celebrationTimer.current)clearTimeout(celebrationTimer.current);
   };
- },[]);
+ },[finishRoll]);
  useEffect(()=>{if(snapshot){finishModeBoot();window.chrome?.webview?.postMessage({type:'midnight-dice.ui-ready'});}},[!!snapshot]);
  useEffect(()=>{
   if(!pending)return;
@@ -200,9 +225,9 @@ function App(){
   if(finished&&!celebration&&!showSetup&&!showOpponent&&receiptKey!==dismissedResult)
    setShowResult(true);
  },[finished,celebration,showSetup,showOpponent,receiptKey,dismissedResult]);
- useEffect(()=>{setSelected(null);},[state?.mode,game?.filledCount]);
+ useEffect(()=>{setSelected(null);},[state?.mode,game?.gameId,game?.filledCount]);
  const onAction=(intent:DiceIntent)=>{
-  report(intent);
+  if(!report(intent))return;
   if(intent.action==='casual.start'||intent.action==='casual.resume'||intent.action==='casino.start'||intent.action==='casino.resume'){
     setShowSetup(false);setConfirmCasual(false);setConfirmForfeit(false);
     setShowResult(false);setDismissedResult(receiptKey);
@@ -214,7 +239,7 @@ function App(){
   setShowResult(false);setDismissedResult(receiptKey);
  };
  const openSetup=()=>{
-  if(pendingRef.current||rolling||celebrationRef.current)return;
+  if(pendingRef.current||activeRollRef.current||celebrationRef.current)return;
   setShowResult(false);setShowOpponent(false);setShowSetup(true);
   setConfirmForfeit(false);setConfirmCasual(false);
  };
@@ -231,7 +256,7 @@ function App(){
     if(showSetup){setShowSetup(false);return;}
     back();return;
    }
-   if(showResult||showSetup||showOpponent||blocked||waiting||finished)return;
+   if(showResult||showSetup||showOpponent||showSettings||blocked||waiting||finished)return;
    if(e.key.toLowerCase()==='r'&&game?.canRoll){e.preventDefault();report({action:'roll'});}
    if(/^[1-5]$/.test(e.key)&&game?.canScore&&game.rollsUsed<3){
     e.preventDefault();report({action:'hold',index:Number(e.key)-1});
@@ -240,8 +265,9 @@ function App(){
   document.addEventListener('keydown',onKey);
   return()=>document.removeEventListener('keydown',onKey);
  },[back,showSettings,showOpponent,showResult,showSetup,blocked,waiting,finished,game]);
- const byCategory=useMemo(()=>new Map(game?.categories.map(x=>[x.id,x])??[]),[game?.categories]);
- const selectedScore=selected?byCategory.get(selected):undefined;
+ const byCategory=useMemo(()=>new Map(displayGame?.categories.map(x=>[x.id,x])??[]),[displayGame?.categories]);
+ const selectedRow=selected?byCategory.get(selected):undefined;
+ const selectedScore=selectedRow&&selectedRow.stored===null&&selectedRow.preview!==null?selectedRow:undefined;
  const palette=state?.dicePalette??{top:'#fffcee',bottom:'#d7cbb2',pips:'#2d3730',edge:'#bda36e',glow:null,engraved:false};
  const prizes=state?.stakePrizes.find(x=>x.stake===stake)?.prizes??[];
  const cash=(value:string,sign=false)=>{
@@ -250,7 +276,7 @@ function App(){
  };
  const message=error??state?.notice??t.ready;
  return <div className="md-app" data-motion={animations} data-testid="modern-dice-app" data-revision={snapshot?.revision??-1}
-  data-mode={state?.mode??'loading'} data-dice-variant={state?.diceVariant??'dice-ivory'} lang={lang}>
+  data-mode={state?.mode??'loading'} data-rolling={rolling} data-dice-variant={state?.diceVariant??'dice-ivory'} lang={lang}>
   <DiceAmbient enabled={animations}/>
   <header className="md-header">
     <div className="md-logo"><small>{t.eyebrow}</small>
@@ -258,11 +284,11 @@ function App(){
     <div className="md-header-right">
       <div className="md-header-stat"><small>{t.profile}</small><strong>{state?.profile?.level??'—'}</strong></div>
       <div className="md-header-stat"><small>{t.bankroll}</small><strong>{state?cash(state.bankroll):'—'}</strong></div>
-      <button data-testid="dice-setup" className="md-outline" disabled={blocked} onClick={openSetup}>{t.setup}</button>
-      <button data-testid="dice-back" className="md-outline" disabled={!!pending&&!uncertain} onClick={back}>{t.back}</button>
+      <button data-testid="dice-setup" className="md-outline" aria-disabled={blocked} onClick={openSetup}>{t.setup}</button>
+      <button data-testid="dice-back" className="md-outline" aria-disabled={!!pending&&!uncertain} onClick={back}>{t.back}</button>
     </div>
   </header>
-  {!state||!game?<main className="md-loading"><span>✦</span>{t.loading}</main>:
+  {!state||!game||!displayGame?<main className="md-loading"><span>✦</span>{t.loading}</main>:
   <div className="md-content">
     <div className="md-topline">
       <span className="md-mode">{state.mode==='casino'?t.casino:t.casual}</span>
@@ -289,13 +315,15 @@ function App(){
             <div className="md-dice">
               {game.dice.map((number,i)=>
                <button key={i} type="button" className={'md-die'+(game.held[i]?' held':'')
-                 +(rolling&&rollingCells.includes(i)?' rolling':'')}
+                 +(activeRoll?.indices.includes(i)?' rolling':'')}
                  data-testid={'dice-die-'+i} data-held={String(game.held[i])} data-face={number} data-roll-token={state.rollToken}
-                 aria-label={(lang==='de'?'Würfel ':'Die ')+(i+1)+': '+number+', '+(game.held[i]?t.held:t.free)}
+                 aria-pressed={game.held[i]} aria-label={(lang==='de'?'Würfel ':'Die ')+(i+1)+': '+(activeRoll?.indices.includes(i)?(lang==='de'?'rollt':'rolling'):number+', '+(game.held[i]?t.held:t.free))}
                  disabled={blocked||waiting||finished||!game.canScore||game.rollsUsed===3}
                  onClick={()=>report({action:'hold',index:i})}>
-                  <DiceCube value={number} palette={palette} variant={state.diceVariant}
-                    rolling={rolling&&rollingCells.includes(i)} index={i} token={state.rollToken}/>
+                  <DiceCube value={number} previousValue={activeRoll?.previous.dice[i]??number}
+                    palette={palette} variant={state.diceVariant}
+                    rolling={!!activeRoll?.indices.includes(i)} index={i}
+                    onSettled={activeRoll?.indices[activeRoll.indices.length-1]===i?finishRoll:undefined}/>
                   <span className="md-die-status">{game.held[i]?t.held:game.rollsUsed===3?t.result:t.free}</span>
 
                </button>)}
@@ -304,7 +332,7 @@ function App(){
           </div>
         </div>
         <div className="md-roll-actions">
-          <button data-testid="dice-roll" className="md-roll-button"
+          <button data-testid="dice-roll" className="md-roll-button" data-rolling={rolling}
            disabled={blocked||waiting||finished||!game.canRoll} onClick={()=>report({action:'roll'})}>
            <span className="md-roll-icon">⚄</span>
            {rolling? (lang==='de'?'WÜRFEL ROLLEN…':'ROLLING DICE…') :
@@ -334,16 +362,17 @@ function App(){
           <div><small>{t.total}</small><strong>{game.total}</strong></div>
         </div>
         <div className="md-scorecard-heading"><span>{t.upper}</span><span>{t.scoreHead}</span></div>
+        <div className="md-score-legend" aria-hidden="true"><span><i/>{lang==='de'?'Punkte möglich':'Points available'}</span><span className="scratch-key"><i/>{lang==='de'?'Nur streichen':'Scratch only'}</span></div>
         <div className="md-category-list" data-testid="dice-score-sheet">
-          {game.categories.map((row,index)=>
+          {displayGame.categories.map((row,index)=>
            <div key={row.id} className={index===6?'md-lower-break':''}>
             {index===6&&<div className="md-scorecard-heading"><span>{t.lower}</span><span>{t.scoreHead}</span></div>}
             <button type="button" data-testid={'dice-category-'+row.id}
              data-filled={row.stored!==null} data-preview={row.preview??''}
-             className={'md-category'+(selected===row.id?' selected':'')
-                +(row.stored!==null?' filled':row.preview!==null&&row.preview>0?' positive':'')}
-             disabled={blocked||waiting||finished||!game.canScore||row.stored!==null}
-             onClick={()=>setSelected(row.id)}>
+             className={'md-category '+scoreKind(row,displayGame.canScore)+(selectedScore?.id===row.id?' selected':'')}
+             aria-pressed={selectedScore?.id===row.id}
+             disabled={blocked||waiting||finished||!game.canScore||row.stored!==null||row.preview===null}
+             onClick={()=>{if(!pendingRef.current&&!activeRollRef.current)setSelected(row.id);}}>
              <span className="md-category-name">{names[lang][row.id]}</span>
              {row.stored!==null?<strong>{row.stored}</strong>:
               row.preview!==null?<strong className={row.preview>0?'candidate':''}>
@@ -381,7 +410,7 @@ function App(){
       {[['sound.set',t.sound,state.soundEnabled],['animations.set',t.animations,state.animationsEnabled],
        ['music.set',t.music,state.musicEnabled]].map(([action,title,checked])=>
        <label key={String(action)}>
-        <input type="checkbox" checked={Boolean(checked)} disabled={!!pending}
+        <input type="checkbox" checked={Boolean(checked)} aria-disabled={!!pending}
          onChange={e=>report({action:action as 'sound.set'|'animations.set'|'music.set',
            value:e.target.checked?'true':'false'})}/>
         {String(title)}</label>)}
