@@ -96,10 +96,10 @@ export const DiceCube=memo(function DiceCube({value,previousValue,palette,rollin
  } as CSSProperties;
  return <span className={'md-die-stage'+(rolling?' is-rolling':'')} style={style}
   data-skin={variant} data-material={appearance.surface}>
-  <span className="md-die-flat-face" data-testid="dice-flat-face" aria-hidden="true">
+  <span className="md-die-flat-face" style={{visibility:rolling?'hidden':'visible'}} data-testid="dice-flat-face" aria-hidden="true">
    <Die value={value} palette={palette} variant={variant}/>
   </span>
-  <span className="md-die-roll-3d" data-testid={rolling?'dice-rolling-3d':undefined} aria-hidden="true">
+  <span className="md-die-roll-3d" style={{visibility:rolling?'visible':'hidden'}} data-testid={rolling?'dice-rolling-3d':undefined} aria-hidden="true">
    <span className="md-die-shadow"/>
    <span className="md-die-flight">
     <span className="md-die-rotor" onAnimationEnd={event=>{

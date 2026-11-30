@@ -16,8 +16,8 @@ describe('Desktop aftercare: render and input regression contracts',()=>{
  it('isolates paint server IDs per die and every rolling cube face',()=>{
   const html=renderToStaticMarkup(createElement('div',{},
    ...Array.from({length:5},(_,i)=>createElement(DiceCube,{
-    key:i,value:i+1,palette,variant:'dice-astral-opal',
-    rolling:i===0,index:i,token:3,
+    key:i,value:i+1,previousValue:i+1,palette,variant:'dice-astral-opal',
+    rolling:i===0,index:i,
    }))));
   const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(x=>x[1]);
   expect(ids.length).toBeGreaterThan(30);

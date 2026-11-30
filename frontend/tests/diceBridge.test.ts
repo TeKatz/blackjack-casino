@@ -83,6 +83,10 @@ describe('Midnight Dice presentation',()=>{
   const moving=renderToStaticMarkup(createElement(DiceCube,{...props,rolling:true}));
   expect(idle).toContain('data-testid="dice-flat-face"');
   expect(idle).not.toContain('data-testid="dice-rolling-3d"');
+  expect(idle).toContain('class="md-die-roll-3d" style="visibility:hidden"');
+  expect(idle).toContain('class="md-die-flat-face" style="visibility:visible"');
+  expect(moving).toContain('class="md-die-roll-3d" style="visibility:visible"');
+  expect(moving).toContain('class="md-die-flat-face" style="visibility:hidden"');
   expect(moving).toContain('data-testid="dice-rolling-3d"');
   expect(moving).toContain('--die-duration:620ms');
   expect((idle.match(/class="md-cube-face md-face-/g)??[]).length).toBe(6);

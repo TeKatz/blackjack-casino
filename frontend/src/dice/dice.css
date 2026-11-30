@@ -352,8 +352,6 @@ button:disabled{cursor:default;opacity:.48}
  background:radial-gradient(ellipse,#041513bb,transparent 72%);
  transform:scale(.9);opacity:.65;
 }
-.md-die .md-die-stage.is-rolling .md-die-flat-face{visibility:hidden}
-.md-die .md-die-stage.is-rolling .md-die-roll-3d{visibility:visible}
 .md-die .md-die-stage.is-rolling .md-die-flight{
  animation:md-cube-flight var(--die-duration) linear both;will-change:transform;
 }
@@ -398,11 +396,11 @@ button:disabled{cursor:default;opacity:.48}
 @media(prefers-reduced-motion:reduce){
  .md-die .md-die-stage .md-die-flight,.md-die .md-die-stage .md-die-rotor,
  .md-die .md-die-stage .md-die-shadow{animation:none!important}
- .md-die .md-die-stage.is-rolling .md-die-flat-face{visibility:visible}
- .md-die .md-die-stage.is-rolling .md-die-roll-3d{visibility:hidden}
+ .md-die .md-die-stage.is-rolling .md-die-flat-face{visibility:visible!important}
+ .md-die .md-die-stage.is-rolling .md-die-roll-3d{visibility:hidden!important}
 }
-.md-app[data-motion=false] .md-die-stage.is-rolling .md-die-flat-face{visibility:visible}
-.md-app[data-motion=false] .md-die-stage.is-rolling .md-die-roll-3d{visibility:hidden}
+.md-app[data-motion=false] .md-die-stage.is-rolling .md-die-flat-face{visibility:visible!important}
+.md-app[data-motion=false] .md-die-stage.is-rolling .md-die-roll-3d{visibility:hidden!important}
 
 /* Authoritative equipped dice identity and material-specific rendering. */
 .md-equipped-dice{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-left:auto;
