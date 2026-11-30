@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from zipfile import ZIP_DEFLATED, ZipFile
+from report_package import verify_artwork
 
 class PackageReportTests(unittest.TestCase):
     def test_sizes_and_byte_identical_entries(self):
@@ -30,6 +31,37 @@ class PackageReportTests(unittest.TestCase):
             self.assertEqual(len(data["duplicates"]), 1)
             self.assertEqual(set(data["duplicates"][0]["paths"]),
                              {"ModernFrontend/album/a.png", "ModernFrontend/lobby/a.png"})
+
+    def test_final_artwork_contract(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "frontend").mkdir()
+            (root / "source.png").write_bytes(b"original")
+            (root / "frontend/shared-assets.json").write_text(json.dumps([
+                {"source": "source.png", "target": "frontend/public/art/source.png"}
+            ]), encoding="utf-8")
+            (root / "frontend/retired-artwork.json").write_text(json.dumps([
+                {"source": "source.png", "target": "frontend/public/lobby/art/old.png"}
+            ]), encoding="utf-8")
+            package = root / "example.zip"
+            path = "ModernFrontend/art/source.png"
+            old = "ModernFrontend/lobby/art/old.png"
+            for contents, extra, valid in (
+                (b"original", None, True),
+                (b"changed", None, False),
+                (b"original", old, False),
+                (b"original", path.upper(), False),
+            ):
+                with ZipFile(package, "w") as archive:
+                    archive.writestr(path, contents)
+                    if extra:
+                        archive.writestr(extra, contents)
+                with ZipFile(package) as archive:
+                    if valid:
+                        self.assertEqual(verify_artwork(archive, root), 1)
+                    else:
+                        with self.assertRaises(ValueError):
+                            verify_artwork(archive, root)
 
 if __name__ == "__main__":
     unittest.main()

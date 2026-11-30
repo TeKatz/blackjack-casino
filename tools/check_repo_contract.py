@@ -34,6 +34,10 @@ DOCS = (
     "docs/presentation-regression.md",
     "docs/development/asset-pipeline.md",
     "docs/development/asset-provenance.md",
+    "docs/development/maintenance-acceptance.md",
+    "docs/development/godot-maintenance.md",
+    "docs/development/native-maintenance.md",
+    "docs/development/frontend-maintenance.md",
     "docs/archive/project-phases/index.md",
     *(f"docs/archive/project-phases/phase-{number}.md" for number in range(1, 7)),
 )
