@@ -48,6 +48,13 @@ try {
         $original = Join-Path (Join-Path $PSScriptRoot '..') $alias.source
         Require-PackageFile "ModernFrontend/$relative" (Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash
     }
+    $retired = Get-Content (Join-Path $PSScriptRoot '../frontend/retired-artwork.json') -Raw | ConvertFrom-Json
+    foreach ($alias in $retired) {
+        $relative = $alias.target.Substring('frontend/public/'.Length)
+        if (Test-Path -LiteralPath (Join-Path $app "ModernFrontend/$relative")) {
+            throw "Duplicate retired artwork still packaged: $relative"
+        }
+    }
     $empireArt = @(Get-ChildItem (Join-Path $source 'Empire') -Filter '*.png' -File)
     if ($empireArt.Count -ne 11) { throw 'Empire room artwork set is incomplete.' }
     foreach ($art in $empireArt) {

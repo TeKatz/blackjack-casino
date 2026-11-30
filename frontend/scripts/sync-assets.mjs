@@ -1,5 +1,5 @@
 // Materialize existing browser URLs from the original artwork, without re-encoding.
-import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -25,4 +25,18 @@ for (const { source, target } of entries) {
   writeFileSync(output, bytes);
   copied++;
 }
+// Remove only explicitly retired generated files, never arbitrary public art.
+const retired = JSON.parse(readFileSync(new URL('../retired-artwork.json', import.meta.url), 'utf8'));
+let removed = 0;
+for (const { source, target } of retired) {
+  if (!/^frontend\/public\/lobby\/art\/[a-z-]+\.(png|jpg)$/.test(target) ||
+      targets.has(target) || !entries.some(entry => entry.source === source))
+    throw new Error('Invalid retired artwork mapping: ' + target);
+  const output = resolve(root, target);
+  if (!existsSync(output)) continue;
+  if (check) throw new Error('Retired generated artwork still exists: ' + target);
+  unlinkSync(output);
+  removed++;
+}
+console.log('Retired artwork: ' + removed + ' aliases removed.');
 console.log('Shared artwork: ' + entries.length + ' paths verified, ' + copied + ' refreshed.');

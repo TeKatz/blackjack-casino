@@ -27,6 +27,18 @@ def main():
             assert (ROOT / target).read_bytes() == (ROOT / source).read_bytes(), target
     assert len(targets) >= 66, "Shared browser artwork coverage unexpectedly decreased"
     assert len({entry["source"] for entry in entries}) == len(entries), "Duplicate runtime artwork source"
+    retired = json.loads((ROOT / "frontend/retired-artwork.json").read_text(encoding="utf-8"))
+    by_source = {entry["source"]: entry["target"] for entry in entries}
+    for entry in retired:
+        target = entry["target"]
+        assert target not in targets and target not in tracked and "/" + target in ignore, target
+        assert entry["source"] in by_source, target
+        if args.generated:
+            assert not (ROOT / target).exists(), target
+        obsolete = target.removeprefix("frontend/public")
+        for path in tracked:
+            if path.startswith("frontend/src/") and Path(path).suffix in {".ts", ".tsx", ".js", ".css"}:
+                assert obsolete not in (ROOT / path).read_text(encoding="utf-8"), f"Obsolete art URL: {path}: {obsolete}"
     for path in tracked:
         parts = path.split("/")
         assert not any(part in {".godot", "node_modules", "bin", "obj", "dist", "TestResults"} for part in parts[:-1]), path
