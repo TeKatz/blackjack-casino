@@ -1,3 +1,4 @@
+import { resumeOptionalAudio, closeOptionalAudio } from '../audio/contextLifecycle';
 /** Original, short Web Audio celebration cue. No downloaded soundtrack.
  * Initialized only by user gestures. Never affects native spin or payout logic. */
 let context:AudioContext|null=null;
@@ -5,7 +6,7 @@ export function armReelsCelebrationAudio():void{
  try{
   if(typeof AudioContext==='undefined')return;
   context??=new AudioContext();
-  if(context.state==='suspended')void context.resume().catch(()=>{});
+  resumeOptionalAudio(context);
  }catch{/* Some Windows WebView2 configurations disable browser audio. */}
 }
 export function playReelsCelebrationAudio(mega:boolean):void{
@@ -30,5 +31,5 @@ export function playReelsCelebrationAudio(mega:boolean):void{
 }
 export function disposeReelsCelebrationAudio():void{
  const old=context;context=null;
- if(old)void old.close().catch(()=>{});
+ closeOptionalAudio(old);
 }

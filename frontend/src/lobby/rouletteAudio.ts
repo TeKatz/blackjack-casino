@@ -1,3 +1,4 @@
+import { closeOptionalAudio } from '../audio/contextLifecycle';
 /** Original, offline sound design. No asset downloads, loops or external audio. */
 export class RouletteAudio {
  private context:AudioContext|null=null;
@@ -44,5 +45,5 @@ export class RouletteAudio {
  roll(){this.stopRoll();if(!this.context)return;try{this.rollBuffer??=this.makeRoll();this.rolling=this.play(this.rollBuffer,.33);}catch{/* optional audio */}}
  stopRoll(){if(this.rolling){try{this.rolling.stop();}catch{}this.rolling=null;}}
  win(){this.stopRoll();if(!this.context)return;try{if(this.outcome)try{this.outcome.stop();}catch{}this.winBuffer??=this.makeWin();this.outcome=this.play(this.winBuffer,.8);}catch{/* optional audio */}}
- dispose(){this.stopRoll();if(this.outcome)try{this.outcome.stop();}catch{}if(this.context)void this.context.close().catch(()=>{});this.context=null;this.outcome=null;this.rollBuffer=null;this.winBuffer=null;}
+ dispose(){this.stopRoll();if(this.outcome)try{this.outcome.stop();}catch{}closeOptionalAudio(this.context);this.context=null;this.outcome=null;this.rollBuffer=null;this.winBuffer=null;}
 }

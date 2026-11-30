@@ -1,3 +1,4 @@
+import { resumeOptionalAudio } from '../audio/contextLifecycle';
 /** Original offline Web Audio cues for the Lucky Sevens presentation only. */
 let audio: AudioContext | null = null;
 let lastWinTime = -1;
@@ -7,7 +8,7 @@ export function unlockScratchcardAudio(enabled: boolean): void {
   if (!enabled || typeof window === 'undefined' || !window.AudioContext) return;
   try {
     audio ??= new AudioContext();
-    if (audio.state === 'suspended') void audio.resume().catch(() => {});
+    resumeOptionalAudio(audio);
   } catch { /* Unsupported output devices must not interrupt scratching. */ }
 }
 

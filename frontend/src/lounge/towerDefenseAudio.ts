@@ -1,3 +1,4 @@
+import { resumeOptionalAudio, closeOptionalAudio } from '../audio/contextLifecycle';
 /** Tiny locally synthesised Tower Defense SFX; never changes combat or requests network audio. */
 export type BastionCue='build'|'upgrade'|'sell'|'wave'|'archer'|'frost'|'cannon'|'ballista'|'flame'|'kill'|'gate'|'victory'|'defeat';
 type Tone={frequency:number;end?:number;delay?:number;duration:number;level:number;type:OscillatorType};
@@ -56,7 +57,7 @@ export class BastionAudio{
     this.bus.gain.value=.15;
     this.bus.connect(this.context.destination);
    }
-   if(this.context.state==='suspended')void this.context.resume().catch(()=>undefined);
+   resumeOptionalAudio(this.context);
   }catch{/* A missing audio device must never block the game. */}
  }
  play(cue:BastionCue){
@@ -85,6 +86,6 @@ export class BastionAudio{
  dispose(){
   const ctx=this.context;
   this.context=null;this.bus=null;this.last.clear();
-  if(ctx)void ctx.close().catch(()=>undefined);
+  closeOptionalAudio(ctx);
  }
 }

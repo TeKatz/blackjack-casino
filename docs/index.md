@@ -20,6 +20,7 @@ This is the documentation entry point for **The Midnight Club**. The [README](..
 
 ## Development and operations
 
+- [Frontend maintenance](development/frontend-maintenance.md) — shared bridge and audio infrastructure, compatibility boundaries and tests.
 - [Asset pipeline](development/asset-pipeline.md) — shared source artwork, generated browser paths, packaging and size evidence.
 - [Asset provenance](development/asset-provenance.md) — licensing inventory and unresolved rights verification.
 - [Architecture](architecture.md) — native host, C# rules and receipt journals, WebView2 and native data profiles.
