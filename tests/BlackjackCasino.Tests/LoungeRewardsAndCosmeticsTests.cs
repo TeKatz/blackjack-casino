@@ -146,12 +146,18 @@ public sealed class LoungeRewardsAndCosmeticsTests
     {
         var profile = new PlayerProfileState();
         var service = new ProgressionService(profile);
-        Assert.Equal(40, ChallengeCatalog.For(ChallengeCategory.Sudoku).Count);
+        Assert.Equal(42, ChallengeCatalog.For(ChallengeCategory.Sudoku).Count);
+        Assert.Contains(ChallengeCatalog.For(ChallengeCategory.Sudoku), challenge => challenge.Id == "sudoku-master-no-hint-1");
+        Assert.Contains(ChallengeCatalog.For(ChallengeCategory.Sudoku), challenge => challenge.Id == "sudoku-master-no-hint-10");
         Assert.Contains(ChallengeCatalog.For(ChallengeCategory.Sudoku),
             challenge => challenge.Id == "sudoku-samurai-first");
         Assert.Contains(ChallengeCatalog.For(ChallengeCategory.Sudoku),
             challenge => challenge.Id == "sudoku-career-100");
-        Assert.Equal(30, ChallengeCatalog.For(ChallengeCategory.MidnightDice).Count);
+        Assert.Equal(34, ChallengeCatalog.For(ChallengeCategory.MidnightDice).Count);
+        Assert.Contains(ChallengeCatalog.For(ChallengeCategory.MidnightDice), challenge => challenge.Id == "dice-precision-score-350");
+        Assert.Contains(ChallengeCatalog.For(ChallengeCategory.MidnightDice), challenge => challenge.Id == "dice-multi-kniffel-1");
+        Assert.Contains(ChallengeCatalog.For(ChallengeCategory.MidnightDice), challenge => challenge.Id == "dice-multi-kniffel-10");
+        Assert.Contains(ChallengeCatalog.For(ChallengeCategory.MidnightDice), challenge => challenge.Id == "dice-no-scratch-1");
         Assert.False(service.ClaimChallenge("sudoku-25").Success);
         Assert.False(service.ClaimChallenge("dice-table-10").Success);
         profile.Sudoku.CompletedPuzzles = 25;
