@@ -43,5 +43,9 @@
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
              Condition="Exists('../../frontend/dist/index.html')" />
   </ItemGroup>
+  <ItemGroup Condition="'$(PlayerNewsFile)' != ''">
+    <Content Include="$(PlayerNewsFile)" Link="release-notes.json"
+             CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" />
+  </ItemGroup>
   <Import Project="../BlackjackCasino.HostShared/HostSharedSources.props" />
 </Project>

@@ -64,6 +64,9 @@ This file is the repository-level instruction for coding assistants and ChatGPT 
 
 ## Documentation style
 
+- Add a new bilingual structured fragment in `docs/patchnotes/` for every meaningful player-visible change in the same commit series. Use concrete player outcomes, not technical commit subjects. Follow [patchnote authoring](docs/patchnotes/README.md); keep published fragments immutable. Pure technical maintenance needs no fragment. The release generator reads the actual published-commit delta, supplements uncovered areas conservatively, and produces matching offline/GitHub notes. Never invent features or performance claims from commit names.
+- Keep release-specific News version validation, pre-build generation, native WebView2 acceptance and packaged/published JSON identity checks enabled. A missing or stale feed must be labeled as general highlights, not as the current release.
+
 - Document the **current product state, architecture, release policy, verified behavior, and outstanding work**. Historical sections must be clearly identified as such.
 - Avoid conversational provenance and attributions of product decisions to individual participants. State what is implemented, enabled, approved for a channel, or awaiting verification without retelling who asked for it.
 - Keep the README a concise entry point; place detailed milestones and technical decisions in linked documentation.
