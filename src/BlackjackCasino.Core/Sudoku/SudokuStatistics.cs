@@ -23,6 +23,7 @@ public sealed class SudokuStatistics
     public long HardCompleted { get; set; }
     public long ExpertCompleted { get; set; }
     public long MasterCompleted { get; set; }
+    public long MasterNoHintCompletions { get; set; }
     public HashSet<string> RecordedPuzzleIds { get; set; } = new(StringComparer.Ordinal);
 
     public bool Record(SudokuCompletionRecord completion)
@@ -63,7 +64,10 @@ public sealed class SudokuStatistics
             case SudokuDifficulty.Medium: MediumCompleted++; break;
             case SudokuDifficulty.Hard: HardCompleted++; break;
             case SudokuDifficulty.Expert: ExpertCompleted++; break;
-            case SudokuDifficulty.Master: MasterCompleted++; break;
+            case SudokuDifficulty.Master:
+                MasterCompleted++;
+                if (hints == 0) MasterNoHintCompletions++;
+                break;
         }
         return true;
     }

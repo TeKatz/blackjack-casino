@@ -18,6 +18,8 @@ public sealed record TdProgress
     public long EnemiesEscaped { get; set; }
     public long WavesCleared { get; set; }
     public long Victories { get; set; }
+    public long PerfectVictories { get; set; }
+    public long MinimalVictories { get; set; }
     public long Defeats { get; set; }
     public long RunsStarted { get; set; }
     public int PointsAvailable => Math.Max(0, Level - 1 - Skills.Values.Sum());
@@ -30,7 +32,7 @@ public sealed record TdProgress
         BestWaves = new(BestWaves, StringComparer.Ordinal),
         EnemiesDefeated = EnemiesDefeated, EnemiesEscaped = EnemiesEscaped,
         WavesCleared = WavesCleared, Victories = Victories, Defeats = Defeats,
-        RunsStarted = RunsStarted,
+        RunsStarted = RunsStarted, PerfectVictories = PerfectVictories, MinimalVictories = MinimalVictories,
     };
 }
 public static class TdMastery
@@ -60,6 +62,9 @@ public sealed record TdStageRun
     public bool Paused { get; set; }
     public bool Endless { get; set; }
     public bool LastStandUsed { get; set; }
+    // Zero means an older run predates exact challenge tracking.
+    public int ChallengeStartingLives { get; set; }
+    public int ChallengePeakTowers { get; set; }
     public int Speed { get; set; } = 1;
     public int NextEnemyId { get; set; } = 1;
     public int Spawned { get; set; }
@@ -75,6 +80,7 @@ public sealed record TdStageRun
     {
         Wave = s.Wave, Coins = s.Coins, Lives = s.Lives, Phase = s.Phase,
         Paused = s.Paused, Endless = s.Endless, LastStandUsed = s.LastStandUsed, Speed = s.Speed,
+        ChallengeStartingLives = s.ChallengeStartingLives, ChallengePeakTowers = s.ChallengePeakTowers,
         NextEnemyId = s.NextEnemyId, Spawned = s.Spawned, SpawnTotal = s.SpawnTotal,
         WaveKills = s.WaveKills, WaveEscapes = s.WaveEscapes, SpawnClock = s.SpawnClock,
         Ticks = s.Ticks, Towers = s.Towers.ToList(), Enemies = s.Enemies.ToList(),
@@ -83,6 +89,7 @@ public sealed record TdStageRun
     {
         s.Wave = Wave; s.Coins = Coins; s.Lives = Lives; s.Phase = Phase;
         s.Paused = Paused || Phase == "running"; s.Endless = Endless; s.LastStandUsed = LastStandUsed; s.Speed = Speed;
+        s.ChallengeStartingLives = ChallengeStartingLives; s.ChallengePeakTowers = ChallengePeakTowers;
         s.NextEnemyId = NextEnemyId; s.Spawned = Spawned; s.SpawnTotal = SpawnTotal;
         s.WaveKills = WaveKills; s.WaveEscapes = WaveEscapes;
         s.SpawnClock = Math.Max(0, SpawnClock); s.Ticks = Ticks;
@@ -96,6 +103,9 @@ public sealed record TdState
     public string Stage { get; set; } = "forest";
     public bool Endless { get; set; }
     public bool LastStandUsed { get; set; }
+    // Zero means an older run predates exact challenge tracking.
+    public int ChallengeStartingLives { get; set; }
+    public int ChallengePeakTowers { get; set; }
     public TdProgress Progress { get; set; } = new();
     public Dictionary<string, TdStageRun> StageRuns { get; set; } = new(StringComparer.Ordinal);
     public int Wave { get; set; }
@@ -117,6 +127,7 @@ public sealed record TdState
     public TdState Copy() => new()
     {
         Version = Version, Screen = Screen, Stage = Stage, Endless = Endless, LastStandUsed = LastStandUsed,
+        ChallengeStartingLives = ChallengeStartingLives, ChallengePeakTowers = ChallengePeakTowers,
         Progress = Progress.Copy(), StageRuns = StageRuns.ToDictionary(kv => kv.Key, kv => kv.Value.Copy(), StringComparer.Ordinal),
         Wave = Wave, Coins = Coins, Lives = Lives, Phase = Phase,
         Paused = Paused, Speed = Speed, NextEnemyId = NextEnemyId, Spawned = Spawned,
@@ -303,6 +314,7 @@ public sealed class TowerDefenseGame
         TdState s = State;
         s.Stage = stage; s.Endless = false; s.LastStandUsed = false; s.Wave = 0; s.Coins = 320 + 16 * s.Progress.Rank("capital");
         s.Lives = 20 + 2 * s.Progress.Rank("fortify"); s.Phase = "planning";
+        s.ChallengeStartingLives = s.Lives; s.ChallengePeakTowers = 0;
         s.Paused = false; s.Speed = 1; s.NextEnemyId = 1; s.Spawned = 0;
         s.SpawnTotal = 0; s.WaveKills = 0; s.WaveEscapes = 0; s.SpawnClock = 0;
         s.Ticks = 0; s.Towers.Clear(); s.Enemies.Clear(); s.Effects.Clear();
@@ -396,6 +408,7 @@ public sealed class TowerDefenseGame
                 || s.Progress.Level < TdMastery.RequiredLevel(kind ?? ""))
                 return (false, "Occupied pad, unknown tower or insufficient coins.");
             s.Coins -= cost; s.Towers.Add(new(pad.Value, kind!, 1, 0, cost));
+            s.ChallengePeakTowers = Math.Max(s.ChallengePeakTowers, s.Towers.Count);
             return (true, "Tower built.");
         }
         if (current is null) return (false, "No tower at this position.");
@@ -549,6 +562,11 @@ public sealed class TowerDefenseGame
                 if (victory)
                 {
                     s.Progress.Victories++;
+                    if (s.ChallengeStartingLives > 0)
+                    {
+                        if (!s.LastStandUsed && s.Lives == s.ChallengeStartingLives) s.Progress.PerfectVictories++;
+                        if (s.ChallengePeakTowers is > 0 and <= 3) s.Progress.MinimalVictories++;
+                    }
                     if (s.Progress.CompletedStages.Add(s.Stage)) GrantExperience(200);
                 }
                 s.Phase = victory ? "won" : "planning";

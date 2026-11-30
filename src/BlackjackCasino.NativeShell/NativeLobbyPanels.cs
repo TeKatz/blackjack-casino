@@ -3,6 +3,7 @@ using BlackjackCasino.Core;
 using BlackjackCasino.Core.Adventure;
 using BlackjackCasino.Core.Collections;
 using BlackjackCasino.Core.Jigsaw;
+using BlackjackCasino.Core.Hosting;
 using BlackjackCasino.Core.Manor;
 using BlackjackCasino.Core.Sudoku;
 using BlackjackCasino.HostShared;
@@ -64,9 +65,6 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         _ => category.ToString(),
     };
 
-    private static string RecordChallengeName(ChallengeDefinition challenge) => challenge.Name;
-    private static string RecordChallengeDescription(ChallengeDefinition challenge) => challenge.Description;
-
     private static string RecordChallengeValue(ChallengeDefinition challenge, decimal value)
     {
         string metric = challenge.Metric.ToString();
@@ -79,7 +77,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
             || metric.EndsWith("BiggestPayout", StringComparison.Ordinal)
             || metric.EndsWith("HighestBankroll", StringComparison.Ordinal))
             return "$" + RecordNumber(value);
-        return RecordNumber(value) + (metric.EndsWith("Multiplier", StringComparison.Ordinal) ? "×" : "");
+        return RecordNumber(value) + (metric.EndsWith("Multiplier", StringComparison.Ordinal) || challenge.Id.StartsWith("ruby-multiplier-", StringComparison.Ordinal) ? "×" : "");
     }
 
     private object GetModernChallengesSnapshot()

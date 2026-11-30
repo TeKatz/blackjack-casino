@@ -160,7 +160,10 @@ export function ModernChallenges({data,loaded,language,pending,onBack,onClaim,on
             onChange={e=>{setStatus(e.target.value as ChallengeStatus);resetPage();}}>
             {statuses.map(s=><option key={s.id} value={s.id}>{de?s.de:s.en}</option>)}
           </select></label>
-          <button type="button" className="record-reset" onClick={()=>{setCategory('All');setQuery('');setStatus('all');setPage(0);}}>
+          <label className="record-select">{de?'Sortierung':'Sort by'}<select value={sort} onChange={e=>{setSort(e.target.value);resetPage();}}>
+            <option value="progress">{de?'Fortschritt':'Progress'}</option><option value="reward">{de?'Belohnung':'Reward'}</option><option value="name">{de?'Kategorie & Name':'Category & name'}</option>
+          </select></label>
+          <button type="button" className="record-reset" onClick={()=>{setCategory('All');setScope('all');setQuery('');setStatus('all');setSort('progress');setMasteryOnly(false);setExclusiveOnly(false);setPage(0);}}>
             {de?'Zurücksetzen':'Reset filters'}</button>
         </div>
         <div className="record-challenge-special"><label><input type="checkbox" checked={masteryOnly} onChange={e=>{setMasteryOnly(e.target.checked);resetPage();}}/> {de?'Nur Endgame':'Endgame only'}</label><label><input type="checkbox" checked={exclusiveOnly} onChange={e=>{setExclusiveOnly(e.target.checked);resetPage();}}/> {de?'Exklusive Belohnungen':'Exclusive rewards'}</label></div>
