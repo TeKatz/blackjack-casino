@@ -35,10 +35,12 @@ def main():
         assert entry["source"] in by_source, target
         if args.generated:
             assert not (ROOT / target).exists(), target
-        obsolete = target.removeprefix("frontend/public")
-        for path in tracked:
-            if path.startswith("frontend/src/") and Path(path).suffix in {".ts", ".tsx", ".js", ".css"}:
-                assert obsolete not in (ROOT / path).read_text(encoding="utf-8"), f"Obsolete art URL: {path}: {obsolete}"
+    obsolete_urls = {entry["target"].removeprefix("frontend/public") for entry in retired}
+    for path in tracked:
+        if path.startswith("frontend/") and Path(path).suffix in {".ts", ".tsx", ".js", ".css", ".html"}:
+            content = (ROOT / path).read_text(encoding="utf-8")
+            for obsolete in obsolete_urls:
+                assert obsolete not in content, f"Obsolete art URL: {path}: {obsolete}"
     for path in tracked:
         parts = path.split("/")
         assert not any(part in {".godot", "node_modules", "bin", "obj", "dist", "TestResults"} for part in parts[:-1]), path

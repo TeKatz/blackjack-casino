@@ -43,6 +43,54 @@ public sealed class PackageDownloaderTests : IDisposable
         Assert.Equal(payload.Length, exclusive.Length);
     }
 
+    [Fact]
+    public async Task DownloadProgressIsBoundedMonotonicAndFinishesAfterVerification()
+    {
+        byte[] payload = new byte[16 * 1024 * 1024];
+        using var httpClient = new HttpClient(new StaticResponseHandler(payload));
+        var downloader = new PackageDownloader(httpClient);
+        var package = new UpdatePackage
+        {
+            Url = "https://updates.example.test/blackjack.zip",
+            Sha256 = Convert.ToHexString(SHA256.HashData(payload)),
+            SizeBytes = payload.Length,
+        };
+        var progress = new RecordingProgress();
+        string path = await downloader.DownloadAndVerifyAsync(package, root, progress);
+
+        Assert.Equal(payload.Length, new FileInfo(path).Length);
+        Assert.InRange(progress.Values.Count, 2, 101);
+        Assert.Equal(1d, progress.Values[^1]);
+        Assert.All(progress.Values.Take(progress.Values.Count - 1), value => Assert.InRange(value, 0d, .99d));
+        for (int i = 1; i < progress.Values.Count; i++)
+            Assert.True(progress.Values[i] > progress.Values[i - 1]);
+    }
+
+    [Fact]
+    public async Task FailedVerificationNeverReportsCompletionAndDeletesPartialPackage()
+    {
+        byte[] payload = "incorrect-package"u8.ToArray();
+        using var httpClient = new HttpClient(new StaticResponseHandler(payload));
+        var downloader = new PackageDownloader(httpClient);
+        var package = new UpdatePackage
+        {
+            Url = "https://updates.example.test/blackjack.zip",
+            Sha256 = new string('0', 64),
+            SizeBytes = payload.Length,
+        };
+        var progress = new RecordingProgress();
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            downloader.DownloadAndVerifyAsync(package, root, progress));
+        Assert.DoesNotContain(1d, progress.Values);
+        Assert.Empty(Directory.EnumerateFiles(root));
+    }
+
+    private sealed class RecordingProgress : IProgress<double>
+    {
+        public List<double> Values { get; } = [];
+        public void Report(double value) => Values.Add(value);
+    }
+
     public void Dispose()
     {
         try
