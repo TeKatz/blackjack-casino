@@ -22,7 +22,7 @@ public sealed class HostMigrationContractsTests
             route.DesktopModeId == "casino-empire").HasSecondaryWindow);
         Assert.True(NativeRouteCatalog.CasinoRoutes.Single(route =>
             route.DesktopModeId == "midnight-descent").HasNativeProcess);
-        Assert.Single(NativeRouteCatalog.CasinoRoutes.Where(route => route.HasNativeProcess));
+        Assert.Single(NativeRouteCatalog.CasinoRoutes, route => route.HasNativeProcess);
     }
 
     [Theory]
