@@ -16,4 +16,4 @@ Use case: stylized-concept. Asset type: production 2D game background atlas for 
 Ten original square images now give every Upper Floor and Resort Floor room its
 own illustration. `room-prompts.json` records the built-in imagegen prompt set.
 The established Main Floor atlas and its treasury illustration stay in use.
-Room IDs select their own assets; no new room reuses an atlas tile. The native release copies all eleven Empire PNG source assets to the offline frontend package. React presents the selected room and management status; decorative effects and image caching are handled by the current browser presentation.
+Room IDs select their own assets; no new room reuses an atlas tile. The native release copies all eleven Empire PNG source assets to the offline frontend package. Lobby aliases are generated from these same source files; their existing URLs are unchanged. React presents the selected room and management status; decorative effects and image caching are handled by the current browser presentation.

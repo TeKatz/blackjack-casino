@@ -32,6 +32,10 @@ DOCS = (
     "docs/branching-and-release-policy.md",
     "docs/development-update-delivery.md",
     "docs/presentation-regression.md",
+    "docs/development/asset-pipeline.md",
+    "docs/development/asset-provenance.md",
+    "docs/archive/project-phases/index.md",
+    *(f"docs/archive/project-phases/phase-{number}.md" for number in range(1, 7)),
 )
 LINK = re.compile(r"(?<!!)\[[^\]]+\]\(([^)]+)\)")
 BRANCH_FILTER = re.compile(r"(?m)^\s*branches:\s*\[\"([^\"]+)\"\]")

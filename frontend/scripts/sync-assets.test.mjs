@@ -1,0 +1,49 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+
+test('materializes exact browser bytes, is idempotent and fails closed on stale or invalid files', () => {
+  const root = mkdtempSync(join(tmpdir(), 'casino-asset-test-'));
+  const script = join(root, 'frontend/scripts/sync-assets.mjs');
+  const source = 'src/BlackjackCasino.Assets/CollectionArt/manifest.json';
+  const targets = ['frontend/src/lobby/albumArtManifest.json', 'frontend/public/album/atlas/example.png'];
+  const write = (p, bytes) => {
+    mkdirSync(dirname(join(root, p)), { recursive: true });
+    writeFileSync(join(root, p), bytes);
+  };
+  const manifest = pairs => write('frontend/shared-assets.json', JSON.stringify(pairs));
+  const run = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+  try {
+    mkdirSync(dirname(script), { recursive: true });
+    copyFileSync(fileURLToPath(new URL('./sync-assets.mjs', import.meta.url)), script);
+    const bytes = Buffer.from([0, 1, 2, 255, 65, 10]);
+    write(source, bytes);
+    manifest(targets.map(target => ({ source, target })));
+    assert.notEqual(run('--check').status, 0);
+    const first = run();
+    assert.equal(first.status, 0, first.stderr);
+    assert.match(first.stdout, /2 refreshed/);
+    for (const target of targets) assert.deepEqual(readFileSync(join(root, target)), bytes);
+    const second = run();
+    assert.equal(second.status, 0, second.stderr);
+    assert.match(second.stdout, /0 refreshed/);
+    assert.equal(run('--check').status, 0);
+    write(targets[0], 'stale');
+    assert.notEqual(run('--check').status, 0);
+    assert.equal(run().status, 0);
+    assert.deepEqual(readFileSync(join(root, targets[0])), bytes);
+    manifest([{ source, target: 'frontend/public/../../escaped.png' }]);
+    assert.notEqual(run().status, 0);
+    assert.equal(existsSync(join(root, 'escaped.png')), false);
+    manifest([{ source: source + '.missing', target: targets[0] }]);
+    assert.notEqual(run().status, 0);
+    manifest([{ source, target: targets[0] }, { source, target: targets[0] }]);
+    assert.notEqual(run().status, 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
