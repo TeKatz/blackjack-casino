@@ -27,22 +27,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node for modern Manor frontend
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Install modern frontend dependencies
-        working-directory: frontend
-        run: npm ci --no-audit --no-fund
-
-      - name: Test modern frontend
-        working-directory: frontend
-        run: npm test
-
-      - name: Build modern frontend
-        working-directory: frontend
-        run: npm run build
+      - name: Build and test casino frontend
+        uses: ./.github/actions/frontend-build
 
       # Export after Vite rebuilds dist, and before MSBuild globs package it.
       - name: Cache single-threaded Godot Web and Windows templates
@@ -84,7 +70,10 @@ jobs:
         run: python tools/check_adventure_localization.py
 
       - name: Collection artwork coverage
-        run: python -X warn_default_encoding -W error::EncodingWarning tools/check_collection_art.py
+        run: python -X warn_default_encoding -W error::EncodingWarning tools/check_collection_art.py --check-generated
+
+      - name: Shared asset integrity
+        run: python tools/check_asset_layout.py --generated
 
       - name: Restore
         run: dotnet restore BlackjackCasino.sln
@@ -251,6 +240,17 @@ jobs:
 
           $manifest | ConvertTo-Json -Depth 5 | Set-Content -Path "artifacts/update-manifest.json" -Encoding utf8NoBOM
           "$hash  blackjack-casino-win-x64.zip" | Set-Content -Path "artifacts/blackjack-casino-win-x64.zip.sha256" -Encoding ascii
+
+      - name: Measure release package contents
+        run: python tools/report_package.py artifacts/blackjack-casino-win-x64.zip --output artifacts/package-size-report.json
+
+      - name: Upload package size evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-size-report
+          path: artifacts/package-size-report.json
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Publish mutable development channel
         shell: pwsh

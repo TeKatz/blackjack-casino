@@ -25,25 +25,14 @@ jobs:
       - name: Repository documentation and release guard
         run: python tools/check_repo_contract.py
 
+      - name: Shared asset source and tracked-file hygiene
+        run: python tools/check_asset_layout.py
+
       - name: NativeShell-only cutover architecture and packaging gate
         run: python tools/check_native_cutover.py
 
-      - name: Setup Node for modern Manor frontend
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Install modern frontend dependencies
-        working-directory: frontend
-        run: npm ci --no-audit --no-fund
-
-      - name: Test modern frontend
-        working-directory: frontend
-        run: npm test
-
-      - name: Build modern frontend
-        working-directory: frontend
-        run: npm run build
+      - name: Build and test casino frontend
+        uses: ./.github/actions/frontend-build
 
       # Export after Vite rebuilds dist, and before MSBuild globs package it.
       - name: Cache single-threaded Godot Web and Windows templates
@@ -108,8 +97,11 @@ jobs:
             }
           }
 
+      - name: Verify generated asset layout
+        run: python tools/check_asset_layout.py --generated
+
       - name: Collection artwork coverage
-        run: python -X warn_default_encoding -W error::EncodingWarning tools/check_collection_art.py
+        run: python -X warn_default_encoding -W error::EncodingWarning tools/check_collection_art.py --check-generated
 
       - name: Empire artwork integrity
         run: python -X warn_default_encoding -W error::EncodingWarning tools/check_empire_art.py
@@ -260,14 +252,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - name: Build local frontend
-        working-directory: frontend
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
+        uses: ./.github/actions/frontend-build
+        with:
+          run-tests: 'false'
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x

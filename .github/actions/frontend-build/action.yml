@@ -1,0 +1,31 @@
+name: Build casino frontend
+description: Restore pinned dependencies, verify browser artwork, and build the local casino UI.
+inputs:
+  run-tests:
+    description: Run the frontend test suite before the production build.
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: npm
+        cache-dependency-path: frontend/package-lock.json
+    - name: Install locked frontend dependencies
+      shell: pwsh
+      working-directory: frontend
+      run: npm ci --no-audit --no-fund
+    - name: Frontend regression tests
+      if: inputs.run-tests == 'true'
+      shell: pwsh
+      working-directory: frontend
+      run: npm test
+    - name: Type-check and build React/PixiJS
+      shell: pwsh
+      working-directory: frontend
+      run: npm run build
+    - name: Verify generated artwork
+      shell: pwsh
+      working-directory: frontend
+      run: npm run assets:check
