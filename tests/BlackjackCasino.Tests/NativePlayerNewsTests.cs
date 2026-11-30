@@ -69,6 +69,25 @@ public sealed class NativePlayerNewsTests
     }
 
     [Fact]
+    public void InstalledNotesMustMatchTheRunningVersion()
+    {
+        string json = Feed("Casino news", "Casino-Neuigkeiten");
+        Assert.True(NativePlayerNews.FromJson(json, "0.8.3-dev.123").ReleaseSpecific);
+        Assert.False(NativePlayerNews.FromJson(json, "0.8.3-dev.124").ReleaseSpecific);
+    }
+
+    [Theory]
+    [InlineData("performance")]
+    [InlineData("maintenance")]
+    public void NewEditorialCategoriesAreAccepted(string category)
+    {
+        NativePlayerNewsFeed feed = NativePlayerNews.FromJson(
+            Feed("Casino news", "Casino-Neuigkeiten").Replace("\"feature\"", "\"" + category + "\""));
+        Assert.True(feed.ReleaseSpecific);
+        Assert.Equal(category, Assert.Single(feed.Entries).Category);
+    }
+
+    [Fact]
     public void InvalidCuratedEntriesAreRejectedWithoutExposingRawChangelog()
     {
         string valid = Feed("Casino news", "Casino-Neuigkeiten");

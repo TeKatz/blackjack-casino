@@ -15,7 +15,21 @@ describe('offline player news',()=>{
       .toBe(false);
     expect(isLobbySnapshot({...native,news:[{...entries[0],description:'x'.repeat(281)}]}))
       .toBe(false);
-    expect(isLobbySnapshot({...native,news:Array(7).fill(entries[0])})).toBe(false);
+    expect(isLobbySnapshot({...native,news:Array(25).fill(entries[0])})).toBe(false);
+  });
+  it('groups larger bilingual feeds in editorial order',()=>{
+    const notes=[{...entries[0],category:'maintenance' as const},
+      {...entries[1],category:'fix' as const},
+      {...entries[2],category:'feature' as const},
+      {...entries[0],category:'performance' as const}];
+    expect(isLobbySnapshot({...fallbackLobby,news:Array(24).fill(notes[0])})).toBe(true);
+    const html=renderToStaticMarkup(<ModernNews entries={notes} installedVersion="1.0"
+      releaseSpecific={true} language="de" motionEnabled={false} onClose={()=>{}}/>);
+    const markers=['data-category="feature"','data-category="fix"','data-category="performance"','data-category="maintenance"'];
+    expect(markers.every(m=>html.includes(m))).toBe(true);
+    expect(markers.map(m=>html.indexOf(m))).toEqual(markers.map(m=>html.indexOf(m)).sort((a,b)=>a-b));
+    expect(html).toContain('Leistung &amp; Stabilität');
+    expect(html).toContain('Fehlerbehebungen');
   });
   it('renders friendly German text with edition and a visible close action',()=>{
     const html=renderToStaticMarkup(<ModernNews entries={entries}

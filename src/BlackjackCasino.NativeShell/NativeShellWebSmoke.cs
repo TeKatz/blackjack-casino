@@ -88,10 +88,23 @@ internal static class NativeShellWebSmoke
                 string newsOpened = await form.BrowserCore.ExecuteScriptAsync(
                     "(()=>{const dialog=document.querySelector('dialog.casino-news-editorial');"
                     + "return !!dialog?.open&&dialog.querySelectorAll('.news-editorial-item').length>0"
-                    + "&&!!dialog.querySelector('.news-editorial-enter');})()");
+                    + "&&!!dialog.querySelector('.news-editorial-enter')"
+                    + "&&dialog.querySelector('.news-editorial-body').getBoundingClientRect().height>0"
+                    + "&&dialog.querySelector('.news-editorial-item').getBoundingClientRect().height>0;})()");
                 if (newsOpened != "true")
                     throw new InvalidOperationException(
                         "NativeShell first launch did not open its editorial News dialog.");
+                if (Environment.GetEnvironmentVariable("CASINO_EXPECT_RELEASE_NEWS") == "1")
+                {
+                    if (!NativePlayerNews.Current.ReleaseSpecific)
+                        throw new InvalidOperationException("The generated local patchnotes were not loaded for this release.");
+                    string actualNews = await form.BrowserCore.ExecuteScriptAsync(
+                        "document.querySelector('.news-editorial-shell')?.dataset.releaseSpecific==='true'"
+                        + " && document.querySelectorAll('.news-editorial-item').length=== "
+                        + NativePlayerNews.Current.Entries.Length);
+                    if (actualNews != "true")
+                        throw new InvalidOperationException("Release-specific patchnotes did not reach the lobby.");
+                }
                 await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('dialog.casino-news-editorial .news-editorial-enter')?.click()");
                 await Task.Delay(100);

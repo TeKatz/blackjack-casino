@@ -663,9 +663,9 @@ function LobbyApp() {
       {lobbyContentVisible&&<DailyLogin data={data} onClaim={claimDaily}
         onClose={()=>setDailyOpen(false)} mobileOpen={dailyOpen}/>}
     </div>
-    {newsOpen&&<ModernNews entries={data.news??[]}
+    {newsOpen&&<ModernNews entries={data.news?.length?data.news:(fallbackLobby.news??[])}
       installedVersion={data.installedVersion??updates.installedVersion}
-      releaseSpecific={data.newsReleaseSpecific??false}
+      releaseSpecific={!!data.news?.length&&data.newsReleaseSpecific===true}
       language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled}
       onClose={()=>setNewsOpen(false)}/>} 
     {settingsOpen&&<div className="lobby-updates-backdrop">

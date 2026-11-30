@@ -11,17 +11,23 @@ type Props={
   motionEnabled:boolean;
   onClose:()=>void;
 };
-
-const categoryName=(name:string,de:boolean):string=>name==='feature'
-  ?(de?'NEU':'NEW'):name==='fix'
-    ?(de?'BEHOBEN':'FIXED'):(de?'VERBESSERT':'IMPROVED');
+const groups=[
+  {id:'feature',en:'New features',de:'Neue Inhalte',icon:'✦'},
+  {id:'improvement',en:'Improvements',de:'Verbesserungen',icon:'↑'},
+  {id:'fix',en:'Bug fixes',de:'Fehlerbehebungen',icon:'✓'},
+  {id:'performance',en:'Performance & stability',de:'Leistung & Stabilität',icon:'↗'},
+  {id:'maintenance',en:'Maintenance',de:'Wartung',icon:'◇'},
+] as const;
 
 export function ModernNews({entries,installedVersion,releaseSpecific,language,
   motionEnabled,onClose}:Props){
   const de=language==='de';
+  const sections=groups.map(group=>({...group,items:entries.filter(note=>
+    (note.category??'improvement')===group.id)})).filter(group=>group.items.length>0);
   return <Modal className="casino-news casino-news-editorial"
     label={de?'Neuigkeiten im Casino':'Casino news'} onClose={onClose}>
-    <div className="news-editorial-shell" data-motion={motionEnabled?'on':'off'}>
+    <div className="news-editorial-shell" data-motion={motionEnabled?'on':'off'}
+      data-release-specific={releaseSpecific} data-version={installedVersion}>
       <div className="news-editorial-glow" aria-hidden="true"/>
       <header className="news-editorial-head">
         <div className="news-editorial-heading">
@@ -32,33 +38,35 @@ export function ModernNews({entries,installedVersion,releaseSpecific,language,
           </span>
           <h2>{de?'Neu im Casino':'What’s new'}</h2>
           <p>{releaseSpecific
-            ?de?'Das hat sich seit dem letzten Update für dich geändert.':
-              'Here’s what changed for you in the latest update.'
-            :de?'Entdecke ausgewählte Neuerungen und Möglichkeiten im Midnight Club.':
-              'Explore some of the latest additions to the Midnight Club.'}</p>
-          <span className="news-editorial-version">
-            {de?'VERSION':'VERSION'} · {installedVersion}
-          </span>
+            ?de?'Die Änderungen deiner installierten Version auf einen Blick.':
+              'The changes in your installed version at a glance.'
+            :de?'Für diese Version liegen keine passenden Patchnotes vor. Hier findest du allgemeine Casino-Highlights.':
+              'No matching patchnotes are available for this version. Here are general casino highlights.'}</p>
+          <div className="news-editorial-meta"><span className="news-editorial-version">
+            VERSION · {installedVersion}</span>
+            <span>{entries.length} {de?'Einträge':'entries'}</span>
+          </div>
         </div>
         <button type="button" className="news-editorial-close" onClick={onClose}
           aria-label={de?'Neuigkeiten schließen':'Close news'}>×</button>
       </header>
-      <section className="news-editorial-body" aria-label={de?'Neuerungen':'What changed'}>
-        {entries.length>0?
-          <div className="news-editorial-list">
-            {entries.map((note,index)=><article className="news-editorial-item"
-              key={index} style={{'--news-accent':note.accent} as CSSProperties}>
-              <div className="news-editorial-num" aria-hidden="true">
-                {String(index+1).padStart(2,'0')}
-              </div>
-              <div className="news-editorial-copy">
-                <span className="news-editorial-kind">{categoryName(note.category??'improvement',de)}</span>
-                <h3>{de?(note.titleDe??note.title):note.title}</h3>
-                <p>{de?(note.descriptionDe??note.description):note.description}</p>
-              </div>
-              <span className="news-editorial-twinkle" aria-hidden="true">✦</span>
-            </article>)}
-          </div>
+      <section className="news-editorial-body" aria-label={de?'Neuerungen':'What changed'}
+        tabIndex={0}>
+        {sections.length>0?sections.map(group=>
+          <section className="news-editorial-group" key={group.id} data-category={group.id}>
+            <h3 className="news-editorial-group-title"><span aria-hidden="true">{group.icon}</span>
+              {de?group.de:group.en}<small>{group.items.length}</small></h3>
+            <div className="news-editorial-list">
+              {group.items.map((note,index)=><article className="news-editorial-item"
+                key={note.title+'-'+index} style={{'--news-accent':note.accent} as CSSProperties}>
+                <span className="news-editorial-twinkle" aria-hidden="true">{group.icon}</span>
+                <div className="news-editorial-copy">
+                  <h4>{de?(note.titleDe??note.title):note.title}</h4>
+                  <p>{de?(note.descriptionDe??note.description):note.description}</p>
+                </div>
+              </article>)}
+            </div>
+          </section>)
           :<p className="news-editorial-empty">
             {de?'Für diese Version sind momentan keine Neuigkeiten hinterlegt.':
               'There are no news items for this version yet.'}

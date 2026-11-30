@@ -11,7 +11,7 @@ export type DailyLoginSnapshot = {
 };
 export type LobbyNewsItem = {
   title:string;description:string;accent:string;
-  titleDe?:string;descriptionDe?:string;category?:'feature'|'improvement'|'fix';
+  titleDe?:string;descriptionDe?:string;category?:'feature'|'improvement'|'fix'|'performance'|'maintenance';
 };
 export type LobbySnapshot = {
   /** Independent WinForms preview: unsupported tabs/transactions must not show mock data. */
@@ -47,12 +47,12 @@ export function isLobbySnapshot(x: unknown): x is LobbySnapshot {
   if(x.installedVersion!==undefined&&(!string(x.installedVersion)||x.installedVersion.length>80))return false;
   if(x.showStartupNews!==undefined&&typeof x.showStartupNews!=='boolean')return false;
   if(x.newsReleaseSpecific!==undefined&&typeof x.newsReleaseSpecific!=='boolean')return false;
-  if(x.news!==undefined&&(!Array.isArray(x.news)||x.news.length>6||!x.news.every(n=>object(n)&&
+  if(x.news!==undefined&&(!Array.isArray(x.news)||x.news.length>24||!x.news.every(n=>object(n)&&
     string(n.title)&&n.title.length>0&&n.title.length<=90&&
     string(n.description)&&n.description.length>0&&n.description.length<=280&&
     (n.titleDe===undefined||string(n.titleDe)&&n.titleDe.length>0&&n.titleDe.length<=90)&&
     (n.descriptionDe===undefined||string(n.descriptionDe)&&n.descriptionDe.length>0&&n.descriptionDe.length<=280)&&
-    (n.category===undefined||['feature','improvement','fix'].includes(n.category as string))&&
+    (n.category===undefined||['feature','improvement','fix','performance','maintenance'].includes(n.category as string))&&
     string(n.accent)&&/^#[0-9a-f]{6}$/i.test(n.accent))))return false;
   const daily = x.dailyLogin;
   if (typeof daily.canClaim !== 'boolean' || typeof daily.claimedToday !== 'boolean'

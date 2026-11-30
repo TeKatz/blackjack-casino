@@ -5,8 +5,8 @@ namespace BlackjackCasino.NativeShell;
 
 /// <summary>
 /// Offline, player-facing update highlights shipped with the installed build.
-/// The technical commit history remains in release-notes.json "changes", but it
-/// is never copied into the lobby news. Older builds receive a truthful overview.
+/// Only validated editorial entries are shown. Missing or stale notes receive
+/// an explicitly release-independent fallback, never raw commit text.
 /// </summary>
 internal sealed record NativePlayerNewsEntry(
     string Title, string Description, string TitleDe, string DescriptionDe,
@@ -28,7 +28,7 @@ internal static class NativePlayerNews
         {
             string file = Path.Combine(AppContext.BaseDirectory, "release-notes.json");
             if (File.Exists(file))
-                return FromJson(File.ReadAllText(file));
+                return FromJson(File.ReadAllText(file), InstalledVersion());
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException
             or JsonException)
@@ -39,7 +39,7 @@ internal static class NativePlayerNews
     }
 
     /// <summary>Strictly parse curated notes; never fall back to the developer changelog.</summary>
-    internal static NativePlayerNewsFeed FromJson(string? contents)
+    internal static NativePlayerNewsFeed FromJson(string? contents, string? expectedVersion = null)
     {
         if (string.IsNullOrWhiteSpace(contents) || contents.Length > 512_000)
             return Fallback();
@@ -51,7 +51,7 @@ internal static class NativePlayerNews
             if (root.ValueKind != JsonValueKind.Object
                 || !root.TryGetProperty("playerNews", out JsonElement entries)
                 || entries.ValueKind != JsonValueKind.Array
-                || entries.GetArrayLength() is < 1 or > 6)
+                || entries.GetArrayLength() is < 1 or > 24)
                 return Fallback();
 
             var parsed = new List<NativePlayerNewsEntry>(entries.GetArrayLength());
@@ -66,14 +66,15 @@ internal static class NativePlayerNews
                     || !Field(entry, "category", 20, out string category)
                     || accent.Length != 7 || accent[0] != '#'
                     || !accent.Skip(1).All(Uri.IsHexDigit)
-                    || category is not ("feature" or "improvement" or "fix"))
+                    || category is not ("feature" or "improvement" or "fix" or "performance" or "maintenance"))
                     return Fallback();
                 parsed.Add(new NativePlayerNewsEntry(
                     title, description, titleDe, descriptionDe, accent, category));
             }
 
-            string version = Field(root, "version", 80, out string reportedVersion)
-                ? reportedVersion : InstalledVersion();
+            if (!Field(root, "version", 80, out string version)
+                || expectedVersion is not null && !string.Equals(version, expectedVersion, StringComparison.Ordinal))
+                return Fallback();
             return new NativePlayerNewsFeed(version, true, parsed.ToArray());
         }
         catch (JsonException)
