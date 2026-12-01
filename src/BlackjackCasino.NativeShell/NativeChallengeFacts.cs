@@ -11,11 +11,14 @@ internal static class NativeChallengeFacts
         IEnumerable<NativeRouletteReceipt> receipts)
     {
         long rounds = 0, wins = 0, streak = 0, best = 0, zero = 0, straight = 0;
+        decimal totalWagered = 0m;
         var kinds = new HashSet<string>(StringComparer.Ordinal);
         string[] known = ["color", "parity", "half", "dozen", "column", "straight", "inside"];
         foreach (NativeRouletteReceipt row in receipts)
         {
             rounds++;
+            decimal stake = Math.Max(0m, row.Stake);
+            totalWagered = decimal.MaxValue - totalWagered < stake ? decimal.MaxValue : totalWagered + stake;
             if (row.Net > 0) { wins++; best = Math.Max(best, ++streak); }
             else streak = 0;
             if (row.WinningFamilies is not { } families || row.Return <= 0) continue;
@@ -27,7 +30,7 @@ internal static class NativeChallengeFacts
                 if (row.Number == 0) zero++;
             }
         }
-        return facts with { RouletteRounds = rounds, RouletteWins = wins, RouletteBestStreak = best,
+        return facts with { RouletteTotalWagered = totalWagered, RouletteRounds = rounds, RouletteWins = wins, RouletteBestStreak = best,
             RouletteZeroWins = zero, RouletteStraightWins = straight, RouletteWinningKinds = kinds.Count };
     }
 

@@ -4,6 +4,8 @@ namespace BlackjackCasino.Core;
 /// settled receipts, never inferred from old pooled totals or browser events.</summary>
 public sealed record ExpandedChallengeProgress
 {
+    // Null means the native receipt journal has not yet been observed.
+    public decimal? RouletteTotalWagered { get; init; }
     public long RouletteRounds { get; init; }
     public long RouletteWins { get; init; }
     public long RouletteBestStreak { get; init; }

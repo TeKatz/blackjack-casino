@@ -8,6 +8,10 @@ public sealed class CasinoVaultState
     public string TierId { get; set; } = string.Empty;
     public decimal CurrentAmount { get; set; }
     public decimal ObservedEligibleWager { get; set; }
+    // Separate nullable watermarks establish a baseline on the first observation
+    // of newly supported games, without resetting an existing vault or receipt.
+    public decimal? ObservedRubyWager { get; set; }
+    public decimal? ObservedRouletteWager { get; set; }
     public decimal LifetimeContributions { get; set; }
     public decimal LifetimePayouts { get; set; }
     public decimal LifetimeBonuses { get; set; }
@@ -107,7 +111,7 @@ public static class CasinoVaultService
     {
         ArgumentNullException.ThrowIfNull(profile);
         state ??= new CasinoVaultState();
-        decimal lifetimeWager = TotalEligibleWager(profile);
+        decimal lifetimeWager = BaseEligibleWager(profile);
 
         if (state.SchemaVersion < CurrentSchemaVersion)
         {
@@ -125,6 +129,9 @@ public static class CasinoVaultService
 
         state.SchemaVersion = CurrentSchemaVersion;
         state.ObservedEligibleWager = Math.Max(0m, state.ObservedEligibleWager);
+        state.ObservedRubyWager = Math.Max(0m, state.ObservedRubyWager ?? RubyWager(profile));
+        if (profile.ExpandedChallenges?.RouletteTotalWagered is decimal roulette)
+            state.ObservedRouletteWager = Math.Max(0m, state.ObservedRouletteWager ?? roulette);
         state.LifetimeContributions = Math.Max(0m, state.LifetimeContributions);
         state.LifetimePayouts = Math.Max(0m, state.LifetimePayouts);
         state.LifetimeBonuses = Math.Max(0m, state.LifetimeBonuses);
@@ -157,17 +164,22 @@ public static class CasinoVaultService
         ArgumentNullException.ThrowIfNull(profile);
         profile.Vault = Normalize(profile, profile.Vault);
         CasinoVaultState state = profile.Vault;
-        decimal eligibleWager = TotalEligibleWager(profile);
-
-        if (eligibleWager <= state.ObservedEligibleWager)
+        decimal eligibleWager = BaseEligibleWager(profile);
+        decimal ruby = RubyWager(profile);
+        decimal delta = Math.Max(0m, eligibleWager - state.ObservedEligibleWager);
+        Add(ref delta, Math.Max(0m, ruby - state.ObservedRubyWager.GetValueOrDefault()));
+        // Always advance high-water marks, even when full or awaiting a payout.
+        // A missing/rebuilt receipt journal must not decrease an existing watermark.
+        state.ObservedEligibleWager = Math.Max(state.ObservedEligibleWager, eligibleWager);
+        state.ObservedRubyWager = Math.Max(state.ObservedRubyWager.GetValueOrDefault(), ruby);
+        if (profile.ExpandedChallenges?.RouletteTotalWagered is decimal roulette)
         {
-            return CasinoVaultContribution.None(state.CurrentAmount, IsFull(profile));
+            roulette = Math.Max(0m, roulette);
+            Add(ref delta, Math.Max(0m, roulette - state.ObservedRouletteWager.GetValueOrDefault()));
+            state.ObservedRouletteWager = Math.Max(state.ObservedRouletteWager.GetValueOrDefault(), roulette);
         }
-
-        decimal delta = eligibleWager - state.ObservedEligibleWager;
-        // Always advance the ledger, including while full. There is intentionally no hidden
-        // overflow bank that can create a second payout after the player opens the vault.
-        state.ObservedEligibleWager = eligibleWager;
+        if (delta <= 0m)
+            return CasinoVaultContribution.None(state.CurrentAmount, IsFull(profile));
 
         if (state.PendingPayoutId != Guid.Empty)
         {
@@ -283,6 +295,17 @@ public static class CasinoVaultService
     public static decimal TotalEligibleWager(PlayerProfileState profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
+        decimal total = BaseEligibleWager(profile);
+        Add(ref total, RubyWager(profile));
+        Add(ref total, profile.ExpandedChallenges?.RouletteTotalWagered ?? 0m);
+        return total;
+    }
+
+    private static decimal RubyWager(PlayerProfileState profile) =>
+        Math.Max(0m, profile.IndianRuby?.TotalWagered ?? 0m);
+
+    private static decimal BaseEligibleWager(PlayerProfileState profile)
+    {
         decimal total = 0m;
         Add(ref total, profile.LifetimeStatistics?.TotalWagered ?? 0m);
         Add(ref total, profile.Slots?.TotalWagered ?? 0m);

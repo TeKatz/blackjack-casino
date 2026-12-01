@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby",
+    "ruby",
+    "roulette"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Your game library",
+      "titleDe": "Deine Spielbibliothek",
+      "description": "Find games and variants across the casino, Lounge and Arcade. Star favorite destinations and revisit recently selected games without changing the existing lobby.",
+      "descriptionDe": "Finde Spiele und Varianten im Casino, der Lounge und der Arcade. Markiere Lieblingsziele und öffne zuletzt ausgewählte Spiele erneut."
+    },
+    {
+      "category": "fix",
+      "title": "Vault coverage for Roulette and Sunset Ruby",
+      "titleDe": "Tresorfortschritt für Roulette und Sunset Ruby",
+      "description": "New settled Roulette stakes and paid Sunset Ruby spins now count toward the Vault. Existing reserves and pending payouts are retained; historical wagers do not create retroactive cash.",
+      "descriptionDe": "Neue abgerechnete Roulette-Einsätze und bezahlte Sunset-Ruby-Spins füllen den Tresor. Bestehende Reserven und ausstehende Auszahlungen bleiben erhalten; frühere Einsätze erzeugen kein nachträgliches Guthaben."
+    }
+  ]
+}

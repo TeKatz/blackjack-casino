@@ -163,6 +163,7 @@ internal sealed partial class NativeCasinoRuntime
                     IndianRubySpinResult result = rubyMachine.Spin(rubyBet);
                     table.Session.ResetBankroll(result.BankrollAfter);
                     rubyAward = new SlotProgression(progression.Service).Process(result);
+                    CasinoVaultService.SyncFromStatistics(Profile);
                     rubyLastSpin = result;
                     status = "Sunset Ruby spin settled.";
                     break;

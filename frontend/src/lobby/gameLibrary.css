@@ -1,0 +1,22 @@
+.game-library-trigger{flex:none;align-self:flex-end;background:#173d30;color:#f3dfb2;border:1px solid #aa8f58;border-radius:7px;padding:5px 13px;font:inherit;min-height:30px;cursor:pointer}
+.game-library-trigger:hover,.game-library-trigger:focus-visible{background:#285341;color:#fff4d5}
+.game-library-dialog{width:min(740px,92vw);max-height:86vh;margin:auto;padding:0;border:1px solid #ba9b62;border-radius:16px;background:#10251e;color:#efe9d8;box-shadow:0 24px 80px #000b;overflow:hidden;font:inherit}
+.game-library-dialog::backdrop{background:#030b08bf}
+.game-library-panel{padding:clamp(12px,2.4vw,25px);display:flex;flex-direction:column;gap:12px;max-height:82vh;box-sizing:border-box}
+.game-library-panel header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.game-library-panel header small{font-size:10px;letter-spacing:.18em;color:#d4bb82}
+.game-library-panel h2{margin:4px 0;font-size:clamp(22px,3vw,32px);color:#f3e5c4}
+.game-library-close,.game-library-tabs button,.game-library-star,.game-library-launch{font:inherit;border:1px solid #536a58;background:#19382d;color:#e8ddc1;border-radius:6px;cursor:pointer;padding:7px 12px}
+.game-library-close{font-size:24px;padding:1px 12px}
+.game-library-panel input{background:#0b1c16;border:1px solid #637968;border-radius:7px;color:#fff5da;padding:12px;font:inherit;min-width:0}
+.game-library-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.game-library-tabs button[aria-pressed=true]{border-color:#d6b66e;color:#ffe4a8;background:#344d39}
+.game-library-results{min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;gap:6px}
+.game-library-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #314d3d;border-radius:7px;background:#162f25}
+.game-library-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.game-library-row small{display:block;color:#a6bbaa;font-size:11px;margin-top:3px}
+.game-library-star{color:#e5c77a;font-size:20px;line-height:1;min-width:37px;padding:5px}
+.game-library-launch{max-width:45%;overflow-wrap:anywhere}
+.game-library-launch:disabled{opacity:.55;cursor:default}
+.game-library-dialog button:focus-visible,.game-library-dialog input:focus-visible{outline:2px solid #f4d18c;outline-offset:2px}
+@media(max-width:600px){.game-library-row{gap:5px}.game-library-launch{font-size:11px;padding:7px}.game-library-tabs button{font-size:12px}}

@@ -9,8 +9,13 @@ internal sealed partial class NativeCasinoRuntime
 {
     // Receipts are already journaled and recovered by the existing wallet
     // transaction. Rebuild, do not increment a second independent counter.
-    private void SyncRouletteChallenges() =>
+    private void SyncRouletteChallenges()
+    {
         Profile.ExpandedChallenges = NativeChallengeFacts.Roulette(Profile.ExpandedChallenges, rouletteJournal.Receipts);
+        // Startup observes the recovered journal before accepting a new round;
+        // subsequent settlements consume only the new receipt-derived delta.
+        CasinoVaultService.SyncFromStatistics(Profile);
+    }
     private void SyncScratchcardChallenges() =>
         Profile.ExpandedChallenges = NativeChallengeFacts.Scratchcards(Profile.ExpandedChallenges, scratchcardJournal.Tickets);
     internal void SyncEmpireChallenges() =>
