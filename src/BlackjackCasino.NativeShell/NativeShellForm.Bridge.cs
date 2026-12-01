@@ -55,6 +55,13 @@ internal sealed partial class NativeShellForm
                     RefreshLobbyShop();
                     RefreshLobbyScratchcards();
                     break;
+                case "lobby.poker.ready" when activeMode is null && listening && ready:
+                    Post("lobby.poker.snapshot",runtime.PokerSnapshot());
+                    break;
+                case "lobby.poker.command" when activeMode is null && listening && ready:
+                    Post("lobby.poker.snapshot",runtime.ApplyPoker(root));
+                    RefreshLobbySnapshot();
+                    break;
                 case "lobby.open" when activeMode is null && listening && ready && !runtime.ScratchcardRequiresRestart:
                 {
                     if (!root.TryGetProperty("id", out JsonElement rawMode)

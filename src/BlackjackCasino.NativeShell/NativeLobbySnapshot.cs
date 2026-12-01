@@ -109,7 +109,13 @@ internal static class NativeLobbySnapshot
                 Enabled = mode.HasWebPage
                     || (mode.DesktopModeId == "midnight-descent" && NativeDescentLaunch.IsPackaged(AppContext.BaseDirectory)),
                 Secondary = mode.HasSecondaryWindow && mode.HasWebPage,
-            }).ToArray(),
+            }).Concat(new[] { new {
+                Id = "texas-holdem", Title = "Texas Hold'em", Category = "Table games",
+                Description = preferences.Language == UiLanguagePreference.German
+                    ? "No-Limit Poker gegen KI. Cash Game, Sit & Go und Turbo-Turniere."
+                    : "No-limit poker against AI. Cash games, Sit & Go and turbo tournaments.",
+                Enabled = true, Secondary = false
+            }}).ToArray(),
         };
     }
 
