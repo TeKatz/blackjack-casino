@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Game mastery and career records",
+      "titleDe": "Spiel-Meisterschaften und Karriere",
+      "description": "Inspect challenge completion ranks by game, including each Arcade title. Statistics now include Poker, the new puzzles and Arcade run records.",
+      "descriptionDe": "Sieh Challenge-Ränge je Spiel, einschließlich der einzelnen Arcade-Titel. Die Statistik zeigt Poker, neue Rätsel und Arcade-Rekorde."
+    },
+    {
+      "category": "feature",
+      "title": "Collector favorites and archive filters",
+      "titleDe": "Sammlerfavoriten und Archivfilter",
+      "description": "Search across collections, filter by rarity and mark discovered cards as local favorites.",
+      "descriptionDe": "Durchsuche alle Kollektionen, filtere nach Seltenheit und markiere entdeckte Karten lokal als Favoriten."
+    }
+  ]
+}

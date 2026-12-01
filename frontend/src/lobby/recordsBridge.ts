@@ -15,7 +15,7 @@ export type ChallengesSnapshot={
 };
 export type StatMetric={label:string;value:string};
 export type GameStatistics={
-  id:string;title:string;category:'tables'|'slots'|'relaxed';net:string|null;positive:boolean;
+  id:string;title:string;category:'tables'|'slots'|'relaxed'|'arcade';net:string|null;positive:boolean;
   metrics:StatMetric[];
 };
 export type StatisticsSnapshot={
@@ -91,7 +91,7 @@ export function isStatistics(x:unknown):x is StatisticsSnapshot{
   if(!['rounds','hands','playtime','won','lost','pushes','wagered','net','blackjacks','bestStreak']
     .every(k=>str(session[k])))return false;
   return x.games.every((g:unknown)=>obj(g)&&str(g.id)&&str(g.title)
-    &&['tables','slots','relaxed'].includes(String(g.category))
+    &&['tables','slots','relaxed','arcade'].includes(String(g.category))
     &&(g.net===null||str(g.net))&&typeof g.positive==='boolean'
     &&Array.isArray(g.metrics)&&g.metrics.length<=40&&g.metrics.every((m:unknown)=>
       obj(m)&&str(m.label)&&str(m.value)))

@@ -1,6 +1,8 @@
 import {useMemo,useState} from 'react';
 import type {ChallengeStatus,ChallengesSnapshot,ChallengeEntry} from './recordsBridge';
 import './records.css';
+import {arcadeGames} from './arcadeCatalog';
+import './grandCareer.css';
 import {portraitPath} from './Cosmetics';
 
 type Props={
@@ -81,11 +83,13 @@ export function ModernChallenges({data,loaded,language,pending,onBack,onClaim,on
       count.total++;if(entry.complete)count.complete++;if(entry.canClaim)count.ready++;result.set(key,count);}
     return result;
   },[data.entries]);
+  const [masteryGame,setMasteryGame]=useState('');
   const [page,setPage]=useState(0);
   const all=useMemo(()=>{
     const text=query.trim().toLocaleLowerCase();
     const group=groups.find(g=>g.id===scope);
     return data.entries.filter(e=>(category==='All'||entryCategory(e)===category)
+      &&(!masteryGame||e.id.startsWith('arcade-'+masteryGame+'-'))
       &&(!group||group.categories.some(c=>c===entryCategory(e)))
       &&(!masteryOnly||e.isEndgame)&&(!exclusiveOnly||!!e.cosmeticReward)
       &&(!text||(e.name+' '+e.description+' '+e.category+(e.isEndgame?' endgame':'')).toLocaleLowerCase().includes(text))
@@ -94,7 +98,7 @@ export function ModernChallenges({data,loaded,language,pending,onBack,onClaim,on
       .sort((a,b)=>(a.claimed?2:a.canClaim?0:1)-(b.claimed?2:b.canClaim?0:1)
         ||(sort==='reward'?b.coinReward-a.coinReward:sort==='progress'?b.fraction-a.fraction:0)
         ||entryCategory(a).localeCompare(entryCategory(b))||a.name.localeCompare(b.name));
-  },[data.entries,category,status,query,scope,sort,masteryOnly,exclusiveOnly]);
+  },[data.entries,category,status,query,scope,sort,masteryOnly,exclusiveOnly,masteryGame]);
   const pageSize=12;
   const maxPage=Math.max(0,Math.ceil(all.length/pageSize)-1);
   const current=Math.min(page,maxPage);
@@ -124,6 +128,19 @@ export function ModernChallenges({data,loaded,language,pending,onBack,onClaim,on
         <div><span>{de?'GESAMTFORTSCHRITT':'COMPLETION'}</span>
           <strong>{data.total?Math.round(data.complete/data.total*100):0}%</strong></div>
       </div>
+      {loaded&&<details className="career-mastery" open>
+        <summary>{de?'Spiel-Meisterschaften':'Game mastery'} <small>{de?'Fortschritt aus echten Challenges':'Progress from actual challenges'}</small></summary>
+        <div className="career-grid">
+          {[...Array.from(categoryCounts).filter(([id])=>!['Lifetime','Prestige','Mastery','Collection Album','Arcade Games'].includes(id)).map(([id,count])=>({id,name:labelCategory(id,de),count,arcade:false})),
+            ...arcadeGames.map(game=>{const entries=data.entries.filter(e=>e.id.startsWith('arcade-'+game.id+'-'));return {id:game.id,name:game.name,arcade:true,count:{total:entries.length,complete:entries.filter(e=>e.complete).length,ready:entries.filter(e=>e.canClaim).length}};}).filter(g=>g.count.total>0)]
+            .map(({id,name,count,arcade})=>{const progress=count.total?count.complete/count.total:0;const rank=progress===1?6:Math.floor(progress*6);
+              return <button key={id} type="button" className="career-mastery-card" onClick={()=>{setScope('all');setCategory(arcade?'Arcade Games':id);setMasteryGame(arcade?id:'');setQuery('');setStatus('all');setMasteryOnly(false);setExclusiveOnly(false);resetPage();}}>
+                <strong>{name}</strong><span>{['I','II','III','IV','V','VI','VII'][rank]} · {count.complete}/{count.total}</span>
+                <div className="challenge-progress-track"><span style={{width:Math.round(progress*100)+'%'}}/></div>
+                <small>{count.ready>0?'✦ '+count.ready+' '+(de?'abholbereit':'ready'):Math.round(progress*100)+'%'}</small>
+              </button>})}
+        </div>
+      </details>}
       <section className="record-filters" aria-label={de?'Challenges filtern':'Challenge filters'}>
         <div className="record-filter-title">
           <div><span className="shop-section-label">YOUR CHALLENGE BOARD</span>
@@ -137,7 +154,7 @@ export function ModernChallenges({data,loaded,language,pending,onBack,onClaim,on
         <div className="record-challenge-scopes" aria-label={de?'Spielbereiche':'Game groups'}>
           {[{id:'all',de:'Alle Bereiche',en:'All areas'},...groups].map(group=>
             <button type="button" className={'record-category '+(scope===group.id?'active':'')} key={group.id}
-              aria-pressed={scope===group.id} onClick={()=>{setScope(group.id);setCategory('All');resetPage();}}>
+              aria-pressed={scope===group.id} onClick={()=>{setScope(group.id);setCategory('All');setMasteryGame('');resetPage();}}>
               {de?group.de:group.en}</button>)}
         </div>
         <div className="record-category-list record-challenge-categories">
@@ -146,7 +163,7 @@ export function ModernChallenges({data,loaded,language,pending,onBack,onClaim,on
               const count=categoryCounts.get(c);
               return <button type="button" key={c} aria-pressed={category===c}
                 className={'record-category '+(category===c?'active':'')}
-                onClick={()=>{setCategory(c);resetPage();}}>
+                onClick={()=>{setCategory(c);setMasteryGame('');resetPage();}}>
                 <span aria-hidden="true">{categoryIcons[c]||'✦'}</span> {c==='All'?(de?'Alle Spiele':'All games'):labelCategory(c,de)}
                 {count&&<small>{count.complete}/{count.total}{count.ready>0?' · ✦ '+count.ready:''}</small>}
               </button>;
@@ -163,7 +180,7 @@ export function ModernChallenges({data,loaded,language,pending,onBack,onClaim,on
           <label className="record-select">{de?'Sortierung':'Sort by'}<select value={sort} onChange={e=>{setSort(e.target.value);resetPage();}}>
             <option value="progress">{de?'Fortschritt':'Progress'}</option><option value="reward">{de?'Belohnung':'Reward'}</option><option value="name">{de?'Kategorie & Name':'Category & name'}</option>
           </select></label>
-          <button type="button" className="record-reset" onClick={()=>{setCategory('All');setScope('all');setQuery('');setStatus('all');setSort('progress');setMasteryOnly(false);setExclusiveOnly(false);setPage(0);}}>
+          <button type="button" className="record-reset" onClick={()=>{setCategory('All');setMasteryGame('');setScope('all');setQuery('');setStatus('all');setSort('progress');setMasteryOnly(false);setExclusiveOnly(false);setPage(0);}}>
             {de?'Zurücksetzen':'Reset filters'}</button>
         </div>
         <div className="record-challenge-special"><label><input type="checkbox" checked={masteryOnly} onChange={e=>{setMasteryOnly(e.target.checked);resetPage();}}/> {de?'Nur Endgame':'Endgame only'}</label><label><input type="checkbox" checked={exclusiveOnly} onChange={e=>{setExclusiveOnly(e.target.checked);resetPage();}}/> {de?'Exklusive Belohnungen':'Exclusive rewards'}</label></div>

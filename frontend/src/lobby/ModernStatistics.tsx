@@ -2,12 +2,13 @@ import {useMemo,useState} from 'react';
 import type {StatisticsSnapshot} from './recordsBridge';
 import './records.css';
 type Props={data:StatisticsSnapshot;loaded:boolean;language:'en'|'de';onBack:()=>void};
-type GameGroup='all'|'tables'|'slots'|'relaxed';
+type GameGroup='all'|'tables'|'slots'|'relaxed'|'arcade';
 const tabs:{id:GameGroup;de:string;en:string}[]=[
   {id:'all',de:'Alle Spiele',en:'All games'},
   {id:'tables',de:'Tischspiele',en:'Table games'},
   {id:'slots',de:'Slots',en:'Slots'},
   {id:'relaxed',de:'Entspannt',en:'Relaxed'},
+  {id:'arcade',de:'Arcade',en:'Arcade'},
 ];
 const symbols:Record<string,string>={
   blackjack:'♠','midnight-dice':'⚄','tower-defense':'♜',minesweeper:'✺',sudoku:'▦','sudoku-x':'╳','sudoku-killer':'Σ','sudoku-jigsaw':'▩','sudoku-samurai':'✧','sudoku-mini':'▫','midnight-reels':'▣',
@@ -16,6 +17,11 @@ const symbols:Record<string,string>={
 };
 
 const germanMetrics:Record<string,string>={
+  "Hands won":"Gewonnene Hände","Tournaments completed":"Abgeschlossene Turniere","Tournament wins":"Turniersiege",
+  "Largest pot share":"Größter Pot-Anteil","Net wallet transfers":"Netto-Guthabentransfers","Chips at current table":"Chips am aktuellen Tisch",
+  "Puzzle library size":"Rätsel im Katalog","Saved puzzles":"Gespeicherte Rätsel","Moves in saved puzzles":"Züge in gespeicherten Rätseln",
+  "Hints in saved puzzles":"Hinweise in gespeicherten Rätseln","Finished runs":"Abgeschlossene Läufe",
+  "Personal best":"Persönlicher Rekord","Total score":"Gesamtpunktzahl","Longest run (seconds)":"Längster Lauf (Sekunden)",
   "Sudoku career level": "Sudoku-Karrierelevel",
   "Sudoku career lifetime XP": "Sudoku-Karriere-XP gesamt",
   "Cosmetic points earned": "Verdiente Cosmetic Points",
@@ -200,7 +206,7 @@ export function ModernStatistics({data,loaded,language,onBack}:Props){
             <header className="stat-card-head">
               <span className="stat-game-symbol" aria-hidden="true">{symbols[game.id]||'♣'}</span>
               <div><span>{game.category==='tables'?(de?'TISCHSPIELE':'TABLE GAMES'):
-                game.category==='slots'?'VIDEO SLOTS':(de?'CHILL LOUNGE':'RELAXED GAMES')}</span>
+                game.category==='slots'?'VIDEO SLOTS':game.category==='arcade'?'ARCADE':(de?'CHILL LOUNGE':'RELAXED GAMES')}</span>
                 <h3>{game.title}</h3></div>
               {game.net&&<strong className={'stat-net '+(game.positive?'positive':'negative')}>{game.net}</strong>}
             </header>

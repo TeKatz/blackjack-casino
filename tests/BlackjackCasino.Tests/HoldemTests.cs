@@ -13,7 +13,7 @@ public sealed class HoldemTests
         long quads=PokerHandRank.Evaluate([12,25,38,51,3,18,29]);
         Assert.Equal(8,PokerHandRank.Category(royal));Assert.Equal(8,PokerHandRank.Category(wheel));
         Assert.True(royal>wheel);Assert.True(wheel>quads);
-        Assert.True(PokerHandRank.Evaluate([12,25,11,23,30])>PokerHandRank.Evaluate([12,25,10,23,30]));
+        Assert.True(PokerHandRank.Evaluate([12,25,11,23,30])>PokerHandRank.Evaluate([12,25,10,22,30]));
     }
     [Fact]
     public void SidePotsAndUncalledExcessConserveEveryChip()

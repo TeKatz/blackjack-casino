@@ -155,7 +155,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         var sweep = profile.Minesweeper;
         long loungeCompletions = sudoku.CompletedPuzzles + variants.CompletedPuzzles + solitaire.Wins
             + wordSearch.CompletedPuzzles + memory.CompletedGames + jigsaw.CompletedGames + bastion.Victories
-            + sweep.Wins + sweep.Losses;
+            + sweep.Wins + sweep.Losses + runtime.Preferences.LoungePuzzles.Completed.Count;
         decimal wagered = blackjack.TotalWagered + reels.TotalWagered + legacy.TotalWagered
             + vault.TotalWagered + nine.TotalWagered + manor.TotalWagered + dice.TotalWagered;
         decimal net = blackjack.NetProfit + reels.NetProfit + legacy.NetProfit
@@ -354,6 +354,53 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
             RecordMetric("Pounce Wilds", RecordNumber(nine.PounceWilds)),
             RecordMetric("Full Grid Frenzies", RecordNumber(nine.FullGridFrenzies)),
             RecordMetric("Best payout multiplier", $"{nine.BestPayoutMultiplier:N0.##}×")));
+        var poker = runtime.Preferences.Poker;
+        if (BlackjackCasino.Core.Poker.Holdem.Valid(poker))
+        {
+            games.Add(new
+            {
+                Id = "texas-holdem", Title = "Texas Hold'em Poker", Category = "tables",
+                Net = (string?)null, Positive = true,
+                Metrics = new[] {
+                    RecordMetric("Hands", RecordNumber(poker.Hands)),
+                    RecordMetric("Hands won", RecordNumber(poker.Wins)),
+                    RecordMetric("Tournaments completed", RecordNumber(poker.Tournaments)),
+                    RecordMetric("Tournament wins", RecordNumber(poker.TournamentWins)),
+                    RecordMetric("Largest pot share", RecordNumber(poker.BestPot)),
+                    RecordMetric("Net wallet transfers", RecordNet(poker.Net)),
+                    RecordMetric("Chips at current table", RecordNumber(poker.Table?.Seats[0].Stack ?? 0)),
+                }
+            });
+        }
+        foreach (var (id, name, total) in new[] {
+            ("nonograms", "Midnight Nonograms", BlackjackCasino.Core.LoungePuzzles.PuzzleStudio.NonogramCount),
+            ("mahjong", "Midnight Mahjong", BlackjackCasino.Core.LoungePuzzles.PuzzleStudio.MahjongCount) })
+        {
+            var progress = runtime.Preferences.LoungePuzzles;
+            var runs = progress.Runs.Where(x => x.Key.StartsWith(id + ":", StringComparison.Ordinal)).ToArray();
+            games.Add(Activity(id, name,
+                RecordMetric("Completed puzzles", RecordNumber(progress.Completed.Count(x => x.StartsWith(id + ":", StringComparison.Ordinal)))),
+                RecordMetric("Puzzle library size", RecordNumber(total)),
+                RecordMetric("Saved puzzles", RecordNumber(runs.Length)),
+                RecordMetric("Moves in saved puzzles", RecordNumber(runs.Sum(x => (long)x.Value.Moves))),
+                RecordMetric("Hints in saved puzzles", RecordNumber(runs.Sum(x => (long)x.Value.Hints)))));
+        }
+        foreach (var definition in ArcadeChallengeCatalog.All.Where(x => x.Id.EndsWith("-first", StringComparison.Ordinal)))
+        {
+            string id = definition.Id["arcade-".Length..^"-first".Length];
+            var stats = profile.Arcade.Games.GetValueOrDefault(id) ?? new ArcadeGameStatistics();
+            games.Add(new
+            {
+                Id = id, Title = definition.Name.Split(':')[0], Category = "arcade",
+                Net = (string?)null, Positive = true,
+                Metrics = new[] {
+                    RecordMetric("Finished runs", RecordNumber(stats.Runs)),
+                    RecordMetric("Personal best", RecordNumber(stats.BestScore)),
+                    RecordMetric("Total score", RecordNumber(stats.TotalScore)),
+                    RecordMetric("Longest run (seconds)", RecordNumber(stats.LongestSeconds)),
+                }
+            });
+        }
         if (legacy.Spins != 0 || legacy.Wins != 0 || legacy.Pushes != 0
             || legacy.TotalWagered != 0 || legacy.TotalReturned != 0 || legacy.BiggestPayout != 0)
             games.Add(Slot("legacy-slots", "Earlier slot history · game split unavailable", legacy));
