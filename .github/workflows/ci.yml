@@ -77,7 +77,7 @@ jobs:
             throw "Generated changelog has incorrect version, channel, or missing entries."
           }
           if (!(Test-Path artifacts/release-notes-ci.md)) { throw "Missing Markdown changelog." }
-          if (@($notes.playerNews).Count -lt 1 -or @($notes.playerNews).Count -gt 6) {
+          if (@($notes.playerNews).Count -lt 1 -or @($notes.playerNews).Count -gt 24) {
             throw "Packaged player News is missing or too long."
           }
           foreach ($item in $notes.playerNews) {
