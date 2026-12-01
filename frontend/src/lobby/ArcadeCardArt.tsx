@@ -7,6 +7,7 @@ import {gameplayAccurateArcadeArt} from './ArcadeCardScenesV2';
  * its actual mechanic. All art is bundled offline and has no pointer handlers.
  */
 const palettes:Record<string,readonly [string,string,string]>={
+ 'neon-blocks':['#101d34','#30224d','#61ddff'],
  'midnight-wings':['#071d32','#264058','#efc27c'],
  'cave-escape':['#082b34','#1c5559','#76e5ca'],
  'hexagon-hell':['#15142f','#47336e','#cc9cff'],
@@ -145,6 +146,7 @@ export function ArcadeCardArt({id}:{id:string}){
   </g>
  </>);
 
+ case 'neon-blocks':return frame(<g>{[[0,3,0],[1,3,0],[2,3,2],[3,3,2],[4,3,2],[0,2,4],[1,2,4],[3,2,2],[4,2,3],[4,1,3],[5,1,3],[5,0,3],[1,0,1],[2,0,1],[1,1,1],[2,1,1]].map(([x,y,c],i)=><rect key={i} x={100+x*20} y={17+y*23} width="18" height="21" rx="3" fill={['#61ddff','#ffd465','#cb83ff','#65e8a4','#ff718b'][c]} stroke="#ffffff55"/>)}</g>);
  default:return frame(<circle cx="160" cy="64" r="30" fill={gradient('energy')}/>);
  }
 }

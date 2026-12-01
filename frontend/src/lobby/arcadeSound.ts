@@ -32,6 +32,7 @@ export const ARCADE_VOICES:Record<PlayableArcadeId,ArcadeVoice>={
  'meteor-miner':{base:192,wave:'triangle',partial:3.31,attack:.003,decay:.22,intervals:[0,-5,10],filter:1250},
  'circuit-rush':{base:538,wave:'square',partial:1.17,attack:.002,decay:.12,intervals:[0,7,12],filter:2230},
  'shadow-heist':{base:207,wave:'triangle',partial:1.73,attack:.008,decay:.17,intervals:[0,-2,5],filter:930},
+ 'neon-blocks':{base:520,wave:'triangle',partial:1.75,attack:.01,decay:.35,intervals:[0,5,12],filter:3600},
  'pulse-perfect':{base:660,wave:'sine',partial:2.46,attack:.006,decay:.53,intervals:[0,7,12,19],filter:4800},
 };
 export type ArcadeSoundRef={current:AudioContext|null};
