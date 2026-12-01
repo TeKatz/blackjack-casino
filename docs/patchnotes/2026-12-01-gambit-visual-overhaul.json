@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Midnight Gambit · The illustrated night",
+      "titleDe": "Midnight Gambit · Die illustrierte Nacht",
+      "description": "Illustrated champions, enemies and cards, gothic scenery, clearer combat information, native-result damage feedback, compact hand, journey map and searchable codex. Existing game rules and saved runs remain intact.",
+      "descriptionDe": "Illustrierte Helden, Gegner und Karten, gotische Schauplätze, klarere Kampfwerte, Schadensfeedback aus bestätigten Spielzügen, kompakte Handkarten, Reisekarte und durchsuchbarer Kodex. Spielregeln und Spielstände bleiben erhalten."
+    }
+  ]
+}

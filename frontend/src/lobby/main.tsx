@@ -1,5 +1,6 @@
 import {PokerScreen} from './PokerScreen';
 import {GambitScreen} from './GambitScreen';
+import {GambitTileArt} from './GambitArt';
 import {finishModeBoot} from '../boot/finishModeBoot';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {PointerEvent as ReactPointerEvent} from 'react';
@@ -104,7 +105,7 @@ function GameTile({ mode, hidden, language, motionEnabled, onOpen, onSecondary }
   return <article hidden={hidden} data-lobby-id={mode.id} className={'lobby-game game-'+mode.id+
       (mode.enabled?'':' unavailable')} onPointerMove={move} onPointerLeave={leave}>
     <div className="game-art-window" data-mode-art={mode.id} aria-hidden="true">
-      {mode.id==='midnight-gambit'&&<div className="gambit-tile-art"><span>✦</span><span>⚔</span></div>}
+      {mode.id==='midnight-gambit'&&<GambitTileArt/>}
       {mode.id==='texas-holdem'&&<div className="poker-tile-art"><span className="poker-card"><b>A</b>♠</span><span className="poker-card red"><b>K</b>♥</span><span className="poker-card"><b>Q</b>♣</span></div>}
       {mode.id==='roulette'&&<div className="roulette-tile-art"><span>✦</span><i/></div>}
       {mode.id===ARCADE_MODE_ID&&<div className="arcade-tile-scene">
@@ -669,7 +670,7 @@ function LobbyApp() {
         notice={scratchcardsNotice}
         onBack={()=>{closeScratchcards();setFilter('all');}}
         onBuy={buyScratchcard} onCollect={collectScratchcard}/>:
-      gambitOpen?<GambitScreen language={data.language} onBack={()=>setGambitOpen(false)}/>:
+      gambitOpen?<GambitScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>setGambitOpen(false)}/>:
       pokerOpen?<PokerScreen language={data.language} onBack={()=>setPokerOpen(false)}/>:
       arcadeOpen?<ArcadeMenu language={data.language} onBack={()=>setArcadeOpen(false)}/>:null}
       <main className="lobby-main" style={{display:lobbyContentVisible?undefined:'none'}}>
