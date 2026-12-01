@@ -17,8 +17,8 @@ import {BankrollCounter,DailyClaimFlight,isConfirmedDailyClaim} from './DailyCla
 import type {PendingDailyClaim,DailyClaimReceipt} from './DailyClaimEffects';
 import {stableLobbyTiles} from './lobbyTiles';
 import {GameLibrary} from './GameLibrary';
-import {readLibraryPreferences,writeLibraryPreferences,rememberLibrarySelection} from './gameLibrary';
-import type {LibraryPreferences} from './gameLibrary';
+import {readLibraryPreferences,writeLibraryPreferences,rememberLibrarySelection} from './gameLibraryModel';
+import type {LibraryPreferences} from './gameLibraryModel';
 import { ModernShop } from './ModernShop';
 import { ModernScratchcards } from './ModernScratchcards';
 import {onScratchcardMessages,previewScratchcards} from './scratchcardsBridge';

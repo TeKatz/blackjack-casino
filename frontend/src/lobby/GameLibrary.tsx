@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {LobbyMode} from './lobbyBridge';
-import {libraryCatalog,savedLibraryEntries,searchLibrary,toggleLibraryFavorite} from './gameLibrary';
-import type {LibraryPreferences} from './gameLibrary';
+import {libraryCatalog,savedLibraryEntries,searchLibrary,toggleLibraryFavorite} from './gameLibraryModel';
+import type {LibraryPreferences} from './gameLibraryModel';
 import './gameLibrary.css';
 
 const copy={

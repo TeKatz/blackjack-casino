@@ -59,6 +59,10 @@ internal sealed partial class NativeCasinoRuntime
         AppPreferences candidate = Preferences with { Bankroll = result.Bankroll };
         try
         {
+            // Persist the pre-settlement Vault watermark before the first receipt
+            // of a newly supported source. Recovery can then credit its delta.
+            if (Profile.Vault.ObservedRouletteWager is not null)
+                SaveProfileToDisk(directory, Profile);
             NativeRouletteReceipt receipt = rouletteJournal.Commit(roundId, result, candidate, bets: bets);
             SyncRouletteChallenges();
             table.Session.ResetBankroll(result.Bankroll);

@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {libraryCatalog,readLibraryPreferences,writeLibraryPreferences,rememberLibrarySelection,toggleLibraryFavorite,searchLibrary,savedLibraryEntries} from './gameLibrary';
+import {libraryCatalog,readLibraryPreferences,writeLibraryPreferences,rememberLibrarySelection,toggleLibraryFavorite,searchLibrary,savedLibraryEntries} from './gameLibraryModel';
 const mode=(id:string,title:string,enabled=true)=>({id,title,category:'Casino',description:'',enabled,secondary:false});
 describe('local game library',()=>{
  it('finds Ruby, all Arcade games, lounge variants and German terms without inventing routes',()=>{
