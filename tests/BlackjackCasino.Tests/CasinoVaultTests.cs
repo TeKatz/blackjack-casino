@@ -166,6 +166,56 @@ public sealed class CasinoVaultTests
         Assert.Equal(0m, profile.Vault.CurrentAmount);
     }
 
+    [Fact]
+    public void NewSourcesEstablishHistoricalBaselineWithoutResettingExistingVault()
+    {
+        var profile = new PlayerProfileState
+        {
+            Vault = new CasinoVaultState { SchemaVersion = 1, TierId = "bronze", CurrentAmount = 250m,
+                ObservedEligibleWager = 1000m, LifetimeContributions = 250m },
+        };
+        profile.LifetimeStatistics.TotalWagered = 1000m;
+        profile.IndianRuby.TotalWagered = 20000m;
+        profile.ExpandedChallenges = profile.ExpandedChallenges with { RouletteTotalWagered = 30000m };
+        Assert.Equal(0m, CasinoVaultService.SyncFromStatistics(profile).CreditedContribution);
+        Assert.Equal(250m, profile.Vault.CurrentAmount);
+        Assert.Equal(250m, profile.Vault.LifetimeContributions);
+        Assert.Equal(51000m, CasinoVaultService.TotalEligibleWager(profile));
+        profile.IndianRuby.TotalWagered += 100m;
+        profile.ExpandedChallenges = profile.ExpandedChallenges with { RouletteTotalWagered = 30400m };
+        Assert.Equal(10m, CasinoVaultService.SyncFromStatistics(profile).CreditedContribution);
+        Assert.Equal(0m, CasinoVaultService.SyncFromStatistics(profile).CreditedContribution);
+    }
+
+    [Fact]
+    public void RecoveredRouletteJournalNeverBackfillsOrReplaysOlderWagers()
+    {
+        PlayerProfileState profile = FreshProfile();
+        profile.ExpandedChallenges = profile.ExpandedChallenges with { RouletteTotalWagered = 1000m };
+        Assert.Equal(0m, CasinoVaultService.SyncFromStatistics(profile).CreditedContribution);
+        profile.ExpandedChallenges = profile.ExpandedChallenges with { RouletteTotalWagered = 1100m };
+        Assert.Equal(2m, CasinoVaultService.SyncFromStatistics(profile).CreditedContribution);
+        profile.ExpandedChallenges = profile.ExpandedChallenges with { RouletteTotalWagered = null };
+        Assert.Equal(0m, CasinoVaultService.SyncFromStatistics(profile).CreditedContribution);
+        profile.ExpandedChallenges = profile.ExpandedChallenges with { RouletteTotalWagered = 1000m };
+        Assert.Equal(0m, CasinoVaultService.SyncFromStatistics(profile).CreditedContribution);
+        profile.ExpandedChallenges = profile.ExpandedChallenges with { RouletteTotalWagered = 1200m };
+        Assert.Equal(2m, CasinoVaultService.SyncFromStatistics(profile).CreditedContribution);
+    }
+
+    [Fact]
+    public void FirstNewSourceObservationDoesNotErasePendingPayout()
+    {
+        PlayerProfileState profile = FreshProfile();
+        profile.Vault.CurrentAmount = 10000m;
+        CasinoVaultOpenResult pending = CasinoVaultService.PrepareOpen(profile);
+        profile.ExpandedChallenges = profile.ExpandedChallenges with { RouletteTotalWagered = 100000m };
+        CasinoVaultService.SyncFromStatistics(profile);
+        Assert.Equal(pending.PayoutId, profile.Vault.PendingPayoutId);
+        Assert.Equal(pending.TotalPayout, profile.Vault.PendingPayout);
+        Assert.Equal(0m, profile.Vault.CurrentAmount);
+    }
+
     private static PlayerProfileState FreshProfile()
     {
         var profile = new PlayerProfileState();

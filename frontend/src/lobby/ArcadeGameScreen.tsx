@@ -1,3 +1,5 @@
+import {actNeonBlocks} from './neonBlocksEngine';
+import type {BlockAction,BlockMode} from './neonBlocksEngine';
 import {useEffect,useRef,useState} from 'react';
 import type {PointerEvent as ReactPointerEvent} from 'react';
 import {ARCADE_HEIGHT,ARCADE_STEP,ARCADE_WIDTH,actArcadeRun,createArcadeRun,stepArcadeRun,steerSnake,chooseEchoPad,selectPrism,rotateCircuit,movePuzzleCursor} from './arcadeEngine';
@@ -43,6 +45,7 @@ const strings={
   miner:'WASD/Pfeiltasten fliegen. Leertaste gedrückt halten zum Abbauen. Bringe die Fracht zur Basis.',
   circuit:'Klicke auf Leiterbahnen oder wähle Felder mit Pfeiltasten und Leertaste. Verbinde den Stromkreis.',
   heist:'Bewege dich mit WASD/Pfeiltasten, sammle alle Edelsteine und vermeide die Sichtkegel der Wachen.',
+  neonBlocks:'Pfeile: bewegen/drehen · Z/X: drehen · C: halten · Leertaste: fallen lassen',
   pulse:'Leertaste/Klick, sobald sich der schrumpfende Ring mit dem Zielring deckt. Drei Fehler beenden das Spiel.',
   exit:'ZUR SPIELAUSWAHL',local:'Persönliche Rekorde werden auf diesem Gerät gespeichert.',
   pauseHint:'Die Spielzeit wird während der Pause angehalten.'},
@@ -70,6 +73,7 @@ const strings={
   miner:'WASD/Arrows to fly, hold Space to mine ore. Return cargo to base and refill oxygen.',
   circuit:'Click circuit tiles or select with arrows and Space. Connect the input to the output.',
   heist:'Use WASD/Arrows, collect all jewels and avoid the guards’ vision cones.',
+  neonBlocks:'Arrows: move/rotate · Z/X: rotate · C: hold · Space: hard drop',
   pulse:'Press Space/click exactly when the shrinking ring overlaps the target. Three misses end the game.',
   exit:'BACK TO GAME LIST',local:'Personal bests are saved on this device.',
   pauseHint:'Game time is stopped while the run is paused.'},
@@ -81,7 +85,7 @@ const instructionsKey={
  'midnight-beats':'beats','phantom-hook':'hook','neon-drift':'drift',
  'gravity-chamber':'gravity','echo-sequence':'echo',
  'prism-lock':'prism','meteor-miner':'miner','circuit-rush':'circuit',
- 'shadow-heist':'heist','pulse-perfect':'pulse',
+ 'shadow-heist':'heist','pulse-perfect':'pulse','neon-blocks':'neonBlocks',
 } as const;
 const formatTime=(s:number)=>{
  const whole=Math.floor(Math.max(0,s));
@@ -140,7 +144,9 @@ export function ArcadeGameScreen({id,language,onBack}:{
  const t=strings[language];
  const [phase,setPhase]=useState<Phase>('ready');
  const [score,setScore]=useState(0);
- const [record,setRecord]=useState<ArcadeRecord>(()=>readArcadeRecord(id));
+ const [blockMode,setBlockMode]=useState<BlockMode>('marathon');
+ const blockModeRef=useRef<BlockMode>('marathon');
+ const [record,setRecord]=useState<ArcadeRecord>(()=>readArcadeRecord(id,undefined,id==='neon-blocks'?'marathon':undefined));
  const [elapsed,setElapsed]=useState(0);
  const [soundEnabled,setSoundEnabled]=useState(true);
  const [isBest,setIsBest]=useState(false);
@@ -167,8 +173,10 @@ export function ArcadeGameScreen({id,language,onBack}:{
  const finish=()=>{
   const s=gameRef.current;
   if(phaseRef.current==='over')return;
-  const before=readArcadeRecord(id);
-  const next=saveArcadeRecord(id,s.score,s.elapsed);
+  const mode=s.kind==='neon-blocks'?s.mode:undefined;
+  const before=readArcadeRecord(id,undefined,mode);
+  const next=saveArcadeRecord(id,s.score,s.elapsed,undefined,mode);
+  if(mode)saveArcadeRecord(id,s.score,s.elapsed);
   // Send one completed-run receipt to the native, persistent global Challenges system.
   // No per-frame, fake-start or paused runs award challenge progress.
   try {
@@ -203,10 +211,11 @@ export function ArcadeGameScreen({id,language,onBack}:{
   }
   repaint();
  };
+ const blockInput=(a:BlockAction)=>{const s=gameRef.current;if(phaseRef.current!=='playing'||s.kind!=='neon-blocks')return;const event=actNeonBlocks(s,a);setScore(s.score);if(event==='score'||event==='stage')tone(event,soundRef.current,audioRef,id,s);if(s.over)finish();repaint();};
  const start=()=>{
   held.current=false;lastEchoLight.current=-1;lastMiningTick.current=-1;
   keys.current.clear();mouseActive.current=false;mouseTarget.current=null;
-  gameRef.current=createArcadeRun(id,Math.floor(Math.random()*0xffffffff));
+  gameRef.current=createArcadeRun(id,Math.floor(Math.random()*0xffffffff),blockModeRef.current);
   setScore(0);setElapsed(0);setIsBest(false);
   phaseRef.current='playing';setPhase('playing');
   if(id==='midnight-beats')unlockBeatsAudio(audioRef,soundRef.current);
@@ -284,7 +293,7 @@ export function ArcadeGameScreen({id,language,onBack}:{
      setScore(state.score);
      if(event==='score')tone('score',soundRef.current,audioRef,id,state);
     }
-    if(event==='fail'){finish();break;}
+    if(event==='fail'||state.over){finish();break;}
     if(event==='stage')tone('stage',soundRef.current,audioRef,id,state);
     accumulator-=ARCADE_STEP;steps++;
    }
@@ -324,6 +333,10 @@ export function ArcadeGameScreen({id,language,onBack}:{
     return;
    }
    if(key==='r'&&!event.repeat){start();return;}
+   if(id==='neon-blocks'){
+    const moves:Record<string,BlockAction>={'arrowleft':'left','arrowright':'right','arrowdown':'soft','arrowup':'rotate','z':'reverse','x':'rotate','c':'hold',' ':'drop'};
+    if(moves[key]){event.preventDefault();if(!event.repeat||['left','right','soft'].includes(moves[key]))blockInput(moves[key]);return;}
+   }
    if(id==='echo-sequence'&&/^(Digit|Numpad)[1-6]$/.test(event.code)){
     if(!event.repeat&&phaseRef.current==='playing')action(Number(event.code.slice(-1))-1);
     return;
@@ -478,7 +491,8 @@ export function ArcadeGameScreen({id,language,onBack}:{
    {phase!=='playing'&&<div className="arcade-play-overlay" data-phase={phase}>
     <div className="arcade-overlay-symbol" aria-hidden="true">{game.symbol}</div>
     <p className="arcade-eyebrow">{phase==='ready'?t.ready:phase==='paused'?t.pauseHint:game.name}</p>
-    <h2>{phase==='ready'?game.name:phase==='paused'?t.paused:t.over}</h2>
+    <h2>{phase==='ready'?game.name:phase==='paused'?t.paused:gameRef.current.kind==='neon-blocks'&&gameRef.current.completed?(language==='de'?'Ziel erreicht!':'Goal complete!'):t.over}</h2>
+    {id==='neon-blocks'&&phase!=='paused'&&<div role="group" aria-label="Mode" style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'center'}}>{(['marathon','sprint','ultra'] as const).map(m=><button type="button" key={m} aria-pressed={blockMode===m} onClick={()=>{blockModeRef.current=m;setBlockMode(m);setRecord(readArcadeRecord(id,undefined,m));}}>{m==='marathon'?'Marathon':m==='sprint'?'Sprint · 40':'Ultra · 2:00'}</button>)}</div>}
     {phase==='over'&&<p className="arcade-final-score">
      {t.score}: <b>{score}</b> {isBest&&<span>{t.record}</span>}
     </p>}

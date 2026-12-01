@@ -13,7 +13,7 @@ This file is the repository-level instruction for coding assistants and ChatGPT 
 
 1. Inspect current repository branches, open PRs, active Development release pin, and the source files involved; never infer the freshest branch from its name.
 2. Identify concurrent work and base focused feature/fix changes on `dev` rather than historical migration branches. Do not delete, squash, force-push, reset, merge or repoint active branches without an explicit instruction.
-3. Define a bounded scope, acceptance criteria, rollback and the tests that should prove it works. Prefer small reversible changes and incremental PRs; when direct work on `dev` is explicitly in scope, use focused commits and verify the expected branch head before updating it.
+3. Define a bounded scope, acceptance criteria, rollback and the tests that should prove it works. Use focused, reversible commits directly on `dev` and verify the expected branch head before updating it. Do not create new feature branches or pull requests for routine development; a separate branch requires explicit approval.
 4. Review architecture and feature-specific docs; update the README and documentation when they are stale. Write from the perspective of the project, not from a transcript of decisions.
 5. If a previously available GitHub write action fails or appears unavailable, rediscover the available GitHub tools, verify repository permissions and the current branch head, and retry transient failures safely. Do not equate missing tooling with denied access; report an actual blocker only after rechecking. Never overwrite concurrent changes or force-push to recover.
 

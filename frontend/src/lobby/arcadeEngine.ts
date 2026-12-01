@@ -1,3 +1,5 @@
+import {createNeonBlocksRun,actNeonBlocks,stepNeonBlocks} from './neonBlocksEngine';
+import type {NeonBlocksRun,BlockMode} from './neonBlocksEngine';
 import {EXPANSION_TWO_IDS,isExpansionTwoId,isExpansionTwoRun,createExpansionTwoRun,actExpansionTwoRun,stepExpansionTwoRun} from './arcadeExpansionTwoEngine';
 import type {ExpansionTwoRun} from './arcadeExpansionTwoEngine';
 export {selectPrism,rotateCircuit,movePuzzleCursor} from './arcadeExpansionTwoEngine';
@@ -18,6 +20,7 @@ export const PLAYABLE_ARCADE_IDS=[
  'hexagon-hell','spike-rush','endless-ascent',
  ...EXPANSION_ONE_IDS,
  ...EXPANSION_TWO_IDS,
+ 'neon-blocks',
 ] as const;
 export type PlayableArcadeId=typeof PLAYABLE_ARCADE_IDS[number];
 export const isPlayableArcade=(id:string):id is PlayableArcadeId=>
@@ -52,7 +55,7 @@ export type SpikeRun=Base&{kind:'spike-rush';feet:number;vy:number;grounded:bool
 export type AscentPlatform={x:number;y:number;width:number;vx:number;kind?:'normal'|'spring'|'fragile';crumble?:number};
 export type AscentRun=Base&{kind:'endless-ascent';x:number;feet:number;vy:number;
  climbed:number;platforms:AscentPlatform[];jumps:number};
-export type ArcadeRunState=WingsRun|CaveRun|StackRun|BladeRun|SnakeRun|BreakerRun|StormRun|HexRun|SpikeRun|AscentRun|ExpansionRun|ExpansionTwoRun;
+export type ArcadeRunState=WingsRun|CaveRun|StackRun|BladeRun|SnakeRun|BreakerRun|StormRun|HexRun|SpikeRun|AscentRun|ExpansionRun|ExpansionTwoRun|NeonBlocksRun;
 
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
 const random=(state:Base)=>{
@@ -87,7 +90,8 @@ export function steerSnake(run:SnakeRun,direction:ArcadeDirection):boolean{
  run.nextDirection=direction;run.turned=true;
  return true;
 }
-export function createArcadeRun(kind:PlayableArcadeId,seed=0x543fa1d2):ArcadeRunState{
+export function createArcadeRun(kind:PlayableArcadeId,seed=0x543fa1d2,blockMode:BlockMode='marathon'):ArcadeRunState{
+ if(kind==='neon-blocks')return createNeonBlocksRun(seed,blockMode);
  if(isExpansionOneId(kind))return createExpansionRun(kind,seed);
  if(isExpansionTwoId(kind))return createExpansionTwoRun(kind,seed);
  const base={score:0,elapsed:0,over:false,seed:seedValue(seed)};
@@ -139,6 +143,7 @@ export function angularDistance(a:number,b:number){
  return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 }
 export function actArcadeRun(state:ArcadeRunState):ArcadeEvent{
+ if(state.kind==='neon-blocks')return actNeonBlocks(state,'drop');
  if(isExpansionRun(state))return actExpansionRun(state);
  if(isExpansionTwoRun(state))return actExpansionTwoRun(state);
  if(state.over)return null;
@@ -201,6 +206,7 @@ export function actArcadeRun(state:ArcadeRunState):ArcadeEvent{
  }
 }
 export function stepArcadeRun(state:ArcadeRunState,dt:number,holding=false,controls:ArcadeControls={}):ArcadeEvent{
+ if(state.kind==='neon-blocks')return stepNeonBlocks(state,dt);
  if(isExpansionRun(state))return stepExpansionRun(state,dt,holding,controls);
  if(isExpansionTwoRun(state))return stepExpansionTwoRun(state,dt,holding,controls);
  if(state.over||!Number.isFinite(dt)||dt<=0)return null;

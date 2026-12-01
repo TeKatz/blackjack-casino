@@ -16,6 +16,9 @@ import {useLobbyFilterMotion} from './LobbyFilterMotion';
 import {BankrollCounter,DailyClaimFlight,isConfirmedDailyClaim} from './DailyClaimEffects';
 import type {PendingDailyClaim,DailyClaimReceipt} from './DailyClaimEffects';
 import {stableLobbyTiles} from './lobbyTiles';
+import {GameLibrary} from './GameLibrary';
+import {readLibraryPreferences,writeLibraryPreferences,rememberLibrarySelection} from './gameLibraryModel';
+import type {LibraryPreferences} from './gameLibraryModel';
 import { ModernShop } from './ModernShop';
 import { ModernScratchcards } from './ModernScratchcards';
 import {onScratchcardMessages,previewScratchcards} from './scratchcardsBridge';
@@ -212,6 +215,14 @@ function LobbyApp() {
   const [shopPending,setShopPending] = useState<string|null>(null);
   const [shopNotice,setShopNotice] = useState<{success:boolean;message:string}|null>(null);
   const [filter,setFilter] = useState<Filter>('all');
+  const [libraryPreferences,setLibraryPreferences]=useState(readLibraryPreferences);
+  const libraryRef=useRef(libraryPreferences);
+  const changeLibrary=(value:LibraryPreferences)=>{
+    libraryRef.current=value;
+    writeLibraryPreferences(value);
+    setLibraryPreferences(value);
+  };
+  const rememberSelection=(id:string)=>changeLibrary(rememberLibrarySelection(libraryRef.current,id));
   const pendingClaim=useRef<(PendingDailyClaim & {sentAt:number})|null>(null);
   const [claimReceipt,setClaimReceipt]=useState<DailyClaimReceipt|null>(null);
   const navScroll=useRef<HTMLDivElement>(null);
@@ -428,6 +439,7 @@ function LobbyApp() {
     }
     if(shopVisible)closeShop();
     if(recordsVisible)closeRecords();
+    if(id===ARCADE_MODE_ID||data.modes.some(mode=>mode.id===id&&mode.enabled))rememberSelection(id);
     if(id==='roulette'&&!embeddedLobby){window.location.href='./roulette.html';return;}
     if(id===ARCADE_MODE_ID){
       setDailyOpen(false);setFilter('all');setArcadeOpen(true);
@@ -438,6 +450,7 @@ function LobbyApp() {
   };
   const openSecondary = (id:string)=>{
     if(nativePreview&&!data.modes.some(mode=>mode.id===id&&mode.secondary)){previewUnavailable();return;}
+    if(data.modes.some(mode=>mode.id===id&&mode.enabled&&mode.secondary))rememberSelection(id);
     lobbyCommand('lobby.open-secondary',id);
   };
   const openProgression = (id:string)=>{
@@ -650,6 +663,8 @@ function LobbyApp() {
       arcadeOpen?<ArcadeMenu language={data.language} onBack={()=>setArcadeOpen(false)}/>:null}
       <main className="lobby-main" style={{display:lobbyContentVisible?undefined:'none'}}>
         <LobbyHero de={de} motionEnabled={!lowMotion && data.animationsEnabled}/>
+        <GameLibrary modes={data.modes} language={data.language} preferences={libraryPreferences}
+          onChange={changeLibrary} onOpen={openMode} active={lobbyContentVisible}/>
         <section ref={gridRef} className={'lobby-game-grid '+(filter!=='all'?'filtered':'')}
           aria-label={de?'Spiele und Aktivitäten':'Games and activities'}>
           {modes.map(({mode,visible})=><GameTile key={mode.id} mode={mode}

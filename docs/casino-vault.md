@@ -10,13 +10,17 @@ Eligible wager buckets are the already-deduplicated statistics for:
 
 - Blackjack, including split/double hand wagers and insurance;
 - Midnight Reels paid spins;
+- Sunset Ruby paid spins;
+- Roulette settled stakes from the recovered native receipt journal;
 - Neon Vault paid stakes;
 - Nine Lives paid stakes;
 - Midnight Manor paid spins;
 - Midnight Dice casino-table entry fees;
 - preserved legacy slot wager totals for career-tier calculation.
 
-Free spins, bonus payouts, Casino Empire income, Sudoku, challenge rewards, cosmetic currency and Vault payouts do not contribute.
+Free spins, bonus payouts, scratchcard purchases, Casino Empire income, Sudoku, challenge rewards, cosmetic currency and Vault payouts do not contribute.
+
+Sunset Ruby and Roulette use independent nullable lifetime watermarks. The first observation establishes the historical baseline without filling or resetting an existing Vault. Later increases count once, including after a journal recovery. A missing or shorter Roulette journal does not lower a previously observed watermark.
 
 ## Vault tiers
 
