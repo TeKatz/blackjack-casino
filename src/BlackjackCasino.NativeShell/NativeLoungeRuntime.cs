@@ -15,7 +15,7 @@ namespace BlackjackCasino.NativeShell;
 internal sealed record NativeLoungeReply(string Type, object Data);
 
 /// <summary>
-/// WPF-independent composition of all eight existing React Lounge game services.
+/// WPF-independent composition of all ten React Lounge game services.
 /// Each service is the same native C# authority used by MainWindow, including
 /// versioned request ID/revision receipts and original serialized board formats.
 /// </summary>
@@ -88,7 +88,7 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
             "tales-backroom" => $"{Prefs.Adventure.Runs.Count:N0} adventures recorded",
             "tower-defense" => $"Lv {Prefs.TowerDefense.Progress.Level}",
             "minesweeper" => $"{Profile.Minesweeper.Wins:N0} wins",
-            "nonograms" or "mahjong" => $"{Prefs.LoungePuzzles.Completed.Count(k=>k.StartsWith(id+\":\",StringComparison.Ordinal))}/{PuzzleStudio.Count(id)}",
+            "nonograms" or "mahjong" => $"{Prefs.LoungePuzzles.Completed.Count(k=>k.StartsWith(id+":",StringComparison.Ordinal))}/{PuzzleStudio.Count(id)}",
             _ => null,
         }),
     };

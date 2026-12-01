@@ -143,7 +143,7 @@ internal static class NativeLobbySnapshot
         "midnight-merge" => "Restore the Midnight Club one room at a time.",
         "kniffel" => "Roll the dice, fill your sheet and beat the house.",
         "casino-empire" => "Stack chips and grow your casino, one upgrade at a time.",
-        "chill-lounge" => "Eight relaxing games and a mystery to solve.",
+        "chill-lounge" => "Ten relaxing games and a mystery to solve.",
         "midnight-descent" => "Descend into a dangerous roguelite adventure.",
         _ => "Not yet available in the independent native host.",
     };

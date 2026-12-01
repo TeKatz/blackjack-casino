@@ -12,8 +12,8 @@ function sample(difficulty:'easy'|'standard'|'expert'='easy'){
 describe('Midnight Sweep frontend contract',()=>{
  it('exposes the eighth independent lounge destination',()=>{
   expect(isLoungeId('minesweeper')).toBe(true);
-  expect(loungeIds).toHaveLength(8);
-  expect(loungeIds.slice(-2)).toEqual(['tower-defense','minesweeper']);
+  expect(loungeIds).toHaveLength(10);
+  expect(loungeIds.slice(6,8)).toEqual(['tower-defense','minesweeper']);
  });
  it('accepts every intended board size',()=>{
   expect(isSweepState(sample('easy'))).toBe(true);

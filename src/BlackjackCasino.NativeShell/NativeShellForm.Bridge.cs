@@ -108,7 +108,7 @@ internal sealed partial class NativeShellForm
                     watchdog.Stop();
                     loungeRefresh.Start();
                     loungeTowerRefresh.Start();
-                    status.Text = "Chill Lounge ready: eight native games.";
+                    status.Text = "Chill Lounge ready: ten native games.";
                     RevealRouteWhenReady();
                     break;
                 case "lounge.close" when activeMode == "chill-lounge" && ready:
