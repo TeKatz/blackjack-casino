@@ -42,6 +42,8 @@ const loungeEntries=[
  ['tales-backroom','Tales from the Backroom','Tales from the Backroom','The Black Stag Dead Man’s Hand Dead Man\'s Hand Abenteuer Adventure'],
  ['tower-defense','Midnight Bastion','Midnight Bastion','Tower Defense Strategie'],
  ['minesweeper','Midnight Sweep','Midnight Sweep','Minesweeper Minensuche'],
+ ['nonograms','Midnight Nonograms','Midnight Nonograms','Picross Zahlenrätsel Pixelbilder'],
+ ['mahjong','Midnight Mahjong','Midnight Mahjong','Mahjong Solitaire Steine Paare'],
 ] as const;
 export function libraryCatalog(modes:readonly LobbyMode[],language:'de'|'en'):LibraryEntry[]{
  const de=language==='de';

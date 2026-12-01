@@ -132,7 +132,7 @@ internal sealed partial class NativeShellForm
                 case "lounge.sudoku.command" or "lounge.solitaire.command" or
                     "lounge.word-search.command" or "lounge.memory.command" or
                     "lounge.jigsaw.command" or "lounge.adventure.command" or
-                    "lounge.tower-defense.command" or "lounge.minesweeper.command"
+                    "lounge.tower-defense.command" or "lounge.minesweeper.command" or "lounge.puzzle-studio.command"
                     when activeMode == "chill-lounge" && listening && ready:
                 {
                     NativeLoungeReply? reply = runtime.ApplyLounge(
@@ -378,7 +378,7 @@ internal sealed partial class NativeShellForm
                 or "lounge.sudoku.command" or "lounge.solitaire.command"
                 or "lounge.word-search.command" or "lounge.memory.command"
                 or "lounge.jigsaw.command" or "lounge.adventure.command"
-                or "lounge.tower-defense.command" or "lounge.minesweeper.command")
+                or "lounge.tower-defense.command" or "lounge.minesweeper.command" or "lounge.puzzle-studio.command")
                 hostAudio.Update(activeMode, runtime.Preferences);
             else if (ready && activeMode == "midnight-dice" && message == "midnight-dice.command"
                 && root.TryGetProperty("action", out JsonElement diceAction)

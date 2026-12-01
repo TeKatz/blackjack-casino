@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge",
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Nonograms and Midnight Mahjong",
+      "titleDe": "Midnight Nonograms und Midnight Mahjong",
+      "description": "Discover 25 unique-solution picture puzzles and 30 solvable tile layouts in the Chill Lounge. Both games preserve individual puzzle progress and completion records.",
+      "descriptionDe": "Entdecke 25 eindeutig lösbare Bilderrätsel und 30 lösbare Steinlayouts in der Chill Lounge. Beide Spiele speichern individuelle Spielstände und gelöste Rätsel."
+    }
+  ]
+}

@@ -165,6 +165,7 @@ internal static class PlayerStateStore
             Kniffel = BlackjackCasino.Core.Kniffel.KniffelGame.Normalize(state.Kniffel),
             Sudoku = BlackjackCasino.Core.Sudoku.SudokuProgressState.Normalize(state.Sudoku),
             Jigsaw = NormalizeJigsaw(state.Jigsaw),
+            LoungePuzzles = BlackjackCasino.Core.LoungePuzzles.PuzzleStudio.Normalize(state.LoungePuzzles),
             Bankroll = bankroll,
             ManorBet = Math.Clamp(decimal.Truncate(state.ManorBet), ManorRules.MinimumBet, ManorRules.MaximumBet),
             ManorSpeed = Enum.IsDefined(state.ManorSpeed) ? state.ManorSpeed : SlotSpinSpeed.Normal,

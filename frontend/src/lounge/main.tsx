@@ -1,3 +1,6 @@
+import {PuzzleStudioScreen} from './PuzzleStudioScreen';
+import {isStudioReply,issueStudioIntent} from './puzzleStudioBridge';
+import type {StudioIntent} from './puzzleStudioBridge';
 import {finishModeBoot} from '../boot/finishModeBoot';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -76,16 +79,18 @@ const catalog: GameInfo[] = [
     description:{en:'Reveal a nocturnal minefield, mark hazards and use one Echo Scan to read the stars.',
       de:'Decke ein nächtliches Minenfeld auf, markiere Gefahren und nutze einen Echo-Scan, um die Sterne zu lesen.'},
     icon:'✺',decoration:'OBSERVE  ·  MARK  ·  SURVIVE' },
+  {id:'nonograms',category:'puzzles',title:{en:'Midnight Nonograms',de:'Midnight Nonograms'},subtitle:{en:'Pictures in the numbers',de:'Bilder aus Zahlen'},description:{en:'Twenty-five uniquely solvable pictures from 5×5 to 25×25. Mark, reveal and collect completed motifs.',de:'25 eindeutig lösbare Bilder von 5×5 bis 25×25. Markiere Felder und sammle gelöste Motive.'},icon:'▦',decoration:'PIXELS · LOGIC'},
+  {id:'mahjong',category:'puzzles',title:{en:'Midnight Mahjong',de:'Midnight Mahjong'},subtitle:{en:'The quiet tile garden',de:'Der stille Steingarten'},description:{en:'Thirty solvable layered layouts. Match free tiles, request a hint or undo the last pair.',de:'30 lösbare Layouts mit mehreren Ebenen. Finde freie Paare, nutze Hinweise oder nimm ein Paar zurück.'},icon:'◇',decoration:'TILES · PAIRS'},
 ];
 const words = {
  en: {club:'THE MIDNIGHT CLUB',back:'← Casino lobby',kicker:'A QUIETER CORNER',
- title:'Your time, your pace.',intro:'Take a seat away from the casino floor. Eight distinct ways to unwind, all available offline.',
+ title:'Your time, your pace.',intro:'Take a seat away from the casino floor. Ten distinct ways to unwind, all available offline.',
  all:'All activities',puzzles:'Puzzles',cards:'Cards & memory',stories:'Adventures',strategy:'Strategy',
  play:'ENTER GAME',continued:'Your progress is preserved',loading:'Opening your lounge…',
  foot:'THE CHILL LOUNGE',note:'No entry fees. No rush. Save states and rewards stay with your existing profile.',
  version:'LOCAL · OFFLINE'},
  de: {club:'THE MIDNIGHT CLUB',back:'← Casino-Lobby',kicker:'EINE RUHIGERE ECKE',
- title:'Deine Zeit. Dein Tempo.',intro:'Eine kleine Auszeit vom Casino. Acht unterschiedliche Spiele, vollständig offline verfügbar.',
+ title:'Deine Zeit. Dein Tempo.',intro:'Eine kleine Auszeit vom Casino. Zehn unterschiedliche Spiele, vollständig offline verfügbar.',
  all:'Alle Aktivitäten',puzzles:'Rätsel',cards:'Karten & Memory',stories:'Abenteuer',strategy:'Strategie',
  play:'SPIEL ÖFFNEN',continued:'Dein Fortschritt bleibt gespeichert',loading:'Deine Lounge wird geöffnet…',
  foot:'THE CHILL LOUNGE',note:'Keine Einsätze. Kein Zeitdruck. Spielstände und Belohnungen bleiben erhalten.',
@@ -110,6 +115,8 @@ function App() {
  const [towerDefenseError,setTowerDefenseError]=useState('');
  const [sweepPending,setSweepPending]=useState<string|null>(null);
  const [sweepError,setSweepError]=useState('');
+ const [studioPending,setStudioPending]=useState<string|null>(null);
+ const [studioError,setStudioError]=useState('');
  const signalled=useRef(false);
  useEffect(()=>{
    const webview=window.chrome?.webview;
@@ -122,6 +129,9 @@ function App() {
          setTowerDefenseError(previous=>previous==='Defence changed. Refreshing.'?'':previous);
      }
      const msg:unknown=event.data;
+     if(msg&&typeof msg==='object'&&'type' in msg&&msg.type==='lounge.puzzle-studio.result'&&'data' in msg&&isStudioReply(msg.data)){
+       const reply=msg.data;setStudioPending(prev=>prev===reply.requestId?null:prev);setStudioError(reply.success?'':reply.message);
+     }
      if(msg&&typeof msg==='object'&&!Array.isArray(msg)
        &&'type' in msg&&msg.type==='lounge.tower-defense.result'
        &&'data' in msg&&isTowerReply(msg.data)){
@@ -196,7 +206,7 @@ function App() {
    }
  },[snapshot]);
  useEffect(()=>{
-  if(!pending&&!solitairePending&&!wordSearchPending&&!memoryPending&&!jigsawPending&&!adventurePending&&!towerDefensePending&&!sweepPending)return;
+  if(!pending&&!solitairePending&&!wordSearchPending&&!memoryPending&&!jigsawPending&&!adventurePending&&!towerDefensePending&&!sweepPending&&!studioPending)return;
   const id=window.setTimeout(()=>{
    const message=snapshot?.language==='de'?'Bestätigung fehlt. Der aktuelle Spielstand wird neu geladen.':'Confirmation missing. Refreshing the saved game.';
    if(pending){setPending(null);setSudokuError(message);}
@@ -207,14 +217,15 @@ function App() {
    if(adventurePending){setAdventurePending(null);setAdventureError(message);}
    if(towerDefensePending){setTowerDefensePending(null);setTowerDefenseError(message);}
    if(sweepPending){setSweepPending(null);setSweepError(message);}
+   if(studioPending){setStudioPending(null);setStudioError(message);}
    sendLoungeCommand('lounge.ready');
   },8000);
   return()=>window.clearTimeout(id);
- },[pending,solitairePending,wordSearchPending,memoryPending,jigsawPending,adventurePending,towerDefensePending,sweepPending,snapshot?.language]);
+ },[pending,solitairePending,wordSearchPending,memoryPending,jigsawPending,adventurePending,towerDefensePending,sweepPending,studioPending,snapshot?.language]);
  const language:Language=snapshot?.language??'en', t=words[language];
  const showingOverview=!!snapshot&&!snapshot.sudoku&&!snapshot.solitaire
    &&!snapshot.wordSearch&&!snapshot.memory&&!snapshot.jigsaw&&!snapshot.adventure
-   &&!snapshot.towerDefense&&!snapshot.minesweeper;
+   &&!snapshot.towerDefense&&!snapshot.minesweeper&&!snapshot.studio;
  const filtered=useMemo(()=>catalog.filter(game=>filter==='all'||game.category===filter),[filter]);
  const statusMap=useMemo(()=>new Map<LoungeId,string|null>((snapshot?.games??[]).map(game=>[game.id,game.status] as const)),[snapshot]);
  const groups: {id:Filter;name:string}[]=[
@@ -222,6 +233,10 @@ function App() {
    {id:'cards',name:t.cards},{id:'stories',name:t.stories},{id:'strategy',name:t.strategy},
  ];
  function open(id:LoungeId) { if(snapshot && isLoungeId(id))sendLoungeCommand('lounge.open',id); }
+ function studioCommand(intent:StudioIntent){
+   if(!snapshot?.studio||!snapshot.studioSession||snapshot.studioRevision===undefined||studioPending)return;
+   setStudioError('');setStudioPending(issueStudioIntent(snapshot.studioSession,snapshot.studioRevision,intent));
+ }
  function towerDefenseCommand(intent:TowerIntent){
    if(!snapshot||(towerDefensePending&&intent.action!=='tower.exit')||!snapshot.towerDefense)return;
    setTowerDefenseError('');
@@ -268,7 +283,8 @@ function App() {
      <div className="chill-mark" aria-hidden="true">✦</div>
      <div className="chill-brand"><span>{t.club}</span><strong>Chill Lounge</strong></div>
      <span className="chill-local">{t.version}</span>
-     {snapshot?.minesweeper
+     {snapshot?.studio ? <button className="chill-exit" disabled={!!studioPending} onClick={()=>studioCommand({action:'studio.exit'})}>← Chill Lounge</button>
+       : snapshot?.minesweeper
        ? <button className="chill-exit" disabled={!!sweepPending}
            onClick={()=>sweepCommand({action:snapshot.minesweeper?.screen==='menu'?'mine.exit':'mine.menu'})}>
            {snapshot.minesweeper.screen==='menu'?'← Chill Lounge':
@@ -318,7 +334,8 @@ function App() {
        : <button className="chill-exit" onClick={()=>sendLoungeCommand('lounge.close')}>{t.back}</button>}
    </header>
    <div className="chill-content">
-    {snapshot?.minesweeper
+    {snapshot?.studio ? <PuzzleStudioScreen state={snapshot.studio} language={language} pending={!!studioPending} error={studioError} command={studioCommand}/>
+      : snapshot?.minesweeper
       ? <MinesweeperScreen state={snapshot.minesweeper} language={language} pending={!!sweepPending}
           error={sweepError} command={sweepCommand} animations={snapshot.animationsEnabled}
           soundEnabled={snapshot.soundEnabled}/>

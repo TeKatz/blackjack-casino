@@ -1,4 +1,5 @@
 using BlackjackCasino.Core;
+using BlackjackCasino.Core.LoungePuzzles;
 using BlackjackCasino.Core.Adventure;
 using BlackjackCasino.Core.Jigsaw;
 using BlackjackCasino.Core.Memory;
@@ -37,6 +38,7 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
     private ModernAdventureService? adventure;
     private ModernTowerDefenseService? tower;
     private ModernMinesweeperService? mine;
+    private NativePuzzleStudio? studio;
     private bool disposed;
 
     private AppPreferences Prefs => owner.Preferences;
@@ -70,6 +72,8 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
         TowerDefense = tower?.Snapshot(),
         MinesweeperSession = mineSession.Id, MinesweeperRevision = mineSession.Revision,
         Minesweeper = mine?.Snapshot(),
+        StudioSession = studio?.Session ?? Guid.Empty, StudioRevision = studio?.Revision ?? 0,
+        Studio = studio?.Snapshot(),
         Language = Prefs.Language == UiLanguagePreference.German ? "de" : "en",
         MusicEnabled = Prefs.Presentation("chill-lounge").MusicEnabled,
         SoundEnabled = Prefs.Presentation("chill-lounge").SoundEnabled,
@@ -84,6 +88,7 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
             "tales-backroom" => $"{Prefs.Adventure.Runs.Count:N0} adventures recorded",
             "tower-defense" => $"Lv {Prefs.TowerDefense.Progress.Level}",
             "minesweeper" => $"{Profile.Minesweeper.Wins:N0} wins",
+            "nonograms" or "mahjong" => $"{Prefs.LoungePuzzles.Completed.Count(k=>k.StartsWith(id+\":\",StringComparison.Ordinal))}/{PuzzleStudio.Count(id)}",
             _ => null,
         }),
     };
@@ -96,6 +101,10 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
             throw new ArgumentOutOfRangeException(nameof(id));
         switch (id)
         {
+            case "nonograms":
+            case "mahjong":
+                studio = new NativePuzzleStudio(owner,id);
+                break;
             case "sudoku":
                 sudoku ??= new ModernSudokuService(Prefs.Sudoku,
                     value =>
@@ -258,6 +267,10 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
         {
             switch (type)
             {
+                case "lounge.puzzle-studio.command" when studio is not null:
+                    var result = studio.Execute(payload,out bool exitStudio);
+                    if(exitStudio)studio=null;
+                    return result;
                 case "lounge.sudoku.command" when sudoku is not null:
                     if (ModernSudokuProtocol.Parse(payload) is { } sc)
                         {

@@ -227,6 +227,10 @@ internal static class NativeShellContractSmoke
                         Session: "towerDefenseSession", Revision: "towerDefenseRevision", Action: "tower.exit"),
                     (Id: "minesweeper", Type: "lounge.minesweeper.command", Prefix: "minesweeper",
                         Session: "minesweeperSession", Revision: "minesweeperRevision", Action: "mine.exit"),
+                    (Id: "nonograms", Type: "lounge.puzzle-studio.command", Prefix: "studio",
+                        Session: "studioSession", Revision: "studioRevision", Action: "studio.exit"),
+                    (Id: "mahjong", Type: "lounge.puzzle-studio.command", Prefix: "studio",
+                        Session: "studioSession", Revision: "studioRevision", Action: "studio.exit"),
                 })
                 {
                     session.OpenLoungeGame(game.Id);
