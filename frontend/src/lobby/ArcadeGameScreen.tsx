@@ -45,7 +45,7 @@ const strings={
   miner:'WASD/Pfeiltasten fliegen. Leertaste gedrückt halten zum Abbauen. Bringe die Fracht zur Basis.',
   circuit:'Klicke auf Leiterbahnen oder wähle Felder mit Pfeiltasten und Leertaste. Verbinde den Stromkreis.',
   heist:'Bewege dich mit WASD/Pfeiltasten, sammle alle Edelsteine und vermeide die Sichtkegel der Wachen.',
-  blocks:'Pfeile: bewegen/drehen · Z/X: drehen · C: halten · Leertaste: fallen lassen',
+  neonBlocks:'Pfeile: bewegen/drehen · Z/X: drehen · C: halten · Leertaste: fallen lassen',
   pulse:'Leertaste/Klick, sobald sich der schrumpfende Ring mit dem Zielring deckt. Drei Fehler beenden das Spiel.',
   exit:'ZUR SPIELAUSWAHL',local:'Persönliche Rekorde werden auf diesem Gerät gespeichert.',
   pauseHint:'Die Spielzeit wird während der Pause angehalten.'},
@@ -73,7 +73,7 @@ const strings={
   miner:'WASD/Arrows to fly, hold Space to mine ore. Return cargo to base and refill oxygen.',
   circuit:'Click circuit tiles or select with arrows and Space. Connect the input to the output.',
   heist:'Use WASD/Arrows, collect all jewels and avoid the guards’ vision cones.',
-  blocks:'Arrows: move/rotate · Z/X: rotate · C: hold · Space: hard drop',
+  neonBlocks:'Arrows: move/rotate · Z/X: rotate · C: hold · Space: hard drop',
   pulse:'Press Space/click exactly when the shrinking ring overlaps the target. Three misses end the game.',
   exit:'BACK TO GAME LIST',local:'Personal bests are saved on this device.',
   pauseHint:'Game time is stopped while the run is paused.'},
@@ -85,7 +85,7 @@ const instructionsKey={
  'midnight-beats':'beats','phantom-hook':'hook','neon-drift':'drift',
  'gravity-chamber':'gravity','echo-sequence':'echo',
  'prism-lock':'prism','meteor-miner':'miner','circuit-rush':'circuit',
- 'shadow-heist':'heist','pulse-perfect':'pulse','neon-blocks':'blocks',
+ 'shadow-heist':'heist','pulse-perfect':'pulse','neon-blocks':'neonBlocks',
 } as const;
 const formatTime=(s:number)=>{
  const whole=Math.floor(Math.max(0,s));
@@ -211,7 +211,7 @@ export function ArcadeGameScreen({id,language,onBack}:{
   }
   repaint();
  };
- const blockInput=(a:BlockAction)=>{const s=gameRef.current;if(phaseRef.current!=='playing'||s.kind!=='neon-blocks')return;actNeonBlocks(s,a);setScore(s.score);if(s.over)finish();repaint();};
+ const blockInput=(a:BlockAction)=>{const s=gameRef.current;if(phaseRef.current!=='playing'||s.kind!=='neon-blocks')return;const event=actNeonBlocks(s,a);setScore(s.score);if(event==='score'||event==='stage')tone(event,soundRef.current,audioRef,id,s);if(s.over)finish();repaint();};
  const start=()=>{
   held.current=false;lastEchoLight.current=-1;lastMiningTick.current=-1;
   keys.current.clear();mouseActive.current=false;mouseTarget.current=null;

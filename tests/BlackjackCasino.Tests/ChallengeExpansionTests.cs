@@ -21,7 +21,7 @@ public sealed class ChallengeExpansionTests
     public void ExpandedCatalogIsUniqueLocalizedAndRewardIdsAreValid()
     {
         Assert.Equal(110, ExpandedChallengeCatalog.All.Count);
-        Assert.Equal(666, ChallengeRegistry.All.Count);
+        Assert.Equal(676, ChallengeRegistry.All.Count);
         Assert.Equal(ChallengeRegistry.All.Count, ChallengeRegistry.All.Select(c => c.Id).Distinct().Count());
         var profile = new PlayerProfileState();
         _ = new ProgressionService(profile);
@@ -291,7 +291,7 @@ public sealed class ChallengeExpansionTests
         var p = new PlayerProfileState();
         var service = new ProgressionService(p);
         var experts = ArcadeChallengeCatalog.All.Where(c=>c.Id.EndsWith("-score-3", StringComparison.Ordinal)).ToArray();
-        Assert.Equal(20, experts.Length);
+        Assert.Equal(21, experts.Length);
         foreach (ChallengeDefinition c in experts.Take(19))
             p.Arcade.Games[c.Id["arcade-".Length..^"-score-3".Length]] = new() { BestScore = (long)c.Goal };
         Assert.Equal(19m, Value(p,"mastery-arcade-expert-20"));

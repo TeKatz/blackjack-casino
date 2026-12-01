@@ -15,10 +15,10 @@ import {readArcadeRecord,saveArcadeRecord} from '../src/lobby/arcadeRecords';
 
 describe('Arcade Expansion II — five independently playable games',()=>{
  it('preserves the previous fifteen IDs and adds five unique, fully localized modes',()=>{
-  expect(PLAYABLE_ARCADE_IDS).toHaveLength(20);
-  expect(PLAYABLE_ARCADE_IDS.slice(-5)).toEqual([...EXPANSION_TWO_IDS]);
-  expect(new Set(PLAYABLE_ARCADE_IDS).size).toBe(20);
-  expect(arcadeGames).toHaveLength(20);
+  expect(PLAYABLE_ARCADE_IDS).toHaveLength(21);
+  expect(PLAYABLE_ARCADE_IDS.slice(15,20)).toEqual([...EXPANSION_TWO_IDS]);
+  expect(new Set(PLAYABLE_ARCADE_IDS).size).toBe(21);
+  expect(arcadeGames).toHaveLength(21);
   for(const id of EXPANSION_TWO_IDS){
    expect(isPlayableArcade(id)).toBe(true);
    expect(createArcadeRun(id).kind).toBe(id);
@@ -34,7 +34,7 @@ describe('Arcade Expansion II — five independently playable games',()=>{
    }
   }
   const menu=renderToStaticMarkup(<ArcadeMenu language="en" onBack={()=>{}}/>);
-  expect((menu.match(/data-arcade-id=/g)||[]).length).toBe(20);
+  expect((menu.match(/data-arcade-id=/g)||[]).length).toBe(21);
   for(const id of EXPANSION_TWO_IDS){
    expect(menu).toContain('data-arcade-id="'+id+'"');
    expect(menu).toContain('data-arcade-scene="'+id+'"');

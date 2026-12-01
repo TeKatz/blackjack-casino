@@ -228,9 +228,9 @@ describe('Prism Lock and Circuit Rush readable failure states',()=>{
 });
 
 describe('Individual arcade sounds and preserved Pulse Perfect rules',()=>{
- it('provides a unique synthesized sound signature for each of twenty games',()=>{
-  expect(Object.keys(ARCADE_VOICES)).toHaveLength(20);
-  expect(new Set(PLAYABLE_ARCADE_IDS.map(id=>soundProfileSignature(id))).size).toBe(20);
+ it('provides a unique synthesized sound signature for each of twenty-one games',()=>{
+  expect(Object.keys(ARCADE_VOICES)).toHaveLength(21);
+  expect(new Set(PLAYABLE_ARCADE_IDS.map(id=>soundProfileSignature(id))).size).toBe(21);
   for(const id of PLAYABLE_ARCADE_IDS)expect(soundNotes(id,'score').length).toBeGreaterThan(0);
  });
  it('maps six Echo Sequence fields to six reproducible, individual notes',()=>{

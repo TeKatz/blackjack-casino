@@ -3,7 +3,8 @@
   "areas": [
     "lobby",
     "ruby",
-    "roulette"
+    "roulette",
+    "arcade"
   ],
   "entries": [
     {
@@ -19,6 +20,13 @@
       "titleDe": "Tresorfortschritt für Roulette und Sunset Ruby",
       "description": "New settled Roulette stakes and paid Sunset Ruby spins now count toward the Vault. Existing reserves and pending payouts are retained; historical wagers do not create retroactive cash.",
       "descriptionDe": "Neue abgerechnete Roulette-Einsätze und bezahlte Sunset-Ruby-Spins füllen den Tresor. Bestehende Reserven und ausstehende Auszahlungen bleiben erhalten; frühere Einsätze erzeugen kein nachträgliches Guthaben."
+    },
+    {
+      "category": "feature",
+      "title": "Neon Blocks",
+      "titleDe": "Neon Blocks",
+      "description": "A falling-block arcade game with Marathon, 40-line Sprint, two-minute Ultra, hold, previews, combos and separate mode records.",
+      "descriptionDe": "Ein Fallblock-Arcadespiel mit Marathon, 40-Reihen-Sprint, Zwei-Minuten-Ultra, Halten, Vorschau, Combos und getrennten Modusrekorden."
     }
   ]
 }

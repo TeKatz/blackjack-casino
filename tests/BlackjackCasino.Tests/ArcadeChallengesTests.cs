@@ -6,11 +6,11 @@ namespace BlackjackCasino.Tests;
 public sealed class ArcadeChallengesTests
 {
     [Fact]
-    public void ExactlyTenGlobalChallengesExistForEachOfTwentyArcadeGames()
+    public void ExactlyTenGlobalChallengesExistForEachOfTwentyOneArcadeGames()
     {
         ChallengeDefinition[] all = ChallengeCatalog.For(ChallengeCategory.Arcade).ToArray();
-        Assert.Equal(200, all.Length);
-        Assert.Equal(200, all.Select(c => c.Id).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(210, all.Length);
+        Assert.Equal(210, all.Select(c => c.Id).Distinct(StringComparer.Ordinal).Count());
         Assert.All(all, challenge =>
         {
             Assert.StartsWith("arcade-", challenge.Id, StringComparison.Ordinal);
@@ -24,7 +24,7 @@ public sealed class ArcadeChallengesTests
             "midnight-wings", "cave-escape", "hexagon-hell", "perfect-stack", "spike-rush",
             "blade-timing", "bullet-storm", "neon-breaker", "death-snake", "endless-ascent",
             "midnight-beats", "phantom-hook", "neon-drift", "gravity-chamber", "echo-sequence",
-            "prism-lock", "meteor-miner", "circuit-rush", "shadow-heist", "pulse-perfect"
+            "prism-lock", "meteor-miner", "circuit-rush", "shadow-heist", "pulse-perfect", "neon-blocks"
         })
             Assert.Equal(10, all.Count(c => c.Id.StartsWith("arcade-" + gameId + "-", StringComparison.Ordinal)));
     }
@@ -136,7 +136,7 @@ public sealed class ArcadeChallengesTests
         var stats = new ArcadeStatistics();
         foreach (string id in new[]
         {
-            "prism-lock", "meteor-miner", "circuit-rush", "shadow-heist", "pulse-perfect"
+            "prism-lock", "meteor-miner", "circuit-rush", "shadow-heist", "pulse-perfect", "neon-blocks"
         })
         {
             Guid receiptId = Guid.NewGuid();

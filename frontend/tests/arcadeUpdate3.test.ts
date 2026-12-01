@@ -6,8 +6,8 @@ import {readArcadeRecord,saveArcadeRecord} from '../src/lobby/arcadeRecords';
 
 describe('Arcade Update 3: original ten-game collection remains stable',()=>{
  it('preserves the original ten game IDs plus two five-game expansions without duplicate ids',()=>{
-  expect(PLAYABLE_ARCADE_IDS).toHaveLength(20);
-  expect(new Set(PLAYABLE_ARCADE_IDS).size).toBe(20);
+  expect(PLAYABLE_ARCADE_IDS).toHaveLength(21);
+  expect(new Set(PLAYABLE_ARCADE_IDS).size).toBe(21);
   expect(PLAYABLE_ARCADE_IDS.slice(7,10)).toEqual([
    'hexagon-hell','spike-rush','endless-ascent',
   ]);
