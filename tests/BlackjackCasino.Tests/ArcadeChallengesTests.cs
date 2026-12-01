@@ -136,7 +136,7 @@ public sealed class ArcadeChallengesTests
         var stats = new ArcadeStatistics();
         foreach (string id in new[]
         {
-            "prism-lock", "meteor-miner", "circuit-rush", "shadow-heist", "pulse-perfect", "neon-blocks"
+            "prism-lock", "meteor-miner", "circuit-rush", "shadow-heist", "pulse-perfect"
         })
         {
             Guid receiptId = Guid.NewGuid();
@@ -152,6 +152,29 @@ public sealed class ArcadeChallengesTests
         }
         stats.Normalize();
         Assert.Equal(5, stats.Games.Count);
+    }
+
+    [Fact]
+    public void NeonBlocksReceiptsPersistIndependentlyAndRejectDuplicates()
+    {
+        var stats = new ArcadeStatistics();
+        var receipt = new ArcadeRunReceipt(Guid.NewGuid(), "neon-blocks", 2000, 120);
+        Assert.True(ArcadeChallengeCatalog.IsGame(receipt.GameId));
+        Assert.True(ArcadeProgression.Process(stats, receipt));
+        Assert.False(ArcadeProgression.Process(stats, receipt));
+        Assert.True(ArcadeProgression.Process(stats,
+            new ArcadeRunReceipt(Guid.NewGuid(), "pulse-perfect", 600, 76)));
+        var restored = JsonSerializer.Deserialize<ArcadeStatistics>(
+            JsonSerializer.Serialize(stats))!;
+        restored.Normalize();
+        Assert.Equal(2, restored.Games.Count);
+        Assert.Equal(1, restored.Games["neon-blocks"].Runs);
+        Assert.Equal(2000, restored.Games["neon-blocks"].BestScore);
+        Assert.Equal(120, restored.Games["neon-blocks"].LongestSeconds);
+        Assert.Equal(600, restored.Games["pulse-perfect"].BestScore);
+        Assert.False(ArcadeProgression.Process(restored, receipt));
+        Assert.Equal(1, ArcadeChallengeCatalog.Progress(restored,
+            ChallengeCatalog.TryGet("arcade-neon-blocks-first")!));
     }
 
     [Fact]
