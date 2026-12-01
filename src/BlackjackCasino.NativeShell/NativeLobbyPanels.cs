@@ -385,6 +385,14 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 RecordMetric("Moves in saved puzzles", RecordNumber(runs.Sum(x => (long)x.Value.Moves))),
                 RecordMetric("Hints in saved puzzles", RecordNumber(runs.Sum(x => (long)x.Value.Hints)))));
         }
+        var gambit = runtime.Preferences.Gambit;
+        if (BlackjackCasino.Core.Gambit.Gambit.Valid(gambit))
+            games.Add(Activity("midnight-gambit", "Midnight Gambit",
+                RecordMetric("Finished runs", RecordNumber(gambit.Runs)),
+                RecordMetric("Wins", RecordNumber(gambit.Wins)),
+                RecordMetric("Battles won", RecordNumber(gambit.Battles)),
+                RecordMetric("Cards played", RecordNumber(gambit.CardsPlayed)),
+                RecordMetric("Best difficulty", gambit.BestDifficulty < 0 ? "—" : RecordNumber(gambit.BestDifficulty+1))));
         foreach (var definition in ArcadeChallengeCatalog.All.Where(x => x.Id.EndsWith("-first", StringComparison.Ordinal)))
         {
             string id = definition.Id["arcade-".Length..^"-first".Length];

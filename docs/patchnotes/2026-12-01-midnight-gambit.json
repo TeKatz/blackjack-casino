@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Gambit",
+      "titleDe": "Midnight Gambit",
+      "description": "A standalone deckbuilding roguelike: four heroes, twelve starting decks, 80 cards, 50 relics, 24 enemies and six bosses. Explore three acts with eight difficulties, save and resume, fight, shop, rest and discover events.",
+      "descriptionDe": "Ein eigenständiges Deckbuilding-Roguelike: vier Helden, zwölf Startdecks, 80 Karten, 50 Relikte, 24 Gegner und sechs Bosse. Drei Akte, acht Schwierigkeiten, speicherbare Läufe, Kämpfe, Händler, Rast und Ereignisse."
+    }
+  ]
+}

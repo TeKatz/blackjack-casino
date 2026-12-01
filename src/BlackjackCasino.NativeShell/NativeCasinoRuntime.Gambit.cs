@@ -1,0 +1,34 @@
+using System.Text.Json;
+using BlackjackCasino.Core.Gambit;
+
+namespace BlackjackCasino.HostShared;
+internal sealed partial class NativeCasinoRuntime
+{
+    internal object GambitSnapshot(string message="")
+    {
+        var p=Preferences.Gambit;bool valid=Gambit.Valid(p);
+        var r=valid?p.Run:null;var intent=r is null?("none",0):Gambit.Intent(r);
+        return new {Valid=valid,Message=message,Revision=valid?p.Revision:0,Run=r,Intent=intent.Item1,IntentAmount=intent.Item2,
+            Runs=valid?p.Runs:0,Wins=valid?p.Wins:0,BestDifficulty=valid?p.BestDifficulty:-1,Battles=valid?p.Battles:0,CardsPlayed=valid?p.CardsPlayed:0,
+            Heroes=GambitCatalog.Heroes,Cards=GambitCatalog.Cards,Enemies=GambitCatalog.Enemies,Relics=GambitCatalog.Relics,Events=GambitCatalog.Events};
+    }
+    internal object ApplyGambit(JsonElement root)
+    {
+        if(disposed||HandInProgress||ManorRequiresRestart||rouletteRequiresRestart||loungeRequiresRestart||scratchcardRequiresRestart)return GambitSnapshot("Save recovery required.");
+        var p=Preferences.Gambit;
+        if(!Gambit.Valid(p)||!root.TryGetProperty("version",out var version)||version.ValueKind!=JsonValueKind.Number||!version.TryGetInt32(out int v)||v!=1||
+           !root.TryGetProperty("revision",out var revision)||revision.ValueKind!=JsonValueKind.Number||!revision.TryGetInt64(out long rev)||rev!=p.Revision||
+           !root.TryGetProperty("requestId",out var request)||request.ValueKind!=JsonValueKind.String||!Guid.TryParse(request.GetString(),out Guid id)||id==Guid.Empty||
+           !root.TryGetProperty("action",out var action)||action.ValueKind!=JsonValueKind.String)return GambitSnapshot("Run changed. Refreshing.");
+        int N(string key)=>root.TryGetProperty(key,out var x)&&x.ValueKind==JsonValueKind.Number&&x.TryGetInt32(out int n)?n:-1;
+        try
+        {
+            uint seed=(uint)Random.Shared.NextInt64(0,1L<<32);
+            var candidate=Gambit.Apply(p,action.GetString()!,N("value"),N("hero"),N("difficulty"),N("starter"),seed);
+            CommitLobbyAggregate(Preferences with {Gambit=candidate,Bankroll=Bankroll},Profile);
+            return GambitSnapshot();
+        }
+        catch(ArgumentException ex){return GambitSnapshot(ex.Message);}
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException){return GambitSnapshot("Save interrupted. Restart before continuing.");}
+    }
+}

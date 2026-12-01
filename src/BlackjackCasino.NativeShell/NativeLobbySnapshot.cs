@@ -115,6 +115,12 @@ internal static class NativeLobbySnapshot
                     ? "No-Limit Poker gegen KI. Cash Game, Sit & Go und Turbo-Turniere."
                     : "No-limit poker against AI. Cash games, Sit & Go and turbo tournaments.",
                 Enabled = true, Secondary = false
+            }, new {
+                Id = "midnight-gambit", Title = "Midnight Gambit", Category = "Deckbuilding Roguelite",
+                Description = preferences.Language == UiLanguagePreference.German
+                    ? "Baue dein Deck, entdecke Relikte und bezwinge drei Akte."
+                    : "Build your deck, discover relics and conquer three acts.",
+                Enabled = true, Secondary = false
             }}).ToArray(),
         };
     }

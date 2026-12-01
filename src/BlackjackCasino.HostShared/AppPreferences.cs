@@ -47,6 +47,7 @@ internal sealed record AppPreferences
     public BlackjackCasino.Core.MidnightMerge.MergeGameState MidnightMerge { get; init; } = new();
 
     public BlackjackCasino.Core.Poker.PokerProgress Poker { get; init; } = new();
+    public BlackjackCasino.Core.Gambit.GambitProgress Gambit { get; init; } = new();
 
     public decimal Bankroll { get; init; } = 1_000m;
     public Guid LastAppliedVaultPayoutId { get; init; }

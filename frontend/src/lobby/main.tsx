@@ -1,4 +1,5 @@
 import {PokerScreen} from './PokerScreen';
+import {GambitScreen} from './GambitScreen';
 import {finishModeBoot} from '../boot/finishModeBoot';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {PointerEvent as ReactPointerEvent} from 'react';
@@ -46,12 +47,13 @@ import './lobby.css';
 
 type Filter = 'all'|'tables'|'slots'|'ruby'|'relax'|'empire'|'collections'|'scratchcards'|'shop'|'stats'|'season'|'challenges'|'vault'|'daily'|'profile';
 const artOrder = ['blackjack','roulette','texas-holdem','kniffel','chill-lounge','casino-empire','midnight-reels',
-  'neon-vault','nine-lives','midnight-manor','midnight-merge',ARCADE_MODE_ID,'midnight-descent'];
+  'neon-vault','nine-lives','midnight-manor','midnight-merge',ARCADE_MODE_ID,'midnight-gambit','midnight-descent'];
 const categoryById: Record<string, string> = {
   'texas-holdem':'TABLE GAMES',blackjack:'TABLE GAMES',roulette:'TABLE GAMES · HIGH LIMIT',kniffel:'TABLE GAMES','chill-lounge':'RELAXED',
   'casino-empire':'EMPIRE','midnight-reels':'SLOTS','neon-vault':'SLOTS',
   'nine-lives':'SLOTS','midnight-manor':'SLOTS','midnight-merge':'CASINO RESTORATION',
   'arcade-games':'ARCADE CHALLENGES',
+  'midnight-gambit':'DECKBUILDING ROGUELITE',
   'midnight-descent':'ACTION ROGUELITE',
 };
 const navigation: {id: Filter; en: string; de: string}[] = [
@@ -102,6 +104,7 @@ function GameTile({ mode, hidden, language, motionEnabled, onOpen, onSecondary }
   return <article hidden={hidden} data-lobby-id={mode.id} className={'lobby-game game-'+mode.id+
       (mode.enabled?'':' unavailable')} onPointerMove={move} onPointerLeave={leave}>
     <div className="game-art-window" data-mode-art={mode.id} aria-hidden="true">
+      {mode.id==='midnight-gambit'&&<div className="gambit-tile-art"><span>✦</span><span>⚔</span></div>}
       {mode.id==='texas-holdem'&&<div className="poker-tile-art"><span className="poker-card"><b>A</b>♠</span><span className="poker-card red"><b>K</b>♥</span><span className="poker-card"><b>Q</b>♣</span></div>}
       {mode.id==='roulette'&&<div className="roulette-tile-art"><span>✦</span><i/></div>}
       {mode.id===ARCADE_MODE_ID&&<div className="arcade-tile-scene">
@@ -231,6 +234,7 @@ function LobbyApp() {
   const navMarker=useRef<HTMLDivElement>(null);
   const [arcadeOpen,setArcadeOpen] = useState(false);
   const [pokerOpen,setPokerOpen]=useState(false);
+  const [gambitOpen,setGambitOpen]=useState(false);
   const [updates,setUpdates] = useState<LobbyUpdatesSnapshot>(fallbackUpdates);
   const [updatesOpen,setUpdatesOpen] = useState(false);
   const [exitOpen,setExitOpen] = useState(false);
@@ -270,7 +274,7 @@ function LobbyApp() {
   useEffect(()=>{
     const stop = onRecordsMessage(message=>{
       if(message.type==='lobby.records.show'){
-        setRecordsVisible(message.data.page);setShopVisible(false);setScratchcardsVisible(false);lobbyCommand('lobby.scratchcards.close');setDailyOpen(false);setPokerOpen(false);setArcadeOpen(false);
+        setRecordsVisible(message.data.page);setShopVisible(false);setScratchcardsVisible(false);lobbyCommand('lobby.scratchcards.close');setDailyOpen(false);setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);
       }else if(message.type==='lobby.records.snapshot'){
         if(message.data.page==='challenges'){setChallenges(message.data.snapshot);setChallengesLoaded(true);}
         else if(message.data.page==='statistics'){setStatistics(message.data.snapshot);setStatisticsLoaded(true);}
@@ -306,7 +310,7 @@ function LobbyApp() {
         setShopPending(null);
         setShopNotice({success:message.data.success,message:message.data.message});
       }
-      else if(message.type==='lobby.shop.show'){setShopVisible(true);setRecordsVisible(null);setScratchcardsVisible(false);lobbyCommand('lobby.scratchcards.close');setDailyOpen(false);setPokerOpen(false);setArcadeOpen(false);}
+      else if(message.type==='lobby.shop.show'){setShopVisible(true);setRecordsVisible(null);setScratchcardsVisible(false);lobbyCommand('lobby.scratchcards.close');setDailyOpen(false);setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);}
       else if(message.type==='lobby.shop.hide'){setShopVisible(false);}
     });
     return stop;
@@ -380,7 +384,7 @@ function LobbyApp() {
     lobbyCommand('lobby.records.close');
   };
   const openRecords = (page:RecordsPage) => {
-    setPokerOpen(false);setArcadeOpen(false);
+    setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);
     if(scratchcardsVisible)closeScratchcards();
     if(shopVisible)closeShop();
     setRecordsVisible(page);setDailyOpen(false);setShopNotice(null);setRecordsPending(null);setProfilePrestigeResult(null);
@@ -404,7 +408,7 @@ function LobbyApp() {
   const openScratchcards = () => {
     if(shopVisible)closeShop();
     if(recordsVisible)closeRecords();
-    setPokerOpen(false);setArcadeOpen(false);
+    setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);
     setDailyOpen(false);
     setScratchcardsVisible(true);
     setScratchcardsLoaded(!embeddedLobby);
@@ -423,7 +427,7 @@ function LobbyApp() {
     lobbyCommand('lobby.scratchcards.collect',id);
   };
   const openShop = () => {
-    setPokerOpen(false);setArcadeOpen(false);
+    setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);
     if(scratchcardsVisible)closeScratchcards();
     if(recordsVisible)closeRecords();
     setShopNotice(null);
@@ -448,7 +452,8 @@ function LobbyApp() {
       setDailyOpen(false);setFilter('all');setArcadeOpen(true);
       return;
     }
-    setPokerOpen(false);setArcadeOpen(false);
+    setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);
+    if(id==='midnight-gambit'){setDailyOpen(false);setGambitOpen(true);return;}
     if(id==='texas-holdem'){setDailyOpen(false);setPokerOpen(true);return;}
     lobbyCommand('lobby.open',id);
   };
@@ -470,7 +475,7 @@ function LobbyApp() {
   };
   const chooseNav = (id:Filter)=>{
     cancelFilterMotion();
-    setPokerOpen(false);setArcadeOpen(false);
+    setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);
     if(id==='scratchcards'){openScratchcards();return;}
     if(scratchcardsVisible)closeScratchcards();
     if(id==='ruby') {openMode('indian-ruby');return;}
@@ -508,7 +513,7 @@ function LobbyApp() {
   // Arcade is a local selection screen; it does not issue an unknown native game route.
   // Preserve the artwork DOM and its Pixi scene objects while a subpage is
   // open. Hiding instead of unmounting prevents delayed icon reconstruction.
-  const lobbyContentVisible=recordsVisible===null&&!shopVisible&&!scratchcardsVisible&&!arcadeOpen&&!pokerOpen;
+  const lobbyContentVisible=recordsVisible===null&&!shopVisible&&!scratchcardsVisible&&!arcadeOpen&&!pokerOpen&&!gambitOpen;
   useEffect(()=>{
     if(!lobbyContentVisible)cancelFilterMotion();
   },[lobbyContentVisible]);
@@ -546,7 +551,7 @@ function LobbyApp() {
     <header className="lobby-topbar">
       <button className="lobby-brand" type="button"
         onPointerDown={event=>{if(event.pointerType!=='touch')event.preventDefault();}}
-        onClick={event=>{cancelFilterMotion();if(event.detail>0)event.currentTarget.blur();if(shopVisible)closeShop();if(recordsVisible)closeRecords();if(scratchcardsVisible)closeScratchcards();setPokerOpen(false);setArcadeOpen(false);setFilter('all');}}>
+        onClick={event=>{cancelFilterMotion();if(event.detail>0)event.currentTarget.blur();if(shopVisible)closeShop();if(recordsVisible)closeRecords();if(scratchcardsVisible)closeScratchcards();setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);setFilter('all');}}>
         <span className="brand-spade" aria-hidden="true">♠</span>
         <span><b>BLACKJACK CASINO</b><i>THE MIDNIGHT CLUB</i></span>
       </button>
@@ -579,7 +584,7 @@ function LobbyApp() {
         ↪ <span>{de?'Beenden':'Exit'}</span>
       </button>
     </header>
-    <div className={'lobby-body '+(scratchcardsVisible?'scratch-active':shopVisible?'shop-active':recordsVisible||pokerOpen?'records-active':arcadeOpen?'arcade-active':'')}>
+    <div className={'lobby-body '+(scratchcardsVisible?'scratch-active':shopVisible?'shop-active':recordsVisible||pokerOpen||gambitOpen?'records-active':arcadeOpen?'arcade-active':'')}>
       <nav className="lobby-nav" aria-label={de?'Casino-Navigation':'Casino navigation'}>
         <div className="lobby-nav-scroll" ref={navScroll}>
         <div ref={navMarker} className="lobby-nav-selection-track" aria-hidden="true"/>
@@ -664,6 +669,7 @@ function LobbyApp() {
         notice={scratchcardsNotice}
         onBack={()=>{closeScratchcards();setFilter('all');}}
         onBuy={buyScratchcard} onCollect={collectScratchcard}/>:
+      gambitOpen?<GambitScreen language={data.language} onBack={()=>setGambitOpen(false)}/>:
       pokerOpen?<PokerScreen language={data.language} onBack={()=>setPokerOpen(false)}/>:
       arcadeOpen?<ArcadeMenu language={data.language} onBack={()=>setArcadeOpen(false)}/>:null}
       <main className="lobby-main" style={{display:lobbyContentVisible?undefined:'none'}}>

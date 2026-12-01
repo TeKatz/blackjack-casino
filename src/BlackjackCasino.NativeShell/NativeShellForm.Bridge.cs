@@ -55,6 +55,12 @@ internal sealed partial class NativeShellForm
                     RefreshLobbyShop();
                     RefreshLobbyScratchcards();
                     break;
+                case "lobby.gambit.ready" when activeMode is null && listening && ready:
+                    Post("lobby.gambit.snapshot",runtime.GambitSnapshot());
+                    break;
+                case "lobby.gambit.command" when activeMode is null && listening && ready:
+                    Post("lobby.gambit.snapshot",runtime.ApplyGambit(root));
+                    break;
                 case "lobby.poker.ready" when activeMode is null && listening && ready:
                     Post("lobby.poker.snapshot",runtime.PokerSnapshot());
                     break;

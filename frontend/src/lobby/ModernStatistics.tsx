@@ -17,6 +17,7 @@ const symbols:Record<string,string>={
 };
 
 const germanMetrics:Record<string,string>={
+  "Battles won":"Gewonnene Kämpfe","Cards played":"Gespielte Karten","Best difficulty":"Beste Schwierigkeit","Wins":"Siege",
   "Hands won":"Gewonnene Hände","Tournaments completed":"Abgeschlossene Turniere","Tournament wins":"Turniersiege",
   "Largest pot share":"Größter Pot-Anteil","Net wallet transfers":"Netto-Guthabentransfers","Chips at current table":"Chips am aktuellen Tisch",
   "Puzzle library size":"Rätsel im Katalog","Saved puzzles":"Gespeicherte Rätsel","Moves in saved puzzles":"Züge in gespeicherten Rätseln",
