@@ -153,9 +153,9 @@ def main():
         if target not in known:
             mappings.append({"source": source, "target": target})
             known[target] = source
-        if target not in ignores:
-            added_ignores.append(target)
-            ignores.add(target)
+        if '/' + target not in ignores:
+            added_ignores.append('/' + target)
+            ignores.add('/' + target)
 
     for pack in manifest:
         if pack["file"] in completed and not args.check_only:
