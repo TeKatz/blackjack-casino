@@ -1,0 +1,89 @@
+import {useEffect,useRef,useState} from 'react';
+import {Application,Assets,Container,Graphics,Rectangle,Sprite,Texture} from 'pixi.js';
+import {idleFrames,loadAtlas,sceneUrl,unitName,unitUrl} from './gambitAssets';
+import type {AnimationName,CombatCue,UnitAtlas,UnitFrame} from './gambitAssets';
+type Fighter={sprite:Sprite;animations:Partial<Record<AnimationName,Texture[]>>;idle:Texture[];scale:number;side:1|-1};
+type Particle={x:number;y:number;vx:number;vy:number;size:number;life:number;color:number};
+const duration=760;
+const colors:Record<CombatCue['kind'],number>={attack:0xffcb95,magic:0xc0a1ff,poison:0x9be577,guard:0x9edbff,heal:0xb4e9a1,energy:0xf5c873,enemy:0xff947f};
+function frameTexture(base:Texture,f:UnitFrame){
+ const [x,y,w,h]=f.frame,[sw,sh]=f.source,[tx,ty,tw,th]=f.trim;
+ return new Texture({source:base.source,frame:new Rectangle(x,y,f.rotated?h:w,f.rotated?w:h),orig:new Rectangle(0,0,sw,sh),trim:new Rectangle(tx,ty,tw,th),rotate:f.rotated?2:0});
+}
+function fighter(base:Texture,atlas:UnitAtlas,side:1|-1,scale:number):Fighter{
+ base.source.scaleMode='nearest';
+ const animations:Partial<Record<AnimationName,Texture[]>>={};
+ for(const [key,frames] of Object.entries(atlas.frames))animations[key as AnimationName]=frames.map(f=>frameTexture(base,f));
+ const idle=animations.breathing?.length?animations.breathing:animations.idle??[];
+ if(!idle.length)throw Error('Missing idle animation');
+ const sprite=new Sprite(idle[0]);sprite.anchor.set(.5,.67);
+ return {sprite,animations,idle,scale,side};
+}
+function animate(f:Fighter,name:AnimationName,ms:number,loop:boolean,span:number){
+ const seq=f.animations[name]?.length?f.animations[name]!:f.idle;
+ const idx=loop?Math.floor(ms/85)%seq.length:Math.min(seq.length-1,Math.floor(Math.max(0,ms)/span*seq.length));
+ f.sprite.texture=seq[idx];
+}
+function cover(sprite:Sprite,w:number,h:number){
+ const scale=Math.max(w/sprite.texture.width,h/sprite.texture.height);
+ sprite.scale.set(scale);sprite.anchor.set(.5);sprite.position.set(w/2,h/2);
+}
+export function GambitArena({hero,enemy,act,cue,motionEnabled,onReady}:{hero:number;enemy:number;act:number;cue:CombatCue|null;motionEnabled:boolean;onReady:(ready:boolean)=>void}){
+ const host=useRef<HTMLDivElement>(null),latest=useRef({cue,motionEnabled}),notify=useRef(onReady),[failed,setFailed]=useState(false);
+ latest.current={cue,motionEnabled};notify.current=onReady;
+ useEffect(()=>{
+  const el=host.current,heroName=unitName(hero),enemyName=unitName(0,enemy);if(!el||!heroName||!enemyName)return;
+  let cancelled=false,initialized=false,disposed=false,observer:ResizeObserver|undefined;
+  const app=new Application(),owned:Texture[]=[];let tick:(()=>void)|undefined;
+  const cleanup=()=>{if(disposed||!initialized)return;disposed=true;observer?.disconnect();if(tick)app.ticker.remove(tick);app.destroy({removeView:true},{children:true,texture:false,textureSource:false});for(const t of owned)t.destroy(false);};
+  notify.current(false);setFailed(false);
+  async function start(){
+   try{
+    await app.init({width:Math.max(1,el!.clientWidth),height:Math.max(1,el!.clientHeight),resolution:Math.min(window.devicePixelRatio||1,2),autoDensity:true,backgroundAlpha:0,antialias:false,preference:'webgl'});
+    initialized=true;if(cancelled){cleanup();return;}
+    const [ha,ea,ht,et,bg,front]=await Promise.all([loadAtlas(heroName!),loadAtlas(enemyName!),Assets.load<Texture>(unitUrl(heroName!,'png')),Assets.load<Texture>(unitUrl(enemyName!,'png')),Assets.load<Texture>(sceneUrl(act)),Assets.load<Texture>(sceneUrl(act,true))]);
+    if(cancelled){cleanup();return;}
+    const background=new Sprite(bg),foreground=new Sprite(front),world=new Container(),fx=new Graphics(),shadows=new Graphics();
+    const a=fighter(ht,ha,1,1),b=fighter(et,ea,-1,enemy>=24?1.32:1.04);
+    for(const f of [a,b])for(const arr of Object.values(f.animations))owned.push(...arr);
+    app.stage.addChild(background,world,foreground);world.addChild(shadows,a.sprite,b.sprite,fx);foreground.alpha=.56;
+    let w=1,h=1;
+    const resize=()=>{if(cancelled)return;w=Math.max(1,el!.clientWidth);h=Math.max(1,el!.clientHeight);app.renderer.resize(w,h);cover(background,w,h);cover(foreground,w,h);};
+    resize();observer=new ResizeObserver(resize);observer.observe(el!);el!.appendChild(app.canvas);
+    let elapsed=0,started=-10000,last=-1,active:CombatCue|null=null,particles:Particle[]=[];
+    const position=(f:Fighter,x:number,y:number,offset:number)=>{
+     const sourceSize=Math.max(f.sprite.texture.orig.width,f.sprite.texture.orig.height);
+     const scale=Math.max(.5,Math.min(w*.24,h*.92)/sourceSize)*f.scale;
+     f.sprite.scale.set(scale*f.side,scale);f.sprite.position.set(x+offset,y);
+    };
+    tick=()=>{
+     if(cancelled)return;const dt=Math.min(50,app.ticker.deltaMS);elapsed+=dt;
+     const current=latest.current;
+     if(current.cue&&current.cue.revision!==last){last=current.cue.revision;active=current.cue;started=elapsed;particles=[];const target=active.kind==='enemy'||['guard','heal','energy'].includes(active.kind)?w*.25:w*.75;for(let i=0;i<34;i++){const angle=i*2.399963,velocity=.035+(i%7)*.024;particles.push({x:target,y:h*.47,vx:Math.cos(angle)*velocity,vy:Math.sin(angle)*velocity-.035,size:1.5+i%4,life:500+i%6*55,color:colors[active.kind]});}}
+     const age=elapsed-started,playing=!!active&&age<duration&&current.motionEnabled;
+     let playerOffset=0,enemyOffset=0;const floor=h*.7,px=w*.25,ex=w*.75;
+     if(playing&&active){
+      const swing=Math.sin(Math.PI*Math.min(1,age/duration));
+      if(active.kind==='enemy'){animate(b,'attack',age,false,duration);enemyOffset=-w*.055*swing;if(active.playerLoss>0&&age>220)animate(a,'hit',age-220,false,280);else animate(a,'idle',elapsed,true,1);}
+      else{animate(a,'attack',age,false,duration);if(active.kind==='attack')playerOffset=w*.055*swing;if(active.dead&&age>200)animate(b,'death',age-200,false,560);else if(active.enemyLoss>0&&age>210)animate(b,'hit',age-210,false,300);else animate(b,'idle',elapsed,true,1);}
+     }else{animate(a,'idle',current.motionEnabled?elapsed:0,true,1);if(active?.dead)animate(b,'death',1000,false,760);else animate(b,'idle',current.motionEnabled?elapsed:0,true,1);}
+     position(a,px,floor,playerOffset);position(b,ex,floor,enemyOffset);
+     a.sprite.tint=playing&&active?.playerLoss&&age>210&&age<340?0xffb3a5:0xffffff;
+     b.sprite.tint=playing&&active?.enemyLoss&&age>210&&age<340?0xffb3a5:0xffffff;
+     shadows.clear().ellipse(px+playerOffset,floor+h*.14,w*.085,h*.035).fill({color:0x080a13,alpha:.58}).ellipse(ex+enemyOffset,floor+h*.14,w*.085,h*.035).fill({color:0x080a13,alpha:.58});
+     fx.clear();
+     if(playing&&active){const color=colors[active.kind],progress=age/duration,target=active.kind==='enemy'||['guard','heal','energy'].includes(active.kind)?px:ex;
+      if(active.kind==='magic'||active.kind==='poison'){const flight=Math.min(1,age/300),x=px+(ex-px)*flight;fx.circle(x,h*.47-Math.sin(flight*Math.PI)*h*.16,10+6*Math.sin(flight*Math.PI)).fill({color,alpha:Math.max(0,1-progress)});}
+      if(active.kind==='attack'||active.kind==='enemy'){const arc=Math.max(0,1-Math.abs(progress-.45)*3.3);fx.moveTo(target-w*.065,h*.57).quadraticCurveTo(target+w*.055,h*.2,target+w*.09,h*.42).stroke({color,width:3+arc*6,alpha:arc});}
+      if(['guard','heal','energy','poison'].includes(active.kind))fx.ellipse(target,h*.53,Math.max(2,w*.07*(.65+progress)),h*.22*(.65+progress)).stroke({color,width:3,alpha:Math.max(0,1-progress)});
+      if(age>180)for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life>0)fx.circle(p.x,p.y,p.size).fill({color:p.color,alpha:Math.min(1,p.life/260)});}
+     }
+    };
+    app.ticker.add(tick);notify.current(true);
+   }catch{if(!cancelled){setFailed(true);notify.current(false);}cleanup();}
+  }
+  void start();
+  return()=>{cancelled=true;observer?.disconnect();cleanup();};
+ },[hero,enemy,act]);
+ return <div ref={host} className={'gambit-pixi-arena'+(failed?' failed':'')} aria-hidden="true"/>;
+}

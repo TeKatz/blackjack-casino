@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Gambit · Animated battle arena",
+      "titleDe": "Gambit · Animierte Kampfarena",
+      "description": "Real animated pixel-art heroes and enemies, illustrated environments, PixiJS battle effects and sprite portraits. Combat visuals follow confirmed native actions; saved runs remain compatible.",
+      "descriptionDe": "Animierte Pixel-Art-Helden und Gegner, illustrierte Schauplätze, PixiJS-Kampfeffekte und Sprite-Porträts. Die Darstellung folgt bestätigten Spielzügen; bestehende Spielstände bleiben kompatibel."
+    }
+  ]
+}

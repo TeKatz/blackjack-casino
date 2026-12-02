@@ -1,0 +1,28 @@
+export const HERO_UNITS=['f1_general','f2_general','f2_mage4winds','neutral_bloodstonealchemist'] as const;
+export const ENEMY_UNITS=['neutral_critterc','neutral_arakiheadhunter','neutral_ironclad','neutral_ghostlynx','neutral_gambler','neutral_geargrinder','neutral_ashmephyt','neutral_beastphasehound','neutral_astralcrusader','neutral_darknemesis','boss_serpenti','neutral_golemsteel','neutral_dreamgazer','neutral_crimsonmystic','neutral_golemrunesand','neutral_inquisitorkron','neutral_golemstone','neutral_bonereaper','neutral_blueconjurer','neutral_chaoselemental','neutral_firestarter','neutral_golemdragonbone','neutral_goldenjusticar','neutral_capriciouswarrior','boss_chaosknight','boss_cindera','boss_kron','boss_crystal','boss_shadowlord','boss_solfist'] as const;
+export type UnitFrame={i:number;frame:[number,number,number,number];source:[number,number];trim:[number,number,number,number];rotated:boolean};
+export type AnimationName='idle'|'breathing'|'attack'|'hit'|'death'|'run';
+export type UnitAtlas={source:string;sha:string;frames:Partial<Record<AnimationName,UnitFrame[]>>};
+export const unitName=(hero:number,enemy?:number)=>enemy===undefined?HERO_UNITS[hero]:ENEMY_UNITS[enemy];
+export const unitUrl=(name:string,extension:'png'|'json')=>'/gambit/units/'+name+'.'+extension;
+export const sceneUrl=(act:number,foreground=false)=>'/gambit/scenes/act-'+act+(foreground?'-front':'')+'.png';
+export function idleFrames(atlas:UnitAtlas){return atlas.frames.breathing?.length?atlas.frames.breathing:atlas.frames.idle??[];}
+const metadata=new Map<string,Promise<UnitAtlas>>();
+export function loadAtlas(name:string):Promise<UnitAtlas>{
+ let promise=metadata.get(name);
+ if(!promise){
+  promise=fetch(unitUrl(name,'json')).then(async r=>{if(!r.ok)throw Error('Missing Gambit atlas '+name);const data=await r.json() as UnitAtlas;if(!data.frames||!idleFrames(data).length)throw Error('Invalid Gambit atlas '+name);return data;});
+  metadata.set(name,promise);promise.catch(()=>metadata.delete(name));
+ }
+ return promise;
+}
+export type CombatCue={revision:number;kind:'attack'|'magic'|'poison'|'guard'|'heal'|'energy'|'enemy';enemyLoss:number;playerLoss:number;dead:boolean};
+export type CueRun={hero:number;act:number;room:number;enemy:number;phase:string;played:number;turn:number;enemyHealth:number;health:number;log:string[];block:number};
+export function confirmedCue(before:CueRun|null,after:CueRun|null,revision:number,cards:readonly {damage:number;poison:number;block:number;heal:number;energy:number;hero:number}[]):CombatCue|null{
+ if(!before||!after||before.phase!=='battle'||before.hero!==after.hero||before.act!==after.act||before.room!==after.room||before.enemy!==after.enemy||after.played<before.played||after.turn<before.turn)return null;
+ const played=after.played>before.played;
+ if(!played&&after.turn===before.turn&&after.phase==='battle'&&before.health===after.health&&before.enemyHealth===after.enemyHealth)return null;
+ const last=played?after.log.slice().reverse().find(x=>x.startsWith('card:')):null,c=last?cards[Number(last.slice(5))%80]:undefined;
+ const kind:CombatCue['kind']=!played?'enemy':c?.poison?'poison':c?.damage?(c.hero>=2?'magic':'attack'):c?.heal?'heal':c?.block?'guard':'energy';
+ return {revision,kind,enemyLoss:Math.max(0,before.enemyHealth-after.enemyHealth),playerLoss:Math.max(0,before.health-after.health),dead:after.enemyHealth===0};
+}
