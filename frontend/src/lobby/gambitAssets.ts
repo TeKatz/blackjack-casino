@@ -42,6 +42,8 @@ export function confirmedCue(before:CueRun|null,after:CueRun|null,revision:numbe
  const last=played?after.log.slice().reverse().find(x=>x.startsWith('card:')):null,c=last?cards[Number(last.slice(5))%80]:undefined;
  const kind:CombatCue['kind']=!played?'enemy':c?.poison?'poison':c?.damage?(c.hero>=2?'magic':'attack'):c?.heal?'heal':c?.block?'guard':'energy';
  const foeHits=after.foes?.length?after.foes.map(f=>{const prev=before.foes?.find(x=>x.slot===f.slot);return {slot:f.slot,loss:Math.max(0,(prev?.health??(f.slot===0?before.enemyHealth:f.health))-f.health),dead:f.health===0&&(prev?.health??before.enemyHealth)>0};}).filter(f=>f.loss>0||f.dead):undefined;
- const actorSlots=!played?before.foes?.filter(f=>f.health>0).map(f=>f.slot):undefined;
- return {revision,kind,...(foeHits?{foeHits,targetSlot:foeHits[0]?.slot,actorSlots}:{}),...(c&&last?{cardId:Number(last.slice(5))%80}:{}),enemyLoss:Math.max(0,before.enemyHealth-after.enemyHealth),playerLoss:Math.max(0,before.health-after.health),dead:after.enemyHealth===0};
+ const readSlots=(prefix:string)=>{const entry=after.log.slice().reverse().find(x=>x.startsWith(prefix));return entry===undefined?undefined:entry.slice(prefix.length).split(',').filter(Boolean).map(Number);};
+ const targets=played?readSlots('targets:'):undefined;
+ const actorSlots=!played?readSlots('actors:')??before.foes?.filter(f=>f.health>0).map(f=>f.slot):undefined;
+ return {revision,kind,...(foeHits?{foeHits,targetSlot:targets?.[0]??foeHits[0]?.slot,actorSlots}:{}),...(c&&last?{cardId:Number(last.slice(5))%80}:{}),enemyLoss:Math.max(0,before.enemyHealth-after.enemyHealth),playerLoss:Math.max(0,before.health-after.health),dead:after.enemyHealth===0};
 }

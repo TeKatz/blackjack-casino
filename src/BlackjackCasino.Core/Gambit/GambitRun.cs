@@ -155,11 +155,13 @@ public static class Gambit
         if(c.Block>0)r.Block=Math.Min(10000,r.Block+c.Block+up*3);
         if(c.Heal>0)r.Health=Math.Min(r.MaxHealth,r.Health+c.Heal+up*2);
         r.Strength=Math.Min(10000,r.Strength+c.Strength+(c.Strength>0?up:0));r.Energy=Math.Min(100,r.Energy+c.Energy);
-        DrawCards(r,c.Draw);r.Played++;Log(r,"card:"+id);
+        DrawCards(r,c.Draw);r.Played++;Log(r,"targets:"+string.Join(",",targets.Select(f=>f.Slot)));Log(r,"card:"+id);
         GambitCombat.Sync(r);if(r.EnemyHealth==0)WinBattle(r);
     }
     private static void End(GambitRun r)
     {
+        var actors=new List<int>();
+        Log(r,"actors:");
         foreach(var f in GambitCombat.Living(r))
         {
             if(f.Poison>0){f.Health=Math.Max(0,f.Health-f.Poison);f.Poison--;}
@@ -171,6 +173,7 @@ public static class Gambit
             if(kind=="guard")f.Block=n;
             else
             {
+                actors.Add(f.Slot);Log(r,"actors:"+string.Join(",",actors));
                 if(f.Weak>0)n=n*3/4;
                 int absorbed=Math.Min(r.Block,n);r.Block-=absorbed;int damage=n-absorbed;
                 r.Health=Math.Max(0,r.Health-damage);if(kind=="weaken")r.Weak=2;

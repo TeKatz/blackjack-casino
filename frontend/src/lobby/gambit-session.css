@@ -142,3 +142,7 @@
 .gambit-group-arena .gambit-status-row{flex-wrap:wrap;justify-content:center;gap:3px}
 .gambit-group-arena .gambit-fighter-info>strong{font-size:clamp(12px,1.3vw,20px)}
 .gambit-card-effects .effect-area{color:#e6c581}
+
+.gambit-target-hitbox,.gambit-target-hitbox:hover,.gambit-target-hitbox:active{border-image:none!important;background:transparent!important;box-shadow:none!important;padding:0!important}
+.gambit-fullscreen .gambit-group-arena .gambit-fighter.player .gambit-fighter-info{grid-template-rows:24px 24px minmax(20px,auto)}
+.gambit-group-arena .gambit-target-select{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}

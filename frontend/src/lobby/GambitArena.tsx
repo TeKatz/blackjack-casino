@@ -77,7 +77,7 @@ export function GambitArena({hero,enemy,foes,act,cue,motionEnabled,onReady}:{her
       const hit=active?.foeHits?.find(x=>x.slot===e.slot),legacy=enemies.length===1&&!active?.foeHits;
       const dead=health===0||!!hit?.dead||(legacy&&!!active?.dead),hurt=!!hit?.loss||(legacy&&!!active?.enemyLoss);
       const attacking=playing&&active?.kind==='enemy'&&!dead&&(!active.actorSlots||active.actorSlots.includes(e.slot));
-      if(dead){animate(f,'death',playing?Math.max(0,age-200):1000,false,560);f.sprite.alpha=playing&&age<200?1:.35;}
+      if(dead){const newlyDead=!!hit?.dead||(legacy&&!!active?.dead);if(newlyDead&&playing&&age<200){animate(f,'idle',elapsed,true,1);f.sprite.alpha=1;}else{animate(f,'death',newlyDead&&playing?Math.max(0,age-200):1000,false,560);f.sprite.alpha=newlyDead&&playing?Math.max(.35,1-(age-200)/560):.35;}}
       else if(attacking)animate(f,'attack',age,false,duration);
       else if(playing&&hurt&&age>210)animate(f,'hit',age-210,false,300);
       else animate(f,'idle',current.motionEnabled?elapsed:0,true,1);

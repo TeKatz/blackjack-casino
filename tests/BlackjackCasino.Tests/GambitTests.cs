@@ -114,7 +114,10 @@ public sealed class GambitTests
         var hit=Gambit.Apply(p,"play",0,0,0,0,0,0);
         var after=hit.Run ?? throw new InvalidOperationException();
         Assert.Equal("battle",after.Phase);Assert.Equal(0,hit.Battles);Assert.Equal(0,after.Foes[0].Health);
+        Assert.Equal(22,after.Hand[1]);
         Assert.Throws<ArgumentException>(()=>Gambit.Apply(hit,"play",1,0,0,0,0,0));
+        var area=Gambit.Apply(hit,"play",0,0,0,0,0,0);
+        Assert.Equal("reward",area.Run?.Phase);
         var restored=JsonSerializer.Deserialize<GambitProgress>(JsonSerializer.Serialize(hit));
         Assert.True(Gambit.Valid(restored));Assert.Equal(JsonSerializer.Serialize(hit),JsonSerializer.Serialize(restored));
     }
