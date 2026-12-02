@@ -1,0 +1,98 @@
+using BlackjackCasino.Core.Gambit;
+using System.Globalization;
+
+// Run with a seed count (default 10). All decisions call the actual native engine.
+int samples=args.Length==0?10:int.Parse(args[0],CultureInfo.InvariantCulture);
+if(samples<1||samples>10000)throw new ArgumentOutOfRangeException(nameof(samples));
+int errors=0;
+Console.WriteLine("hero,starter,difficulty,samples,wins,losses,capped,errors,averageBattles,averageCards,averageRemainingHp");
+for(int hero=0;hero<4;hero++)
+for(int starter=0;starter<3;starter++)
+for(int difficulty=0;difficulty<8;difficulty++)
+{
+    int wins=0,losses=0,capped=0,failed=0;long battles=0,cards=0,hp=0;
+    for(uint seed=0;seed<(uint)samples;seed++)
+    {
+        try
+        {
+            var p=Gambit.Apply(new(),"start",-1,hero,difficulty,starter,seed);
+            int steps=0;
+            while(p.Run is {Phase:not ("won" or "lost")}&&steps++<3000)p=Decide(p);
+            var r=p.Run!;
+            if(r.Phase=="won")wins++;else if(r.Phase=="lost")losses++;else capped++;
+            battles+=r.Victories;cards+=r.Played;hp+=r.Health;
+        }
+        catch(ArgumentException e){failed++;Console.Error.WriteLine($"hero={hero}, starter={starter}, difficulty={difficulty}, seed={seed}: {e.Message}");}
+        catch(InvalidOperationException e){failed++;Console.Error.WriteLine($"hero={hero}, starter={starter}, difficulty={difficulty}, seed={seed}: {e.Message}");}
+    }
+    errors+=failed;
+    int completed=Math.Max(1,samples-failed);
+    Console.WriteLine(FormattableString.Invariant($"{hero},{starter},{difficulty+1},{samples},{wins},{losses},{capped},{failed},{(double)battles/completed:F2},{(double)cards/completed:F2},{(double)hp/completed:F2}"));
+}
+return errors==0?0:1;
+
+static GambitProgress Act(GambitProgress p,string action,int value=-1,int target=-1)=>Gambit.Apply(p,action,value,0,0,0,0,target);
+static double Quality(GambitCard c)=>(c.Damage+(c.Area?c.Damage*.5:0)+c.Block*.8+c.Draw*5+c.Heal*1.6+c.Poison*2+c.Strength*5+c.Energy*7+c.Weak*2+c.Vulnerable*3)/(c.Cost+1.0);
+static GambitProgress Decide(GambitProgress p)
+{
+    var r=p.Run!;
+    switch(r.Phase)
+    {
+        case "route":
+        {
+            double ratio=(double)r.Health/r.MaxHealth;
+            var node=GambitMap.Choices(r).OrderByDescending(n=>n.Kind switch
+            {
+                "boss"=>100,"rest"=>ratio<.65?9:4,"shrine"=>ratio<.8?10:4,"cache"=>8,
+                "elite"=>ratio>.85&&r.Relics.Count<8?7:1,"rift"=>ratio>.85?6:2,
+                "shop" or "blackmarket"=>r.Gold>=45?8:1,"forge"=>r.Gold>=30?6:2,
+                "battle"=>5,"event"=>4,_=>0
+            }).ThenBy(n=>n.Id).First();
+            return Act(p,"routeNode",node.Id);
+        }
+        case "battle":
+        {
+            if(r.CardsThisTurn>=40)return Act(p,"end");
+            var living=GambitCombat.View(r).Where(f=>f.Health>0).ToArray();
+            int threat=living.Where(f=>GambitEnemyBrain.IsAttack(f.Intent)&&f.Poison<f.Health).Sum(f=>f.IntentAmount*f.IntentHits);
+            var best=Gambit.Preview(r).Where(v=>v.Cost<=r.Energy).Select(v=>
+            {
+                var c=GambitCards.Effective(r.Hand[v.HandIndex]);
+                var target=v.Targets.OrderByDescending(t=>t.HealthLoss+(living.Any(f=>f.Slot==t.Slot&&f.Health==t.HealthLoss)?15:0)).ThenBy(t=>t.Slot).First();
+                double damage=c.Area?v.Targets.Sum(t=>t.HealthLoss):target.HealthLoss;
+                double score=(damage+c.Poison*2+c.Draw*5+c.Energy*7+c.Strength*5+Math.Min(c.Block,Math.Max(0,threat-r.Block))*1.1+Math.Min(c.Heal,r.MaxHealth-r.Health)*1.5+c.Weak*2+c.Vulnerable*2+(GambitCards.IsPower(c.Id)?7:0))/(v.Cost+1.0);
+                return (Index:v.HandIndex,Target:target.Slot,Score:score);
+            }).OrderByDescending(v=>v.Score).ThenBy(v=>v.Index).FirstOrDefault((-1,-1,0.0));
+            return best.Item1>=0&&best.Item3>0?Act(p,"play",best.Item1,best.Item2):Act(p,"end");
+        }
+        case "reward":
+        {
+            var choices=r.Offers.Select((id,i)=>(Id:id,Index:i)).OrderByDescending(x=>Quality(GambitCards.Get(x.Id))).ToArray();
+            return Act(p,"reward",choices.Length>0&&r.Deck.Count<24&&Quality(GambitCards.Get(choices[0].Id))>=5?choices[0].Index:-1);
+        }
+        case "shop":
+        {
+            if(r.ShopRelic>=50&&r.Relics.Count<8&&r.Gold>=GambitWorld.RelicPrice)return Act(p,"buyRelic",r.ShopRelic);
+            int basic=r.Deck.FindIndex(id=>GambitCards.BaseId(id)==r.Hero*20);
+            if(r.Deck.Count>8&&basic>=0&&r.Gold>=GambitWorld.RemovePrice(r))return Act(p,"remove",basic);
+            var buy=r.Offers.Select((id,i)=>(Id:id,Index:i)).Where(x=>GambitWorld.Price(r,x.Id)<=r.Gold).OrderByDescending(x=>Quality(GambitCards.Get(x.Id))).ToArray();
+            return r.Deck.Count<24&&buy.Length>0&&Quality(GambitCards.Get(buy[0].Id))>=8?Act(p,"buy",buy[0].Index):Act(p,"leave");
+        }
+        case "rest":
+        {
+            if(r.MaxHealth-r.Health>=14)return Act(p,"heal");
+            int upgrade=r.Deck.FindIndex(id=>!GambitCards.Upgraded(id));
+            return upgrade>=0?Act(p,"upgrade",upgrade):Act(p,"leave");
+        }
+        case "event":
+        {
+            var world=GambitWorld.View(r);
+            if(world is null)return Act(p,"event",0);
+            var enabled=world.Choices.Where(c=>c.Enabled).ToArray();
+            if(enabled.Length==0)return Act(p,"leave");
+            var choice=enabled.OrderByDescending(c=>c.Detail.Contains("Elite",StringComparison.Ordinal)&&r.Health<r.MaxHealth*.8?-10:c.Detail.Contains("HP",StringComparison.Ordinal)&&r.Health<r.MaxHealth*.7?5:c.Detail.Contains("relic",StringComparison.OrdinalIgnoreCase)?4:1).ThenBy(c=>c.Id).First();
+            return Act(p,"event",choice.Id);
+        }
+        default:throw new InvalidOperationException("Unhandled phase: "+r.Phase);
+    }
+}

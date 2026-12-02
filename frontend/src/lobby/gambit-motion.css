@@ -50,3 +50,13 @@
 [data-gambit-motion=off] :is(.gambit-health-trail,.gambit-health-fill,.gambit-card){transition:none!important}
 [data-gambit-motion=off] :is(.gambit-card,.gambit-action-feedback,.gambit-battle-result){animation:none!important}
 @media(max-width:600px){.gambit-finale-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Compact, inspectable combat piles; preserve the established hand layout. */
+.gambit-page .gambit-piles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;flex-shrink:0}
+.gambit-page .gambit-piles>button{display:flex;align-items:center;justify-content:flex-start;gap:4px;min-width:0;min-height:25px;padding:2px 6px;border:1px solid #65566e;border-radius:4px;background:#191420;color:#f5e1c4;box-shadow:none}
+.gambit-page .gambit-piles>button:hover:not(:disabled){border-color:#d6b77c;background:#30243c}
+.gambit-page .gambit-piles>button b{font-size:13px}
+.gambit-page .gambit-piles>button small{font-size:10px;white-space:nowrap}
+.gambit-page .gambit-piles>button .gambit-duelyst-status,.gambit-page .gambit-piles>button .gambit-status-pixel,.gambit-page .gambit-piles>button .gambit-glyph{width:17px;height:17px;flex-shrink:0}
+.gambit-end-forecast{display:block;font:600 10px/1.2 sans-serif;color:#f6d8b6;margin-top:3px;letter-spacing:0}
+@media(max-width:850px){.gambit-page .gambit-piles>button small{font-size:9px}.gambit-page .gambit-piles>button{padding:2px 3px;gap:2px}}

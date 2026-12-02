@@ -76,7 +76,8 @@ public sealed record GambitProgress
     public long Battles {get;init;}
     public long CardsPlayed {get;init;}
 }
-public sealed record GambitDamagePreview(int Slot,int HealthLoss);
+public sealed record GambitDamagePreview(int Slot,int HealthLoss,int BlockLoss);
+public sealed record GambitEndPreview(int Health,int HealthLoss,string Phase);
 public sealed record GambitCardPreview(int HandIndex,int Cost,GambitDamagePreview[] Targets);
 public static class Gambit
 {
@@ -87,7 +88,6 @@ public static class Gambit
     private static void Log(GambitRun r,string value){r.Log.Add(value);if(r.Log.Count>12)r.Log.RemoveAt(0);}
     private static void Shuffle(GambitRun r,List<int> list){for(int i=list.Count-1;i>0;i--){int j=Next(r,i+1,GambitRandomStream.Shuffle);(list[i],list[j])=(list[j],list[i]);}}
     private static bool CardId(int i)=>GambitCards.Valid(i);
-    private static GambitCard Card(int id)=>GambitCards.Get(id);
     private static void DrawCards(GambitRun r,int amount)
     {
         while(amount-->0&&r.Hand.Count<12)
@@ -174,10 +174,24 @@ public static class Gambit
         var f=GambitCombat.View(r).FirstOrDefault(x=>x.Health>0);
         return f is null?("none",0):(f.Intent,f.IntentAmount);
     }
-    private static int DamageAmount(GambitRun r,GambitCard c,GambitFoe f,int spent)
+    private static int[] AttackAmounts(GambitRun r,GambitCard c,GambitFoe f,int spent)
     {
-        int amount=c.Damage+r.Strength+Relic(r,0)+GambitClass.BonusDamage(r,c,spent)+GambitCards.Bonus(r,c,f);
-        if(r.Weak>0)amount=amount*3/4;if(f.Vulnerable>0)amount=amount*3/2;return amount;
+        if(c.Damage<=0)return [];
+        int hits=GambitCards.Hits(c.Id),baseDamage=c.Damage+GambitClass.BonusDamage(r,c,spent)+GambitCards.Bonus(r,c,f);
+        int perHit=r.Strength+Relic(r,0);
+        return Enumerable.Range(0,hits).Select(i=>GambitStatusRules.AttackDamage(baseDamage/hits+(i<baseDamage%hits?1:0)+perHit,r.Weak,f.Vulnerable)).ToArray();
+    }
+    private static void ResolveHits(GambitFoe f,int[] amounts,bool phantom)
+    {
+        foreach(int amount in amounts)GambitCombat.Damage(f,amount);
+        if(phantom)foreach(int amount in amounts)GambitCombat.Damage(f,amount);
+    }
+    // A copy is used for a full end-turn forecast; the saved RNG and deck are never advanced.
+    public static GambitEndPreview? PreviewEnd(GambitRun r)
+    {
+        if(r.Phase!="battle")return null;
+        var copy=r.Copy();GambitCombat.Prepare(copy);End(copy);
+        return new(copy.Health,Math.Max(0,r.Health-copy.Health),copy.Phase);
     }
     public static GambitCardPreview[] Preview(GambitRun r)
     {
@@ -186,10 +200,10 @@ public static class Gambit
         return r.Hand.Select((id,i)=>{
             var c=GambitCards.Effective(id);int spent=GambitClass.Cards[GambitCards.Index(id)].Kind=="spend"&&c.Hero==r.Hero?r.ClassResource:0;
             var targets=GambitCombat.Living(r).Select(f=>{
-                var copy=f.Copy();int amount=c.Damage>0?DamageAmount(r,c,f,spent):0;
+                var copy=f.Copy();int[] amounts=AttackAmounts(r,c,f,spent);
                 if(c.Damage>0&&c.Special=="mirrorbreak")copy.Block=0;
-                GambitCombat.Damage(copy,amount);if(GambitRelics.Phantom(r,c))GambitCombat.Damage(copy,amount);
-                return new GambitDamagePreview(f.Slot,f.Health-copy.Health);
+                ResolveHits(copy,amounts,GambitRelics.Phantom(r,c));
+                return new GambitDamagePreview(f.Slot,f.Health-copy.Health,f.Block-copy.Block);
             }).ToArray();
             return new GambitCardPreview(i,GambitRelics.Cost(r,c),targets);
         }).ToArray();
@@ -217,10 +231,9 @@ public static class Gambit
         int reflected=0;
         foreach(var f in targets)
         {
-            if(c.Damage>0){int amount=DamageAmount(r,c,f,spent);if(c.Special=="mirrorbreak"){f.Reflect=0;f.Block=0;}GambitCombat.Damage(f,amount);if(phantom)GambitCombat.Damage(f,amount);if(amount>0)reflected+=GambitEnemyBrain.ConsumeReflection(f);}
+            if(c.Damage>0){int[] amounts=AttackAmounts(r,c,f,spent);if(c.Special=="mirrorbreak"){f.Reflect=0;f.Block=0;}ResolveHits(f,amounts,phantom);if(amounts.Any(n=>n>0))reflected+=GambitEnemyBrain.ConsumeReflection(f);}
             if(f.Health==0)continue;
-            if(c.Poison>0)f.Poison=Math.Min(10000,f.Poison+c.Poison+Relic(r,5));
-            f.Weak=Math.Min(100,f.Weak+c.Weak);f.Vulnerable=Math.Min(100,f.Vulnerable+c.Vulnerable);
+            GambitStatusRules.ApplyFoe(f,c.Poison>0?c.Poison+Relic(r,5):0,c.Weak,c.Vulnerable);
         }
         if(c.Block>0)r.Block=Math.Min(10000,r.Block+c.Block);
         if(c.Heal>0)r.Health=Math.Min(r.MaxHealth,r.Health+c.Heal);
@@ -245,10 +258,10 @@ public static class Gambit
         r.Frost=0;
         foreach(var f in GambitCombat.Living(r))
         {
-            if(f.Poison>0){f.Health=Math.Max(0,f.Health-f.Poison);f.Poison--;}
+            GambitStatusRules.TickPoison(f);
         }
         GambitCombat.Sync(r);if(r.EnemyHealth==0){WinBattle(r);return;}
-        if(r.PlayerPoison>0){GambitRelics.DamagePlayer(r,r.PlayerPoison);r.PlayerPoison--;if(r.Health==0){r.Phase="lost";return;}}
+        GambitStatusRules.TickPlayerPoison(r);if(r.Health==0){r.Phase="lost";return;}
         // Expire old defense together so protection from an earlier ally is not erased by a later action.
         foreach(var f in GambitCombat.Living(r)){f.Block=0;f.Reflect=0;}
         foreach(var (f,plan) in plans)
@@ -270,8 +283,7 @@ public static class Gambit
         var first=GambitCombat.Living(r).FirstOrDefault();
         if(first is not null)first.Health=Math.Max(0,first.Health-Relic(r,9));
         GambitCombat.Sync(r);if(r.EnemyHealth==0){WinBattle(r);return;}
-        r.Weak=Math.Max(0,r.Weak-1);
-        foreach(var f in GambitCombat.Living(r)){f.Weak=Math.Max(0,f.Weak-1);f.Vulnerable=Math.Max(0,f.Vulnerable-1);}
+        GambitStatusRules.Expire(r);
         GambitCombat.Sync(r);
         r.Discard.AddRange(r.Hand.Where(id=>!GambitCards.Retains(id)));r.Hand.RemoveAll(id=>!GambitCards.Retains(id));r.Turn++;if(r.Turn>9999){r.Phase="lost";return;}r.Energy=3;r.Block=GambitRelics.NextBlock(r);r.RetainBlock=false;r.FirstAttackUsed=false;r.CardsThisTurn=0;GambitCards.StartTurnPowers(r);DrawCards(r,5);
     }

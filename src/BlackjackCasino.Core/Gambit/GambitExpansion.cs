@@ -27,6 +27,7 @@ public static class GambitCards
             _=>u
         };
     }
+    public static int Hits(int id)=>BaseId(id) is 26 or 191?2:1;
     public static bool Retains(int id)=>BaseId(id) is 13 or 31 or 44 or 67;
     public static bool IsPower(int id)=>BaseId(id) is 17 or 38 or 51 or 77;
     public static string Kind(int id)=>IsPower(id)?"power":Get(id).Damage>0?"attack":"skill";

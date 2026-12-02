@@ -103,7 +103,7 @@ public static class GambitEnemyBrain
         int scale=f.IntentScale>0?f.IntentScale:r.Foes.Count<=1?100:r.Foes.Count==2?65:48;
         if(scale<100&&(IsAttack(kind)||kind is "guard" or "fortify" or "heal"))
             amount=Math.Max(1,(amount*scale+99)/100);
-        if(IsAttack(kind)&&f.Weak>0)amount=amount*3/4;
+        if(IsAttack(kind))amount=GambitStatusRules.AttackDamage(amount,f.Weak,0);
         int extra=kind switch{"poison"=>f.Enemy>=24?2+phase:2,"freeze"=>1,"weaken"=>1,"mirror"=>8+r.Act*2,_=>0};
         return new(kind,amount,extra,kind=="double"?2:1);
     }
@@ -141,9 +141,7 @@ public static class GambitEnemyBrain
     }
     public static void ApplyDebuff(GambitRun r,GambitEnemyIntent plan)
     {
-        if(plan.Kind=="weaken")r.Weak=Math.Max(r.Weak,2);
-        if(plan.Kind=="poison")r.PlayerPoison=Math.Min(10000,r.PlayerPoison+plan.Extra);
-        if(plan.Kind=="freeze")r.Frost=1;
+        GambitStatusRules.ApplyPlayer(r,plan.Kind,plan.Extra);
     }
     public static int ConsumeReflection(GambitFoe f)
     {

@@ -70,6 +70,22 @@ public sealed class GambitFoundationTests
         var next=Gambit.Apply(p,"end",-1,0,0,0,0).Run!;
         Assert.Equal(2,next.Foes.Count);Assert.Equal(100,next.Foes[0].IntentScale);Assert.Equal(65,next.Foes[1].IntentScale);
     }
+    [Fact] public void MultiHitUsesPerHitStrengthAndNativePreview()
+    {
+        var p=Battle(1,26);var r=p.Run!;r.Strength=3;r.Foes[0].Block=5;GambitCombat.Sync(r);
+        var preview=Assert.Single(Assert.Single(Gambit.Preview(r)).Targets);
+        Assert.Equal(17,preview.HealthLoss);Assert.Equal(5,preview.BlockLoss);
+        var after=Gambit.Apply(p,"play",0,0,0,0,0,0).Run!;
+        Assert.Equal(83,after.Foes[0].Health);Assert.Equal(5,after.Foes[0].Poison);
+    }
+    [Fact] public void EndTurnForecastIsExactAndDoesNotMutateSave()
+    {
+        var p=Battle(0,1);var r=p.Run!;r.PlayerPoison=2;r.Foes[0].Enemy=3;GambitCombat.Sync(r);
+        string before=JsonSerializer.Serialize(p);var forecast=Gambit.PreviewEnd(r)!;
+        Assert.Equal(before,JsonSerializer.Serialize(p));
+        var after=Gambit.Apply(p,"end",-1,0,0,0,0).Run!;
+        Assert.Equal(after.Health,forecast.Health);Assert.Equal(after.Phase,forecast.Phase);
+    }
     [Fact] public void RemovalPricesIncreaseAndUseBlackMarketDiscount()
     {
         var r=Gambit.Start(0,0,0,42);r.Removals=2;
