@@ -48,6 +48,8 @@ export function combatEventText(e:CombatEvent,language:Language,card:(id:number)
  case 'discover':return t('Discovered: ','Entdeckt: ')+c;
  case 'transform':return card(e.secondary)+' → '+c;
  case 'echo':return c+' · '+t('Echo triggered','Echo ausgelöst');
+ case 'archetype':return t('Archetype triggered: ','Archetyp ausgelöst: ')+({block:t('Block','Block'),damage:t('Damage','Schaden'),blockDraw:t('Block and draw','Block und Kartenziehen'),poison:t('Poison','Gift'),evasion:t('Evasion','Ausweichen'),channel:t('Channel','Kanalisierung'),cleanse:t('Cleanse','Reinigen'),draw:t('Draw','Ziehen')} as Record<string,string>)[e.detail]+' · '+e.amount;
+ case 'playerStatus':return target+' · '+({weak:t('Weak','Schwäche'),poison:t('Poison','Gift'),frost:t('Frost','Frost')} as Record<string,string>)[e.detail]+' '+e.amount;
  case 'echoReady':return t('Echo ready','Echo bereit');
  case 'channel':case 'channelRelease':return t('Channel','Kanalisierung')+' · '+e.amount;
  case 'stance':return t('Stance: ','Haltung: ')+(e.detail==='guard'?t('Guard','Schutz'):e.detail==='assault'?t('Assault','Angriff'):t('Neutral','Neutral'));

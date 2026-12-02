@@ -124,7 +124,7 @@ public static class Gambit
     }
     private static void ChooseRoute(GambitRun r)
     {
-        r.Foes.Clear();r.Exhausted.Clear();r.Powers.Clear();GambitMechanics.ClearChoice(r);r.ShopRelic=-1;GambitClass.Reset(r);GambitEnemyBrain.Reset(r);GambitRelics.ResetBattle(r);
+        r.Foes.Clear();r.Exhausted.Clear();r.Powers.Clear();GambitMechanics.ClearChoice(r);GambitArchetypes.StartTurn(r);r.ArchetypeTarget=-1;r.ShopRelic=-1;GambitClass.Reset(r);GambitEnemyBrain.Reset(r);GambitRelics.ResetBattle(r);
         if(r.Room==GambitWorld.Depth(r)){if(r.Act==3){r.Phase="won";r.Routes.Clear();return;}r.Act++;r.Room=0;r.Health=Math.Min(r.MaxHealth,r.Health+12);}
         r.Phase="route";r.Offers.Clear();r.Routes=GambitMap.Choices(r).Select(n=>n.Kind).ToList();
     }

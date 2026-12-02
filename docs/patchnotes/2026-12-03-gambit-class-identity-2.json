@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Gambit – Class Identity 2.0",
+      "titleDe": "Midnight Gambit – Klassenidentität 2.0",
+      "description": "Twelve specializations with unique starter decks, passive combat rules, reward synergies and a localized deck preview. Alchemist reactions are tuned using the first Balance Lab baseline.",
+      "descriptionDe": "Zwölf Spezialisierungen mit eigenen Startdecks, passiven Kampfregeln, Belohnungssynergien und lokalisierter Deckvorschau. Alchemistenreaktionen wurden anhand der ersten Balance-Lab-Messung angepasst."
+    }
+  ]
+}
