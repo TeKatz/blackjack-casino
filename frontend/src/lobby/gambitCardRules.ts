@@ -5,7 +5,7 @@ export const cardPrice=(rarity:string|undefined)=>(({common:25,uncommon:35,rare:
 type CostRun={frost?:number;firstAttackUsed?:boolean;relics:number[]};
 export const bloodContractActive=(card:{damage:number},run?:CostRun|null)=>!!run&&run.relics.includes(50)&&!run.firstAttackUsed&&card.damage>0;
 export const battleCardCost=(card:{cost:number;damage:number},run?:CostRun|null)=>(bloodContractActive(card,run)?0:card.cost)+(run?.frost===1?1:0);
-export const rarityName=(rarity:string|undefined,language:'en'|'de')=>(({common:['Common','Gewöhnlich'],uncommon:['Uncommon','Ungewöhnlich'],rare:['Rare','Selten'],legendary:['Legendary','Legendär']} as Record<string,[string,string]>)[rarity??'common']??['Common','Gewöhnlich'])[language==='de'?1:0];
+export const rarityName=(rarity:string|undefined,language:'en'|'de')=>(({common:['Common','Gewöhnlich'],uncommon:['Uncommon','Ungewöhnlich'],rare:['Rare','Selten'],legendary:['Legendary','Legendär'],status:['Status','Status'],curse:['Curse','Fluch']} as Record<string,[string,string]>)[rarity??'common']??['Common','Gewöhnlich'])[language==='de'?1:0];
 export const specialDescription=(special:string|undefined,language:'en'|'de')=>(({
  blockstrike:['+1 damage per 2 current Block (max 12).','+1 Schaden je 2 aktuellen Block (max. 12).'],
  venomstrike:['+1 damage per target Poison (max 12).','+1 Schaden je Gift des Ziels (max. 12).'],

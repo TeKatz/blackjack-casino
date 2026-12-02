@@ -68,8 +68,9 @@ public static class GambitMechanics
         if(r.Generated is <0 or >MaxGenerated||r.ChannelEnergy is <0 or >3||r.Echo is <0 or >1||r.Evasion is <0 or >2||r.Stance is not ("neutral" or "guard" or "assault"))return false;
         if(r.PendingCards is null||r.PendingCards.Count>3||!r.PendingCards.All(GambitCards.Valid)||r.PendingKind is not ("" or "scry" or "discover" or "transform"))return false;
         if(r.PendingKind!=""&&r.Phase!="battle")return false;
+        if(r.PendingKind=="scry"&&r.PendingCards.Count==0)return false;
         if(r.PendingKind=="discover"&&(r.PendingCards.Count==0||r.PendingCards.Any(Negative)||r.PendingCards.Distinct().Count()!=r.PendingCards.Count))return false;
-        if(r.PendingKind is "" or "transform"&&r.PendingCards.Count!=0)return false;
+        if((r.PendingKind is "" or "transform")&&r.PendingCards.Count!=0)return false;
         return r.CombatEvents is {Count:<=128}&&r.CombatEvents.All(e=>e is not null&&e.Turn is >=0 and <=10000&&e.Kind is {Length:>0 and <=32}&&e.Detail is {Length:<=64}&&e.Slot is >=-1 and <=2&&e.Card>=-1&&e.Card<=Debt&&e.Amount is >=-10000 and <=10000&&e.Secondary is >=-10000 and <=10000);
     }
     public static void AddStatus(GambitRun r,int id)

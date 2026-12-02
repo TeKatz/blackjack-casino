@@ -110,7 +110,7 @@ public sealed class GambitTests
     [Fact] public void SingleKillDoesNotAwardVictoryAndDeadTargetsAreRejected()
     {
         var p=Group();var r=p.Run ?? throw new InvalidOperationException();
-        r.Foes[0].Health=1;GambitCombat.Sync(r);
+        r.Foes[0].Health=1;r.Foes[1].Health=1;GambitCombat.Sync(r);
         var hit=Gambit.Apply(p,"play",0,0,0,0,0,0);
         var after=hit.Run ?? throw new InvalidOperationException();
         Assert.Equal("battle",after.Phase);Assert.Equal(0,hit.Battles);Assert.Equal(0,after.Foes[0].Health);

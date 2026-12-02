@@ -5,7 +5,9 @@ using System.Globalization;
 int samples=args.Length==0?10:int.Parse(args[0],CultureInfo.InvariantCulture);
 if(samples<1||samples>10000)throw new ArgumentOutOfRangeException(nameof(samples));
 int errors=0;
-Console.WriteLine("hero,starter,difficulty,samples,wins,losses,capped,errors,averageBattles,averageCards,averageRemainingHp");
+string policy=args.Length>1?args[1]:"balanced";
+if(policy is not ("balanced" or "aggressive" or "defensive"))throw new ArgumentException("Unknown policy.");
+Console.WriteLine("policy,hero,starter,difficulty,samples,wins,losses,capped,errors,averageBattles,averageCards,averageRemainingHp");
 for(int hero=0;hero<4;hero++)
 for(int starter=0;starter<3;starter++)
 for(int difficulty=0;difficulty<8;difficulty++)
@@ -17,7 +19,7 @@ for(int difficulty=0;difficulty<8;difficulty++)
         {
             var p=Gambit.Apply(new(),"start",-1,hero,difficulty,starter,seed);
             int steps=0;
-            while(p.Run is {Phase:not ("won" or "lost")}&&steps++<3000)p=Decide(p);
+            while(p.Run is {Phase:not ("won" or "lost")}&&steps++<3000)p=Decide(p,policy);
             var r=p.Run!;
             if(r.Phase=="won")wins++;else if(r.Phase=="lost")losses++;else capped++;
             battles+=r.Victories;cards+=r.Played;hp+=r.Health;
@@ -27,13 +29,13 @@ for(int difficulty=0;difficulty<8;difficulty++)
     }
     errors+=failed;
     int completed=Math.Max(1,samples-failed);
-    Console.WriteLine(FormattableString.Invariant($"{hero},{starter},{difficulty+1},{samples},{wins},{losses},{capped},{failed},{(double)battles/completed:F2},{(double)cards/completed:F2},{(double)hp/completed:F2}"));
+    Console.WriteLine(FormattableString.Invariant( $"{policy},{hero},{starter},{difficulty+1},{samples},{wins},{losses},{capped},{failed},{(double)battles/completed:F2},{(double)cards/completed:F2},{(double)hp/completed:F2}"));
 }
 return errors==0?0:1;
 
 static GambitProgress Act(GambitProgress p,string action,int value=-1,int target=-1)=>Gambit.Apply(p,action,value,0,0,0,0,target);
 static double Quality(GambitCard c)=>(c.Damage+(c.Area?c.Damage*.5:0)+c.Block*.8+c.Draw*5+c.Heal*1.6+c.Poison*2+c.Strength*5+c.Energy*7+c.Weak*2+c.Vulnerable*3)/(c.Cost+1.0);
-static GambitProgress Decide(GambitProgress p)
+static GambitProgress Decide(GambitProgress p,string policy)
 {
     var r=p.Run!;
     switch(r.Phase)
@@ -52,15 +54,19 @@ static GambitProgress Decide(GambitProgress p)
         }
         case "battle":
         {
+            if(r.PendingKind=="scry")return Act(p,"choice",r.PendingCards.FindIndex(id=>GambitMechanics.Negative(id)||Quality(GambitCards.Effective(id))<4));
+            if(r.PendingKind=="discover")return Act(p,"choice",r.PendingCards.Select((id,i)=>(Id:id,Index:i)).OrderByDescending(x=>Quality(GambitCards.Get(x.Id))).First().Index);
+            if(r.PendingKind=="transform")return Act(p,"choice",r.Hand.FindIndex(id=>!GambitMechanics.Negative(id)&&Quality(GambitCards.Effective(id))<4));
             if(r.CardsThisTurn>=40)return Act(p,"end");
             var living=GambitCombat.View(r).Where(f=>f.Health>0).ToArray();
             int threat=living.Where(f=>GambitEnemyBrain.IsAttack(f.Intent)&&f.Poison<f.Health).Sum(f=>f.IntentAmount*f.IntentHits);
-            var best=Gambit.Preview(r).Where(v=>v.Cost<=r.Energy).Select(v=>
+            var best=Gambit.Preview(r).Where(v=>v.Playable&&v.Cost<=r.Energy).Select(v=>
             {
                 var c=GambitCards.Effective(r.Hand[v.HandIndex]);
                 var target=v.Targets.OrderByDescending(t=>t.HealthLoss+(living.Any(f=>f.Slot==t.Slot&&f.Health==t.HealthLoss)?15:0)).ThenBy(t=>t.Slot).First();
                 double damage=c.Area?v.Targets.Sum(t=>t.HealthLoss):target.HealthLoss;
-                double score=(damage+c.Poison*2+c.Draw*5+c.Energy*7+c.Strength*5+Math.Min(c.Block,Math.Max(0,threat-r.Block))*1.1+Math.Min(c.Heal,r.MaxHealth-r.Health)*1.5+c.Weak*2+c.Vulnerable*2+(GambitCards.IsPower(c.Id)?7:0))/(v.Cost+1.0);
+                double offense=policy=="aggressive"?1.5:policy=="defensive"?.75:1,defense=policy=="defensive"?1.6:policy=="aggressive"?.65:1;
+                double score=(damage*offense+c.Poison*2+c.Draw*5+c.Energy*7+c.Strength*5+Math.Min(c.Block,Math.Max(0,threat-r.Block))*1.1*defense+Math.Min(c.Heal,r.MaxHealth-r.Health)*1.5+c.Weak*2+c.Vulnerable*2+(GambitCards.IsPower(c.Id)?7:0)+(GambitMechanics.Rule(c.Id).Echo?7:0)+(GambitMechanics.Rule(c.Id).Evasion>0&&threat>0?6:0)+(GambitMechanics.Rule(c.Id).Channel*4)+(GambitMechanics.Rule(c.Id).Discover?5:0))/(v.Cost+1.0);
                 return (Index:v.HandIndex,Target:target.Slot,Score:score);
             }).OrderByDescending(v=>v.Score).ThenBy(v=>v.Index).FirstOrDefault((-1,-1,0.0));
             return best.Item1>=0&&best.Item3>0?Act(p,"play",best.Item1,best.Item2):Act(p,"end");
@@ -73,7 +79,8 @@ static GambitProgress Decide(GambitProgress p)
         case "shop":
         {
             if(r.ShopRelic>=50&&r.Relics.Count<8&&r.Gold>=GambitWorld.RelicPrice)return Act(p,"buyRelic",r.ShopRelic);
-            int basic=r.Deck.FindIndex(id=>GambitCards.BaseId(id)==r.Hero*20);
+            int basic=r.Deck.FindIndex(id=>id==GambitMechanics.Debt);
+            if(basic<0)basic=r.Deck.FindIndex(id=>GambitCards.BaseId(id)==r.Hero*20);
             if(r.Deck.Count>8&&basic>=0&&r.Gold>=GambitWorld.RemovePrice(r))return Act(p,"remove",basic);
             var buy=r.Offers.Select((id,i)=>(Id:id,Index:i)).Where(x=>GambitWorld.Price(r,x.Id)<=r.Gold).OrderByDescending(x=>Quality(GambitCards.Get(x.Id))).ToArray();
             return r.Deck.Count<24&&buy.Length>0&&Quality(GambitCards.Get(buy[0].Id))>=8?Act(p,"buy",buy[0].Index):Act(p,"leave");
@@ -81,7 +88,7 @@ static GambitProgress Decide(GambitProgress p)
         case "rest":
         {
             if(r.MaxHealth-r.Health>=14)return Act(p,"heal");
-            int upgrade=r.Deck.FindIndex(id=>!GambitCards.Upgraded(id));
+            int upgrade=r.Deck.FindIndex(GambitMechanics.Upgradeable);
             return upgrade>=0?Act(p,"upgrade",upgrade):Act(p,"leave");
         }
         case "event":

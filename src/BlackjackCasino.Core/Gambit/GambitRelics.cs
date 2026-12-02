@@ -5,7 +5,7 @@ public static class GambitRelics
 {
     public static bool Has(GambitRun r,int id)=>r.Relics.Contains(id);
     public static void ResetBattle(GambitRun r){r.FirstAttackUsed=false;r.PhantomUsed=false;r.RelicCards=0;r.RetainBlock=false;}
-    public static bool BloodAttack(GambitRun r,GambitCard c)=>Has(r,50)&&!r.FirstAttackUsed&&c.Damage>0;
+    public static bool BloodAttack(GambitRun r,GambitCard c)=>Has(r,50)&&!r.FirstAttackUsed&&c.Damage>0&&!GambitMechanics.Rule(c.Id).XCost;
     public static int Cost(GambitRun r,GambitCard c)=>(BloodAttack(r,c)?0:c.Cost)+r.Frost;
     public static bool Phantom(GambitRun r,GambitCard c)=>Has(r,52)&&!r.PhantomUsed&&c.Damage>0;
     public static void DamagePlayer(GambitRun r,int amount)

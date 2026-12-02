@@ -60,3 +60,17 @@
 .gambit-page .gambit-piles>button .gambit-duelyst-status,.gambit-page .gambit-piles>button .gambit-status-pixel,.gambit-page .gambit-piles>button .gambit-glyph{width:17px;height:17px;flex-shrink:0}
 .gambit-end-forecast{display:block;font:600 10px/1.2 sans-serif;color:#f6d8b6;margin-top:3px;letter-spacing:0}
 @media(max-width:850px){.gambit-page .gambit-piles>button small{font-size:9px}.gambit-page .gambit-piles>button{padding:2px 3px;gap:2px}}
+
+.gambit-combat-choice{display:flex;flex-direction:column;min-height:0;flex:0 1 auto;background:#21182c;border-top:1px solid #bba475}
+.gambit-choice-head{display:flex;gap:12px;align-items:center;padding:5px 12px;color:#f8e0b3}
+.gambit-choice-head strong{font:700 15px Georgia,serif;white-space:nowrap}
+.gambit-choice-head small{flex:1;font-size:12px;line-height:1.2}
+.gambit-choice-head button{padding:4px 12px;white-space:nowrap}
+.gambit-combat-choice .gambit-hand{min-height:0;max-height:230px}
+.gambit-card.rarity-status,.gambit-card.rarity-curse{border-color:#9c737b;background:linear-gradient(150deg,#38232e,#1e1724)}
+.gambit-card.rarity-curse{border-color:#b56e88}
+.gambit-card .gambit-effect-forecast{font-size:10px;color:#b8d5d8}
+.gambit-event-log{display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow-y:auto}
+.gambit-event-log>div{display:grid;grid-template-columns:74px 1fr;gap:10px;padding:7px 10px;background:#1f1a2c;border-bottom:1px solid #65566e55}
+.gambit-event-log small{color:#d8b989;white-space:nowrap}
+.gambit-event-log span{font-size:13px;color:#f0d9c6}

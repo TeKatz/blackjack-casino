@@ -303,14 +303,16 @@ public static class Gambit
             if(f.Health<=0)continue;
             if(!GambitEnemyBrain.IsAttack(plan.Kind)){GambitEnemyBrain.Support(r,f,plan);GambitMechanics.Record(r,"support",f.Slot,amount:plan.Amount,detail:plan.Kind);continue;}
             actors.Add(f.Slot);Log(r,"actors:"+string.Join(",",actors));
+            bool connected=false;
             for(int hit=0;hit<plan.Hits&&f.Health>0;hit++)
             {
-                int n=GambitMechanics.Incoming(r,plan.Amount);if(r.Evasion>0){r.Evasion--;GambitMechanics.Record(r,"evade",f.Slot,amount:n);continue;}
-                int absorbed=Math.Min(r.Block,n);r.Block-=absorbed;GambitClass.Absorbed(r,absorbed);int damage=n-absorbed;
+                int n=plan.Amount;if(r.Evasion>0){r.Evasion--;GambitMechanics.Record(r,"evade",f.Slot,amount:n);continue;}
+                connected=true;int absorbed=Math.Min(r.Block,n);r.Block-=absorbed;GambitClass.Absorbed(r,absorbed);int damage=n-absorbed;
                 GambitRelics.DamagePlayer(r,damage);GambitMechanics.Record(r,"enemyHit",f.Slot,amount:damage,secondary:absorbed,detail:plan.Kind);
                 if(damage>0&&Relic(r,8)>0)GambitCombat.Damage(f,Relic(r,8));
-                if(r.Health==0){GambitCombat.Sync(r);r.Phase="lost";return;}
+                if(r.Health==0){GambitCombat.Sync(r);r.Phase="lost";GambitMechanics.Record(r,"defeat");return;}
             }
+            if(!connected)continue;
             GambitEnemyBrain.ApplyDebuff(r,plan);
             if(r.Difficulty>=2){if(plan.Kind=="freeze")GambitMechanics.AddStatus(r,GambitMechanics.Dazed);else if(plan.Kind=="weaken"&&r.Act>=2)GambitMechanics.AddStatus(r,GambitMechanics.Wound);}
         }
