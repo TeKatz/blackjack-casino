@@ -637,3 +637,6 @@ frontend/.vite/
 
 /frontend/public/gambit/scenes/act-3-wide.png
 /frontend/public/gambit/scenes/act-1-arena.svg
+/frontend/public/gambit/scenes/act-2-arena.svg
+/frontend/public/gambit/scenes/act-3-arena.svg
+/frontend/public/gambit/scenes/title-gate.svg

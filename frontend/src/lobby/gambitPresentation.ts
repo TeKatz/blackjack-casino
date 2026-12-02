@@ -18,3 +18,20 @@ export const defaultSettings:GambitSettings={music:true,effects:true,volume:.7,m
 export function readGambitSettings(raw:string|null):GambitSettings{
  try{const x=JSON.parse(raw??'null');if(!x||typeof x!=='object')return defaultSettings;return {music:typeof x.music==='boolean'?x.music:true,effects:typeof x.effects==='boolean'?x.effects:true,volume:typeof x.volume==='number'&&Number.isFinite(x.volume)?Math.max(0,Math.min(1,x.volume)):.7,motion:typeof x.motion==='boolean'?x.motion:true};}catch{return defaultSettings;}
 }
+
+/** Keep the combat score through the victory screen and card selection. */
+export function musicScene(view:'menu'|'setup'|'play',phase?:string):MusicScene{
+ return view!=='play'?'menu':phase==='battle'||phase==='reward'?'battle':'journey';
+}
+/** Descriptions mirror the native GambitRun relic effect switch, not estimated bonuses. */
+export function relicDescription(effect:number,value:number,language:'en'|'de'){
+ const de=language==='de',n=value;
+ const en=[`Damage-dealing cards deal +${n} damage.`,`Start each battle with ${n} Block.`,`Restore ${n} HP after winning a battle.`,`Gain ${n} additional gold per victory.`,`Draw ${n} additional cards at the start of battle.`,`Poison cards apply ${n} additional Poison.`,`Start each battle with ${n} additional Energy.`,`Start each battle with ${n} Strength.`,`Deal ${n} damage to the enemy when an attack damages your HP.`,`Reduce the enemy's HP by ${n} at the end of each turn.`];
+ const ger=[`Schadenskarten verursachen +${n} Schaden.`,`Beginne jeden Kampf mit ${n} Block.`,`Heile nach einem gewonnenen Kampf ${n} LP.`,`Erhalte pro Sieg ${n} zusätzliches Gold.`,`Ziehe zu Kampfbeginn ${n} zusätzliche Karten.`,`Giftkarten verursachen ${n} zusätzliches Gift.`,`Beginne jeden Kampf mit ${n} zusätzlicher Energie.`,`Beginne jeden Kampf mit ${n} Stärke.`,`Verursache ${n} Schaden am Gegner, wenn ein Angriff deine LP reduziert.`,`Reduziere am Zugende die gegnerischen LP um ${n}.`];
+ return (de?ger:en)[effect]??'';
+}
+/** Bounded RMS matching with peak headroom; empty or silent assets cannot amplify noise. */
+export function normalizedEffectGain(rms:number,peak:number){
+ if(!Number.isFinite(rms)||!Number.isFinite(peak)||rms<.001||peak<=0)return 1;
+ return Math.min(2.5,.14/rms,.85/peak);
+}

@@ -2322,5 +2322,17 @@
   {
     "source": "src/BlackjackCasino.Assets/Gambit/scenes/act-1-arena.svg",
     "target": "frontend/public/gambit/scenes/act-1-arena.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/scenes/act-2-arena.svg",
+    "target": "frontend/public/gambit/scenes/act-2-arena.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/scenes/act-3-arena.svg",
+    "target": "frontend/public/gambit/scenes/act-3-arena.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/scenes/title-gate.svg",
+    "target": "frontend/public/gambit/scenes/title-gate.svg"
   }
 ]

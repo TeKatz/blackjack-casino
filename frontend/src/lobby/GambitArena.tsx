@@ -68,7 +68,15 @@ export function GambitArena({hero,enemy,act,cue,motionEnabled,onReady}:{hero:num
      position(a,px,floor,playerOffset);position(b,ex,floor,enemyOffset);
      a.sprite.tint=playing&&active?.playerLoss&&age>210&&age<340?0xffb3a5:0xffffff;
      b.sprite.tint=playing&&active?.enemyLoss&&age>210&&age<340?0xffb3a5:0xffffff;
-     shadows.clear().ellipse(px+playerOffset,floor+h*.14,w*.085,h*.035).fill({color:0x080a13,alpha:.58}).ellipse(ex+enemyOffset,floor+h*.14,w*.085,h*.035).fill({color:0x080a13,alpha:.58});
+     shadows.clear();
+     // Contact shadows follow the individual sprite footprint, not viewport width.
+     for(const f of [a,b]){
+      const tex=f.sprite.texture,scale=Math.abs(f.sprite.scale.x),height=(tex.trim?.height??tex.orig.height)*scale,width=(tex.trim?.width??tex.orig.width)*scale;
+      const bottom=f.sprite.y+((tex.trim?.y??0)+(tex.trim?.height??tex.orig.height)-tex.orig.height*.67)*scale;
+      const radius=Math.max(5,Math.min(w*.034,width*.19,h*.13)),y=Math.min(h-5,bottom-height*.12);
+      shadows.ellipse(f.sprite.x,y,radius,Math.max(2,Math.min(7,radius*.14))).fill({color:0x090812,alpha:.25});
+      shadows.ellipse(f.sprite.x,y,radius*.65,Math.max(1.5,Math.min(4,radius*.09))).fill({color:0x090812,alpha:.28});
+     }
      fx.clear();
      if(playing&&active){const color=colors[active.kind],progress=age/duration,target=active.kind==='enemy'||['guard','heal','energy'].includes(active.kind)?px:ex;
       if(active.kind==='magic'||active.kind==='poison'){const flight=Math.min(1,age/300),x=px+(ex-px)*flight;fx.circle(x,h*.47-Math.sin(flight*Math.PI)*h*.16,10+6*Math.sin(flight*Math.PI)).fill({color,alpha:Math.max(0,1-progress)});}

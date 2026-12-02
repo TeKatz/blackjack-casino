@@ -5,8 +5,9 @@ export type AnimationName='idle'|'breathing'|'attack'|'hit'|'death'|'run';
 export type UnitAtlas={source:string;sha:string;frames:Partial<Record<AnimationName,UnitFrame[]>>};
 export const unitName=(hero:number,enemy?:number)=>enemy===undefined?HERO_UNITS[hero]:ENEMY_UNITS[enemy];
 export const unitUrl=(name:string,extension:'png'|'json')=>'/gambit/units/'+name+'.'+extension;
-// Use the complete arena composition, not the isolated Act 1 parallax layer.
-export const sceneUrl=(act:number,foreground=false)=>!foreground&&act===1?'/gambit/scenes/act-1-arena.svg':'/gambit/scenes/act-'+act+(foreground?'-front':act===3?'-wide':'')+'.png';
+// Standalone panoramic compositions; original parallax layers are retained as source assets.
+export const sceneUrl=(act:number,foreground=false)=>foreground?'/gambit/scenes/act-'+act+'-front.png':'/gambit/scenes/act-'+act+'-arena.svg';
+export const titleSceneUrl='/gambit/scenes/title-gate.svg';
 export function idleFrames(atlas:UnitAtlas){return atlas.frames.breathing?.length?atlas.frames.breathing:atlas.frames.idle??[];}
 const metadata=new Map<string,Promise<UnitAtlas>>();
 export function loadAtlas(name:string):Promise<UnitAtlas>{

@@ -17,3 +17,7 @@ The manifest in `tools/gambit-asset-import.json` pins the SHA-256 of every suppl
 95 original SVGs from https://github.com/game-icons/icons/tree/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc, CC BY 3.0. 80 distinct fixed card motifs, plus relic and status symbols. The source graphics are unmodified; CSS applies class colors. In-game dialogs and packaged attribution identify Lorc. All previously imported artwork remains intact.
 
 The arena uses the original background layers without independently stretching foreground fragments. Act 3 uses the original 2560×1440 battlemap7_background@2x.png from the same pinned CC0 source. The previously imported layers remain available unchanged. Backgrounds use bounded aspect-preserving placement.
+
+## Complete scene compositions
+
+The three arena SVGs and the separate title gate are original presentation assets in the canonical scene directory. The old CC0 parallax layers are preserved, but no longer used as standalone combat backgrounds. Champion selection uses class-specific CSS portrait panels rather than act scenery.

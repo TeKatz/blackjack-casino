@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {HERO_UNITS,ENEMY_UNITS,confirmedCue,idleFrames} from '../src/lobby/gambitAssets';
+import {HERO_UNITS,ENEMY_UNITS,confirmedCue,idleFrames,sceneUrl,titleSceneUrl} from '../src/lobby/gambitAssets';
 describe('Gambit presentation asset mapping',()=>{
  it('maps all native IDs to distinct locally imported units',()=>{expect(HERO_UNITS).toHaveLength(4);expect(ENEMY_UNITS).toHaveLength(30);expect(new Set([...HERO_UNITS,...ENEMY_UNITS]).size).toBe(34);});
  it('selects only confirmed native card and enemy actions',()=>{
@@ -12,3 +12,4 @@ describe('Gambit presentation asset mapping',()=>{
  });
  it('prefers breathing to idle animation',()=>{const f={i:0,frame:[0,0,80,80] as [number,number,number,number],source:[80,80] as [number,number],trim:[0,0,80,80] as [number,number,number,number],rotated:false};expect(idleFrames({source:'x',sha:'x',frames:{breathing:[f],idle:[]}})).toEqual([f]);});
 });
+it('uses complete distinct arenas and a separate title illustration',()=>{const scenes=[1,2,3].map(x=>sceneUrl(x));expect(new Set(scenes).size).toBe(3);for(const path of scenes)expect(path).toMatch(/-arena\.svg$/);expect(scenes).not.toContain(titleSceneUrl);expect(sceneUrl(2,true)).toContain('act-2-front.png');});
