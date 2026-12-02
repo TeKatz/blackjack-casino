@@ -1,5 +1,4 @@
 import {useEffect,useRef,useState} from 'react';
-import {Figure} from './GambitArt';
 import {unitName,unitUrl,loadAtlas,idleFrames} from './gambitAssets';
 export function GambitPortrait({hero=0,enemy,portrait=false}:{hero?:number;enemy?:number;portrait?:boolean}){
  const ref=useRef<HTMLCanvasElement>(null),[ready,setReady]=useState(false),name=unitName(hero,enemy);
@@ -18,5 +17,5 @@ export function GambitPortrait({hero=0,enemy,portrait=false}:{hero?:number;enemy
   }).catch(()=>{});
   return()=>{cancelled=true;};
  },[name]);
- return <span className={'gambit-pixel-portrait'+(portrait?' close':'')+(ready?' ready':'')} aria-hidden="true"><canvas ref={ref} style={{visibility:ready?'visible':'hidden'}}/>{!ready&&<Figure hero={hero} enemy={enemy} portrait={portrait}/>}</span>;
+ return <span className={'gambit-pixel-portrait'+(portrait?' close':'')+(ready?' ready':'')} aria-hidden="true"><canvas ref={ref} style={{visibility:ready?'visible':'hidden'}}/></span>;
 }

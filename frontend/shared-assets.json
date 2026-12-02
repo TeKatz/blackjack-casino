@@ -2314,5 +2314,9 @@
   {
     "source": "src/BlackjackCasino.Assets/Gambit/licenses/game-icons-lorc-CC-BY-3.0.txt",
     "target": "frontend/public/gambit/licenses/game-icons-lorc-CC-BY-3.0.txt"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/scenes/act-3-wide.png",
+    "target": "frontend/public/gambit/scenes/act-3-wide.png"
   }
 ]

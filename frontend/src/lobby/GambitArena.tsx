@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Application,Assets,Container,Graphics,Rectangle,Sprite,Texture} from 'pixi.js';
 import {idleFrames,loadAtlas,sceneUrl,unitName,unitUrl} from './gambitAssets';
 import type {AnimationName,CombatCue,UnitAtlas,UnitFrame} from './gambitAssets';
+import {landscapeFit} from './gambitPresentation';
 type Fighter={sprite:Sprite;animations:Partial<Record<AnimationName,Texture[]>>;idle:Texture[];scale:number;side:1|-1};
 type Particle={x:number;y:number;vx:number;vy:number;size:number;life:number;color:number};
 const duration=760;
@@ -22,11 +23,11 @@ function fighter(base:Texture,atlas:UnitAtlas,side:1|-1,scale:number):Fighter{
 function animate(f:Fighter,name:AnimationName,ms:number,loop:boolean,span:number){
  const seq=f.animations[name]?.length?f.animations[name]!:f.idle;
  const idx=loop?Math.floor(ms/85)%seq.length:Math.min(seq.length-1,Math.floor(Math.max(0,ms)/span*seq.length));
- f.sprite.texture=seq[idx];
+ if(f.sprite.texture!==seq[idx])f.sprite.texture=seq[idx];
 }
 function cover(sprite:Sprite,w:number,h:number){
- const scale=Math.max(w/sprite.texture.width,h/sprite.texture.height);
- sprite.scale.set(scale);sprite.anchor.set(.5);sprite.position.set(w/2,h/2);
+ const fit=landscapeFit(w,h,sprite.texture.width,sprite.texture.height);
+ sprite.scale.set(fit.scale);sprite.anchor.set(.5);sprite.position.set(fit.x,fit.y);
 }
 export function GambitArena({hero,enemy,act,cue,motionEnabled,onReady}:{hero:number;enemy:number;act:number;cue:CombatCue|null;motionEnabled:boolean;onReady:(ready:boolean)=>void}){
  const host=useRef<HTMLDivElement>(null),latest=useRef({cue,motionEnabled}),notify=useRef(onReady),[failed,setFailed]=useState(false);
@@ -41,27 +42,29 @@ export function GambitArena({hero,enemy,act,cue,motionEnabled,onReady}:{hero:num
    try{
     await app.init({width:Math.max(1,el!.clientWidth),height:Math.max(1,el!.clientHeight),resolution:Math.min(window.devicePixelRatio||1,2),autoDensity:true,backgroundAlpha:0,antialias:false,preference:'webgl'});
     initialized=true;if(cancelled){cleanup();return;}
-    const [ha,ea,ht,et,bg,front]=await Promise.all([loadAtlas(heroName!),loadAtlas(enemyName!),Assets.load<Texture>(unitUrl(heroName!,'png')),Assets.load<Texture>(unitUrl(enemyName!,'png')),Assets.load<Texture>(sceneUrl(act)),Assets.load<Texture>(sceneUrl(act,true))]);
+    const [ha,ea,ht,et,bg]=await Promise.all([loadAtlas(heroName!),loadAtlas(enemyName!),Assets.load<Texture>(unitUrl(heroName!,'png')),Assets.load<Texture>(unitUrl(enemyName!,'png')),Assets.load<Texture>(sceneUrl(act))]);
     if(cancelled){cleanup();return;}
-    const background=new Sprite(bg),foreground=new Sprite(front),world=new Container(),fx=new Graphics(),shadows=new Graphics();
+    const background=new Sprite(bg),world=new Container(),fx=new Graphics(),shadows=new Graphics();
     const a=fighter(ht,ha,1,1),b=fighter(et,ea,-1,enemy>=24?1.32:1.04);
     for(const f of [a,b])for(const arr of Object.values(f.animations))owned.push(...arr);
-    app.stage.addChild(background,foreground,world);world.addChild(shadows,a.sprite,b.sprite,fx);foreground.alpha=.56;
-    let w=1,h=1;
-    const resize=()=>{if(cancelled)return;w=Math.max(1,el!.clientWidth);h=Math.max(1,el!.clientHeight);app.renderer.resize(w,h);cover(background,w,h);cover(foreground,w,h);};
+    app.stage.addChild(background,world);world.addChild(shadows,a.sprite,b.sprite,fx);
+    let w=0,h=0;
+    const resize=()=>{if(cancelled)return;const nw=Math.max(1,el!.clientWidth),nh=Math.max(1,el!.clientHeight);if(nw===w&&nh===h)return;w=nw;h=nh;app.renderer.resize(w,h);cover(background,w,h);};
     resize();observer=new ResizeObserver(resize);observer.observe(el!);el!.appendChild(app.canvas);
     let elapsed=0,started=-10000,last=-1,active:CombatCue|null=null,particles:Particle[]=[];
     const position=(f:Fighter,x:number,y:number,offset:number)=>{
      const sourceSize=Math.max(f.sprite.texture.orig.width,f.sprite.texture.orig.height);
-     const scale=Math.max(.5,Math.min(w*.24,h*.92)/sourceSize)*f.scale;
-     f.sprite.scale.set(scale*f.side,scale);f.sprite.position.set(x+offset,y);
+     const scale=Math.min(w*.24,h*.83)/sourceSize*f.scale;
+     // Clamp the actual trimmed image above the reserved information strip.
+     const tex=f.sprite.texture,top=(tex.trim?.y??0)-tex.orig.height*.67,bottom=top+(tex.trim?.height??tex.orig.height);
+     f.sprite.scale.set(scale*f.side,scale);f.sprite.position.set(x+offset,Math.max(-top*scale+6,Math.min(y,h-16-bottom*scale)));
     };
     tick=()=>{
      if(cancelled)return;const dt=Math.min(50,app.ticker.deltaMS);elapsed+=dt;
      const current=latest.current;
      if(current.cue&&current.cue.revision!==last){last=current.cue.revision;active=current.cue;started=elapsed;particles=[];const target=active.kind==='enemy'||['guard','heal','energy'].includes(active.kind)?w*.25:w*.75;for(let i=0;i<34;i++){const angle=i*2.399963,velocity=.035+(i%7)*.024;particles.push({x:target,y:h*.47,vx:Math.cos(angle)*velocity,vy:Math.sin(angle)*velocity-.035,size:1.5+i%4,life:500+i%6*55,color:colors[active.kind]});}}
      const age=elapsed-started,playing=!!active&&age<duration&&current.motionEnabled;
-     let playerOffset=0,enemyOffset=0;const floor=h*.7,px=w*.25,ex=w*.75;
+     let playerOffset=0,enemyOffset=0;const floor=h*.69,px=w*.25,ex=w*.75;
      if(playing&&active){
       const swing=Math.sin(Math.PI*Math.min(1,age/duration));
       if(active.kind==='enemy'){animate(b,'attack',age,false,duration);enemyOffset=-w*.055*swing;if(active.playerLoss>0&&age>220)animate(a,'hit',age-220,false,280);else animate(a,'idle',elapsed,true,1);}
@@ -79,7 +82,7 @@ export function GambitArena({hero,enemy,act,cue,motionEnabled,onReady}:{hero:num
       if(age>180)for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life>0)fx.circle(p.x,p.y,p.size).fill({color:p.color,alpha:Math.min(1,p.life/260)});}
      }
     };
-    app.ticker.add(tick);notify.current(true);
+    tick();app.render();app.ticker.add(tick);notify.current(true);
    }catch{if(!cancelled){setFailed(true);notify.current(false);}cleanup();}
   }
   void start();

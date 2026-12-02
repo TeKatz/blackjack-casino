@@ -745,7 +745,7 @@ function LobbyApp() {
       <span>{shopNotice.message}</span>
       <button type="button" onClick={()=>setShopNotice(null)} aria-label="Dismiss message">×</button>
     </div>}
-  </div>{gambitOpen&&<div className="gambit-fullscreen"><GambitScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>setGambitOpen(false)}/></div>}</>;
+  </div>{gambitOpen&&<div className="gambit-fullscreen"><GambitScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} masterMusic={data.musicEnabled} masterVolume={data.musicVolume} onBack={()=>setGambitOpen(false)}/></div>}</>;
 }
 
 createRoot(document.getElementById('root')!).render(<LobbyApp/>);

@@ -5,7 +5,7 @@ export type AnimationName='idle'|'breathing'|'attack'|'hit'|'death'|'run';
 export type UnitAtlas={source:string;sha:string;frames:Partial<Record<AnimationName,UnitFrame[]>>};
 export const unitName=(hero:number,enemy?:number)=>enemy===undefined?HERO_UNITS[hero]:ENEMY_UNITS[enemy];
 export const unitUrl=(name:string,extension:'png'|'json')=>'/gambit/units/'+name+'.'+extension;
-export const sceneUrl=(act:number,foreground=false)=>'/gambit/scenes/act-'+act+(foreground?'-front':'')+'.png';
+export const sceneUrl=(act:number,foreground=false)=>'/gambit/scenes/act-'+act+(foreground?'-front':act===3?'-wide':'')+'.png';
 export function idleFrames(atlas:UnitAtlas){return atlas.frames.breathing?.length?atlas.frames.breathing:atlas.frames.idle??[];}
 const metadata=new Map<string,Promise<UnitAtlas>>();
 export function loadAtlas(name:string):Promise<UnitAtlas>{

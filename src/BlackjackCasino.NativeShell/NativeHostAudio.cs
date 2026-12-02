@@ -24,6 +24,7 @@ internal sealed class NativeHostAudio : IDisposable
     private Soundtrack? current;
     private int generation;
     private bool disposed;
+    private bool gambitOwnsMusic;
     private bool enabled;
     private double volume;
     private string? licensedAlias;
@@ -61,6 +62,8 @@ internal sealed class NativeHostAudio : IDisposable
     internal void Update(string? mode, AppPreferences preferences)
     {
         if (disposed) return;
+        if (mode is not null) gambitOwnsMusic = false;
+        if (gambitOwnsMusic) return;
         string area = mode switch
         {
             null => "lobby",
@@ -260,6 +263,20 @@ internal sealed class NativeHostAudio : IDisposable
     }
 
     private void PlayOriginal(AudioClip clip) => CasinoAudio.Play(clip, owner, .65);
+
+    internal void BeginGambit()
+    {
+        if (disposed || gambitOwnsMusic) return;
+        gambitOwnsMusic = true;
+        Stop();
+    }
+
+    internal void EndGambit(AppPreferences preferences)
+    {
+        if (!gambitOwnsMusic) return;
+        gambitOwnsMusic = false;
+        Update(null, preferences);
+    }
 
     internal void Suspend() => Stop();
 
