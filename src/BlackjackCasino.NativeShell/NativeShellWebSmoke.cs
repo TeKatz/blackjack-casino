@@ -148,11 +148,14 @@ internal static class NativeShellWebSmoke
                 string filtered = await form.BrowserCore.ExecuteScriptAsync(
                     "(()=>{const state=window.__nativeTileIdentitySmoke;"
                     + "if(!state||state.tiles.length!==document.querySelectorAll('.lobby-game').length)return false;"
+                    + "const visible=state.tiles.filter(x=>getComputedStyle(x).display!=='none')"
+                    + ".map(x=>x.dataset.lobbyId).sort();"
+                    + "const expected=['indian-ruby','midnight-manor','midnight-reels','neon-vault','nine-lives'].sort();"
                     + "return state.tiles.every(x=>x.isConnected)&&"
-                    + "state.tiles.filter(x=>getComputedStyle(x).display!=='none').length===4;})()");
+                    + "JSON.stringify(visible)===JSON.stringify(expected);})()");
                 if (filtered != "true")
                     throw new InvalidOperationException(
-                        "Lobby Slots tab remounted tiles or did not hide non-slot modes.");
+                        "Lobby Slots tab remounted tiles or did not show exactly the five slots including Sunset Ruby.");
                 await form.BrowserCore.ExecuteScriptAsync(
                     "([...document.querySelectorAll('.lobby-nav-item')]"
                     + ".find(x=>x.textContent?.trim()==='Lobby'))?.click()");
@@ -169,6 +172,17 @@ internal static class NativeShellWebSmoke
                     throw new InvalidOperationException(
                         "Lobby filter re-entry recreated DOM-keyed Pixi tiles or lost ready artwork.");
                 Console.WriteLine("PASS: NativeShell Pixi lobby tile DOM identity survives Slots/Lobby filtering.");
+                // Dashboard launchers must expose the same existing game route, not a
+                // second synthetic tile that would break the keyed Pixi registry.
+                string dashboard = await form.BrowserCore.ExecuteScriptAsync(
+                    "(()=>{const ruby=document.querySelectorAll('.lobby-game[data-lobby-id=indian-ruby]');"
+                    + "const feature=document.querySelector('.dashboard-feature.feature-indian-ruby');"
+                    + "return ruby.length===1&&!!ruby[0].querySelector('.dashboard-ruby-art')"
+                    + "&&!!feature?.querySelector('button.lobby-gold-button')"
+                    + "&&!!document.querySelector('.dashboard-toggle');})()");
+                if (dashboard != "true")
+                    throw new InvalidOperationException("Lobby dashboard or its Sunset Ruby entry is missing.");
+                Console.WriteLine("PASS: Dashboard exposes a single Sunset Ruby tile and featured launcher.");
 
                 // The real WebView2 document owns focus. Simulate its F11
                 // keyboard dispatch and require the native window to toggle
