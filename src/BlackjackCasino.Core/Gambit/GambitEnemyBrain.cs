@@ -36,7 +36,13 @@ public static class GambitEnemyBrain
         new(26,"Guardian","Wächter","Three phases: judgment, frost, then double strikes and judgment.","Drei Phasen: Urteil, Frost, dann Doppelangriffe und Urteile."),
         new(27,"Guardian","Wächter","Three phases: armor, mirror wards, then shattered heavy strikes.","Drei Phasen: Rüstung, Spiegelwälle, dann schwere Schläge."),
         new(28,"Guardian","Wächter","Three phases: rally, poison, then frost and double attacks.","Drei Phasen: Stärkung, Gift, dann Frost und Doppelangriffe."),
-        new(29,"Guardian","Wächter","Three phases rotate judgment, frost, reflection and a final double-strike assault.","Drei Phasen wechseln Urteil, Frost, Reflexion und abschließende Doppelangriffe.")
+        new(29,"Guardian","Wächter","Three phases rotate judgment, frost, reflection and a final double-strike assault.","Drei Phasen wechseln Urteil, Frost, Reflexion und abschließende Doppelangriffe."),
+        new(30,"Collector","Eintreiber","Taxes long card chains with Judgment; reinforces allies when accompanied.","Bestraft lange Kartenketten mit Urteil; schützt Verbündete."),
+        new(31,"Executioner","Henker","Alternates a dangerous wind-up and double strikes; inflicts Weak.","Wechselt gefährliche Vorbereitung und Doppelangriffe; verursacht Schwäche."),
+        new(32,"Alchemist","Alchemist","Poisons, heals injured allies and raises a mirror ward.","Vergiftet, heilt verwundete Verbündete und errichtet Spiegelwälle."),
+        new(33,"Timekeeper","Zeitwächter","Alternates frost and judgment with party armor.","Wechselt Frost und Urteil mit Gruppenschutz."),
+        new(34,"Inquisitor","Inquisitor","Escalating judgment, weakness and party rally.","Steigert Urteil, Schwäche und Gruppenstärkung."),
+        new(35,"Devourer","Verschlinger","Heavy blows, poison and recovery armor.","Schwere Schläge, Gift und schützende Erholungsphasen.")
     ];
     // Each ordinary enemy has its own sequence; order starts at turn one.
     private static readonly string[][] Patterns=[
@@ -61,7 +67,7 @@ public static class GambitEnemyBrain
         [["rally","heavy","guard"],["poison","rally","heavy"],["freeze","double","poison"]],
         [["judgment","guard","double"],["freeze","mirror","heavy"],["double","judgment","double"]]
     ];
-    public static int PhaseCount(int enemy)=>enemy<24?1:enemy<26?2:3;
+    public static int PhaseCount(int enemy)=>!GambitEncounters.IsBoss(enemy)?1:enemy<26?2:3;
     public static int Phase(GambitFoe f)
     {
         int count=PhaseCount(f.Enemy);
@@ -76,21 +82,22 @@ public static class GambitEnemyBrain
 
     public static GambitEnemyIntent Plan(GambitRun r,GambitFoe f)
     {
-        if(r.Phase!="battle"||f.Health<=0||f.Enemy is <0 or >=30)return new("none",0);
+        if(r.Phase!="battle"||f.Health<=0||f.Enemy<0||f.Enemy>=GambitCatalog.Enemies.Length)return new("none",0);
         int phase=Phase(f);
-        var sequence=f.Enemy<24?Patterns[f.Enemy]:BossPatterns[f.Enemy-24][phase-1];
-        string kind=sequence[Math.Max(0,r.Turn-1)%sequence.Length];
+        if(GambitEncounters.Signature(r,f) is { } signature)return signature;
+        var sequence=GambitEncounters.IsElite(f.Enemy)?GambitEncounters.ElitePatterns[f.Enemy-30]:GambitEncounters.IsBoss(f.Enemy)?BossPatterns[f.Enemy-24][phase-1]:Patterns[f.Enemy];
+        string kind=GambitEncounters.AdaptiveKind(r,f,sequence[(Math.Max(0,r.Turn-1)+f.IntentOffset)%sequence.Length]);
         // Reinforcement has a hard one-use limit, including after reload; defeated slots are never reused.
         if(kind=="summon"&&(f.HasSummoned||r.Foes.Count>=3))kind="attack";
-        int n=GambitCatalog.Enemies[f.Enemy].Attack+r.Difficulty+(r.Elite?3:0)+r.Turn/4+f.Power;
-        if(f.Enemy>=24)n+=(phase-1)*2;
+        int n=GambitCatalog.Enemies[f.Enemy].Attack+r.Difficulty+(r.Elite&&f.Rules==0?3:0)+r.Turn/4+f.Power;
+        if(GambitEncounters.IsBoss(f.Enemy))n+=(phase-1)*2;
         int amount=kind switch
         {
             "guard"=>8+r.Act*3+(f.Enemy is 2 or 11 or 27?4:0),
             "fortify"=>5+r.Act*2,
             "heal"=>5+r.Act*2,
             "rally"=>2,
-            "mirror"=>f.Enemy>=24?6:4,
+            "mirror"=>GambitEncounters.IsBoss(f.Enemy)?6:4,
             "summon"=>f.Enemy==24?14:10,
             "heavy"=>n+4,
             "weaken"=>Math.Max(1,n-3),
@@ -104,7 +111,7 @@ public static class GambitEnemyBrain
         if(scale<100&&(IsAttack(kind)||kind is "guard" or "fortify" or "heal"))
             amount=Math.Max(1,(amount*scale+99)/100);
         if(IsAttack(kind))amount=GambitMechanics.Incoming(r,GambitStatusRules.AttackDamage(amount,f.Weak,0));
-        int extra=kind switch{"poison"=>f.Enemy>=24?2+phase:2,"freeze"=>1,"weaken"=>1,"mirror"=>8+r.Act*2,_=>0};
+        int extra=kind switch{"poison"=>GambitEncounters.IsBoss(f.Enemy)?2+phase:2,"freeze"=>1,"weaken"=>1,"mirror"=>8+r.Act*2,_=>0};
         return new(kind,amount,extra,kind=="double"?2:1);
     }
     private static GambitFoe[] Allies(GambitRun r,GambitFoe f)
@@ -114,6 +121,7 @@ public static class GambitEnemyBrain
     }
     public static void Support(GambitRun r,GambitFoe f,GambitEnemyIntent plan)
     {
+        if(GambitEncounters.ResolveSignature(r,f,plan))return;
         switch(plan.Kind)
         {
             case "guard":f.Block=Math.Min(10000,f.Block+plan.Amount);break;
@@ -135,7 +143,7 @@ public static class GambitEnemyBrain
                 if(r.Foes.Any(x=>x.Enemy==id))id=f.Enemy==24?2:3;
                 int originalScale=r.Foes.Count==1?100:65;
                 foreach(var existing in r.Foes.Where(x=>x.IntentScale==0))existing.IntentScale=originalScale;
-                r.Foes.Add(new(){Slot=r.Foes.Count,Enemy=id,Health=plan.Amount,MaxHealth=plan.Amount,IntentScale=r.Foes.Count==1?65:48});
+                r.Foes.Add(new(){Slot=r.Foes.Count,Enemy=id,Health=plan.Amount,MaxHealth=plan.Amount,Rules=f.Rules,IntentOffset=r.Foes.Count,IntentScale=r.Foes.Count==1?65:48});
                 break;
         }
     }

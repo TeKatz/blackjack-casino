@@ -121,7 +121,13 @@ public static class GambitCatalog
         new(26,"The Clock Emperor","Der Uhrenkaiser",112,17,2),
         new(27,"The Glass Baron","Der Glasbaron",104,18,3),
         new(28,"Midnight Sovereign","Mitternachtsfürst",145,21,0),
-        new(29,"The Last Gambit","Das letzte Gambit",138,23,1)
+        new(29,"The Last Gambit","Das letzte Gambit",138,23,1),
+        new(30,"The Gilded Collector","Der goldene Eintreiber",55,11,0),
+        new(31,"Velvet Executioner","Samthenker",49,13,0),
+        new(32,"The Crucible Keeper","Der Schmelztiegelhüter",78,15,0),
+        new(33,"Chronal Warden","Zeitwächter",81,16,0),
+        new(34,"Obsidian Inquisitor","Obsidian-Inquisitor",105,19,0),
+        new(35,"Astral Devourer","Astralverschlinger",110,20,0)
     ];
     public static readonly GambitRelic[] Relics=[
         new(0,"Copper Edge","Kupfer-Klinge",0,1),

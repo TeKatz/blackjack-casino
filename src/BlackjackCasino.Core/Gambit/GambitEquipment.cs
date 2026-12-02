@@ -24,7 +24,7 @@ public static class GambitEquipment
     ];
     public static readonly GambitRelicInfo[] Relics=Enumerable.Range(0,58).Select(id=>
     {
-        string rarity=id<50?id%5 switch{0 or 1=>"common",2 or 3=>"uncommon",_=>"rare"}:id==50?"cursed":id is 52 or 54 or 55?"legendary":"rare";
+        string rarity=id<50?(id%5) switch{0 or 1=>"common",2 or 3=>"uncommon",_=>"rare"}:id==50?"cursed":id is 52 or 54 or 55?"legendary":"rare";
         return new GambitRelicInfo(id,rarity,id==55?3:-1,-1,rarity switch{"common"=>35,"uncommon"=>50,"rare"=>65,"legendary"=>90,_=>50},"","","");
     }).Concat(Unique).ToArray();
     public static readonly GambitPotion[] Potions=[

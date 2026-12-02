@@ -16,9 +16,13 @@ public sealed class GambitFoe
     public bool HasSummoned {get;set;}
     // Zero denotes a legacy slot, resolved using the saved encounter size.
     public int IntentScale {get;set;}
+    public int Rules {get;set;}
+    public int IntentOffset {get;set;}
+    public int MechanicPhase {get;set;}
+    public int Ward {get;set;}
     public GambitFoe Copy()=>(GambitFoe)MemberwiseClone();
 }
-public sealed record GambitFoeView(int Slot,int Enemy,int Health,int MaxHealth,int Block,int Poison,int Weak,int Vulnerable,string Intent,int IntentAmount,int IntentExtra,int IntentHits,int Power,int Reflect,int BossPhase,int PhaseCount);
+public sealed record GambitFoeView(int Slot,int Enemy,int Health,int MaxHealth,int Block,int Poison,int Weak,int Vulnerable,string Intent,int IntentAmount,int IntentExtra,int IntentHits,int Power,int Reflect,int BossPhase,int PhaseCount,int Ward=0,int MechanicPhase=0);
 
 public static class GambitCombat
 {
@@ -65,11 +69,12 @@ public static class GambitCombat
     public static GambitFoeView[] View(GambitRun r)
     {
         if(r.Foes.Count==0&&r.Phase=="battle"){r=r.Copy();Prepare(r);}
-        return r.Foes.Select(f=>{var plan=GambitEnemyBrain.Plan(r,f);return new GambitFoeView(f.Slot,f.Enemy,f.Health,f.MaxHealth,f.Block,f.Poison,f.Weak,f.Vulnerable,plan.Kind,plan.Amount,plan.Extra,plan.Hits,f.Power,f.Reflect,GambitEnemyBrain.Phase(f),GambitEnemyBrain.PhaseCount(f.Enemy));}).ToArray();
+        return r.Foes.Select(f=>{var plan=GambitEnemyBrain.Plan(r,f);return new GambitFoeView(f.Slot,f.Enemy,f.Health,f.MaxHealth,f.Block,f.Poison,f.Weak,f.Vulnerable,plan.Kind,plan.Amount,plan.Extra,plan.Hits,f.Power,f.Reflect,GambitEnemyBrain.Phase(f),GambitEnemyBrain.PhaseCount(f.Enemy),f.Ward,f.MechanicPhase);}).ToArray();
     }
     public static void Damage(GambitFoe f,int amount)
     {
         if(amount<=0||f.Health<=0)return;
+        if(f.Ward>0){f.Ward--;amount=(amount+1)/2;}
         int n=Math.Max(0,amount-f.Block);f.Block=Math.Max(0,f.Block-amount);f.Health=Math.Max(0,f.Health-n);
     }
     public static bool Valid(GambitRun r)
@@ -79,7 +84,7 @@ public static class GambitCombat
         for(int i=0;i<r.Foes.Count;i++)
         {
             var f=r.Foes[i];
-            if(f is null||f.Slot!=i||f.Enemy is <0 or >=30||f.MaxHealth is <=0 or >10000||f.Health<0||f.Health>f.MaxHealth||f.Block is <0 or >10000||f.Poison is <0 or >10000||f.Weak is <0 or >100||f.Vulnerable is <0 or >100||f.Power is <0 or >20||f.Reflect is <0 or >12||f.IntentScale is not (0 or 48 or 65 or 100))return false;
+            if(f is null||f.Slot!=i||f.Enemy<0||f.Enemy>=GambitCatalog.Enemies.Length||f.MaxHealth is <=0 or >10000||f.Health<0||f.Health>f.MaxHealth||f.Block is <0 or >10000||f.Poison is <0 or >10000||f.Weak is <0 or >100||f.Vulnerable is <0 or >100||f.Power is <0 or >20||f.Reflect is <0 or >12||f.IntentScale is not (0 or 48 or 65 or 100)||f.Rules is not (0 or GambitEncounters.Version)||f.IntentOffset is <0 or >2||f.MechanicPhase<0||f.MechanicPhase>GambitEnemyBrain.PhaseCount(f.Enemy)||f.Ward is <0 or >1||(!GambitEncounters.IsBoss(f.Enemy)&&(f.MechanicPhase!=0||f.Ward!=0)))return false;
         }
         return r.Enemy==r.Foes[0].Enemy&&r.EnemyHealth==r.Foes.Sum(f=>f.Health)&&r.EnemyMaxHealth==r.Foes.Sum(f=>f.MaxHealth)&&(r.Phase!="battle"||r.EnemyHealth>0);
     }
