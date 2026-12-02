@@ -211,3 +211,7 @@
 .gambit-world-relic{display:grid;gap:7px;justify-items:center;text-align:center;padding:12px 8px;border:1px solid #a68a5b88;border-radius:6px;background:#1a1524}
 .gambit-world-relic .gambit-relic-art{width:44px;height:44px}.gambit-world-relic small{font-size:11px;line-height:1.35;color:#dbc9a8}
 @media(max-width:650px){.gambit-world-choices{grid-template-columns:1fr}.gambit-world-choices button{min-height:100px}}
+
+.gambit-world-choices button:disabled{opacity:.55!important;cursor:not-allowed}
+.gambit-world-relic button{width:100%;white-space:normal}
+.gambit-world-encounter>button{padding:10px 24px!important}

@@ -97,7 +97,7 @@ public static class GambitMap
         {
             if(r.MapStart==GambitWorld.Total(r))return false;
             if(r.MapStart%GambitWorld.Depth(r)==GambitWorld.Depth(r)-1){if(!r.MapInitialRoutes.SequenceEqual(new[]{"boss"}))return false;}
-            else if(r.MapInitialRoutes.Any(k=>!Kinds.Contains(k)))return false;
+            else if(r.MapInitialRoutes.Any(k=>!Kinds.Contains(k)||(r.WorldVersion==0&&Array.IndexOf(Kinds,k)>=5)))return false;
         }
         var nodes=Nodes(r);GambitMapNode? previous=null;
         for(int i=0;i<r.MapTrail.Count;i++)

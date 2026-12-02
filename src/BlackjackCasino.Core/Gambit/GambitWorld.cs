@@ -9,11 +9,12 @@ public static class GambitWorld
     public static int Total(GambitRun r)=>3*Depth(r);
     public static string Room(GambitRun r)=>r.Path.LastOrDefault()??"";
     public static bool BlackMarket(GambitRun r)=>r.Phase=="shop"&&Room(r)=="blackmarket";
-    public static int Price(GambitRun r,int id)=>GambitCards.Price(id)-(BlackMarket(r)&&GambitCards.Get(id).Rarity is "rare" or "legendary"?10:0);
+    public static int Price(GambitRun r,int id)=>GambitCards.Price(id)-(BlackMarket(r)&&(GambitCards.Get(id).Rarity is "rare" or "legendary")?10:0);
     public static int RemovePrice(GambitRun r)=>BlackMarket(r)?25:35;
     public static int RelicPrice=>65;
-    public static bool Valid(GambitRun r)=>r.WorldVersion is 0 or CurrentVersion&&r.ShopRelic>=-1&&r.ShopRelic<GambitCatalog.Relics.Length&&
-        (r.ShopRelic==-1||(BlackMarket(r)&&r.ShopRelic>=50&&!r.Relics.Contains(r.ShopRelic)));
+    public static bool Valid(GambitRun r)=>(r.WorldVersion is 0 or CurrentVersion)&&r.ShopRelic>=-1&&r.ShopRelic<GambitCatalog.Relics.Length&&
+        (r.ShopRelic==-1||(BlackMarket(r)&&r.ShopRelic>=50&&!r.Relics.Contains(r.ShopRelic)))&&
+        (r.WorldVersion==0||r.Phase!="event"||Current(r) is not null);
     private sealed record Choice(string Name,string De,string Effect,int Value=0,int Gold=0,int Hp=0);
     private sealed record Encounter(string Story,string De,Choice A,Choice B);
     private static Choice C(string n,string de,string e,int v=0,int g=0,int hp=0)=>new(n,de,e,v,g,hp);
@@ -23,7 +24,7 @@ public static class GambitWorld
         new("Something at the bottom of the well whispers your name.","Etwas am Grund des Brunnens flüstert deinen Namen.",C("Cast a coin","Münze werfen","card",1,15),C("Give blood","Blut geben","relic",0,0,9)),
         new("A masked apothecary offers two sealed bottles.","Ein maskierter Apotheker bietet zwei versiegelte Flaschen an.",C("Buy a tonic","Tonikum kaufen","heal",25,20),C("Try the elixir","Elixier probieren","max",7,0,6)),
         new("A choir echoes through the deserted chapel.","Ein Chor hallt durch die verlassene Kapelle.",C("Pray","Beten","heal",16),C("Take the sacred seal","Heiliges Siegel nehmen","relic",0,30)),
-        new("A traveling merchant wants something other than gold.","Ein reisender Händler verlangt etwas anderes als Gold.",C("Accept the bargain","Handel annehmen","card",2,0,7),C("Sell a trinket","Kleinod verkaufen","gold",18)),
+        new("A traveling merchant wants something other than gold.","Ein reisender Händler verlangt etwas anderes als Gold.",C("Accept the bargain","Handel annehmen","card",2,0,7),C("Guide the merchant","Händler den Weg zeigen","gold",18)),
         new("A purse lies beneath a broken statue.","Unter einer zerbrochenen Statue liegt eine Börse.",C("Take the purse","Börse nehmen","gold",28),C("Search the alcove","Nische durchsuchen","card",1,0,4)),
         new("The silver door opens only to an offering.","Die Silbertür öffnet sich nur gegen eine Opfergabe.",C("Pay the toll","Zoll zahlen","card",2,25),C("Force the lock","Schloss aufbrechen","gold",42,0,10)),
         new("The chest is guarded by a spring-loaded trap.","Eine gespannte Falle schützt die Truhe.",C("Disarm the trap","Falle entschärfen","gold",24),C("Reach inside","Hineingreifen","relic",0,0,12)),

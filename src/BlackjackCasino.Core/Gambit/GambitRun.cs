@@ -255,7 +255,7 @@ public static class Gambit
         int beforeBattles=r.Victories,beforeCards=r.Played;
         switch(action)
         {
-            case "abandon":r.Phase="lost";r.Routes.Clear();break;
+            case "abandon":r.Phase="lost";r.ShopRelic=-1;r.Routes.Clear();break;
             case "route" when r.Phase=="route":Enter(r,value);break;
             case "routeNode" when r.Phase=="route":Enter(r,Array.FindIndex(GambitMap.Choices(r),n=>n.Id==value));break;
             case "play" when r.Phase=="battle":Play(r,value,target);break;
