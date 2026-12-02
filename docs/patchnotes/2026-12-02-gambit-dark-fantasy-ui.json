@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Gambit · Dark fantasy interface",
+      "titleDe": "Gambit · Dark-Fantasy-Oberfläche",
+      "description": "Ornate brass and obsidian frames, sculpted buttons, resource bars, relic slots and dividers from the CC0 Classic Dark Fantasy RPG UI Kit.",
+      "descriptionDe": "Verzierte Messing- und Obsidianrahmen, gestaltete Buttons, Ressourcenbalken, Reliktfelder und Zierleisten aus dem CC0 Classic Dark Fantasy RPG UI Kit."
+    }
+  ]
+}

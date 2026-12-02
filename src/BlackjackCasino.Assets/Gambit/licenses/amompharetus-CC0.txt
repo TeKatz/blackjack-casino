@@ -1,0 +1,4 @@
+Classic Dark Fantasy RPG UI Kit — Amompharetus
+https://amompharetus.itch.io/classic-dark-fantasy-rpg-ui-kit
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+Adapted from supplied SVG sources. Unused gradient definitions removed; reusable corner transforms and equivalent paths retained. No bundled font files are imported in this pass.

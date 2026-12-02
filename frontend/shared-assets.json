@@ -562,5 +562,65 @@
   {
     "source": "src/BlackjackCasino.Assets/Gambit/licenses/open-duelyst-CC0.txt",
     "target": "frontend/public/gambit/licenses/open-duelyst-CC0.txt"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/ui/panel_stone_ornate.svg",
+    "target": "frontend/public/gambit/ui/panel_stone_ornate.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/ui/panel_iron_dark.svg",
+    "target": "frontend/public/gambit/ui/panel_iron_dark.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/ui/panel_recessed_well.svg",
+    "target": "frontend/public/gambit/ui/panel_recessed_well.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/ui/panel_tooltip.svg",
+    "target": "frontend/public/gambit/ui/panel_tooltip.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/ui/btn_primary_normal.svg",
+    "target": "frontend/public/gambit/ui/btn_primary_normal.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/ui/btn_primary_hover.svg",
+    "target": "frontend/public/gambit/ui/btn_primary_hover.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/ui/btn_primary_pressed.svg",
+    "target": "frontend/public/gambit/ui/btn_primary_pressed.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/ui/btn_primary_disabled.svg",
+    "target": "frontend/public/gambit/ui/btn_primary_disabled.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/ui/btn_crimson_normal.svg",
+    "target": "frontend/public/gambit/ui/btn_crimson_normal.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/ui/slot_normal.svg",
+    "target": "frontend/public/gambit/ui/slot_normal.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/ui/bar_fill_health.svg",
+    "target": "frontend/public/gambit/ui/bar_fill_health.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/ui/bar_fill_mana.svg",
+    "target": "frontend/public/gambit/ui/bar_fill_mana.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/ui/globe_liquid_cobalt.svg",
+    "target": "frontend/public/gambit/ui/globe_liquid_cobalt.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/ui/divider_ornate_gold.svg",
+    "target": "frontend/public/gambit/ui/divider_ornate_gold.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/licenses/amompharetus-CC0.txt",
+    "target": "frontend/public/gambit/licenses/amompharetus-CC0.txt"
   }
 ]
