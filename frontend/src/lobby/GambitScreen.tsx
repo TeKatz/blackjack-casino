@@ -44,7 +44,7 @@ export function getImpact(before:Run|null,after:Run|null,revision:number):Impact
  return d.enemy||d.player||d.heal||d.block?d:null;
 }
 function Status({icon,value,label}:{icon:string;value:number;label:string}){return value>0?<span className={"gambit-status status-"+icon} title={label}><StatusGlyph kind={icon}/><b>{value}</b> {label}</span>:null;}
-export function GambitScreen({language,onBack,motionEnabled:globalMotion=true,masterMusic=true,masterVolume=.1}:{language:Language;onBack:()=>void;motionEnabled?:boolean;masterMusic?:boolean;masterVolume?:number}){
+export function GambitScreen({language,onBack,resumeOnOpen=false,motionEnabled:globalMotion=true,masterMusic=true,masterVolume=.1}:{language:Language;resumeOnOpen?:boolean;onBack:()=>void;motionEnabled?:boolean;masterMusic?:boolean;masterVolume?:number}){
  const de=language==='de',tr=(en:string,ger:string)=>de?ger:en,label=(k:string)=>labels[k]?.[de?1:0]??k;
  const [s,setS]=useState<State|null>(null),[pending,setPending]=useState(false),[hero,setHero]=useState(0),[difficulty,setDifficulty]=useState(0),[starter,setStarter]=useState(0),[overlay,setOverlay]=useState<Overlay>(null),[tab,setTab]=useState<'cards'|'relics'|'enemies'>('cards'),[query,setQuery]=useState(''),[classFilter,setClassFilter]=useState(-1),[rarityFilter,setRarityFilter]=useState('all'),[impact,setImpact]=useState<Impact|null>(null);
  const lock=useRef(false),previous=useRef<State|null>(null),actionRef=useRef('');
@@ -83,6 +83,7 @@ export function GambitScreen({language,onBack,motionEnabled:globalMotion=true,ma
   const receive=(e:MessageEvent)=>{
    if(e.data?.type!=='lobby.gambit.snapshot'||!valid(e.data.data))return;
    const next=e.data.data,before=previous.current;
+   if(!before&&resumeOnOpen&&next.valid&&next.run&&!['won','lost'].includes(next.run.phase))setView('play');
    if(before&&next.revision<before.revision||queuedRevision.current!==null)return;
    const apply=()=>{
    if(before&&next.revision>before.revision){

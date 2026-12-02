@@ -27,6 +27,8 @@ export type LobbySnapshot = {
   animationsEnabled: boolean; albumSoundEnabled: boolean;
   musicEnabled: boolean; musicVolume: number; showEmpireBalance: boolean;
   news?:LobbyNewsItem[];installedVersion?:string;
+  gambitResume?:boolean;
+  dashboardChallenges?:{id:string;name:string;fraction:number}[];
   /** Native-only startup signal, cleared after the first ready lobby of a process. */
   showStartupNews?:boolean;newsReleaseSpecific?:boolean;
   language: 'de' | 'en'; modes: LobbyMode[];
@@ -45,6 +47,8 @@ export function isLobbySnapshot(x: unknown): x is LobbySnapshot {
   if (!['titleVariant','portraitVariant','frameVariant'].every(k=>x[k]===undefined||
     typeof x[k]==='string'&&/^[a-z0-9-]{1,100}$/.test(x[k] as string)))return false;
   if(x.installedVersion!==undefined&&(!string(x.installedVersion)||x.installedVersion.length>80))return false;
+  if(x.gambitResume!==undefined&&typeof x.gambitResume!=='boolean')return false;
+  if(x.dashboardChallenges!==undefined&&(!Array.isArray(x.dashboardChallenges)||x.dashboardChallenges.length>3||!x.dashboardChallenges.every(c=>object(c)&&string(c.id)&&string(c.name)&&fraction(c.fraction))))return false;
   if(x.showStartupNews!==undefined&&typeof x.showStartupNews!=='boolean')return false;
   if(x.newsReleaseSpecific!==undefined&&typeof x.newsReleaseSpecific!=='boolean')return false;
   if(x.news!==undefined&&(!Array.isArray(x.news)||x.news.length>24||!x.news.every(n=>object(n)&&

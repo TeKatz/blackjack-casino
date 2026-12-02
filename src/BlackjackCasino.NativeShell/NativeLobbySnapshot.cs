@@ -3,6 +3,7 @@ using BlackjackCasino.Core;
 using BlackjackCasino.Core.Adventure;
 using BlackjackCasino.Core.Collections;
 using BlackjackCasino.Core.Hosting;
+using BlackjackCasino.Core.Gambit;
 using BlackjackCasino.HostShared;
 
 namespace BlackjackCasino.NativeShell;
@@ -86,6 +87,11 @@ internal static class NativeLobbySnapshot
                 ? ExpandedChallengeCatalog.Localize(nextChallenge, preferences.Language == UiLanguagePreference.German).Name
                 : progress.ChallengeName,
             ChallengeFraction = progress.ChallengeFraction,
+            GambitResume = Gambit.Valid(preferences.Gambit) && preferences.Gambit.Run is { Phase: not ("won" or "lost") },
+            DashboardChallenges = ChallengeRegistry.All.Where(challenge => !ChallengeRegistry.Complete(player, challenge))
+                .Select(challenge => new { Challenge = challenge, Fraction = (double)Math.Clamp(challenge.Goal == 0 ? 1m : ChallengeRegistry.Progress(player, challenge) / challenge.Goal, 0m, 1m) })
+                .OrderByDescending(entry => entry.Fraction).Take(3)
+                .Select(entry => new { entry.Challenge.Id, Name = ExpandedChallengeCatalog.Localize(entry.Challenge, preferences.Language == UiLanguagePreference.German).Name, entry.Fraction }).ToArray(),
             ChallengeTotal = challenges,
             ChallengeCompleted = complete,
             ChallengeOverallFraction = challenges == 0 ? 1d : (double)complete / challenges,

@@ -1,4 +1,5 @@
 import {Container,Graphics} from 'pixi.js';
+import {lobbyClip} from './ModeScenes';
 
 /** Soft, clipped GPU ambience attached to the existing shared lobby canvas. */
 export function createLobbyHeroFx(stage:Container,root:HTMLElement) {
@@ -12,7 +13,7 @@ export function createLobbyHeroFx(stage:Container,root:HTMLElement) {
     group.addChild(dot);
     return {node:dot,phase:index*2.399,u:((index*37)%101)/101,v:((index*53)%97)/97};
   });
-  let lastX=NaN,lastY=NaN,lastW=NaN,lastH=NaN;
+  let lastX=NaN,lastY=NaN,lastW=NaN,lastH=NaN,lastClip='';
   return {
     tick(time:number,enabled:boolean) {
       const hero=root.querySelector<HTMLElement>('.lobby-hero');
@@ -20,10 +21,14 @@ export function createLobbyHeroFx(stage:Container,root:HTMLElement) {
       const rect=hero.getBoundingClientRect();
       const base=root.getBoundingClientRect();
       const x=rect.left-base.left,y=rect.top-base.top,w=rect.width,h=rect.height;
-      group.visible=w>70&&h>50&&rect.bottom>base.top&&rect.top<base.bottom;
+      const clip=lobbyClip(rect,root.querySelector<HTMLElement>('.dashboard-layout .lobby-main')?.getBoundingClientRect()??base);
+      group.visible=w>70&&h>50&&rect.bottom>base.top&&rect.top<base.bottom&&clip.width>0&&clip.height>0;
       if(!group.visible)return;
-      if(Math.abs(x-lastX)>.5||Math.abs(y-lastY)>.5||Math.abs(w-lastW)>.5||Math.abs(h-lastH)>.5){
-        mask.clear().roundRect(x,y,w,h,12).fill(0xffffff);
+      const clipKey=[clip.left,clip.top,clip.width,clip.height].map(n=>n.toFixed(1)).join(':');
+      if(!Number.isFinite(lastX)||Math.abs(x-lastX)>.5||Math.abs(y-lastY)>.5||Math.abs(w-lastW)>.5||Math.abs(h-lastH)>.5||clipKey!==lastClip){
+        if(clip.width<w-.5||clip.height<h-.5)mask.clear().rect(clip.left-base.left,clip.top-base.top,clip.width,clip.height).fill(0xffffff);
+        else mask.clear().roundRect(x,y,w,h,12).fill(0xffffff);
+        lastClip=clipKey;
         group.position.set(x,y);
         lastX=x;lastY=y;lastW=w;lastH=h;
       }

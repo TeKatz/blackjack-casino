@@ -61,6 +61,11 @@ export function rectVisible(rect:DOMRect,root:DOMRect):boolean {
     rect.bottom>root.top && rect.top<root.bottom &&
     rect.right>root.left && rect.left<root.right;
 }
+/** The shared stage is outside DOM scroll clipping. Keep its masks within the actual viewport. */
+export function lobbyClip(rect:DOMRect,viewport:DOMRect){
+ const left=Math.max(rect.left,viewport.left),top=Math.max(rect.top,viewport.top),right=Math.min(rect.right,viewport.right),bottom=Math.min(rect.bottom,viewport.bottom);
+ return {left,top,right,bottom,width:Math.max(0,right-left),height:Math.max(0,bottom-top)};
+}
 const hash=(name:string)=>Array.from(name).reduce((h,c)=>Math.imul(h,31)+c.charCodeAt(0)|0,1741)>>>0;
 function seeded(seed:number){
   let s=seed>>>0;
@@ -76,7 +81,7 @@ type Scene = {
   group:Container;mask:Graphics;back:Sprite|MeshPlane|null;front:Sprite|null;
   cat:MeshPlane|null;catVertices:Float32Array|null;catWarped:boolean;
   detail:MotionDetails;signature:Graphics;em:Ember[];
-  x:number;y:number;w:number;h:number;energy:number;reveal:number;hoverProgress:number;
+  x:number;y:number;w:number;h:number;clipKey?:string;energy:number;reveal:number;hoverProgress:number;
   wasVisible:boolean;
 };
 
@@ -292,9 +297,11 @@ export function createModeScenes(stage:Container,root:HTMLElement,motion:()=>boo
       if(disposed)return;
       if(frame++%12===0)reconcile();
       const rootRect=root.getBoundingClientRect();
+      const viewport=root.querySelector<HTMLElement>('.dashboard-layout .lobby-main')?.getBoundingClientRect()??rootRect;
       for(const s of scenes.values()){
         const rect=s.art.getBoundingClientRect();
-        const visible=rectVisible(rect,rootRect);
+        const clip=lobbyClip(rect,viewport);
+        const visible=rectVisible(rect,rootRect)&&clip.width>0&&clip.height>0;
         s.group.visible=visible;
         if(!visible){s.wasVisible=false;continue;}
         if(!s.wasVisible){
@@ -311,8 +318,11 @@ export function createModeScenes(stage:Container,root:HTMLElement,motion:()=>boo
         const alpha=Number.parseFloat(getComputedStyle(s.card).opacity);
         s.group.alpha=Number.isFinite(alpha)?alpha:1;
         const x=rect.left-rootRect.left,y=rect.top-rootRect.top,w=rect.width,h=rect.height;
-        if(Math.abs(x-s.x)>.5||Math.abs(y-s.y)>.5||Math.abs(w-s.w)>.5||Math.abs(h-s.h)>.5){
-          drawTileArtMask(s.mask,x,y,w,h);
+        const clipKey=[clip.left,clip.top,clip.width,clip.height].map(n=>n.toFixed(1)).join(':');
+        if(Math.abs(x-s.x)>.5||Math.abs(y-s.y)>.5||Math.abs(w-s.w)>.5||Math.abs(h-s.h)>.5||clipKey!==s.clipKey){
+          if(clip.width<w-.5||clip.height<h-.5) s.mask.clear().rect(clip.left-rootRect.left,clip.top-rootRect.top,clip.width,clip.height).fill(0xffffff);
+          else drawTileArtMask(s.mask,x,y,w,h);
+          s.clipKey=clipKey;
           s.group.position.set(x,y);
           s.x=x;s.y=y;s.w=w;s.h=h;
         }

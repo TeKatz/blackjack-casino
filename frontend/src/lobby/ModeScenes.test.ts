@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {createMicroDetails,delayed,smooth,EMPIRE_WINDOW_COLUMNS,EMPIRE_WINDOW_WIDTH,
   MANOR_WINDOW_COLUMNS,MERGE_SLOT_CENTERS} from './LobbyMicroMotion';
 import {
-  MODE_SCENE_IDS,MODE_PALETTES,modeSceneAssets,coverSize,rectVisible,tileArtTopRadius
+  MODE_SCENE_IDS,MODE_PALETTES,modeSceneAssets,coverSize,rectVisible,tileArtTopRadius,lobbyClip
 } from './ModeScenes';
 
 describe('custom PixiJS lobby key art',()=>{
@@ -103,4 +103,11 @@ describe('rounded PixiJS artwork boundaries',()=>{
     expect(tileArtTopRadius(0,100)).toBe(0);
     expect(tileArtTopRadius(100,0)).toBe(0);
   });
+});
+
+it('clips the shared canvas artwork at a scrolling dashboard viewport',()=>{
+ const rect={left:180,top:50,right:480,bottom:150} as DOMRect;
+ const viewport={left:160,top:100,right:900,bottom:700} as DOMRect;
+ expect(lobbyClip(rect,viewport)).toEqual({left:180,top:100,right:480,bottom:150,width:300,height:50});
+ expect(lobbyClip({...rect,top:0,bottom:90},viewport).height).toBe(0);
 });

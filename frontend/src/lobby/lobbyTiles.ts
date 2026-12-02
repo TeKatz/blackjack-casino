@@ -7,7 +7,8 @@
 export function matchesLobbyFilter(id:string,filter:string):boolean{
   if(filter==='all')return true;
   if(filter==='tables')return id==='blackjack'||id==='roulette'||id==='kniffel'||id==='texas-holdem';
-  if(filter==='slots')return ['midnight-reels','neon-vault','nine-lives','midnight-manor'].includes(id);
+  if(filter==='slots')return ['midnight-reels','neon-vault','nine-lives','midnight-manor','indian-ruby'].includes(id);
+  if(filter==='adventure')return ['midnight-gambit','midnight-descent','arcade-games'].includes(id);
   if(filter==='relax')return id==='chill-lounge';
   if(filter==='empire')return id==='casino-empire'||id==='midnight-merge';
   return true;
@@ -17,6 +18,6 @@ export function stableLobbyTiles<T extends {id:string}>(
   modes:readonly T[],filter:string,order:readonly string[],
 ):{mode:T;visible:boolean}[]{
   return [...modes]
-    .sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))
+    .sort((a,b)=>(order.indexOf(a.id)<0?order.length:order.indexOf(a.id))-(order.indexOf(b.id)<0?order.length:order.indexOf(b.id)))
     .map(mode=>({mode,visible:matchesLobbyFilter(mode.id,filter)}));
 }

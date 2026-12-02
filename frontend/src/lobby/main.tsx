@@ -45,14 +45,16 @@ import type { ShopSnapshot } from './shopBridge';
 import { embeddedLobby, fallbackLobby, lobbyCommand, onLobbyEmpireCredits, onLobbySnapshot, renamePlayer } from './lobbyBridge';
 import type { LobbyMode, LobbySnapshot } from './lobbyBridge';
 import './lobby.css';
+import {DashboardRail,FeaturedGame,SunsetLobbyArt} from './LobbyDashboard';
+import './lobbyDashboard.css';
 
-type Filter = 'all'|'tables'|'slots'|'ruby'|'relax'|'empire'|'collections'|'scratchcards'|'shop'|'stats'|'season'|'challenges'|'vault'|'daily'|'profile';
+type Filter = 'all'|'tables'|'slots'|'adventure'|'ruby'|'relax'|'empire'|'collections'|'scratchcards'|'shop'|'stats'|'season'|'challenges'|'vault'|'daily'|'profile';
 const artOrder = ['blackjack','roulette','texas-holdem','kniffel','chill-lounge','casino-empire','midnight-reels',
-  'neon-vault','nine-lives','midnight-manor','midnight-merge',ARCADE_MODE_ID,'midnight-gambit','midnight-descent'];
+  'neon-vault','nine-lives','midnight-manor','indian-ruby','midnight-merge',ARCADE_MODE_ID,'midnight-gambit','midnight-descent'];
 const categoryById: Record<string, string> = {
   'texas-holdem':'TABLE GAMES',blackjack:'TABLE GAMES',roulette:'TABLE GAMES · HIGH LIMIT',kniffel:'TABLE GAMES','chill-lounge':'RELAXED',
   'casino-empire':'EMPIRE','midnight-reels':'SLOTS','neon-vault':'SLOTS',
-  'nine-lives':'SLOTS','midnight-manor':'SLOTS','midnight-merge':'CASINO RESTORATION',
+  'nine-lives':'SLOTS','midnight-manor':'SLOTS','indian-ruby':'SLOTS','midnight-merge':'CASINO RESTORATION',
   'arcade-games':'ARCADE CHALLENGES',
   'midnight-gambit':'DECKBUILDING ROGUELITE',
   'midnight-descent':'ACTION ROGUELITE',
@@ -106,6 +108,7 @@ function GameTile({ mode, hidden, language, motionEnabled, onOpen, onSecondary }
       (mode.enabled?'':' unavailable')} onPointerMove={move} onPointerLeave={leave}>
     <div className="game-art-window" data-mode-art={mode.id} aria-hidden="true">
       {mode.id==='midnight-gambit'&&<GambitTileArt/>}
+      {mode.id==='indian-ruby'&&<SunsetLobbyArt/>}
       {mode.id==='texas-holdem'&&<div className="poker-tile-art"><span className="poker-card"><b>A</b>♠</span><span className="poker-card red"><b>K</b>♥</span><span className="poker-card"><b>Q</b>♣</span></div>}
       {mode.id==='roulette'&&<div className="roulette-tile-art"><span>✦</span><i/></div>}
       {mode.id===ARCADE_MODE_ID&&<div className="arcade-tile-scene">
@@ -132,12 +135,12 @@ function GameTile({ mode, hidden, language, motionEnabled, onOpen, onSecondary }
     </div>
   </article>;
 }
-function DailyLogin({data,onClaim,onClose,mobileOpen}:{data:LobbySnapshot;onClaim:()=>void;onClose:()=>void;mobileOpen:boolean}) {
+function DailyLogin({data,onClaim,onToggle,expanded}:{data:LobbySnapshot;onClaim:()=>void;onToggle:()=>void;expanded:boolean}) {
   const de = data.language==='de';
   const daily = data.dailyLogin;
-  return <aside className={"lobby-daily "+(mobileOpen?"mobile-open":"")} aria-label={de?'Tägliche Belohnungen':'Daily rewards'}>
+  return <section className="lobby-daily dashboard-daily" aria-label={de?'Tägliche Belohnungen':'Daily rewards'}>
     <div className="daily-header">
-      <button className="daily-close" type="button" onClick={onClose} aria-label={de?"Tägliche Belohnungen schließen":"Close daily rewards"}>×</button>
+      
       <span className="lobby-eyebrow">✦ {de?'DEIN MIDNIGHT CLUB':'THE MIDNIGHT CLUB'}</span>
       <h2>{de?'Täglicher Login':'Daily Login'}</h2>
       <p>{de?'Eine kleine Belohnung für deinen Besuch. Ohne Verlust von Serien: Die nächste Belohnung wartet auf dich.':
@@ -153,12 +156,12 @@ function DailyLogin({data,onClaim,onClose,mobileOpen}:{data:LobbySnapshot;onClai
       <strong>{de?'7-Tage-Belohnungen':'7-day rewards'}</strong>
       <span>{daily.totalClaims} {de?'Besuche belohnt':'claims earned'}</span>
     </div>
-    <div className="daily-rewards">
+    <div className="daily-rewards" data-expanded={expanded}>
       {daily.rewards.map(reward=>{
         const completed = reward.day <= daily.cycleCompletedSteps;
         const active = daily.canClaim && reward.day === daily.activeStep;
         const claimedToday = daily.claimedToday && reward.day === daily.activeStep;
-        return <div key={reward.day} data-daily-reward-day={reward.day} className={'daily-reward '+(active?'current ':completed?'claimed ':'upcoming ')+(reward.pack?'has-pack':'')}
+        return <div key={reward.day} hidden={!expanded&&reward.day!==daily.activeStep&&reward.day!==daily.nextStep} data-daily-reward-day={reward.day} className={'daily-reward '+(active?'current ':completed?'claimed ':'upcoming ')+(reward.pack?'has-pack':'')}
           aria-current={active?'step':undefined}>
           <span className="daily-reward-top">
             <b>{de?'Tag':'Day'} {reward.day}</b>
@@ -174,6 +177,7 @@ function DailyLogin({data,onClaim,onClose,mobileOpen}:{data:LobbySnapshot;onClai
         </div>;
       })}
     </div>
+    <button className="dashboard-link daily-expand" type="button" aria-expanded={expanded} onClick={onToggle}>{expanded?(de?"Weniger anzeigen":"Show less"):(de?"Alle 7 Belohnungen":"All 7 rewards")} {expanded?"⌃":"⌄"}</button>
     <div className="daily-footer">
       <p>{daily.canClaim?
         (de?'Tag '+daily.activeStep+' wartet auf dich.':'Day '+daily.activeStep+' is ready for you.'):
@@ -186,7 +190,7 @@ function DailyLogin({data,onClaim,onClose,mobileOpen}:{data:LobbySnapshot;onClai
           (de?'HEUTE ABGEHOLT':'CLAIMED TODAY')}
       </button>
     </div>
-  </aside>;
+  </section>;
 }
 function LobbyApp() {
   const [data,setData] = useState<LobbySnapshot>(fallbackLobby);
@@ -236,6 +240,7 @@ function LobbyApp() {
   const [arcadeOpen,setArcadeOpen] = useState(false);
   const [pokerOpen,setPokerOpen]=useState(false);
   const [gambitOpen,setGambitOpen]=useState(false);
+  const [gambitResume,setGambitResume]=useState(false);
   const [updates,setUpdates] = useState<LobbyUpdatesSnapshot>(fallbackUpdates);
   const [updatesOpen,setUpdatesOpen] = useState(false);
   const [exitOpen,setExitOpen] = useState(false);
@@ -243,6 +248,7 @@ function LobbyApp() {
   const [newsShown,setNewsShown]=useState(false);
   const [settingsOpen,setSettingsOpen] = useState(false);
   const [dailyOpen,setDailyOpen] = useState(false);
+  const [dashboardCollapsed,setDashboardCollapsed]=useState(()=>window.innerWidth<1100);
   const [lowMotion,setLowMotion] = useState(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const {gridRef,requestFilter,cancelFilterMotion}=useLobbyFilterMotion(
     filter,setFilter,!lowMotion && data.animationsEnabled);
@@ -439,7 +445,7 @@ function LobbyApp() {
     setShopVisible(false);setShopNotice(null);setShopPending(null);
     lobbyCommand('lobby.shop.close');
   };
-  const openMode = (id:string)=>{
+  const openMode = (id:string,resume=false)=>{
     cancelFilterMotion();
     if(scratchcardsVisible)closeScratchcards();
     if(nativePreview&&id!==ARCADE_MODE_ID&&!data.modes.some(mode=>mode.id===id&&mode.enabled)){
@@ -454,7 +460,7 @@ function LobbyApp() {
       return;
     }
     setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);
-    if(id==='midnight-gambit'){setDailyOpen(false);setGambitOpen(true);return;}
+    if(id==='midnight-gambit'){setDailyOpen(false);setGambitResume(resume);setGambitOpen(true);return;}
     if(id==='texas-holdem'){setDailyOpen(false);setPokerOpen(true);return;}
     lobbyCommand('lobby.open',id);
   };
@@ -488,9 +494,10 @@ function LobbyApp() {
     if(id==='season') {openProgression('Season Pass');return;}
     if(id==='challenges') {openProgression('Challenges');return;}
     if(id==='vault') {openRecords('vault');return;}
-    if(id==='daily') {setDailyOpen(true);return;}
+    if(id==='daily') {setDashboardCollapsed(false);setDailyOpen(true);return;}
     if(id==='profile') {openRecords('profile');return;}
     setDailyOpen(false);
+    if(window.innerWidth<900)setDashboardCollapsed(true);
     requestFilter(id);
   };
   const openUpdates = () => {
@@ -532,9 +539,10 @@ function LobbyApp() {
   // Keep the same keyed tile elements across category changes; their PixiJS
   // sprites and first-frame readiness must not reset when returning to Lobby.
   const modes = stableLobbyTiles(
-    [...data.modes.filter(x=>x.id!==ARCADE_MODE_ID&&x.id!=='indian-ruby'),arcadeLobbyMode(data.language)],
+    [...data.modes.filter(x=>x.id!==ARCADE_MODE_ID),arcadeLobbyMode(data.language)],
     filter,artOrder);
   const hasVisibleModes=modes.some(({visible})=>visible);
+  const dashboardFilters:{id:Filter;en:string;de:string}[]=[{id:'all',en:'All games',de:'Alle Spiele'},{id:'tables',en:'Table games',de:'Tischspiele'},{id:'slots',en:'Slots',de:'Slots'},{id:'relax',en:'Relaxed',de:'Entspannt'},{id:'empire',en:'Empire',de:'Empire'},{id:'adventure',en:'Adventure',de:'Abenteuer'}];
   if(embeddedLobby&&!nativeSnapshotReceived){
     return <div className="casino-lobby-shell native-lobby-boot" role="status" aria-live="polite">
       <div className="native-lobby-loading">THE MIDNIGHT CLUB · {data.language==='de'?'Lade Spielerdaten…':'Loading player data…'}</div>
@@ -552,7 +560,7 @@ function LobbyApp() {
     <header className="lobby-topbar">
       <button className="lobby-brand" type="button"
         onPointerDown={event=>{if(event.pointerType!=='touch')event.preventDefault();}}
-        onClick={event=>{cancelFilterMotion();if(event.detail>0)event.currentTarget.blur();if(shopVisible)closeShop();if(recordsVisible)closeRecords();if(scratchcardsVisible)closeScratchcards();setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);setFilter('all');}}>
+        onClick={event=>{cancelFilterMotion();if(event.detail>0)event.currentTarget.blur();if(shopVisible)closeShop();if(recordsVisible)closeRecords();if(scratchcardsVisible)closeScratchcards();setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);if(window.innerWidth<900)setDashboardCollapsed(true);setFilter('all');}}>
         <span className="brand-spade" aria-hidden="true">♠</span>
         <span><b>BLACKJACK CASINO</b><i>THE MIDNIGHT CLUB</i></span>
       </button>
@@ -585,7 +593,7 @@ function LobbyApp() {
         ↪ <span>{de?'Beenden':'Exit'}</span>
       </button>
     </header>
-    <div className={'lobby-body '+(scratchcardsVisible?'scratch-active':shopVisible?'shop-active':recordsVisible||pokerOpen||gambitOpen?'records-active':arcadeOpen?'arcade-active':'')}>
+    <div className={'lobby-body '+(lobbyContentVisible?('dashboard-layout'+(dashboardCollapsed?' dashboard-collapsed':'')+' '):'')+(scratchcardsVisible?'scratch-active':shopVisible?'shop-active':recordsVisible||pokerOpen||gambitOpen?'records-active':arcadeOpen?'arcade-active':'')}>
       <nav className="lobby-nav" aria-label={de?'Casino-Navigation':'Casino navigation'}>
         <div className="lobby-nav-scroll" ref={navScroll}>
         <div ref={navMarker} className="lobby-nav-selection-track" aria-hidden="true"/>
@@ -675,8 +683,12 @@ function LobbyApp() {
       arcadeOpen?<ArcadeMenu language={data.language} onBack={()=>setArcadeOpen(false)}/>:null}
       <main className="lobby-main" style={{display:lobbyContentVisible?undefined:'none'}}>
         <LobbyHero de={de} motionEnabled={!lowMotion && data.animationsEnabled}/>
-        <GameLibrary modes={data.modes} language={data.language} preferences={libraryPreferences}
-          onChange={changeLibrary} onOpen={openMode} active={lobbyContentVisible}/>
+        {filter==='all'&&<FeaturedGame modes={data.modes} language={data.language} onOpen={openMode}/>}
+        <div className="dashboard-grid-toolbar"><h2>{de?'Spiele entdecken':'Explore games'}</h2><div className="dashboard-toolbar-actions">
+          <GameLibrary modes={data.modes} language={data.language} preferences={libraryPreferences}
+            onChange={changeLibrary} onOpen={openMode} active={lobbyContentVisible}/>
+          <button type="button" className="dashboard-link dashboard-toggle" aria-expanded={!dashboardCollapsed} onClick={()=>setDashboardCollapsed(x=>!x)}>{dashboardCollapsed?(de?'Dashboard öffnen':'Show dashboard'):(de?'Dashboard ausblenden':'Hide dashboard')} {dashboardCollapsed?'»':'«'}</button>
+        </div><div className="dashboard-filter-tabs" role="group" aria-label={de?'Spielkategorien':'Game categories'}>{dashboardFilters.map(x=><button key={x.id} type="button" aria-pressed={filter===x.id} onClick={()=>chooseNav(x.id)}>{de?x.de:x.en}</button>)}</div></div>
         <section ref={gridRef} className={'lobby-game-grid '+(filter!=='all'?'filtered':'')}
           aria-label={de?'Spiele und Aktivitäten':'Games and activities'}>
           {modes.map(({mode,visible})=><GameTile key={mode.id} mode={mode}
@@ -687,8 +699,11 @@ function LobbyApp() {
         </section>
         {!embeddedLobby&&<small className="browser-note">Browser preview · navigation requires the Windows client.</small>}
       </main>
-      {lobbyContentVisible&&<DailyLogin data={data} onClaim={claimDaily}
-        onClose={()=>setDailyOpen(false)} mobileOpen={dailyOpen}/>}
+      {lobbyContentVisible&&!dashboardCollapsed&&<DashboardRail data={data} recent={libraryPreferences.recent}
+        modes={modes.map(x=>x.mode)} onOpen={openMode} onClose={()=>setDashboardCollapsed(true)}
+        onChallenges={()=>openRecords('challenges')} onNews={()=>setNewsOpen(true)}>
+        <DailyLogin data={data} onClaim={claimDaily} expanded={dailyOpen} onToggle={()=>setDailyOpen(x=>!x)}/>
+      </DashboardRail>}
     </div>
     {newsOpen&&<ModernNews entries={data.news?.length?data.news:(fallbackLobby.news??[])}
       installedVersion={data.installedVersion??updates.installedVersion}
@@ -745,7 +760,7 @@ function LobbyApp() {
       <span>{shopNotice.message}</span>
       <button type="button" onClick={()=>setShopNotice(null)} aria-label="Dismiss message">×</button>
     </div>}
-  </div>{gambitOpen&&<div className="gambit-fullscreen"><GambitScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} masterMusic={data.musicEnabled} masterVolume={data.musicVolume} onBack={()=>setGambitOpen(false)}/></div>}</>;
+  </div>{gambitOpen&&<div className="gambit-fullscreen"><GambitScreen resumeOnOpen={gambitResume} language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} masterMusic={data.musicEnabled} masterVolume={data.musicVolume} onBack={()=>{setGambitOpen(false);lobbyCommand('lobby.refresh');}}/></div>}</>;
 }
 
 createRoot(document.getElementById('root')!).render(<LobbyApp/>);
