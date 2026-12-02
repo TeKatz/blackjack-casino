@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {Application,Assets,Container,Graphics,Rectangle,Sprite,Texture} from 'pixi.js';
-import {loadAtlas,unitName,unitUrl} from './gambitAssets';
+import {loadAtlas,unitName,unitUrl,guardianEnemy,eliteEnemy} from './gambitAssets';
 import {MAGIC_ATLAS,MAGIC_FRAMES,magicEffect} from './gambitPixelAssets';
 import type {MagicEffect} from './gambitPixelAssets';
 import type {AnimationName,CombatCue,CombatFoe,UnitAtlas,UnitFrame} from './gambitAssets';
@@ -43,7 +43,7 @@ export function GambitArena({hero,enemy,foes,act,playerHealth,cue,motionEnabled,
     const [ha,ht,enemyAssets,magicAtlas]=await Promise.all([loadAtlas(heroName!),Assets.load<Texture>(unitUrl(heroName!,'png')),Promise.all(roster.map(async f=>({slot:f.slot,id:f.id,atlas:await loadAtlas(f.name!),texture:await Assets.load<Texture>(unitUrl(f.name!,'png'))}))),Assets.load<Texture>(MAGIC_ATLAS).catch(()=>null)]);
     if(cancelled){cleanup();return;}
     const world=new Container(),fx=new Graphics(),shadows=new Graphics();
-    const a=fighter(ht,ha,1,1),enemies=enemyAssets.map(f=>({slot:f.slot,fighter:fighter(f.texture,f.atlas,-1,f.id>=24?1.32:1.04)})),fighters=[a,...enemies.map(e=>e.fighter)];
+    const a=fighter(ht,ha,1,1),enemies=enemyAssets.map(f=>({slot:f.slot,fighter:fighter(f.texture,f.atlas,-1,guardianEnemy(f.id)?1.32:eliteEnemy(f.id)?1.16:1.04)})),fighters=[a,...enemies.map(e=>e.fighter)];
     for(const f of fighters)for(const arr of Object.values(f.animations))owned.push(...arr);
     const magicTextures:Partial<Record<MagicEffect,Texture[]>>={};
     const spell=new Sprite(Texture.EMPTY);spell.anchor.set(.5);spell.visible=false;

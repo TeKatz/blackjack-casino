@@ -1,9 +1,11 @@
 import {baseCardId,cardIndex} from './gambitCardRules';
 export const HERO_UNITS=['f1_general','f2_general','f2_mage4winds','neutral_bloodstonealchemist'] as const;
-export const ENEMY_UNITS=['neutral_critterc','neutral_arakiheadhunter','neutral_ironclad','neutral_ghostlynx','neutral_gambler','neutral_geargrinder','neutral_ashmephyt','neutral_beastphasehound','neutral_astralcrusader','neutral_darknemesis','boss_serpenti','neutral_golemsteel','neutral_dreamgazer','neutral_crimsonmystic','neutral_golemrunesand','neutral_inquisitorkron','neutral_golemstone','neutral_bonereaper','neutral_blueconjurer','neutral_chaoselemental','neutral_firestarter','neutral_golemdragonbone','neutral_goldenjusticar','neutral_capriciouswarrior','boss_chaosknight','boss_cindera','boss_kron','boss_crystal','boss_shadowlord','boss_solfist'] as const;
+export const ENEMY_UNITS=['neutral_critterc','neutral_arakiheadhunter','neutral_ironclad','neutral_ghostlynx','neutral_gambler','neutral_geargrinder','neutral_ashmephyt','neutral_beastphasehound','neutral_astralcrusader','neutral_darknemesis','boss_serpenti','neutral_golemsteel','neutral_dreamgazer','neutral_crimsonmystic','neutral_golemrunesand','neutral_inquisitorkron','neutral_golemstone','neutral_bonereaper','neutral_blueconjurer','neutral_chaoselemental','neutral_firestarter','neutral_golemdragonbone','neutral_goldenjusticar','neutral_capriciouswarrior','boss_chaosknight','boss_cindera','boss_kron','boss_crystal','boss_shadowlord','boss_solfist','neutral_gambler','neutral_arakiheadhunter','neutral_bloodstonealchemist','neutral_inquisitorkron','neutral_bonereaper','neutral_golemdragonbone'] as const;
 export type UnitFrame={i:number;frame:[number,number,number,number];source:[number,number];trim:[number,number,number,number];rotated:boolean};
 export type AnimationName='idle'|'breathing'|'attack'|'hit'|'death'|'run';
 export type UnitAtlas={source:string;sha:string;frames:Partial<Record<AnimationName,UnitFrame[]>>};
+export const guardianEnemy=(id:number)=>id>=24&&id<=29;
+export const eliteEnemy=(id:number)=>id>=30&&id<=35;
 export const unitName=(hero:number,enemy?:number)=>enemy===undefined?HERO_UNITS[hero]:ENEMY_UNITS[enemy];
 export const unitUrl=(name:string,extension:'png'|'json')=>'/gambit/units/'+name+'.'+extension;
 // Standalone panoramic compositions; original parallax layers are retained as source assets.
@@ -36,7 +38,7 @@ export function loadAtlas(name:string):Promise<UnitAtlas>{
  }
  return promise;
 }
-export type CombatFoe={slot:number;enemy:number;health:number;maxHealth:number;block:number;poison:number;weak:number;vulnerable:number;intent?:string;intentAmount?:number;intentExtra?:number;intentHits?:number;power?:number;reflect?:number;bossPhase?:number;phaseCount?:number};
+export type CombatFoe={slot:number;enemy:number;health:number;maxHealth:number;block:number;poison:number;weak:number;vulnerable:number;intent?:string;intentAmount?:number;intentExtra?:number;intentHits?:number;power?:number;reflect?:number;bossPhase?:number;phaseCount?:number;ward?:number;mechanicPhase?:number};
 export const allTargets=(id:number)=>[11,39,58,79,170,179,189,191,195,208,214,218,229,234,239].includes(baseCardId(id));
 export type CombatCue={revision:number;kind:'attack'|'magic'|'poison'|'guard'|'heal'|'energy'|'enemy';enemyLoss:number;playerLoss:number;dead:boolean;cardId?:number;foeHits?:{slot:number;loss:number;dead:boolean}[];targetSlot?:number;actorSlots?:number[]};
 export type CueRun={hero:number;act:number;room:number;enemy:number;phase:string;played:number;turn:number;enemyHealth:number;health:number;log:string[];block:number;potions?:number[];foes?:CombatFoe[]};

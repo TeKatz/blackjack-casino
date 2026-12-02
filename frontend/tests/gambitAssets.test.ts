@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {HERO_UNITS,ENEMY_UNITS,confirmedCue,idleFrames,sceneUrl,titleSceneUrl,battleSceneUrl,roomSceneUrl} from '../src/lobby/gambitAssets';
 describe('Gambit presentation asset mapping',()=>{
- it('maps all native IDs to distinct locally imported units',()=>{expect(HERO_UNITS).toHaveLength(4);expect(ENEMY_UNITS).toHaveLength(30);expect(new Set([...HERO_UNITS,...ENEMY_UNITS]).size).toBe(34);});
+ it('maps all native IDs to distinct locally imported units',()=>{expect(HERO_UNITS).toHaveLength(4);expect(ENEMY_UNITS).toHaveLength(36);expect(new Set([...HERO_UNITS,...ENEMY_UNITS.slice(0,30)]).size).toBe(34);expect(ENEMY_UNITS.slice(30).every(Boolean)).toBe(true);});
  it('selects only confirmed native card and enemy actions',()=>{
   const r={hero:0,act:1,room:1,enemy:0,phase:'battle',played:0,turn:1,enemyHealth:30,health:84,block:0,log:[]};
   const cards=[{damage:7,poison:0,block:0,heal:0,energy:0,hero:0}];

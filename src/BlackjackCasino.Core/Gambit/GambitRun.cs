@@ -135,7 +135,7 @@ public static class Gambit
     }
     private static void ChooseRoute(GambitRun r)
     {
-        r.Foes.Clear();r.Exhausted.Clear();r.Powers.Clear();GambitMechanics.ClearChoice(r);GambitArchetypes.StartTurn(r);r.ArchetypeTarget=-1;r.ShopRelic=-1;r.ShopPotions.Clear();GambitClass.Reset(r);GambitEnemyBrain.Reset(r);GambitRelics.ResetBattle(r);
+        r.Foes.Clear();GambitEncounters.Reset(r);r.Exhausted.Clear();r.Powers.Clear();GambitMechanics.ClearChoice(r);GambitArchetypes.StartTurn(r);r.ArchetypeTarget=-1;r.ShopRelic=-1;r.ShopPotions.Clear();GambitClass.Reset(r);GambitEnemyBrain.Reset(r);GambitRelics.ResetBattle(r);
         if(r.Room==GambitWorld.Depth(r)){if(r.Act==3){r.Phase="won";r.Routes.Clear();return;}r.Act++;r.Room=0;r.Health=Math.Min(r.MaxHealth,r.Health+12);}
         r.Phase="route";r.Offers.Clear();r.Routes=GambitMap.Choices(r).Select(n=>n.Kind).ToList();
     }
@@ -270,7 +270,7 @@ public static class Gambit
         int reflected=0;
         foreach(var f in targets)
         {
-            if(c.Damage>0){int[] amounts=AttackAmounts(r,c,f,spent,x);if(c.Special=="mirrorbreak"){f.Reflect=0;f.Block=0;GambitMechanics.Record(r,"shatter",f.Slot,id);}ResolveHits(r,f,id,amounts,multiplier+(phantom?1:0));if(amounts.Any(n=>n>0))reflected+=GambitEnemyBrain.ConsumeReflection(f);}
+            if(c.Damage>0){int[] amounts=AttackAmounts(r,c,f,spent,x);if(c.Special=="mirrorbreak"){f.Reflect=0;f.Block=0;f.Ward=0;GambitMechanics.Record(r,"shatter",f.Slot,id);}ResolveHits(r,f,id,amounts,multiplier+(phantom?1:0));if(amounts.Any(n=>n>0))reflected+=GambitEnemyBrain.ConsumeReflection(f);}
             if(f.Health==0)continue;
             int poison=c.Poison>0?(c.Poison+Relic(r,5)+GambitArchetypes.PoisonBonus(r,c))*multiplier:0;
             if(rule.XCost)poison=poison*x/3;

@@ -49,6 +49,10 @@ export function combatEventText(e:CombatEvent,language:Language,card:(id:number)
  case 'transform':return card(e.secondary)+' → '+c;
  case 'echo':return c+' · '+t('Echo triggered','Echo ausgelöst');
  case 'potion':return t('Potion used','Trank benutzt')+' · '+(equipment?.('potion',e.amount)??e.amount)+(e.slot>=0?' → '+target:'');
+ case 'guardian':return target+' · '+({dealerSummon:t('Deal a hand','Neue Hand'),dealerCollect:t('Collect debt','Schulden eintreiben'),ash:t('Ash ritual','Ascheritual'),timeLock:t('Time lock','Zeitsperre'),prism:t('Prismatic ward','Prismaschild'),edict:t('Royal edict','Königlicher Erlass'),finalWager:t('Final wager','Letzter Einsatz')} as Record<string,string>)[e.detail]+' · '+e.amount;
+ case 'ward':return target+' · '+t('Prism absorbed half the hit','Prisma halbierte den Treffer');
+ case 'timeDebt':return t('Time lock: −','Zeitsperre: −')+e.amount+' '+t('Energy','Energie');
+ case 'wager':return t('Wager penalty','Einsatzstrafe')+' · −'+e.amount+' HP';
  case 'relic':return t('Relic triggered','Relikt ausgelöst')+' · '+(equipment?.('relic',e.amount)??e.amount);
  case 'archetype':return t('Archetype triggered: ','Archetyp ausgelöst: ')+({block:t('Block','Block'),damage:t('Damage','Schaden'),blockDraw:t('Block and draw','Block und Kartenziehen'),poison:t('Poison','Gift'),evasion:t('Evasion','Ausweichen'),channel:t('Channel','Kanalisierung'),cleanse:t('Cleanse','Reinigen'),draw:t('Draw','Ziehen')} as Record<string,string>)[e.detail]+' · '+e.amount;
  case 'playerStatus':return target+' · '+({weak:t('Weak','Schwäche'),poison:t('Poison','Gift'),frost:t('Frost','Frost')} as Record<string,string>)[e.detail]+' '+e.amount;

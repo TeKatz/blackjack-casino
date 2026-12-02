@@ -17,7 +17,7 @@ public sealed class GambitEnemyTests
     private static GambitProgress Play(GambitProgress p,int target=0)=>Gambit.Apply(p,"play",0,0,0,0,0,target);
     [Fact] public void AllThirtyEnemiesHaveDeterministicProfilesAndBossPhases()
     {
-        Assert.Equal(30,GambitEnemyBrain.Profiles.Length);
+        Assert.Equal(36,GambitEnemyBrain.Profiles.Length);
         var signatures=new HashSet<string>();
         for(int id=0;id<30;id++)
         {
