@@ -377,7 +377,9 @@ public static class Gambit
                 if(value<0||value>=r.Offers.Count||r.Gold<GambitWorld.Price(r,r.Offers[value])||r.Deck.Count>=60)throw new ArgumentException("Invalid purchase.");r.Gold-=GambitWorld.Price(r,r.Offers[value]);r.Deck.Add(r.Offers[value]);r.Offers.RemoveAt(value);break;
             case "relicChoice":GambitEquipment.ChooseRelic(r,value);break;
             case "potionChoice":GambitEquipment.ChoosePotion(r,value);break;
-            case "potion" when r.Phase=="battle":GambitEquipment.UsePotion(r,value,target,n=>DrawCards(r,n));GambitCombat.Sync(r);if(r.EnemyHealth==0)WinBattle(r);break;
+            case "potion" when r.Phase=="battle":
+                int usedPotion=value>=0&&value<r.Potions.Count?r.Potions[value]:-1;
+                GambitEquipment.UsePotion(r,value,target,n=>DrawCards(r,n));Log(r,"potion:"+usedPotion);Log(r,"targets:"+target);GambitCombat.Sync(r);if(r.EnemyHealth==0)WinBattle(r);break;
             case "buyPotion" when r.Phase=="shop"&&GambitEquipment.Active(r):
                 if(!r.ShopPotions.Contains(value)||r.Gold<GambitEquipment.PotionPrice(r,value))throw new ArgumentException("Invalid potion purchase.");GambitEquipment.OfferPotion(r,value,GambitEquipment.PotionPrice(r,value));break;
             case "discardPotion" when r.Phase is "battle" or "route" or "shop" or "rest" or "event" or "reward":

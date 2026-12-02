@@ -1,7 +1,8 @@
-export type SceneRun={phase:string;hero:number;act:number;room:number;enemy:number;health:number;enemyHealth:number;gold:number;relics:number[]};
+export type SceneRun={phase:string;hero:number;act:number;room:number;enemy:number;health:number;enemyHealth:number;gold:number;relics:number[];potions?:number[]};
 export function battleResult(before:SceneRun|null,after:SceneRun|null){
  if(!before||!after||before.phase!=='battle'||!['reward','lost'].includes(after.phase)||before.hero!==after.hero||before.act!==after.act||before.room!==after.room||before.enemy!==after.enemy)return null;
- return {won:after.phase==='reward',gold:Math.max(0,after.gold-before.gold),relics:after.relics.filter(id=>!before.relics.includes(id)),healed:Math.max(0,after.health-before.health)};
+ const previous=[...(before.potions??[])];const potions=(after.potions??[]).filter(id=>{const i=previous.indexOf(id);if(i<0)return true;previous.splice(i,1);return false;});
+ return {won:after.phase==='reward',gold:Math.max(0,after.gold-before.gold),relics:after.relics.filter(id=>!before.relics.includes(id)),healed:Math.max(0,after.health-before.health),...(potions.length?{potions}:{})};
 }
 export function landscapeFit(width:number,height:number,sourceWidth:number,sourceHeight:number){
  // Preserve original aspect ratio and never upscale beyond the source pixels.

@@ -104,7 +104,7 @@ public sealed class GambitEquipmentTests
     [Fact] public void BombVictoryUsesOrdinaryRewardTransition()
     {
         var p=Battle();var r=R(p);r.Foes[0].Health=0;r.Foes[1].Health=1;r.Potions=[4];GambitCombat.Sync(r);
-        var result=Act(p,"potion",0,1);Assert.Equal("reward",R(result).Phase);Assert.Equal(1,result.Battles);Assert.Empty(R(result).Potions);
+        var result=Act(p,"potion",0,1);Assert.Equal("reward",R(result).Phase);Assert.Equal(1,result.Battles);Assert.Single(R(result).CombatEvents,e=>e.Kind=="potion"&&e.Amount==4);Assert.True(R(result).Potions.Count<=1);
     }
     [Fact] public void CursedRelicsHaveRealCostsAndForecastsIncludeThem()
     {

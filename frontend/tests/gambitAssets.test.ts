@@ -6,6 +6,7 @@ describe('Gambit presentation asset mapping',()=>{
   const r={hero:0,act:1,room:1,enemy:0,phase:'battle',played:0,turn:1,enemyHealth:30,health:84,block:0,log:[]};
   const cards=[{damage:7,poison:0,block:0,heal:0,energy:0,hero:0}];
   expect(confirmedCue(r,r,1,cards)).toBeNull();
+  expect(confirmedCue({...r,potions:[4]},{...r,potions:[],enemyHealth:16,log:['potion:4','targets:0']},2,cards)).toMatchObject({kind:'magic',enemyLoss:14});
   expect(confirmedCue(r,{...r,played:1,enemyHealth:23,log:['card:0']},2,cards)).toMatchObject({kind:'attack',enemyLoss:7,dead:false});
   expect(confirmedCue(r,{...r,turn:2,health:78},3,cards)).toMatchObject({kind:'enemy',playerLoss:6});
   expect(confirmedCue(r,{...r,room:2},4,cards)).toBeNull();

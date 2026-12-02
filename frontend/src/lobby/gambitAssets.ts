@@ -39,16 +39,18 @@ export function loadAtlas(name:string):Promise<UnitAtlas>{
 export type CombatFoe={slot:number;enemy:number;health:number;maxHealth:number;block:number;poison:number;weak:number;vulnerable:number;intent?:string;intentAmount?:number;intentExtra?:number;intentHits?:number;power?:number;reflect?:number;bossPhase?:number;phaseCount?:number};
 export const allTargets=(id:number)=>[11,39,58,79,170,179,189,191,195,208,214,218,229,234,239].includes(baseCardId(id));
 export type CombatCue={revision:number;kind:'attack'|'magic'|'poison'|'guard'|'heal'|'energy'|'enemy';enemyLoss:number;playerLoss:number;dead:boolean;cardId?:number;foeHits?:{slot:number;loss:number;dead:boolean}[];targetSlot?:number;actorSlots?:number[]};
-export type CueRun={hero:number;act:number;room:number;enemy:number;phase:string;played:number;turn:number;enemyHealth:number;health:number;log:string[];block:number;foes?:CombatFoe[]};
+export type CueRun={hero:number;act:number;room:number;enemy:number;phase:string;played:number;turn:number;enemyHealth:number;health:number;log:string[];block:number;potions?:number[];foes?:CombatFoe[]};
 export function confirmedCue(before:CueRun|null,after:CueRun|null,revision:number,cards:readonly {damage:number;poison:number;block:number;heal:number;energy:number;hero:number}[]):CombatCue|null{
  if(!before||!after||before.phase!=='battle'||before.hero!==after.hero||before.act!==after.act||before.room!==after.room||before.enemy!==after.enemy||after.played<before.played||after.turn<before.turn)return null;
  const played=after.played>before.played;
- if(!played&&after.turn===before.turn&&after.phase==='battle'&&before.health===after.health&&before.enemyHealth===after.enemyHealth)return null;
+ const potionUsed=!played&&before.turn===after.turn&&!!before.potions&&!!after.potions&&(before.potions.length>after.potions.length||after.phase==='reward')&&after.log.some(x=>x.startsWith('potion:'));
+ const potion=potionUsed?Number(after.log.slice().reverse().find(x=>x.startsWith('potion:'))?.slice(7)):-1;
+ if(!played&&!potionUsed&&after.turn===before.turn&&after.phase==='battle'&&before.health===after.health&&before.enemyHealth===after.enemyHealth)return null;
  const last=played?after.log.slice().reverse().find(x=>x.startsWith('card:')):null,c=last?cards[cardIndex(Number(last.slice(5)))]:undefined;
- const kind:CombatCue['kind']=!played?'enemy':c?.poison?'poison':c?.damage?(c.hero>=2?'magic':'attack'):c?.heal?'heal':c?.block?'guard':'energy';
+ const kind:CombatCue['kind']=potionUsed?(potion===0||potion===5?'heal':potion===1||potion===7?'guard':potion===3?'poison':potion===4?'magic':'energy'):!played?'enemy':c?.poison?'poison':c?.damage?(c.hero>=2?'magic':'attack'):c?.heal?'heal':c?.block?'guard':'energy';
  const foeHits=after.foes?.length?after.foes.map(f=>{const prev=before.foes?.find(x=>x.slot===f.slot);return {slot:f.slot,loss:Math.max(0,(prev?.health??(f.slot===0?before.enemyHealth:f.health))-f.health),dead:f.health===0&&(prev?.health??before.enemyHealth)>0};}).filter(f=>f.loss>0||f.dead):undefined;
  const readSlots=(prefix:string)=>{const entry=after.log.slice().reverse().find(x=>x.startsWith(prefix));return entry===undefined?undefined:entry.slice(prefix.length).split(',').filter(Boolean).map(Number);};
- const targets=played?readSlots('targets:'):undefined;
- const actorSlots=!played?readSlots('actors:')??before.foes?.filter(f=>f.health>0).map(f=>f.slot):undefined;
+ const targets=played||potionUsed?readSlots('targets:')?.filter(x=>x>=0):undefined;
+ const actorSlots=!played&&!potionUsed?readSlots('actors:')??before.foes?.filter(f=>f.health>0).map(f=>f.slot):undefined;
  return {revision,kind,...(foeHits?{foeHits,targetSlot:targets?.[0]??foeHits[0]?.slot,actorSlots}:{}),...(c&&last?{cardId:baseCardId(Number(last.slice(5)))}:{}),enemyLoss:Math.max(0,before.enemyHealth-after.enemyHealth),playerLoss:Math.max(0,before.health-after.health),dead:after.enemyHealth===0};
 }

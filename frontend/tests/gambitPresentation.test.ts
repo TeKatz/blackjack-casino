@@ -5,6 +5,7 @@ describe('Gambit presentation-only transitions',()=>{
  it('holds only a confirmed terminal encounter, never a routine click',()=>{
   expect(battleResult(r,{...r,enemyHealth:3})).toBeNull();
   expect(battleResult(r,{...r,phase:'reward',enemyHealth:0,gold:42,health:73,relics:[0,12]})).toEqual({won:true,gold:22,healed:3,relics:[12]});
+  expect(battleResult({...r,potions:[0]},{...r,phase:'reward',enemyHealth:0,potions:[0,0]})?.potions).toEqual([0]);
   expect(battleResult(r,{...r,phase:'lost',health:0})?.won).toBe(false);
   expect(battleResult(r,{...r,phase:'reward',room:2})).toBeNull();
  });
