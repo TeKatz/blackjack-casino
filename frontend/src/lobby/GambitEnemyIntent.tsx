@@ -15,11 +15,12 @@ export function enemyIntent(f:CombatFoe,language:Language){
  if(kind==='summon')detail=de?'Ruft einen Gegner mit '+n+' LP (einmalig)':'Summons one enemy with '+n+' HP (once)';
  if(kind==='fortify')detail=de?'Alle lebenden Gegner erhalten '+n+' Block':'All living foes gain '+n+' Block';
  if(kind==='heal'||kind==='rally')detail+=de?' · Verbündete, allein sich selbst':' · Allies, or self when alone';
- return {kind,icon:move[2],label:move[de?1:0],amount:hits>1?hits+'×'+n:String(n),detail};
+ const secondary=kind==='poison'?'+'+extra+(de?' Gift':' Poison'):kind==='freeze'?(de?'+1 Kartenkosten':'+1 card cost'):kind==='weaken'?(de?'1 Zug Schwäche':'1 turn Weak'):kind==='mirror'?'+'+extra+' Block':kind==='summon'?(de?'LP Verstärkung':'HP reinforcement'):'';
+ return {kind,icon:move[2],label:move[de?1:0],amount:hits>1?hits+'×'+n:String(n),detail,secondary};
 }
 export function EnemyIntent({foe,language}:{foe:CombatFoe;language:Language}){
  const x=enemyIntent(foe,language);
- return <div className={'gambit-intent '+x.kind} title={x.detail} aria-label={x.detail}><StatusGlyph kind={x.icon}/><b>{x.amount}</b><small>{x.label}</small></div>;
+ return <div className={'gambit-intent '+x.kind} title={x.detail} aria-label={x.detail}><StatusGlyph kind={x.icon}/><b>{x.amount}</b><span className="gambit-intent-copy"><small>{x.label}</small>{x.secondary&&<small className="gambit-intent-secondary">{x.secondary}</small>}</span></div>;
 }
 export function BossPhase({foe,language}:{foe:CombatFoe;language:Language}){
  const count=foe.phaseCount??1,phase=foe.bossPhase??1;

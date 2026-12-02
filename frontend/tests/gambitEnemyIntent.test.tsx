@@ -5,6 +5,6 @@ import type {CombatFoe} from '../src/lobby/gambitAssets';
 const foe:CombatFoe={slot:0,enemy:26,health:30,maxHealth:100,block:0,poison:0,weak:2,vulnerable:0,intent:'double',intentAmount:4,intentHits:2,bossPhase:3,phaseCount:3};
 describe('Gambit enemy intent',()=>{
  it('does not apply weakness twice and shows both hits',()=>{expect(enemyIntent(foe,'en').amount).toBe('2×4');expect(renderToStaticMarkup(<EnemyIntent foe={foe} language="de"/>)).toContain('Doppelschlag');});
- it('renders the native boss phase and status effects',()=>{expect(renderToStaticMarkup(<BossPhase foe={foe} language="en"/>)).toContain('3/3');expect(enemyIntent({...foe,intent:'poison',intentHits:1,intentExtra:3},'en').detail).toContain('+3 player Poison');});
+ it('renders the native boss phase and status effects',()=>{expect(renderToStaticMarkup(<BossPhase foe={foe} language="en"/>)).toContain('3/3');expect(enemyIntent({...foe,intent:'poison',intentHits:1,intentExtra:3},'en').detail).toContain('+3 player Poison');expect(renderToStaticMarkup(<EnemyIntent foe={{...foe,intent:'poison',intentHits:1,intentExtra:3}} language="en"/>)).toContain('+3 Poison');});
  it('raises every next-card cost, including zero-cost cards, exactly once',()=>{expect(effectiveCardCost(0,1)).toBe(1);expect(effectiveCardCost(2,1)).toBe(3);expect(effectiveCardCost(2,undefined)).toBe(2);});
 });

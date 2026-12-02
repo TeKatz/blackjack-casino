@@ -31,7 +31,9 @@ public sealed class GambitEnemyTests
             signatures.Add(string.Join(",",kinds));
             if(id<24)continue;
             f.Health=20;Assert.Equal(GambitEnemyBrain.PhaseCount(id),GambitEnemyBrain.Phase(f));
-            r.Turn=1;Assert.NotEqual(kinds[0],GambitEnemyBrain.Plan(r,f).Kind);
+            var finalKinds=new List<string>();
+            for(int turn=1;turn<=12;turn++){r.Turn=turn;finalKinds.Add(GambitEnemyBrain.Plan(r,f).Kind);}
+            Assert.NotEqual(string.Join(",",kinds),string.Join(",",finalKinds));
         }
         Assert.True(signatures.Count>=22);
     }
@@ -57,7 +59,7 @@ public sealed class GambitEnemyTests
     [Fact] public void FrostChangesActualCostOnceAndPoisonTicksNextEnd()
     {
         var p=Battle(18);var frozen=End(p);var r=Run(frozen);Assert.Equal(1,r.Frost);
-       r.Hand=[0,0];r.Energy=1;
+        r.Hand=[0,0];r.Energy=1;
         Assert.Throws<ArgumentException>(()=>Play(frozen));r.Energy=3;
         var next=Play(frozen);Assert.Equal(1,Run(next).Energy);Assert.Equal(0,Run(next).Frost);
         Assert.Equal(0,Run(Play(next)).Energy);

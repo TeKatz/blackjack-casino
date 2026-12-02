@@ -184,3 +184,7 @@
 .gambit-card .gambit-cost.frosted{border-color:#b9edff;background:radial-gradient(circle at 35% 25%,#90e4ff,#2b567e 75%);box-shadow:0 0 8px #8bd5ef88}
 .gambit-enemy-description{font-size:11px;line-height:1.35;color:#cbbfd1;margin:4px 0 0}
 .gambit-bestiary article{align-content:start}
+
+.gambit-intent-copy{min-width:0;display:grid;gap:2px;line-height:1.05;text-align:left}
+.gambit-intent-copy .gambit-intent-secondary{font-size:9px;opacity:.86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gambit-intent:has(.gambit-intent-secondary){padding-block:4px}
