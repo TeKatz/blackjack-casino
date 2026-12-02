@@ -133,8 +133,8 @@
 .gambit-fullscreen .gambit-group-arena .gambit-fighter.enemy{grid-row:1;min-width:0}
 .gambit-fullscreen .gambit-group-arena .gambit-fighter-info{width:min(96%,350px);padding:4px 8px;grid-template-rows:22px 22px minmax(20px,auto) minmax(0,auto);gap:3px}
 .gambit-group-arena .gambit-fighter.enemy .gambit-fighter-figure{position:relative;width:100%}
-.gambit-target-hitbox{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;background:transparent!important;border:0!important;box-shadow:none!important;cursor:crosshair;z-index:3}
-.gambit-target-hitbox:focus-visible{outline:2px solid #e8c486;outline-offset:-4px}
+.gambit-target-hitbox{position:absolute;inset:0;pointer-events:auto;background:none;border:0;box-shadow:none;padding:0;cursor:crosshair;z-index:3}
+.gambit-target-hitbox[data-enabled=false]{pointer-events:none;cursor:default}
 .gambit-target-select{pointer-events:auto;font-size:10px;line-height:1.1;min-height:20px;padding:2px 6px!important}
 .gambit-target-select[aria-pressed=true]{color:#ffe2a4;border-color:#e7bf80;background:#473524!important}
 .gambit-group-arena .gambit-fighter.targeted .gambit-fighter-info{box-shadow:inset 0 -2px #e6bb77,inset 0 0 20px #dca35b18}
@@ -143,6 +143,9 @@
 .gambit-group-arena .gambit-fighter-info>strong{font-size:clamp(12px,1.3vw,20px)}
 .gambit-card-effects .effect-area{color:#e6c581}
 
-.gambit-target-hitbox,.gambit-target-hitbox:hover,.gambit-target-hitbox:active{border-image:none!important;background:transparent!important;box-shadow:none!important;padding:0!important}
 .gambit-fullscreen .gambit-group-arena .gambit-fighter.player .gambit-fighter-info{grid-template-rows:24px 24px minmax(20px,auto)}
 .gambit-group-arena .gambit-target-select{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+/* The clickable sprite region deliberately is not a button: never apply the ornate button skin to it. */
+.gambit-group-arena .gambit-target-hitbox{background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;outline:none!important}
+.gambit-page .gambit-group-arena .gambit-fighter .gambit-target-select[aria-pressed=true]{color:#ffe2a4!important;background:#473524!important;border-image-source:url('/gambit/ui/btn_primary_hover.svg')!important;box-shadow:inset 0 0 10px #e6bb7733}

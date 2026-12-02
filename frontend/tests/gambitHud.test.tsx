@@ -1,9 +1,15 @@
 import {describe,it,expect} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {CARD_GLYPHS,RELIC_GLYPHS,STATUS_GLYPHS,CardIllustration,Health,Energy,RelicGlyph,StatusGlyph,healthPercent} from '../src/lobby/GambitHud';
+import {CARD_GLYPHS,RELIC_GLYPHS,STATUS_GLYPHS,CardIllustration,Health,Energy,RelicGlyph,StatusGlyph,healthPercent,EnemyTargetZone} from '../src/lobby/GambitHud';
 import {CARD_ABILITY_IDS,abilityPosition} from '../src/lobby/gambitPixelAssets';
 import {DUELYST_RELIC_ART,DUELYST_STATUS_ART,duelystIconStyle} from '../src/lobby/gambitDuelystIcons';
 describe('Gambit polished HUD',()=>{
+ it('never applies an ornate button skin to the sprite targeting region',()=>{
+  const active=renderToStaticMarkup(<EnemyTargetZone enabled onSelect={()=>{}}/>);
+  expect(active).toBe('<div class="gambit-target-hitbox" aria-hidden="true" data-enabled="true"></div>');
+  const pending=renderToStaticMarkup(<EnemyTargetZone enabled={false} onSelect={()=>{}}/>);
+  expect(pending).toContain('data-enabled="false"');expect(pending).not.toContain('<button');
+ });
  it('uses 80 distinct card motifs and preserves upgraded identity',()=>{
   expect(CARD_GLYPHS).toHaveLength(80);expect(new Set(CARD_GLYPHS).size).toBe(80);
   expect(new Set(CARD_ABILITY_IDS).size).toBe(80);

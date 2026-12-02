@@ -117,3 +117,8 @@ export function Energy({value,language}:{value:number;language:'en'|'de'}){
  const slots=Math.max(3,Math.min(6,value)),extra=Math.max(0,value-slots);
  return <div className="gambit-energy" aria-label={value+' '+(language==='de'?'Energie':'Energy')}><div className="gambit-energy-orb"><StatusGlyph kind="spark"/><b>{value}</b></div><div className="gambit-energy-detail"><strong>{language==='de'?'ENERGIE':'ENERGY'}</strong><div className="gambit-energy-pips" aria-hidden="true">{Array.from({length:slots},(_,i)=><span key={i} className={i<value?'charged':''}/>)}{extra>0&&<small>+{extra}</small>}</div></div></div>;
 }
+
+/** Pointer-only shortcut over the sprite. Keyboard and assistive technology use the visible target button. */
+export function EnemyTargetZone({enabled,onSelect}:{enabled:boolean;onSelect:()=>void}){
+ return <div className="gambit-target-hitbox" aria-hidden="true" data-enabled={enabled} onClick={enabled?onSelect:undefined}/>;
+}
