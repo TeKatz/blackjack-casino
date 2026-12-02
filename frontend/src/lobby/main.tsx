@@ -59,7 +59,7 @@ const categoryById: Record<string, string> = {
   'midnight-gambit':'DECKBUILDING ROGUELITE',
   'midnight-descent':'ACTION ROGUELITE',
 };
-const navigation: {id: Filter; en: string; de: string}[] = [
+const navigation: {id: Exclude<Filter,'adventure'>; en: string; de: string}[] = [
   {id:'all',en:'Lobby',de:'Lobby'}, {id:'tables',en:'Table Games',de:'Tischspiele'},
   {id:'slots',en:'Slots',de:'Slots'}, {id:'ruby',en:'Sunset Ruby',de:'Sunset Ruby'},
   {id:'relax',en:'Relaxed',de:'Entspannt'},
