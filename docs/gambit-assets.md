@@ -29,3 +29,7 @@ The three user-supplied CC0 packs are represented by six canonical PNGs in `Gamb
 ### OpenDuelyst follow-up candidates (not imported in this change)
 
 At pinned upstream commit `df697549cad25dae6f7a2a863989e2e380841a5b`, `app/resources/icons` has 373 PNG/PLIST pairs, including 57 artifact icons; `fx` has 208 base PNG sheets and 209 PLIST metadata files; `dialogue` has 61 base portrait PNGs; `generals` 62 base portrait/splash PNGs; `boss_battles` 45 base PNGs; `card_backgrounds` 63 base PNGs; `codex` 24 chapter background JPGs with high-resolution variants. The complete battle maps need background, middleground and foreground composition rather than a single isolated layer. Relevant assets should be curated and pinned with source paths and license before importing; avoid product branding and third-party logos.
+
+## OpenDuelyst relic and pile icon upgrade
+
+13 original PNG atlases (10 relic effect families and 3 card/pile symbols) are vendored unchanged from the same pinned upstream commit, under `Gambit/duelyst-icons/`. `credits.json` records upstream paths, exact PNG and PLIST Git blob hashes and first-frame rectangles. Rendering uses the original colors and crops the first unrotated square frame with CSS; no external runtime downloads. All 50 relics retain their existing effect family and five tier labels. Existing card icon and magic packs, portraits, backgrounds, native rules and saves are unchanged. Existing CC0 license is shipped at `gambit/licenses/open-duelyst-CC0.txt`.

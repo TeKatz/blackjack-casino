@@ -1,5 +1,6 @@
 // Original SVG artwork retained: Lorc, https://game-icons.net, CC BY 3.0.
 import {ABILITY_ATLAS,abilityPosition,CARD_ABILITY_IDS,CARD_ITEM_ART,STATUS_ABILITY_IDS} from './gambitPixelAssets';
+import {DUELYST_RELIC_ART,DUELYST_STATUS_ART,duelystIconStyle,type DuelystIconFrame} from './gambitDuelystIcons';
 export const CARD_GLYPHS=[
  "broadsword",
  "bordered-shield",
@@ -91,12 +92,17 @@ export function Glyph({name,className=''}:{name:string;className?:string}){
 function AbilityIcon({id,className=''}:{id:number;className?:string}){
  return <span aria-hidden="true" className={'gambit-ability-icon '+className} style={{backgroundImage:'url('+ABILITY_ATLAS+')',backgroundPosition:abilityPosition(id)}}/>;
 }
+function DuelystIcon({frame,className=''}:{frame:DuelystIconFrame;className?:string}){
+ return <span aria-hidden="true" className={'gambit-duelyst-icon '+className} style={duelystIconStyle(frame)}/>;
+}
 export function StatusGlyph({kind}:{kind:string}){
+ const duelyst=DUELYST_STATUS_ART[kind as keyof typeof DUELYST_STATUS_ART];
+ if(duelyst)return <DuelystIcon frame={duelyst} className={'gambit-duelyst-status glyph-'+kind}/>;
  const pixel=STATUS_ABILITY_IDS[kind];
  return pixel?<AbilityIcon id={pixel} className={'gambit-status-pixel glyph-'+kind}/>:<Glyph name={STATUS_GLYPHS[kind as keyof typeof STATUS_GLYPHS]??STATUS_GLYPHS.spark} className={'status-glyph glyph-'+kind}/>;
 }
 export function RelicGlyph({effect,id}:{effect:number;id:number}){
- return <span className={'gambit-relic-art tier-'+id%5}><Glyph name={RELIC_GLYPHS[effect]??RELIC_GLYPHS[0]}/><small aria-hidden="true">{['I','II','III','IV','V'][id%5]}</small></span>;
+ return <span className={'gambit-relic-art tier-'+id%5}><DuelystIcon frame={DUELYST_RELIC_ART[effect]??DUELYST_RELIC_ART[0]} className="gambit-duelyst-relic"/><small aria-hidden="true">{['I','II','III','IV','V'][id%5]}</small></span>;
 }
 export function CardIllustration({id}:{id:number}){
  const base=((id%80)+80)%80;

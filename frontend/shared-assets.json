@@ -2362,5 +2362,61 @@
   {
     "source": "src/BlackjackCasino.Assets/Gambit/pixel-pack/credits.txt",
     "target": "frontend/public/gambit/pixel-pack/credits.txt"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/artifact_f4_spectralblade.png",
+    "target": "frontend/public/gambit/duelyst-icons/artifact_f4_spectralblade.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/artifact_f1_bigshield.png",
+    "target": "frontend/public/gambit/duelyst-icons/artifact_f1_bigshield.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/artifact_f5_eternalheart.png",
+    "target": "frontend/public/gambit/duelyst-icons/artifact_f5_eternalheart.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/artifact_f1_goldenvitriol.png",
+    "target": "frontend/public/gambit/duelyst-icons/artifact_f1_goldenvitriol.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/artifact_f2_spellfan.png",
+    "target": "frontend/public/gambit/duelyst-icons/artifact_f2_spellfan.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/artifact_f2_bloodleechmask.png",
+    "target": "frontend/public/gambit/duelyst-icons/artifact_f2_bloodleechmask.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/artifact_f2_unboundedenergyamulet.png",
+    "target": "frontend/public/gambit/duelyst-icons/artifact_f2_unboundedenergyamulet.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/artifact_f5_godhammer.png",
+    "target": "frontend/public/gambit/duelyst-icons/artifact_f5_godhammer.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/artifact_f3_spinecleaver.png",
+    "target": "frontend/public/gambit/duelyst-icons/artifact_f3_spinecleaver.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/artifact_f3_wildfireankh.png",
+    "target": "frontend/public/gambit/duelyst-icons/artifact_f3_wildfireankh.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/icon_f1_trinityoath.png",
+    "target": "frontend/public/gambit/duelyst-icons/icon_f1_trinityoath.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/icon_f3_godmulligan.png",
+    "target": "frontend/public/gambit/duelyst-icons/icon_f3_godmulligan.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/icon_f2_heavens_eclipse.png",
+    "target": "frontend/public/gambit/duelyst-icons/icon_f2_heavens_eclipse.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/credits.json",
+    "target": "frontend/public/gambit/duelyst-icons/credits.json"
   }
 ]

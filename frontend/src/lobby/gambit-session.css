@@ -78,3 +78,10 @@
 .gambit-energy-orb>.gambit-status-pixel{position:absolute;width:37px;height:37px;opacity:.34}
 .gambit-fullscreen .gambit-battle[data-pixel-scene=true],.gambit-fullscreen .gambit-room-banner[data-pixel-scene=true]{background-position:center bottom;background-size:cover;image-rendering:pixelated}
 .gambit-fullscreen .gambit-room-banner[data-pixel-scene=true]{background-position:center,center 60%;background-size:cover,cover}
+
+/* Native-color CC0 sprite frames; tier badge remains independent of the artwork. */
+.gambit-duelyst-icon{display:block;flex:none;aspect-ratio:1;background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none}
+.gambit-relic-art>.gambit-duelyst-relic{width:84%;height:84%;min-width:0;min-height:0;filter:drop-shadow(0 1px 2px #000b)}
+.gambit-relic .gambit-relic-art>.gambit-duelyst-relic{display:block!important;position:relative!important;inset:auto!important;padding:0!important;border:0!important;min-width:0!important;box-shadow:none!important;background-color:transparent!important}
+.gambit-duelyst-status{width:1.45em;height:1.45em;vertical-align:middle}
+.gambit-piles .gambit-duelyst-status{width:24px;height:24px}
