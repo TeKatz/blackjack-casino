@@ -67,10 +67,11 @@ public sealed class GambitTests
         Assert.Equal(JsonSerializer.Serialize(GambitMap.View(entered.Run)),JsonSerializer.Serialize(GambitMap.View(save.Run!)));
         var reward=save.Run!;reward.Phase="reward";reward.Offers=[];
         var route=Gambit.Apply(save,"reward",-1,0,0,0,0);
-        var available=GambitMap.View(route.Run!).Reachable;
+        var routeRun=route.Run ?? throw new InvalidOperationException("Expected an active run after reward.");
+        var available=GambitMap.View(routeRun).Reachable;
         Assert.Equal(2,available.Length);Assert.DoesNotContain(5,available);
         Assert.Throws<ArgumentException>(()=>Gambit.Apply(route,"routeNode",5,0,0,0,0));
-        var corrupt=route.Run.Copy();corrupt.MapTrail[0]=17;Assert.False(Gambit.Valid(route with {Run=corrupt}));
+        var corrupt=routeRun.Copy();corrupt.MapTrail[0]=17;Assert.False(Gambit.Valid(route with {Run=corrupt}));
     }
     [Fact] public void LegacyRouteMigratesWithoutChangingExistingChoices()
     {
