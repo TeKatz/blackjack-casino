@@ -102,7 +102,7 @@ export function StatusGlyph({kind}:{kind:string}){
  return pixel?<AbilityIcon id={pixel} className={'gambit-status-pixel glyph-'+kind}/>:<Glyph name={STATUS_GLYPHS[kind as keyof typeof STATUS_GLYPHS]??STATUS_GLYPHS.spark} className={'status-glyph glyph-'+kind}/>;
 }
 export function RelicGlyph({effect,id}:{effect:number;id:number}){
- const special=effect>=10,art=special?[0,6,7,3,2,5,1,8][effect-10]:effect;
+ const special=effect>=10,art=special?[0,6,7,3,2,5,1,8,1,0,6,1,5,7,6,6,1,5,2,5,7,6,9][effect-10]:effect;
  return <span className={'gambit-relic-art tier-'+(special?4:id%5)+(special?' unique-relic':'')}><DuelystIcon frame={DUELYST_RELIC_ART[art]??DUELYST_RELIC_ART[0]} className="gambit-duelyst-relic"/><small aria-hidden="true">{special?'✦':['I','II','III','IV','V'][id%5]}</small></span>;
 }
 export function CardIllustration({id}:{id:number}){

@@ -88,3 +88,19 @@
 .gambit-archetype-deck small{font-size:10px;line-height:1.1;overflow-wrap:anywhere}
 .gambit-archetype-state{font-size:10px;color:#f0c98e;line-height:1.15}
 @media(max-height:700px){.gambit-archetype-preview{padding:5px 9px;margin-top:5px;gap:4px}}
+
+.gambit-potion-belt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 8px;background:#1a1523;border-top:1px solid #66536e}
+.gambit-potion-belt>small{font-size:10px;letter-spacing:1px;color:#cbb49a}
+.gambit-potion-belt>button{display:flex;align-items:center;gap:4px;padding:3px 6px;border:1px solid #806c87;background:#292036;color:#f5ddbc;border-radius:4px;font-size:11px}
+.gambit-potion-belt .gambit-duelyst-status{width:20px;height:20px}
+.gambit-empty-potion{width:30px;text-align:center;border:1px dashed #66536e;color:#a38b9d;border-radius:4px}
+.gambit-relic.relic-cursed{border-color:#ad5471;box-shadow:0 0 7px #ad547166}
+.gambit-relic.relic-legendary{border-color:#edb65f}
+.gambit-relic.relic-rare{border-color:#b597db}
+.gambit-equipment-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px;margin:10px 0}
+.gambit-equipment-options>button,.gambit-equipment-options>article{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:9px;border:1px solid #76627d;background:#241b2f;color:#f1ddbd;border-radius:5px;text-align:left}
+.gambit-equipment-options small{font-size:11px;line-height:1.35;color:#d9c9de}
+.gambit-new-equipment{display:flex;gap:12px;align-items:center;padding:12px;background:#31243e;border:1px solid #bba475;border-radius:6px}
+.gambit-new-equipment h3,.gambit-new-equipment p{margin:0 0 4px}
+.gambit-shop-potion{margin:5px 0}
+.gambit-merchant-panel{overflow-y:auto;min-height:0}

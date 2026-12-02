@@ -38,6 +38,8 @@ static double Quality(GambitCard c)=>(c.Damage+(c.Area?c.Damage*.5:0)+c.Block*.8
 static GambitProgress Decide(GambitProgress p,string policy)
 {
     var r=p.Run!;
+    if(r.PendingRelic>=0){var info=GambitEquipment.Relics[r.PendingRelic];if(info.Rarity=="cursed")return Act(p,"relicChoice",-1);if(r.Relics.Count<8)return Act(p,"relicChoice",8);int worst=r.Relics.FindIndex(id=>GambitEquipment.Relics[id].Rarity=="common");return Act(p,"relicChoice",worst);}
+    if(r.PendingPotion>=0)return Act(p,"potionChoice",r.PendingPotion==0?r.Potions.FindIndex(id=>id!=0):-1);
     switch(r.Phase)
     {
         case "route":
@@ -58,8 +60,12 @@ static GambitProgress Decide(GambitProgress p,string policy)
             if(r.PendingKind=="discover")return Act(p,"choice",r.PendingCards.Select((id,i)=>(Id:id,Index:i)).OrderByDescending(x=>Quality(GambitCards.Get(x.Id))).First().Index);
             if(r.PendingKind=="transform")return Act(p,"choice",r.Hand.FindIndex(id=>!GambitMechanics.Negative(id)&&Quality(GambitCards.Effective(id))<4));
             if(r.CardsThisTurn>=40)return Act(p,"end");
+            int potion=r.Potions.FindIndex(id=>id==0&&r.MaxHealth-r.Health>=14);if(potion>=0)return Act(p,"potion",potion);
+            potion=r.Potions.FindIndex(id=>id==5&&(r.PlayerPoison>=4||r.Weak>0&&r.Frost>0));if(potion>=0)return Act(p,"potion",potion);
             var living=GambitCombat.View(r).Where(f=>f.Health>0).ToArray();
             int threat=living.Where(f=>GambitEnemyBrain.IsAttack(f.Intent)&&f.Poison<f.Health).Sum(f=>f.IntentAmount*f.IntentHits);
+            potion=r.Potions.FindIndex(id=>id==1&&threat-r.Block>=10||id==7&&threat-r.Block>=10||id==2&&r.Energy==0||id==6&&r.Hand.Count<=2);if(potion>=0)return Act(p,"potion",potion);
+            var kill=living.FirstOrDefault(x=>x.Health+x.Block<=14);potion=r.Potions.IndexOf(4);if(kill is not null&&potion>=0)return Act(p,"potion",potion,kill.Slot);
             var best=Gambit.Preview(r).Where(v=>v.Playable&&v.Cost<=r.Energy).Select(v=>
             {
                 var c=GambitCards.Effective(r.Hand[v.HandIndex]);
@@ -78,7 +84,8 @@ static GambitProgress Decide(GambitProgress p,string policy)
         }
         case "shop":
         {
-            if(r.ShopRelic>=50&&r.Relics.Count<8&&r.Gold>=GambitWorld.RelicPrice)return Act(p,"buyRelic",r.ShopRelic);
+            if(r.ShopRelic>=0&&r.Relics.Count<8&&GambitEquipment.Relics[r.ShopRelic].Rarity!="cursed"&&r.Gold>=GambitEquipment.RelicPrice(r,r.ShopRelic))return Act(p,"buyRelic",r.ShopRelic);
+            int tonic=r.ShopPotions.FindIndex(id=>id==0&&r.Potions.Count<3&&r.Gold>=GambitEquipment.PotionPrice(r,id));if(tonic>=0)return Act(p,"buyPotion",r.ShopPotions[tonic]);
             int basic=r.Deck.FindIndex(id=>id==GambitMechanics.Debt);
             if(basic<0)basic=r.Deck.FindIndex(id=>GambitCards.BaseId(id)==r.Hero*20);
             if(r.Deck.Count>8&&basic>=0&&r.Gold>=GambitWorld.RemovePrice(r))return Act(p,"remove",basic);
