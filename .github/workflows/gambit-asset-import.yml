@@ -1,0 +1,39 @@
+name: Gambit verified asset import
+on:
+  push:
+    branches: [dev]
+    paths: [tools/gambit-asset-import.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: gambit-verified-assets-dev
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: dev
+      - name: Fetch and verify exact original asset packages
+        run: python3 tools/import_gambit_assets.py
+      - name: Commit only licensed asset files and mappings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- src/BlackjackCasino.Assets/Gambit/external frontend/shared-assets.json .gitignore
+          if git diff --cached --quiet; then exit 0; fi
+          python3 tools/check_asset_layout.py
+          python3 tools/check_repo_contract.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Import checksum-verified licensed Gambit originals"
+          git push origin HEAD:dev
+          gh workflow run repository-hygiene.yml --ref dev
+          gh workflow run modern-frontend.yml --ref dev
+          gh workflow run presentation-regression.yml --ref dev
+          gh workflow run development-release.yml --ref dev

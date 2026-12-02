@@ -7,3 +7,7 @@ Canonical files are in `src/BlackjackCasino.Assets/Gambit/` and synchronized by 
 ## Dark Fantasy UI
 
 14 CC0 vector graphics adapted from Amompharetus' [Classic Dark Fantasy RPG UI Kit](https://amompharetus.itch.io/classic-dark-fantasy-rpg-ui-kit). Source SVG geometry and palette are retained, unused gradient definitions omitted, corner pieces expressed with equivalent transforms. The 9-slice margins from the kit guide the CSS border-image rules. No original font binaries are shipped in this pass. The uploaded binary card, spell and sound archives still require a transfer into the canonical asset directory.
+
+## Verified second-stage originals
+
+The manifest in `tools/gambit-asset-import.json` pins the SHA-256 of every supplied original archive or audio track. The importer accepts only matching local files or HTTPS downloads from the documented publishers, extracts only media and license notices, and creates canonical mappings and attribution. GitHub Actions can perform this import without exposing runtime network access. The card illustration component consumes only entries present in the generated catalog; missing media retains its existing fallback. The effect and sound packs are staged for subsequent runtime integration, not automatically played by the import.

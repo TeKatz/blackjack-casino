@@ -622,5 +622,9 @@
   {
     "source": "src/BlackjackCasino.Assets/Gambit/licenses/amompharetus-CC0.txt",
     "target": "frontend/public/gambit/licenses/amompharetus-CC0.txt"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/catalog.json",
+    "target": "frontend/public/gambit/external/catalog.json"
   }
 ]

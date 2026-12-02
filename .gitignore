@@ -207,3 +207,5 @@ frontend/.vite/
 /frontend/public/gambit/ui/globe_liquid_cobalt.svg
 /frontend/public/gambit/ui/divider_ornate_gold.svg
 /frontend/public/gambit/licenses/amompharetus-CC0.txt
+
+frontend/public/gambit/external/catalog.json
