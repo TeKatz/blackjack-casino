@@ -262,5 +262,305 @@
   {
     "source": "src/BlackjackCasino.Assets/NineLives/yarn.jpg",
     "target": "frontend/public/nine-lives-art/yarn.jpg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/scenes/act-1-front.png",
+    "target": "frontend/public/gambit/scenes/act-1-front.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/scenes/act-1.png",
+    "target": "frontend/public/gambit/scenes/act-1.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/scenes/act-2-front.png",
+    "target": "frontend/public/gambit/scenes/act-2-front.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/scenes/act-2.png",
+    "target": "frontend/public/gambit/scenes/act-2.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/scenes/act-3-front.png",
+    "target": "frontend/public/gambit/scenes/act-3-front.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/scenes/act-3.png",
+    "target": "frontend/public/gambit/scenes/act-3.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/boss_chaosknight.json",
+    "target": "frontend/public/gambit/units/boss_chaosknight.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/boss_chaosknight.png",
+    "target": "frontend/public/gambit/units/boss_chaosknight.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/boss_cindera.json",
+    "target": "frontend/public/gambit/units/boss_cindera.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/boss_cindera.png",
+    "target": "frontend/public/gambit/units/boss_cindera.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/boss_crystal.json",
+    "target": "frontend/public/gambit/units/boss_crystal.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/boss_crystal.png",
+    "target": "frontend/public/gambit/units/boss_crystal.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/boss_kron.json",
+    "target": "frontend/public/gambit/units/boss_kron.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/boss_kron.png",
+    "target": "frontend/public/gambit/units/boss_kron.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/boss_serpenti.json",
+    "target": "frontend/public/gambit/units/boss_serpenti.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/boss_serpenti.png",
+    "target": "frontend/public/gambit/units/boss_serpenti.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/boss_shadowlord.json",
+    "target": "frontend/public/gambit/units/boss_shadowlord.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/boss_shadowlord.png",
+    "target": "frontend/public/gambit/units/boss_shadowlord.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/boss_solfist.json",
+    "target": "frontend/public/gambit/units/boss_solfist.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/boss_solfist.png",
+    "target": "frontend/public/gambit/units/boss_solfist.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/f1_general.json",
+    "target": "frontend/public/gambit/units/f1_general.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/f1_general.png",
+    "target": "frontend/public/gambit/units/f1_general.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/f2_general.json",
+    "target": "frontend/public/gambit/units/f2_general.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/f2_general.png",
+    "target": "frontend/public/gambit/units/f2_general.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/f2_mage4winds.json",
+    "target": "frontend/public/gambit/units/f2_mage4winds.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/f2_mage4winds.png",
+    "target": "frontend/public/gambit/units/f2_mage4winds.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_arakiheadhunter.json",
+    "target": "frontend/public/gambit/units/neutral_arakiheadhunter.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_arakiheadhunter.png",
+    "target": "frontend/public/gambit/units/neutral_arakiheadhunter.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_ashmephyt.json",
+    "target": "frontend/public/gambit/units/neutral_ashmephyt.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_ashmephyt.png",
+    "target": "frontend/public/gambit/units/neutral_ashmephyt.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_astralcrusader.json",
+    "target": "frontend/public/gambit/units/neutral_astralcrusader.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_astralcrusader.png",
+    "target": "frontend/public/gambit/units/neutral_astralcrusader.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_beastphasehound.json",
+    "target": "frontend/public/gambit/units/neutral_beastphasehound.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_beastphasehound.png",
+    "target": "frontend/public/gambit/units/neutral_beastphasehound.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_bloodstonealchemist.json",
+    "target": "frontend/public/gambit/units/neutral_bloodstonealchemist.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_bloodstonealchemist.png",
+    "target": "frontend/public/gambit/units/neutral_bloodstonealchemist.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_blueconjurer.json",
+    "target": "frontend/public/gambit/units/neutral_blueconjurer.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_blueconjurer.png",
+    "target": "frontend/public/gambit/units/neutral_blueconjurer.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_bonereaper.json",
+    "target": "frontend/public/gambit/units/neutral_bonereaper.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_bonereaper.png",
+    "target": "frontend/public/gambit/units/neutral_bonereaper.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_capriciouswarrior.json",
+    "target": "frontend/public/gambit/units/neutral_capriciouswarrior.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_capriciouswarrior.png",
+    "target": "frontend/public/gambit/units/neutral_capriciouswarrior.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_chaoselemental.json",
+    "target": "frontend/public/gambit/units/neutral_chaoselemental.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_chaoselemental.png",
+    "target": "frontend/public/gambit/units/neutral_chaoselemental.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_crimsonmystic.json",
+    "target": "frontend/public/gambit/units/neutral_crimsonmystic.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_crimsonmystic.png",
+    "target": "frontend/public/gambit/units/neutral_crimsonmystic.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_critterc.json",
+    "target": "frontend/public/gambit/units/neutral_critterc.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_critterc.png",
+    "target": "frontend/public/gambit/units/neutral_critterc.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_darknemesis.json",
+    "target": "frontend/public/gambit/units/neutral_darknemesis.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_darknemesis.png",
+    "target": "frontend/public/gambit/units/neutral_darknemesis.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_dreamgazer.json",
+    "target": "frontend/public/gambit/units/neutral_dreamgazer.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_dreamgazer.png",
+    "target": "frontend/public/gambit/units/neutral_dreamgazer.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_firestarter.json",
+    "target": "frontend/public/gambit/units/neutral_firestarter.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_firestarter.png",
+    "target": "frontend/public/gambit/units/neutral_firestarter.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_gambler.json",
+    "target": "frontend/public/gambit/units/neutral_gambler.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_gambler.png",
+    "target": "frontend/public/gambit/units/neutral_gambler.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_geargrinder.json",
+    "target": "frontend/public/gambit/units/neutral_geargrinder.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_geargrinder.png",
+    "target": "frontend/public/gambit/units/neutral_geargrinder.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_ghostlynx.json",
+    "target": "frontend/public/gambit/units/neutral_ghostlynx.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_ghostlynx.png",
+    "target": "frontend/public/gambit/units/neutral_ghostlynx.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_goldenjusticar.json",
+    "target": "frontend/public/gambit/units/neutral_goldenjusticar.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_goldenjusticar.png",
+    "target": "frontend/public/gambit/units/neutral_goldenjusticar.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_golemdragonbone.json",
+    "target": "frontend/public/gambit/units/neutral_golemdragonbone.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_golemdragonbone.png",
+    "target": "frontend/public/gambit/units/neutral_golemdragonbone.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_golemrunesand.json",
+    "target": "frontend/public/gambit/units/neutral_golemrunesand.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_golemrunesand.png",
+    "target": "frontend/public/gambit/units/neutral_golemrunesand.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_golemsteel.json",
+    "target": "frontend/public/gambit/units/neutral_golemsteel.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_golemsteel.png",
+    "target": "frontend/public/gambit/units/neutral_golemsteel.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_golemstone.json",
+    "target": "frontend/public/gambit/units/neutral_golemstone.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_golemstone.png",
+    "target": "frontend/public/gambit/units/neutral_golemstone.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_inquisitorkron.json",
+    "target": "frontend/public/gambit/units/neutral_inquisitorkron.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_inquisitorkron.png",
+    "target": "frontend/public/gambit/units/neutral_inquisitorkron.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_ironclad.json",
+    "target": "frontend/public/gambit/units/neutral_ironclad.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/units/neutral_ironclad.png",
+    "target": "frontend/public/gambit/units/neutral_ironclad.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/licenses/open-duelyst-CC0.txt",
+    "target": "frontend/public/gambit/licenses/open-duelyst-CC0.txt"
   }
 ]
