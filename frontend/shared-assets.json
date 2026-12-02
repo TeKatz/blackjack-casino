@@ -1930,5 +1930,389 @@
   {
     "source": "src/BlackjackCasino.Assets/Gambit/external/credits.txt",
     "target": "frontend/public/gambit/external/credits.txt"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/acid-blob.svg",
+    "target": "frontend/public/gambit/glyphs/acid-blob.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/angel-wings.svg",
+    "target": "frontend/public/gambit/glyphs/angel-wings.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/axe-swing.svg",
+    "target": "frontend/public/gambit/glyphs/axe-swing.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/book-storm.svg",
+    "target": "frontend/public/gambit/glyphs/book-storm.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/bordered-shield.svg",
+    "target": "frontend/public/gambit/glyphs/bordered-shield.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/bottle-vapors.svg",
+    "target": "frontend/public/gambit/glyphs/bottle-vapors.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/bottled-bolt.svg",
+    "target": "frontend/public/gambit/glyphs/bottled-bolt.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/bright-explosion.svg",
+    "target": "frontend/public/gambit/glyphs/bright-explosion.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/broadsword.svg",
+    "target": "frontend/public/gambit/glyphs/broadsword.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/broken-bottle.svg",
+    "target": "frontend/public/gambit/glyphs/broken-bottle.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/broken-shield.svg",
+    "target": "frontend/public/gambit/glyphs/broken-shield.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/castle.svg",
+    "target": "frontend/public/gambit/glyphs/castle.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/cloak-dagger.svg",
+    "target": "frontend/public/gambit/glyphs/cloak-dagger.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/comet-spark.svg",
+    "target": "frontend/public/gambit/glyphs/comet-spark.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/concentration-orb.svg",
+    "target": "frontend/public/gambit/glyphs/concentration-orb.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/crenulated-shield.svg",
+    "target": "frontend/public/gambit/glyphs/crenulated-shield.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/crescent-blade.svg",
+    "target": "frontend/public/gambit/glyphs/crescent-blade.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/crossed-swords.svg",
+    "target": "frontend/public/gambit/glyphs/crossed-swords.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/crown-coin.svg",
+    "target": "frontend/public/gambit/glyphs/crown-coin.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/crown.svg",
+    "target": "frontend/public/gambit/glyphs/crown.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/crystal-cluster.svg",
+    "target": "frontend/public/gambit/glyphs/crystal-cluster.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/crystalize.svg",
+    "target": "frontend/public/gambit/glyphs/crystalize.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/curly-wing.svg",
+    "target": "frontend/public/gambit/glyphs/curly-wing.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/cursed-star.svg",
+    "target": "frontend/public/gambit/glyphs/cursed-star.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/daggers.svg",
+    "target": "frontend/public/gambit/glyphs/daggers.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/dead-eye.svg",
+    "target": "frontend/public/gambit/glyphs/dead-eye.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/dervish-swords.svg",
+    "target": "frontend/public/gambit/glyphs/dervish-swords.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/diving-dagger.svg",
+    "target": "frontend/public/gambit/glyphs/diving-dagger.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/double-ringed-orb.svg",
+    "target": "frontend/public/gambit/glyphs/double-ringed-orb.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/dripping-blade.svg",
+    "target": "frontend/public/gambit/glyphs/dripping-blade.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/edged-shield.svg",
+    "target": "frontend/public/gambit/glyphs/edged-shield.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/empty-hourglass.svg",
+    "target": "frontend/public/gambit/glyphs/empty-hourglass.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/energy-shield.svg",
+    "target": "frontend/public/gambit/glyphs/energy-shield.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/erlenmeyer.svg",
+    "target": "frontend/public/gambit/glyphs/erlenmeyer.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/evil-book.svg",
+    "target": "frontend/public/gambit/glyphs/evil-book.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/evil-comet.svg",
+    "target": "frontend/public/gambit/glyphs/evil-comet.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/evil-moon.svg",
+    "target": "frontend/public/gambit/glyphs/evil-moon.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/explosion-rays.svg",
+    "target": "frontend/public/gambit/glyphs/explosion-rays.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/extraction-orb.svg",
+    "target": "frontend/public/gambit/glyphs/extraction-orb.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/feathered-wing.svg",
+    "target": "frontend/public/gambit/glyphs/feathered-wing.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/fire-bomb.svg",
+    "target": "frontend/public/gambit/glyphs/fire-bomb.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/fireball.svg",
+    "target": "frontend/public/gambit/glyphs/fireball.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/flamed-leaf.svg",
+    "target": "frontend/public/gambit/glyphs/flamed-leaf.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/floating-crystal.svg",
+    "target": "frontend/public/gambit/glyphs/floating-crystal.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/fluffy-flame.svg",
+    "target": "frontend/public/gambit/glyphs/fluffy-flame.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/gear-hammer.svg",
+    "target": "frontend/public/gambit/glyphs/gear-hammer.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/goo-explosion.svg",
+    "target": "frontend/public/gambit/glyphs/goo-explosion.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/goo-skull.svg",
+    "target": "frontend/public/gambit/glyphs/goo-skull.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/hammer-drop.svg",
+    "target": "frontend/public/gambit/glyphs/hammer-drop.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/heart-bottle.svg",
+    "target": "frontend/public/gambit/glyphs/heart-bottle.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/heart-inside.svg",
+    "target": "frontend/public/gambit/glyphs/heart-inside.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/heart-organ.svg",
+    "target": "frontend/public/gambit/glyphs/heart-organ.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/heart-tower.svg",
+    "target": "frontend/public/gambit/glyphs/heart-tower.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/heavy-lightning.svg",
+    "target": "frontend/public/gambit/glyphs/heavy-lightning.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/hourglass.svg",
+    "target": "frontend/public/gambit/glyphs/hourglass.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/ice-shield.svg",
+    "target": "frontend/public/gambit/glyphs/ice-shield.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/ice-spear.svg",
+    "target": "frontend/public/gambit/glyphs/ice-spear.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/lantern.svg",
+    "target": "frontend/public/gambit/glyphs/lantern.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/laurel-crown.svg",
+    "target": "frontend/public/gambit/glyphs/laurel-crown.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/layered-armor.svg",
+    "target": "frontend/public/gambit/glyphs/layered-armor.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/lightning-arc.svg",
+    "target": "frontend/public/gambit/glyphs/lightning-arc.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/lightning-branches.svg",
+    "target": "frontend/public/gambit/glyphs/lightning-branches.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/lightning-electron.svg",
+    "target": "frontend/public/gambit/glyphs/lightning-electron.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/lightning-shout.svg",
+    "target": "frontend/public/gambit/glyphs/lightning-shout.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/lotus-flower.svg",
+    "target": "frontend/public/gambit/glyphs/lotus-flower.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/magic-portal.svg",
+    "target": "frontend/public/gambit/glyphs/magic-portal.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/magic-shield.svg",
+    "target": "frontend/public/gambit/glyphs/magic-shield.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/mailed-fist.svg",
+    "target": "frontend/public/gambit/glyphs/mailed-fist.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/mirror-mirror.svg",
+    "target": "frontend/public/gambit/glyphs/mirror-mirror.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/open-book.svg",
+    "target": "frontend/public/gambit/glyphs/open-book.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/plain-dagger.svg",
+    "target": "frontend/public/gambit/glyphs/plain-dagger.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/poison-bottle.svg",
+    "target": "frontend/public/gambit/glyphs/poison-bottle.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/poison-gas.svg",
+    "target": "frontend/public/gambit/glyphs/poison-gas.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/potion-ball.svg",
+    "target": "frontend/public/gambit/glyphs/potion-ball.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/pouring-chalice.svg",
+    "target": "frontend/public/gambit/glyphs/pouring-chalice.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/power-lightning.svg",
+    "target": "frontend/public/gambit/glyphs/power-lightning.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/relic-blade.svg",
+    "target": "frontend/public/gambit/glyphs/relic-blade.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/riot-shield.svg",
+    "target": "frontend/public/gambit/glyphs/riot-shield.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/scroll-unfurled.svg",
+    "target": "frontend/public/gambit/glyphs/scroll-unfurled.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/shield-bounces.svg",
+    "target": "frontend/public/gambit/glyphs/shield-bounces.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/shield-reflect.svg",
+    "target": "frontend/public/gambit/glyphs/shield-reflect.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/shining-heart.svg",
+    "target": "frontend/public/gambit/glyphs/shining-heart.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/shiny-purse.svg",
+    "target": "frontend/public/gambit/glyphs/shiny-purse.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/skull-crossed-bones.svg",
+    "target": "frontend/public/gambit/glyphs/skull-crossed-bones.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/smoking-orb.svg",
+    "target": "frontend/public/gambit/glyphs/smoking-orb.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/spiked-armor.svg",
+    "target": "frontend/public/gambit/glyphs/spiked-armor.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/spiral-bottle.svg",
+    "target": "frontend/public/gambit/glyphs/spiral-bottle.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/standing-potion.svg",
+    "target": "frontend/public/gambit/glyphs/standing-potion.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/sword-array.svg",
+    "target": "frontend/public/gambit/glyphs/sword-array.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/sword-break.svg",
+    "target": "frontend/public/gambit/glyphs/sword-break.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/sword-clash.svg",
+    "target": "frontend/public/gambit/glyphs/sword-clash.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/sword-slice.svg",
+    "target": "frontend/public/gambit/glyphs/sword-slice.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/targeting.svg",
+    "target": "frontend/public/gambit/glyphs/targeting.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/tattered-banner.svg",
+    "target": "frontend/public/gambit/glyphs/tattered-banner.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/glyphs/thorny-vine.svg",
+    "target": "frontend/public/gambit/glyphs/thorny-vine.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/licenses/game-icons-lorc-CC-BY-3.0.txt",
+    "target": "frontend/public/gambit/licenses/game-icons-lorc-CC-BY-3.0.txt"
   }
 ]

@@ -11,3 +11,7 @@ Canonical files are in `src/BlackjackCasino.Assets/Gambit/` and synchronized by 
 ## Verified second-stage originals
 
 The manifest in `tools/gambit-asset-import.json` pins the SHA-256 of every supplied original archive or audio track. The importer accepts only matching local files or HTTPS downloads from the documented publishers, extracts only media and license notices, and creates canonical mappings and attribution. GitHub Actions can perform this import without exposing runtime network access. The card illustration component consumes only entries present in the generated catalog; missing media retains its existing fallback. The effect and sound packs are staged for subsequent runtime integration, not automatically played by the import.
+
+## Lorc / Game-Icons
+
+95 original SVGs from https://github.com/game-icons/icons/tree/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc, CC BY 3.0. 80 distinct fixed card motifs, plus relic and status symbols. The source graphics are unmodified; CSS applies class colors. In-game dialogs and packaged attribution identify Lorc. All previously imported artwork remains intact.

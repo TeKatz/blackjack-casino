@@ -46,7 +46,7 @@ export function GambitArena({hero,enemy,act,cue,motionEnabled,onReady}:{hero:num
     const background=new Sprite(bg),foreground=new Sprite(front),world=new Container(),fx=new Graphics(),shadows=new Graphics();
     const a=fighter(ht,ha,1,1),b=fighter(et,ea,-1,enemy>=24?1.32:1.04);
     for(const f of [a,b])for(const arr of Object.values(f.animations))owned.push(...arr);
-    app.stage.addChild(background,world,foreground);world.addChild(shadows,a.sprite,b.sprite,fx);foreground.alpha=.56;
+    app.stage.addChild(background,foreground,world);world.addChild(shadows,a.sprite,b.sprite,fx);foreground.alpha=.56;
     let w=1,h=1;
     const resize=()=>{if(cancelled)return;w=Math.max(1,el!.clientWidth);h=Math.max(1,el!.clientHeight);app.renderer.resize(w,h);cover(background,w,h);cover(foreground,w,h);};
     resize();observer=new ResizeObserver(resize);observer.observe(el!);el!.appendChild(app.canvas);

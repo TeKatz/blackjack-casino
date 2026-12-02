@@ -540,7 +540,7 @@ function LobbyApp() {
       <div className="native-lobby-loading">THE MIDNIGHT CLUB · {data.language==='de'?'Lade Spielerdaten…':'Loading player data…'}</div>
     </div>;
   }
-  return <div className="casino-lobby-shell" data-reduced={lowMotion || !data.animationsEnabled}>
+  return <><div className="casino-lobby-shell" data-reduced={lowMotion || !data.animationsEnabled} style={gambitOpen?{display:"none"}:undefined}>
     {nativePreviewNotice&&<div className="native-preview-notice" role="status">
       <strong>{de?'NativeShell-Vorschau':'NativeShell Preview'}</strong>
       <span>{nativePreviewNotice}</span>
@@ -670,7 +670,7 @@ function LobbyApp() {
         notice={scratchcardsNotice}
         onBack={()=>{closeScratchcards();setFilter('all');}}
         onBuy={buyScratchcard} onCollect={collectScratchcard}/>:
-      gambitOpen?<GambitScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>setGambitOpen(false)}/>:
+
       pokerOpen?<PokerScreen language={data.language} onBack={()=>setPokerOpen(false)}/>:
       arcadeOpen?<ArcadeMenu language={data.language} onBack={()=>setArcadeOpen(false)}/>:null}
       <main className="lobby-main" style={{display:lobbyContentVisible?undefined:'none'}}>
@@ -745,7 +745,7 @@ function LobbyApp() {
       <span>{shopNotice.message}</span>
       <button type="button" onClick={()=>setShopNotice(null)} aria-label="Dismiss message">×</button>
     </div>}
-  </div>;
+  </div>{gambitOpen&&<div className="gambit-fullscreen"><GambitScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>setGambitOpen(false)}/></div>}</>;
 }
 
 createRoot(document.getElementById('root')!).render(<LobbyApp/>);
