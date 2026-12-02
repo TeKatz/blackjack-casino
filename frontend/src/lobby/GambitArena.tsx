@@ -1,8 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {Application,Assets,Container,Graphics,Rectangle,Sprite,Texture} from 'pixi.js';
-import {idleFrames,loadAtlas,sceneUrl,unitName,unitUrl} from './gambitAssets';
+import {loadAtlas,unitName,unitUrl} from './gambitAssets';
 import type {AnimationName,CombatCue,UnitAtlas,UnitFrame} from './gambitAssets';
-import {landscapeFit} from './gambitPresentation';
 type Fighter={sprite:Sprite;animations:Partial<Record<AnimationName,Texture[]>>;idle:Texture[];scale:number;side:1|-1};
 type Particle={x:number;y:number;vx:number;vy:number;size:number;life:number;color:number};
 const duration=760;
@@ -25,10 +24,6 @@ function animate(f:Fighter,name:AnimationName,ms:number,loop:boolean,span:number
  const idx=loop?Math.floor(ms/85)%seq.length:Math.min(seq.length-1,Math.floor(Math.max(0,ms)/span*seq.length));
  if(f.sprite.texture!==seq[idx])f.sprite.texture=seq[idx];
 }
-function cover(sprite:Sprite,w:number,h:number){
- const fit=landscapeFit(w,h,sprite.texture.width,sprite.texture.height);
- sprite.scale.set(fit.scale);sprite.anchor.set(.5);sprite.position.set(fit.x,fit.y);
-}
 export function GambitArena({hero,enemy,act,cue,motionEnabled,onReady}:{hero:number;enemy:number;act:number;cue:CombatCue|null;motionEnabled:boolean;onReady:(ready:boolean)=>void}){
  const host=useRef<HTMLDivElement>(null),latest=useRef({cue,motionEnabled}),notify=useRef(onReady),[failed,setFailed]=useState(false);
  latest.current={cue,motionEnabled};notify.current=onReady;
@@ -42,19 +37,19 @@ export function GambitArena({hero,enemy,act,cue,motionEnabled,onReady}:{hero:num
    try{
     await app.init({width:Math.max(1,el!.clientWidth),height:Math.max(1,el!.clientHeight),resolution:Math.min(window.devicePixelRatio||1,2),autoDensity:true,backgroundAlpha:0,antialias:false,preference:'webgl'});
     initialized=true;if(cancelled){cleanup();return;}
-    const [ha,ea,ht,et,bg]=await Promise.all([loadAtlas(heroName!),loadAtlas(enemyName!),Assets.load<Texture>(unitUrl(heroName!,'png')),Assets.load<Texture>(unitUrl(enemyName!,'png')),Assets.load<Texture>(sceneUrl(act))]);
+    const [ha,ea,ht,et]=await Promise.all([loadAtlas(heroName!),loadAtlas(enemyName!),Assets.load<Texture>(unitUrl(heroName!,'png')),Assets.load<Texture>(unitUrl(enemyName!,'png'))]);
     if(cancelled){cleanup();return;}
-    const background=new Sprite(bg),world=new Container(),fx=new Graphics(),shadows=new Graphics();
+    const world=new Container(),fx=new Graphics(),shadows=new Graphics();
     const a=fighter(ht,ha,1,1),b=fighter(et,ea,-1,enemy>=24?1.32:1.04);
     for(const f of [a,b])for(const arr of Object.values(f.animations))owned.push(...arr);
-    app.stage.addChild(background,world);world.addChild(shadows,a.sprite,b.sprite,fx);
+    app.stage.addChild(world);world.addChild(shadows,a.sprite,b.sprite,fx);
     let w=0,h=0;
-    const resize=()=>{if(cancelled)return;const nw=Math.max(1,el!.clientWidth),nh=Math.max(1,el!.clientHeight);if(nw===w&&nh===h)return;w=nw;h=nh;app.renderer.resize(w,h);cover(background,w,h);};
+    const resize=()=>{if(cancelled)return;const nw=Math.max(1,el!.clientWidth),nh=Math.max(1,el!.clientHeight);if(nw===w&&nh===h)return;w=nw;h=nh;app.renderer.resize(w,h);};
     resize();observer=new ResizeObserver(resize);observer.observe(el!);el!.appendChild(app.canvas);
     let elapsed=0,started=-10000,last=-1,active:CombatCue|null=null,particles:Particle[]=[];
     const position=(f:Fighter,x:number,y:number,offset:number)=>{
      const sourceSize=Math.max(f.sprite.texture.orig.width,f.sprite.texture.orig.height);
-     const scale=Math.min(w*.24,h*.83)/sourceSize*f.scale;
+     const scale=Math.min(w*.26,h*.98)/sourceSize*f.scale;
      // Clamp the actual trimmed image above the reserved information strip.
      const tex=f.sprite.texture,top=(tex.trim?.y??0)-tex.orig.height*.67,bottom=top+(tex.trim?.height??tex.orig.height);
      f.sprite.scale.set(scale*f.side,scale);f.sprite.position.set(x+offset,Math.max(-top*scale+6,Math.min(y,h-16-bottom*scale)));
