@@ -13,7 +13,7 @@ public static class GambitWorld
     public static int RemovePrice(GambitRun r)=>(BlackMarket(r)?25:35)+10*r.Removals;
     public static int RelicPrice=>65;
     public static bool Valid(GambitRun r)=>(r.WorldVersion is 0 or CurrentVersion)&&r.ShopRelic>=-1&&r.ShopRelic<GambitCatalog.Relics.Length&&
-        (r.ShopRelic==-1||(BlackMarket(r)&&r.ShopRelic>=50&&!r.Relics.Contains(r.ShopRelic)))&&
+        (r.ShopRelic==-1||(GambitEquipment.Active(r)?r.Phase=="shop"&&GambitEquipment.Eligible(r,r.ShopRelic):BlackMarket(r)&&r.ShopRelic>=50&&r.ShopRelic<58&&!r.Relics.Contains(r.ShopRelic)))&&
         (r.WorldVersion==0||r.Phase!="event"||Current(r) is not null);
     private sealed record Choice(string Name,string De,string Effect,int Value=0,int Gold=0,int Hp=0);
     private sealed record Encounter(string Story,string De,Choice A,Choice B);
@@ -56,7 +56,7 @@ public static class GambitWorld
     {
         if(r.Gold<c.Gold)return de?"Nicht genug Gold":"Not enough gold";
         if(r.Health<=c.Hp)return de?"Nicht genug LP":"Not enough HP";
-        if(c.Effect=="relic"&&r.Relics.Count>=8)return de?"Reliktplätze voll":"Relic slots full";
+        if(c.Effect=="relic"&&r.Relics.Count>=8&&!GambitEquipment.Active(r))return de?"Reliktplätze voll":"Relic slots full";
         if(c.Effect is "card" or "curseGold"&&r.Deck.Count>=60)return de?"Deck voll":"Deck full";
         if(c.Effect=="upgrade"&&UpgradeCount(r)==0)return de?"Keine verbesserbaren Karten":"No upgradeable cards";
         if(c.Effect=="max"&&r.MaxHealth>=200)return de?"Maximale LP erreicht":"Maximum HP reached";
@@ -73,7 +73,7 @@ public static class GambitWorld
             "gold"=>"+"+Math.Min(c.Value,100000-r.Gold+c.Gold)+" Gold",
             "curseGold"=>"+"+Math.Min(c.Value,100000-r.Gold)+" Gold · "+(de?"Verfluchte Schuld ins Deck (2 LP am Zugende auf der Hand)":"Cursed Debt added to deck (2 HP if held at turn end)"),
             "card"=>c.Value==2?(de?"Zufällige seltene oder legendäre Karte":"Random rare or legendary card"):(de?"Zufällige ungewöhnliche oder bessere Karte":"Random uncommon or better card"),
-            "relic"=>de?"Zufälliges neues Relikt":"Random new relic",
+            "relic"=>de?"Zufälliges neues Relikt (bei vollem Inventar Austausch)":"Random new relic (exchange if inventory full)",
             "upgrade"=>(de?"Zufällige Karten verbessern: ":"Random cards upgraded: ")+Math.Min(c.Value,UpgradeCount(r)),
             "fight"=>de?"Elitebegegnung · garantiertes Relikt bei Sieg (wenn Platz)":"Elite encounter · guaranteed relic on victory (if space)",
             _=>""

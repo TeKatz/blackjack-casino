@@ -26,7 +26,7 @@ public static class GambitArchetypes
     public static bool Ready(GambitRun r)=>Active(r)&&r.ArchetypeTriggers==0;
     private static void Trigger(GambitRun r,int card,int amount,string detail)
     {
-        r.ArchetypeTriggers=1;GambitMechanics.Record(r,"archetype",card:card,amount:amount,detail:detail);
+        r.ArchetypeTriggers=1;GambitEquipment.ArchetypeTrigger(r);GambitMechanics.Record(r,"archetype",card:card,amount:amount,detail:detail);
     }
     public static void StartBattle(GambitRun r)
     {
@@ -40,9 +40,9 @@ public static class GambitArchetypes
     public static int AttackBonus(GambitRun r,GambitCard c,int spent)
     {
         if(!Ready(r)||c.Hero!=r.Hero||c.Damage<=0)return 0;
-        return (r.Hero==0&&r.Starter==1)||(r.Hero==2&&r.Starter==0&&spent>=3)?4:0;
+        return (r.Hero==0&&r.Starter==1)||(r.Hero==2&&r.Starter==0&&spent>=3)?(4+(r.Hero==0&&GambitRelics.Has(r,59)?3:r.Hero==2&&GambitRelics.Has(r,64)?5:0)):0;
     }
-    public static int PoisonBonus(GambitRun r,GambitCard c)=>Ready(r)&&r.Hero==1&&r.Starter==1&&c.Hero==1&&c.Poison>0?2:0;
+    public static int PoisonBonus(GambitRun r,GambitCard c)=>Ready(r)&&r.Hero==1&&r.Starter==1&&c.Hero==1&&c.Poison>0?2+(GambitRelics.Has(r,62)?2:0):0;
     public static int Toxic(GambitRun r)=>!Active(r)?5:r.Starter==0?4:3;
     public static int Neutralize(GambitRun r)=>!Active(r)?6:r.Starter==1?5:4;
     public static int Distill(GambitRun r)=>1;

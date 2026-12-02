@@ -181,7 +181,22 @@ public static class GambitCatalog
         new(54,"Phoenix Heart","Phönixherz",14,1),
         new(55,"Alchemist's Dream","Traum des Alchemisten",15,2),
         new(56,"Everlasting Aegis","Ewige Ägis",16,4),
-        new(57,"Venom Lens","Giftlinse",17,2)
+        new(57,"Venom Lens","Giftlinse",17,2),
+        new(58,"Bastion Sigil","Bastionssiegel",18,1),
+        new(59,"Vanguard Fang","Vorhutzahn",19,1),
+        new(60,"Banner of Dawn","Banner der Morgenröte",20,1),
+        new(61,"Duelist's Knot","Duellantenknoten",21,1),
+        new(62,"Viper's Fang","Vipernzahn",22,1),
+        new(63,"Veil of Smoke","Rauchschleier",23,1),
+        new(64,"Arcane Prism","Arkanes Prisma",24,1),
+        new(65,"Borrowed Hour","Geliehene Stunde",25,1),
+        new(66,"Rime Mirror","Reifspiegel",26,1),
+        new(67,"Viridian Crucible","Grüner Schmelztiegel",27,1),
+        new(68,"Silver Mortar","Silbermörser",28,1),
+        new(69,"Mercury Coil","Quecksilberspule",29,1),
+        new(70,"Crown of Hunger","Krone des Hungers",30,1),
+        new(71,"Borrowed Blood","Geliehenes Blut",31,1),
+        new(72,"Blighted Ember","Verseuchte Glut",32,1)
     ];
     public static readonly GambitEvent[] Events=[new(0,"Quiet Shrine","Stiller Schrein",0),new(1,"Old Fountain","Alter Brunnen",0),new(2,"The Wishing Well","Wunschbrunnen",0),new(3,"Hidden Apothecary","Versteckte Apotheke",0),new(4,"Velvet Chapel","Samtkapelle",0),new(5,"Strange Merchant","Seltsamer Händler",1),new(6,"Lost Purse","Verlorene Börse",1),new(7,"The Silver Door","Silbertür",1),new(8,"Gilded Chest","Goldtruhe",1),new(9,"Secret Auction","Geheime Auktion",1),new(10,"Broken Mirror","Zerbrochener Spiegel",2),new(11,"Ancient Library","Alte Bibliothek",2),new(12,"Fallen Knight","Gefallener Ritter",2),new(13,"Moonlit Contract","Mondvertrag",2),new(14,"The Black Bell","Schwarze Glocke",2),new(15,"Silent Workshop","Stille Werkstatt",3),new(16,"Forgotten Forge","Vergessene Schmiede",3),new(17,"Royal Crypt","Königsgruft",3),new(18,"Glass Altar","Glasaltar",3),new(19,"Midnight Oracle","Mitternachtsorakel",3)];
 }
