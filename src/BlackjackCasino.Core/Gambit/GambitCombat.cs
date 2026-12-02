@@ -11,9 +11,12 @@ public sealed class GambitFoe
     public int Poison {get;set;}
     public int Weak {get;set;}
     public int Vulnerable {get;set;}
+    public int Power {get;set;}
+    public int Reflect {get;set;}
+    public bool HasSummoned {get;set;}
     public GambitFoe Copy()=>(GambitFoe)MemberwiseClone();
 }
-public sealed record GambitFoeView(int Slot,int Enemy,int Health,int MaxHealth,int Block,int Poison,int Weak,int Vulnerable,string Intent,int IntentAmount);
+public sealed record GambitFoeView(int Slot,int Enemy,int Health,int MaxHealth,int Block,int Poison,int Weak,int Vulnerable,string Intent,int IntentAmount,int IntentExtra,int IntentHits,int Power,int Reflect,int BossPhase,int PhaseCount);
 
 public static class GambitCombat
 {
@@ -51,17 +54,12 @@ public static class GambitCombat
     }
     public static (string Kind,int Amount) Intent(GambitRun r,GambitFoe f)
     {
-        if(r.Phase!="battle"||f.Health<=0||f.Enemy<0)return ("none",0);
-        var e=GambitCatalog.Enemies[f.Enemy];int n=e.Attack+r.Difficulty+(r.Elite?3:0)+r.Turn/4;
-        var (kind,amount)=((r.Turn+e.Pattern)%5) switch{0=>("guard",8+r.Act*3),1=>("heavy",n+4),2=>("weaken",Math.Max(1,n-3)),_=>("attack",n)};
-        int count=Math.Max(1,r.Foes.Count);
-        if(count>1)amount=Math.Max(1,(amount*(count==2?65:48)+99)/100);
-        return (kind,amount);
+        var plan=GambitEnemyBrain.Plan(r,f);return (plan.Kind,plan.Amount);
     }
     public static GambitFoeView[] View(GambitRun r)
     {
         if(r.Foes.Count==0&&r.Phase=="battle"){r=r.Copy();Prepare(r);}
-        return r.Foes.Select(f=>{var (kind,amount)=Intent(r,f);return new GambitFoeView(f.Slot,f.Enemy,f.Health,f.MaxHealth,f.Block,f.Poison,f.Weak,f.Vulnerable,kind,amount);}).ToArray();
+        return r.Foes.Select(f=>{var plan=GambitEnemyBrain.Plan(r,f);return new GambitFoeView(f.Slot,f.Enemy,f.Health,f.MaxHealth,f.Block,f.Poison,f.Weak,f.Vulnerable,plan.Kind,plan.Amount,plan.Extra,plan.Hits,f.Power,f.Reflect,GambitEnemyBrain.Phase(f),GambitEnemyBrain.PhaseCount(f.Enemy));}).ToArray();
     }
     public static void Damage(GambitFoe f,int amount)
     {
@@ -75,7 +73,7 @@ public static class GambitCombat
         for(int i=0;i<r.Foes.Count;i++)
         {
             var f=r.Foes[i];
-            if(f is null||f.Slot!=i||f.Enemy is <0 or >=30||f.MaxHealth is <=0 or >10000||f.Health<0||f.Health>f.MaxHealth||f.Block is <0 or >10000||f.Poison is <0 or >10000||f.Weak is <0 or >100||f.Vulnerable is <0 or >100)return false;
+            if(f is null||f.Slot!=i||f.Enemy is <0 or >=30||f.MaxHealth is <=0 or >10000||f.Health<0||f.Health>f.MaxHealth||f.Block is <0 or >10000||f.Poison is <0 or >10000||f.Weak is <0 or >100||f.Vulnerable is <0 or >100||f.Power is <0 or >20||f.Reflect is <0 or >12)return false;
         }
         return r.Enemy==r.Foes[0].Enemy&&r.EnemyHealth==r.Foes.Sum(f=>f.Health)&&r.EnemyMaxHealth==r.Foes.Sum(f=>f.MaxHealth)&&(r.Phase!="battle"||r.EnemyHealth>0);
     }

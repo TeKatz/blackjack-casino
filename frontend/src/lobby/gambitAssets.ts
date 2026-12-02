@@ -31,7 +31,7 @@ export function loadAtlas(name:string):Promise<UnitAtlas>{
  }
  return promise;
 }
-export type CombatFoe={slot:number;enemy:number;health:number;maxHealth:number;block:number;poison:number;weak:number;vulnerable:number;intent?:string;intentAmount?:number};
+export type CombatFoe={slot:number;enemy:number;health:number;maxHealth:number;block:number;poison:number;weak:number;vulnerable:number;intent?:string;intentAmount?:number;intentExtra?:number;intentHits?:number;power?:number;reflect?:number;bossPhase?:number;phaseCount?:number};
 export const allTargets=(id:number)=>[11,39,58,79].includes(id%80);
 export type CombatCue={revision:number;kind:'attack'|'magic'|'poison'|'guard'|'heal'|'energy'|'enemy';enemyLoss:number;playerLoss:number;dead:boolean;cardId?:number;foeHits?:{slot:number;loss:number;dead:boolean}[];targetSlot?:number;actorSlots?:number[]};
 export type CueRun={hero:number;act:number;room:number;enemy:number;phase:string;played:number;turn:number;enemyHealth:number;health:number;log:string[];block:number;foes?:CombatFoe[]};

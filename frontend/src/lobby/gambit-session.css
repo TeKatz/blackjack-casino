@@ -169,3 +169,18 @@
 .gambit-card-effects .effect-class .gambit-status-pixel,.gambit-card-effects .effect-class .gambit-glyph{width:15px;height:15px;flex:none}
 .gambit-hero-copy .gambit-hero-mechanic{color:#e0c8a9;min-height:0;font-size:11px}
 @media(max-width:900px){.gambit-fullscreen .gambit-turn{flex-wrap:wrap}.gambit-class-identity{min-width:120px}.gambit-class-heading{font-size:10px}}
+
+/* Native intent values are already weakness-adjusted. Support and status intents have distinct tints. */
+.gambit-intent.fortify,.gambit-intent.mirror,.gambit-intent.guard{background:#25384be8;border-color:#91c5e1;color:#bfdef5}
+.gambit-intent.heal,.gambit-intent.poison{background:#203c2fe8;border-color:#8acb93;color:#c5f3b2}
+.gambit-intent.freeze{background:#26334ae8;border-color:#8bd5ef;color:#c4edff}
+.gambit-intent.rally,.gambit-intent.summon{background:#3d3021e8;border-color:#d4a970;color:#ffe0a6}
+.gambit-intent.judgment,.gambit-intent.double{background:#3c2334e8;border-color:#dd9aba;color:#f8cfdf}
+.gambit-intent{max-width:96%;box-sizing:border-box;white-space:nowrap}
+.gambit-intent small{overflow:hidden;text-overflow:ellipsis}
+.gambit-boss-phase{display:inline-flex;align-items:center;gap:3px;color:#edc694;font-size:10px;white-space:nowrap}
+.gambit-boss-phase i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #ae8157;background:#241924}
+.gambit-boss-phase i.active{background:#f3be72;box-shadow:0 0 7px #e6aa6a}.gambit-boss-phase i.past{background:#825747}
+.gambit-card .gambit-cost.frosted{border-color:#b9edff;background:radial-gradient(circle at 35% 25%,#90e4ff,#2b567e 75%);box-shadow:0 0 8px #8bd5ef88}
+.gambit-enemy-description{font-size:11px;line-height:1.35;color:#cbbfd1;margin:4px 0 0}
+.gambit-bestiary article{align-content:start}
