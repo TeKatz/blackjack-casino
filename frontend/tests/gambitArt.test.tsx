@@ -12,7 +12,7 @@ describe('Gambit visual catalog',()=>{
  });
  it('renders art for each native card ID and scene',()=>{
   const cards=Array.from({length:80},(_,i)=>renderToStaticMarkup(<CardArt id={i} hero={Math.floor(i/20)}/>));
-  expect(cards.every((s,i)=>s.includes('data-card-art="'+i+'"')&&s.includes('<path'))).toBe(true);
+  expect(cards.every((s,i)=>s.includes('data-gambit-card-art="'+i+'"')&&s.includes('ability-atlas.png')&&!s.includes('<svg'))).toBe(true);
   expect(renderToStaticMarkup(<Backdrop act={2} room="shop"/>)).toContain('<svg');
   expect(renderToStaticMarkup(<GambitTileArt/>)).toContain('gambit-backdrop');
  });

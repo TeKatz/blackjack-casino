@@ -2,9 +2,17 @@
 export const PIXEL_ROOT='/gambit/pixel-pack/';
 export const ABILITY_ATLAS=PIXEL_ROOT+'ability-atlas.png';
 export const MAGIC_ATLAS=PIXEL_ROOT+'magic-atlas.png';
-export const CARD_ABILITY_IDS=[81,47,48,87,83,24,53,27,89,98,63,50,95,57,22,94,38,21,54,90,11,59,2,31,33,35,76,19,15,14,3,4,29,5,30,82,84,74,32,85,6,66,36,42,16,37,40,8,18,12,70,7,67,68,9,34,45,97,17,10,60,86,1,71,23,25,100,72,78,43,73,69,77,26,79,13,99,80,55,62] as const;
-// Existing licensed PNG artwork is a better thematic fit than arbitrary ability icons for these cards.
-export const CARD_ITEM_ART:Readonly<Record<number,string>>={60:'potion_a',63:'potion_b',64:'poison_coating_a',67:'poison_coating_b',70:'steak_a',74:'poison_coating_c'};
+/** Single card-art source for all 80 base cards (20 per class). Indexes are native card IDs.
+ * Alchemist: flask/liquid, catalyst, healing and toxic reaction motifs from the same pack.
+ * Never substitute external item images or SVG art in card illustrations.
+ */
+export const CARD_ABILITY_IDS=[
+ 81,47,48,87,83,24,53,27,89,98,63,50,95,57,22,94,56,75,54,90, // Warden
+ 11,59,77,31,33,35,28,19,15,14,3,4,29,78,30,82,84,74,32,85, // Rogue
+ 6,66,36,42,16,37,40,8,18,12,70,7,67,68,9,34,45,97,17,10, // Arcanist
+ 38,86,1,2,79,88,100,25,23,43,21,69,76,26,5,13,99,80,55,62 // Alchemist
+] as const;
+export const cardArtBaseId=(id:number)=>((id%80)+80)%80;
 export const STATUS_ABILITY_IDS:Readonly<Record<string,number>>={blade:81,shield:47,heart:38,flask:2,spark:37,flame:24,moon:34,eye:4,exhaust:32};
 export function abilityPosition(id:number){const i=Math.max(0,Math.min(99,Math.trunc(id)-1));return `${(i%10)*100/9}% ${Math.floor(i/10)*100/9}%`;}
 export const MAGIC_FRAMES={

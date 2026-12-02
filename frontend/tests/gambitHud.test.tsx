@@ -10,7 +10,23 @@ describe('Gambit polished HUD',()=>{
   const base=renderToStaticMarkup(<CardIllustration id={18}/>);
   expect(base).toContain('ability-atlas.png');expect(base).toContain('data-gambit-card-art="18"');expect(base).toContain(abilityPosition(CARD_ABILITY_IDS[18]));
   expect(renderToStaticMarkup(<CardIllustration id={98}/>)).toBe(base);
-  expect(renderToStaticMarkup(<CardIllustration id={60}/>)).toContain('potion_a.png');
+  const positions=new Set<string>();
+  for(let id=0;id<80;id++){
+   const html=renderToStaticMarkup(<CardIllustration id={id}/>);
+   expect(html).toContain('ability-atlas.png');
+   expect(html).toContain('data-gambit-card-art="'+id+'"');
+   expect(html).toContain('gambit-card-pixel-art');
+   expect(html).toContain(abilityPosition(CARD_ABILITY_IDS[id]));
+   expect(html).not.toMatch(/<img|<svg|\/gambit\/external\/|mask-image|card-item-art/);
+   expect((html.match(/ability-atlas\.png/g)??[]).length).toBe(1);
+   expect(renderToStaticMarkup(<CardIllustration id={id+80}/>)).toBe(html);
+   positions.add(abilityPosition(CARD_ABILITY_IDS[id]));
+  }
+  expect(positions.size).toBe(80);
+ });
+ it('keeps alchemy motifs explicitly allocated in the shared atlas',()=>{
+  // Flask, tonic, catalyst, antidote, elixir and toxic flask were previously mixed-pack images.
+  expect([60,63,64,67,70,74].map(id=>CARD_ABILITY_IDS[id])).toEqual([38,2,79,25,21,5]);
  });
  it('clamps health and renders the full track accurately',()=>{
   expect(healthPercent(50,50)).toBe(100);expect(healthPercent(25,50)).toBe(50);expect(healthPercent(0,50)).toBe(0);

@@ -1,5 +1,5 @@
 // Original SVG artwork retained: Lorc, https://game-icons.net, CC BY 3.0.
-import {ABILITY_ATLAS,abilityPosition,CARD_ABILITY_IDS,CARD_ITEM_ART,STATUS_ABILITY_IDS} from './gambitPixelAssets';
+import {ABILITY_ATLAS,abilityPosition,CARD_ABILITY_IDS,cardArtBaseId,STATUS_ABILITY_IDS} from './gambitPixelAssets';
 import {DUELYST_RELIC_ART,DUELYST_STATUS_ART,duelystIconStyle,type DuelystIconFrame} from './gambitDuelystIcons';
 export const CARD_GLYPHS=[
  "broadsword",
@@ -105,9 +105,8 @@ export function RelicGlyph({effect,id}:{effect:number;id:number}){
  return <span className={'gambit-relic-art tier-'+id%5}><DuelystIcon frame={DUELYST_RELIC_ART[effect]??DUELYST_RELIC_ART[0]} className="gambit-duelyst-relic"/><small aria-hidden="true">{['I','II','III','IV','V'][id%5]}</small></span>;
 }
 export function CardIllustration({id}:{id:number}){
- const base=((id%80)+80)%80;
- const item=CARD_ITEM_ART[base];
- return <div className="gambit-card-emblem gambit-card-emblem-pixel" data-gambit-card-art={base}>{item?<img className="gambit-card-item-art" src={'/gambit/external/icons/'+item+'.png'} alt="" draggable={false}/>:<AbilityIcon id={CARD_ABILITY_IDS[base]} className="gambit-card-pixel-art"/>}</div>;
+ const base=cardArtBaseId(id);
+ return <div className="gambit-card-emblem gambit-card-emblem-pixel" data-gambit-card-art={base}><AbilityIcon id={CARD_ABILITY_IDS[base]} className="gambit-card-pixel-art"/></div>;
 }
 export function healthPercent(value:number,max:number){return Number.isFinite(value)&&Number.isFinite(max)&&max>0?Math.max(0,Math.min(100,value/max*100)):0;}
 export function Health({value,max,enemy=false}:{value:number;max:number;enemy?:boolean}){

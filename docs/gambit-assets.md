@@ -10,7 +10,7 @@ Canonical files are in `src/BlackjackCasino.Assets/Gambit/` and synchronized by 
 
 ## Verified second-stage originals
 
-The manifest in `tools/gambit-asset-import.json` pins the SHA-256 of every supplied original archive or audio track. The importer accepts only matching local files or HTTPS downloads from the documented publishers, extracts only media and license notices, and creates canonical mappings and attribution. GitHub Actions can perform this import without exposing runtime network access. The card illustration component consumes only entries present in the generated catalog; missing media retains its existing fallback. The effect and sound packs are staged for subsequent runtime integration, not automatically played by the import.
+The manifest in `tools/gambit-asset-import.json` pins the SHA-256 of every supplied original archive or audio track. The importer accepts only matching local files or HTTPS downloads from the documented publishers, extracts only media and license notices, and creates canonical mappings and attribution. GitHub Actions can perform this import without exposing runtime network access. The generated catalog stages external media; current card illustrations deliberately use the single ability atlas, not external item images or fallback vectors. The effect and sound packs are staged for subsequent runtime integration, not automatically played by the import.
 
 ## Lorc / Game-Icons
 
@@ -24,7 +24,7 @@ The three arena SVGs and the separate title gate are original presentation asset
 
 ## Selected raster upgrade (2026-12-02)
 
-The three user-supplied CC0 packs are represented by six canonical PNGs in `Gambit/pixel-pack/`, with archive SHA-256 hashes, author credits and transformation details in `pixel-pack/credits.txt`. The 100 ability icons and 100 magic frames are packed into separate lossless atlases. Cards and selected HUD symbols now use ability art, with previously imported item icons for potion-specific cards. Ansimuz's four selected complete environmental compositions are used as panoramic variants for certain elite encounters and merchant, travel and rest banners. The base act scenes remain available. PixiJS loads the magic atlas independently of unit textures, with geometric effects retained when it cannot load. No original combat unit or native rules changed.
+The three user-supplied CC0 packs are represented by six canonical PNGs in `Gambit/pixel-pack/`, with archive SHA-256 hashes, author credits and transformation details in `pixel-pack/credits.txt`. The 100 ability icons and 100 magic frames are packed into separate lossless atlases. All card illustrations use the ability atlas exclusively; selected HUD symbols use ability art as well. Former potion-specific mixed-pack images remain archived but are not rendered as card art. Ansimuz's four selected complete environmental compositions are used as panoramic variants for certain elite encounters and merchant, travel and rest banners. The base act scenes remain available. PixiJS loads the magic atlas independently of unit textures, with geometric effects retained when it cannot load. No original combat unit or native rules changed.
 
 ### OpenDuelyst follow-up candidates (not imported in this change)
 
@@ -33,3 +33,7 @@ At pinned upstream commit `df697549cad25dae6f7a2a863989e2e380841a5b`, `app/resou
 ## OpenDuelyst relic and pile icon upgrade
 
 13 original PNG atlases (10 relic effect families and 3 card/pile symbols) are vendored unchanged from the same pinned upstream commit, under `Gambit/duelyst-icons/`. `credits.json` records upstream paths, exact PNG and PLIST Git blob hashes and first-frame rectangles. Rendering uses the original colors and crops the first unrotated square frame with CSS; no external runtime downloads. All 50 relics retain their existing effect family and five tier labels. Existing card icon and magic packs, portraits, backgrounds, native rules and saves are unchanged. Existing CC0 license is shipped at `gambit/licenses/open-duelyst-CC0.txt`.
+
+## Unified card artwork
+
+All 80 native card IDs and their upgraded variants render the same 24-pixel-cell RPG Ability Icons atlas through `CardIllustration`. Six mixed-pack item overrides were removed, and the alchemy-related mapping was curated against the original atlas while keeping 80 distinct cells. The legacy `CardArt` export delegates to the same renderer. No SVG, cutout or external item-image fallback is permitted for the main card illustration. Hand, archive, deck, shop, reward and upgrade views share this component. Class-specific card borders and effect labels remain independent. Existing licensed archives are retained for other potential uses; no native card rules were changed.
