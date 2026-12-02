@@ -10,7 +10,7 @@ public static class GambitWorld
     public static string Room(GambitRun r)=>r.Path.LastOrDefault()??"";
     public static bool BlackMarket(GambitRun r)=>r.Phase=="shop"&&Room(r)=="blackmarket";
     public static int Price(GambitRun r,int id)=>GambitCards.Price(id)-(BlackMarket(r)&&(GambitCards.Get(id).Rarity is "rare" or "legendary")?10:0);
-    public static int RemovePrice(GambitRun r)=>BlackMarket(r)?25:35;
+    public static int RemovePrice(GambitRun r)=>(BlackMarket(r)?25:35)+10*r.Removals;
     public static int RelicPrice=>65;
     public static bool Valid(GambitRun r)=>(r.WorldVersion is 0 or CurrentVersion)&&r.ShopRelic>=-1&&r.ShopRelic<GambitCatalog.Relics.Length&&
         (r.ShopRelic==-1||(BlackMarket(r)&&r.ShopRelic>=50&&!r.Relics.Contains(r.ShopRelic)))&&

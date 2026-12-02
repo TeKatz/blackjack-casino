@@ -100,8 +100,9 @@ public static class GambitEnemyBrain
             "judgment"=>n+Math.Min(4,r.CardsThisTurn)*2,
             _=>n
         };
-        if(r.Foes.Count>1&&(IsAttack(kind)||kind is "guard" or "fortify" or "heal"))
-            amount=Math.Max(1,(amount*(r.Foes.Count==2?65:48)+99)/100);
+        int scale=f.IntentScale>0?f.IntentScale:r.Foes.Count<=1?100:r.Foes.Count==2?65:48;
+        if(scale<100&&(IsAttack(kind)||kind is "guard" or "fortify" or "heal"))
+            amount=Math.Max(1,(amount*scale+99)/100);
         if(IsAttack(kind)&&f.Weak>0)amount=amount*3/4;
         int extra=kind switch{"poison"=>f.Enemy>=24?2+phase:2,"freeze"=>1,"weaken"=>1,"mirror"=>8+r.Act*2,_=>0};
         return new(kind,amount,extra,kind=="double"?2:1);
@@ -132,7 +133,9 @@ public static class GambitEnemyBrain
                 f.HasSummoned=true;
                 int id=f.Enemy==24?5:1;
                 if(r.Foes.Any(x=>x.Enemy==id))id=f.Enemy==24?2:3;
-                r.Foes.Add(new(){Slot=r.Foes.Count,Enemy=id,Health=plan.Amount,MaxHealth=plan.Amount});
+                int originalScale=r.Foes.Count==1?100:65;
+                foreach(var existing in r.Foes.Where(x=>x.IntentScale==0))existing.IntentScale=originalScale;
+                r.Foes.Add(new(){Slot=r.Foes.Count,Enemy=id,Health=plan.Amount,MaxHealth=plan.Amount,IntentScale=r.Foes.Count==1?65:48});
                 break;
         }
     }

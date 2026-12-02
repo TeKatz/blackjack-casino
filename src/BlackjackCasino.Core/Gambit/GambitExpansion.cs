@@ -9,6 +9,37 @@ public static class GambitCards
     public static int BaseId(int id)=>Upgraded(id)?id-80:id;
     public static int Index(int id)=>BaseId(id)<80?BaseId(id):BaseId(id)-80;
     public static GambitCard Get(int id)=>GambitCatalog.Cards[Index(id)];
+    // Get() remains the stable catalog record. Only Effective() resolves an upgrade.
+    public static GambitCard Effective(int id)
+    {
+        var c=Get(id);if(!Upgraded(id))return c;
+        var u=c with {Damage=c.Damage>0?c.Damage+3:0,Block=c.Block>0?c.Block+3:0,Heal=c.Heal>0?c.Heal+2:0,Poison=c.Poison>0?c.Poison+1:0,Strength=c.Strength>0?c.Strength+1:0};
+        return c.Id switch
+        {
+            37=>u with {Cost=0},
+            44 or 55 or 65 or 184 or 203 or 211 or 215 or 231 or 233 or 235=>u with {Draw=c.Draw+1},
+            45=>u with {Energy=c.Energy+1},
+            75=>u with {Vulnerable=c.Vulnerable+1},
+            _ when u==c&&c.Draw>0=>u with {Draw=c.Draw+1},
+            _ when u==c&&c.Energy>0=>u with {Energy=c.Energy+1},
+            _ when u==c&&c.Weak>0=>u with {Weak=c.Weak+1},
+            _ when u==c&&c.Vulnerable>0=>u with {Vulnerable=c.Vulnerable+1},
+            _=>u
+        };
+    }
+    public static bool Retains(int id)=>BaseId(id) is 13 or 31 or 44 or 67;
+    public static bool IsPower(int id)=>BaseId(id) is 17 or 38 or 51 or 77;
+    public static string Kind(int id)=>IsPower(id)?"power":Get(id).Damage>0?"attack":"skill";
+    public static string PowerEffect(int id)=>BaseId(id) switch{17=>"block",38=>"resource",51=>"resource",77=>"block",_=>""};
+    public static void StartTurnPowers(GambitRun r)
+    {
+        foreach(int id in r.Powers)
+        {
+            if(Get(id).Hero!=r.Hero)continue;
+            if(PowerEffect(id)=="block")r.Block=Math.Min(10000,r.Block+2);
+            else if(PowerEffect(id)=="resource")r.ClassResource=Math.Min(GambitClass.Cap(r.Hero),r.ClassResource+1);
+        }
+    }
     public static int Price(int id)=>Get(id).Rarity switch{"uncommon"=>35,"rare"=>50,"legendary"=>70,_=>25};
     public static int Weight(GambitCard card,bool elite,bool boss)=>card.Rarity switch
     {

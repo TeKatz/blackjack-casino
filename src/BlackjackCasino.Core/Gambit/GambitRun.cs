@@ -6,6 +6,12 @@ public sealed class GambitRun
     public int Difficulty {get;set;}
     public int Starter {get;set;}
     public uint Seed {get;set;}
+    public int RngVersion {get;set;}
+    public uint ShuffleState {get;set;}
+    public uint LootState {get;set;}
+    public uint EncounterState {get;set;}
+    public uint EventState {get;set;}
+    public int Removals {get;set;}
     public int WorldVersion {get;set;}
     public int ShopRelic {get;set;}=-1;
     public int Act {get;set;}=1;
@@ -47,6 +53,8 @@ public sealed class GambitRun
     public List<int> Hand {get;set;}=[];
     public List<int> Draw {get;set;}=[];
     public List<int> Discard {get;set;}=[];
+    public List<int> Exhausted {get;set;}=[];
+    public List<int> Powers {get;set;}=[];
     public List<int> Relics {get;set;}=[];
     public List<int> Offers {get;set;}=[];
     public uint? MapSeed {get;set;}
@@ -56,7 +64,7 @@ public sealed class GambitRun
     public List<string> Routes {get;set;}=[];
     public List<string> Path {get;set;}=[];
     public List<string> Log {get;set;}=[];
-    public GambitRun Copy()=>new(){Hero=Hero,Difficulty=Difficulty,Starter=Starter,Seed=Seed,WorldVersion=WorldVersion,ShopRelic=ShopRelic,Act=Act,Room=Room,Phase=Phase,Health=Health,MaxHealth=MaxHealth,Gold=Gold,Energy=Energy,Block=Block,Strength=Strength,Weak=Weak,PlayerPoison=PlayerPoison,Frost=Frost,CardsThisTurn=CardsThisTurn,FirstAttackUsed=FirstAttackUsed,PhantomUsed=PhantomUsed,PhoenixUsed=PhoenixUsed,RetainBlock=RetainBlock,RelicCards=RelicCards,ClassResource=ClassResource,Reagent=Reagent,ClassEvent=ClassEvent,ClassEventAmount=ClassEventAmount,Turn=Turn,Enemy=Enemy,EnemyHealth=EnemyHealth,EnemyMaxHealth=EnemyMaxHealth,EnemyBlock=EnemyBlock,EnemyPoison=EnemyPoison,EnemyWeak=EnemyWeak,EnemyVulnerable=EnemyVulnerable,Foes=Foes.Select(f=>f.Copy()).ToList(),Event=Event,Elite=Elite,Victories=Victories,Played=Played,Deck=[..Deck],Hand=[..Hand],Draw=[..Draw],Discard=[..Discard],Relics=[..Relics],Offers=[..Offers],MapSeed=MapSeed,MapStart=MapStart,MapInitialRoutes=[..MapInitialRoutes],MapTrail=[..MapTrail],Routes=[..Routes],Path=[..Path],Log=[..Log]};
+    public GambitRun Copy()=>new(){Hero=Hero,Difficulty=Difficulty,Starter=Starter,Seed=Seed,RngVersion=RngVersion,ShuffleState=ShuffleState,LootState=LootState,EncounterState=EncounterState,EventState=EventState,Removals=Removals,WorldVersion=WorldVersion,ShopRelic=ShopRelic,Act=Act,Room=Room,Phase=Phase,Health=Health,MaxHealth=MaxHealth,Gold=Gold,Energy=Energy,Block=Block,Strength=Strength,Weak=Weak,PlayerPoison=PlayerPoison,Frost=Frost,CardsThisTurn=CardsThisTurn,FirstAttackUsed=FirstAttackUsed,PhantomUsed=PhantomUsed,PhoenixUsed=PhoenixUsed,RetainBlock=RetainBlock,RelicCards=RelicCards,ClassResource=ClassResource,Reagent=Reagent,ClassEvent=ClassEvent,ClassEventAmount=ClassEventAmount,Turn=Turn,Enemy=Enemy,EnemyHealth=EnemyHealth,EnemyMaxHealth=EnemyMaxHealth,EnemyBlock=EnemyBlock,EnemyPoison=EnemyPoison,EnemyWeak=EnemyWeak,EnemyVulnerable=EnemyVulnerable,Foes=Foes.Select(f=>f.Copy()).ToList(),Event=Event,Elite=Elite,Victories=Victories,Played=Played,Deck=[..Deck],Hand=[..Hand],Draw=[..Draw],Discard=[..Discard],Exhausted=[..Exhausted],Powers=[..Powers],Relics=[..Relics],Offers=[..Offers],MapSeed=MapSeed,MapStart=MapStart,MapInitialRoutes=[..MapInitialRoutes],MapTrail=[..MapTrail],Routes=[..Routes],Path=[..Path],Log=[..Log]};
 }
 public sealed record GambitProgress
 {
@@ -68,14 +76,16 @@ public sealed record GambitProgress
     public long Battles {get;init;}
     public long CardsPlayed {get;init;}
 }
+public sealed record GambitDamagePreview(int Slot,int HealthLoss);
+public sealed record GambitCardPreview(int HandIndex,int Cost,GambitDamagePreview[] Targets);
 public static class Gambit
 {
     private static readonly string[] Rooms=["battle","elite","event","shop","rest","cache","shrine","forge","blackmarket","rift"];
     private static readonly string[] Phases=["route","battle","event","shop","rest","reward","won","lost"];
-    private static int Next(GambitRun r,int n){r.Seed=unchecked(r.Seed*1664525u+1013904223u);return (int)(r.Seed%(uint)n);}
+    private static int Next(GambitRun r,int n,GambitRandomStream stream=GambitRandomStream.Loot)=>GambitRandom.Next(r,n,stream);
     private static int Relic(GambitRun r,int kind)=>r.Relics.Where(i=>GambitCatalog.Relics[i].Effect==kind).Sum(i=>GambitCatalog.Relics[i].Value);
     private static void Log(GambitRun r,string value){r.Log.Add(value);if(r.Log.Count>12)r.Log.RemoveAt(0);}
-    private static void Shuffle(GambitRun r,List<int> list){for(int i=list.Count-1;i>0;i--){int j=Next(r,i+1);(list[i],list[j])=(list[j],list[i]);}}
+    private static void Shuffle(GambitRun r,List<int> list){for(int i=list.Count-1;i>0;i--){int j=Next(r,i+1,GambitRandomStream.Shuffle);(list[i],list[j])=(list[j],list[i]);}}
     private static bool CardId(int i)=>GambitCards.Valid(i);
     private static GambitCard Card(int id)=>GambitCards.Get(id);
     private static void DrawCards(GambitRun r,int amount)
@@ -91,17 +101,17 @@ public static class Gambit
     {
         if(p is null||p.Revision<0||p.Revision>=long.MaxValue-1||p.Runs<0||p.Wins<0||p.Wins>p.Runs||p.Battles<0||p.CardsPlayed<0||p.BestDifficulty is < -1 or >7)return false;
         if(p.Run is not { } r)return true;
-        return r.Hero is >=0 and <4&&r.Difficulty is >=0 and <=7&&r.Starter is >=0 and <3&&r.Act is >=1 and <=3&&r.Room>=0&&r.Room<=GambitWorld.Depth(r)&&Phases.Contains(r.Phase)&&r.MaxHealth is >0 and <=200&&r.Health>=0&&r.Health<=r.MaxHealth&&r.Gold is >=0 and <=100000&&r.Energy is >=0 and <=100&&r.Block is >=0 and <=10000&&r.Strength is >=0 and <=10000&&r.Weak is >=0 and <=100&&r.Turn is >=0 and <=10000&&r.Enemy is >=-1 and <30&&r.EnemyHealth>=0&&r.EnemyHealth<=r.EnemyMaxHealth&&r.EnemyMaxHealth<=10000&&r.EnemyBlock is >=0 and <=10000&&r.EnemyPoison is >=0 and <=10000&&r.EnemyWeak is >=0 and <=100&&r.EnemyVulnerable is >=0 and <=100&&r.Event is >=-1 and <20&&r.Deck is {Count:>=1 and <=60}&&r.Deck.All(CardId)&&r.Hand is {Count:<=12}&&r.Hand.All(CardId)&&r.Draw is {Count:<=60}&&r.Draw.All(CardId)&&r.Discard is {Count:<=60}&&r.Discard.All(CardId)&&r.Relics is {Count:<=8}&&r.Relics.All(x=>x>=0&&x<GambitCatalog.Relics.Length)&&r.Relics.Distinct().Count()==r.Relics.Count&&r.Offers is {Count:<=4}&&r.Offers.All(x=>GambitCards.Valid(x)&&!GambitCards.Upgraded(x))&&r.Routes is {Count:<=3}&&r.Routes.All(x=>Rooms.Contains(x)||x=="boss")&&r.Path is {Count:<=24}&&r.Path.All(x=>Rooms.Contains(x)||x=="boss")&&r.Log is {Count:<=12}&&r.Log.All(x=>x is not null&&x.Length<=100)&&r.Victories>=0&&r.Victories<=GambitWorld.Total(r)&&r.Played>=0&&GambitMap.Valid(r)&&GambitCombat.Valid(r)&&GambitClass.Valid(r)&&GambitEnemyBrain.Valid(r)&&r.RelicCards is >=0 and <5&&GambitWorld.Valid(r);
+        return r.RngVersion is 0 or 1&&r.Removals is >=0 and <=60&&r.Exhausted is {Count:<=60}&&r.Exhausted.All(CardId)&&r.Powers is {Count:<=60}&&r.Powers.All(GambitCards.IsPower)&&r.Hero is >=0 and <4&&r.Difficulty is >=0 and <=7&&r.Starter is >=0 and <3&&r.Act is >=1 and <=3&&r.Room>=0&&r.Room<=GambitWorld.Depth(r)&&Phases.Contains(r.Phase)&&r.MaxHealth is >0 and <=200&&r.Health>=0&&r.Health<=r.MaxHealth&&r.Gold is >=0 and <=100000&&r.Energy is >=0 and <=100&&r.Block is >=0 and <=10000&&r.Strength is >=0 and <=10000&&r.Weak is >=0 and <=100&&r.Turn is >=0 and <=10000&&r.Enemy is >=-1 and <30&&r.EnemyHealth>=0&&r.EnemyHealth<=r.EnemyMaxHealth&&r.EnemyMaxHealth<=10000&&r.EnemyBlock is >=0 and <=10000&&r.EnemyPoison is >=0 and <=10000&&r.EnemyWeak is >=0 and <=100&&r.EnemyVulnerable is >=0 and <=100&&r.Event is >=-1 and <20&&r.Deck is {Count:>=1 and <=60}&&r.Deck.All(CardId)&&r.Hand is {Count:<=12}&&r.Hand.All(CardId)&&r.Draw is {Count:<=60}&&r.Draw.All(CardId)&&r.Discard is {Count:<=60}&&r.Discard.All(CardId)&&r.Relics is {Count:<=8}&&r.Relics.All(x=>x>=0&&x<GambitCatalog.Relics.Length)&&r.Relics.Distinct().Count()==r.Relics.Count&&r.Offers is {Count:<=4}&&r.Offers.All(x=>GambitCards.Valid(x)&&!GambitCards.Upgraded(x))&&r.Routes is {Count:<=3}&&r.Routes.All(x=>Rooms.Contains(x)||x=="boss")&&r.Path is {Count:<=24}&&r.Path.All(x=>Rooms.Contains(x)||x=="boss")&&r.Log is {Count:<=12}&&r.Log.All(x=>x is not null&&x.Length<=100)&&r.Victories>=0&&r.Victories<=GambitWorld.Total(r)&&r.Played>=0&&GambitMap.Valid(r)&&GambitCombat.Valid(r)&&GambitClass.Valid(r)&&GambitEnemyBrain.Valid(r)&&r.RelicCards is >=0 and <5&&GambitWorld.Valid(r);
     }
     public static GambitRun Start(int hero,int difficulty,int starter,uint seed)
     {
         if(hero<0||hero>=4||difficulty<0||difficulty>7||starter<0||starter>2)throw new ArgumentException("Invalid hero, difficulty or deck.");
         var r=new GambitRun{Hero=hero,Difficulty=difficulty,Starter=starter,Seed=seed,MapSeed=seed,WorldVersion=GambitWorld.CurrentVersion,Health=GambitCatalog.Heroes[hero].Health,MaxHealth=GambitCatalog.Heroes[hero].Health};
-        int b=hero*20;r.Deck=[b,b,b,b+1,b+1,b+1,b+2,b+3,b+4+starter*2,b+5+starter*2];ChooseRoute(r);return r;
+        GambitRandom.Initialize(r,seed);int b=hero*20;r.Deck=[b,b,b,b+1,b+1,b+1,b+2,b+3,b+4+starter*2,b+5+starter*2];ChooseRoute(r);return r;
     }
     private static void ChooseRoute(GambitRun r)
     {
-        r.Foes.Clear();r.ShopRelic=-1;GambitClass.Reset(r);GambitEnemyBrain.Reset(r);GambitRelics.ResetBattle(r);
+        r.Foes.Clear();r.Exhausted.Clear();r.Powers.Clear();r.ShopRelic=-1;GambitClass.Reset(r);GambitEnemyBrain.Reset(r);GambitRelics.ResetBattle(r);
         if(r.Room==GambitWorld.Depth(r)){if(r.Act==3){r.Phase="won";r.Routes.Clear();return;}r.Act++;r.Room=0;r.Health=Math.Min(r.MaxHealth,r.Health+12);}
         r.Phase="route";r.Offers.Clear();r.Routes=GambitMap.Choices(r).Select(n=>n.Kind).ToList();
     }
@@ -111,7 +121,7 @@ public static class Gambit
         if(i<0||i>=choices.Length)throw new ArgumentException("Invalid route.");
         var node=choices[i];string room=node.Kind;r.MapTrail.Add(node.Id);r.Room++;r.Path.Add(room);r.Routes.Clear();
         if(room is "battle" or "elite" or "boss")StartBattle(r,room);
-        else if(room is "event" or "cache" or "shrine" or "forge" or "rift"){r.Phase="event";r.Event=room=="event"?Next(r,20):-1;}
+        else if(room is "event" or "cache" or "shrine" or "forge" or "rift"){r.Phase="event";r.Event=room=="event"?Next(r,20,GambitRandomStream.Event):-1;}
         else if(room is "shop" or "blackmarket")
         {
             r.Phase="shop";MakeOffers(r);
@@ -125,10 +135,10 @@ public static class Gambit
     }
     private static void StartBattle(GambitRun r,string room)
     {
-            r.Phase="battle";r.Elite=room=="elite";r.Enemy=room=="boss"?24+(r.Act-1)*2+Next(r,2):(r.Act-1)*8+Next(r,8);
+            r.Phase="battle";r.Elite=room=="elite";r.Enemy=room=="boss"?24+(r.Act-1)*2+Next(r,2,GambitRandomStream.Encounter):(r.Act-1)*8+Next(r,8,GambitRandomStream.Encounter);
             // Opening encounters and bosses remain duels. Later encounters can form packs.
             int count=room=="boss"||r.Room==1?1:room=="elite"?2:r.Act==3&&r.Room>=3?3:2;
-            GambitClass.Reset(r);GambitEnemyBrain.Reset(r);GambitRelics.ResetBattle(r);GambitCombat.Spawn(r,r.Enemy,count,count>1?Next(r,8):0);r.Strength=Relic(r,7);r.Weak=0;r.Turn=1;r.Energy=3+Relic(r,6);r.Block=Relic(r,1);r.Hand.Clear();r.Discard.Clear();r.Draw=[..r.Deck];Shuffle(r,r.Draw);DrawCards(r,5+Relic(r,4));r.Log.Clear();
+            GambitClass.Reset(r);GambitEnemyBrain.Reset(r);GambitRelics.ResetBattle(r);GambitCombat.Spawn(r,r.Enemy,count,count>1?Next(r,8,GambitRandomStream.Encounter):0);r.Strength=Relic(r,7);r.Weak=0;r.Turn=1;r.Energy=3+Relic(r,6);r.Block=Relic(r,1);r.Hand.Clear();r.Discard.Clear();r.Exhausted.Clear();r.Powers.Clear();r.Draw=[..r.Deck];Shuffle(r,r.Draw);DrawCards(r,5+Relic(r,4));r.Log.Clear();
     }
     private static void MakeOffers(GambitRun r)
     {
@@ -146,11 +156,16 @@ public static class Gambit
     private static void AwardRelic(GambitRun r)
     {
         if(r.Relics.Count>=8)return;
-        var available=Enumerable.Range(0,GambitCatalog.Relics.Length).Where(i=>!r.Relics.Contains(i)).ToArray();r.Relics.Add(available[Next(r,available.Length)]);
+        var available=Enumerable.Range(0,GambitCatalog.Relics.Length).Where(i=>!r.Relics.Contains(i)&&(i!=55||r.Hero==3)).ToArray();
+        int roll=Next(r,available.Sum(GambitRelicsWeight));
+        foreach(int id in available){roll-=GambitRelicsWeight(id);if(roll<0){r.Relics.Add(id);return;}}
     }
+    private static int GambitRelicsWeight(int id)=>id>=50?5:12-(id%5)*2;
     private static void WinBattle(GambitRun r)
     {
-        r.Victories++;r.Health=Math.Min(r.MaxHealth,r.Health+Relic(r,2));r.Gold=Math.Min(100000,r.Gold+15+Next(r,9)+Relic(r,3)+(r.Elite?12:0));
+        r.Victories++;
+        if(r.Act==3&&r.Room==GambitWorld.Depth(r)){r.Phase="reward";r.Offers.Clear();r.Hand.Clear();r.Draw.Clear();r.Discard.Clear();Log(r,"victory");return;}
+        r.Health=Math.Min(r.MaxHealth,r.Health+Relic(r,2));r.Gold=Math.Min(100000,r.Gold+15+Next(r,9)+Relic(r,3)+(r.Elite?12:0));
         if(r.Elite||r.Room==GambitWorld.Depth(r)||Next(r,4)==0)AwardRelic(r);
         r.Phase="reward";MakeOffers(r);r.Hand.Clear();r.Draw.Clear();r.Discard.Clear();Log(r,"victory");
     }
@@ -159,10 +174,30 @@ public static class Gambit
         var f=GambitCombat.View(r).FirstOrDefault(x=>x.Health>0);
         return f is null?("none",0):(f.Intent,f.IntentAmount);
     }
+    private static int DamageAmount(GambitRun r,GambitCard c,GambitFoe f,int spent)
+    {
+        int amount=c.Damage+r.Strength+Relic(r,0)+GambitClass.BonusDamage(r,c,spent)+GambitCards.Bonus(r,c,f);
+        if(r.Weak>0)amount=amount*3/4;if(f.Vulnerable>0)amount=amount*3/2;return amount;
+    }
+    public static GambitCardPreview[] Preview(GambitRun r)
+    {
+        if(r.Phase!="battle")return [];
+        if(r.Foes.Count==0){r=r.Copy();GambitCombat.Prepare(r);}
+        return r.Hand.Select((id,i)=>{
+            var c=GambitCards.Effective(id);int spent=GambitClass.Cards[GambitCards.Index(id)].Kind=="spend"&&c.Hero==r.Hero?r.ClassResource:0;
+            var targets=GambitCombat.Living(r).Select(f=>{
+                var copy=f.Copy();int amount=c.Damage>0?DamageAmount(r,c,f,spent):0;
+                if(c.Damage>0&&c.Special=="mirrorbreak")copy.Block=0;
+                GambitCombat.Damage(copy,amount);if(GambitRelics.Phantom(r,c))GambitCombat.Damage(copy,amount);
+                return new GambitDamagePreview(f.Slot,f.Health-copy.Health);
+            }).ToArray();
+            return new GambitCardPreview(i,GambitRelics.Cost(r,c),targets);
+        }).ToArray();
+    }
     private static void Play(GambitRun r,int i,int target)
     {
         if(i<0||i>=r.Hand.Count)throw new ArgumentException("Invalid card.");
-        int id=r.Hand[i];var c=Card(id);int up=GambitCards.Upgraded(id)?1:0;int cost=GambitRelics.Cost(r,c);
+        int id=r.Hand[i];var c=GambitCards.Effective(id);int cost=GambitRelics.Cost(r,c);
         if(r.Energy<cost)throw new ArgumentException("Not enough energy.");
         var living=GambitCombat.Living(r);
         var targets=Array.Empty<GambitFoe>();
@@ -178,20 +213,23 @@ public static class Gambit
         }
         bool blood=GambitRelics.BloodAttack(r,c),phantom=GambitRelics.Phantom(r,c);
         int spent=GambitClass.BeginCard(r,c);
-        r.Energy-=cost;r.Frost=0;r.Hand.RemoveAt(i);if(c.Exhaust==0)r.Discard.Add(id);
+        r.Energy-=cost;r.Frost=0;r.Hand.RemoveAt(i);
         int reflected=0;
         foreach(var f in targets)
         {
-            if(c.Damage>0){int amount=c.Damage+up*3+r.Strength+Relic(r,0)+GambitClass.BonusDamage(r,c,spent)+GambitCards.Bonus(r,c,f);if(r.Weak>0)amount=amount*3/4;if(f.Vulnerable>0)amount=amount*3/2;if(c.Special=="mirrorbreak"){f.Reflect=0;f.Block=0;}GambitCombat.Damage(f,amount);if(phantom)GambitCombat.Damage(f,amount);if(amount>0)reflected+=GambitEnemyBrain.ConsumeReflection(f);}
+            if(c.Damage>0){int amount=DamageAmount(r,c,f,spent);if(c.Special=="mirrorbreak"){f.Reflect=0;f.Block=0;}GambitCombat.Damage(f,amount);if(phantom)GambitCombat.Damage(f,amount);if(amount>0)reflected+=GambitEnemyBrain.ConsumeReflection(f);}
             if(f.Health==0)continue;
-            if(c.Poison>0)f.Poison=Math.Min(10000,f.Poison+c.Poison+up+Relic(r,5));
+            if(c.Poison>0)f.Poison=Math.Min(10000,f.Poison+c.Poison+Relic(r,5));
             f.Weak=Math.Min(100,f.Weak+c.Weak);f.Vulnerable=Math.Min(100,f.Vulnerable+c.Vulnerable);
         }
-        if(c.Block>0)r.Block=Math.Min(10000,r.Block+c.Block+up*3);
-        if(c.Heal>0)r.Health=Math.Min(r.MaxHealth,r.Health+c.Heal+up*2);
-        r.Strength=Math.Min(10000,r.Strength+c.Strength+(c.Strength>0?up:0));r.Energy=Math.Min(100,r.Energy+c.Energy);
+        if(c.Block>0)r.Block=Math.Min(10000,r.Block+c.Block);
+        if(c.Heal>0)r.Health=Math.Min(r.MaxHealth,r.Health+c.Heal);
+        r.Strength=Math.Min(10000,r.Strength+c.Strength);r.Energy=Math.Min(100,r.Energy+c.Energy);
         GambitClass.FinishCard(r,c,target,spent);GambitCards.Finish(r,c);
-        DrawCards(r,c.Draw);r.Played++;r.CardsThisTurn=Math.Min(100,r.CardsThisTurn+1);
+        // Resolve draws before moving the currently resolving card to its destination.
+        DrawCards(r,c.Draw);
+        if(GambitCards.IsPower(id))r.Powers.Add(id);else if(c.Exhaust>0)r.Exhausted.Add(id);else r.Discard.Add(id);
+        r.Played++;r.CardsThisTurn=Math.Min(100,r.CardsThisTurn+1);
         if(reflected>0){int absorbed=Math.Min(r.Block,reflected);r.Block-=absorbed;GambitRelics.DamagePlayer(r,reflected-absorbed);Log(r,"reflection:"+reflected);}
         if(r.Health>0)GambitRelics.CardPlayed(r,c,blood,phantom);
         Log(r,"targets:"+string.Join(",",targets.Select(f=>f.Slot)));Log(r,"card:"+id);
@@ -235,7 +273,7 @@ public static class Gambit
         r.Weak=Math.Max(0,r.Weak-1);
         foreach(var f in GambitCombat.Living(r)){f.Weak=Math.Max(0,f.Weak-1);f.Vulnerable=Math.Max(0,f.Vulnerable-1);}
         GambitCombat.Sync(r);
-        r.Discard.AddRange(r.Hand);r.Hand.Clear();r.Turn++;if(r.Turn>9999){r.Phase="lost";return;}r.Energy=3;r.Block=GambitRelics.NextBlock(r);r.RetainBlock=false;r.FirstAttackUsed=false;r.CardsThisTurn=0;DrawCards(r,5);
+        r.Discard.AddRange(r.Hand.Where(id=>!GambitCards.Retains(id)));r.Hand.RemoveAll(id=>!GambitCards.Retains(id));r.Turn++;if(r.Turn>9999){r.Phase="lost";return;}r.Energy=3;r.Block=GambitRelics.NextBlock(r);r.RetainBlock=false;r.FirstAttackUsed=false;r.CardsThisTurn=0;GambitCards.StartTurnPowers(r);DrawCards(r,5);
     }
     private static void Upgrade(GambitRun r,int i)
     {
@@ -270,11 +308,11 @@ public static class Gambit
                 if(r.ShopRelic<50||value!=r.ShopRelic||r.Gold<GambitWorld.RelicPrice||r.Relics.Count>=8)throw new ArgumentException("Invalid relic purchase.");
                 r.Gold-=GambitWorld.RelicPrice;r.Relics.Add(r.ShopRelic);r.ShopRelic=-1;break;
             case "remove" when r.Phase=="shop":
-                if(value<0||value>=r.Deck.Count||r.Gold<GambitWorld.RemovePrice(r)||r.Deck.Count<=5)throw new ArgumentException("Invalid removal.");r.Gold-=GambitWorld.RemovePrice(r);r.Deck.RemoveAt(value);break;
+                if(value<0||value>=r.Deck.Count||r.Gold<GambitWorld.RemovePrice(r)||r.Deck.Count<=5)throw new ArgumentException("Invalid removal.");r.Gold-=GambitWorld.RemovePrice(r);r.Deck.RemoveAt(value);r.Removals=Math.Min(60,r.Removals+1);break;
             case "heal" when r.Phase=="rest":r.Health=Math.Min(r.MaxHealth,r.Health+20);ChooseRoute(r);break;
             case "upgrade" when r.Phase=="rest":Upgrade(r,value);ChooseRoute(r);break;
             case "event" when r.Phase=="event":
-                if(GambitWorld.IsExpandedEvent(r)){if(GambitWorld.Resolve(r,value,n=>Next(r,n),()=>AwardRelic(r)))StartBattle(r,"elite");else ChooseRoute(r);break;}
+                if(GambitWorld.IsExpandedEvent(r)){if(GambitWorld.Resolve(r,value,n=>Next(r,n,GambitRandomStream.Event),()=>AwardRelic(r)))StartBattle(r,"elite");else ChooseRoute(r);break;}
                 if(r.Event<0)throw new ArgumentException("Invalid event.");
                 if(value is <0 or >1)throw new ArgumentException("Invalid event choice.");
                 if(value==0){r.Health=Math.Min(r.MaxHealth,r.Health+10+(r.Event%5));}

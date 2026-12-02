@@ -14,6 +14,8 @@ public sealed class GambitFoe
     public int Power {get;set;}
     public int Reflect {get;set;}
     public bool HasSummoned {get;set;}
+    // Zero denotes a legacy slot, resolved using the saved encounter size.
+    public int IntentScale {get;set;}
     public GambitFoe Copy()=>(GambitFoe)MemberwiseClone();
 }
 public sealed record GambitFoeView(int Slot,int Enemy,int Health,int MaxHealth,int Block,int Poison,int Weak,int Vulnerable,string Intent,int IntentAmount,int IntentExtra,int IntentHits,int Power,int Reflect,int BossPhase,int PhaseCount);
@@ -47,9 +49,13 @@ public static class GambitCombat
             int id=i==0?leader:(r.Act-1)*8+(leader%8+i+variation)%8;
             // Do not duplicate the leader or another member.
             while(r.Foes.Any(f=>f.Enemy==id))id=(r.Act-1)*8+(id%8+1)%8;
-            int hp=budget/count+(i<budget%count?1:0);
-            r.Foes.Add(new(){Slot=i,Enemy=id,Health=hp,MaxHealth=hp});
+            r.Foes.Add(new(){Slot=i,Enemy=id,IntentScale=count==1?100:count==2?65:48});
         }
+        int weight=r.Foes.Sum(f=>GambitCatalog.Enemies[f.Enemy].Health);
+        foreach(var f in r.Foes)f.MaxHealth=Math.Max(1,budget*GambitCatalog.Enemies[f.Enemy].Health/weight);
+        int remaining=budget-r.Foes.Sum(f=>f.MaxHealth);
+        foreach(var f in r.Foes.OrderByDescending(f=>budget*GambitCatalog.Enemies[f.Enemy].Health%weight).Take(remaining))f.MaxHealth++;
+        foreach(var f in r.Foes)f.Health=f.MaxHealth;
         Sync(r);
     }
     public static (string Kind,int Amount) Intent(GambitRun r,GambitFoe f)
@@ -73,7 +79,7 @@ public static class GambitCombat
         for(int i=0;i<r.Foes.Count;i++)
         {
             var f=r.Foes[i];
-            if(f is null||f.Slot!=i||f.Enemy is <0 or >=30||f.MaxHealth is <=0 or >10000||f.Health<0||f.Health>f.MaxHealth||f.Block is <0 or >10000||f.Poison is <0 or >10000||f.Weak is <0 or >100||f.Vulnerable is <0 or >100||f.Power is <0 or >20||f.Reflect is <0 or >12)return false;
+            if(f is null||f.Slot!=i||f.Enemy is <0 or >=30||f.MaxHealth is <=0 or >10000||f.Health<0||f.Health>f.MaxHealth||f.Block is <0 or >10000||f.Poison is <0 or >10000||f.Weak is <0 or >100||f.Vulnerable is <0 or >100||f.Power is <0 or >20||f.Reflect is <0 or >12||f.IntentScale is not (0 or 48 or 65 or 100))return false;
         }
         return r.Enemy==r.Foes[0].Enemy&&r.EnemyHealth==r.Foes.Sum(f=>f.Health)&&r.EnemyMaxHealth==r.Foes.Sum(f=>f.MaxHealth)&&(r.Phase!="battle"||r.EnemyHealth>0);
     }
