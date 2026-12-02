@@ -70,7 +70,7 @@ static GambitProgress Decide(GambitProgress p,string policy)
             var best=Gambit.Preview(r).Where(v=>v.Playable&&v.Cost<=r.Energy).Select(v=>
             {
                 var c=GambitCards.Effective(r.Hand[v.HandIndex]);
-                var target=v.Targets.OrderByDescending(t=>t.HealthLoss+(living.Any(f=>f.Slot==t.Slot&&f.Health==t.HealthLoss)?15:0)).ThenBy(t=>t.Slot).First();
+                var target=v.Targets.OrderByDescending(t=>{var foe=living.First(f=>f.Slot==t.Slot);return t.HealthLoss+(t.HealthLoss>0&&foe.Health==t.HealthLoss?15+(GambitEnemyBrain.IsAttack(foe.Intent)?foe.IntentAmount*foe.IntentHits:5):0)+(t.HealthLoss>0&&foe.Intent is "heal" or "rally" or "fortify"?3:0)+t.PoisonDelta*.5;}).ThenBy(t=>t.Slot).First();
                 double damage=c.Area?v.Targets.Sum(t=>t.HealthLoss):target.HealthLoss;
                 double offense=policy=="aggressive"?1.5:policy=="defensive"?.75:1,defense=policy=="defensive"?1.6:policy=="aggressive"?.65:1;
                 double score=(damage*offense+c.Poison*2+c.Draw*5+c.Energy*7+c.Strength*5+Math.Min(c.Block,Math.Max(0,threat-r.Block))*1.1*defense+Math.Min(c.Heal,r.MaxHealth-r.Health)*1.5+c.Weak*2+c.Vulnerable*2+(GambitCards.IsPower(c.Id)?7:0)+(GambitMechanics.Rule(c.Id).Echo?7:0)+(GambitMechanics.Rule(c.Id).Evasion>0&&threat>0?6:0)+(GambitMechanics.Rule(c.Id).Channel*4)+(GambitMechanics.Rule(c.Id).Discover?5:0))/(v.Cost+1.0);

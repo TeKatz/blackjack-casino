@@ -160,7 +160,7 @@ public static class Gambit
     }
     private static void StartBattle(GambitRun r,string room)
     {
-            r.Phase="battle";r.Elite=room=="elite";GambitEncounters.Reset(r);r.Enemy=room=="boss"?24+(r.Act-1)*2+Next(r,2,GambitRandomStream.Encounter):(r.Act-1)*8+Next(r,8,GambitRandomStream.Encounter);
+            r.Phase="battle";r.Elite=room=="elite";GambitEncounters.Reset(r);if(r.EncounterVersion==0)r.Enemy=room=="boss"?24+(r.Act-1)*2+Next(r,2,GambitRandomStream.Encounter):(r.Act-1)*8+Next(r,8,GambitRandomStream.Encounter);
             // Opening encounters and bosses remain duels. Later encounters can form packs.
             int count=room=="boss"||r.Room==1?1:room=="elite"?2:r.Act==3&&r.Room>=3?3:2;
             GambitClass.Reset(r);GambitEnemyBrain.Reset(r);GambitRelics.ResetBattle(r);if(r.EncounterVersion==GambitEncounters.Version)GambitEncounters.Spawn(r,room,n=>Next(r,n,GambitRandomStream.Encounter));else GambitCombat.Spawn(r,r.Enemy,count,count>1?Next(r,8,GambitRandomStream.Encounter):0);r.Strength=Relic(r,7);r.Weak=0;r.Turn=1;r.Energy=3+Relic(r,6);r.Block=Relic(r,1);r.Hand.Clear();r.Discard.Clear();r.Exhausted.Clear();r.Powers.Clear();GambitMechanics.Reset(r);GambitArchetypes.StartBattle(r);GambitEquipment.StartBattle(r);r.Draw=[..r.Deck];Shuffle(r,r.Draw);

@@ -69,7 +69,7 @@ public static class GambitCombat
     public static GambitFoeView[] View(GambitRun r)
     {
         if(r.Foes.Count==0&&r.Phase=="battle"){r=r.Copy();Prepare(r);}
-        return r.Foes.Select(f=>{var plan=GambitEnemyBrain.Plan(r,f);return new GambitFoeView(f.Slot,f.Enemy,f.Health,f.MaxHealth,f.Block,f.Poison,f.Weak,f.Vulnerable,plan.Kind,plan.Amount,plan.Extra,plan.Hits,f.Power,f.Reflect,GambitEnemyBrain.Phase(f),GambitEnemyBrain.PhaseCount(f.Enemy),f.Ward,f.MechanicPhase);}).ToArray();
+        return r.Foes.Select(f=>{var plan=GambitEnemyBrain.Plan(r,f);return new GambitFoeView(f.Slot,f.Enemy,f.Health,f.MaxHealth,f.Block,f.Poison,f.Weak,f.Vulnerable,plan.Kind,plan.Amount,plan.Extra,plan.Hits,f.Power,f.Reflect,GambitEnemyBrain.Phase(f),GambitEnemyBrain.PhaseCount(f.Enemy),f.Ward,f.Rules==GambitEncounters.Version?f.MechanicPhase:-1);}).ToArray();
     }
     public static void Damage(GambitFoe f,int amount)
     {

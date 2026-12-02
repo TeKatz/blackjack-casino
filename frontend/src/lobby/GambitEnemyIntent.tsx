@@ -27,6 +27,6 @@ export function EnemyIntent({foe,language}:{foe:CombatFoe;language:Language}){
 export function BossPhase({foe,language}:{foe:CombatFoe;language:Language}){
  const count=foe.phaseCount??1,phase=foe.bossPhase??1;
  if(count<=1)return null;
- return <span className="gambit-boss-phase" title={(language==='de'?'Bossphase ':'Boss phase ')+phase+'/'+count}>{Array.from({length:count},(_,i)=><i key={i} className={i===phase-1?'active':i<phase-1?'past':''}/>)}<small>Phase {phase}/{count}{foe.mechanicPhase!==undefined&&foe.mechanicPhase<phase?' · '+(language==='de'?'Spezialzug':'Signature'):''}</small></span>;
+ return <span className="gambit-boss-phase" title={(language==='de'?'Bossphase ':'Boss phase ')+phase+'/'+count}>{Array.from({length:count},(_,i)=><i key={i} className={i===phase-1?'active':i<phase-1?'past':''}/>)}<small>Phase {phase}/{count}{foe.mechanicPhase!==undefined&&foe.mechanicPhase>=0&&foe.mechanicPhase<phase?' · '+(language==='de'?'Spezialzug':'Signature'):''}</small></span>;
 }
 export const effectiveCardCost=(cost:number,frost:number|undefined)=>cost+(frost===1?1:0);
