@@ -3,7 +3,7 @@ import {Application,Assets,Container,Graphics,Rectangle,Sprite,Texture} from 'pi
 import {loadAtlas,unitName,unitUrl} from './gambitAssets';
 import {MAGIC_ATLAS,MAGIC_FRAMES,magicEffect} from './gambitPixelAssets';
 import type {MagicEffect} from './gambitPixelAssets';
-import type {AnimationName,CombatCue,UnitAtlas,UnitFrame} from './gambitAssets';
+import type {AnimationName,CombatCue,CombatFoe,UnitAtlas,UnitFrame} from './gambitAssets';
 type Fighter={sprite:Sprite;animations:Partial<Record<AnimationName,Texture[]>>;idle:Texture[];scale:number;side:1|-1};
 type Particle={x:number;y:number;vx:number;vy:number;size:number;life:number;color:number};
 const duration=760;
@@ -26,11 +26,12 @@ function animate(f:Fighter,name:AnimationName,ms:number,loop:boolean,span:number
  const idx=loop?Math.floor(ms/85)%seq.length:Math.min(seq.length-1,Math.floor(Math.max(0,ms)/span*seq.length));
  if(f.sprite.texture!==seq[idx])f.sprite.texture=seq[idx];
 }
-export function GambitArena({hero,enemy,act,cue,motionEnabled,onReady}:{hero:number;enemy:number;act:number;cue:CombatCue|null;motionEnabled:boolean;onReady:(ready:boolean)=>void}){
- const host=useRef<HTMLDivElement>(null),latest=useRef({cue,motionEnabled}),notify=useRef(onReady),[failed,setFailed]=useState(false);
- latest.current={cue,motionEnabled};notify.current=onReady;
+export function GambitArena({hero,enemy,foes,act,cue,motionEnabled,onReady}:{hero:number;enemy:number;foes?:CombatFoe[];act:number;cue:CombatCue|null;motionEnabled:boolean;onReady:(ready:boolean)=>void}){
+ const rosterKey=foes?.length?foes.map(f=>f.slot+':'+f.enemy).join(','):'0:'+enemy;
+ const host=useRef<HTMLDivElement>(null),latest=useRef({cue,motionEnabled,foes}),notify=useRef(onReady),[failed,setFailed]=useState(false);
+ latest.current={cue,motionEnabled,foes};notify.current=onReady;
  useEffect(()=>{
-  const el=host.current,heroName=unitName(hero),enemyName=unitName(0,enemy);if(!el||!heroName||!enemyName)return;
+  const el=host.current,heroName=unitName(hero),roster=rosterKey.split(',').map(pair=>{const [slot,id]=pair.split(':').map(Number);return {slot,id,name:unitName(0,id)};});if(!el||!heroName||roster.some(f=>!f.name))return;
   let cancelled=false,initialized=false,disposed=false,observer:ResizeObserver|undefined;
   const app=new Application(),owned:Texture[]=[];let tick:(()=>void)|undefined;
   const cleanup=()=>{if(disposed||!initialized)return;disposed=true;observer?.disconnect();if(tick)app.ticker.remove(tick);app.destroy({removeView:true},{children:true,texture:false,textureSource:false});for(const t of owned)t.destroy(false);};
@@ -39,22 +40,22 @@ export function GambitArena({hero,enemy,act,cue,motionEnabled,onReady}:{hero:num
    try{
     await app.init({width:Math.max(1,el!.clientWidth),height:Math.max(1,el!.clientHeight),resolution:Math.min(window.devicePixelRatio||1,2),autoDensity:true,backgroundAlpha:0,antialias:false,preference:'webgl'});
     initialized=true;if(cancelled){cleanup();return;}
-    const [ha,ea,ht,et,magicAtlas]=await Promise.all([loadAtlas(heroName!),loadAtlas(enemyName!),Assets.load<Texture>(unitUrl(heroName!,'png')),Assets.load<Texture>(unitUrl(enemyName!,'png')),Assets.load<Texture>(MAGIC_ATLAS).catch(()=>null)]);
+    const [ha,ht,enemyAssets,magicAtlas]=await Promise.all([loadAtlas(heroName!),Assets.load<Texture>(unitUrl(heroName!,'png')),Promise.all(roster.map(async f=>({slot:f.slot,id:f.id,atlas:await loadAtlas(f.name!),texture:await Assets.load<Texture>(unitUrl(f.name!,'png'))}))),Assets.load<Texture>(MAGIC_ATLAS).catch(()=>null)]);
     if(cancelled){cleanup();return;}
     const world=new Container(),fx=new Graphics(),shadows=new Graphics();
-    const a=fighter(ht,ha,1,1),b=fighter(et,ea,-1,enemy>=24?1.32:1.04);
-    for(const f of [a,b])for(const arr of Object.values(f.animations))owned.push(...arr);
+    const a=fighter(ht,ha,1,1),enemies=enemyAssets.map(f=>({slot:f.slot,fighter:fighter(f.texture,f.atlas,-1,f.id>=24?1.32:1.04)})),fighters=[a,...enemies.map(e=>e.fighter)];
+    for(const f of fighters)for(const arr of Object.values(f.animations))owned.push(...arr);
     const magicTextures:Partial<Record<MagicEffect,Texture[]>>={};
     const spell=new Sprite(Texture.EMPTY);spell.anchor.set(.5);spell.visible=false;
     if(magicAtlas){magicAtlas.source.scaleMode='nearest';for(const name of Object.keys(MAGIC_FRAMES) as MagicEffect[]){const range=MAGIC_FRAMES[name],frames=Array.from({length:range.count},(_,i)=>{const index=range.first+i;return new Texture({source:magicAtlas.source,frame:new Rectangle((index%10)*64,Math.floor(index/10)*64,64,64)});});magicTextures[name]=frames;owned.push(...frames);}}
-    app.stage.addChild(world);world.addChild(shadows,a.sprite,b.sprite,fx,spell);
+    app.stage.addChild(world);world.addChild(shadows,...fighters.map(f=>f.sprite),fx,spell);
     let w=0,h=0;
     const resize=()=>{if(cancelled)return;const nw=Math.max(1,el!.clientWidth),nh=Math.max(1,el!.clientHeight);if(nw===w&&nh===h)return;w=nw;h=nh;app.renderer.resize(w,h);};
     resize();observer=new ResizeObserver(resize);observer.observe(el!);el!.appendChild(app.canvas);
     let elapsed=0,started=-10000,last=-1,active:CombatCue|null=null,particles:Particle[]=[];
     const position=(f:Fighter,x:number,y:number,offset:number)=>{
      const sourceSize=Math.max(f.sprite.texture.orig.width,f.sprite.texture.orig.height);
-     const scale=Math.min(w*.26,h*.98)/sourceSize*f.scale;
+     const scale=Math.min(w/(enemies.length+1)*.52,h*.98)/sourceSize*f.scale;
      // Clamp the actual trimmed image above the reserved information strip.
      const tex=f.sprite.texture,top=(tex.trim?.y??0)-tex.orig.height*.67,bottom=top+(tex.trim?.height??tex.orig.height);
      f.sprite.scale.set(scale*f.side,scale);f.sprite.position.set(x+offset,Math.max(-top*scale+6,Math.min(y,h-16-bottom*scale)));
@@ -62,20 +63,31 @@ export function GambitArena({hero,enemy,act,cue,motionEnabled,onReady}:{hero:num
     tick=()=>{
      if(cancelled)return;const dt=Math.min(50,app.ticker.deltaMS);elapsed+=dt;
      const current=latest.current;
-     if(current.cue&&current.cue.revision!==last){last=current.cue.revision;active=current.cue;started=elapsed;particles=[];const target=active.kind==='enemy'||['guard','heal','energy'].includes(active.kind)?w*.25:w*.75;for(let i=0;i<34;i++){const angle=i*2.399963,velocity=.035+(i%7)*.024;particles.push({x:target,y:h*.47,vx:Math.cos(angle)*velocity,vy:Math.sin(angle)*velocity-.035,size:1.5+i%4,life:500+i%6*55,color:colors[active.kind]});}}
+     if(current.cue&&current.cue.revision!==last){last=current.cue.revision;active=current.cue;started=elapsed;particles=[];const index=Math.max(0,enemies.findIndex(e=>e.slot===active?.targetSlot));const target=active.kind==='enemy'||['guard','heal','energy'].includes(active.kind)?w*.5/(enemies.length+1):w*(index+1.5)/(enemies.length+1);for(let i=0;i<34;i++){const angle=i*2.399963,velocity=.035+(i%7)*.024;particles.push({x:target,y:h*.47,vx:Math.cos(angle)*velocity,vy:Math.sin(angle)*velocity-.035,size:1.5+i%4,life:500+i%6*55,color:colors[active.kind]});}}
      const age=elapsed-started,playing=!!active&&age<duration&&current.motionEnabled;
-     let playerOffset=0,enemyOffset=0;const floor=h*.69,px=w*.25,ex=w*.75;
+     let playerOffset=0;const floor=h*.69,px=w*.5/(enemies.length+1),targetIndex=Math.max(0,enemies.findIndex(e=>e.slot===active?.targetSlot)),ex=w*(targetIndex+1.5)/(enemies.length+1);
+     const swing=playing?Math.sin(Math.PI*Math.min(1,age/duration)):0;
      if(playing&&active){
-      const swing=Math.sin(Math.PI*Math.min(1,age/duration));
-      if(active.kind==='enemy'){animate(b,'attack',age,false,duration);enemyOffset=-w*.055*swing;if(active.playerLoss>0&&age>220)animate(a,'hit',age-220,false,280);else animate(a,'idle',elapsed,true,1);}
-      else{animate(a,'attack',age,false,duration);if(active.kind==='attack')playerOffset=w*.055*swing;if(active.dead&&age>200)animate(b,'death',age-200,false,560);else if(active.enemyLoss>0&&age>210)animate(b,'hit',age-210,false,300);else animate(b,'idle',elapsed,true,1);}
-     }else{animate(a,'idle',current.motionEnabled?elapsed:0,true,1);if(active?.dead)animate(b,'death',1000,false,760);else animate(b,'idle',current.motionEnabled?elapsed:0,true,1);}
-     position(a,px,floor,playerOffset);position(b,ex,floor,enemyOffset);
-     a.sprite.tint=playing&&active?.playerLoss&&age>210&&age<340?0xffb3a5:0xffffff;
-     b.sprite.tint=playing&&active?.enemyLoss&&age>210&&age<340?0xffb3a5:0xffffff;
+      if(active.kind==='enemy'){if(active.playerLoss>0&&age>220)animate(a,'hit',age-220,false,280);else animate(a,'idle',elapsed,true,1);}
+      else{animate(a,'attack',age,false,duration);if(active.kind==='attack')playerOffset=w*.055*swing;}
+     }else animate(a,'idle',current.motionEnabled?elapsed:0,true,1);
+     position(a,px,floor,playerOffset);a.sprite.tint=playing&&active?.playerLoss&&age>210&&age<340?0xffb3a5:0xffffff;
+     for(let i=0;i<enemies.length;i++){
+      const e=enemies[i],f=e.fighter,health=current.foes?.find(x=>x.slot===e.slot)?.health;
+      const hit=active?.foeHits?.find(x=>x.slot===e.slot),legacy=enemies.length===1&&!active?.foeHits;
+      const dead=health===0||!!hit?.dead||(legacy&&!!active?.dead),hurt=!!hit?.loss||(legacy&&!!active?.enemyLoss);
+      const attacking=playing&&active?.kind==='enemy'&&!dead&&(!active.actorSlots||active.actorSlots.includes(e.slot));
+      if(dead){animate(f,'death',playing?Math.max(0,age-200):1000,false,560);f.sprite.alpha=playing&&age<200?1:.35;}
+      else if(attacking)animate(f,'attack',age,false,duration);
+      else if(playing&&hurt&&age>210)animate(f,'hit',age-210,false,300);
+      else animate(f,'idle',current.motionEnabled?elapsed:0,true,1);
+      if(!dead)f.sprite.alpha=1;
+      position(f,w*(i+1.5)/(enemies.length+1),floor,attacking?-w*.035*swing:0);
+      f.sprite.tint=playing&&hurt&&age>210&&age<340?0xffb3a5:0xffffff;
+     }
      shadows.clear();
      // Contact shadows follow the individual sprite footprint, not viewport width.
-     for(const f of [a,b]){
+     for(const f of fighters){
       const tex=f.sprite.texture,scale=Math.abs(f.sprite.scale.x),height=(tex.trim?.height??tex.orig.height)*scale,width=(tex.trim?.width??tex.orig.width)*scale;
       const bottom=f.sprite.y+((tex.trim?.y??0)+(tex.trim?.height??tex.orig.height)-tex.orig.height*.67)*scale;
       const radius=Math.max(5,Math.min(w*.034,width*.19,h*.13)),y=Math.min(h-5,bottom-height*.12);
@@ -102,6 +114,6 @@ export function GambitArena({hero,enemy,act,cue,motionEnabled,onReady}:{hero:num
   }
   void start();
   return()=>{cancelled=true;observer?.disconnect();cleanup();};
- },[hero,enemy,act]);
+ },[hero,rosterKey,act]);
  return <div ref={host} className={'gambit-pixi-arena'+(failed?' failed':'')} aria-hidden="true"/>;
 }

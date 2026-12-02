@@ -84,4 +84,57 @@ public sealed class GambitTests
         Assert.Equal("shop",next.Run!.Phase);Assert.Equal(10,next.Run.Path.Count);Assert.Equal(9,next.Run.MapStart);
         Assert.Equal(view.Reachable[1],Assert.Single(next.Run.MapTrail));Assert.True(Gambit.Valid(next));
     }
+
+    private static GambitProgress Group(int hero=0)
+    {
+        var p=Gambit.Apply(new(),"start",-1,hero,0,0,42);
+        var entered=Gambit.Apply(p,"route",0,hero,0,0,0);
+        var r=entered.Run ?? throw new InvalidOperationException("Missing encounter.");
+        GambitCombat.Spawn(r,0,2,1);r.Energy=3;r.Hand=[0,11,22];r.Block=0;
+        return entered;
+    }
+    [Fact] public void TargetedDamageAndAreaDamageAreIndependent()
+    {
+        var p=Group();var original=p.Run ?? throw new InvalidOperationException();
+        int a=original.Foes[0].Health,b=original.Foes[1].Health;
+        var hit=Gambit.Apply(p,"play",0,0,0,0,0,1);
+        var r=hit.Run ?? throw new InvalidOperationException();
+        Assert.Equal(a,r.Foes[0].Health);Assert.Equal(b-7,r.Foes[1].Health);
+        Assert.Equal(b,original.Foes[1].Health);
+        Assert.Throws<ArgumentException>(()=>Gambit.Apply(p,"play",0,0,0,0,0,99));
+        original.Foes[0].Health=1;original.Foes[1].Health=1;GambitCombat.Sync(original);
+        var won=Gambit.Apply(p,"play",1,0,0,0,0);
+        var final=won.Run ?? throw new InvalidOperationException();
+        Assert.Equal("reward",final.Phase);Assert.All(final.Foes,f=>Assert.Equal(0,f.Health));Assert.Equal(1,won.Battles);
+    }
+    [Fact] public void SingleKillDoesNotAwardVictoryAndDeadTargetsAreRejected()
+    {
+        var p=Group();var r=p.Run ?? throw new InvalidOperationException();
+        r.Foes[0].Health=1;GambitCombat.Sync(r);
+        var hit=Gambit.Apply(p,"play",0,0,0,0,0,0);
+        var after=hit.Run ?? throw new InvalidOperationException();
+        Assert.Equal("battle",after.Phase);Assert.Equal(0,hit.Battles);Assert.Equal(0,after.Foes[0].Health);
+        Assert.Throws<ArgumentException>(()=>Gambit.Apply(hit,"play",1,0,0,0,0,0));
+        var restored=JsonSerializer.Deserialize<GambitProgress>(JsonSerializer.Serialize(hit));
+        Assert.True(Gambit.Valid(restored));Assert.Equal(JsonSerializer.Serialize(hit),JsonSerializer.Serialize(restored));
+    }
+    [Fact] public void EnemyAttacksConsumeSharedBlockAndPoisonIsPerFoe()
+    {
+        var p=Group();var r=p.Run ?? throw new InvalidOperationException();
+        r.Foes[0].Enemy=0;r.Foes[1].Enemy=1;r.Turn=3;r.Foes[1].Poison=2;r.Block=5;GambitCombat.Sync(r);
+        int hp=r.Health,foeHp=r.Foes[1].Health;
+        int total=GambitCombat.View(r).Sum(f=>f.Intent=="guard"?0:f.IntentAmount);
+        var result=Gambit.Apply(p,"end",-1,0,0,0,0);var after=result.Run ?? throw new InvalidOperationException();
+        Assert.Equal(hp-Math.Max(0,total-5),after.Health);
+        Assert.Equal(foeHp-2,after.Foes[1].Health);Assert.Equal(1,after.Foes[1].Poison);Assert.Equal(0,after.Foes[0].Poison);
+    }
+    [Fact] public void LegacySingleEnemyEncounterMigratesWithoutChangingHealth()
+    {
+        var p=Group();var r=p.Run ?? throw new InvalidOperationException();
+        r.Foes.Clear();r.Enemy=0;r.EnemyHealth=25;r.EnemyMaxHealth=30;r.EnemyBlock=2;r.EnemyPoison=3;
+        Assert.True(Gambit.Valid(p));Assert.Equal(25,Assert.Single(GambitCombat.View(r)).Health);Assert.Empty(r.Foes);
+        var played=Gambit.Apply(p,"play",0,0,0,0,0);
+        var after=played.Run ?? throw new InvalidOperationException();
+        Assert.Equal(20,Assert.Single(after.Foes).Health);Assert.Equal(3,after.Foes[0].Poison);
+    }
 }

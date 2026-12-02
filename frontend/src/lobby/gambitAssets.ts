@@ -31,13 +31,17 @@ export function loadAtlas(name:string):Promise<UnitAtlas>{
  }
  return promise;
 }
-export type CombatCue={revision:number;kind:'attack'|'magic'|'poison'|'guard'|'heal'|'energy'|'enemy';enemyLoss:number;playerLoss:number;dead:boolean;cardId?:number};
-export type CueRun={hero:number;act:number;room:number;enemy:number;phase:string;played:number;turn:number;enemyHealth:number;health:number;log:string[];block:number};
+export type CombatFoe={slot:number;enemy:number;health:number;maxHealth:number;block:number;poison:number;weak:number;vulnerable:number;intent?:string;intentAmount?:number};
+export const allTargets=(id:number)=>[11,39,58,79].includes(id%80);
+export type CombatCue={revision:number;kind:'attack'|'magic'|'poison'|'guard'|'heal'|'energy'|'enemy';enemyLoss:number;playerLoss:number;dead:boolean;cardId?:number;foeHits?:{slot:number;loss:number;dead:boolean}[];targetSlot?:number;actorSlots?:number[]};
+export type CueRun={hero:number;act:number;room:number;enemy:number;phase:string;played:number;turn:number;enemyHealth:number;health:number;log:string[];block:number;foes?:CombatFoe[]};
 export function confirmedCue(before:CueRun|null,after:CueRun|null,revision:number,cards:readonly {damage:number;poison:number;block:number;heal:number;energy:number;hero:number}[]):CombatCue|null{
  if(!before||!after||before.phase!=='battle'||before.hero!==after.hero||before.act!==after.act||before.room!==after.room||before.enemy!==after.enemy||after.played<before.played||after.turn<before.turn)return null;
  const played=after.played>before.played;
  if(!played&&after.turn===before.turn&&after.phase==='battle'&&before.health===after.health&&before.enemyHealth===after.enemyHealth)return null;
  const last=played?after.log.slice().reverse().find(x=>x.startsWith('card:')):null,c=last?cards[Number(last.slice(5))%80]:undefined;
  const kind:CombatCue['kind']=!played?'enemy':c?.poison?'poison':c?.damage?(c.hero>=2?'magic':'attack'):c?.heal?'heal':c?.block?'guard':'energy';
- return {revision,kind,...(c&&last?{cardId:Number(last.slice(5))%80}:{}),enemyLoss:Math.max(0,before.enemyHealth-after.enemyHealth),playerLoss:Math.max(0,before.health-after.health),dead:after.enemyHealth===0};
+ const foeHits=after.foes?.length?after.foes.map(f=>{const prev=before.foes?.find(x=>x.slot===f.slot);return {slot:f.slot,loss:Math.max(0,(prev?.health??(f.slot===0?before.enemyHealth:f.health))-f.health),dead:f.health===0&&(prev?.health??before.enemyHealth)>0};}).filter(f=>f.loss>0||f.dead):undefined;
+ const actorSlots=!played?before.foes?.filter(f=>f.health>0).map(f=>f.slot):undefined;
+ return {revision,kind,...(foeHits?{foeHits,targetSlot:foeHits[0]?.slot,actorSlots}:{}),...(c&&last?{cardId:Number(last.slice(5))%80}:{}),enemyLoss:Math.max(0,before.enemyHealth-after.enemyHealth),playerLoss:Math.max(0,before.health-after.health),dead:after.enemyHealth===0};
 }
