@@ -1,3 +1,4 @@
+import {baseCardId,cardIndex} from './gambitCardRules';
 export const HERO_UNITS=['f1_general','f2_general','f2_mage4winds','neutral_bloodstonealchemist'] as const;
 export const ENEMY_UNITS=['neutral_critterc','neutral_arakiheadhunter','neutral_ironclad','neutral_ghostlynx','neutral_gambler','neutral_geargrinder','neutral_ashmephyt','neutral_beastphasehound','neutral_astralcrusader','neutral_darknemesis','boss_serpenti','neutral_golemsteel','neutral_dreamgazer','neutral_crimsonmystic','neutral_golemrunesand','neutral_inquisitorkron','neutral_golemstone','neutral_bonereaper','neutral_blueconjurer','neutral_chaoselemental','neutral_firestarter','neutral_golemdragonbone','neutral_goldenjusticar','neutral_capriciouswarrior','boss_chaosknight','boss_cindera','boss_kron','boss_crystal','boss_shadowlord','boss_solfist'] as const;
 export type UnitFrame={i:number;frame:[number,number,number,number];source:[number,number];trim:[number,number,number,number];rotated:boolean};
@@ -32,18 +33,18 @@ export function loadAtlas(name:string):Promise<UnitAtlas>{
  return promise;
 }
 export type CombatFoe={slot:number;enemy:number;health:number;maxHealth:number;block:number;poison:number;weak:number;vulnerable:number;intent?:string;intentAmount?:number;intentExtra?:number;intentHits?:number;power?:number;reflect?:number;bossPhase?:number;phaseCount?:number};
-export const allTargets=(id:number)=>[11,39,58,79].includes(id%80);
+export const allTargets=(id:number)=>[11,39,58,79,170,179,189,191,195,208,214,218,229,234,239].includes(baseCardId(id));
 export type CombatCue={revision:number;kind:'attack'|'magic'|'poison'|'guard'|'heal'|'energy'|'enemy';enemyLoss:number;playerLoss:number;dead:boolean;cardId?:number;foeHits?:{slot:number;loss:number;dead:boolean}[];targetSlot?:number;actorSlots?:number[]};
 export type CueRun={hero:number;act:number;room:number;enemy:number;phase:string;played:number;turn:number;enemyHealth:number;health:number;log:string[];block:number;foes?:CombatFoe[]};
 export function confirmedCue(before:CueRun|null,after:CueRun|null,revision:number,cards:readonly {damage:number;poison:number;block:number;heal:number;energy:number;hero:number}[]):CombatCue|null{
  if(!before||!after||before.phase!=='battle'||before.hero!==after.hero||before.act!==after.act||before.room!==after.room||before.enemy!==after.enemy||after.played<before.played||after.turn<before.turn)return null;
  const played=after.played>before.played;
  if(!played&&after.turn===before.turn&&after.phase==='battle'&&before.health===after.health&&before.enemyHealth===after.enemyHealth)return null;
- const last=played?after.log.slice().reverse().find(x=>x.startsWith('card:')):null,c=last?cards[Number(last.slice(5))%80]:undefined;
+ const last=played?after.log.slice().reverse().find(x=>x.startsWith('card:')):null,c=last?cards[cardIndex(Number(last.slice(5)))]:undefined;
  const kind:CombatCue['kind']=!played?'enemy':c?.poison?'poison':c?.damage?(c.hero>=2?'magic':'attack'):c?.heal?'heal':c?.block?'guard':'energy';
  const foeHits=after.foes?.length?after.foes.map(f=>{const prev=before.foes?.find(x=>x.slot===f.slot);return {slot:f.slot,loss:Math.max(0,(prev?.health??(f.slot===0?before.enemyHealth:f.health))-f.health),dead:f.health===0&&(prev?.health??before.enemyHealth)>0};}).filter(f=>f.loss>0||f.dead):undefined;
  const readSlots=(prefix:string)=>{const entry=after.log.slice().reverse().find(x=>x.startsWith(prefix));return entry===undefined?undefined:entry.slice(prefix.length).split(',').filter(Boolean).map(Number);};
  const targets=played?readSlots('targets:'):undefined;
  const actorSlots=!played?readSlots('actors:')??before.foes?.filter(f=>f.health>0).map(f=>f.slot):undefined;
- return {revision,kind,...(foeHits?{foeHits,targetSlot:targets?.[0]??foeHits[0]?.slot,actorSlots}:{}),...(c&&last?{cardId:Number(last.slice(5))%80}:{}),enemyLoss:Math.max(0,before.enemyHealth-after.enemyHealth),playerLoss:Math.max(0,before.health-after.health),dead:after.enemyHealth===0};
+ return {revision,kind,...(foeHits?{foeHits,targetSlot:targets?.[0]??foeHits[0]?.slot,actorSlots}:{}),...(c&&last?{cardId:baseCardId(Number(last.slice(5)))}:{}),enemyLoss:Math.max(0,before.enemyHealth-after.enemyHealth),playerLoss:Math.max(0,before.health-after.health),dead:after.enemyHealth===0};
 }

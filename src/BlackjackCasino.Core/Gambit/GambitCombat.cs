@@ -20,7 +20,7 @@ public sealed record GambitFoeView(int Slot,int Enemy,int Health,int MaxHealth,i
 
 public static class GambitCombat
 {
-    public static bool AllTargets(int cardId)=>cardId%80 is 11 or 39 or 58 or 79;
+    public static bool AllTargets(int cardId)=>GambitCards.Get(cardId).Area;
     public static bool Offensive(GambitCard c)=>c.Damage>0||c.Poison>0||c.Weak>0||c.Vulnerable>0;
     public static GambitFoe[] Living(GambitRun r)=>r.Foes.Where(f=>f.Health>0).ToArray();
     public static void Prepare(GambitRun r)

@@ -1,5 +1,5 @@
 // Original SVG artwork retained: Lorc, https://game-icons.net, CC BY 3.0.
-import {ABILITY_ATLAS,abilityPosition,CARD_ABILITY_IDS,cardArtBaseId,STATUS_ABILITY_IDS} from './gambitPixelAssets';
+import {ABILITY_ATLAS,abilityPosition,cardAbilityId,cardArtBaseId,STATUS_ABILITY_IDS} from './gambitPixelAssets';
 import {DUELYST_RELIC_ART,DUELYST_STATUS_ART,duelystIconStyle,type DuelystIconFrame} from './gambitDuelystIcons';
 export const CARD_GLYPHS=[
  "broadsword",
@@ -102,11 +102,12 @@ export function StatusGlyph({kind}:{kind:string}){
  return pixel?<AbilityIcon id={pixel} className={'gambit-status-pixel glyph-'+kind}/>:<Glyph name={STATUS_GLYPHS[kind as keyof typeof STATUS_GLYPHS]??STATUS_GLYPHS.spark} className={'status-glyph glyph-'+kind}/>;
 }
 export function RelicGlyph({effect,id}:{effect:number;id:number}){
- return <span className={'gambit-relic-art tier-'+id%5}><DuelystIcon frame={DUELYST_RELIC_ART[effect]??DUELYST_RELIC_ART[0]} className="gambit-duelyst-relic"/><small aria-hidden="true">{['I','II','III','IV','V'][id%5]}</small></span>;
+ const special=effect>=10,art=special?[0,6,7,3,2,5,1,8][effect-10]:effect;
+ return <span className={'gambit-relic-art tier-'+(special?4:id%5)+(special?' unique-relic':'')}><DuelystIcon frame={DUELYST_RELIC_ART[art]??DUELYST_RELIC_ART[0]} className="gambit-duelyst-relic"/><small aria-hidden="true">{special?'✦':['I','II','III','IV','V'][id%5]}</small></span>;
 }
 export function CardIllustration({id}:{id:number}){
  const base=cardArtBaseId(id);
- return <div className="gambit-card-emblem gambit-card-emblem-pixel" data-gambit-card-art={base}><AbilityIcon id={CARD_ABILITY_IDS[base]} className="gambit-card-pixel-art"/></div>;
+ return <div className="gambit-card-emblem gambit-card-emblem-pixel" data-gambit-card-art={base}><AbilityIcon id={cardAbilityId(id)} className="gambit-card-pixel-art"/></div>;
 }
 export function healthPercent(value:number,max:number){return Number.isFinite(value)&&Number.isFinite(max)&&max>0?Math.max(0,Math.min(100,value/max*100)):0;}
 export function Health({value,max,enemy=false}:{value:number;max:number;enemy?:boolean}){

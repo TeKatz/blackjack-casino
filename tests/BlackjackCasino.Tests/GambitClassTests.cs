@@ -78,8 +78,8 @@ public sealed class GambitClassTests
 
     [Fact] public void AllClassRulesReferToTheNativeCatalogAndUpgradesUseBaseRule()
     {
-        Assert.Equal(80,GambitClass.Cards.Length);
-        Assert.All(GambitClass.Cards,c=>Assert.Equal(c.Id,GambitCatalog.Cards[c.Id].Id));
+        Assert.Equal(160,GambitClass.Cards.Length);
+        Assert.All(GambitClass.Cards,c=>Assert.Equal(c.Id,GambitCards.Get(c.Id).Id));
         var p=Battle(0,81,82);p=Play(p);Assert.Equal(1,Run(p).ClassResource);
         var next=Play(p);Assert.Equal(90,Run(next).Foes[0].Health);
         Assert.Equal(0,Run(next).ClassResource);

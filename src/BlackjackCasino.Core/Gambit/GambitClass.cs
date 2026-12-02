@@ -4,7 +4,7 @@ namespace BlackjackCasino.Core.Gambit;
 public sealed record GambitClassCard(int Id,string Kind,int Amount);
 public static class GambitClass
 {
-    public static readonly GambitClassCard[] Cards=Enumerable.Range(0,80).Select(Rule).ToArray();
+    public static readonly GambitClassCard[] Cards=Enumerable.Range(0,80).Select(Rule).Concat(GambitExpansion.ClassCards).ToArray();
     public static int Cap(int hero)=>hero switch{0=>6,1=>5,2=>5,_=>0};
 
     private static GambitClassCard Rule(int id)
@@ -57,20 +57,20 @@ public static class GambitClass
     public static int BeginCard(GambitRun r,GambitCard card)
     {
         ClearEvent(r);
-        var rule=Cards[card.Id];
+        var rule=Cards[GambitCards.Index(card.Id)];
         if(card.Hero!=r.Hero||rule.Kind!="spend")return 0;
         int spent=r.ClassResource;r.ClassResource=0;
         if(spent>0){r.ClassEvent="spend";r.ClassEventAmount=spent;}
         return spent;
     }
     public static int BonusDamage(GambitRun r,GambitCard card,int spent)=>
-        card.Hero==r.Hero&&Cards[card.Id].Kind=="spend"?Cards[card.Id].Amount*spent:0;
+        card.Hero==r.Hero&&Cards[GambitCards.Index(card.Id)].Kind=="spend"?Cards[GambitCards.Index(card.Id)].Amount*spent:0;
 
     // Run once per card, never once per target. Reactions resolve after the card's base effects.
     public static void FinishCard(GambitRun r,GambitCard card,int target,int spent)
     {
         if(card.Hero!=r.Hero)return;
-        var rule=Cards[card.Id];
+        var rule=Cards[GambitCards.Index(card.Id)];
         if(rule.Kind=="gain"){Gain(r,rule.Amount);return;}
         if(rule.Kind=="spend")
         {
@@ -78,6 +78,7 @@ public static class GambitClass
             return;
         }
         if(r.Hero!=3)return;
+        int multiplier=GambitRelics.Has(r,55)?2:1;
         string reagent=rule.Kind,previous=r.Reagent;
         if(previous=="none"||previous==reagent)
         {
@@ -89,15 +90,15 @@ public static class GambitClass
             var living=GambitCombat.Living(r);
             var foe=living.FirstOrDefault(f=>f.Slot==target)??living.FirstOrDefault();
             r.ClassEvent="toxic";
-            if(foe is not null){int before=foe.Poison;foe.Poison=Math.Min(10000,foe.Poison+5);r.ClassEventAmount=foe.Poison-before;}
+            if(foe is not null){int before=foe.Poison;foe.Poison=Math.Min(10000,foe.Poison+5*multiplier);r.ClassEventAmount=foe.Poison-before;}
         }
         else if(previous=="toxin"||reagent=="toxin")
         {
-            int before=r.Block;r.Block=Math.Min(10000,r.Block+6);r.ClassEvent="neutralize";r.ClassEventAmount=r.Block-before;
+            int before=r.Block;r.Block=Math.Min(10000,r.Block+6*multiplier);r.ClassEvent="neutralize";r.ClassEventAmount=r.Block-before;
         }
         else
         {
-            int before=r.Energy;r.Energy=Math.Min(100,r.Energy+1);r.ClassEvent="distill";r.ClassEventAmount=r.Energy-before;
+            int before=r.Energy;r.Energy=Math.Min(100,r.Energy+multiplier);r.ClassEvent="distill";r.ClassEventAmount=r.Energy-before;
         }
     }
 }

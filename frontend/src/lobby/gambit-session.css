@@ -188,3 +188,11 @@
 .gambit-intent-copy{min-width:0;display:grid;gap:2px;line-height:1.05;text-align:left}
 .gambit-intent-copy .gambit-intent-secondary{font-size:9px;opacity:.86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gambit-intent:has(.gambit-intent-secondary){padding-block:4px}
+
+/* Rarity is a small secondary marker; class colors and all atlas artwork remain unchanged. */
+.gambit-card{--rarity-color:#b9b6bd}.gambit-card.rarity-uncommon{--rarity-color:#98d5a5}.gambit-card.rarity-rare{--rarity-color:#9bbdf9}.gambit-card.rarity-legendary{--rarity-color:#f2ca78}
+.gambit-card-rarity{position:absolute;right:3px;bottom:3px;padding:2px 4px;background:#15111de8;border:1px solid var(--rarity-color);border-radius:3px;color:var(--rarity-color);font-size:9px;line-height:1;z-index:2;pointer-events:none}
+.gambit-card-effects .effect-special{color:#e8c99a;font-size:10px;font-weight:600;line-height:1.15}.gambit-card-effects .effect-special .gambit-status-pixel{width:15px;height:15px;flex:none}
+.gambit-offer-panel .gambit-offers.four-offers{grid-template-columns:repeat(4,minmax(0,1fr));min-width:0}.gambit-offer-panel .four-offers .gambit-card{min-width:0;width:100%}
+.gambit-relic-art.unique-relic{box-shadow:0 0 7px #e6bf7866}.gambit-relic-art.unique-relic small{color:#ffe0a6}
+@media(max-width:850px){.gambit-offer-panel .gambit-offers.four-offers{grid-template-columns:repeat(2,minmax(0,1fr))}}
