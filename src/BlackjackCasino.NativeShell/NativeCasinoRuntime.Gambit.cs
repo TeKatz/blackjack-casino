@@ -8,7 +8,7 @@ internal sealed partial class NativeCasinoRuntime
     {
         var p=Preferences.Gambit;bool valid=Gambit.Valid(p);
         var r=valid?p.Run:null;var intent=r is null?("none",0):Gambit.Intent(r);
-        return new {Valid=valid,Message=message,Revision=valid?p.Revision:0,Run=r,Intent=intent.Item1,IntentAmount=intent.Item2,
+        return new {Valid=valid,Message=message,Revision=valid?p.Revision:0,Run=r,Map=r is null?null:GambitMap.View(r),Intent=intent.Item1,IntentAmount=intent.Item2,
             Runs=valid?p.Runs:0,Wins=valid?p.Wins:0,BestDifficulty=valid?p.BestDifficulty:-1,Battles=valid?p.Battles:0,CardsPlayed=valid?p.CardsPlayed:0,
             Heroes=GambitCatalog.Heroes,Cards=GambitCatalog.Cards,Enemies=GambitCatalog.Enemies,Relics=GambitCatalog.Relics,Events=GambitCatalog.Events};
     }
