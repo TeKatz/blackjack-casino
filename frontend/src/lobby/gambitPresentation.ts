@@ -21,7 +21,7 @@ export function readGambitSettings(raw:string|null):GambitSettings{
 
 /** Keep the combat score through the victory screen and card selection. */
 export function musicScene(view:'menu'|'setup'|'play',phase?:string):MusicScene{
- return view!=='play'?'menu':phase==='battle'||phase==='reward'?'battle':'journey';
+ return view!=='play'||phase==='won'||phase==='lost'?'menu':phase==='battle'||phase==='reward'?'battle':'journey';
 }
 /** Descriptions mirror the native GambitRun relic effect switch, not estimated bonuses. */
 export function relicDescription(effect:number,value:number,language:'en'|'de'){
@@ -35,4 +35,11 @@ export function relicDescription(effect:number,value:number,language:'en'|'de'){
 export function normalizedEffectGain(rms:number,peak:number){
  if(!Number.isFinite(rms)||!Number.isFinite(peak)||rms<.001||peak<=0)return 1;
  return Math.min(2.5,.14/rms,.85/peak);
+}
+
+/** Presentation timing only; native revisions and game rules stay authoritative. */
+export const GAMBIT_TIMING={fadeOut:240,fadeIn:420,combat:920,feedback:1450,battleResult:1500} as const;
+export function sceneChanged(before:SceneRun|null,after:SceneRun|null){
+ if(!before||!after)return before!==after;
+ return before.hero!==after.hero||before.act!==after.act||before.room!==after.room||before.phase!==after.phase;
 }

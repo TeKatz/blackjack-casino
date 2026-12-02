@@ -112,7 +112,7 @@ export function CardIllustration({id}:{id:number}){
 export function healthPercent(value:number,max:number){return Number.isFinite(value)&&Number.isFinite(max)&&max>0?Math.max(0,Math.min(100,value/max*100)):0;}
 export function Health({value,max,enemy=false}:{value:number;max:number;enemy?:boolean}){
  const percent=healthPercent(value,max);
- return <div className={'gambit-meter'+(enemy?' foe':'')} role="meter" aria-label="HP" aria-valuenow={Math.max(0,Math.min(max,value))} aria-valuemin={0} aria-valuemax={max}><span className="gambit-health-fill" style={{width:percent+'%'}}/><span className="gambit-health-label"><StatusGlyph kind="heart"/>{value} / {max} HP</span></div>;
+ return <div className={'gambit-meter'+(enemy?' foe':'')} role="meter" aria-label="HP" aria-valuenow={Math.max(0,Math.min(max,value))} aria-valuemin={0} aria-valuemax={max}><span aria-hidden="true" className="gambit-health-trail" style={{width:percent+'%'}}/><span className="gambit-health-fill" style={{width:percent+'%'}}/><span className="gambit-health-label"><StatusGlyph kind="heart"/>{value} / {max} HP</span></div>;
 }
 export function Energy({value,language}:{value:number;language:'en'|'de'}){
  const slots=Math.max(3,Math.min(6,value)),extra=Math.max(0,value-slots);

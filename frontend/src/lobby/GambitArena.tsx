@@ -6,7 +6,7 @@ import type {MagicEffect} from './gambitPixelAssets';
 import type {AnimationName,CombatCue,CombatFoe,UnitAtlas,UnitFrame} from './gambitAssets';
 type Fighter={sprite:Sprite;animations:Partial<Record<AnimationName,Texture[]>>;idle:Texture[];scale:number;side:1|-1};
 type Particle={x:number;y:number;vx:number;vy:number;size:number;life:number;color:number};
-const duration=760;
+const duration=900;
 const colors:Record<CombatCue['kind'],number>={attack:0xffcb95,magic:0xc0a1ff,poison:0x9be577,guard:0x9edbff,heal:0xb4e9a1,energy:0xf5c873,enemy:0xff947f};
 function frameTexture(base:Texture,f:UnitFrame){
  const [x,y,w,h]=f.frame,[sw,sh]=f.source,[tx,ty,tw,th]=f.trim;
@@ -26,10 +26,10 @@ function animate(f:Fighter,name:AnimationName,ms:number,loop:boolean,span:number
  const idx=loop?Math.floor(ms/85)%seq.length:Math.min(seq.length-1,Math.floor(Math.max(0,ms)/span*seq.length));
  if(f.sprite.texture!==seq[idx])f.sprite.texture=seq[idx];
 }
-export function GambitArena({hero,enemy,foes,act,cue,motionEnabled,onReady}:{hero:number;enemy:number;foes?:CombatFoe[];act:number;cue:CombatCue|null;motionEnabled:boolean;onReady:(ready:boolean)=>void}){
+export function GambitArena({hero,enemy,foes,act,playerHealth,cue,motionEnabled,onReady}:{hero:number;enemy:number;foes?:CombatFoe[];act:number;playerHealth:number;cue:CombatCue|null;motionEnabled:boolean;onReady:(ready:boolean)=>void}){
  const rosterKey=foes?.length?foes.map(f=>f.slot+':'+f.enemy).join(','):'0:'+enemy;
- const host=useRef<HTMLDivElement>(null),latest=useRef({cue,motionEnabled,foes}),notify=useRef(onReady),[failed,setFailed]=useState(false);
- latest.current={cue,motionEnabled,foes};notify.current=onReady;
+ const host=useRef<HTMLDivElement>(null),latest=useRef({cue,motionEnabled,foes,playerHealth}),notify=useRef(onReady),[failed,setFailed]=useState(false);
+ latest.current={cue,motionEnabled,foes,playerHealth};notify.current=onReady;
  useEffect(()=>{
   const el=host.current,heroName=unitName(hero),roster=rosterKey.split(',').map(pair=>{const [slot,id]=pair.split(':').map(Number);return {slot,id,name:unitName(0,id)};});if(!el||!heroName||roster.some(f=>!f.name))return;
   let cancelled=false,initialized=false,disposed=false,observer:ResizeObserver|undefined;
@@ -66,11 +66,14 @@ export function GambitArena({hero,enemy,foes,act,cue,motionEnabled,onReady}:{her
      if(current.cue&&current.cue.revision!==last){last=current.cue.revision;active=current.cue;started=elapsed;particles=[];const index=Math.max(0,enemies.findIndex(e=>e.slot===active?.targetSlot));const target=active.kind==='enemy'||['guard','heal','energy'].includes(active.kind)?w*.5/(enemies.length+1):w*(index+1.5)/(enemies.length+1);for(let i=0;i<34;i++){const angle=i*2.399963,velocity=.035+(i%7)*.024;particles.push({x:target,y:h*.47,vx:Math.cos(angle)*velocity,vy:Math.sin(angle)*velocity-.035,size:1.5+i%4,life:500+i%6*55,color:colors[active.kind]});}}
      const age=elapsed-started,playing=!!active&&age<duration&&current.motionEnabled;
      let playerOffset=0;const floor=h*.69,px=w*.5/(enemies.length+1),targetIndex=Math.max(0,enemies.findIndex(e=>e.slot===active?.targetSlot)),ex=w*(targetIndex+1.5)/(enemies.length+1);
-     const swing=playing?Math.sin(Math.PI*Math.min(1,age/duration)):0;
-     if(playing&&active){
+     const progress=Math.max(0,Math.min(1,age/duration));
+     const swing=playing?Math.pow(Math.sin(Math.PI*progress),2):0;
+     if(current.playerHealth<=0&&(!playing||age>=460)){animate(a,'death',playing?age-460:1000,false,440);a.sprite.alpha=playing?Math.max(.45,1-(age-460)/800):.45;}
+     else if(playing&&active){
+      a.sprite.alpha=1;
       if(active.kind==='enemy'){if(active.playerLoss>0&&age>220)animate(a,'hit',age-220,false,280);else animate(a,'idle',elapsed,true,1);}
       else{animate(a,'attack',age,false,duration);if(active.kind==='attack')playerOffset=w*.055*swing;}
-     }else animate(a,'idle',current.motionEnabled?elapsed:0,true,1);
+     }else{a.sprite.alpha=1;animate(a,'idle',current.motionEnabled?elapsed:0,true,1);}
      position(a,px,floor,playerOffset);a.sprite.tint=playing&&active?.playerLoss&&age>210&&age<340?0xffb3a5:0xffffff;
      for(let i=0;i<enemies.length;i++){
       const e=enemies[i],f=e.fighter,health=current.foes?.find(x=>x.slot===e.slot)?.health;
@@ -95,7 +98,7 @@ export function GambitArena({hero,enemy,foes,act,cue,motionEnabled,onReady}:{her
       shadows.ellipse(f.sprite.x,y,radius*.65,Math.max(1.5,Math.min(4,radius*.09))).fill({color:0x090812,alpha:.28});
      }
      fx.clear();spell.visible=false;
-     if(playing&&active){const color=colors[active.kind],progress=age/duration,target=active.kind==='enemy'||['guard','heal','energy'].includes(active.kind)?px:ex;
+     if(playing&&active){const color=colors[active.kind],target=active.kind==='enemy'||['guard','heal','energy'].includes(active.kind)?px:ex;
       const effect=magicEffect(active),frames=effect?magicTextures[effect.name]:undefined;
       if(effect&&frames?.length&&age>=90&&age<720){
        const p=Math.max(0,Math.min(1,(age-90)/630)),frame=Math.min(frames.length-1,Math.floor(p*frames.length));
@@ -106,6 +109,7 @@ export function GambitArena({hero,enemy,foes,act,cue,motionEnabled,onReady}:{her
       if(!frames?.length&&(active.kind==='magic'||active.kind==='poison')){const flight=Math.min(1,age/300),x=px+(ex-px)*flight;fx.circle(x,h*.47-Math.sin(flight*Math.PI)*h*.16,10+6*Math.sin(flight*Math.PI)).fill({color,alpha:Math.max(0,1-progress)});}
       if(active.kind==='attack'||active.kind==='enemy'){const arc=Math.max(0,1-Math.abs(progress-.45)*3.3);fx.moveTo(target-w*.065,h*.57).quadraticCurveTo(target+w*.055,h*.2,target+w*.09,h*.42).stroke({color,width:3+arc*6,alpha:arc});}
       if(!frames?.length&&['guard','heal','energy','poison'].includes(active.kind))fx.ellipse(target,h*.53,Math.max(2,w*.07*(.65+progress)),h*.22*(.65+progress)).stroke({color,width:3,alpha:Math.max(0,1-progress)});
+      if(age>180){const burst=Math.min(1,(age-180)/480),ringAlpha=(1-burst)*.38;fx.ellipse(target,h*.53,Math.max(3,w*.055*burst),Math.max(2,h*.14*burst)).stroke({color,width:2,alpha:ringAlpha});}
       if(age>180)for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life>0)fx.circle(p.x,p.y,p.size).fill({color:p.color,alpha:Math.min(1,p.life/260)});}
      }
     };

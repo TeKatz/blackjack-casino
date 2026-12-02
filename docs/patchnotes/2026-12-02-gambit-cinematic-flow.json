@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Gambit · Cinematic combat and campaign finale",
+      "titleDe": "Gambit · Inszenierter Kampf und Kampagnenfinale",
+      "description": "Scene fades, paced confirmed actions, smoother combat effects and health bars, and a dedicated campaign summary for victory or defeat.",
+      "descriptionDe": "Szenenblenden, bewusst getaktete bestätigte Aktionen, weichere Kampfeffekte und Lebensbalken sowie eine eigene Kampagnenübersicht bei Sieg und Niederlage."
+    }
+  ]
+}

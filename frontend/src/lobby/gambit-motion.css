@@ -1,0 +1,49 @@
+
+/* Presentation-only pacing. The curtain never remounts the arena or the scroll container. */
+.gambit-page{position:relative;isolation:isolate}
+.gambit-scene-curtain{position:absolute;inset:0;z-index:50;background:#100d17;opacity:0;pointer-events:none}
+.gambit-scene-curtain.curtain-out{opacity:1;pointer-events:auto;transition:opacity 240ms cubic-bezier(.4,0,.7,1)}
+.gambit-scene-curtain.curtain-in{opacity:0;pointer-events:auto;transition:opacity 420ms cubic-bezier(.18,.65,.25,1)}
+.gambit-page .gambit-health-trail{position:absolute;inset:0 auto 0 0;background:#f6cb90;max-width:100%;transition:width 700ms cubic-bezier(.2,.65,.3,1) 180ms}
+.gambit-page .gambit-health-fill{transition:width 360ms cubic-bezier(.2,.65,.3,1)}
+.gambit-page .gambit-floats{animation:gambit-float 1.4s 160ms ease-out both}
+.gambit-page .gambit-card{transition:transform 180ms ease-out,box-shadow 180ms ease-out,border-color 180ms ease-out,opacity 180ms ease-out}
+.gambit-page .gambit-hand .gambit-card{animation:gambit-card-deal 320ms cubic-bezier(.18,.7,.25,1) both}
+.gambit-page .gambit-hand .gambit-card:nth-child(2){animation-delay:35ms}
+.gambit-page .gambit-hand .gambit-card:nth-child(3){animation-delay:70ms}
+.gambit-page .gambit-hand .gambit-card:nth-child(4){animation-delay:105ms}
+.gambit-page .gambit-hand .gambit-card:nth-child(n+5){animation-delay:140ms}
+@keyframes gambit-card-deal{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+.gambit-action-feedback{position:absolute;top:clamp(34px,6%,54px);left:50%;translate:-50% 0;z-index:6;display:flex;align-items:center;gap:7px;max-width:70%;padding:5px 13px;border:1px solid #aa8d60;border-radius:5px;background:#1a1424ed;color:#f8dfaf;font:600 14px Georgia,serif;box-shadow:0 4px 18px #09071099;pointer-events:none;animation:gambit-action-feedback 1.4s ease both}
+.gambit-action-feedback .gambit-glyph{width:19px;height:19px;flex:none}
+.gambit-action-feedback.feedback-enemy{color:#ffb6a4;border-color:#ad675f}
+.gambit-action-feedback.feedback-heal,.gambit-action-feedback.feedback-poison{color:#c7e9a1;border-color:#719263}
+.gambit-action-feedback.feedback-guard{color:#b6dcfb;border-color:#7398ba}
+@keyframes gambit-action-feedback{0%{opacity:0;transform:translateY(-5px)}12%,76%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-4px)}}
+.gambit-page .gambit-battle-result{animation:gambit-result-enter .55s ease-out both}
+.gambit-run-finale{flex:1 0 auto;min-height: min(660px,78vh);display:grid;place-items:center;box-sizing:border-box;padding:clamp(16px,3vw,42px);background-size:cover;background-position:center;border:1px solid #9a8056;border-radius:12px;box-shadow:0 15px 50px #080710b0;text-align:center}
+.gambit-finale-inner{width:min(760px,100%);display:grid;justify-items:center;gap:14px}
+.gambit-finale-inner>small{color:#d8b783;letter-spacing:.22em;font-size:12px}
+.gambit-finale-emblem{display:grid;place-items:center;width:78px;height:78px;border:1px solid #ac8b54;border-radius:50%;background:radial-gradient(circle,#655034,#1e1724);color:#f4d18e;box-shadow:0 0 40px #d2ac5733}
+.gambit-finale-emblem svg{width:48px;height:48px}
+.finale-lost .gambit-finale-emblem{color:#e4a095;border-color:#ad695e;background:radial-gradient(circle,#613334,#1e1724)}
+.gambit-finale-inner h1{font:600 clamp(32px,5vw,62px)/1.08 Georgia,serif;color:#f7d99d;margin:0}
+.finale-lost .gambit-finale-inner h1{color:#e7ad9c}
+.gambit-finale-inner>p{margin:0;color:#d4c6df;max-width:530px}
+.gambit-finale-champion{display:flex;align-items:center;gap:14px;width:min(330px,100%);text-align:left;padding:9px 14px;border:1px solid #6f5c79;background:#1a1425df;border-radius:8px;box-sizing:border-box}
+.gambit-finale-champion>.gambit-pixel-portrait{width:62px;height:62px;flex:none}
+.gambit-finale-champion>div:last-child{flex:1;min-width:0}
+.gambit-finale-champion h2{font:600 20px Georgia,serif;color:#f0d7b1;margin:0 0 3px}
+.gambit-finale-champion span{font-size:12px}
+.gambit-finale-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.gambit-finale-stats>div{display:grid;gap:7px;padding:12px 6px;background:#1d1727df;border:1px solid #6a5677;border-radius:7px}
+.gambit-finale-stats small{color:#c6b5d0;font-size:12px}
+.gambit-finale-stats b{font:600 27px Georgia,serif;color:#f4d7a2}
+.gambit-finale-relics,.gambit-finale-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+.gambit-finale-relics>div{display:grid;justify-items:center;gap:3px;max-width:94px;font-size:10px;color:#d5c5b0}
+.gambit-finale-relics .gambit-relic-art{width:34px;height:34px}
+.gambit-finale-actions button{min-height:44px}
+[data-gambit-motion=off] .gambit-scene-curtain{display:none}
+[data-gambit-motion=off] :is(.gambit-health-trail,.gambit-health-fill,.gambit-card){transition:none!important}
+[data-gambit-motion=off] :is(.gambit-card,.gambit-action-feedback,.gambit-battle-result){animation:none!important}
+@media(max-width:600px){.gambit-finale-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}

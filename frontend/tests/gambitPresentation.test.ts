@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {battleResult,landscapeFit,readGambitSettings,soundFor,MUSIC,musicScene,relicDescription,normalizedEffectGain} from '../src/lobby/gambitPresentation';
+import {battleResult,landscapeFit,readGambitSettings,soundFor,MUSIC,musicScene,relicDescription,normalizedEffectGain,sceneChanged,GAMBIT_TIMING} from '../src/lobby/gambitPresentation';
 describe('Gambit presentation-only transitions',()=>{
  const r={phase:'battle',hero:0,act:1,room:1,enemy:2,health:70,enemyHealth:8,gold:20,relics:[0]};
  it('holds only a confirmed terminal encounter, never a routine click',()=>{
@@ -23,4 +23,11 @@ describe('Gambit audio and relic presentation',()=>{
  it('keeps combat music through rewards and uses menu music for setup',()=>{expect(musicScene('play','reward')).toBe('battle');expect(musicScene('play','route')).toBe('journey');expect(musicScene('setup','battle')).toBe('menu');});
  it('describes native relic effects in both languages',()=>{for(let effect=0;effect<10;effect++){expect(relicDescription(effect,3,'en')).toContain('3');expect(relicDescription(effect,3,'de')).toContain('3');}expect(relicDescription(8,2,'en')).toContain('damages your HP');});
  it('normalizes audible effects while retaining peak headroom',()=>{expect(normalizedEffectGain(.07,.2)).toBeCloseTo(2);expect(normalizedEffectGain(.28,.8)).toBeCloseTo(.5);expect(normalizedEffectGain(.02,1)).toBeLessThanOrEqual(.85);expect(normalizedEffectGain(0,0)).toBe(1);});
+});
+
+describe('Gambit cinematic pacing',()=>{
+ const run={phase:'battle',hero:0,act:1,room:2,enemy:3,health:70,enemyHealth:8,gold:20,relics:[0]};
+ it('fades between scenes but never for HP or gold changes',()=>{expect(sceneChanged(run,{...run,health:63,gold:24})).toBe(false);expect(sceneChanged(run,{...run,phase:'reward'})).toBe(true);expect(sceneChanged(run,{...run,room:3})).toBe(true);expect(sceneChanged(null,run)).toBe(true);expect(sceneChanged(null,null)).toBe(false);});
+ it('allows the action and final hit to breathe',()=>{expect(GAMBIT_TIMING.combat).toBeGreaterThanOrEqual(900);expect(GAMBIT_TIMING.battleResult).toBeGreaterThan(GAMBIT_TIMING.combat);expect(GAMBIT_TIMING.feedback).toBeGreaterThan(GAMBIT_TIMING.combat);});
+ it('uses the menu score for finished campaigns',()=>{expect(musicScene('play','won')).toBe('menu');expect(musicScene('play','lost')).toBe('menu');});
 });
