@@ -85,7 +85,7 @@ export const RELIC_GLYPHS=['relic-blade','edged-shield','standing-potion','shiny
 export const STATUS_GLYPHS={blade:'broadsword',shield:'edged-shield',heart:'heart-organ',flask:'poison-bottle',spark:'lightning-arc',cards:'book-storm',draw:'open-book',discard:'scroll-unfurled',flame:'mailed-fist',moon:'broken-shield',eye:'targeting',coin:'crown-coin',exhaust:'skull-crossed-bones',crown:'crown'} as const;
 export const glyphUrl=(name:string)=>'/gambit/glyphs/'+name+'.svg';
 export function Glyph({name,className=''}:{name:string;className?:string}){
- return <img className={'gambit-glyph '+className} src={glyphUrl(name)} alt="" aria-hidden="true" draggable={false}/>;
+ return <span className={'gambit-glyph '+className} style={{maskImage:'url('+glyphUrl(name)+')'}} aria-hidden="true"/>;
 }
 export function StatusGlyph({kind}:{kind:string}){return <Glyph name={STATUS_GLYPHS[kind as keyof typeof STATUS_GLYPHS]??STATUS_GLYPHS.spark} className={'status-glyph glyph-'+kind}/>;}
 export function RelicGlyph({effect,id}:{effect:number;id:number}){
