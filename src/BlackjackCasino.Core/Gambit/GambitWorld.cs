@@ -32,7 +32,7 @@ public static class GambitWorld
         new("Your reflection moves a heartbeat too late.","Dein Spiegelbild bewegt sich einen Herzschlag zu spät.",C("Break the mirror","Spiegel zerbrechen","upgrade",1,0,5),C("Step through","Hindurchtreten","fight")),
         new("A library holds forgotten techniques.","Eine Bibliothek birgt vergessene Techniken.",C("Study","Studieren","upgrade",1,15),C("Take a forbidden book","Verbotenes Buch nehmen","card",2,0,8)),
         new("A fallen knight still clutches a small relic.","Ein gefallener Ritter umklammert ein kleines Relikt.",C("Pay your respects","Respekt erweisen","heal",12),C("Challenge the echo","Echo herausfordern","fight")),
-        new("A contract promises fortune in exchange for vitality.","Ein Vertrag verspricht Reichtum gegen Lebenskraft.",C("Sign in blood","Mit Blut unterschreiben","gold",55,0,12),C("Burn the contract","Vertrag verbrennen","heal",10)),
+        new("A contract promises fortune in exchange for vitality.","Ein Vertrag verspricht Reichtum gegen Lebenskraft.",C("Sign in blood","Mit Blut unterschreiben","curseGold",65),C("Burn the contract","Vertrag verbrennen","heal",10)),
         new("The black bell answers with a distant roar.","Die schwarze Glocke antwortet mit fernem Brüllen.",C("Ring the bell","Glocke läuten","fight"),C("Take the offering","Opfergabe nehmen","gold",16)),
         new("Tools are neatly laid out on a dusty workbench.","Werkzeuge liegen ordentlich auf einer staubigen Werkbank.",C("Practice a technique","Technik üben","upgrade",1),C("Sell the tools","Werkzeuge verkaufen","gold",18)),
         new("The forge is still hot beneath the ashes.","Unter der Asche ist die Schmiede noch heiß.",C("Reforge a card","Karte neu schmieden","upgrade",2,30),C("Warm yourself","Wärmen","heal",16)),
@@ -51,13 +51,13 @@ public static class GambitWorld
         _=>null
     };
     public static bool IsExpandedEvent(GambitRun r)=>r.WorldVersion==CurrentVersion&&r.Phase=="event"&&Current(r) is not null;
-    private static int UpgradeCount(GambitRun r)=>r.Deck.Count(id=>!GambitCards.Upgraded(id));
+    private static int UpgradeCount(GambitRun r)=>r.Deck.Count(GambitMechanics.Upgradeable);
     private static string Reason(GambitRun r,Choice c,bool de)
     {
         if(r.Gold<c.Gold)return de?"Nicht genug Gold":"Not enough gold";
         if(r.Health<=c.Hp)return de?"Nicht genug LP":"Not enough HP";
         if(c.Effect=="relic"&&r.Relics.Count>=8)return de?"Reliktplätze voll":"Relic slots full";
-        if(c.Effect=="card"&&r.Deck.Count>=60)return de?"Deck voll":"Deck full";
+        if(c.Effect is "card" or "curseGold"&&r.Deck.Count>=60)return de?"Deck voll":"Deck full";
         if(c.Effect=="upgrade"&&UpgradeCount(r)==0)return de?"Keine verbesserbaren Karten":"No upgradeable cards";
         if(c.Effect=="max"&&r.MaxHealth>=200)return de?"Maximale LP erreicht":"Maximum HP reached";
         if(c.Effect=="heal"&&r.Health==r.MaxHealth)return de?"LP bereits voll":"Already at full HP";
@@ -71,6 +71,7 @@ public static class GambitWorld
             "heal"=>"+"+Math.Min(c.Value,r.MaxHealth-r.Health+c.Hp)+" HP",
             "max"=>"+"+Math.Min(c.Value,200-r.MaxHealth)+(de?" max. LP":" max HP"),
             "gold"=>"+"+Math.Min(c.Value,100000-r.Gold+c.Gold)+" Gold",
+            "curseGold"=>"+"+Math.Min(c.Value,100000-r.Gold)+" Gold · "+(de?"Verfluchte Schuld ins Deck (2 LP am Zugende auf der Hand)":"Cursed Debt added to deck (2 HP if held at turn end)"),
             "card"=>c.Value==2?(de?"Zufällige seltene oder legendäre Karte":"Random rare or legendary card"):(de?"Zufällige ungewöhnliche oder bessere Karte":"Random uncommon or better card"),
             "relic"=>de?"Zufälliges neues Relikt":"Random new relic",
             "upgrade"=>(de?"Zufällige Karten verbessern: ":"Random cards upgraded: ")+Math.Min(c.Value,UpgradeCount(r)),
@@ -103,6 +104,7 @@ public static class GambitWorld
             case "heal":r.Health=Math.Min(r.MaxHealth,r.Health+c.Value);break;
             case "max":int added=Math.Min(c.Value,200-r.MaxHealth);r.MaxHealth+=added;r.Health=Math.Min(r.MaxHealth,r.Health+added);break;
             case "gold":r.Gold=Math.Min(100000,r.Gold+c.Value);break;
+            case "curseGold":r.Gold=Math.Min(100000,r.Gold+c.Value);r.Deck.Add(GambitMechanics.Debt);break;
             case "relic":awardRelic();break;
             case "card":
                 var pool=GambitCatalog.Cards.Where(x=>x.Hero==r.Hero&&(x.Rarity=="rare"||x.Rarity=="legendary"||(c.Value==1&&x.Rarity=="uncommon"))).ToArray();
@@ -110,7 +112,7 @@ public static class GambitWorld
             case "upgrade":
                 for(int i=0;i<c.Value;i++)
                 {
-                    var indices=Enumerable.Range(0,r.Deck.Count).Where(j=>!GambitCards.Upgraded(r.Deck[j])).ToArray();
+                    var indices=Enumerable.Range(0,r.Deck.Count).Where(j=>GambitMechanics.Upgradeable(r.Deck[j])).ToArray();
                     if(indices.Length==0)break;r.Deck[indices[next(indices.Length)]]+=80;
                 }
                 break;
