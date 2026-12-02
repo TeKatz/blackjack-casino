@@ -8,7 +8,7 @@ public sealed class GambitMechanicsTests
     {
         var p=Gambit.Apply(new(),"start",-1,hero,0,0,42);
         p=Gambit.Apply(p,"route",0,hero,0,0,0);
-        var r=p.Run!;r.Foes=[new(){Slot=0,Enemy=2,Health=100,MaxHealth=100,IntentScale=100}];r.Hand=[..hand];r.Draw.Clear();r.Discard.Clear();r.Energy=20;r.Block=0;GambitCombat.Sync(r);return p;
+        var r=p.Run!;r.ClassVersion=0;r.ArchetypeTriggers=0;r.Foes=[new(){Slot=0,Enemy=2,Health=100,MaxHealth=100,IntentScale=100}];r.Hand=[..hand];r.Draw.Clear();r.Discard.Clear();r.Energy=20;r.Block=0;GambitCombat.Sync(r);return p;
     }
     private static GambitProgress Act(GambitProgress p,string action,int value=-1)=>Gambit.Apply(p,action,value,0,0,0,0,0);
     private static GambitProgress Restore(GambitProgress p)=>JsonSerializer.Deserialize<GambitProgress>(JsonSerializer.Serialize(p))!;
@@ -92,7 +92,7 @@ public sealed class GambitMechanicsTests
         int block=R(guarded).Block;var defend=Act(guarded,"play",0);Assert.Equal(block+9,R(defend).Block);
         var assault=Act(defend,"play",0);Assert.Equal("assault",R(assault).Stance);
         p=Battle(1,181);R(p).Foes[0].Enemy=3;GambitCombat.Sync(R(p));var evade=Act(p,"play",0);Assert.Equal(1,R(evade).Evasion);
-        var end=R(Act(evade,"end"));Assert.Equal(0,end.Evasion);Assert.Single(end.CombatEvents.Where(e=>e.Kind=="evade"));
+        var end=R(Act(evade,"end"));Assert.Equal(0,end.Evasion);Assert.Single(end.CombatEvents,e=>e.Kind=="evade");
     }
     [Fact] public void CurseEventAddsPermanentDebtAndStatusCardsCannotEnterDeck()
     {

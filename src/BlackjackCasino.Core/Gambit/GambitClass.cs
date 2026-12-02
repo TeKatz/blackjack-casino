@@ -90,15 +90,15 @@ public static class GambitClass
             var living=GambitCombat.Living(r);
             var foe=living.FirstOrDefault(f=>f.Slot==target)??living.FirstOrDefault();
             r.ClassEvent="toxic";
-            if(foe is not null){int before=foe.Poison;foe.Poison=Math.Min(10000,foe.Poison+5*multiplier);r.ClassEventAmount=foe.Poison-before;}
+            if(foe is not null){int before=foe.Poison;foe.Poison=Math.Min(10000,foe.Poison+GambitArchetypes.Toxic(r)*multiplier);r.ClassEventAmount=foe.Poison-before;}
         }
         else if(previous=="toxin"||reagent=="toxin")
         {
-            int before=r.Block;r.Block=Math.Min(10000,r.Block+6*multiplier);r.ClassEvent="neutralize";r.ClassEventAmount=r.Block-before;
+            int before=r.Block;r.Block=Math.Min(10000,r.Block+GambitArchetypes.Neutralize(r)*multiplier);r.ClassEvent="neutralize";r.ClassEventAmount=r.Block-before;
         }
         else
         {
-            int before=r.Energy;r.Energy=Math.Min(100,r.Energy+multiplier);r.ClassEvent="distill";r.ClassEventAmount=r.Energy-before;
+            int before=r.Energy;r.Energy=Math.Min(100,r.Energy+GambitArchetypes.Distill(r)*multiplier);r.ClassEvent="distill";r.ClassEventAmount=r.Energy-before;
         }
     }
 }

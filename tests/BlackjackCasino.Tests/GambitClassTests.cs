@@ -9,7 +9,7 @@ public sealed class GambitClassTests
     {
         var p=Gambit.Apply(new(),"start",-1,hero,0,0,42);
         var entered=Gambit.Apply(p,"route",0,hero,0,0,0);
-        var r=Run(entered);GambitCombat.Spawn(r,0,2,1);
+        var r=Run(entered);r.ClassVersion=0;r.ArchetypeTriggers=0;r.Block=0;GambitCombat.Spawn(r,0,2,1);
         foreach(var f in r.Foes){f.MaxHealth=100;f.Health=100;}
         GambitCombat.Sync(r);r.Hand=[..hand];r.Energy=20;
         return entered;

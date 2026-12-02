@@ -6,7 +6,7 @@ public sealed class GambitTests
     [Fact] public void CatalogAndAllStarterDecksAreComplete()
     {
         Assert.Equal(160,GambitCatalog.Cards.Length);Assert.Equal(58,GambitCatalog.Relics.Length);Assert.Equal(30,GambitCatalog.Enemies.Length);Assert.Equal(20,GambitCatalog.Events.Length);
-        for(int h=0;h<4;h++)for(int s=0;s<3;s++)for(int d=0;d<8;d++){var r=Gambit.Start(h,d,s,42);Assert.Equal(10,r.Deck.Count);Assert.All(r.Deck,c=>Assert.Equal(h,c/20));Assert.True(Gambit.Valid(new(){Run=r}));}
+        for(int h=0;h<4;h++)for(int s=0;s<3;s++)for(int d=0;d<8;d++){var r=Gambit.Start(h,d,s,42);Assert.Equal(10,r.Deck.Count);Assert.All(r.Deck,c=>Assert.Equal(h,GambitCards.Get(c).Hero));Assert.True(Gambit.Valid(new(){Run=r}));}
     }
     [Fact] public void DeterministicBattleAndSaveRoundTrip()
     {
@@ -90,7 +90,7 @@ public sealed class GambitTests
         var p=Gambit.Apply(new(),"start",-1,hero,0,0,42);
         var entered=Gambit.Apply(p,"route",0,hero,0,0,0);
         var r=entered.Run ?? throw new InvalidOperationException("Missing encounter.");
-        GambitCombat.Spawn(r,0,2,1);r.Energy=3;r.Hand=[0,11,22];r.Block=0;
+        r.ClassVersion=0;r.ArchetypeTriggers=0;GambitCombat.Spawn(r,0,2,1);r.Energy=3;r.Hand=[0,11,22];r.Block=0;
         return entered;
     }
     [Fact] public void TargetedDamageAndAreaDamageAreIndependent()

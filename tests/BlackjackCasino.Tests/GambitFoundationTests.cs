@@ -8,7 +8,7 @@ public sealed class GambitFoundationTests
     {
         var p=Gambit.Apply(new(),"start",-1,hero,0,0,42);
         p=Gambit.Apply(p,"route",0,hero,0,0,0);
-        var r=p.Run!;r.Foes=[new(){Slot=0,Enemy=2,Health=100,MaxHealth=100,IntentScale=100}];
+        var r=p.Run!;r.ClassVersion=0;r.ArchetypeTriggers=0;r.Block=0;r.Foes=[new(){Slot=0,Enemy=2,Health=100,MaxHealth=100,IntentScale=100}];
         r.Hand=[..hand];r.Draw.Clear();r.Discard.Clear();r.Energy=20;GambitCombat.Sync(r);return p;
     }
     [Fact] public void RandomStreamsAreIndependentAndReplayAfterSerialization()
