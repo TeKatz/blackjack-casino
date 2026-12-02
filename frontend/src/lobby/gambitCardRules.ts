@@ -14,7 +14,7 @@ export const specialDescription=(special:string|undefined,language:'en'|'de')=>(
  cleanse:['Remove your Poison and Frost.','Entfernt eigenes Gift und Frost.'],
  retain:['Keep remaining Block at the next turn start.','Behält übrigen Block bis zum nächsten Zug.']
 } as Record<string,[string,string]>)[special??'']??['',''])[language==='de'?1:0];
-export const specialLabel=(special:string|undefined,language:'en'|'de')=>(({blockstrike:['Block damage','Blockschaden'],venomstrike:['Poison damage','Giftschaden'],execute:['Execute','Hinrichten'],mirrorbreak:['Shatter ward','Wall brechen'],cleanse:['Cleanse','Reinigen'],retain:['Retain Block','Block behalten']}[special??'']??['',''])[language==='de'?1:0];
+export const specialLabel=(special:string|undefined,language:'en'|'de')=>(({blockstrike:['Block damage','Blockschaden'],venomstrike:['Poison damage','Giftschaden'],execute:['Execute','Hinrichten'],mirrorbreak:['Shatter ward','Wall brechen'],cleanse:['Cleanse','Reinigen'],retain:['Retain Block','Block behalten']} as Record<string,[string,string]>)[special??'']??['',''])[language==='de'?1:0];
 
 export function uniqueRelicStatus(id:number,run:{firstAttackUsed?:boolean;phantomUsed?:boolean;phoenixUsed?:boolean;relicCards?:number},language:'en'|'de'){
  const de=language==='de',ready=de?'Bereit':'Ready',spent=de?'Verbraucht':'Spent';
