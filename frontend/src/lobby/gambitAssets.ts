@@ -8,6 +8,19 @@ export const unitUrl=(name:string,extension:'png'|'json')=>'/gambit/units/'+name
 // Standalone panoramic compositions; original parallax layers are retained as source assets.
 export const sceneUrl=(act:number,foreground=false)=>foreground?'/gambit/scenes/act-'+act+'-front.png':'/gambit/scenes/act-'+act+'-arena.svg';
 export const titleSceneUrl='/gambit/scenes/title-gate.svg';
+const panorama=(name:string)=>'/gambit/pixel-pack/'+name+'.png';
+export function battleSceneUrl(act:number,enemy:number,elite:boolean){
+ if(act===1&&(elite||enemy===6||enemy===25))return panorama('lava-cavern');
+ if(act===2&&(elite||enemy===14||enemy>=24))return panorama('treasure-hoard');
+ return sceneUrl(act);
+}
+export function roomSceneUrl(act:number,phase:string,enemy:number,elite:boolean){
+ if(phase==='shop')return panorama('treasure-hoard');
+ if(phase==='rest')return panorama('forest-road');
+ if(phase==='route')return panorama('mist-forest');
+ if(phase==='reward')return battleSceneUrl(act,enemy,elite);
+ return sceneUrl(act);
+}
 export function idleFrames(atlas:UnitAtlas){return atlas.frames.breathing?.length?atlas.frames.breathing:atlas.frames.idle??[];}
 const metadata=new Map<string,Promise<UnitAtlas>>();
 export function loadAtlas(name:string):Promise<UnitAtlas>{
@@ -18,7 +31,7 @@ export function loadAtlas(name:string):Promise<UnitAtlas>{
  }
  return promise;
 }
-export type CombatCue={revision:number;kind:'attack'|'magic'|'poison'|'guard'|'heal'|'energy'|'enemy';enemyLoss:number;playerLoss:number;dead:boolean};
+export type CombatCue={revision:number;kind:'attack'|'magic'|'poison'|'guard'|'heal'|'energy'|'enemy';enemyLoss:number;playerLoss:number;dead:boolean;cardId?:number};
 export type CueRun={hero:number;act:number;room:number;enemy:number;phase:string;played:number;turn:number;enemyHealth:number;health:number;log:string[];block:number};
 export function confirmedCue(before:CueRun|null,after:CueRun|null,revision:number,cards:readonly {damage:number;poison:number;block:number;heal:number;energy:number;hero:number}[]):CombatCue|null{
  if(!before||!after||before.phase!=='battle'||before.hero!==after.hero||before.act!==after.act||before.room!==after.room||before.enemy!==after.enemy||after.played<before.played||after.turn<before.turn)return null;
@@ -26,5 +39,5 @@ export function confirmedCue(before:CueRun|null,after:CueRun|null,revision:numbe
  if(!played&&after.turn===before.turn&&after.phase==='battle'&&before.health===after.health&&before.enemyHealth===after.enemyHealth)return null;
  const last=played?after.log.slice().reverse().find(x=>x.startsWith('card:')):null,c=last?cards[Number(last.slice(5))%80]:undefined;
  const kind:CombatCue['kind']=!played?'enemy':c?.poison?'poison':c?.damage?(c.hero>=2?'magic':'attack'):c?.heal?'heal':c?.block?'guard':'energy';
- return {revision,kind,enemyLoss:Math.max(0,before.enemyHealth-after.enemyHealth),playerLoss:Math.max(0,before.health-after.health),dead:after.enemyHealth===0};
+ return {revision,kind,...(c&&last?{cardId:Number(last.slice(5))%80}:{}),enemyLoss:Math.max(0,before.enemyHealth-after.enemyHealth),playerLoss:Math.max(0,before.health-after.health),dead:after.enemyHealth===0};
 }

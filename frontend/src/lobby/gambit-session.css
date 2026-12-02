@@ -64,3 +64,17 @@
 .gambit-reward-details .gambit-earned-relic{align-items:flex-start}
 @media(max-height:780px){.gambit-fullscreen .gambit-hero-portrait{height:clamp(115px,21vh,170px)}.gambit-fullscreen .gambit-fighter-info{padding:4px 8px;gap:3px}}
 @media(max-width:850px){.gambit-fullscreen .gambit-battle{--gambit-fighter-hud:144px}.gambit-fullscreen .gambit-fighter-info{width:94%;grid-template-rows:24px 24px minmax(26px,auto)}}
+
+/* User-selected pixel pack: square icons use a lossless, fixed-grid atlas. */
+.gambit-ability-icon{display:inline-block;flex:none;width:24px;height:24px;aspect-ratio:1;background-size:1000% 1000%;background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none;box-sizing:border-box}
+.gambit-card-emblem-pixel{background:radial-gradient(ellipse,var(--card-glow),var(--card-dark) 67%,#100e17)}
+.gambit-card-emblem-pixel>.gambit-card-pixel-art{display:block;width:auto;height:88%;max-width:90%;aspect-ratio:1;box-shadow:0 3px 12px #08080cc9;border-radius:3px}
+.gambit-card-emblem-pixel>.gambit-card-item-art{display:block;max-width:90%;max-height:88%;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 3px 6px #000b)}
+.gambit-status-pixel{width:20px;height:20px;filter:none!important;opacity:1}
+.gambit-fullscreen .gambit-status-row>.gambit-status>.gambit-status-pixel{display:block;flex:0 0 16px;width:16px;height:16px;border:0;padding:0;border-radius:0;background-color:transparent}
+.gambit-health-label .gambit-status-pixel{width:13px;height:13px}
+.gambit-card-effects .gambit-status-pixel{width:18px;height:18px}
+.gambit-intent .gambit-status-pixel{width:20px;height:20px}
+.gambit-energy-orb>.gambit-status-pixel{position:absolute;width:37px;height:37px;opacity:.34}
+.gambit-fullscreen .gambit-battle[data-pixel-scene=true],.gambit-fullscreen .gambit-room-banner[data-pixel-scene=true]{background-position:center bottom;background-size:cover;image-rendering:pixelated}
+.gambit-fullscreen .gambit-room-banner[data-pixel-scene=true]{background-position:center,center 60%;background-size:cover,cover}

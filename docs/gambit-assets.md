@@ -21,3 +21,11 @@ The initial arena used original background layers, including the 2560×1440 batt
 ## Complete scene compositions
 
 The three arena SVGs and the separate title gate are original presentation assets in the canonical scene directory. The old CC0 parallax layers are preserved, but no longer used as standalone combat backgrounds. Champion selection uses class-specific CSS portrait panels rather than act scenery.
+
+## Selected raster upgrade (2026-12-02)
+
+The three user-supplied CC0 packs are represented by six canonical PNGs in `Gambit/pixel-pack/`, with archive SHA-256 hashes, author credits and transformation details in `pixel-pack/credits.txt`. The 100 ability icons and 100 magic frames are packed into separate lossless atlases. Cards and selected HUD symbols now use ability art, with previously imported item icons for potion-specific cards. Ansimuz's four selected complete environmental compositions are used as panoramic variants for certain elite encounters and merchant, travel and rest banners. The base act scenes remain available. PixiJS loads the magic atlas independently of unit textures, with geometric effects retained when it cannot load. No original combat unit or native rules changed.
+
+### OpenDuelyst follow-up candidates (not imported in this change)
+
+At pinned upstream commit `df697549cad25dae6f7a2a863989e2e380841a5b`, `app/resources/icons` has 373 PNG/PLIST pairs, including 57 artifact icons; `fx` has 208 base PNG sheets and 209 PLIST metadata files; `dialogue` has 61 base portrait PNGs; `generals` 62 base portrait/splash PNGs; `boss_battles` 45 base PNGs; `card_backgrounds` 63 base PNGs; `codex` 24 chapter background JPGs with high-resolution variants. The complete battle maps need background, middleground and foreground composition rather than a single isolated layer. Relevant assets should be curated and pinned with source paths and license before importing; avoid product branding and third-party logos.

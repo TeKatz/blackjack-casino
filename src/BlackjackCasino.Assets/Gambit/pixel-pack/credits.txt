@@ -1,0 +1,23 @@
+Midnight Gambit — selected pixel art packs
+All source archives were supplied by the user. Raster frames are repacked without changing pixel colors; panoramic environment compositions use mirrored repeats of the original complete scene artwork (no stretching).
+
+RPG Ability Icons Collection v1.2.1
+Wildan R (frosty_rabbid), created 6/7/2020
+https://frosty-rabbid.itch.io/rpg-ability-icons
+CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/
+Original archive SHA-256: 77ee315d05bd2304fc991cf836595e1ceea4f1d16699bfdf1defb25c264fbbca
+100 source PNGs repacked into a 10×10 atlas in original numeric order, 24×24 cells.
+
+Pixel Magic Effects 1.0
+Commissioned from lordfitoi; distributed by Foozle
+https://foozlecc.itch.io/pixel-magic-sprite-effects
+CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/
+Original archive SHA-256: 0c04ab8ee856988b55885a92305d5382459cc855b2a6361c417bb11606f41e9a
+100 source PNG animation frames, 64×64 cells, repacked in the effect order documented in gambitPixelAssets.ts.
+
+Sideview Fantasy Patreon Collection
+Luis Zuno (@ansimuz)
+https://opengameart.org/content/sideview-fantasy-patreon-collection
+Public author release CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/
+Original archive SHA-256: 1db88b28715f5dd9aabc80b69c055ae8b0727ac153ebde3cfebfd62c2a8f366a
+Selected environment previews: lava-background, treasure-hoard-platform, mist-forest-background, forest-road-background. The archived dragon-specific Patreon notice is not relied on; no dragon or other sprite assets are used from that archive.

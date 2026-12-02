@@ -2334,5 +2334,33 @@
   {
     "source": "src/BlackjackCasino.Assets/Gambit/scenes/title-gate.svg",
     "target": "frontend/public/gambit/scenes/title-gate.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/pixel-pack/ability-atlas.png",
+    "target": "frontend/public/gambit/pixel-pack/ability-atlas.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/pixel-pack/magic-atlas.png",
+    "target": "frontend/public/gambit/pixel-pack/magic-atlas.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/pixel-pack/treasure-hoard.png",
+    "target": "frontend/public/gambit/pixel-pack/treasure-hoard.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/pixel-pack/lava-cavern.png",
+    "target": "frontend/public/gambit/pixel-pack/lava-cavern.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/pixel-pack/mist-forest.png",
+    "target": "frontend/public/gambit/pixel-pack/mist-forest.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/pixel-pack/forest-road.png",
+    "target": "frontend/public/gambit/pixel-pack/forest-road.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/pixel-pack/credits.txt",
+    "target": "frontend/public/gambit/pixel-pack/credits.txt"
   }
 ]

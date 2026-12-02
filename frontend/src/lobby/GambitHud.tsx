@@ -1,4 +1,5 @@
-// Artwork: Lorc, https://game-icons.net, CC BY 3.0. Original SVGs are shipped locally.
+// Original SVG artwork retained: Lorc, https://game-icons.net, CC BY 3.0.
+import {ABILITY_ATLAS,abilityPosition,CARD_ABILITY_IDS,CARD_ITEM_ART,STATUS_ABILITY_IDS} from './gambitPixelAssets';
 export const CARD_GLYPHS=[
  "broadsword",
  "bordered-shield",
@@ -87,13 +88,20 @@ export const glyphUrl=(name:string)=>'/gambit/glyphs/'+name+'.svg';
 export function Glyph({name,className=''}:{name:string;className?:string}){
  return <span className={'gambit-glyph '+className} style={{maskImage:'url('+glyphUrl(name)+')'}} aria-hidden="true"/>;
 }
-export function StatusGlyph({kind}:{kind:string}){return <Glyph name={STATUS_GLYPHS[kind as keyof typeof STATUS_GLYPHS]??STATUS_GLYPHS.spark} className={'status-glyph glyph-'+kind}/>;}
+function AbilityIcon({id,className=''}:{id:number;className?:string}){
+ return <span aria-hidden="true" className={'gambit-ability-icon '+className} style={{backgroundImage:'url('+ABILITY_ATLAS+')',backgroundPosition:abilityPosition(id)}}/>;
+}
+export function StatusGlyph({kind}:{kind:string}){
+ const pixel=STATUS_ABILITY_IDS[kind];
+ return pixel?<AbilityIcon id={pixel} className={'gambit-status-pixel glyph-'+kind}/>:<Glyph name={STATUS_GLYPHS[kind as keyof typeof STATUS_GLYPHS]??STATUS_GLYPHS.spark} className={'status-glyph glyph-'+kind}/>;
+}
 export function RelicGlyph({effect,id}:{effect:number;id:number}){
  return <span className={'gambit-relic-art tier-'+id%5}><Glyph name={RELIC_GLYPHS[effect]??RELIC_GLYPHS[0]}/><small aria-hidden="true">{['I','II','III','IV','V'][id%5]}</small></span>;
 }
 export function CardIllustration({id}:{id:number}){
  const base=((id%80)+80)%80;
- return <div className="gambit-card-emblem" data-gambit-card-art={base}><div className="gambit-art-ring"/><Glyph name={CARD_GLYPHS[base]}/><div className="gambit-art-diamond"/></div>;
+ const item=CARD_ITEM_ART[base];
+ return <div className="gambit-card-emblem gambit-card-emblem-pixel" data-gambit-card-art={base}>{item?<img className="gambit-card-item-art" src={'/gambit/external/icons/'+item+'.png'} alt="" draggable={false}/>:<AbilityIcon id={CARD_ABILITY_IDS[base]} className="gambit-card-pixel-art"/>}</div>;
 }
 export function healthPercent(value:number,max:number){return Number.isFinite(value)&&Number.isFinite(max)&&max>0?Math.max(0,Math.min(100,value/max*100)):0;}
 export function Health({value,max,enemy=false}:{value:number;max:number;enemy?:boolean}){

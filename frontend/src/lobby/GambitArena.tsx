@@ -1,6 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {Application,Assets,Container,Graphics,Rectangle,Sprite,Texture} from 'pixi.js';
 import {loadAtlas,unitName,unitUrl} from './gambitAssets';
+import {MAGIC_ATLAS,MAGIC_FRAMES,magicEffect} from './gambitPixelAssets';
+import type {MagicEffect} from './gambitPixelAssets';
 import type {AnimationName,CombatCue,UnitAtlas,UnitFrame} from './gambitAssets';
 type Fighter={sprite:Sprite;animations:Partial<Record<AnimationName,Texture[]>>;idle:Texture[];scale:number;side:1|-1};
 type Particle={x:number;y:number;vx:number;vy:number;size:number;life:number;color:number};
@@ -37,12 +39,15 @@ export function GambitArena({hero,enemy,act,cue,motionEnabled,onReady}:{hero:num
    try{
     await app.init({width:Math.max(1,el!.clientWidth),height:Math.max(1,el!.clientHeight),resolution:Math.min(window.devicePixelRatio||1,2),autoDensity:true,backgroundAlpha:0,antialias:false,preference:'webgl'});
     initialized=true;if(cancelled){cleanup();return;}
-    const [ha,ea,ht,et]=await Promise.all([loadAtlas(heroName!),loadAtlas(enemyName!),Assets.load<Texture>(unitUrl(heroName!,'png')),Assets.load<Texture>(unitUrl(enemyName!,'png'))]);
+    const [ha,ea,ht,et,magicAtlas]=await Promise.all([loadAtlas(heroName!),loadAtlas(enemyName!),Assets.load<Texture>(unitUrl(heroName!,'png')),Assets.load<Texture>(unitUrl(enemyName!,'png')),Assets.load<Texture>(MAGIC_ATLAS).catch(()=>null)]);
     if(cancelled){cleanup();return;}
     const world=new Container(),fx=new Graphics(),shadows=new Graphics();
     const a=fighter(ht,ha,1,1),b=fighter(et,ea,-1,enemy>=24?1.32:1.04);
     for(const f of [a,b])for(const arr of Object.values(f.animations))owned.push(...arr);
-    app.stage.addChild(world);world.addChild(shadows,a.sprite,b.sprite,fx);
+    const magicTextures:Partial<Record<MagicEffect,Texture[]>>={};
+    const spell=new Sprite(Texture.EMPTY);spell.anchor.set(.5);spell.visible=false;
+    if(magicAtlas){magicAtlas.source.scaleMode='nearest';for(const name of Object.keys(MAGIC_FRAMES) as MagicEffect[]){const range=MAGIC_FRAMES[name],frames=Array.from({length:range.count},(_,i)=>{const index=range.first+i;return new Texture({source:magicAtlas.source,frame:new Rectangle((index%10)*64,Math.floor(index/10)*64,64,64)});});magicTextures[name]=frames;owned.push(...frames);}}
+    app.stage.addChild(world);world.addChild(shadows,a.sprite,b.sprite,fx,spell);
     let w=0,h=0;
     const resize=()=>{if(cancelled)return;const nw=Math.max(1,el!.clientWidth),nh=Math.max(1,el!.clientHeight);if(nw===w&&nh===h)return;w=nw;h=nh;app.renderer.resize(w,h);};
     resize();observer=new ResizeObserver(resize);observer.observe(el!);el!.appendChild(app.canvas);
@@ -77,11 +82,18 @@ export function GambitArena({hero,enemy,act,cue,motionEnabled,onReady}:{hero:num
       shadows.ellipse(f.sprite.x,y,radius,Math.max(2,Math.min(7,radius*.14))).fill({color:0x090812,alpha:.25});
       shadows.ellipse(f.sprite.x,y,radius*.65,Math.max(1.5,Math.min(4,radius*.09))).fill({color:0x090812,alpha:.28});
      }
-     fx.clear();
+     fx.clear();spell.visible=false;
      if(playing&&active){const color=colors[active.kind],progress=age/duration,target=active.kind==='enemy'||['guard','heal','energy'].includes(active.kind)?px:ex;
-      if(active.kind==='magic'||active.kind==='poison'){const flight=Math.min(1,age/300),x=px+(ex-px)*flight;fx.circle(x,h*.47-Math.sin(flight*Math.PI)*h*.16,10+6*Math.sin(flight*Math.PI)).fill({color,alpha:Math.max(0,1-progress)});}
+      const effect=magicEffect(active),frames=effect?magicTextures[effect.name]:undefined;
+      if(effect&&frames?.length&&age>=90&&age<720){
+       const p=Math.max(0,Math.min(1,(age-90)/630)),frame=Math.min(frames.length-1,Math.floor(p*frames.length));
+       if(spell.texture!==frames[frame])spell.texture=frames[frame];
+       const travel=Math.min(1,p*1.65),x=effect.projectile?px+(target-px)*travel:target;
+       spell.position.set(x,h*.48-(effect.projectile?Math.sin(travel*Math.PI)*h*.11:0));const size=Math.min(h*.68,w*.14,190);spell.scale.set(size/64);spell.tint=effect.tint;spell.alpha=p>.82?Math.max(0,(1-p)/.18):1;spell.visible=true;
+      }
+      if(!frames?.length&&(active.kind==='magic'||active.kind==='poison')){const flight=Math.min(1,age/300),x=px+(ex-px)*flight;fx.circle(x,h*.47-Math.sin(flight*Math.PI)*h*.16,10+6*Math.sin(flight*Math.PI)).fill({color,alpha:Math.max(0,1-progress)});}
       if(active.kind==='attack'||active.kind==='enemy'){const arc=Math.max(0,1-Math.abs(progress-.45)*3.3);fx.moveTo(target-w*.065,h*.57).quadraticCurveTo(target+w*.055,h*.2,target+w*.09,h*.42).stroke({color,width:3+arc*6,alpha:arc});}
-      if(['guard','heal','energy','poison'].includes(active.kind))fx.ellipse(target,h*.53,Math.max(2,w*.07*(.65+progress)),h*.22*(.65+progress)).stroke({color,width:3,alpha:Math.max(0,1-progress)});
+      if(!frames?.length&&['guard','heal','energy','poison'].includes(active.kind))fx.ellipse(target,h*.53,Math.max(2,w*.07*(.65+progress)),h*.22*(.65+progress)).stroke({color,width:3,alpha:Math.max(0,1-progress)});
       if(age>180)for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life>0)fx.circle(p.x,p.y,p.size).fill({color:p.color,alpha:Math.min(1,p.life/260)});}
      }
     };
