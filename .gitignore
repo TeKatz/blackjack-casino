@@ -647,3 +647,19 @@ frontend/.vite/
 /frontend/public/gambit/pixel-pack/mist-forest.png
 /frontend/public/gambit/pixel-pack/forest-road.png
 /frontend/public/gambit/pixel-pack/credits.txt
+
+# Generated Duelyst icon aliases
+/frontend/public/gambit/duelyst-icons/artifact_f4_spectralblade.png
+/frontend/public/gambit/duelyst-icons/artifact_f1_bigshield.png
+/frontend/public/gambit/duelyst-icons/artifact_f5_eternalheart.png
+/frontend/public/gambit/duelyst-icons/artifact_f1_goldenvitriol.png
+/frontend/public/gambit/duelyst-icons/artifact_f2_spellfan.png
+/frontend/public/gambit/duelyst-icons/artifact_f2_bloodleechmask.png
+/frontend/public/gambit/duelyst-icons/artifact_f2_unboundedenergyamulet.png
+/frontend/public/gambit/duelyst-icons/artifact_f5_godhammer.png
+/frontend/public/gambit/duelyst-icons/artifact_f3_spinecleaver.png
+/frontend/public/gambit/duelyst-icons/artifact_f3_wildfireankh.png
+/frontend/public/gambit/duelyst-icons/icon_f1_trinityoath.png
+/frontend/public/gambit/duelyst-icons/icon_f3_godmulligan.png
+/frontend/public/gambit/duelyst-icons/icon_f2_heavens_eclipse.png
+/frontend/public/gambit/duelyst-icons/credits.json
