@@ -52,6 +52,8 @@ public static class GambitEquipment
     {
         if(r.EquipmentVersion is not (0 or Version)||r.Potions is null||r.Potions.Count>PotionCap||!r.Potions.All(PotionId)||r.ShopPotions is null||r.ShopPotions.Count>2||!r.ShopPotions.All(PotionId)||r.ShopPotions.Distinct().Count()!=r.ShopPotions.Count)return false;
         if(r.ShopPotions.Count>0&&r.Phase!="shop")return false;
+        if(!Active(r)&&(r.Potions.Count>0||r.ShopPotions.Count>0||r.Relics.Any(id=>id>=58)))return false;
+        if(r.Relics.Any(id=>id>=58&&(Relics[id].Hero>=0&&(Relics[id].Hero!=r.Hero||Relics[id].Starter!=r.Starter||!GambitArchetypes.Active(r)))))return false;
         if(r.PendingRelic< -1||r.PendingPotion< -1||r.PendingRelicCost<0||r.PendingPotionCost<0)return false;
         if(r.PendingRelic==-1&&r.PendingRelicCost!=0||r.PendingPotion==-1&&r.PendingPotionCost!=0)return false;
         if(r.PendingRelic>=0&&(!Active(r)||!Eligible(r,r.PendingRelic)||r.Phase is not ("route" or "reward" or "shop")||r.PendingRelicCost>r.Gold))return false;
@@ -82,7 +84,7 @@ public static class GambitEquipment
     public static void OfferRelic(GambitRun r,int id,int cost=0)
     {
         if(id<0)return;
-        if(!Eligible(r,id)||Pending(r)&&r.PendingRelic>=0||r.Gold<cost)throw new ArgumentException("Invalid relic offer.");
+        if(!Active(r)||!Eligible(r,id)||r.PendingRelic>=0||cost<0||r.Gold<cost)throw new ArgumentException("Invalid relic offer.");
         if(r.Relics.Count<RelicCap&&Relics[id].Rarity!="cursed"&&cost==0){r.Relics.Add(id);return;}
         r.PendingRelic=id;r.PendingRelicCost=cost;
     }
@@ -100,7 +102,7 @@ public static class GambitEquipment
     }
     public static void OfferPotion(GambitRun r,int id,int cost=0)
     {
-        if(!PotionId(id)||r.PendingPotion>=0||r.Gold<cost)throw new ArgumentException("Invalid potion offer.");
+        if(!Active(r)||!PotionId(id)||r.PendingPotion>=0||cost<0||r.Gold<cost)throw new ArgumentException("Invalid potion offer.");
         if(r.Potions.Count<PotionCap){r.Potions.Add(id);r.Gold-=cost;if(cost>0)r.ShopPotions.Remove(id);return;}
         r.PendingPotion=id;r.PendingPotionCost=cost;
     }
@@ -118,7 +120,7 @@ public static class GambitEquipment
     }
     public static void UsePotion(GambitRun r,int slot,int target,Action<int> draw)
     {
-        if(r.Phase!="battle"||r.PendingKind!=""||Pending(r)||slot<0||slot>=r.Potions.Count)throw new ArgumentException("Potion unavailable.");
+        if(!Active(r)||r.Phase!="battle"||r.PendingKind!=""||Pending(r)||slot<0||slot>=r.Potions.Count)throw new ArgumentException("Potion unavailable.");
         int id=r.Potions[slot];GambitFoe? foe=null;
         if(Potions[id].Targeted){foe=GambitCombat.Living(r).FirstOrDefault(f=>target==-1||f.Slot==target);if(foe is null)throw new ArgumentException("Invalid potion target.");}
         r.Potions.RemoveAt(slot);

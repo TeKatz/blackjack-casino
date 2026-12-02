@@ -30,7 +30,7 @@ export function choiceHelp(kind:string,language:Language){
  const de=language==='de';
  return kind==='scry'?(de?'Wähle Karten zum Ablegen. Die übrigen werden in gezeigter Reihenfolge gezogen.':'Discard selected cards. Remaining cards are drawn in the displayed order.'):kind==='discover'?(de?'Wähle eine zusätzliche Karte für diesen Kampf.':'Choose an extra card for this battle.'):(de?'Ersetze eine Handkarte bis zum Kampfende durch eine zufällige Karte gleicher Seltenheit.':'Replace a hand card with a random card of the same rarity for this battle.');
 }
-export function combatEventText(e:CombatEvent,language:Language,card:(id:number)=>string,foe:(slot:number)=>string){
+export function combatEventText(e:CombatEvent,language:Language,card:(id:number)=>string,foe:(slot:number)=>string,equipment?:(kind:string,id:number)=>string){
  const de=language==='de',t=(en:string,ger:string)=>de?ger:en,c=e.card>=0?card(e.card):'',target=e.slot>=0?foe(e.slot):t('You','Du'),signed=e.amount>=0?'+'+e.amount:String(e.amount);
  switch(e.kind){
  case 'encounter':return t('Encounter started','Kampf begonnen')+' · '+e.amount+' '+t('enemies','Gegner');
@@ -48,8 +48,8 @@ export function combatEventText(e:CombatEvent,language:Language,card:(id:number)
  case 'discover':return t('Discovered: ','Entdeckt: ')+c;
  case 'transform':return card(e.secondary)+' → '+c;
  case 'echo':return c+' · '+t('Echo triggered','Echo ausgelöst');
- case 'potion':return t('Potion used','Trank benutzt')+' · '+e.amount;
- case 'relic':return t('Relic triggered','Relikt ausgelöst')+' · '+e.amount;
+ case 'potion':return t('Potion used','Trank benutzt')+' · '+(equipment?.('potion',e.amount)??e.amount)+(e.slot>=0?' → '+target:'');
+ case 'relic':return t('Relic triggered','Relikt ausgelöst')+' · '+(equipment?.('relic',e.amount)??e.amount);
  case 'archetype':return t('Archetype triggered: ','Archetyp ausgelöst: ')+({block:t('Block','Block'),damage:t('Damage','Schaden'),blockDraw:t('Block and draw','Block und Kartenziehen'),poison:t('Poison','Gift'),evasion:t('Evasion','Ausweichen'),channel:t('Channel','Kanalisierung'),cleanse:t('Cleanse','Reinigen'),draw:t('Draw','Ziehen')} as Record<string,string>)[e.detail]+' · '+e.amount;
  case 'playerStatus':return target+' · '+({weak:t('Weak','Schwäche'),poison:t('Poison','Gift'),frost:t('Frost','Frost')} as Record<string,string>)[e.detail]+' '+e.amount;
  case 'echoReady':return t('Echo ready','Echo bereit');

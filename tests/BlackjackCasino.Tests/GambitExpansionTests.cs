@@ -10,7 +10,7 @@ public sealed class GambitExpansionTests
         var p=Gambit.Apply(new(),"start",-1,hero,0,0,42);
         var entered=Gambit.Apply(p,"route",0,hero,0,0,0);
         var r=Run(entered);r.Foes=[new(){Slot=0,Enemy=2,Health=100,MaxHealth=100}];
-        r.ClassVersion=0;r.ArchetypeTriggers=0;r.Hand=[..hand];r.Energy=20;r.Block=0;GambitCombat.Sync(r);return entered;
+        r.ClassVersion=0;r.EquipmentVersion=0;r.ArchetypeTriggers=0;r.Hand=[..hand];r.Energy=20;r.Block=0;GambitCombat.Sync(r);return entered;
     }
     private static GambitProgress Play(GambitProgress p)=>Gambit.Apply(p,"play",0,0,0,0,0,0);
     private static GambitProgress End(GambitProgress p)=>Gambit.Apply(p,"end",-1,0,0,0,0);

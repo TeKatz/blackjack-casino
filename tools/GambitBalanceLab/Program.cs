@@ -66,6 +66,7 @@ static GambitProgress Decide(GambitProgress p,string policy)
             int threat=living.Where(f=>GambitEnemyBrain.IsAttack(f.Intent)&&f.Poison<f.Health).Sum(f=>f.IntentAmount*f.IntentHits);
             potion=r.Potions.FindIndex(id=>id==1&&threat-r.Block>=10||id==7&&threat-r.Block>=10||id==2&&r.Energy==0||id==6&&r.Hand.Count<=2);if(potion>=0)return Act(p,"potion",potion);
             var kill=living.FirstOrDefault(x=>x.Health+x.Block<=14);potion=r.Potions.IndexOf(4);if(kill is not null&&potion>=0)return Act(p,"potion",potion,kill.Slot);
+            potion=r.Potions.IndexOf(3);var tough=living.Where(x=>x.Health>=35&&x.Poison<8).OrderByDescending(x=>x.Health).FirstOrDefault();if(potion>=0&&tough is not null)return Act(p,"potion",potion,tough.Slot);
             var best=Gambit.Preview(r).Where(v=>v.Playable&&v.Cost<=r.Energy).Select(v=>
             {
                 var c=GambitCards.Effective(r.Hand[v.HandIndex]);

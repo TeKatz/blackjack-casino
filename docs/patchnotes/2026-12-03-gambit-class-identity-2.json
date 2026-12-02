@@ -6,10 +6,10 @@
   "entries": [
     {
       "category": "feature",
-      "title": "Midnight Gambit – classes and equipment",
-      "titleDe": "Midnight Gambit – Klassen und Ausrüstung",
-      "description": "Twelve specializations with unique starter decks, passive combat rules, reward synergies and a localized deck preview. Alchemist reactions are tuned using the first Balance Lab baseline. Relic rarities, 15 new artifacts, equipment exchange and eight consumable potions deepen build choices.",
-      "descriptionDe": "Zwölf Spezialisierungen mit eigenen Startdecks, passiven Kampfregeln, Belohnungssynergien und lokalisierter Deckvorschau. Alchemistenreaktionen wurden anhand der ersten Balance-Lab-Messung angepasst. Reliktseltenheiten, 15 neue Artefakte, Ausrüstungsaustausch und acht verbrauchbare Tränke vertiefen die Build-Auswahl."
+      "title": "Midnight Gambit – combat, classes and equipment",
+      "titleDe": "Midnight Gambit – Kampf, Klassen und Ausrüstung",
+      "description": "Reworked combat and 160 upgrades, twelve specialized decks, new card mechanics and previews, relic rarities, 15 artifacts, equipment exchange and eight potions. Seeded encounters and rewards improve replayability.",
+      "descriptionDe": "Überarbeitete Kämpfe und 160 Upgrades, zwölf spezialisierte Decks, neue Kartenmechaniken und Vorschauen, Reliktseltenheiten, 15 Artefakte, Ausrüstungsaustausch und acht Tränke. Reproduzierbare Zufallsströme für Begegnungen und Beute."
     }
   ]
 }

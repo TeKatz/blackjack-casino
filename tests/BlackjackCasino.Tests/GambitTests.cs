@@ -90,7 +90,7 @@ public sealed class GambitTests
         var p=Gambit.Apply(new(),"start",-1,hero,0,0,42);
         var entered=Gambit.Apply(p,"route",0,hero,0,0,0);
         var r=entered.Run ?? throw new InvalidOperationException("Missing encounter.");
-        r.ClassVersion=0;r.ArchetypeTriggers=0;GambitCombat.Spawn(r,0,2,1);r.Energy=3;r.Hand=[0,11,22];r.Block=0;
+        r.ClassVersion=0;r.EquipmentVersion=0;r.ArchetypeTriggers=0;GambitCombat.Spawn(r,0,2,1);r.Energy=3;r.Hand=[0,11,22];r.Block=0;
         return entered;
     }
     [Fact] public void TargetedDamageAndAreaDamageAreIndependent()

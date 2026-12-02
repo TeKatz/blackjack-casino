@@ -9,7 +9,7 @@ public sealed class GambitWorldTests
     // Construct a valid route history to a real generated node without scripting combat.
     private static GambitProgress At(string kind,uint seed=42)
     {
-        var r=Gambit.Start(0,0,0,seed);var nodes=GambitMap.Nodes(r);
+        var r=Gambit.Start(0,0,0,seed);r.EquipmentVersion=0;var nodes=GambitMap.Nodes(r);
         var target=nodes.First(n=>n.Act==1&&n.Kind==kind);
         var chain=new List<GambitMapNode>{target};
         while(chain[0].Room>1)chain.Insert(0,nodes.First(n=>n.Next.Contains(chain[0].Id)));
