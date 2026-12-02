@@ -29,7 +29,7 @@ public sealed class GambitWorldTests
             for(int act=1;act<=3;act++)
             {
                 var set=nodes.Where(n=>n.Act==act).ToArray();
-                Assert.Equal(22,set.Length);Assert.Equal(8,Assert.Single(set.Where(n=>n.Kind=="boss")).Room);
+                Assert.Equal(22,set.Length);Assert.Equal(8,Assert.Single(set,n=>n.Kind=="boss").Room);
                 foreach(var kind in new[]{"cache","shrine","forge","blackmarket","rift"})Assert.Contains(set,n=>n.Kind==kind);
             }
             r.WorldVersion=0;r.Routes=GambitMap.Choices(r).Select(n=>n.Kind).ToList();
