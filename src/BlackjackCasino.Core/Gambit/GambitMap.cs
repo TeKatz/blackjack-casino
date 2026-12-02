@@ -5,8 +5,8 @@ public sealed record GambitMapNode(int Id,int Act,int Room,int Lane,string Kind,
 public sealed record GambitMapView(GambitMapNode[] Nodes,int[] Trail,int[] Reachable,int Start);
 public static class GambitMap
 {
-    private static readonly string[] Kinds=["battle","elite","event","shop","rest"];
-    public static int Step(GambitRun r)=>(r.Act-1)*6+r.Room;
+    private static readonly string[] Kinds=["battle","elite","event","shop","rest","cache","shrine","forge","blackmarket","rift"];
+    public static int Step(GambitRun r)=>(r.Act-1)*GambitWorld.Depth(r)+r.Room;
 
     // Legacy runs retain completed rooms and any already presented choices.
     public static void Prepare(GambitRun r)
@@ -23,11 +23,20 @@ public static class GambitMap
         unchecked {x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;return x^(x>>16);}
     }
 
-    private static string[] Row(uint seed,int step)
+    private static string[] Row(uint seed,int step,int depth)
     {
-        int room=step%6;
-        if(room==5)return ["boss"];
-        string[] kinds=room switch
+        int room=step%depth;
+        if(room==depth-1)return ["boss"];
+        string[] kinds=depth==8?room switch
+        {
+            0=>["battle","battle","elite"],
+            1=>["battle","event","shop"],
+            2=>["battle","elite","battle"],
+            3=>["cache","shrine","event"],
+            4=>["battle","rift","elite"],
+            5=>["forge","blackmarket","event"],
+            _=>["rest","shop","rest"]
+        }:room switch
         {
             0=>["battle","battle","elite"],
             1=>["battle","event","shop"],
@@ -47,24 +56,25 @@ public static class GambitMap
 
     public static GambitMapNode[] Nodes(GambitRun r)
     {
-        if(!r.MapSeed.HasValue||r.MapStart is <0 or >18)return [];
+        int depth=GambitWorld.Depth(r),total=GambitWorld.Total(r);
+        if(!r.MapSeed.HasValue||r.MapStart<0||r.MapStart>total)return [];
         var nodes=new List<GambitMapNode>();
-        for(int step=r.MapStart;step<18;step++)
+        for(int step=r.MapStart;step<total;step++)
         {
-            string[] kinds=step==r.MapStart&&r.MapInitialRoutes.Count>0?[..r.MapInitialRoutes]:Row(r.MapSeed.Value,step);
+            string[] kinds=step==r.MapStart&&r.MapInitialRoutes.Count>0?[..r.MapInitialRoutes]:Row(r.MapSeed.Value,step,depth);
             for(int i=0;i<kinds.Length;i++)
             {
                 int lane=kinds.Length==1?1:kinds.Length==2?i*2:i;
-                nodes.Add(new(step*3+lane,step/6+1,step%6+1,lane,kinds[i],[]));
+                nodes.Add(new(step*3+lane,step/depth+1,step%depth+1,lane,kinds[i],[]));
             }
         }
-        return nodes.Select(n=>n with {Next=nodes.Where(m=>m.Id/3==n.Id/3+1&&(n.Room==6||m.Room==6||Math.Abs(n.Lane-m.Lane)<=1)).Select(m=>m.Id).ToArray()}).ToArray();
+        return nodes.Select(n=>n with {Next=nodes.Where(m=>m.Id/3==n.Id/3+1&&(n.Room==depth||m.Room==depth||Math.Abs(n.Lane-m.Lane)<=1)).Select(m=>m.Id).ToArray()}).ToArray();
     }
 
     public static GambitMapNode[] Choices(GambitRun r,GambitMapNode[]? graph=null)
     {
         var nodes=graph??Nodes(r);int step=Step(r);
-        if(step>=18)return [];
+        if(step>=GambitWorld.Total(r))return [];
         if(r.MapTrail.Count==0)return nodes.Where(n=>n.Id/3==step).ToArray();
         var last=nodes.FirstOrDefault(n=>n.Id==r.MapTrail[^1]);
         return last is null?[]:nodes.Where(n=>n.Id/3==step&&last.Next.Contains(n.Id)).ToArray();
@@ -82,11 +92,11 @@ public static class GambitMap
         if(r.MapTrail is null||r.MapInitialRoutes is null)return false;
         if(!r.MapSeed.HasValue)return r.MapStart==0&&r.MapTrail.Count==0&&r.MapInitialRoutes.Count==0;
         int step=Step(r);
-        if(r.MapStart<0||r.MapStart>step||r.MapStart>18||r.MapTrail.Count!=step-r.MapStart||r.Path.Count!=step||r.MapInitialRoutes.Count>2)return false;
+        if(r.MapStart<0||r.MapStart>step||r.MapStart>GambitWorld.Total(r)||r.MapTrail.Count!=step-r.MapStart||r.Path.Count!=step||r.MapInitialRoutes.Count>3)return false;
         if(r.MapInitialRoutes.Count>0)
         {
-            if(r.MapStart==18)return false;
-            if(r.MapStart%6==5){if(!r.MapInitialRoutes.SequenceEqual(new[]{"boss"}))return false;}
+            if(r.MapStart==GambitWorld.Total(r))return false;
+            if(r.MapStart%GambitWorld.Depth(r)==GambitWorld.Depth(r)-1){if(!r.MapInitialRoutes.SequenceEqual(new[]{"boss"}))return false;}
             else if(r.MapInitialRoutes.Any(k=>!Kinds.Contains(k)))return false;
         }
         var nodes=Nodes(r);GambitMapNode? previous=null;

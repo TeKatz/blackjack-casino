@@ -196,3 +196,18 @@
 .gambit-offer-panel .gambit-offers.four-offers{grid-template-columns:repeat(4,minmax(0,1fr));min-width:0}.gambit-offer-panel .four-offers .gambit-card{min-width:0;width:100%}
 .gambit-relic-art.unique-relic{box-shadow:0 0 7px #e6bf7866}.gambit-relic-art.unique-relic small{color:#ffe0a6}
 @media(max-width:850px){.gambit-offer-panel .gambit-offers.four-offers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Expanded journeys have eight columns. Keep nodes and their edge coordinates aligned. */
+.gambit-journey-board[data-depth="8"] .gambit-journey-node{width:min(11.1%,145px)}
+.gambit-journey-board[data-depth="8"] .gambit-journey-field{background:repeating-linear-gradient(90deg,transparent 0,transparent calc(12.5% - 1px),#a78d6a18 calc(12.5% - 1px),#a78d6a18 12.5%)}
+.gambit-journey-node.kind-cache svg,.gambit-journey-node.kind-blackmarket svg{color:#efc575}
+.gambit-journey-node.kind-shrine svg{color:#9ed3ad}.gambit-journey-node.kind-forge svg{color:#efaa79}.gambit-journey-node.kind-rift svg{color:#c7a2ed}
+.gambit-world-encounter{display:grid;justify-items:center;gap:18px;width:min(100%,850px);margin:0 auto;padding:16px;box-sizing:border-box}
+.gambit-world-story{font:400 clamp(17px,2vw,24px)/1.45 Georgia,serif;text-align:center;color:#e5cfad;max-width:680px;margin:0}
+.gambit-world-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:100%}
+.gambit-world-choices button{display:grid;justify-items:center;align-content:center;gap:10px;min-height:145px;padding:18px!important;white-space:normal;text-align:center}
+.gambit-world-choices button svg{width:32px;height:32px;color:#e0bb83}.gambit-world-choices button strong{font:600 19px Georgia,serif;color:#f0d7b0}
+.gambit-world-choices button small{color:#d4c6d5;font-size:12px;line-height:1.35}.gambit-world-choices .gambit-world-reason{color:#ec9e9e}
+.gambit-world-relic{display:grid;gap:7px;justify-items:center;text-align:center;padding:12px 8px;border:1px solid #a68a5b88;border-radius:6px;background:#1a1524}
+.gambit-world-relic .gambit-relic-art{width:44px;height:44px}.gambit-world-relic small{font-size:11px;line-height:1.35;color:#dbc9a8}
+@media(max-width:650px){.gambit-world-choices{grid-template-columns:1fr}.gambit-world-choices button{min-height:100px}}

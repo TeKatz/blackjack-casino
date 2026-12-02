@@ -15,7 +15,11 @@ export function battleSceneUrl(act:number,enemy:number,elite:boolean){
  if(act===2&&(elite||enemy===14||enemy>=24))return panorama('treasure-hoard');
  return sceneUrl(act);
 }
-export function roomSceneUrl(act:number,phase:string,enemy:number,elite:boolean){
+export function roomSceneUrl(act:number,phase:string,enemy:number,elite:boolean,room?:string){
+ if(phase==='event'&&room==='cache')return panorama('treasure-hoard');
+ if(phase==='event'&&room==='shrine')return panorama('forest-road');
+ if(phase==='event'&&room==='forge')return panorama('lava-cavern');
+ if(phase==='event'&&room==='rift')return panorama('mist-forest');
  if(phase==='shop')return panorama('treasure-hoard');
  if(phase==='rest')return panorama('forest-road');
  if(phase==='route')return panorama('mist-forest');

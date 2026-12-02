@@ -1,0 +1,120 @@
+namespace BlackjackCasino.Core.Gambit;
+
+public sealed record GambitWorldChoice(int Id,string Name,string NameDe,string Detail,string DetailDe,bool Enabled,string Reason,string ReasonDe);
+public sealed record GambitWorldView(string Name,string NameDe,string Story,string StoryDe,GambitWorldChoice[] Choices);
+public static class GambitWorld
+{
+    public const int CurrentVersion=1;
+    public static int Depth(GambitRun r)=>r.WorldVersion==0?6:8;
+    public static int Total(GambitRun r)=>3*Depth(r);
+    public static string Room(GambitRun r)=>r.Path.LastOrDefault()??"";
+    public static bool BlackMarket(GambitRun r)=>r.Phase=="shop"&&Room(r)=="blackmarket";
+    public static int Price(GambitRun r,int id)=>GambitCards.Price(id)-(BlackMarket(r)&&GambitCards.Get(id).Rarity is "rare" or "legendary"?10:0);
+    public static int RemovePrice(GambitRun r)=>BlackMarket(r)?25:35;
+    public static int RelicPrice=>65;
+    public static bool Valid(GambitRun r)=>r.WorldVersion is 0 or CurrentVersion&&r.ShopRelic>=-1&&r.ShopRelic<GambitCatalog.Relics.Length&&
+        (r.ShopRelic==-1||(BlackMarket(r)&&r.ShopRelic>=50&&!r.Relics.Contains(r.ShopRelic)));
+    private sealed record Choice(string Name,string De,string Effect,int Value=0,int Gold=0,int Hp=0);
+    private sealed record Encounter(string Story,string De,Choice A,Choice B);
+    private static Choice C(string n,string de,string e,int v=0,int g=0,int hp=0)=>new(n,de,e,v,g,hp);
+    private static readonly Encounter[] Events=[
+        new("A candle burns in a shrine no one has visited for years.","In einem seit Jahren unbesuchten Schrein brennt eine Kerze.",C("Light a candle","Kerze entzünden","heal",14),C("Make an offering","Eine Gabe darbringen","max",5,15)),
+        new("Clear water flows from a cracked marble fountain.","Klares Wasser fließt aus einem gesprungenen Marmorbrunnen.",C("Drink","Trinken","heal",18),C("Collect the coins","Münzen sammeln","gold",20)),
+        new("Something at the bottom of the well whispers your name.","Etwas am Grund des Brunnens flüstert deinen Namen.",C("Cast a coin","Münze werfen","card",1,15),C("Give blood","Blut geben","relic",0,0,9)),
+        new("A masked apothecary offers two sealed bottles.","Ein maskierter Apotheker bietet zwei versiegelte Flaschen an.",C("Buy a tonic","Tonikum kaufen","heal",25,20),C("Try the elixir","Elixier probieren","max",7,0,6)),
+        new("A choir echoes through the deserted chapel.","Ein Chor hallt durch die verlassene Kapelle.",C("Pray","Beten","heal",16),C("Take the sacred seal","Heiliges Siegel nehmen","relic",0,30)),
+        new("A traveling merchant wants something other than gold.","Ein reisender Händler verlangt etwas anderes als Gold.",C("Accept the bargain","Handel annehmen","card",2,0,7),C("Sell a trinket","Kleinod verkaufen","gold",18)),
+        new("A purse lies beneath a broken statue.","Unter einer zerbrochenen Statue liegt eine Börse.",C("Take the purse","Börse nehmen","gold",28),C("Search the alcove","Nische durchsuchen","card",1,0,4)),
+        new("The silver door opens only to an offering.","Die Silbertür öffnet sich nur gegen eine Opfergabe.",C("Pay the toll","Zoll zahlen","card",2,25),C("Force the lock","Schloss aufbrechen","gold",42,0,10)),
+        new("The chest is guarded by a spring-loaded trap.","Eine gespannte Falle schützt die Truhe.",C("Disarm the trap","Falle entschärfen","gold",24),C("Reach inside","Hineingreifen","relic",0,0,12)),
+        new("An auctioneer displays an artifact beneath a black cloth.","Ein Auktionator zeigt ein Artefakt unter schwarzem Tuch.",C("Bid on the artifact","Auf Artefakt bieten","relic",0,45),C("Buy the manuscript","Manuskript kaufen","card",2,30)),
+        new("Your reflection moves a heartbeat too late.","Dein Spiegelbild bewegt sich einen Herzschlag zu spät.",C("Break the mirror","Spiegel zerbrechen","upgrade",1,0,5),C("Step through","Hindurchtreten","fight")),
+        new("A library holds forgotten techniques.","Eine Bibliothek birgt vergessene Techniken.",C("Study","Studieren","upgrade",1,15),C("Take a forbidden book","Verbotenes Buch nehmen","card",2,0,8)),
+        new("A fallen knight still clutches a small relic.","Ein gefallener Ritter umklammert ein kleines Relikt.",C("Pay your respects","Respekt erweisen","heal",12),C("Challenge the echo","Echo herausfordern","fight")),
+        new("A contract promises fortune in exchange for vitality.","Ein Vertrag verspricht Reichtum gegen Lebenskraft.",C("Sign in blood","Mit Blut unterschreiben","gold",55,0,12),C("Burn the contract","Vertrag verbrennen","heal",10)),
+        new("The black bell answers with a distant roar.","Die schwarze Glocke antwortet mit fernem Brüllen.",C("Ring the bell","Glocke läuten","fight"),C("Take the offering","Opfergabe nehmen","gold",16)),
+        new("Tools are neatly laid out on a dusty workbench.","Werkzeuge liegen ordentlich auf einer staubigen Werkbank.",C("Practice a technique","Technik üben","upgrade",1),C("Sell the tools","Werkzeuge verkaufen","gold",18)),
+        new("The forge is still hot beneath the ashes.","Unter der Asche ist die Schmiede noch heiß.",C("Reforge a card","Karte neu schmieden","upgrade",2,30),C("Warm yourself","Wärmen","heal",16)),
+        new("A royal sarcophagus bears a warning.","Ein königlicher Sarkophag trägt eine Warnung.",C("Open the tomb","Grab öffnen","fight"),C("Take the tribute","Tribut nehmen","gold",32,0,6)),
+        new("An altar of glass refracts impossible colors.","Ein gläserner Altar bricht unmögliche Farben.",C("Offer a coin","Münze opfern","max",6,20),C("Touch the crystal","Kristall berühren","card",2,0,8)),
+        new("The oracle offers a vision of a stronger future.","Das Orakel bietet eine Vision einer stärkeren Zukunft.",C("Hear the prophecy","Prophezeiung hören","card",2,25),C("Accept the burden","Bürde annehmen","relic",0,0,10))
+    ];
+    private static readonly Encounter Cache=new("A sealed vault contains gold and a relic. Only one can be taken.","Ein versiegeltes Gewölbe enthält Gold und ein Relikt. Nur eines lässt sich mitnehmen.",C("Take the gold","Gold nehmen","gold",45),C("Take the relic","Relikt nehmen","relic"));
+    private static readonly Encounter Shrine=new("A forgotten deity offers shelter or a lasting blessing.","Eine vergessene Gottheit bietet Zuflucht oder einen bleibenden Segen.",C("Recover","Erholen","heal",24),C("Seek a blessing","Segen erbitten","max",6,20));
+    private static readonly Encounter Forge=new("The forge can refine your deck, for a price.","Die Schmiede kann dein Deck verbessern – gegen Bezahlung.",C("Reforge two cards","Zwei Karten schmieden","upgrade",2,30),C("Salvage metal","Metall bergen","gold",20));
+    private static readonly Encounter Rift=new("The air splits. Something dangerous waits beyond the threshold.","Die Luft reißt auf. Hinter der Schwelle wartet etwas Gefährliches.",C("Enter the rift","Riss betreten","fight"),C("Gather fragments","Fragmente sammeln","gold",15));
+    private static Encounter? Current(GambitRun r)=>Room(r) switch
+    {
+        "cache"=>Cache,"shrine"=>Shrine,"forge"=>Forge,"rift"=>Rift,
+        "event" when r.Event>=0&&r.Event<Events.Length=>Events[r.Event],
+        _=>null
+    };
+    public static bool IsExpandedEvent(GambitRun r)=>r.WorldVersion==CurrentVersion&&r.Phase=="event"&&Current(r) is not null;
+    private static int UpgradeCount(GambitRun r)=>r.Deck.Count(id=>!GambitCards.Upgraded(id));
+    private static string Reason(GambitRun r,Choice c,bool de)
+    {
+        if(r.Gold<c.Gold)return de?"Nicht genug Gold":"Not enough gold";
+        if(r.Health<=c.Hp)return de?"Nicht genug LP":"Not enough HP";
+        if(c.Effect=="relic"&&r.Relics.Count>=8)return de?"Reliktplätze voll":"Relic slots full";
+        if(c.Effect=="card"&&r.Deck.Count>=60)return de?"Deck voll":"Deck full";
+        if(c.Effect=="upgrade"&&UpgradeCount(r)==0)return de?"Keine verbesserbaren Karten":"No upgradeable cards";
+        if(c.Effect=="max"&&r.MaxHealth>=200)return de?"Maximale LP erreicht":"Maximum HP reached";
+        if(c.Effect=="heal"&&r.Health==r.MaxHealth)return de?"LP bereits voll":"Already at full HP";
+        return "";
+    }
+    private static string Detail(GambitRun r,Choice c,bool de)
+    {
+        string cost=(c.Gold>0?"−"+c.Gold+" Gold · ":"")+(c.Hp>0?"−"+c.Hp+" HP · ":"");
+        string reward=c.Effect switch
+        {
+            "heal"=>"+"+Math.Min(c.Value,r.MaxHealth-r.Health+c.Hp)+" HP",
+            "max"=>"+"+Math.Min(c.Value,200-r.MaxHealth)+(de?" max. LP":" max HP"),
+            "gold"=>"+"+Math.Min(c.Value,100000-r.Gold+c.Gold)+" Gold",
+            "card"=>c.Value==2?(de?"Zufällige seltene oder legendäre Karte":"Random rare or legendary card"):(de?"Zufällige ungewöhnliche oder bessere Karte":"Random uncommon or better card"),
+            "relic"=>de?"Zufälliges neues Relikt":"Random new relic",
+            "upgrade"=>(de?"Zufällige Karten verbessern: ":"Random cards upgraded: ")+Math.Min(c.Value,UpgradeCount(r)),
+            "fight"=>de?"Elitebegegnung · garantiertes Relikt bei Sieg (wenn Platz)":"Elite encounter · guaranteed relic on victory (if space)",
+            _=>""
+        };
+        return cost+reward;
+    }
+    public static GambitWorldView? View(GambitRun r)
+    {
+        if(!IsExpandedEvent(r)||Current(r) is not { } e)return null;
+        var (name,de)=Room(r) switch
+        {
+            "cache"=>("Hidden Vault","Verstecktes Gewölbe"),"shrine"=>("Forgotten Shrine","Vergessener Schrein"),
+            "forge"=>("Ember Forge","Glutschmiede"),"rift"=>("Unstable Rift","Instabiler Riss"),
+            _=>(GambitCatalog.Events[r.Event].Name,GambitCatalog.Events[r.Event].NameDe)
+        };
+        var choices=new[]{e.A,e.B}.Select((c,i)=>new GambitWorldChoice(i,c.Name,c.De,Detail(r,c,false),Detail(r,c,true),Reason(r,c,false)=="",Reason(r,c,false),Reason(r,c,true))).ToArray();
+        return new(name,de,e.Story,e.De,choices);
+    }
+    // Returns true for an optional fight. All other effects finish the room.
+    public static bool Resolve(GambitRun r,int id,Func<int,int> next,Action awardRelic)
+    {
+        if(!IsExpandedEvent(r)||Current(r) is not { } e||id is <0 or >1)throw new ArgumentException("Invalid event choice.");
+        var c=id==0?e.A:e.B;string reason=Reason(r,c,false);
+        if(reason!="")throw new ArgumentException(reason);
+        r.Gold-=c.Gold;r.Health-=c.Hp;
+        switch(c.Effect)
+        {
+            case "heal":r.Health=Math.Min(r.MaxHealth,r.Health+c.Value);break;
+            case "max":int added=Math.Min(c.Value,200-r.MaxHealth);r.MaxHealth+=added;r.Health=Math.Min(r.MaxHealth,r.Health+added);break;
+            case "gold":r.Gold=Math.Min(100000,r.Gold+c.Value);break;
+            case "relic":awardRelic();break;
+            case "card":
+                var pool=GambitCatalog.Cards.Where(x=>x.Hero==r.Hero&&(x.Rarity=="rare"||x.Rarity=="legendary"||(c.Value==1&&x.Rarity=="uncommon"))).ToArray();
+                r.Deck.Add(pool[next(pool.Length)].Id);break;
+            case "upgrade":
+                for(int i=0;i<c.Value;i++)
+                {
+                    var indices=Enumerable.Range(0,r.Deck.Count).Where(j=>!GambitCards.Upgraded(r.Deck[j])).ToArray();
+                    if(indices.Length==0)break;r.Deck[indices[next(indices.Length)]]+=80;
+                }
+                break;
+            case "fight":return true;
+        }
+        return false;
+    }
+}

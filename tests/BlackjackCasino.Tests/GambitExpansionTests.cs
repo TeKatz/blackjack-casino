@@ -68,7 +68,7 @@ public sealed class GambitExpansionTests
 
     [Fact] public void MerchantExtraOfferAndRarityPricesAreAuthoritative()
     {
-        var r=Gambit.Start(0,0,0,7);r.MapSeed=null;r.Room=1;r.Path=["battle"];r.Routes=["shop","battle"];r.Relics=[53];r.Gold=100;
+        var r=Gambit.Start(0,0,0,7);r.WorldVersion=0;r.MapSeed=null;r.Room=1;r.Path=["battle"];r.Routes=["shop","battle"];r.Relics=[53];r.Gold=100;
         var p=new GambitProgress{Run=r,Runs=1};var shop=Gambit.Apply(p,"route",0,0,0,0,0);var state=Run(shop);
         Assert.Equal(4,state.Offers.Count);Assert.Equal(4,state.Offers.Distinct().Count());
         Assert.All(state.Offers,id=>Assert.Equal(0,GambitCards.Get(id).Hero));

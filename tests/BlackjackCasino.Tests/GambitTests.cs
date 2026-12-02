@@ -21,7 +21,7 @@ public sealed class GambitTests
     }
     [Fact] public void RewardsAdvanceActsAndFinalBossWinsExactlyOnce()
     {
-        var r=Gambit.Start(0,0,0,42);r.MapSeed=null;r.Routes.Clear();r.Act=3;r.Room=6;r.Path=Enumerable.Range(0,18).Select(i=>i%6==5?"boss":"battle").ToList();r.Phase="reward";r.Offers=[1,2,3];
+        var r=Gambit.Start(0,0,0,42);r.WorldVersion=0;r.MapSeed=null;r.Routes.Clear();r.Act=3;r.Room=6;r.Path=Enumerable.Range(0,18).Select(i=>i%6==5?"boss":"battle").ToList();r.Phase="reward";r.Offers=[1,2,3];
         var p=new GambitProgress{Run=r,Runs=1};
         var won=Gambit.Apply(p,"reward",0,0,0,0,0);
         Assert.Equal("won",won.Run!.Phase);Assert.Equal(1,won.Wins);Assert.Equal(11,won.Run.Deck.Count);
@@ -29,7 +29,7 @@ public sealed class GambitTests
     }
     [Fact] public void ShopRejectsUnaffordableAndRestUpgradeIsPersisted()
     {
-        var r=Gambit.Start(1,0,0,5);r.MapSeed=null;r.Routes.Clear();r.Room=2;r.Path=["battle","shop"];r.Phase="shop";r.Gold=0;r.Offers=[22,23,24];
+        var r=Gambit.Start(1,0,0,5);r.WorldVersion=0;r.MapSeed=null;r.Routes.Clear();r.Room=2;r.Path=["battle","shop"];r.Phase="shop";r.Gold=0;r.Offers=[22,23,24];
         var p=new GambitProgress{Run=r,Runs=1};Assert.Throws<ArgumentException>(()=>Gambit.Apply(p,"buy",0,0,0,0,0));
         r.Phase="rest";r.Path[1]="rest";var upgraded=Gambit.Apply(p,"upgrade",0,0,0,0,0);Assert.Equal(r.Deck[0]+80,upgraded.Run!.Deck[0]);Assert.Equal("route",upgraded.Run.Phase);
     }
@@ -39,15 +39,15 @@ public sealed class GambitTests
         for(uint seed=0;seed<64;seed++)
         {
             var r=Gambit.Start(0,0,0,seed);var graph=GambitMap.Nodes(r);
-            Assert.Equal(48,graph.Length);Assert.Equal(48,graph.Select(n=>n.Id).Distinct().Count());
+            Assert.Equal(66,graph.Length);Assert.Equal(66,graph.Select(n=>n.Id).Distinct().Count());
             Assert.Equal(3,graph.Count(n=>n.Kind=="boss"));
             Assert.All(graph.Where(n=>n.Room==3),n=>Assert.Contains(n.Kind,new[]{"battle","elite"}));
-            Assert.All(graph.Where(n=>n.Id/3<17),n=>Assert.NotEmpty(n.Next));
+            Assert.All(graph.Where(n=>n.Id/3<23),n=>Assert.NotEmpty(n.Next));
             foreach(var node in graph)
             {
                 var visited=new HashSet<int>();var queue=new Queue<int>();queue.Enqueue(node.Id);
                 while(queue.TryDequeue(out int id)){if(!visited.Add(id))continue;foreach(int next in graph.Single(n=>n.Id==id).Next)queue.Enqueue(next);}
-                Assert.Contains(graph.Single(n=>n.Act==node.Act&&n.Room==6).Id,visited);
+                Assert.Contains(graph.Single(n=>n.Act==node.Act&&n.Room==8).Id,visited);
             }
             string original=JsonSerializer.Serialize(graph);r.Seed+=123u;
             Assert.Equal(original,JsonSerializer.Serialize(GambitMap.Nodes(r)));
@@ -75,7 +75,7 @@ public sealed class GambitTests
     }
     [Fact] public void LegacyRouteMigratesWithoutChangingExistingChoices()
     {
-        var r=Gambit.Start(2,0,0,99);r.MapSeed=null;r.Act=2;r.Room=3;
+        var r=Gambit.Start(2,0,0,99);r.WorldVersion=0;r.MapSeed=null;r.Act=2;r.Room=3;
         r.Path=["battle","rest","battle","shop","rest","boss","battle","event","rest"];r.Routes=["battle","shop"];
         var p=new GambitProgress{Run=r,Runs=1};Assert.True(Gambit.Valid(p));
         var view=GambitMap.View(r);Assert.Null(r.MapSeed);Assert.Equal(9,view.Start);Assert.Equal(2,view.Reachable.Length);
