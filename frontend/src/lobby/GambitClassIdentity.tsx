@@ -11,7 +11,7 @@ const localized=(pair:readonly string[],language:Language)=>pair[language==='de'
 export const className=(hero:number,language:Language)=>localized(names[hero]??names[0],language);
 export function classDescription(hero:number,language:Language){
  const details=[
-  ['Gain Resolve from defensive cards and each attack you absorb with Block. Finishers consume it for +2 damage per point. Max 6.','Erhalte Entschlossenheit durch defensive Karten und jeden Angriff, den du mit Block abfängst. Finisher verbrauchen sie für +2 Schaden je Punkt. Max. 6.'],
+  ['Gain Resolve from defensive and setup cards and each attack you absorb with Block. Finishers consume it for +2 damage per point. Max 6.','Erhalte Entschlossenheit durch defensive und Aufbaukarten und jeden Angriff, den du mit Block abfängst. Finisher verbrauchen sie für +2 Schaden je Punkt. Max. 6.'],
   ['Build up to 5 Combo with setup cards. Finishers consume all points for +3 damage each.','Sammle bis zu 5 Kombopunkte mit Aufbaukarten. Finisher verbrauchen alle Punkte für jeweils +3 Schaden.'],
   ['Build up to 5 Arcane charges. Discharge spells consume them for +2 damage each; spending at least 3 refunds 1 energy.','Sammle bis zu 5 arkane Ladungen. Entladungen verbrauchen sie für +2 Schaden je Punkt; ab 3 verbrauchten Ladungen erhältst du 1 Energie zurück.'],
   ['Store one reagent. Mixing two different types triggers a reaction: Toxin + Catalyst = 5 Poison on the selected living foe; Toxin + Essence = 6 Block; Catalyst + Essence = 1 Energy.','Speichere ein Reagenz. Zwei verschiedene Typen reagieren: Toxin + Katalysator = 5 Gift auf das gewählte lebende Ziel; Toxin + Essenz = 6 Block; Katalysator + Essenz = 1 Energie.']

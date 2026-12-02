@@ -88,8 +88,8 @@ public static class GambitCatalog
         new(76,3,"Steel Skin","Stahlhaut",2,0,20,0,0,0,1,0,0,0,0,"rare","",false),
         new(77,3,"Mutagen","Mutagen",1,0,0,0,0,0,4,0,0,0,1,"rare","",false),
         new(78,3,"Philosopher's Stone","Stein der Weisen",2,0,10,2,8,0,0,0,0,0,1,"rare","",false),
-        new(79,3,"Cataclysm","Kataklysmus",3,30,0,0,0,12,0,0,0,0,0,"legendary","",true)
-        ,..GambitExpansion.Cards
+        new(79,3,"Cataclysm","Kataklysmus",3,30,0,0,0,12,0,0,0,0,0,"legendary","",true),
+        ..GambitExpansion.Cards
     ];
     public static readonly GambitEnemy[] Enemies=[
         new(0,"Rat King","Rattenkönig",30,6,0),

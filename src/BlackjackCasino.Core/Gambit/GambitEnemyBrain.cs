@@ -70,7 +70,7 @@ public static class GambitEnemyBrain
         return f.Health*3<=f.MaxHealth?3:f.Health*3<=f.MaxHealth*2?2:1;
     }
     public static bool IsAttack(string kind)=>kind is "attack" or "heavy" or "weaken" or "poison" or "freeze" or "double" or "judgment";
-    public static int CardCost(GambitRun r,GambitCard card)=>card.Cost+r.Frost;
+    public static int CardCost(GambitRun r,GambitCard card)=>GambitRelics.Cost(r,card);
     public static void Reset(GambitRun r){r.PlayerPoison=0;r.Frost=0;r.CardsThisTurn=0;}
     public static bool Valid(GambitRun r)=>r.PlayerPoison is >=0 and <=10000&&r.Frost is 0 or 1&&r.CardsThisTurn is >=0 and <=100;
 

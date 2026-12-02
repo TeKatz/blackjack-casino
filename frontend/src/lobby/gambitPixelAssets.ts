@@ -13,9 +13,10 @@ export const CARD_ABILITY_IDS=[
  38,86,1,2,79,88,100,25,23,43,21,69,76,26,5,13,99,80,55,62 // Alchemist
 ] as const;
 import {baseCardId,cardIndex} from './gambitCardRules';
-export const EXPANSION_ABILITY_IDS=[48,47,81,27,89,83,98,63,95,24,50,56,90,54,87,94,75,57,22,53,11,59,77,31,35,33,19,14,78,28,15,85,4,82,32,74,29,30,84,3,42,66,36,16,37,6,8,9,68,40,67,70,12,7,18,34,97,45,17,10,1,2,79,38,88,86,100,25,43,5,23,69,76,13,62,80,55,26,21,99] as const;
+export const EXPANSION_ABILITY_IDS=[48,47,91,27,89,71,98,73,51,24,50,56,90,72,52,94,96,57,22,61,64,59,77,65,35,93,19,92,49,28,15,71,4,72,96,74,39,30,91,3,41,66,58,16,37,20,60,9,58,40,46,70,44,7,49,39,97,20,51,10,1,2,63,38,65,86,100,25,51,60,46,69,96,13,52,80,55,73,21,61] as const;
 export const cardArtBaseId=baseCardId;
-export const cardAbilityId=(id:number)=>[...CARD_ABILITY_IDS,...EXPANSION_ABILITY_IDS][cardIndex(id)];
+const ALL_ABILITY_IDS=[...CARD_ABILITY_IDS,...EXPANSION_ABILITY_IDS];
+export const cardAbilityId=(id:number)=>ALL_ABILITY_IDS[cardIndex(id)];
 export const STATUS_ABILITY_IDS:Readonly<Record<string,number>>={blade:81,shield:47,heart:38,flask:2,spark:37,flame:24,moon:34,eye:4,exhaust:32};
 export function abilityPosition(id:number){const i=Math.max(0,Math.min(99,Math.trunc(id)-1));return `${(i%10)*100/9}% ${Math.floor(i/10)*100/9}%`;}
 export const MAGIC_FRAMES={
