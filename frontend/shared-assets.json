@@ -626,5 +626,1309 @@
   {
     "source": "src/BlackjackCasino.Assets/Gambit/external/catalog.json",
     "target": "frontend/public/gambit/external/catalog.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/arrow_explosive.png",
+    "target": "frontend/public/gambit/external/icons/arrow_explosive.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/arrow_fire.png",
+    "target": "frontend/public/gambit/external/icons/arrow_fire.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/arrow_ice.png",
+    "target": "frontend/public/gambit/external/icons/arrow_ice.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/arrow_normal.png",
+    "target": "frontend/public/gambit/external/icons/arrow_normal.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/arrow_poison.png",
+    "target": "frontend/public/gambit/external/icons/arrow_poison.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/blind_swings_a.png",
+    "target": "frontend/public/gambit/external/icons/blind_swings_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/blind_swings_b.png",
+    "target": "frontend/public/gambit/external/icons/blind_swings_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/block_a.png",
+    "target": "frontend/public/gambit/external/icons/block_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/block_a_v.png",
+    "target": "frontend/public/gambit/external/icons/block_a_v.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/block_b.png",
+    "target": "frontend/public/gambit/external/icons/block_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/block_c.png",
+    "target": "frontend/public/gambit/external/icons/block_c.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/block_c_v.png",
+    "target": "frontend/public/gambit/external/icons/block_c_v.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/bomb.png",
+    "target": "frontend/public/gambit/external/icons/bomb.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/canon_burst.png",
+    "target": "frontend/public/gambit/external/icons/canon_burst.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/chain_toss_a.png",
+    "target": "frontend/public/gambit/external/icons/chain_toss_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/chain_toss_b.png",
+    "target": "frontend/public/gambit/external/icons/chain_toss_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/chain_toss_c.png",
+    "target": "frontend/public/gambit/external/icons/chain_toss_c.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/chain_toss_d.png",
+    "target": "frontend/public/gambit/external/icons/chain_toss_d.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/charged_up_a.png",
+    "target": "frontend/public/gambit/external/icons/charged_up_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/charged_up_b.png",
+    "target": "frontend/public/gambit/external/icons/charged_up_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/dagger_a.png",
+    "target": "frontend/public/gambit/external/icons/dagger_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/dagger_b.png",
+    "target": "frontend/public/gambit/external/icons/dagger_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/dodge.png",
+    "target": "frontend/public/gambit/external/icons/dodge.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/fury_punches_a.png",
+    "target": "frontend/public/gambit/external/icons/fury_punches_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/fury_punches_a_v.png",
+    "target": "frontend/public/gambit/external/icons/fury_punches_a_v.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/fury_punches_b.png",
+    "target": "frontend/public/gambit/external/icons/fury_punches_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/fury_punches_b_v.png",
+    "target": "frontend/public/gambit/external/icons/fury_punches_b_v.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/fury_punches_c.png",
+    "target": "frontend/public/gambit/external/icons/fury_punches_c.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/heavy_swing.png",
+    "target": "frontend/public/gambit/external/icons/heavy_swing.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/luck_a.png",
+    "target": "frontend/public/gambit/external/icons/luck_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/luck_b.png",
+    "target": "frontend/public/gambit/external/icons/luck_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/luck_c.png",
+    "target": "frontend/public/gambit/external/icons/luck_c.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/luck_d.png",
+    "target": "frontend/public/gambit/external/icons/luck_d.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/meditation.png",
+    "target": "frontend/public/gambit/external/icons/meditation.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/poison_coating_a.png",
+    "target": "frontend/public/gambit/external/icons/poison_coating_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/poison_coating_b.png",
+    "target": "frontend/public/gambit/external/icons/poison_coating_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/poison_coating_c.png",
+    "target": "frontend/public/gambit/external/icons/poison_coating_c.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/poison_knife_a.png",
+    "target": "frontend/public/gambit/external/icons/poison_knife_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/poison_knife_b.png",
+    "target": "frontend/public/gambit/external/icons/poison_knife_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/pommel_bash.png",
+    "target": "frontend/public/gambit/external/icons/pommel_bash.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/portable_canon.png",
+    "target": "frontend/public/gambit/external/icons/portable_canon.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/portable_canon_a.png",
+    "target": "frontend/public/gambit/external/icons/portable_canon_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/portable_canon_b.png",
+    "target": "frontend/public/gambit/external/icons/portable_canon_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/portable_canon_c.png",
+    "target": "frontend/public/gambit/external/icons/portable_canon_c.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/portable_canon_d.png",
+    "target": "frontend/public/gambit/external/icons/portable_canon_d.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/potion_a.png",
+    "target": "frontend/public/gambit/external/icons/potion_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/potion_b.png",
+    "target": "frontend/public/gambit/external/icons/potion_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/quick_thinking_a.png",
+    "target": "frontend/public/gambit/external/icons/quick_thinking_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/quick_thinking_b.png",
+    "target": "frontend/public/gambit/external/icons/quick_thinking_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/quick_thinking_c.png",
+    "target": "frontend/public/gambit/external/icons/quick_thinking_c.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/shield_bashing_a.png",
+    "target": "frontend/public/gambit/external/icons/shield_bashing_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/shield_bashing_a_v.png",
+    "target": "frontend/public/gambit/external/icons/shield_bashing_a_v.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/shield_bashing_b.png",
+    "target": "frontend/public/gambit/external/icons/shield_bashing_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/shield_bashing_b_v.png",
+    "target": "frontend/public/gambit/external/icons/shield_bashing_b_v.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/slash_a.png",
+    "target": "frontend/public/gambit/external/icons/slash_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/slash_b.png",
+    "target": "frontend/public/gambit/external/icons/slash_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/slash_b_v.png",
+    "target": "frontend/public/gambit/external/icons/slash_b_v.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/smash_a.png",
+    "target": "frontend/public/gambit/external/icons/smash_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/smash_b.png",
+    "target": "frontend/public/gambit/external/icons/smash_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/smash_shockwave.png",
+    "target": "frontend/public/gambit/external/icons/smash_shockwave.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/spinning-slash.png",
+    "target": "frontend/public/gambit/external/icons/spinning-slash.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/steak_a.png",
+    "target": "frontend/public/gambit/external/icons/steak_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/steak_b.png",
+    "target": "frontend/public/gambit/external/icons/steak_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/strong_block_a.png",
+    "target": "frontend/public/gambit/external/icons/strong_block_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/strong_block_a_v.png",
+    "target": "frontend/public/gambit/external/icons/strong_block_a_v.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/strong_block_b.png",
+    "target": "frontend/public/gambit/external/icons/strong_block_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/strong_block_b_v.png",
+    "target": "frontend/public/gambit/external/icons/strong_block_b_v.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/strong_block_c.png",
+    "target": "frontend/public/gambit/external/icons/strong_block_c.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/strong_block_c_v.png",
+    "target": "frontend/public/gambit/external/icons/strong_block_c_v.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/icons/thrust.png",
+    "target": "frontend/public/gambit/external/icons/thrust.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-design/card-design-elements/card-background-with-tower-shade.png",
+    "target": "frontend/public/gambit/external/card-design/card-design-elements/card-background-with-tower-shade.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-design/card-design-elements/card-background.png",
+    "target": "frontend/public/gambit/external/card-design/card-design-elements/card-background.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-design/card-design-elements/card-frame.png",
+    "target": "frontend/public/gambit/external/card-design/card-design-elements/card-frame.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-design/card-design-elements/card-inscriptions.png",
+    "target": "frontend/public/gambit/external/card-design/card-design-elements/card-inscriptions.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-design/card-design-elements/card-with_noise.png",
+    "target": "frontend/public/gambit/external/card-design/card-design-elements/card-with_noise.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-design/card-design-elements/card-without_inscriptions.png",
+    "target": "frontend/public/gambit/external/card-design/card-design-elements/card-without_inscriptions.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-design/card-design-elements/card-without_noise.png",
+    "target": "frontend/public/gambit/external/card-design/card-design-elements/card-without_noise.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-frame/icons/01.png",
+    "target": "frontend/public/gambit/external/card-frame/icons/01.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-frame/icons/02.png",
+    "target": "frontend/public/gambit/external/card-frame/icons/02.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-frame/icons/03.png",
+    "target": "frontend/public/gambit/external/card-frame/icons/03.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-frame/icons/04.png",
+    "target": "frontend/public/gambit/external/card-frame/icons/04.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-frame/icons/05.png",
+    "target": "frontend/public/gambit/external/card-frame/icons/05.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-frame/numbers/01.png",
+    "target": "frontend/public/gambit/external/card-frame/numbers/01.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-frame/numbers/02.png",
+    "target": "frontend/public/gambit/external/card-frame/numbers/02.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-frame/numbers/03.png",
+    "target": "frontend/public/gambit/external/card-frame/numbers/03.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-frame/texts/01.png",
+    "target": "frontend/public/gambit/external/card-frame/texts/01.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-frame/texts/02.png",
+    "target": "frontend/public/gambit/external/card-frame/texts/02.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-frame/texts/03.png",
+    "target": "frontend/public/gambit/external/card-frame/texts/03.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-frame/card.png",
+    "target": "frontend/public/gambit/external/card-frame/card.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-update/update/0.png",
+    "target": "frontend/public/gambit/external/card-update/update/0.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-update/update/1.png",
+    "target": "frontend/public/gambit/external/card-update/update/1.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-update/update/2.png",
+    "target": "frontend/public/gambit/external/card-update/update/2.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-update/update/3.png",
+    "target": "frontend/public/gambit/external/card-update/update/3.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-update/update/4.png",
+    "target": "frontend/public/gambit/external/card-update/update/4.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-update/update/5.png",
+    "target": "frontend/public/gambit/external/card-update/update/5.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-update/update/6.png",
+    "target": "frontend/public/gambit/external/card-update/update/6.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-update/update/7.png",
+    "target": "frontend/public/gambit/external/card-update/update/7.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/card-update/update/read-me.txt",
+    "target": "frontend/public/gambit/external/card-update/update/read-me.txt"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/1/alternative_1_01.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/1/alternative_1_01.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/1/alternative_1_02.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/1/alternative_1_02.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/1/alternative_1_03.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/1/alternative_1_03.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/1/alternative_1_04.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/1/alternative_1_04.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/1/alternative_1_05.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/1/alternative_1_05.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/1/alternative_1_06.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/1/alternative_1_06.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/2/alternative_1_07.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/2/alternative_1_07.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/2/alternative_1_08.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/2/alternative_1_08.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/2/alternative_1_09.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/2/alternative_1_09.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/2/alternative_1_10.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/2/alternative_1_10.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/2/alternative_1_11.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/2/alternative_1_11.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/2/alternative_1_12.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/2/alternative_1_12.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/3/alternative_1_13.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/3/alternative_1_13.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/3/alternative_1_14.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/3/alternative_1_14.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/3/alternative_1_15.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/3/alternative_1_15.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/3/alternative_1_16.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/3/alternative_1_16.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/3/alternative_1_17.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/3/alternative_1_17.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/3/alternative_1_18.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/3/alternative_1_18.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/4/alternative_1_19.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/4/alternative_1_19.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/4/alternative_1_20.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/4/alternative_1_20.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/4/alternative_1_21.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/4/alternative_1_21.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/4/alternative_1_22.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/4/alternative_1_22.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/4/alternative_1_23.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/4/alternative_1_23.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/4/alternative_1_24.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/4/alternative_1_24.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/5/alternative_1_25.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/5/alternative_1_25.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/5/alternative_1_26.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/5/alternative_1_26.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/5/alternative_1_27.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/5/alternative_1_27.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/5/alternative_1_28.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/5/alternative_1_28.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/5/alternative_1_29.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/5/alternative_1_29.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-1/5/alternative_1_30.png",
+    "target": "frontend/public/gambit/external/slash/alternative-1/5/alternative_1_30.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/1/alternative_2_01.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/1/alternative_2_01.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/1/alternative_2_02.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/1/alternative_2_02.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/1/alternative_2_03.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/1/alternative_2_03.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/1/alternative_2_04.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/1/alternative_2_04.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/1/alternative_2_05.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/1/alternative_2_05.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/1/alternative_2_06.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/1/alternative_2_06.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/2/alternative_2_07.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/2/alternative_2_07.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/2/alternative_2_08.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/2/alternative_2_08.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/2/alternative_2_09.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/2/alternative_2_09.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/2/alternative_2_10.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/2/alternative_2_10.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/2/alternative_2_11.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/2/alternative_2_11.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/2/alternative_2_12.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/2/alternative_2_12.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/3/alternative_2_13.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/3/alternative_2_13.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/3/alternative_2_14.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/3/alternative_2_14.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/3/alternative_2_15.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/3/alternative_2_15.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/3/alternative_2_16.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/3/alternative_2_16.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/3/alternative_2_17.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/3/alternative_2_17.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/3/alternative_2_18.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/3/alternative_2_18.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/4/alternative_2_19.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/4/alternative_2_19.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/4/alternative_2_20.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/4/alternative_2_20.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/4/alternative_2_21.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/4/alternative_2_21.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/4/alternative_2_22.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/4/alternative_2_22.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/4/alternative_2_23.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/4/alternative_2_23.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/4/alternative_2_24.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/4/alternative_2_24.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/5/alternative_2_25.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/5/alternative_2_25.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/5/alternative_2_26.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/5/alternative_2_26.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/5/alternative_2_27.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/5/alternative_2_27.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/5/alternative_2_28.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/5/alternative_2_28.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/5/alternative_2_29.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/5/alternative_2_29.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-2/5/alternative_2_30.png",
+    "target": "frontend/public/gambit/external/slash/alternative-2/5/alternative_2_30.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/1/alternative_3_01.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/1/alternative_3_01.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/1/alternative_3_02.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/1/alternative_3_02.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/1/alternative_3_03.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/1/alternative_3_03.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/1/alternative_3_04.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/1/alternative_3_04.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/1/alternative_3_05.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/1/alternative_3_05.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/1/alternative_3_06.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/1/alternative_3_06.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/2/alternative_3_07.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/2/alternative_3_07.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/2/alternative_3_08.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/2/alternative_3_08.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/2/alternative_3_09.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/2/alternative_3_09.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/2/alternative_3_10.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/2/alternative_3_10.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/2/alternative_3_11.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/2/alternative_3_11.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/2/alternative_3_12.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/2/alternative_3_12.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/3/alternative_3_13.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/3/alternative_3_13.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/3/alternative_3_14.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/3/alternative_3_14.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/3/alternative_3_15.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/3/alternative_3_15.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/3/alternative_3_16.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/3/alternative_3_16.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/3/alternative_3_17.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/3/alternative_3_17.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/3/alternative_3_18.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/3/alternative_3_18.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/4/alternative_3_19.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/4/alternative_3_19.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/4/alternative_3_20.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/4/alternative_3_20.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/4/alternative_3_21.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/4/alternative_3_21.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/4/alternative_3_22.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/4/alternative_3_22.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/4/alternative_3_23.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/4/alternative_3_23.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/4/alternative_3_24.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/4/alternative_3_24.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/5/alternative_3_25.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/5/alternative_3_25.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/5/alternative_3_26.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/5/alternative_3_26.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/5/alternative_3_27.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/5/alternative_3_27.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/5/alternative_3_28.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/5/alternative_3_28.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/5/alternative_3_29.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/5/alternative_3_29.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/alternative-3/5/alternative_3_30.png",
+    "target": "frontend/public/gambit/external/slash/alternative-3/5/alternative_3_30.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/1/classic_01.png",
+    "target": "frontend/public/gambit/external/slash/classic/1/classic_01.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/1/classic_02.png",
+    "target": "frontend/public/gambit/external/slash/classic/1/classic_02.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/1/classic_03.png",
+    "target": "frontend/public/gambit/external/slash/classic/1/classic_03.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/1/classic_04.png",
+    "target": "frontend/public/gambit/external/slash/classic/1/classic_04.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/1/classic_05.png",
+    "target": "frontend/public/gambit/external/slash/classic/1/classic_05.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/1/classic_06.png",
+    "target": "frontend/public/gambit/external/slash/classic/1/classic_06.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/2/classic_07.png",
+    "target": "frontend/public/gambit/external/slash/classic/2/classic_07.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/2/classic_08.png",
+    "target": "frontend/public/gambit/external/slash/classic/2/classic_08.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/2/classic_09.png",
+    "target": "frontend/public/gambit/external/slash/classic/2/classic_09.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/2/classic_10.png",
+    "target": "frontend/public/gambit/external/slash/classic/2/classic_10.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/2/classic_11.png",
+    "target": "frontend/public/gambit/external/slash/classic/2/classic_11.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/2/classic_12.png",
+    "target": "frontend/public/gambit/external/slash/classic/2/classic_12.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/3/classic_13.png",
+    "target": "frontend/public/gambit/external/slash/classic/3/classic_13.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/3/classic_14.png",
+    "target": "frontend/public/gambit/external/slash/classic/3/classic_14.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/3/classic_15.png",
+    "target": "frontend/public/gambit/external/slash/classic/3/classic_15.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/3/classic_16.png",
+    "target": "frontend/public/gambit/external/slash/classic/3/classic_16.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/3/classic_17.png",
+    "target": "frontend/public/gambit/external/slash/classic/3/classic_17.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/3/classic_18.png",
+    "target": "frontend/public/gambit/external/slash/classic/3/classic_18.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/4/classic_19.png",
+    "target": "frontend/public/gambit/external/slash/classic/4/classic_19.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/4/classic_20.png",
+    "target": "frontend/public/gambit/external/slash/classic/4/classic_20.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/4/classic_21.png",
+    "target": "frontend/public/gambit/external/slash/classic/4/classic_21.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/4/classic_22.png",
+    "target": "frontend/public/gambit/external/slash/classic/4/classic_22.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/4/classic_23.png",
+    "target": "frontend/public/gambit/external/slash/classic/4/classic_23.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/4/classic_24.png",
+    "target": "frontend/public/gambit/external/slash/classic/4/classic_24.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/5/classic_25.png",
+    "target": "frontend/public/gambit/external/slash/classic/5/classic_25.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/5/classic_26.png",
+    "target": "frontend/public/gambit/external/slash/classic/5/classic_26.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/5/classic_27.png",
+    "target": "frontend/public/gambit/external/slash/classic/5/classic_27.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/5/classic_28.png",
+    "target": "frontend/public/gambit/external/slash/classic/5/classic_28.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/5/classic_29.png",
+    "target": "frontend/public/gambit/external/slash/classic/5/classic_29.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/slash/classic/5/classic_30.png",
+    "target": "frontend/public/gambit/external/slash/classic/5/classic_30.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/arrows_green.png",
+    "target": "frontend/public/gambit/external/spells/arrows_green.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/arrows_yellow.png",
+    "target": "frontend/public/gambit/external/spells/arrows_yellow.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/cauterize.png",
+    "target": "frontend/public/gambit/external/spells/cauterize.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/feather.png",
+    "target": "frontend/public/gambit/external/spells/feather.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/fire_green.png",
+    "target": "frontend/public/gambit/external/spells/fire_green.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/fire_purple.png",
+    "target": "frontend/public/gambit/external/spells/fire_purple.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/fire_yellow.png",
+    "target": "frontend/public/gambit/external/spells/fire_yellow.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/fireball.png",
+    "target": "frontend/public/gambit/external/spells/fireball.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/fireball_blue.png",
+    "target": "frontend/public/gambit/external/spells/fireball_blue.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/flash01.png",
+    "target": "frontend/public/gambit/external/spells/flash01.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/flash02.png",
+    "target": "frontend/public/gambit/external/spells/flash02.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/flash03.png",
+    "target": "frontend/public/gambit/external/spells/flash03.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/flash04.png",
+    "target": "frontend/public/gambit/external/spells/flash04.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/flash_freeze.png",
+    "target": "frontend/public/gambit/external/spells/flash_freeze.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/flash_heal.png",
+    "target": "frontend/public/gambit/external/spells/flash_heal.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/license.txt",
+    "target": "frontend/public/gambit/external/spells/license.txt"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/skull_smoke_green.png",
+    "target": "frontend/public/gambit/external/spells/skull_smoke_green.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/skull_smoke_purple.png",
+    "target": "frontend/public/gambit/external/spells/skull_smoke_purple.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/smoke.png",
+    "target": "frontend/public/gambit/external/spells/smoke.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/smoke_glow.png",
+    "target": "frontend/public/gambit/external/spells/smoke_glow.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/sphere_blue.png",
+    "target": "frontend/public/gambit/external/spells/sphere_blue.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/sphere_purple.png",
+    "target": "frontend/public/gambit/external/spells/sphere_purple.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/sphere_yellow.png",
+    "target": "frontend/public/gambit/external/spells/sphere_yellow.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/spells/wings.png",
+    "target": "frontend/public/gambit/external/spells/wings.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/blade_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/blade_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/blade_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/blade_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/blade_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/blade_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/book_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/book_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/book_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/book_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/book_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/book_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/book_04.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/book_04.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/chain_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/chain_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/chain_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/chain_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/chain_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/chain_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_die_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_die_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_hurt_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_hurt_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_hurt_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_hurt_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_misc_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_misc_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_misc_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_misc_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_misc_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_misc_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_misc_04.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_misc_04.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_misc_05.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_misc_05.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_misc_06.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_misc_06.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_misc_07.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_misc_07.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_misc_08.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_misc_08.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_monster_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_monster_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_monster_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_monster_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_monster_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_monster_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_monster_04.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_monster_04.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_roar_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_roar_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_roar_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_roar_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_roar_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_roar_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_slime_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_slime_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_slime_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_slime_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_slime_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_slime_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/creature_slime_04.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/creature_slime_04.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_coins_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_coins_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_coins_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_coins_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_coins_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_coins_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_coins_04.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_coins_04.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_gem_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_gem_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_gem_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_gem_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_gem_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_gem_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_gem_04.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_gem_04.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_misc_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_misc_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_misc_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_misc_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_misc_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_misc_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_misc_04.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_misc_04.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_misc_05.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_misc_05.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_misc_06.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_misc_06.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_stone_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_stone_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_stone_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_stone_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_stone_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_stone_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_stone_04.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_stone_04.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_wood_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_wood_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_wood_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_wood_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/item_wood_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/item_wood_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/lock_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/lock_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/lock_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/lock_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/lock_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/lock_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/metal_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/metal_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/metal_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/metal_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/metal_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/metal_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/misc_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/misc_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/misc_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/misc_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/misc_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/misc_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/spell_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/spell_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/spell_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/spell_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/spell_fire_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/spell_fire_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/spell_fire_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/spell_fire_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/spell_fire_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/spell_fire_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/spell_fire_04.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/spell_fire_04.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/spell_fire_05.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/spell_fire_05.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/spell_fire_06.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/spell_fire_06.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/spell_fire_07.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/spell_fire_07.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/stones_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/stones_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/stones_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/stones_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/stones_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/stones_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/stones_04.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/stones_04.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/wood_01.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/wood_01.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/wood_02.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/wood_02.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/wood_03.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/wood_03.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/wood_04.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/wood_04.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/wood_05.ogg",
+    "target": "frontend/public/gambit/external/rpg-sfx/wood_05.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/music/dark_cavern_ambient_001.ogg",
+    "target": "frontend/public/gambit/external/music/dark_cavern_ambient_001.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/music/dungeon002.ogg",
+    "target": "frontend/public/gambit/external/music/dungeon002.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/music/great_labyrinth_bpm160.ogg",
+    "target": "frontend/public/gambit/external/music/great_labyrinth_bpm160.ogg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/external/credits.txt",
+    "target": "frontend/public/gambit/external/credits.txt"
   }
 ]

@@ -1,0 +1,61 @@
+Midnight Gambit - original third-party assets
+
+80-CC0-RPG-SFX.zip: rubberduck
+https://opengameart.org/content/80-cc0-rpg-sfx
+CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+SHA-256: 1c2f06ff4e8563b5b8b745b23cf213c1474142a69bb82bd8f5e10d9b3f7a7bbd
+Original media unchanged; paths normalized.
+
+Card.zip: Cethiel
+https://opengameart.org/content/card-template-0
+CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+SHA-256: 5833aae57e16d677575a4f716831244a9672070caa93a74b0199067dec3d98a2
+Original media unchanged; paths normalized.
+
+Everything.zip: Cethiel
+https://opengameart.org/content/weapon-slash-effect
+CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+SHA-256: 163eb4e4d41385f3b888e7176c6da077d0e7fa7c101da96bbaa4645a2ec9d673
+Original media unchanged; paths normalized.
+
+Update.zip: Cethiel
+https://opengameart.org/content/card-template-0
+CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+SHA-256: 50107124ed964b3a8d63cffd79010d77ed61f32cc2b61909f67579a1e4f08b18
+Original media unchanged; paths normalized.
+
+actions-and-items-icons.zip: zonked & Wolfo
+https://opengameart.org/content/fantasy-action-icons-and-card-design
+CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+SHA-256: ea167bdeae9a415fea6bd73abbd2ce2cfa06d0ab03cbd1a5f884d324fa3d9ed0
+Original media unchanged; paths normalized.
+
+card-design-elements.zip: zonked & Wolfo
+https://opengameart.org/content/fantasy-action-icons-and-card-design
+CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+SHA-256: fd0548a985144e57235e2b01b9a3b3b7a1b8e6be86d26a1370ba4b40419cf5a4
+Original media unchanged; paths normalized.
+
+dark_cavern_ambient_001.ogg: Paul Wortmann
+https://opengameart.org/content/dark-cavern-ambient
+CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+SHA-256: 3e364b94dc1fceff13d8d067af9f034f297cfa5d15ff9cecfbe02fd857801dce
+Original media unchanged; paths normalized.
+
+dungeon002.ogg: yd
+https://opengameart.org/content/dungeon-ambience
+CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+SHA-256: 18da6d6c4492d744f5ebde5bb128a636770df4197d2d4a0b5e8d65df6e27f57b
+Original media unchanged; paths normalized.
+
+great_labyrinth_bpm160.ogg: MintoDog
+https://opengameart.org/content/great-labyrinthorchestral-dungeon-music
+CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+SHA-256: 0ff2f4830a23bd0075cd4d5d124e6a79f1a547dddc0faf6fb660c98c95545a3e
+Original media unchanged; paths normalized.
+
+spell_animations.zip: Viktor Hahn
+https://opengameart.org/content/spell-animation-spritesheets
+CC-BY-4.0 https://creativecommons.org/licenses/by/4.0/
+SHA-256: a41abd0f6bf3727b084c68f6bb4685c8b946b3d1d9def38a3b43eb28e6dc684f
+Original media unchanged; paths normalized.
