@@ -7,7 +7,7 @@ public sealed record GambitCombatEvent(int Turn,string Kind,int Slot=-1,int Card
 /// Existing collectible card and upgrade IDs remain stable.</summary>
 public static class GambitMechanics
 {
-    public const int Wound=320,Dazed=321,Debt=322,MaxGenerated=16,MaxPile=96;
+    public const int Wound=320,Dazed=321,Debt=322,MaxGenerated=16,MaxPile=96,MaxJournal=1024;
     public static readonly GambitCard[] NegativeCards=[
         new(Wound,-1,"Wound","Wunde",0,0,0,0,0,0,0,0,0,0,0,"status"),
         new(Dazed,-1,"Dazed","Benommen",0,0,0,0,0,0,0,0,0,0,0,"status"),
@@ -53,11 +53,11 @@ public static class GambitMechanics
     public static void Record(GambitRun r,string kind,int slot=-1,int card=-1,int amount=0,int secondary=0,string detail="")
     {
         r.CombatEvents.Add(new(r.Turn,kind,slot,card,amount,secondary,detail));
-        if(r.CombatEvents.Count>128)r.CombatEvents.RemoveAt(0);
+        if(r.CombatEvents.Count>MaxJournal){r.CombatEvents.RemoveAt(0);r.JournalOmitted=Math.Min(int.MaxValue-1,r.JournalOmitted+1);}
     }
     public static void Reset(GambitRun r)
     {
-        r.PendingKind="";r.PendingCards.Clear();r.CombatEvents.Clear();r.Generated=0;r.ChannelEnergy=0;r.Echo=0;r.Stance="neutral";r.Evasion=0;
+        r.PendingKind="";r.PendingCards.Clear();r.CombatEvents.Clear();r.JournalOmitted=0;r.Generated=0;r.ChannelEnergy=0;r.Echo=0;r.Stance="neutral";r.Evasion=0;
     }
     public static void ClearChoice(GambitRun r)
     {
@@ -71,7 +71,7 @@ public static class GambitMechanics
         if(r.PendingKind=="scry"&&r.PendingCards.Count==0)return false;
         if(r.PendingKind=="discover"&&(r.PendingCards.Count==0||r.PendingCards.Any(Negative)||r.PendingCards.Distinct().Count()!=r.PendingCards.Count))return false;
         if((r.PendingKind is "" or "transform")&&r.PendingCards.Count!=0)return false;
-        return r.CombatEvents is {Count:<=128}&&r.CombatEvents.All(e=>e is not null&&e.Turn is >=0 and <=10000&&e.Kind is {Length:>0 and <=32}&&e.Detail is {Length:<=64}&&e.Slot is >=-1 and <=2&&e.Card>=-1&&e.Card<=Debt&&e.Amount is >=-10000 and <=10000&&e.Secondary is >=-10000 and <=10000);
+        return r.JournalOmitted>=0&&r.CombatEvents is {Count:<=MaxJournal}&&r.CombatEvents.All(e=>e is not null&&e.Turn is >=0 and <=10000&&e.Kind is {Length:>0 and <=32}&&e.Detail is {Length:<=64}&&e.Slot is >=-1 and <=2&&e.Card>=-1&&e.Card<=Debt&&e.Amount is >=-10000 and <=10000&&e.Secondary is >=-10000 and <=10000);
     }
     public static void AddStatus(GambitRun r,int id)
     {
@@ -85,9 +85,9 @@ public static class GambitMechanics
     {
         var rule=Rule(id);
         if(rule.Stance!=""){r.Stance=rule.Stance;Record(r,"stance",card:id,detail:rule.Stance);}
-        if(rule.Channel>0){r.ChannelEnergy=Math.Min(3,r.ChannelEnergy+rule.Channel);Record(r,"channel",card:id,amount:r.ChannelEnergy);}
-        if(rule.Evasion>0){r.Evasion=Math.Min(2,r.Evasion+rule.Evasion);Record(r,"evasion",card:id,amount:r.Evasion);}
-        if(rule.Echo){r.Echo=1;Record(r,"echoReady",card:id,amount:1);}
+        if(rule.Channel>0){r.ChannelEnergy=GambitStatusRules.Stack(GambitStatusKind.Channel,r.ChannelEnergy,rule.Channel);Record(r,"channel",card:id,amount:r.ChannelEnergy);}
+        if(rule.Evasion>0){r.Evasion=GambitStatusRules.Stack(GambitStatusKind.Evasion,r.Evasion,rule.Evasion);Record(r,"evasion",card:id,amount:r.Evasion);}
+        if(rule.Echo){r.Echo=GambitStatusRules.Stack(GambitStatusKind.Echo,r.Echo,1);Record(r,"echoReady",card:id,amount:1);}
     }
     public static void StartTurn(GambitRun r)
     {

@@ -58,6 +58,7 @@ public sealed class GambitRun
     public string PendingKind {get;set;}="";
     public List<int> PendingCards {get;set;}=[];
     public List<GambitCombatEvent> CombatEvents {get;set;}=[];
+    public int JournalOmitted {get;set;}
     public int Generated {get;set;}
     public int ChannelEnergy {get;set;}
     public int Echo {get;set;}
@@ -72,7 +73,7 @@ public sealed class GambitRun
     public List<string> Routes {get;set;}=[];
     public List<string> Path {get;set;}=[];
     public List<string> Log {get;set;}=[];
-    public GambitRun Copy()=>new(){Hero=Hero,Difficulty=Difficulty,Starter=Starter,Seed=Seed,RngVersion=RngVersion,ShuffleState=ShuffleState,LootState=LootState,EncounterState=EncounterState,EventState=EventState,Removals=Removals,WorldVersion=WorldVersion,ShopRelic=ShopRelic,Act=Act,Room=Room,Phase=Phase,Health=Health,MaxHealth=MaxHealth,Gold=Gold,Energy=Energy,Block=Block,Strength=Strength,Weak=Weak,PlayerPoison=PlayerPoison,Frost=Frost,CardsThisTurn=CardsThisTurn,FirstAttackUsed=FirstAttackUsed,PhantomUsed=PhantomUsed,PhoenixUsed=PhoenixUsed,RetainBlock=RetainBlock,RelicCards=RelicCards,ClassResource=ClassResource,Reagent=Reagent,ClassEvent=ClassEvent,ClassEventAmount=ClassEventAmount,Turn=Turn,Enemy=Enemy,EnemyHealth=EnemyHealth,EnemyMaxHealth=EnemyMaxHealth,EnemyBlock=EnemyBlock,EnemyPoison=EnemyPoison,EnemyWeak=EnemyWeak,EnemyVulnerable=EnemyVulnerable,Foes=Foes.Select(f=>f.Copy()).ToList(),Event=Event,Elite=Elite,Victories=Victories,Played=Played,Deck=[..Deck],Hand=[..Hand],Draw=[..Draw],Discard=[..Discard],Exhausted=[..Exhausted],Powers=[..Powers],PendingKind=PendingKind,PendingCards=[..PendingCards],CombatEvents=[..CombatEvents],Generated=Generated,ChannelEnergy=ChannelEnergy,Echo=Echo,Evasion=Evasion,Stance=Stance,Relics=[..Relics],Offers=[..Offers],MapSeed=MapSeed,MapStart=MapStart,MapInitialRoutes=[..MapInitialRoutes],MapTrail=[..MapTrail],Routes=[..Routes],Path=[..Path],Log=[..Log]};
+    public GambitRun Copy()=>new(){Hero=Hero,Difficulty=Difficulty,Starter=Starter,Seed=Seed,RngVersion=RngVersion,ShuffleState=ShuffleState,LootState=LootState,EncounterState=EncounterState,EventState=EventState,Removals=Removals,WorldVersion=WorldVersion,ShopRelic=ShopRelic,Act=Act,Room=Room,Phase=Phase,Health=Health,MaxHealth=MaxHealth,Gold=Gold,Energy=Energy,Block=Block,Strength=Strength,Weak=Weak,PlayerPoison=PlayerPoison,Frost=Frost,CardsThisTurn=CardsThisTurn,FirstAttackUsed=FirstAttackUsed,PhantomUsed=PhantomUsed,PhoenixUsed=PhoenixUsed,RetainBlock=RetainBlock,RelicCards=RelicCards,ClassResource=ClassResource,Reagent=Reagent,ClassEvent=ClassEvent,ClassEventAmount=ClassEventAmount,Turn=Turn,Enemy=Enemy,EnemyHealth=EnemyHealth,EnemyMaxHealth=EnemyMaxHealth,EnemyBlock=EnemyBlock,EnemyPoison=EnemyPoison,EnemyWeak=EnemyWeak,EnemyVulnerable=EnemyVulnerable,Foes=Foes.Select(f=>f.Copy()).ToList(),Event=Event,Elite=Elite,Victories=Victories,Played=Played,Deck=[..Deck],Hand=[..Hand],Draw=[..Draw],Discard=[..Discard],Exhausted=[..Exhausted],Powers=[..Powers],PendingKind=PendingKind,PendingCards=[..PendingCards],CombatEvents=[..CombatEvents],JournalOmitted=JournalOmitted,Generated=Generated,ChannelEnergy=ChannelEnergy,Echo=Echo,Evasion=Evasion,Stance=Stance,Relics=[..Relics],Offers=[..Offers],MapSeed=MapSeed,MapStart=MapStart,MapInitialRoutes=[..MapInitialRoutes],MapTrail=[..MapTrail],Routes=[..Routes],Path=[..Path],Log=[..Log]};
 }
 public sealed record GambitProgress
 {
@@ -207,7 +208,7 @@ public static class Gambit
     public static GambitEndPreview? PreviewEnd(GambitRun r)
     {
         if(r.Phase!="battle"||r.PendingKind!="")return null;
-        var copy=r.Copy();GambitCombat.Prepare(copy);End(copy);
+        var copy=r.Copy();copy.CombatEvents.Clear();GambitCombat.Prepare(copy);End(copy);
         return new(copy.Health,Math.Max(0,r.Health-copy.Health),copy.Phase);
     }
     public static GambitCardPreview[] Preview(GambitRun r)
@@ -219,7 +220,7 @@ public static class Gambit
             bool playable=cost<=r.Energy&&!GambitMechanics.Negative(id)&&r.CardsThisTurn<100;
             var targets=GambitCombat.Living(r).Select(f=>{
                 if(!playable)return new GambitDamagePreview(f.Slot,0,0);
-                var copy=r.Copy();Play(copy,i,f.Slot);var after=copy.Foes[f.Slot];
+                var copy=r.Copy();copy.CombatEvents.Clear();Play(copy,i,f.Slot);var after=copy.Foes[f.Slot];
                 return new GambitDamagePreview(f.Slot,f.Health-after.Health,f.Block-after.Block,after.Poison-f.Poison,after.Weak-f.Weak,after.Vulnerable-f.Vulnerable,copy.Health-r.Health,copy.Block-r.Block,copy.Energy-r.Energy);
             }).ToArray();
             return new GambitCardPreview(i,cost,targets,playable,GambitMechanics.Negative(id)?"unplayable":r.CardsThisTurn>=100?"turnLimit":playable?"":"energy");
