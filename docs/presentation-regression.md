@@ -26,3 +26,7 @@ The player-facing casino runs in the native WinForms/WebView2 host using **local
 - Package gates verify local frontend assets and executable/artwork integrity.
 
 A green CI run **does not replace** real-Windows manual inspection for hover quality, sound, device-specific DPI, focus and extended-session performance. See the [architecture guide](architecture.md) and [contribution checklist](../CONTRIBUTING.md).
+
+## Icon-only navigation regression
+
+Midnight Gambit uses `GambitArrowButton` for icon-only previous/next controls in the menu, mastery, achievements and hand. The shared SVG and CSS own the icon geometry, button dimensions, focus and disabled styling; do not use text glyphs or ornate text-button skins for these controls. The frontend contract test verifies markup and adoption. The Windows WebView2 smoke opens the real menu, mastery and achievements, verifies the icon center against the actual button bounds and the absence of border-image, checks paging, and validates mastery sprite containment. For additional icon-only controls, add equivalent real-render geometry checks to the affected screen and verify both enabled and disabled states. Manual inspection at other DPI and viewport sizes remains required.

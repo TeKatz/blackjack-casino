@@ -55,7 +55,6 @@
 /* Six stable hand positions per page; card-local hover details. */
 .gambit-fullscreen .gambit-page.in-battle .gambit-live-hand{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:24px minmax(0,1fr);height:clamp(172px,27vh,264px);padding:4px 10px 8px;gap:5px}
 .gambit-hand-nav{grid-column:1/-1;display:grid;grid-template-columns:1fr max-content 1fr;align-items:center;color:#c6b8ca;min-width:0;font-size:10px;line-height:1}.gambit-hand-nav>small:last-child{text-align:right}.gambit-hand-nav>div{display:flex;align-items:center;gap:7px;min-width:86px;justify-content:center;font-variant-numeric:tabular-nums}
-.gambit-page .gambit-hand-nav button{min-width:24px!important;width:24px;height:20px;min-height:20px!important;padding:0!important;border:1px solid #9b8261!important;border-image:none!important;border-radius:4px;background:#282030!important;font:700 15px/1 sans-serif!important}
 .gambit-live-hand .gambit-hand-slot{grid-row:2;position:relative;min-height:0}.gambit-live-hand .gambit-hand-slot>.gambit-card{max-width:220px}.gambit-live-hand .gambit-hand-slot>.gambit-card:hover:not(:disabled){box-shadow:0 0 12px #dcb98766,inset 0 0 0 1px #e4c691!important}
 .gambit-live-hand .gambit-card-hover-detail strong{font-size:clamp(13px,1vw,17px)}
 .gambit-fullscreen .gambit-battle{--gambit-fighter-hud:138px}
@@ -102,13 +101,6 @@
 .gambit-fullscreen .gambit-turn .gambit-class-heading strong{min-width:0}
 .gambit-fullscreen .gambit-turn .gambit-class-heading>span{width:15px;height:15px;flex:0 0 15px}
 .gambit-fullscreen .gambit-turn .gambit-class-pips>i{box-sizing:border-box;height:7px}
-/* Compact buttons must not inherit the ornate full-size button border. */
-.gambit-page.in-battle .gambit-hand-nav button:not(.gambit-card),
-.gambit-page.in-battle .gambit-hand-nav button:not(.gambit-card):is(:hover,:active,:disabled){display:grid;place-items:center;box-sizing:border-box;min-width:28px!important;width:28px;height:24px;min-height:24px!important;padding:0!important;border:1px solid #9b8261!important;border-image:none!important;border-radius:4px;background:#282030!important;color:#f0d7b0!important;box-shadow:none}
-.gambit-page.in-battle .gambit-hand-nav button:not(.gambit-card):hover:not(:disabled){background:#48364a!important;border-color:#e4c28e!important;border-image:none!important}
-.gambit-page.in-battle .gambit-hand-nav button:disabled{opacity:.42}
-.gambit-page-chevron{display:block;width:7px;height:7px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);margin-right:3px}
-.gambit-page-chevron.previous{transform:rotate(-135deg);margin-right:0;margin-left:3px}
 .gambit-fullscreen .gambit-page.in-battle .gambit-live-hand{grid-template-rows:26px minmax(0,1fr);scrollbar-gutter:auto}
 .gambit-live-hand .gambit-hand-slot .gambit-card-hover-detail{inset:auto auto calc(100% + 5px) 50%;transform:translateX(-50%);width:clamp(205px,19vw,285px);max-width:calc(100vw - 32px);max-height:min(310px,42vh);overflow:hidden;display:grid;align-content:start;gap:4px;padding:8px 10px;font-size:12px;line-height:1.2;animation:none}
 .gambit-live-hand .gambit-hand-slot:nth-child(2) .gambit-card-hover-detail{left:0;transform:none}

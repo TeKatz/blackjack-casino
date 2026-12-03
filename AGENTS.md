@@ -75,6 +75,7 @@ This file is the repository-level instruction for coding assistants and ChatGPT 
 ## Quality gates
 
 - Every functional change needs tests at the appropriate layer: unit/contract tests for logic, state and wallet; host/UI smoke and screenshots for rendering; localization parity and German/English review for strings.
+- Icon-only previous/next navigation must use a shared fixed-box SVG control rather than font arrow glyphs or a full-size text-button skin. For Gambit, reuse `GambitArrowButton`. Add or extend real WebView2 geometry checks for new navigation surfaces (center, containment, enabled/disabled states and stable dimensions). Markup tests alone do not prove visual correctness; see [presentation regression](docs/presentation-regression.md).
 - For performance-sensitive UI, measure before/after and record environment, frame times, memory, CPU/GPU observations and resize scenarios. Never claim faster FPS without evidence.
 - Run `python tools/check_repo_contract.py` whenever workflow or docs files change.
 - On Windows, use `python tools/check_native_cutover.py`, `dotnet restore BlackjackCasino.sln`, `dotnet build BlackjackCasino.sln -c Release`, `dotnet test BlackjackCasino.sln -c Release --no-build`, `dotnet run --project src/BlackjackCasino.NativeShell -- --smoke` and `--web-smoke`, `dotnet run --project tools/NativeMigrationDiagnostics -- --rehearsal-smoke` (synthetic data only) plus affected frontend tests. Do not claim unexecuted checks passed.

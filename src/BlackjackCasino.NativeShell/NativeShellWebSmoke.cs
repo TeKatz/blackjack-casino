@@ -435,6 +435,81 @@ internal static class NativeShellWebSmoke
                 await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('dialog.casino-news-editorial .news-editorial-enter')?.click()");
                 Console.WriteLine("PASS: one-time native startup News and manual reopen.");
+                // Gambit is an in-lobby React surface, not a separate native route.
+                // Inspect real DOM geometry after all global and game skins have cascaded.
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('[data-lobby-id=midnight-gambit] .lobby-gold-button')?.click()");
+                async Task RequireGambitAsync(string script, string failure)
+                {
+                    for (int attempt = 0; attempt < StartupPollAttempts; attempt++)
+                    {
+                        if (await form.BrowserCore!.ExecuteScriptAsync(script) == "true") return;
+                        await Task.Delay(100);
+                    }
+                    throw new InvalidOperationException(failure);
+                }
+                const string arrowGeometry = """
+                    (() => {
+                      const container = document.querySelector('dialog[open]') ||
+                        document.querySelector('.gambit-menu-overhaul');
+                      const buttons = container?.querySelectorAll('button.gambit-arrow-button');
+                      if (!buttons || buttons.length !== 2) return false;
+                      return [...buttons].every(button => {
+                        const svg = button.querySelector('svg.gambit-arrow-icon');
+                        if (!svg) return false;
+                        const b = button.getBoundingClientRect(), s = svg.getBoundingClientRect();
+                        const style = getComputedStyle(button);
+                        return b.width >= 28 && b.height >= 24 && s.width >= 16 && s.height >= 16 &&
+                          Math.abs((b.left+b.right-s.left-s.right)/2) <= 1.5 &&
+                          Math.abs((b.top+b.bottom-s.top-s.bottom)/2) <= 1.5 &&
+                          s.left >= b.left && s.right <= b.right && s.top >= b.top && s.bottom <= b.bottom &&
+                          style.borderImageSource === 'none' && style.paddingTop === '0px';
+                      });
+                    })()
+                    """;
+                await RequireGambitAsync("Boolean(document.querySelector('.gambit-menu-overhaul'))",
+                    "Midnight Gambit menu did not open.");
+                await RequireGambitAsync(arrowGeometry, "Gambit menu navigation arrows are clipped or off-center.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.gambit-menu-carousel [data-direction=next]')?.click()");
+                await RequireGambitAsync(arrowGeometry, "Gambit menu navigation arrows changed geometry after paging.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('[data-gambit-menu-page=mastery]')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('dialog.gambit-dialog-mastery[open]'))",
+                    "Gambit class mastery did not open.");
+                await RequireGambitAsync(arrowGeometry, "Gambit mastery arrows are clipped or off-center.");
+                const string portraitGeometry = """
+                    (() => {
+                      const art=document.querySelector('.gambit-mastery-hero-art');
+                      const sprite=art?.querySelector('.gambit-pixel-portrait.ready canvas');
+                      const nav=document.querySelector('.gambit-showcase-step');
+                      if(!art||!sprite||!nav)return false;
+                      const a=art.getBoundingClientRect(),s=sprite.getBoundingClientRect(),n=nav.getBoundingClientRect();
+                      return s.width>0 && s.height>0 && s.top>=a.top-1 && s.bottom<=a.bottom+1 &&
+                        s.left>=a.left-1 && s.right<=a.right+1 && s.bottom<=n.top+1;
+                    })()
+                    """;
+                await RequireGambitAsync(portraitGeometry, "Gambit mastery portrait overlaps its navigation or XP.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.gambit-showcase-step [data-direction=next]')?.click()");
+                await RequireGambitAsync(portraitGeometry, "Gambit mastery portrait escaped its frame after class change.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('dialog.gambit-dialog-mastery .gambit-dialog-head button')?.click()");
+                await RequireGambitAsync("!document.querySelector('dialog[open]')", "Gambit mastery did not close.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('[data-gambit-menu-page=achievements]')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('dialog.gambit-dialog-achievements[open]'))",
+                    "Gambit achievements did not open.");
+                await RequireGambitAsync(arrowGeometry, "Gambit achievement arrows are clipped or off-center.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.gambit-achievement-pagination [data-direction=next]')?.click()");
+                await RequireGambitAsync(arrowGeometry, "Gambit achievement arrows changed geometry after paging.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('dialog.gambit-dialog-achievements .gambit-dialog-head button')?.click()");
+                await RequireGambitAsync("!document.querySelector('dialog[open]')", "Gambit achievements did not close.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.gambit-back')?.click()");
+                await RequireGambitAsync("!document.querySelector('.gambit-fullscreen')", "Gambit did not return to the lobby.");
+                Console.WriteLine("PASS: Gambit native arrow geometry and mastery portrait bounds.");
                 Console.WriteLine("PASS: WPF-free native React casino lobby.");
                 result = 0;
             }
