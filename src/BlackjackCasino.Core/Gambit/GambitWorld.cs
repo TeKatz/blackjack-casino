@@ -130,7 +130,7 @@ public static class GambitWorld
         var choices=Choices(r,e);if(id>=choices.Length)throw new ArgumentException("Invalid event choice.");
         var c=choices[id];string reason=Reason(r,c,false);
         if(reason!="")throw new ArgumentException(reason);
-        r.Gold-=c.Gold;r.Health-=c.Hp;
+        GambitLegacy.Spend(r,c.Gold);r.Health-=c.Hp;
         switch(c.Effect)
         {
             case "heal":r.Health=Math.Min(r.MaxHealth,r.Health+c.Value);break;

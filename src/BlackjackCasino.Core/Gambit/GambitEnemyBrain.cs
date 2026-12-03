@@ -111,7 +111,7 @@ public static class GambitEnemyBrain
         if(scale<100&&(IsAttack(kind)||kind is "guard" or "fortify" or "heal"))
             amount=Math.Max(1,(amount*scale+99)/100);
         if(IsAttack(kind))amount=GambitMechanics.Incoming(r,GambitStatusRules.AttackDamage(amount,f.Weak,0));
-        int extra=kind switch{"poison"=>(GambitEncounters.IsBoss(f.Enemy)?2+phase:2)+(GambitLegacy.Tier(r,5)?2:0),"freeze"=>1,"weaken"=>1,"mirror"=>8+r.Act*2,_=>0};
+        int extra=kind switch{"poison"=>(GambitEncounters.IsBoss(f.Enemy)?2+phase:2)+(GambitLegacy.Tier(r,5)?2:0),"freeze"=>1,"weaken"=>GambitLegacy.Tier(r,5)?2:1,"mirror"=>8+r.Act*2,_=>0};
         return new(kind,amount,extra,kind=="double"?2:1);
     }
     private static GambitFoe[] Allies(GambitRun r,GambitFoe f)

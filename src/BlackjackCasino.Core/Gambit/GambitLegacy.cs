@@ -66,6 +66,10 @@ public static class GambitLegacy
         if(card&&IsChallenge(r,2))price=(price*5+3)/4;
         return price;
     }
+    public static void Spend(GambitRun r,int amount)
+    {
+        if(amount<0||r.Gold<amount)throw new ArgumentException("Insufficient gold.");r.Gold-=amount;r.GoldSpentInRun+=amount;
+    }
     public static int Unlocked(GambitCareer c,int hero)=>Math.Clamp(c.Mastery.Skip(hero*3).Take(3).Max(m=>m.Best)+1,0,7);
     public static int Level(long xp)=>(int)Math.Min(100,1+xp/100);
     public static bool Valid(GambitCareer? c)
@@ -76,7 +80,7 @@ public static class GambitLegacy
         if(new[]{c.Runs,c.Wins,c.Battles,c.Cards,c.Defeats,c.Abandoned,c.Finished,c.Elites,c.Guardians,c.FlawlessGuardians,c.OneHpWins,c.MinimalWins,c.Potions,c.Upgrades,c.GoldSpent,c.PeakGold,c.PeakPoison,c.PeakRelics,c.ActiveSeconds,c.Acts}.Any(v=>v<0)||c.BestDifficulty is <-1 or >7)return false;
         return c.History.All(h=>h is not null&&h.Id>=0&&h.Hero is >=0 and <4&&h.Starter is >=0 and <3&&h.Difficulty is >=0 and <8&&h.Challenge is >=-1 and <6&&h.Outcome is "won" or "lost" or "abandoned"&&h.Deck is {Length:>=1 and <=60}&&h.Deck.All(GambitMechanics.DeckCard)&&h.Relics is {Length:<=10}&&h.Relics.All(GambitEquipment.RelicId)&&h.Potions is {Length:<=3}&&h.Potions.All(GambitEquipment.PotionId)&&h.Path is {Length:<=24}&&h.Guardians is {Length:<=3}&&h.Guardians.All(GambitEncounters.IsBoss)&&h.Cause is {Length:<=80}&&h.ActiveSeconds>=0)&&c.History.Select(h=>h.Id).Distinct().Count()==c.History.Length;
     }
-    public static bool ValidRun(GambitRun r)=>r.LastWinHp is >=0 and <=200&&r.LegacyVersion is 0 or 1&&r.Challenge is >=-1 and <6&&(r.LegacyVersion==1||r.Challenge==-1)&&r.BattleDamage>=0&&r.ActiveSeconds>=0&&r.DeathCause is {Length:<=80}&&r.GuardiansWon is {Count:<=3}&&r.GuardiansWon.All(GambitEncounters.IsBoss);
+    public static bool ValidRun(GambitRun r)=>r.GoldSpentInRun>=0&&r.LastWinHp is >=0 and <=200&&r.LegacyVersion is 0 or 1&&r.Challenge is >=-1 and <6&&(r.LegacyVersion==1||r.Challenge==-1)&&(!IsChallenge(r,4)||r.Relics.Count==0)&&r.BattleDamage>=0&&r.ActiveSeconds>=0&&r.DeathCause is {Length:<=80}&&r.GuardiansWon is {Count:<=3}&&r.GuardiansWon.All(GambitEncounters.IsBoss);
     public static void Initialize(GambitRun r,int challenge,bool alternate)
     {
         if(challenge is <-1 or >=6||challenge>=0&&r.Difficulty!=0)throw new ArgumentException("Invalid challenge.");
@@ -97,7 +101,7 @@ public static class GambitLegacy
         }
     }
     // A snapshot, not an increment, is published to the global profile. Existing historical totals are retained without invented class attribution.
-    public static GambitCareer Snapshot(GambitProgress p)=>p.Career with {Runs=p.Runs,Wins=p.Wins,Battles=p.Battles,Cards=p.CardsPlayed,BestDifficulty=p.BestDifficulty};
+    public static GambitCareer Snapshot(GambitProgress p)=>p.Career with {Runs=p.Runs,Wins=p.Wins,Battles=p.Battles,Cards=p.CardsPlayed,BestDifficulty=p.BestDifficulty,Finished=p.Career.Finished+Math.Max(0,p.Wins-p.Career.Mastery.Sum(m=>m.Wins)-p.Career.Challenges.Sum(m=>m.Wins))};
     public static GambitProgress Advance(GambitProgress previous,GambitProgress candidate,string action,int seconds)
     {
         var r=candidate.Run!;
@@ -129,7 +133,7 @@ public static class GambitLegacy
             var entry=new GambitHistory(candidate.Revision,r.Hero,r.Starter,r.Difficulty,r.Challenge,abandoned?"abandoned":r.Phase,r.MapSeed??r.Seed,r.Act,r.Room,r.Victories,r.Played,r.Health,r.MaxHealth,r.Gold,r.Deck.ToArray(),r.Relics.ToArray(),r.Potions.ToArray(),r.Path.ToArray(),r.GuardiansWon.ToArray(),abandoned?"abandoned":won?"victory":r.DeathCause==""?"unknown":r.DeathCause,r.ActiveSeconds);
             history=new[]{entry}.Concat(history).Take(100).ToArray();
         }
-        long spent=start?0:Math.Max(0,(old?.Gold??r.Gold)-r.Gold);
+        long spent=start?0:Math.Max(0,r.GoldSpentInRun-(old?.GoldSpentInRun??0));
         int upgrades=start?0:Math.Max(0,r.Deck.Count(GambitCards.Upgraded)-(old?.Deck.Count(GambitCards.Upgraded)??0));
         c=c with {Mastery=mastery,Challenges=challenges,History=history,Finished=c.Finished+(ended?1:0),Defeats=c.Defeats+(ended&&!won&&!abandoned?1:0),Abandoned=c.Abandoned+(abandoned?1:0),Elites=c.Elites+(battles>0&&r.Elite?1:0),Guardians=c.Guardians+(boss?1:0),FlawlessGuardians=c.FlawlessGuardians+(boss&&r.BattleDamage==0&&r.LegacyVersion==1?1:0),OneHpWins=c.OneHpWins+(battles>0&&r.LastWinHp==1?1:0),MinimalWins=c.MinimalWins+(won&&regular&&r.Deck.Count<=10?1:0),Potions=c.Potions+(action=="potion"?1:0),Upgrades=c.Upgrades+upgrades,GoldSpent=c.GoldSpent+spent,PeakGold=Math.Max(c.PeakGold,r.Gold),PeakPoison=Math.Max(c.PeakPoison,r.Foes.Select(f=>f.Poison).DefaultIfEmpty().Max()),PeakRelics=Math.Max(c.PeakRelics,r.Relics.Count),ActiveSeconds=c.ActiveSeconds+elapsed,Acts=c.Acts+acts,SeenRelics=c.SeenRelics.Concat(r.Relics).Distinct().Order().ToArray(),SeenGuardians=c.SeenGuardians.Concat(r.GuardiansWon).Distinct().Order().ToArray()};
         return candidate with {Career=c};

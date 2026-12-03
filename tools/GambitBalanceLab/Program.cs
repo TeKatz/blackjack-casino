@@ -17,7 +17,7 @@ for(int difficulty=0;difficulty<8;difficulty++)
     {
         try
         {
-            var p=Gambit.Apply(new(),"start",-1,hero,difficulty,starter,seed);
+            var p=Gambit.Apply(new(),"start",-1,hero,difficulty,starter,seed,legacy:true,enforceUnlocks:false);
             int steps=0;
             while(p.Run is {Phase:not ("won" or "lost")}&&steps++<3000)p=Decide(p,policy);
             var r=p.Run!;
@@ -38,7 +38,7 @@ static double Quality(GambitCard c)=>(c.Damage+(c.Area?c.Damage*.5:0)+c.Block*.8
 static GambitProgress Decide(GambitProgress p,string policy)
 {
     var r=p.Run!;
-    if(r.PendingRelic>=0){var info=GambitEquipment.Relics[r.PendingRelic];if(info.Rarity=="cursed")return Act(p,"relicChoice",-1);if(r.Relics.Count<8)return Act(p,"relicChoice",8);int worst=r.Relics.FindIndex(id=>GambitEquipment.Relics[id].Rarity=="common");return Act(p,"relicChoice",worst);}
+    if(r.PendingRelic>=0){var info=GambitEquipment.Relics[r.PendingRelic];if(info.Rarity=="cursed")return Act(p,"relicChoice",-1);if(r.Relics.Count<GambitLegacy.Cap(r))return Act(p,"relicChoice",GambitLegacy.Cap(r));int worst=r.Relics.FindIndex(id=>GambitEquipment.Relics[id].Rarity=="common");return Act(p,"relicChoice",worst);}
     if(r.PendingPotion>=0)return Act(p,"potionChoice",r.PendingPotion==0?r.Potions.FindIndex(id=>id!=0):-1);
     switch(r.Phase)
     {

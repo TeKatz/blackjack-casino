@@ -96,20 +96,20 @@ public static class GambitEquipment
             if(slot==GambitLegacy.Cap(r)&&r.Relics.Count<GambitLegacy.Cap(r))r.Relics.Add(r.PendingRelic);
             else if(slot<r.Relics.Count)r.Relics[slot]=r.PendingRelic;
             else throw new ArgumentException("Invalid relic slot.");
-            r.Gold-=r.PendingRelicCost;if(r.PendingRelicCost>0)r.ShopRelic=-1;
+            GambitLegacy.Spend(r,r.PendingRelicCost);if(r.PendingRelicCost>0)r.ShopRelic=-1;
         }
         r.PendingRelic=-1;r.PendingRelicCost=0;
     }
     public static void OfferPotion(GambitRun r,int id,int cost=0)
     {
         if(!Active(r)||!PotionId(id)||r.PendingPotion>=0||cost<0||r.Gold<cost)throw new ArgumentException("Invalid potion offer.");
-        if(r.Potions.Count<PotionCap){r.Potions.Add(id);r.Gold-=cost;if(cost>0)r.ShopPotions.Remove(id);return;}
+        if(r.Potions.Count<PotionCap){r.Potions.Add(id);GambitLegacy.Spend(r,cost);if(cost>0)r.ShopPotions.Remove(id);return;}
         r.PendingPotion=id;r.PendingPotionCost=cost;
     }
     public static void ChoosePotion(GambitRun r,int slot)
     {
         if(r.PendingPotion<0||slot< -1||slot>=r.Potions.Count)throw new ArgumentException("Invalid potion slot.");
-        if(slot>=0){r.Potions[slot]=r.PendingPotion;r.Gold-=r.PendingPotionCost;if(r.PendingPotionCost>0)r.ShopPotions.Remove(r.PendingPotion);}
+        if(slot>=0){r.Potions[slot]=r.PendingPotion;GambitLegacy.Spend(r,r.PendingPotionCost);if(r.PendingPotionCost>0)r.ShopPotions.Remove(r.PendingPotion);}
         r.PendingPotion=-1;r.PendingPotionCost=0;
     }
     public static void Stock(GambitRun r,Func<int,int> next)
@@ -139,7 +139,7 @@ public static class GambitEquipment
     }
     public static void StartBattle(GambitRun r)
     {
-        if(GambitRelics.Has(r,70)){r.Strength=Math.Min(10000,r.Strength+2);r.Health=Math.Max(1,r.Health-3);GambitMechanics.Record(r,"relic",amount:70);}
+        if(GambitRelics.Has(r,70)){r.Strength=Math.Min(10000,r.Strength+2);int loss=Math.Min(3,Math.Max(0,r.Health-1));r.Health-=loss;r.BattleDamage+=loss;GambitMechanics.Record(r,"relic",amount:70);}
         StartTurn(r);
     }
     public static void StartTurn(GambitRun r)
