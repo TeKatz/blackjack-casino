@@ -647,6 +647,8 @@ frontend/.vite/
 /frontend/public/gambit/pixel-pack/mist-forest.png
 /frontend/public/gambit/pixel-pack/forest-road.png
 /frontend/public/gambit/pixel-pack/credits.txt
+/frontend/public/gambit/pixel-pack/potion-atlas.png
+/frontend/public/gambit/pixel-pack/potion-credits.txt
 
 # Generated Duelyst icon aliases
 /frontend/public/gambit/duelyst-icons/artifact_f4_spectralblade.png
