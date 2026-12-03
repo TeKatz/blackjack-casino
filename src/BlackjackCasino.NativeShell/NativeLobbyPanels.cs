@@ -413,6 +413,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 RecordMetric("Mastery XP", RecordNumber(g.TotalXp)),
                 RecordMetric("Active playtime (minutes)", RecordNumber(g.ActiveSeconds/60)),
                 RecordMetric("Best difficulty", g.BestDifficulty < 0 ? "—" : RecordNumber(g.BestDifficulty+1)),
+                RecordMetric("Best Ascension", g.BestAscension < 0 ? "—" : RecordNumber(g.BestAscension+1)),
                 RecordMetric("Warden wins / runs", $"{g.Mastery.Take(3).Sum(m=>m.Wins)} / {g.Mastery.Take(3).Sum(m=>m.Runs)}"),
                 RecordMetric("Rogue wins / runs", $"{g.Mastery.Skip(3).Take(3).Sum(m=>m.Wins)} / {g.Mastery.Skip(3).Take(3).Sum(m=>m.Runs)}"),
                 RecordMetric("Arcanist wins / runs", $"{g.Mastery.Skip(6).Take(3).Sum(m=>m.Wins)} / {g.Mastery.Skip(6).Take(3).Sum(m=>m.Runs)}"),

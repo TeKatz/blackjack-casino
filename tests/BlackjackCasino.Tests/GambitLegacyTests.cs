@@ -78,6 +78,7 @@ public sealed class GambitLegacyTests
     [Fact] public void GlobalAchievementClaimUsesExistingCasinoCoinsAndCanOnlyBeClaimedOnce()
     {
         var profile=new PlayerProfileState{GambitRecords=new GambitCareer{Runs=1,Wins=1,BestDifficulty=7}};
+        profile.GambitRecords.Mastery[0]=new GambitMastery(Runs:1,Wins:1,Best:7);
         var service=new ProgressionService(profile);long coins=profile.Coins;
         var claim=service.ClaimChallenge("gambit-wins-1");Assert.True(claim.Success);Assert.True(profile.Coins>coins);
         long after=profile.Coins;Assert.False(service.ClaimChallenge("gambit-wins-1").Success);Assert.Equal(after,profile.Coins);
@@ -93,7 +94,7 @@ public sealed class GambitLegacyTests
         Assert.Equal(50,challenges.Length);Assert.Equal(50,challenges.Select(x=>x.Id).Distinct().Count());
         Assert.True(ChallengeRegistry.Complete(profile,challenges.Single(x=>x.Id=="gambit-wins-1")));
         Assert.False(ChallengeRegistry.Complete(profile,challenges.Single(x=>x.Id=="gambit-all-archetypes")));
-        Assert.Equal(5m,ChallengeRegistry.Progress(profile,challenges.Single(x=>x.Id=="gambit-ascension-5")));
+        Assert.Equal(4,c.BestDifficulty);Assert.Equal(0m,ChallengeRegistry.Progress(profile,challenges.Single(x=>x.Id=="gambit-ascension-5")));
         Assert.All(challenges,x=>Assert.False(string.IsNullOrWhiteSpace(ExpandedChallengeCatalog.Localize(x,true).Description)));
     }
 }

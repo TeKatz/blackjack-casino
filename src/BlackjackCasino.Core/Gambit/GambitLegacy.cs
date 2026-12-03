@@ -32,6 +32,7 @@ public sealed record GambitCareer
     public long Battles {get;init;}
     public long Cards {get;init;}
     public int BestDifficulty {get;init;}=-1;
+    public int BestAscension=>Mastery.Max(m=>m.Best);
     public int WinningArchetypes=>Mastery.Count(m=>m.Wins>0);
     public int WinningClasses=>Enumerable.Range(0,4).Count(h=>Mastery.Skip(h*3).Take(3).Any(m=>m.Wins>0));
     public int ChallengeWins=>Challenges.Count(m=>m.Wins>0);
@@ -120,7 +121,7 @@ public static class GambitLegacy
             var m=mastery[idx];
             // Old in-progress saves were never counted as a class start.
             long runs=m.Runs+(!r.CareerTracked?1:0);
-            mastery[idx]=m with {Runs=runs,Wins=m.Wins+(won?1:0),Xp=Math.Min(1000000000,m.Xp+(battles*10+acts*30+(won?100:0))*(r.Difficulty+1)),Best=won?Math.Max(m.Best,r.Difficulty):m.Best};
+            mastery[idx]=m with {Runs=runs,Wins=m.Wins+(won?1:0),Xp=Math.Min(1000000000,m.Xp+(battles*10+acts*30+(won?100:0))*(r.Difficulty+1)),Best=won&&r.LegacyVersion==1?Math.Max(m.Best,r.Difficulty):m.Best};
         }
         else
         {
