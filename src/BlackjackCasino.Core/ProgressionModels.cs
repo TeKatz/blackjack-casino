@@ -84,6 +84,7 @@ public sealed class PlayerProfileState
     ];
     public List<string> ClaimedChallengeIds { get; set; } = [];
     public ExpandedChallengeProgress ExpandedChallenges { get; set; } = new();
+    public Gambit.GambitCareer GambitRecords { get; set; } = new();
     public AdventureMetaProgressState Adventure { get; set; } = new();
     public TdProgress TowerDefense { get; set; } = new();
     public SweepStatistics Minesweeper { get; set; } = new();

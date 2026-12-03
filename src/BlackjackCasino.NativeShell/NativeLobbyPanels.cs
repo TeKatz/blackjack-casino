@@ -60,6 +60,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         ChallengeCategory.SunsetRuby => "Sunset Ruby",
         ChallengeCategory.CasinoEmpire => "Casino Empire",
         ChallengeCategory.MidnightDescent => "Midnight Descent",
+        ChallengeCategory.MidnightGambit => "Midnight Gambit",
         ChallengeCategory.Collection => "Collection Album",
         ChallengeCategory.Scratchcards => "Scratchcards",
         _ => category.ToString(),
@@ -83,6 +84,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
     private object GetModernChallengesSnapshot()
     {
         runtime.SyncEmpireChallenges();
+        runtime.SyncGambitChallenges();
         PlayerProfileState profile = progressionController!.Profile;
         bool german = runtime.Preferences.Language == UiLanguagePreference.German;
         var entries = ChallengeRegistry.All.Select(challenge =>
@@ -387,12 +389,31 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         }
         var gambit = runtime.Preferences.Gambit;
         if (BlackjackCasino.Core.Gambit.Gambit.Valid(gambit))
+        {
+            var g=BlackjackCasino.Core.Gambit.GambitLegacy.Snapshot(gambit);
             games.Add(Activity("midnight-gambit", "Midnight Gambit",
-                RecordMetric("Finished runs", RecordNumber(gambit.Runs)),
-                RecordMetric("Wins", RecordNumber(gambit.Wins)),
-                RecordMetric("Battles won", RecordNumber(gambit.Battles)),
-                RecordMetric("Cards played", RecordNumber(gambit.CardsPlayed)),
-                RecordMetric("Best difficulty", gambit.BestDifficulty < 0 ? "—" : RecordNumber(gambit.BestDifficulty+1))));
+                RecordMetric("Campaigns started", RecordNumber(g.Runs)),
+                RecordMetric("Finished runs", RecordNumber(g.Finished)),
+                RecordMetric("Wins", RecordNumber(g.Wins)),
+                RecordMetric("Defeats", RecordNumber(g.Defeats)),
+                RecordMetric("Abandoned games", RecordNumber(g.Abandoned)),
+                RecordMetric("Battles won", RecordNumber(g.Battles)),
+                RecordMetric("Elite encounters won", RecordNumber(g.Elites)),
+                RecordMetric("Guardians defeated", RecordNumber(g.Guardians)),
+                RecordMetric("Flawless guardians", RecordNumber(g.FlawlessGuardians)),
+                RecordMetric("Acts completed", RecordNumber(g.Acts)),
+                RecordMetric("Cards played", RecordNumber(g.Cards)),
+                RecordMetric("Cards upgraded", RecordNumber(g.Upgrades)),
+                RecordMetric("Potions used", RecordNumber(g.Potions)),
+                RecordMetric("Gold spent", RecordNumber(g.GoldSpent)),
+                RecordMetric("Peak gold", RecordNumber(g.PeakGold)),
+                RecordMetric("Discovered relics", RecordNumber(g.SeenRelics.Length)),
+                RecordMetric("Winning archetypes", RecordNumber(g.WinningArchetypes)),
+                RecordMetric("Challenges won", RecordNumber(g.ChallengeWins)),
+                RecordMetric("Mastery XP", RecordNumber(g.TotalXp)),
+                RecordMetric("Active playtime (minutes)", RecordNumber(g.ActiveSeconds/60)),
+                RecordMetric("Best difficulty", g.BestDifficulty < 0 ? "—" : RecordNumber(g.BestDifficulty+1))));
+        }
         foreach (var definition in ArcadeChallengeCatalog.All.Where(x => x.Id.EndsWith("-first", StringComparison.Ordinal)))
         {
             string id = definition.Id["arcade-".Length..^"-first".Length];

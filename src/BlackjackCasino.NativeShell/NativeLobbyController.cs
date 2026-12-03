@@ -166,6 +166,7 @@ internal sealed class NativeLobbyController(NativeCasinoRuntime runtime)
     internal NativeLobbyOutcome ClaimChallenge(string id) => Commit(() =>
     {
         runtime.SyncEmpireChallenges();
+        runtime.SyncGambitChallenges();
         if (ChallengeRegistry.TryGet(id) is null)
             return new(false, "Unknown challenge.");
         ChallengeClaimResult outcome = Progress.ClaimChallenge(id);
@@ -175,6 +176,7 @@ internal sealed class NativeLobbyController(NativeCasinoRuntime runtime)
     internal NativeLobbyOutcome ClaimAllChallenges() => Commit(() =>
     {
         runtime.SyncEmpireChallenges();
+        runtime.SyncGambitChallenges();
         ChallengeClaimAllResult result = Progress.ClaimAllChallenges();
         return new(result.Success, result.Message);
     });

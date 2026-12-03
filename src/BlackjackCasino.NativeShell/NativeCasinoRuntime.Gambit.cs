@@ -1,14 +1,22 @@
 using System.Text.Json;
 using BlackjackCasino.Core.Gambit;
+using BlackjackCasino.Core;
 
 namespace BlackjackCasino.HostShared;
 internal sealed partial class NativeCasinoRuntime
 {
+    private long gambitLastCommandTick;
+    internal void ResetGambitClock()=>gambitLastCommandTick=0;
+    internal void SyncGambitChallenges()
+    {
+        if(Gambit.Valid(Preferences.Gambit))Profile.GambitRecords=GambitLegacy.Snapshot(Preferences.Gambit) with {History=[]};
+    }
     internal object GambitSnapshot(string message="")
     {
         var p=Preferences.Gambit;bool valid=Gambit.Valid(p);
         var r=valid?p.Run:null;var intent=r is null?("none",0):Gambit.Intent(r);
         return new {Valid=valid,Message=message,Revision=valid?p.Revision:0,Run=r,Map=r is null?null:GambitMap.View(r),World=r is null?null:GambitWorld.View(r),RoomsPerAct=r is null?8:GambitWorld.Depth(r),Formation=r is {FormationId:>=0}?GambitEncounters.Formations[r.FormationId]:null,Foes=r is null?Array.Empty<GambitFoeView>():GambitCombat.View(r),Intent=intent.Item1,IntentAmount=intent.Item2,
+            Career=valid?GambitLegacy.Snapshot(p):new GambitCareer(),Ascensions=GambitLegacy.Ascensions,Challenges=GambitLegacy.Challenges,UnlockedAscensions=Enumerable.Range(0,4).Select(h=>valid?GambitLegacy.Unlocked(p.Career,h):0).ToArray(),RelicCapacity=r is null?8:GambitLegacy.Cap(r),
             Runs=valid?p.Runs:0,Wins=valid?p.Wins:0,BestDifficulty=valid?p.BestDifficulty:-1,Battles=valid?p.Battles:0,CardsPlayed=valid?p.CardsPlayed:0,
             Merchant=r is null?null:GambitEconomy.View(r),CardPrices=r is null?Array.Empty<int>():r.Offers.Select(id=>GambitWorld.Price(r,id)).ToArray(),CampHeal=r is null?20:GambitEconomy.CampHeal(r),RemovePrice=r is null?35:GambitWorld.RemovePrice(r),Previews=r is null?Array.Empty<GambitCardPreview>():Gambit.Preview(r),EndPreview=r is null?null:Gambit.PreviewEnd(r),
             RelicInfo=GambitEquipment.Relics,Potions=GambitEquipment.Potions,ShopRelicPrice=r is {ShopRelic:>=0}?GambitEquipment.RelicPrice(r,r.ShopRelic):0,ShopPotionPrices=r is null?Array.Empty<int>():GambitEquipment.Potions.Select(potion=>GambitEquipment.PotionPrice(r,potion.Id)).ToArray(),Archetypes=GambitArchetypes.Catalog,Heroes=GambitCatalog.Heroes,Cards=GambitCatalog.Cards,NegativeCards=GambitMechanics.NegativeCards,UpgradedCards=GambitCatalog.Cards.Select(c=>GambitCards.Effective(c.Id+80)).ToArray(),CardRules=GambitCatalog.Cards.Concat(GambitMechanics.NegativeCards).Select(c=>new {c.Id,Kind=GambitCards.Kind(c.Id),Retain=GambitCards.Retains(c.Id),Power=GambitCards.PowerEffect(c.Id),Hits=GambitCards.Hits(c.Id),Mechanic=GambitMechanics.Rule(c.Id)}).ToArray(),ClassCards=GambitClass.Cards,Enemies=GambitCatalog.Enemies,EnemyProfiles=GambitEnemyBrain.Profiles,Relics=GambitCatalog.Relics,Events=GambitCatalog.Events};
@@ -25,8 +33,13 @@ internal sealed partial class NativeCasinoRuntime
         try
         {
             uint seed=(uint)Random.Shared.NextInt64(0,1L<<32);
-            var candidate=Gambit.Apply(p,action.GetString()!,N("value"),N("hero"),N("difficulty"),N("starter"),seed,N("target"));
-            CommitLobbyAggregate(Preferences with {Gambit=candidate,Bankroll=Bankroll},Profile);
+            long now=Environment.TickCount64;
+            int seconds=gambitLastCommandTick==0?0:(int)Math.Clamp((now-gambitLastCommandTick)/1000,0,120);
+            var candidate=Gambit.Apply(p,action.GetString()!,N("value"),N("hero"),N("difficulty"),N("starter"),seed,N("target"),legacy:true,challenge:N("challenge"),alternate:root.TryGetProperty("alternate",out var alt)&&alt.ValueKind==JsonValueKind.True,activeSeconds:seconds);
+            var profile=JsonSerializer.Deserialize<PlayerProfileState>(JsonSerializer.Serialize(Profile,ProfileJson),ProfileJson)??throw new InvalidOperationException("Profile copy failed.");
+            profile.GambitRecords=GambitLegacy.Snapshot(candidate) with {History=[]};
+            CommitLobbyAggregate(Preferences with {Gambit=candidate,Bankroll=Bankroll},profile);
+            gambitLastCommandTick=now;
             return GambitSnapshot();
         }
         catch(ArgumentException ex){return GambitSnapshot(ex.Message);}

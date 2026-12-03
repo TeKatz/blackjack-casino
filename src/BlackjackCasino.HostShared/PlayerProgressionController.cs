@@ -456,6 +456,7 @@ internal sealed class PlayerProgressionController : IDisposable
         Profile.Collection = committed.Collection;
         Profile.Adventure = committed.Adventure;
         Profile.ExpandedChallenges = committed.ExpandedChallenges;
+        Profile.GambitRecords = committed.GambitRecords;
         Profile.IndianRuby = committed.IndianRuby;
         Profile.SchemaVersion = committed.SchemaVersion;
         Profile.SlotTrackingVersion = committed.SlotTrackingVersion;
