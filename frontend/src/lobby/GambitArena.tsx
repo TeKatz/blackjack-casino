@@ -4,7 +4,8 @@ import {loadAtlas,unitName,unitUrl,guardianEnemy,eliteEnemy} from './gambitAsset
 import {MAGIC_ATLAS,MAGIC_FRAMES,magicEffect} from './gambitPixelAssets';
 import type {MagicEffect} from './gambitPixelAssets';
 import type {AnimationName,CombatCue,CombatFoe,UnitAtlas,UnitFrame} from './gambitAssets';
-type Fighter={sprite:Sprite;animations:Partial<Record<AnimationName,Texture[]>>;idle:Texture[];scale:number;side:1|-1};
+import {fighterBounds,fighterScale,fighterAnchorY,type FighterBounds} from './gambitArenaSizing';
+type Fighter={sprite:Sprite;animations:Partial<Record<AnimationName,Texture[]>>;idle:Texture[];scale:number;side:1|-1;bounds:FighterBounds};
 type Particle={x:number;y:number;vx:number;vy:number;size:number;life:number;color:number};
 const duration=900;
 const colors:Record<CombatCue['kind'],number>={attack:0xffcb95,magic:0xc0a1ff,poison:0x9be577,guard:0x9edbff,heal:0xb4e9a1,energy:0xf5c873,enemy:0xff947f};
@@ -19,7 +20,7 @@ function fighter(base:Texture,atlas:UnitAtlas,side:1|-1,scale:number):Fighter{
  const idle=animations.breathing?.length?animations.breathing:animations.idle??[];
  if(!idle.length)throw Error('Missing idle animation');
  const sprite=new Sprite(idle[0]);sprite.anchor.set(.5,.67);
- return {sprite,animations,idle,scale,side};
+ return {sprite,animations,idle,scale,side,bounds:fighterBounds(atlas)};
 }
 function animate(f:Fighter,name:AnimationName,ms:number,loop:boolean,span:number){
  const seq=f.animations[name]?.length?f.animations[name]!:f.idle;
@@ -54,18 +55,16 @@ export function GambitArena({hero,enemy,foes,act,playerHealth,cue,motionEnabled,
     resize();observer=new ResizeObserver(resize);observer.observe(el!);el!.appendChild(app.canvas);
     let elapsed=0,started=-10000,last=-1,active:CombatCue|null=null,particles:Particle[]=[];
     const position=(f:Fighter,x:number,y:number,offset:number)=>{
-     const sourceSize=Math.max(f.sprite.texture.orig.width,f.sprite.texture.orig.height);
-     const scale=Math.min(w/(enemies.length+1)*.52,h*.98)/sourceSize*f.scale;
-     // Clamp the actual trimmed image above the reserved information strip.
+     const scale=fighterScale(f.bounds,w/(enemies.length+1),h,f.scale);
      const tex=f.sprite.texture,top=(tex.trim?.y??0)-tex.orig.height*.67,bottom=top+(tex.trim?.height??tex.orig.height);
-     f.sprite.scale.set(scale*f.side,scale);f.sprite.position.set(x+offset,Math.max(-top*scale+6,Math.min(y,h-16-bottom*scale)));
+     f.sprite.scale.set(scale*f.side,scale);f.sprite.position.set(x+offset,fighterAnchorY(f.bounds,scale,y,h,top,bottom));
     };
     tick=()=>{
      if(cancelled)return;const dt=Math.min(50,app.ticker.deltaMS);elapsed+=dt;
      const current=latest.current;
      if(current.cue&&current.cue.revision!==last){last=current.cue.revision;active=current.cue;started=elapsed;particles=[];const index=Math.max(0,enemies.findIndex(e=>e.slot===active?.targetSlot));const target=active.kind==='enemy'||['guard','heal','energy'].includes(active.kind)?w*.5/(enemies.length+1):w*(index+1.5)/(enemies.length+1);for(let i=0;i<34;i++){const angle=i*2.399963,velocity=.035+(i%7)*.024;particles.push({x:target,y:h*.47,vx:Math.cos(angle)*velocity,vy:Math.sin(angle)*velocity-.035,size:1.5+i%4,life:500+i%6*55,color:colors[active.kind]});}}
      const age=elapsed-started,playing=!!active&&age<duration&&current.motionEnabled;
-     let playerOffset=0;const floor=h*.69,px=w*.5/(enemies.length+1),targetIndex=Math.max(0,enemies.findIndex(e=>e.slot===active?.targetSlot)),ex=w*(targetIndex+1.5)/(enemies.length+1);
+     let playerOffset=0;const floor=Math.max(0,h-12),px=w*.5/(enemies.length+1),targetIndex=Math.max(0,enemies.findIndex(e=>e.slot===active?.targetSlot)),ex=w*(targetIndex+1.5)/(enemies.length+1);
      const progress=Math.max(0,Math.min(1,age/duration));
      const swing=playing?Math.pow(Math.sin(Math.PI*progress),2):0;
      if(current.playerHealth<=0&&(!playing||age>=460)){animate(a,'death',playing?age-460:1000,false,440);a.sprite.alpha=playing?Math.max(.45,1-(age-460)/800):.45;}

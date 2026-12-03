@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Midnight Gambit: Clearer cards and larger arena",
+      "titleDe": "Midnight Gambit: Klarere Karten und größere Arena",
+      "description": "Hand cards show labeled effects and key rules again, with details above the card. Potions and relics share a strip below the enlarged arena, and combat sprites use more of the available space.",
+      "descriptionDe": "Handkarten zeigen wieder benannte Effekte und wichtige Regeln, Details erscheinen direkt darüber. Tränke und Relikte teilen eine Leiste unter der größeren Arena, und Kampffiguren nutzen mehr Platz."
+    },
+    {
+      "category": "fix",
+      "title": "Aligned energy, class resources and hand navigation",
+      "titleDe": "Korrigierte Energie-, Klassen- und Kartennavigation",
+      "description": "Energy is centered in its orb, class-resource text has more room, and the hand page arrows use clearly centered controls.",
+      "descriptionDe": "Die Energiezahl sitzt mittig, Texte der Klassenressource haben mehr Platz und die Seitenpfeile der Handkarten sind sauber zentriert."
+    }
+  ]
+}
