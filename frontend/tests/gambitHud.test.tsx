@@ -1,9 +1,14 @@
 import {describe,it,expect} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {CARD_GLYPHS,RELIC_GLYPHS,STATUS_GLYPHS,CardIllustration,Health,Energy,RelicGlyph,StatusGlyph,healthPercent,EnemyTargetZone} from '../src/lobby/GambitHud';
+import {CARD_GLYPHS,RELIC_GLYPHS,STATUS_GLYPHS,CardIllustration,Health,Energy,RelicGlyph,PotionSprite,POTION_SPRITES,potionSpritePosition,StatusGlyph,healthPercent,EnemyTargetZone} from '../src/lobby/GambitHud';
 import {CARD_ABILITY_IDS,abilityPosition} from '../src/lobby/gambitPixelAssets';
 import {DUELYST_RELIC_ART,DUELYST_STATUS_ART,duelystIconStyle} from '../src/lobby/gambitDuelystIcons';
 describe('Gambit polished HUD',()=>{
+ it('renders eight distinct dedicated potion sprites and never a generic status glyph',()=>{
+  expect(POTION_SPRITES).toHaveLength(8);const positions=new Set<string>();
+  POTION_SPRITES.forEach((slug,id)=>{const html=renderToStaticMarkup(<PotionSprite id={id}/>);expect(html).toContain('data-potion="'+slug+'"');expect(html).toContain(potionSpritePosition(id));expect(html).not.toContain('gambit-status-pixel');positions.add(potionSpritePosition(id));});
+  expect(positions.size).toBe(8);expect(renderToStaticMarkup(<PotionSprite id={-1}/>)).toBe('');
+ });
  it('never applies an ornate button skin to the sprite targeting region',()=>{
   const active=renderToStaticMarkup(<EnemyTargetZone enabled onSelect={()=>{}}/>);
   expect(active).toBe('<div class="gambit-target-hitbox" aria-hidden="true" data-enabled="true"></div>');
