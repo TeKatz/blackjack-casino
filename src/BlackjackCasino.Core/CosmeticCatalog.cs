@@ -23,6 +23,8 @@ public static class CosmeticCatalog
         new("title-mastery-ruby", "Ruby Sovereign", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-rose"),
         new("title-mastery-empire", "Empire Architect", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-gold"),
         new("title-mastery-scratch", "Ticket Connoisseur", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-teal"),
+        new("title-gambit-beyond", "Beyond Midnight", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit gauntlet reward.", "title-violet"),
+        new("title-gambit-four-crowns", "Four Crowns", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit gauntlet reward.", "title-dynasty-gold"),
         new("title-gambit-midnight", "Midnight Survivor", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit challenge reward.", "title-violet"),
         new("title-gambit-master", "Master of All", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit challenge reward.", "title-gold"),
         new("title-gambit-trials", "Keeper of Trials", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit challenge reward.", "title-dynasty-gold"),

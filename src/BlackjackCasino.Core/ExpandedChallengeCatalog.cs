@@ -184,6 +184,12 @@ public static class ExpandedChallengeCatalog
         Add("gambit-trial-4", ChallengeCategory.MidnightGambit, "Purist", "Win the Purist challenge.", "Purist", "Gewinne die Herausforderung Purist.", 1m, 300, p => p.GambitRecords.Challenges[4].Wins, true);
         Add("gambit-trial-5", ChallengeCategory.MidnightGambit, "Wild Magic", "Win the Wild Magic challenge.", "Wilde Magie", "Gewinne die Herausforderung Wilde Magie.", 1m, 300, p => p.GambitRecords.Challenges[5].Wins, true);
         Add("gambit-all-trials", ChallengeCategory.MidnightGambit, "Keeper of Trials", "Win all six challenge campaigns.", "Hüter der Prüfungen", "Gewinne alle sechs Herausforderungen.", 6m, 1500, p => p.GambitRecords.ChallengeWins, true, "title-gambit-trials");
+        Add("gambit-gauntlet-entry", ChallengeCategory.MidnightGambit, "Beyond the Gates", "Enter the post-victory gauntlet.", "Jenseits der Tore", "Betritt die Prüfungen nach einem Kampagnensieg.", 1m, 150, p => p.GambitRecords.Gauntlets);
+        Add("gambit-gauntlet-3", ChallengeCategory.MidnightGambit, "Nightfall", "Clear three gauntlet stages in one run.", "Einbruch der Nacht", "Bestehe drei Prüfungen in einem Lauf.", 3m, 300, p => p.GambitRecords.BestGauntlet);
+        Add("gambit-gauntlet-6", ChallengeCategory.MidnightGambit, "No Retreat", "Clear six gauntlet stages in one run.", "Kein Rückzug", "Bestehe sechs Prüfungen in einem Lauf.", 6m, 600, p => p.GambitRecords.BestGauntlet, true);
+        Add("gambit-gauntlet-9", ChallengeCategory.MidnightGambit, "Deep Midnight", "Clear nine gauntlet stages in one run.", "Tiefe Mitternacht", "Bestehe neun Prüfungen in einem Lauf.", 9m, 1000, p => p.GambitRecords.BestGauntlet, true);
+        Add("gambit-gauntlet-12", ChallengeCategory.MidnightGambit, "Beyond Midnight", "Complete all twelve gauntlet stages.", "Jenseits der Mitternacht", "Bestehe alle zwölf Prüfungen.", 1m, 1800, p => p.GambitRecords.GauntletWins, true, "title-gambit-beyond");
+        Add("gambit-gauntlet-all-classes", ChallengeCategory.MidnightGambit, "Four Crowns", "Complete the gauntlet with each class.", "Vier Kronen", "Bestehe alle Prüfungen mit jeder Klasse.", 4m, 3500, p => p.GambitRecords.GauntletClassBest.Count(x=>x>=12), true, "title-gambit-four-crowns");
         return entries;
     }
 
