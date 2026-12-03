@@ -13,6 +13,7 @@ internal enum RoutineProfileTransactionArea
     Jigsaw,
     Manor,
     Arcade,
+    Gambit,
 }
 
 /// <summary>
@@ -47,6 +48,7 @@ internal static class PlayerProfileTransactionSnapshot
             ClaimedChallengeIds = [.. source.ClaimedChallengeIds],
             Adventure = source.Adventure,
             ExpandedChallenges = source.ExpandedChallenges,
+            GambitRecords = source.GambitRecords,
             IndianRuby = source.IndianRuby,
             TowerDefense = source.TowerDefense,
             Minesweeper = source.Minesweeper,
@@ -78,6 +80,9 @@ internal static class PlayerProfileTransactionSnapshot
 
         switch (area)
         {
+            case RoutineProfileTransactionArea.Gambit:
+                // The caller replaces the immutable Gambit snapshot after applying the command.
+                break;
             case RoutineProfileTransactionArea.Kniffel:
                 candidate.Kniffel = ManorPersistence.Clone(source.Kniffel);
                 // SyncFromStatistics writes the vault after Kniffel progression.

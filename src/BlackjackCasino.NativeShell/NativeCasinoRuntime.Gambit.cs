@@ -37,7 +37,7 @@ internal sealed partial class NativeCasinoRuntime
             long now=Environment.TickCount64;
             int seconds=gambitLastCommandTick==0?0:(int)Math.Clamp((now-gambitLastCommandTick)/1000,0,120);
             var candidate=Gambit.Apply(p,action.GetString()!,N("value"),N("hero"),N("difficulty"),N("starter"),seed,N("target"),legacy:true,challenge:N("challenge"),alternate:root.TryGetProperty("alternate",out var alt)&&alt.ValueKind==JsonValueKind.True,activeSeconds:seconds);
-            var profile=JsonSerializer.Deserialize<PlayerProfileState>(JsonSerializer.Serialize(Profile,ProfileJson),ProfileJson)??throw new InvalidOperationException("Profile copy failed.");
+            var profile=PlayerProfileTransactionSnapshot.Create(Profile,RoutineProfileTransactionArea.Gambit);
             profile.GambitRecords=GambitLegacy.Snapshot(candidate) with {History=[]};
             CommitLobbyAggregate(Preferences with {Gambit=candidate,Bankroll=Bankroll},profile);
             gambitLastCommandTick=now;
