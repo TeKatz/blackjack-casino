@@ -532,7 +532,9 @@ internal static class NativeShellWebSmoke
                       const p=panel.getBoundingClientRect(),s=stage.getBoundingClientRect(),b=box.getBoundingClientRect(),c=sprite.getBoundingClientRect();
                       return p.height>innerHeight*.55&&b.width>p.width*.55&&b.top>=s.bottom-2&&
                         c.width>0&&c.height>0&&c.left>=s.left-2&&c.right<=s.right+2&&c.bottom<=s.bottom+2&&
-                        getComputedStyle(panel.querySelector('.ledger-background')).backgroundImage.includes('treasure-hoard.png');
+                        getComputedStyle(panel.querySelector('.ledger-background')).backgroundImage.includes('club-room.png')&&
+                        Boolean(panel.querySelector('[data-ledger-scene=club-night][data-ledger-scene-ready=true]'))&&
+                        Boolean(panel.querySelector('[data-ledger-unit=story-mara][data-speaking=false] [data-ledger-npc-ready=true]'));
                     })()
                     """, "Story dialogue is not anchored below the selected champion or its sprite escapes the stage.");
                 await ClickStoryAsync(".gambit-back");
@@ -540,7 +542,7 @@ internal static class NativeShellWebSmoke
                 await RequireGambitAsync("Boolean(document.querySelector('[data-ledger-page=\"S00.choice\"][data-ledger-hero=\"2\"] [data-ledger-unit=\"f2_mage4winds\"][data-speaking=\"true\"]'))",
                     "Resumed story did not retain the selected champion.");
                 await ClickStoryAsync("[data-ledger-page='S00.choice'] .ledger-actions button");
-                await RequireGambitAsync("Boolean(document.querySelector('[data-ledger-page=\"S00.sleeve\"] [data-ledger-unit=\"neutral_crimsonmystic\"][data-speaking=\"true\"]'))",
+                await RequireGambitAsync("Boolean(document.querySelector('[data-ledger-page=\"S00.sleeve\"] [data-ledger-unit=\"story-mara\"][data-speaking=\"true\"] [data-ledger-npc-ready=\"true\"]'))",
                     "Story dialogue did not foreground Mara after the player response.");
                 foreach (var page in new[] { "S00.sleeve", "S00.roll", "S01.chapter", "S01.stair", "S01.bell" })
                     await ClickStoryAsync($"[data-ledger-page='{page}'] .ledger-actions button");

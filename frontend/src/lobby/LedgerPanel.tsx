@@ -2,6 +2,9 @@ import {useEffect,useRef,useState} from 'react';
 import {GambitPortrait} from './GambitPortrait';
 import {Icon,themes} from './GambitArt';
 import {unitName} from './gambitAssets';
+import {ledgerSceneArt,ledgerPartner,ledgerBosses,isLedgerNpc,type LedgerNpc} from './gambitLedgerArt';
+import {LedgerNpcSprite,LedgerScenery} from './LedgerScenery';
+export {ledgerScene} from './gambitLedgerArt';
 import type {CSSProperties} from 'react';
 import './gambit-story.css';
 
@@ -11,31 +14,21 @@ export type Ledger = {
  career:{starts:number;opened:number;recorded:number;retries:number;activeSeconds:number;bestVictories:number[]};
 };
 type Props = {
- language:'de'|'en';ledger:Ledger;view:'menu'|'setup'|'play';busy:boolean;
+ language:'de'|'en';ledger:Ledger;view:'menu'|'setup'|'play';busy:boolean;motion?:boolean;paused?:boolean;
  run:{hero:number;act:number;room:number;phase:string}|null;
  heroes:{id:number;name:string;nameDe:string}[];hero:number;setHero:(id:number)=>void;
  start:()=>void;resume:()=>void;menu:()=>void;send:(action:string,value?:number)=>void;
  children?:React.ReactNode;
 };
-// Existing packaged unit atlases; narrative NPCs have no dedicated story art yet.
-const npcUnits:Record<string,number>={mara:13,dealer:24,merchant:4,clock:26,prince:28,nils:1};
-export function ledgerScene(page:string,act:number){
- if(page.startsWith('S00')||page.startsWith('S08')||!page||page==='complete')return '/gambit/pixel-pack/treasure-hoard.png';
- if(page.startsWith('S02.shrine')||page.startsWith('S02.choice'))return '/gambit/pixel-pack/mist-forest.png';
- if(page.startsWith('S03')||page.startsWith('S04'))return page.startsWith('S04')?'/gambit/scenes/act-2.png':'/gambit/pixel-pack/treasure-hoard.png';
- if(page.startsWith('S05'))return '/gambit/scenes/act-2.png';
- if(page.startsWith('S06')||page.startsWith('S07'))return '/gambit/scenes/act-3-wide.png';
- return '/gambit/scenes/act-'+Math.max(1,Math.min(3,act))+'.png';
-}
-function LedgerActor({hero,enemy,side,speaking,label}:{hero:number;enemy?:number;side:'left'|'right';speaking:boolean;label:string}){
- return <div className={'ledger-actor '+side+(speaking?' speaking':' listening')} data-ledger-actor={side} data-ledger-unit={unitName(hero,enemy)} data-speaking={speaking?'true':'false'} aria-hidden="true"><div className="ledger-actor-aura"/><div className="ledger-actor-shadow"/><div className="ledger-actor-sprite"><GambitPortrait hero={hero} enemy={enemy}/></div><span className="ledger-actor-label">{label}</span></div>;
+function LedgerActor({hero,enemy,npc,side,speaking,label,motion,paused}:{hero:number;enemy?:number;npc?:LedgerNpc;side:'left'|'right';speaking:boolean;label:string;motion:boolean;paused:boolean}){
+ return <div className={'ledger-actor '+side+(speaking?' speaking':' listening')+(npc?' ledger-actor-npc':'')} data-ledger-actor={side} data-ledger-unit={npc?'story-'+npc:unitName(hero,enemy)} data-speaking={speaking?'true':'false'} aria-hidden="true"><div className="ledger-actor-aura"/><div className="ledger-actor-shadow"/><div className="ledger-actor-sprite">{npc?<LedgerNpcSprite key={npc} id={npc} speaking={speaking} motion={motion} paused={paused}/>:<GambitPortrait hero={hero} enemy={enemy}/>}</div><span className="ledger-actor-label">{label}</span></div>;
 }
 const cast:Record<string,Copy> = {
  mara:{de:'Mara Venn',en:'Mara Venn'},you:{de:'Du',en:'You'},dealer:{de:'Der erste Dealer',en:'The First Dealer'},
  merchant:{de:'Händler',en:'Merchant'},clock:{de:'Der Uhrenkaiser',en:'The Clock Emperor'},
  prince:{de:'Der Mitternachtsfürst',en:'The Midnight Prince'},nils:{de:'Nils Venn',en:'Nils Venn'}
 };
-export function LedgerPanel({language,ledger,view,busy,run,heroes,hero,setHero,start,resume,menu,send,children}:Props){
+export function LedgerPanel({language,ledger,view,busy,motion=true,paused=false,run,heroes,hero,setHero,start,resume,menu,send,children}:Props){
  const de=language==='de',t=(en:string,ger:string)=>de?ger:en;
  const {page,line,career}=ledger;
  const name=t('The Last Hand Ledger','Das Buch der letzten Hand');
@@ -52,22 +45,22 @@ export function LedgerPanel({language,ledger,view,busy,run,heroes,hero,setHero,s
    displayedSpeaker==='chapter'?(repeat?previous?.text:line?.[language])??name:speaker??(line?t('Narration','Erzählung'):name);
  const active=run&&page!=='complete',selectedHero=view==='setup'?hero:run?.hero??hero;
  const heroName=heroes.find(h=>h.id===selectedHero),heroLabel=heroName?(de?heroName.nameDe:heroName.name):t('Champion','Held');
- const isDialogue=view==='play',npc=isDialogue?npcUnits[displayedSpeaker]:undefined;
+ const isDialogue=view==='play',partner=isDialogue?ledgerPartner(page,displayedSpeaker):undefined,npc=partner&&isLedgerNpc(partner)?partner:undefined,enemy=partner?ledgerBosses[partner]:undefined;
  const chapter=page.startsWith('S08')||page==='complete'?3:page.startsWith('S06')||page.startsWith('S07')?3:page.startsWith('S04')||page.startsWith('S05')?2:run?.act??1;
  const places=de?['Samtkatakomben','Goldruinen','Astralhof']:['Velvet Catacombs','Gilded Ruins','Astral Court'];
  const location=page.startsWith('S00')||page.startsWith('S08')||!page||page==='complete'?(page.startsWith('S08')||page==='complete'?t('The club · Dawn','Der Club · Morgengrauen'):t('The club · After closing','Der Club · Nach Geschäftsschluss')):places[chapter-1]??name;
- const background=ledgerScene(page,chapter),isChapter=isDialogue&&displayedSpeaker==='chapter',showHero=!isChapter;
+ const scenery=ledgerSceneArt(page,chapter),isChapter=isDialogue&&displayedSpeaker==='chapter',showHero=!isChapter;
  const showMotif=isDialogue&&!isChapter&&displayedSpeaker==='scene';
  const motif=page.startsWith('S08')?'morning':page.startsWith('S07')?'book':page.startsWith('S05')?'clock':page.startsWith('S03.receipt')||page.startsWith('S03.kept')?'receipt':page.startsWith('S04')?'list':'chip';
  return <section className={'ledger-panel ledger-cinematic ledger-'+motif+(isChapter?' ledger-chapter':'')} data-ledger-page={page} data-ledger-view={view} data-ledger-speaker={displayedSpeaker} data-ledger-hero={selectedHero} style={{'--ledger-accent':themes[selectedHero]?.light??themes[0].light} as CSSProperties}>
- <div className="ledger-background" key={background} style={{backgroundImage:'url('+background+')'}} aria-hidden="true"/>
+ <LedgerScenery key={scenery.id} scene={scenery} motion={motion} paused={paused}/>
  <div className="ledger-vignette" aria-hidden="true"/>
- <div className="ledger-ambient" aria-hidden="true">{Array.from({length:24},(_,i)=><i key={i} style={{left:((i*37+7)%100)+'%',top:((i*61+13)%86)+'%',animationDelay:-(i%9)*.8+'s',animationDuration:5+i%5+'s'}}/>)}</div>
  <div className="ledger-location"><span><Icon kind="map"/>{location}</span><small>{t('THE LAST HAND LEDGER','DAS BUCH DER LETZTEN HAND')}{isDialogue?' · '+t('CHAPTER','KAPITEL')+' '+chapter+'/3':''}</small></div>
  <div className="ledger-stage" data-ledger-stage>
- {showHero&&<LedgerActor hero={selectedHero} side="left" speaking={isDialogue?displayedSpeaker==='you':true} label={heroLabel}/>}
- {npc!==undefined&&<LedgerActor key={displayedSpeaker} hero={selectedHero} enemy={npc} side="right" speaking label={speaker??''}/>}
- {showMotif&&<div className="ledger-illustration" aria-hidden="true"><i/><b/></div>}
+ {!isChapter&&scenery.ambient?.map((id,i)=><div className={'ledger-ambient-npc ambient-'+i} key={id}><LedgerNpcSprite id={id} speaking={false} motion={motion} paused={paused}/></div>)}
+ {showHero&&<LedgerActor hero={selectedHero} side="left" speaking={isDialogue?displayedSpeaker==='you':true} label={heroLabel} motion={motion} paused={paused}/>}
+ {partner&&(npc!==undefined||enemy!==undefined)&&<LedgerActor key={partner} hero={selectedHero} npc={npc} enemy={enemy} side="right" speaking={displayedSpeaker===partner} label={cast[partner]?.[language]??''} motion={motion} paused={paused}/>}
+ {showMotif&&<div className={'ledger-illustration'+(partner?' with-partner':'')} aria-hidden="true"><i/><b/></div>}
  {isChapter&&<div className="ledger-chapter-title" aria-hidden="true"><Icon kind="cards"/><small>{t('CHAPTER','KAPITEL')} {chapter}/3</small><strong>{title}</strong></div>}
  </div>
  <article className="ledger-dialogue">

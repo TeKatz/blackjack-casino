@@ -2426,5 +2426,69 @@
   {
     "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/credits.json",
     "target": "frontend/public/gambit/duelyst-icons/credits.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/mara.png",
+    "target": "frontend/public/gambit/story-art/mara.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/nils.png",
+    "target": "frontend/public/gambit/story-art/nils.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/keeper.png",
+    "target": "frontend/public/gambit/story-art/keeper.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/witness.png",
+    "target": "frontend/public/gambit/story-art/witness.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/blacksmith.png",
+    "target": "frontend/public/gambit/story-art/blacksmith.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/cleric.png",
+    "target": "frontend/public/gambit/story-art/cleric.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/merchant.png",
+    "target": "frontend/public/gambit/story-art/merchant.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/club-room.png",
+    "target": "frontend/public/gambit/story-art/club-room.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/club-furniture.png",
+    "target": "frontend/public/gambit/story-art/club-furniture.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/shrine.png",
+    "target": "frontend/public/gambit/story-art/shrine.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/archive.png",
+    "target": "frontend/public/gambit/story-art/archive.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/court.png",
+    "target": "frontend/public/gambit/story-art/court.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/town-sky.png",
+    "target": "frontend/public/gambit/story-art/town-sky.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/town-mid.png",
+    "target": "frontend/public/gambit/story-art/town-mid.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/night-town.png",
+    "target": "frontend/public/gambit/story-art/night-town.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/story-art/credits.json",
+    "target": "frontend/public/gambit/story-art/credits.json"
   }
 ]

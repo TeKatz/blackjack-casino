@@ -1,0 +1,257 @@
+{
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "archives": [
+    {
+      "file": "GothicVania-town-files.zip",
+      "sha256": "e2499e1c95b5d3e0912eb5818ce15bf840c110a50f8d325722ca60ad8e71a317",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/gothicvania-town",
+      "notice": "Archive public-license.pdf permits use, modification and redistribution; music excluded."
+    },
+    {
+      "file": "gothicvania church files.zip",
+      "sha256": "c4c78b80905022d3325212b58271044bdd4b92d1f7724fe94aee0107ba3c8169",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/gothicvania-church-pack",
+      "notice": "Archive public-license.txt: public domain, personal/commercial use; demo music excluded."
+    },
+    {
+      "file": "_gothicvania patreon collection.zip",
+      "sha256": "081a88f814d1c38b57a97af3659723bb15ed655e00847fcba0d8c08f4b98757f",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/gothicvania-patreons-collection",
+      "notice": "Archive public-license.txt: public domain, personal/commercial use."
+    },
+    {
+      "file": "Gipsy.zip",
+      "sha256": "20f7a47fca22804a594412a04bb28901d9623d607997c7d655bf210fc56720b3",
+      "author": "Atari Boy",
+      "license": "CC0-1.0",
+      "url": "https://atari-boy.itch.io/merchant",
+      "notice": "Author page specifies CC0 1.0 Universal."
+    },
+    {
+      "file": "FANTASY_NCP_SPRITES_PACK.zip",
+      "sha256": "ede8b0208fe9aa3928093c5768ec9c8737ec20b72981589691e7318d3b1b0f11",
+      "author": "kiddolink",
+      "license": "CC0-1.0",
+      "url": "https://kiddolink.itch.io/fantasy-npc-non-playable-characters-pack",
+      "notice": "Author page specifies public domain and CC0 1.0 Universal; sketches excluded."
+    }
+  ],
+  "assets": [
+    {
+      "file": "mara.png",
+      "gitBlob": "7b42317869c5d6c2d1ed00983cac67fb12f7af53",
+      "sha256": "e788c768f3e88692c9a132f00bf34d266fca2e9b82eab81c4bba7ee3acd22c4a",
+      "width": 259,
+      "height": 46,
+      "archive": "GothicVania-town-files.zip",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "members": [
+        "GothicVania-town-files/PNG/spritesheets/woman-idle.png"
+      ],
+      "transform": "Lossless re-encode"
+    },
+    {
+      "file": "nils.png",
+      "gitBlob": "1bf0f879dae2a6f5073ce305c2e999aab8b6e8b4",
+      "sha256": "9c1f4d73709896ab849cf3666711017cd40bde98f815844ed265ddd1e2598cff",
+      "width": 156,
+      "height": 52,
+      "archive": "GothicVania-town-files.zip",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "members": [
+        "GothicVania-town-files/PNG/spritesheets/hat-man-idle.png"
+      ],
+      "transform": "Lossless re-encode"
+    },
+    {
+      "file": "keeper.png",
+      "gitBlob": "7758dfaff9eea9d85c3390dda8e00903add154b8",
+      "sha256": "70432e71ac7c46cd0e88e1128f6f15cfa015fdb87cc96b18b64438bc4c09fc2f",
+      "width": 200,
+      "height": 47,
+      "archive": "GothicVania-town-files.zip",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "members": [
+        "GothicVania-town-files/PNG/spritesheets/bearded-idle.png"
+      ],
+      "transform": "Lossless re-encode"
+    },
+    {
+      "file": "witness.png",
+      "gitBlob": "8fac1767d3cf02ba0d068efbc84d35fd4616b25d",
+      "sha256": "393368f0764be15d00cf6bab854ba457ad5b4e7e2a5ec6b44f042d7f6b3b01e5",
+      "width": 272,
+      "height": 42,
+      "archive": "GothicVania-town-files.zip",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "members": [
+        "GothicVania-town-files/PNG/spritesheets/oldman-idle.png"
+      ],
+      "transform": "Lossless re-encode"
+    },
+    {
+      "file": "blacksmith.png",
+      "gitBlob": "537d9377d262922504434972f5c6ab94692cc53e",
+      "sha256": "14a99bc9f94094256efafdd6b0a66f5e623b77895456e0e900059ff0f63148ec",
+      "width": 48,
+      "height": 64,
+      "archive": "FANTASY_NCP_SPRITES_PACK.zip",
+      "author": "kiddolink",
+      "license": "CC0-1.0",
+      "members": [
+        "FANTASY_NCP_SPRITES_PACK/blacksmith.png"
+      ],
+      "transform": "Lossless re-encode"
+    },
+    {
+      "file": "cleric.png",
+      "gitBlob": "4fad1e0ee03a0df4386473b25fa27ed25c67d873",
+      "sha256": "ded6f086a839efd54def919693c50c9d2df9d96822a6963232719d2d77c3aca8",
+      "width": 48,
+      "height": 64,
+      "archive": "FANTASY_NCP_SPRITES_PACK.zip",
+      "author": "kiddolink",
+      "license": "CC0-1.0",
+      "members": [
+        "FANTASY_NCP_SPRITES_PACK/cleric.png"
+      ],
+      "transform": "Lossless re-encode"
+    },
+    {
+      "file": "merchant.png",
+      "gitBlob": "b1f273eb08abdea3e9fbb105b74e09022e179878",
+      "sha256": "98ab141a7dd6e97582e038f5c8afb10beac4890b632fdadb984a0c931b1445fa",
+      "width": 360,
+      "height": 88,
+      "archive": "Gipsy.zip",
+      "author": "Atari Boy",
+      "license": "CC0-1.0",
+      "members": [
+        "Gipsy spritesheet no chest.png"
+      ],
+      "transform": "Crop original actor cells, six idle and ten dialogue frames; remove embedded balloons; no resampling"
+    },
+    {
+      "file": "club-room.png",
+      "gitBlob": "9aefb201f0863159a0699a2f25eb2bfdfb0e9501",
+      "sha256": "201374ab932d23858e89e734ae44f8214d5b5e0b688f6902e81a0c57a5c97819",
+      "width": 480,
+      "height": 270,
+      "archive": "_gothicvania patreon collection.zip",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "members": [
+        " gothicvania patreon collection/Old-dark-Castle-tileset-Files/PNG/old-dark-castle-interior-background.png"
+      ],
+      "transform": "Crop panorama, purple color grade and original pixel floor"
+    },
+    {
+      "file": "club-furniture.png",
+      "gitBlob": "9b2d3edd0b6d348ab4559b45a4729168db0cbec6",
+      "sha256": "23f35adc284d1bd925eb8ff9f57ea3e752ce2f30d50c732c16507a08c8f543fc",
+      "width": 480,
+      "height": 270,
+      "archive": null,
+      "author": "Midnight Gambit",
+      "license": "Original project artwork",
+      "members": [],
+      "transform": "Original Midnight Gambit pixel tables, chairs, chips, cards and candles"
+    },
+    {
+      "file": "shrine.png",
+      "gitBlob": "b9e22cbf2a0b83a5845311a0ed6afa249e81b10f",
+      "sha256": "09dab8936038dac098681b399fd8a85eb22205ec7423526b318f5ef9ed205704",
+      "width": 480,
+      "height": 270,
+      "archive": "gothicvania church files.zip",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "members": [
+        "gothicvania church files/ENVIRONMENT/backgrounds.png",
+        "gothicvania church files/ENVIRONMENT/column.png"
+      ],
+      "transform": "Composite original window, altar and column modules; original pixel floor"
+    },
+    {
+      "file": "archive.png",
+      "gitBlob": "ef6d7c52b20209be262019c2c643432312804473",
+      "sha256": "a85985697cbf7710c2fc59f5da25a5dcb87517528debb2033d826d83c2957db8",
+      "width": 480,
+      "height": 270,
+      "archive": "_gothicvania patreon collection.zip",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "members": [
+        " gothicvania patreon collection/Old-dark-Castle-tileset-Files/PNG/old-dark-castle-interior-background.png"
+      ],
+      "transform": "Crop second panorama repeat; original pixel floor"
+    },
+    {
+      "file": "court.png",
+      "gitBlob": "52120041839612103b6c98c048a1259a31c60485",
+      "sha256": "79c7caf3c2c9a4d624850834d51701592842ecca683d9eea317573298b23ea4c",
+      "width": 480,
+      "height": 270,
+      "archive": "_gothicvania patreon collection.zip",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "members": [
+        " gothicvania patreon collection/Gothic-Castle-Files/PNG/layers/gothic-castle-background.png",
+        " gothicvania patreon collection/Old-dark-Castle-tileset-Files/PNG/old-dark-castle-interior-background.png"
+      ],
+      "transform": "Compose original wall modules and central arch, nearest-neighbour scale, original pixel floor"
+    },
+    {
+      "file": "town-sky.png",
+      "gitBlob": "2c26f2d88dadcc41b88959d9005bb7842acd8b2a",
+      "sha256": "9010c01567ca9f18a6164f0e8afc663d68bd4f452b3ae2ffc9671125cc646be5",
+      "width": 384,
+      "height": 288,
+      "archive": "GothicVania-town-files.zip",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "members": [
+        "GothicVania-town-files/PNG/environment/layers/background.png"
+      ],
+      "transform": "Lossless re-encode"
+    },
+    {
+      "file": "town-mid.png",
+      "gitBlob": "38afb96b0084dbbd025a1a531677d516e439310b",
+      "sha256": "e2a07e3fb87218a8e40fa45ab2e2988d2d09edb3bcc5639b13cdd866c5ec0cb7",
+      "width": 384,
+      "height": 288,
+      "archive": "GothicVania-town-files.zip",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "members": [
+        "GothicVania-town-files/PNG/environment/layers/middleground.png"
+      ],
+      "transform": "Lossless re-encode"
+    },
+    {
+      "file": "night-town.png",
+      "gitBlob": "9ac049b9385aea9cf4c2750032026754625cc23e",
+      "sha256": "1fa8f3d7edba13b9276b9e70c3d0124e94bb47ff52b5df36dc86c7cf3f04016f",
+      "width": 512,
+      "height": 224,
+      "archive": "_gothicvania patreon collection.zip",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "members": [
+        " gothicvania patreon collection/night-town-background-files/night-town-background-previewx1.png"
+      ],
+      "transform": "Original authored composite preview without labels"
+    }
+  ]
+}

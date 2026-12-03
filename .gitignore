@@ -665,3 +665,21 @@ frontend/.vite/
 /frontend/public/gambit/duelyst-icons/icon_f3_godmulligan.png
 /frontend/public/gambit/duelyst-icons/icon_f2_heavens_eclipse.png
 /frontend/public/gambit/duelyst-icons/credits.json
+
+# Midnight Gambit story art: generated browser aliases
+/frontend/public/gambit/story-art/mara.png
+/frontend/public/gambit/story-art/nils.png
+/frontend/public/gambit/story-art/keeper.png
+/frontend/public/gambit/story-art/witness.png
+/frontend/public/gambit/story-art/blacksmith.png
+/frontend/public/gambit/story-art/cleric.png
+/frontend/public/gambit/story-art/merchant.png
+/frontend/public/gambit/story-art/club-room.png
+/frontend/public/gambit/story-art/club-furniture.png
+/frontend/public/gambit/story-art/shrine.png
+/frontend/public/gambit/story-art/archive.png
+/frontend/public/gambit/story-art/court.png
+/frontend/public/gambit/story-art/town-sky.png
+/frontend/public/gambit/story-art/town-mid.png
+/frontend/public/gambit/story-art/night-town.png
+/frontend/public/gambit/story-art/credits.json

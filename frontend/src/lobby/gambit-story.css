@@ -70,3 +70,33 @@
 @media(max-width:720px){.ledger-panel.ledger-cinematic{padding:10px;grid-template-rows:auto minmax(150px,1fr) auto}.ledger-location small{font-size:8px}.ledger-actor{width:50%}.ledger-actor.left{left:0}.ledger-actor.right{right:0}.ledger-dialogue{padding:0 10px 8px}.ledger-dialogue-header>small{font-size:9px}.ledger-actions{grid-template-columns:1fr}.ledger-heroes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 [data-gambit-motion=off] .ledger-cinematic *,[data-gambit-motion=off] .ledger-cinematic{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){.ledger-cinematic,.ledger-cinematic *{animation:none!important;transition:none!important}}
+
+/* Story-specific imported art. All layers share a stable stage and nearest-neighbour scaling. */
+.ledger-cinematic{--ledger-parallax-x:0px;--ledger-parallax-y:0px}
+.ledger-scenery{position:absolute;inset:0;z-index:-3;overflow:hidden;pointer-events:none;background:#191728}
+.ledger-scenery .ledger-background,.ledger-background-layer{position:absolute;inset:-9px;z-index:0;background-size:cover;background-position:center;background-repeat:no-repeat;image-rendering:pixelated;transform:translate(var(--ledger-parallax-x),var(--ledger-parallax-y))}
+.ledger-background-layer{z-index:1;transform:translate(calc(var(--ledger-parallax-x)*1.65),calc(var(--ledger-parallax-y)*1.65))}
+.ledger-scene-light{position:absolute;inset:0;z-index:2;background:radial-gradient(ellipse at 68% 32%,#c9a46c24,transparent 58%),linear-gradient(180deg,#1e152744,transparent 65%)}
+.ledger-scenery[data-light=night] .ledger-background{filter:brightness(.85) saturate(.9)}
+.ledger-scenery[data-light=night] .ledger-scene-light{background:radial-gradient(ellipse at 60% 41%,#eac58b29,transparent 60%),linear-gradient(180deg,#20163255,#17112618 55%,#16102355)}
+.ledger-scenery[data-light=dawn] .ledger-background{filter:brightness(1.17) sepia(.12)}
+.ledger-scenery[data-light=dawn] .ledger-scene-light{background:linear-gradient(125deg,#ffc99445,transparent 65%),radial-gradient(ellipse at 65% 23%,#ffd1a65c,transparent 55%)}
+.ledger-scenery[data-light=violet] .ledger-scene-light{background:radial-gradient(ellipse at 48% 32%,#ad86d13b,transparent 58%)}
+.ledger-scenery[data-light=gold] .ledger-scene-light{background:radial-gradient(ellipse at 66% 38%,#e6c46b32,transparent 52%)}
+.ledger-scenery[data-light=astral] .ledger-scene-light{background:radial-gradient(ellipse at 52% 30%,#89c7cc38,transparent 58%)}
+.ledger-pixi-atmosphere{position:absolute;inset:0;z-index:3;overflow:hidden}.ledger-pixi-atmosphere canvas{width:100%;height:100%;display:block}
+.ledger-cinematic .ledger-vignette{z-index:-2;background:linear-gradient(180deg,#120d1b99,transparent 27%,#130d1c12 50%,#100c17e8 100%),linear-gradient(90deg,#160f244f,transparent 28%,transparent 72%,#160f244f)}
+.ledger-npc-sprite{position:absolute;inset:0;display:block;min-width:0;min-height:0;overflow:hidden}
+.ledger-npc-sprite canvas{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain;object-position:center bottom;image-rendering:pixelated}
+.ledger-actor-npc .ledger-actor-sprite{inset:5% 13% 7%}
+.ledger-actor-npc.right .ledger-npc-sprite canvas{transform:scaleX(-1)}
+.ledger-actor-npc.speaking .ledger-actor-sprite{animation:none}
+.ledger-actor-npc.listening .ledger-actor-sprite{filter:drop-shadow(0 6px 6px #08060e)}
+.ledger-cinematic[data-ledger-speaker=scene] .ledger-actor.listening{opacity:.83;filter:brightness(.86) saturate(.9)}
+.ledger-ambient-npc{position:absolute;bottom:7%;width:12%;height:27%;opacity:.64;filter:brightness(.78) drop-shadow(0 4px 5px #09060d);z-index:0;pointer-events:none}
+.ledger-ambient-npc.ambient-0{left:5%}.ledger-ambient-npc.ambient-1{right:5%}
+.ledger-illustration.with-partner{right:37%;width:26%;z-index:0;opacity:.72}
+[data-gambit-motion=on] .ledger-scenery .ledger-scene-light{animation:ledger-light-breathe 6s ease-in-out infinite}
+[data-gambit-motion=on] .ledger-cinematic .ledger-actor-npc.speaking .ledger-actor-sprite{animation:none}
+@keyframes ledger-light-breathe{0%,100%{opacity:.86}50%{opacity:1}}
+@media(max-width:720px){.ledger-actor-npc .ledger-actor-sprite{inset:5% 5% 7%}.ledger-ambient-npc{height:20%;width:15%}}
