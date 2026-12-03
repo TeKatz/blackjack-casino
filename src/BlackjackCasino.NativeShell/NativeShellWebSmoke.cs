@@ -515,6 +515,7 @@ internal static class NativeShellWebSmoke
                 }
                 await ClickStoryAsync("[data-gambit-story-entry]");
                 await ClickStoryAsync("[data-ledger-new]");
+                await ClickStoryAsync("[data-ledger-hero-choice='2']");
                 await ClickStoryAsync("[data-ledger-start]");
                 await ClickStoryAsync("[data-ledger-skip]");
                 await ClickStoryAsync("[data-ledger-page='S00.note'] .ledger-actions button");
@@ -522,9 +523,25 @@ internal static class NativeShellWebSmoke
                     (()=>{const a=[...document.querySelectorAll("[data-ledger-page='S00.choice'] .ledger-actions button")];
                       return a.length===2&&a.every(b=>{const r=b.getBoundingClientRect();return r.width>40&&r.height>=40&&r.left>=0&&r.right<=innerWidth+1})})()
                     """, "Story intro skipped its choice or clipped a response.");
+                await RequireGambitAsync("""
+                    (()=>{const panel=document.querySelector('[data-ledger-page="S00.choice"]');
+                      const stage=panel?.querySelector('.ledger-stage'),box=panel?.querySelector('.ledger-dialogue');
+                      const actor=stage?.querySelector('[data-ledger-unit="f2_mage4winds"][data-speaking="true"]');
+                      const sprite=actor?.querySelector('.gambit-pixel-portrait.ready canvas');
+                      if(!panel||!stage||!box||!actor||!sprite||panel.dataset.ledgerHero!=='2')return false;
+                      const p=panel.getBoundingClientRect(),s=stage.getBoundingClientRect(),b=box.getBoundingClientRect(),c=sprite.getBoundingClientRect();
+                      return p.height>innerHeight*.55&&b.width>p.width*.55&&b.top>=s.bottom-2&&
+                        c.width>0&&c.height>0&&c.left>=s.left-2&&c.right<=s.right+2&&c.bottom<=s.bottom+2&&
+                        getComputedStyle(panel.querySelector('.ledger-background')).backgroundImage.includes('treasure-hoard.png');
+                    })()
+                    """, "Story dialogue is not anchored below the selected champion or its sprite escapes the stage.");
                 await ClickStoryAsync(".gambit-back");
                 await ClickStoryAsync("[data-ledger-resume]");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-ledger-page=\"S00.choice\"][data-ledger-hero=\"2\"] [data-ledger-unit=\"f2_mage4winds\"][data-speaking=\"true\"]'))",
+                    "Resumed story did not retain the selected champion.");
                 await ClickStoryAsync("[data-ledger-page='S00.choice'] .ledger-actions button");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-ledger-page=\"S00.sleeve\"] [data-ledger-unit=\"neutral_crimsonmystic\"][data-speaking=\"true\"]'))",
+                    "Story dialogue did not foreground Mara after the player response.");
                 foreach (var page in new[] { "S00.sleeve", "S00.roll", "S01.chapter", "S01.stair", "S01.bell" })
                     await ClickStoryAsync($"[data-ledger-page='{page}'] .ledger-actions button");
                 await RequireGambitAsync("Boolean(document.querySelector('.gambit-battle .gambit-arena'))",

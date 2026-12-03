@@ -1,9 +1,72 @@
-.ledger-panel{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(9rem,.85fr) minmax(0,1.55fr);align-items:center;gap:clamp(1rem,4vw,4rem);max-width:68rem;margin:1.5rem auto;padding:clamp(1rem,4vw,3.6rem);color:#f5e9d9;background:radial-gradient(ellipse at 17% 46%,#49384a,#181522 43%,#121019);border:1px solid #77604b;border-radius:.6rem}
-.ledger-panel article{min-width:0}.ledger-panel small{color:#d5b686;letter-spacing:.08em}.ledger-panel h1{font:clamp(1.7rem,4vw,3.4rem)/1.06 Georgia,serif;margin:.7rem 0 1.1rem;color:#f8e7c6}.ledger-panel p{font:clamp(1.05rem,1.6vw,1.35rem)/1.6 Georgia,serif;white-space:pre-line}.ledger-actions,.ledger-quiet,.ledger-heroes{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}.ledger-panel button,.ledger-panel summary{white-space:normal;min-height:44px;cursor:pointer}.ledger-panel button{padding:.65rem 1rem;color:#fff1d9;background:#332634;border:1px solid #ad8967;border-radius:.3rem}.ledger-panel :focus-visible{outline:3px solid #fada9e;outline-offset:3px}.ledger-quiet button{background:transparent;color:#d4bfaa;border-color:#665348}.ledger-panel details{margin:1.5rem 0}.ledger-heroes button{display:grid;justify-items:center}.ledger-heroes button[aria-pressed=true]{border-color:#ffdf96}.ledger-heroes img,.ledger-heroes canvas{max-height:4rem}
-.ledger-illustration{height:clamp(7rem,24vw,17rem);display:grid;place-items:center;position:relative}.ledger-illustration i,.ledger-illustration b{grid-area:1/1}.ledger-illustration i{width:50%;aspect-ratio:1;border:5px double #ab9471;border-radius:50%;background:repeating-conic-gradient(#77654e 0 9deg,#17151e 9deg 30deg);box-shadow:0 1.3rem 2rem #06040899;transform:rotate(-12deg) scaleY(.7)}.ledger-illustration b{width:34%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#3b3041,#17131c);border:3px double #9b8164;transform:rotate(-12deg) scaleY(.7)}
-.ledger-receipt i,.ledger-list i,.ledger-book i,.ledger-morning i{border-radius:2px;aspect-ratio:.72;transform:rotate(-8deg);background:repeating-linear-gradient(#d9c8a1 0 13px,#a99b80 14px,#d9c8a1 15px);border:8px solid #ccba97}.ledger-book i,.ledger-morning i{width:75%;aspect-ratio:1.5;background:linear-gradient(90deg,#d8c09a,#f0d7ad 46%,#513731 50%,#d4bd95 54%,#d9c19f);border:5px solid #6b473d}.ledger-receipt b,.ledger-list b,.ledger-book b,.ledger-morning b{width:33%;height:3px;border:0;background:#9c3839;border-radius:0}.ledger-clock i{background:repeating-conic-gradient(#c2a26f 0 2deg,#332d36 2deg 30deg);transform:none}.ledger-clock b{width:3px;height:24%;border:0;background:#f0d59b;transform:rotate(7deg);transform-origin:50% 90%}.ledger-morning{background:linear-gradient(120deg,#755b4f,#292132 55%,#1a1820)}
-[data-gambit-motion=on] .ledger-panel[data-ledger-page="S00.roll"] i{animation:ledger-roll 1.6s ease-out both}[data-gambit-motion=on] .ledger-panel[data-ledger-page="S03.receipt"] i{animation:ledger-rise 1.4s ease-out both}[data-gambit-motion=on] .ledger-panel[data-ledger-page="S05.tick"] b{animation:ledger-tick 1s steps(1) both}[data-gambit-motion=on] .ledger-panel[data-ledger-page="S07.fade"] b{animation:ledger-ink 1.6s reverse both}[data-gambit-motion=on] .ledger-panel[data-ledger-page="S07.redraw"] b{animation:ledger-ink 1.6s both}[data-gambit-motion=on] .ledger-morning{animation:ledger-dawn 1.8s ease-out}
+/* Story presentation: the scene owns the available viewport; the dialogue owns its
+   own measured row so long lines and choices never cover the sprite controls. */
+.gambit-fullscreen .gambit-page.in-story>.gambit-scroll{scrollbar-gutter:auto}
+.gambit-fullscreen .gambit-page.in-story .gambit-top{flex:none}
+.ledger-panel.ledger-cinematic{position:relative;isolation:isolate;display:grid;grid-template-rows:auto minmax(160px,1fr) auto;grid-template-columns:minmax(0,1fr);flex:1 0 auto;min-height:0;max-width:none;width:100%;margin:0;padding:clamp(10px,1.3vw,22px) clamp(12px,3vw,48px) clamp(14px,2vw,32px);box-sizing:border-box;gap:0;overflow:hidden;color:#f5e9d9;border:1px solid #9a7a5a;border-radius:9px;background:#1a1424}
+.gambit-fullscreen .ledger-panel.ledger-cinematic{flex:1 0 auto;min-height:clamp(500px,78vh,760px)}
+.ledger-background,.ledger-vignette,.ledger-ambient{position:absolute;inset:0;pointer-events:none}
+.ledger-background{z-index:-3;background-size:cover;background-position:center;background-repeat:no-repeat;image-rendering:pixelated}
+.ledger-vignette{z-index:-2;background:linear-gradient(180deg,#100b1abc,transparent 28%,#130d1c28 53%,#100c17f0 100%),linear-gradient(90deg,#160f2490,transparent 35%,transparent 65%,#160f2490)}
+.ledger-ambient{z-index:-1;overflow:hidden}.ledger-ambient i{position:absolute;width:3px;height:3px;background:#e6c691;box-shadow:0 0 7px #e6c691;border-radius:50%;opacity:.42}
+.ledger-location{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:30px;color:#e8cda3;text-shadow:0 2px 6px #000;z-index:2}
+.ledger-location>span{display:flex;align-items:center;gap:8px;font:600 clamp(12px,1.25vw,17px)/1.2 Georgia,serif}.ledger-location svg{width:20px;height:20px;flex:none}.ledger-location small{font:600 10px/1.3 sans-serif;letter-spacing:.13em;color:#dbc098;text-align:right}
+.ledger-stage{position:relative;min-width:0;min-height:0;isolation:isolate;overflow:hidden}
+.ledger-actor{position:absolute;top:3%;bottom:0;width:46%;display:grid;place-items:center;isolation:isolate;pointer-events:none;transform-origin:50% 100%}
+.ledger-actor.left{left:5%}.ledger-actor.right{right:5%}
+.ledger-actor.speaking{z-index:2;opacity:1;transform:translateY(0) scale(1)}
+.ledger-actor.listening{z-index:1;opacity:.63;filter:brightness(.67) saturate(.72);transform:translateY(5%) scale(.86)}
+.ledger-actor-aura{position:absolute;inset:12% 10% 1%;background:radial-gradient(ellipse at 50% 55%,#c7a46b32,transparent 69%);opacity:0}
+.ledger-actor.speaking .ledger-actor-aura{opacity:1}
+.ledger-actor-shadow{position:absolute;bottom:2%;left:18%;right:18%;height:9%;border-radius:50%;background:#07050caa;filter:blur(8px)}
+.ledger-actor-sprite{position:absolute;inset:0 5% 7%;filter:drop-shadow(0 10px 12px #08060e);min-width:0;min-height:0}
+.ledger-actor.speaking .ledger-actor-sprite{filter:drop-shadow(0 10px 12px #08060e) drop-shadow(0 0 10px #e0b87c50)}
+/* The canvas is positioned out of grid flow; intrinsic texture dimensions cannot
+   escape the story stage (the same containment rule as mastery portraits). */
+.ledger-actor-sprite>.gambit-pixel-portrait{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
+.ledger-actor-sprite>.gambit-pixel-portrait>canvas{position:absolute;inset:0;display:block;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain;object-position:center bottom;image-rendering:pixelated}
+.ledger-actor-label{position:absolute;bottom:1%;font:600 12px/1.2 Georgia,serif;color:#e7d6b7;text-shadow:0 2px 4px #000;padding:3px 8px;background:#14101bcc;border:1px solid #9a7a5a66;border-radius:4px;max-width:92%;text-align:center}
+.ledger-dialogue{z-index:3;position:relative;min-width:0;width:min(100%,1260px);justify-self:center;box-sizing:border-box;padding:0 clamp(14px,2.1vw,34px) 12px;background:linear-gradient(130deg,#241a31f7,#15111dfc 70%);border:2px solid #b49364;border-radius:8px;box-shadow:0 0 0 3px #241725,0 12px 40px #06040bb0,inset 0 0 0 3px #7f5a414d}
+.ledger-dialogue-header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;border-bottom:1px solid #b4936455;padding:4px 0}
+.ledger-dialogue-header h1{margin:0;max-width:100%;padding:5px 16px 5px 12px;position:relative;border-left:3px solid var(--ledger-accent);color:#f7e0b9;background:linear-gradient(90deg,#60482e42,transparent);font:600 clamp(19px,2.2vw,32px)/1.15 Georgia,serif;outline-offset:3px}
+.ledger-dialogue-header>small{font:600 10px/1.3 sans-serif;color:#cbb393;letter-spacing:.13em;text-transform:uppercase;white-space:nowrap}
+.ledger-dialogue p{margin:13px 0;color:#f2e7d7;font:clamp(15px,1.55vw,22px)/1.42 Georgia,serif;white-space:pre-line;overflow-wrap:anywhere}
+.ledger-dialogue .ledger-line{min-height:clamp(46px,6.7vh,76px);max-height:29vh;overflow:auto;scrollbar-color:#9c7d61 #211829;padding-right:4px}
+.ledger-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;margin:6px 0 0}
+.ledger-panel button,.ledger-panel summary{white-space:normal;min-height:44px;cursor:pointer}
+.gambit-page .ledger-cinematic .ledger-dialogue button:not(.gambit-card):not(.gambit-arrow-button){box-sizing:border-box;border:1px solid #ad8b60!important;border-image:none!important;border-radius:5px;background:linear-gradient(140deg,#37283f,#211923)!important;color:#f4dfbb!important;box-shadow:inset 0 0 0 2px #ad8b601c;padding:9px 14px!important;font:600 14px/1.35 Georgia,serif;text-align:left;overflow-wrap:anywhere}
+.gambit-page .ledger-cinematic .ledger-dialogue button:not(.gambit-card):not(.gambit-arrow-button):hover:not(:disabled),.gambit-page .ledger-cinematic .ledger-dialogue button[aria-pressed=true]:not(.gambit-arrow-button){border-image:none!important;border-color:#f0d19b!important;background:linear-gradient(120deg,#5b3e50,#352438)!important;box-shadow:0 0 16px #dbac6329,inset 0 0 0 2px #dbac6333}
+.ledger-actions button{display:grid;grid-template-columns:22px minmax(0,1fr) 16px;align-items:center;gap:8px;min-width:0}
+.ledger-actions button>svg{width:15px;height:15px;color:#dcb884}.ledger-choice-marker{font:600 11px/1 sans-serif;color:#d7b786;text-align:center}
+.ledger-quiet{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin:6px 0 0}
+.gambit-page .ledger-cinematic .ledger-quiet button:not(.gambit-arrow-button){min-height:32px!important;padding:5px 9px!important;font:12px/1.3 sans-serif!important;background:transparent!important;border-color:#8d745e66!important}
+.ledger-dialogue :focus-visible{outline:2px solid #fada9e;outline-offset:3px}
+.ledger-dialogue details{margin:8px 0;max-height:24vh;overflow:auto;scrollbar-color:#9c7d61 #211829}.ledger-dialogue summary{min-height:0;color:#e6c79c;padding:6px 0;font-size:13px}
+.ledger-heroes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.gambit-page .ledger-cinematic .ledger-heroes button:not(.gambit-arrow-button){display:grid;justify-items:center;gap:6px;text-align:center;min-height:82px;padding:5px 8px!important}
+.ledger-heroes .gambit-pixel-portrait{position:relative;width:52px;height:52px}
+.ledger-heroes .gambit-pixel-portrait canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ledger-cinematic[data-ledger-view=menu] .ledger-actor,.ledger-cinematic[data-ledger-view=setup] .ledger-actor{width:60%;left:20%}
+.ledger-chapter-title{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;text-align:center;color:#f8dfaf;text-shadow:0 3px 10px #08050b}
+.ledger-chapter-title svg{width:46px;height:46px;color:#e7c48e}.ledger-chapter-title small{font:600 12px sans-serif;letter-spacing:.25em}.ledger-chapter-title strong{font:600 clamp(30px,5vw,68px)/1.1 Georgia,serif}
+.ledger-illustration{position:absolute;right:13%;top:19%;height:58%;width:30%;display:grid;place-items:center;opacity:.9}.ledger-illustration i,.ledger-illustration b{grid-area:1/1}
+.ledger-illustration i{width:min(55%,190px);aspect-ratio:1;border:5px double #ab9471;border-radius:50%;background:repeating-conic-gradient(#77654e 0 9deg,#17151e 9deg 30deg);box-shadow:0 1.3rem 2rem #06040899;transform:rotate(-12deg) scaleY(.7)}.ledger-illustration b{width:34%;max-width:120px;aspect-ratio:1;border-radius:50%;background:radial-gradient(#3b3041,#17131c);border:3px double #9b8164;transform:rotate(-12deg) scaleY(.7)}
+.ledger-receipt i,.ledger-list i,.ledger-book i,.ledger-morning i{border-radius:2px;aspect-ratio:.72;transform:rotate(-8deg);background:repeating-linear-gradient(#d9c8a1 0 13px,#a99b80 14px,#d9c8a1 15px);border:8px solid #ccba97}.ledger-book i,.ledger-morning i{width:75%;aspect-ratio:1.5;background:linear-gradient(90deg,#d8c09a,#f0d7ad 46%,#513731 50%,#d4bd95 54%,#d9c19f);border:5px solid #6b473d}.ledger-receipt b,.ledger-list b,.ledger-book b,.ledger-morning b{width:33%;height:3px;border:0;background:#9c3839;border-radius:0}.ledger-clock i{background:repeating-conic-gradient(#c2a26f 0 2deg,#332d36 2deg 30deg);transform:none}.ledger-clock b{width:3px;height:24%;border:0;background:#f0d59b;transform:rotate(7deg);transform-origin:50% 90%}
+.ledger-panel[data-ledger-page="S07.fade"] .ledger-illustration b{opacity:0}.ledger-quiet:empty{display:none}
+[data-gambit-motion=on] .ledger-background{animation:ledger-scene-in .45s ease both}
+[data-gambit-motion=on] .ledger-actor{transition:transform .28s ease,filter .28s ease,opacity .28s ease}
+[data-gambit-motion=on] .ledger-actor.speaking .ledger-actor-sprite{animation:ledger-breathe 4.5s ease-in-out infinite}
+[data-gambit-motion=on] .ledger-ambient i{animation:ledger-drift 7s ease-in-out infinite}
+[data-gambit-motion=on] .ledger-chapter-title{animation:ledger-scene-in .6s ease both}
+[data-gambit-motion=on] .ledger-panel[data-ledger-page="S00.roll"] .ledger-illustration i{animation:ledger-roll 1.6s ease-out both}
+[data-gambit-motion=on] .ledger-panel[data-ledger-page="S03.receipt"] .ledger-illustration i{animation:ledger-rise 1.4s ease-out both}
+[data-gambit-motion=on] .ledger-panel[data-ledger-page="S05.tick"] .ledger-illustration b{animation:ledger-tick 1s steps(1) both}
+[data-gambit-motion=on] .ledger-panel[data-ledger-page="S07.fade"] .ledger-illustration b{animation:ledger-ink 1.6s reverse both}
+[data-gambit-motion=on] .ledger-panel[data-ledger-page="S07.redraw"] .ledger-illustration b{animation:ledger-ink 1.6s both}
+[data-gambit-motion=on] .ledger-panel.ledger-morning .ledger-background{animation:ledger-dawn 1.8s ease-out}
+@keyframes ledger-scene-in{from{opacity:0}to{opacity:1}}@keyframes ledger-breathe{0%,100%{translate:0 0}50%{translate:0 -4px}}@keyframes ledger-drift{0%,100%{transform:translate(0,0);opacity:.2}50%{transform:translate(12px,-24px);opacity:.65}}
 @keyframes ledger-roll{from{translate:-28%;rotate:-40deg}}@keyframes ledger-rise{from{translate:0 20%;opacity:0}}@keyframes ledger-tick{from{rotate:-6deg}to{rotate:0deg}}@keyframes ledger-ink{from{scale:0 1}to{scale:1}}@keyframes ledger-dawn{from{filter:brightness(.5)}}
-@media(max-width:720px){.ledger-panel{grid-template-columns:1fr;margin:.6rem auto}.ledger-illustration{height:5rem}.ledger-illustration i{width:3.5rem}.ledger-illustration b{max-width:2.3rem}.ledger-heroes{gap:.3rem}}
-@media(prefers-reduced-motion:reduce){.ledger-panel,.ledger-panel *{animation:none!important}}
-.ledger-club-art{width:100%;height:100%;max-height:18rem}.ledger-panel[data-ledger-page="S07.fade"] .ledger-illustration b{opacity:0}.ledger-panel:has(.ledger-quiet:empty) .ledger-quiet{display:none}
+@media(min-height:650px){.gambit-fullscreen .ledger-panel.ledger-cinematic{flex:1 1 0;min-height:0}.ledger-stage{min-height:160px}}
+@media(max-height:760px){.ledger-panel.ledger-cinematic{padding:10px 20px 12px}.ledger-dialogue{padding-bottom:8px}.ledger-dialogue p{margin:8px 0}.ledger-dialogue-header{min-height:34px}.ledger-dialogue .ledger-line{min-height:46px}.ledger-panel button{min-height:42px}}
+@media(max-width:720px){.ledger-panel.ledger-cinematic{padding:10px;grid-template-rows:auto minmax(150px,1fr) auto}.ledger-location small{font-size:8px}.ledger-actor{width:50%}.ledger-actor.left{left:0}.ledger-actor.right{right:0}.ledger-dialogue{padding:0 10px 8px}.ledger-dialogue-header>small{font-size:9px}.ledger-actions{grid-template-columns:1fr}.ledger-heroes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+[data-gambit-motion=off] .ledger-cinematic *,[data-gambit-motion=off] .ledger-cinematic{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.ledger-cinematic,.ledger-cinematic *{animation:none!important;transition:none!important}}

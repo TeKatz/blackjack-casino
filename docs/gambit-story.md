@@ -10,8 +10,10 @@ The global casino ledger has a separate story statistics entry. Victories by cla
 
 ## Presentation
 
-The chapter scenes use original CSS and vector motifs. The lamp and ventilation tones are synthesized locally. One-shot cues reuse the bundled rubberduck CC0 RPG sounds listed in the Gambit credits. The battle renderer, class portraits and room UI use the established asset mapping. All choices can be read at the player's pace in German and English. Reduced motion cuts scene animations.
+The story uses a viewport-sized pixel-art stage with locally packaged backgrounds, the saved campaign hero's existing sprite atlas, and a wide bottom dialogue window. A foreground speaker is highlighted while the other character recedes; chapter titles and narration have dedicated compositions. Mara, Nils and the merchant reuse existing unit atlases pending dedicated NPC artwork; the three bosses use their actual encounter sprites. The opening and ending reuse the bundled treasure-hoard panorama as a thematic interior, not a bespoke casino-room asset. Atmospheric particles and speaker transitions are CSS-driven, respect reduced motion, and do not affect native progression. The lamp and ventilation tones are synthesized locally. One-shot cues reuse the bundled rubberduck CC0 RPG sounds listed in the Gambit credits. The battle renderer, class portraits and room UI use the established asset mapping. All choices can be read at the player's pace in German and English. Reduced motion cuts scene animations.
 
 ## Acceptance
 
 Core tests play the opening routes and both endings with every class. They cover reloading, exact battle retry, the independent classic campaign, claim replay and an unconfirmed final decision. The native WebView2 smoke enters through the casino tile and the Gambit menu, skips to the opening choice, resumes the saved dialogue and enters the first duel.
+
+The native story smoke also selects the Arcanist, verifies the actual sprite canvas fits the scene above the dialogue box, checks both speaker identities, and verifies the saved hero after resume. Frontend tests cover hero selection precedence, chapter composition and the existing NPC mappings. No new art or runtime dependencies are introduced.
