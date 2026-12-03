@@ -1,4 +1,5 @@
 using BlackjackCasino.Core;
+using BlackjackCasino.Core.Adventure;
 using BlackjackCasino.Core.Gambit;
 using System.Text.Json;
 
@@ -74,6 +75,15 @@ public sealed class GambitLegacyTests
         var h=Assert.Single(ended.Career.History);Assert.Equal("abandoned",h.Outcome);Assert.Equal(130,h.ActiveSeconds);Assert.Equal(42u,h.Seed);
         Assert.Throws<ArgumentException>(()=>Act(ended,"abandon"));Assert.Equal(JsonSerializer.Serialize(ended),JsonSerializer.Serialize(Restore(ended)));
     }
+    [Fact] public void GlobalAchievementClaimUsesExistingCasinoCoinsAndCanOnlyBeClaimedOnce()
+    {
+        var profile=new PlayerProfileState{GambitRecords=new GambitCareer{Runs=1,Wins=1,BestDifficulty=7}};
+        var service=new ProgressionService(profile);long coins=profile.Coins;
+        var claim=service.ClaimChallenge("gambit-wins-1");Assert.True(claim.Success);Assert.True(profile.Coins>coins);
+        long after=profile.Coins;Assert.False(service.ClaimChallenge("gambit-wins-1").Success);Assert.Equal(after,profile.Coins);
+        Assert.True(service.ClaimChallenge("gambit-ascension-8").Success);Assert.Contains("title-gambit-midnight",profile.OwnedCosmeticIds);
+        Assert.False(service.ClaimChallenge("gambit-all-archetypes").Success);
+    }
     [Fact] public void LegacyCountersAppearInGlobalCasinoWithoutFabricatingHistory()
     {
         var p=new GambitProgress{Runs=12,Wins=3,Battles=75,CardsPlayed=1100,BestDifficulty=4};
@@ -83,7 +93,7 @@ public sealed class GambitLegacyTests
         Assert.Equal(50,challenges.Length);Assert.Equal(50,challenges.Select(x=>x.Id).Distinct().Count());
         Assert.True(ChallengeRegistry.Complete(profile,challenges.Single(x=>x.Id=="gambit-wins-1")));
         Assert.False(ChallengeRegistry.Complete(profile,challenges.Single(x=>x.Id=="gambit-all-archetypes")));
-        Assert.Equal(5,ChallengeRegistry.Progress(profile,challenges.Single(x=>x.Id=="gambit-ascension-5")));
+        Assert.Equal(5m,ChallengeRegistry.Progress(profile,challenges.Single(x=>x.Id=="gambit-ascension-5")));
         Assert.All(challenges,x=>Assert.False(string.IsNullOrWhiteSpace(ExpandedChallengeCatalog.Localize(x,true).Description)));
     }
 }

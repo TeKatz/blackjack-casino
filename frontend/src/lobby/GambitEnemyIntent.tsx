@@ -3,11 +3,11 @@ import type {CombatFoe} from './gambitAssets';
 type Language='en'|'de';
 export type EnemyProfile={id:number;role:string;roleDe:string;description:string;descriptionDe:string};
 const moves:Record<string,[string,string,string]>={attack:['Attack','Angriff','blade'],heavy:['Heavy strike','Schwerer Schlag','blade'],weaken:['Weaken','Schwächen','moon'],guard:['Guard','Blocken','shield'],fortify:['Fortify','Gruppenschutz','shield'],heal:['Heal allies','Verbündete heilen','heart'],rally:['Rally','Stärken','flame'],poison:['Venom','Giftangriff','flask'],freeze:['Frost','Frost','spark'],double:['Double strike','Doppelschlag','blade'],judgment:['Judgment','Urteil','eye'],mirror:['Mirror ward','Spiegelwall','shield'],summon:['Summon','Verstärkung','crown'],dealerSummon:['Deal a hand','Neue Hand','crown'],dealerCollect:['Collect debt','Schulden eintreiben','flame'],ash:['Ash ritual','Ascheritual','flask'],timeLock:['Time lock','Zeitsperre','spark'],prism:['Prismatic ward','Prismaschild','shield'],edict:['Royal edict','Königlicher Erlass','crown'],finalWager:['Final wager','Letzter Einsatz','eye']};
-export function enemyIntent(f:CombatFoe,language:Language){
+export function enemyIntent(f:CombatFoe,language:Language,ascension=0){
  const de=language==='de',kind=f.intent??'attack',move=moves[kind]??moves.attack,n=f.intentAmount??0,extra=f.intentExtra??0,hits=f.intentHits??1;
  const attack=['attack','heavy','weaken','poison','freeze','double','judgment'].includes(kind);
  let detail=attack?(de?'Schaden: ':'Damage: ')+(hits>1?hits+' × ':'')+n:move[de?1:0]+': '+n;
- if(kind==='weaken')detail+=de?' · 1 Zug Schwäche':' · 1 turn Weak';
+ if(kind==='weaken')detail+=' · '+Math.max(1,extra)+(de?' Zug/Züge Schwäche':' turn(s) Weak');
  if(kind==='poison')detail+=' · +'+extra+(de?' Spielergift':' player Poison');
  if(kind==='freeze')detail+=de?' · Nächste Karte kostet +1 Energie':' · Next card costs +1 Energy';
  if(kind==='judgment')detail+=de?' · Steigt mit bis zu 4 Karten':' · Scales with up to 4 cards';
@@ -17,11 +17,12 @@ export function enemyIntent(f:CombatFoe,language:Language){
  if(kind==='heal'||kind==='rally')detail+=de?' · Verbündete, allein sich selbst':' · Allies, or self when alone';
  const specials:Record<string,[string,string]>={dealerSummon:[`Summon a guard with ${n} HP`,`Ruft eine Wache mit ${n} LP`],dealerCollect:[`Gain ${n} Power (more with living allies)`,`Erhält ${n} Kraft (mehr mit lebenden Verbündeten)`],ash:[`Apply ${n} player Poison, remove 3 own Poison, gain 5 Block`,`Fügt ${n} Spielergift zu, entfernt 3 eigenes Gift, erhält 5 Block`],timeLock:[`Next turn: lose ${n} Energy${extra===3?', add Dazed':''}`,`Nächster Zug: −${n} Energie${extra===3?', Benommen ins Deck':''}`],prism:[`Gain ${n} Block, reflect ${n}, halve next direct hit`,`Erhält ${n} Block, reflektiert ${n}, halbiert nächsten direkten Treffer`],edict:[`Gain ${n} Power, add Wound${extra===3?', apply Weak':''}`,`Erhält ${n} Kraft, fügt Wunde hinzu${extra===3?', verursacht Schwäche':''}`],finalWager:[`Next turn: lose ${n} HP if at least 4 cards played`,`Nächster Zug: −${n} LP ab 4 ausgespielten Karten`]};
  if(specials[kind])detail=specials[kind][de?1:0];
- const secondary=specials[kind]?detail:kind==='poison'?'+'+extra+(de?' Gift':' Poison'):kind==='freeze'?(de?'+1 Kartenkosten':'+1 card cost'):kind==='weaken'?(de?'1 Zug Schwäche':'1 turn Weak'):kind==='mirror'?'+'+extra+' Block':kind==='summon'?(de?'LP Verstärkung':'HP reinforcement'):'';
+ if(specials[kind]&&ascension>=6)detail+=de?' · +2 Kraft, +4 Block':' · +2 Power, +4 Block';
+ const secondary=specials[kind]?detail:kind==='poison'?'+'+extra+(de?' Gift':' Poison'):kind==='freeze'?(de?'+1 Kartenkosten':'+1 card cost'):kind==='weaken'?(Math.max(1,extra)+(de?' Zug/Züge Schwäche':' turn(s) Weak')):kind==='mirror'?'+'+extra+' Block':kind==='summon'?(de?'LP Verstärkung':'HP reinforcement'):'';
  return {kind,icon:move[2],label:move[de?1:0],amount:hits>1?hits+'×'+n:String(n),detail,secondary};
 }
-export function EnemyIntent({foe,language}:{foe:CombatFoe;language:Language}){
- const x=enemyIntent(foe,language);
+export function EnemyIntent({foe,language,ascension=0}:{foe:CombatFoe;language:Language;ascension?:number}){
+ const x=enemyIntent(foe,language,ascension);
  return <div className={'gambit-intent '+x.kind+(['dealerSummon','dealerCollect','ash','timeLock','prism','edict','finalWager'].includes(x.kind)?' guardian-signature':'')} title={x.detail} aria-label={x.detail}><StatusGlyph kind={x.icon}/><b>{x.amount}</b><span className="gambit-intent-copy"><small>{x.label}</small>{x.secondary&&<small className="gambit-intent-secondary">{x.secondary}</small>}</span></div>;
 }
 export function BossPhase({foe,language}:{foe:CombatFoe;language:Language}){
