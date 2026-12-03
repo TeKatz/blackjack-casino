@@ -22,6 +22,15 @@ public sealed class GambitMechanicsTests
         Assert.NotNull(forecast.Foes);Assert.Equal(2,forecast.Foes.Length);
         foreach(var foe in played.Foes){var next=forecast.Foes.Single(x=>x.Slot==foe.Slot);Assert.Equal(foe.Health,next.Health);Assert.Equal(foe.Block,next.Block);Assert.Equal(foe.Poison,next.Poison);Assert.Equal(foe.Weak,next.Weak);Assert.Equal(foe.Vulnerable,next.Vulnerable);}
     }
+    [Fact] public void ForecastIncludesPoisonWeakAndCleansedPlayerStatuses()
+    {
+        var p=Battle(3,62,67);var r=R(p);r.PlayerPoison=5;r.Weak=2;r.Frost=1;r.Health=50;
+        var previews=Gambit.Preview(r);var acid=previews[0].Targets[0];var cleanse=previews[1].Targets[0];
+        Assert.NotNull(acid.Foes);Assert.True(acid.Foes[0].Poison>0);
+        var actual=Gambit.Apply(p,"play",1,0,0,0,0,0).Run!;
+        Assert.NotNull(cleanse.Player);Assert.Equal(actual.PlayerPoison,cleanse.Player.PlayerPoison);Assert.Equal(actual.Weak,cleanse.Player.Weak);Assert.Equal(actual.Frost,cleanse.Player.Frost);Assert.Equal(actual.Health,cleanse.Player.Health);Assert.Equal(actual.Energy,cleanse.Player.Energy);
+        Assert.Equal(5,r.PlayerPoison);Assert.Equal(2,r.Weak);Assert.Equal(1,r.Frost);
+    }
     [Fact] public void All160UpgradesAreExplicitAndImproveWithoutChangingIdentity()
     {
         Assert.Equal(160,GambitCatalog.Cards.Length);
