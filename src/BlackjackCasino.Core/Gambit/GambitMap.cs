@@ -23,7 +23,7 @@ public static class GambitMap
         unchecked {x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;return x^(x>>16);}
     }
 
-    private static string[] Row(uint seed,int step,int depth)
+    private static string[] Row(uint seed,int step,int depth,int version)
     {
         int room=step%depth;
         if(room==depth-1)return ["boss"];
@@ -44,6 +44,16 @@ public static class GambitMap
             3=>(Mix(seed^((uint)step*193u))&1u)==0?["battle","event","rest"]:["elite","event","rest"],
             _=>["rest","shop","battle"]
         };
+        if(version>=2)
+        {
+            uint variant=Mix(seed^unchecked((uint)(step/depth+1)*0xa511e9b3u));
+            // Vary corridor widths and room order without losing any special room type.
+            if(room==2)kinds=(variant&1u)==0?["battle","elite"]:["battle","elite","event"];
+            if(room==3&&(variant&2u)!=0)kinds=["forge","blackmarket","event"];
+            if(room==5&&(variant&2u)!=0)kinds=["cache","shrine","event"];
+            if(room==4&&(variant&4u)!=0)kinds=["rift","elite"];
+            if(room==6)kinds=(variant&8u)==0?["rest","shop"]:["rest","shop","rest"];
+        }
         // Keep the first opening choice a regular battle for the existing route API.
         if(room==0)return kinds;
         uint state=Mix(seed^unchecked((uint)(step+1)*0x9e3779b9u));
@@ -61,7 +71,7 @@ public static class GambitMap
         var nodes=new List<GambitMapNode>();
         for(int step=r.MapStart;step<total;step++)
         {
-            string[] kinds=step==r.MapStart&&r.MapInitialRoutes.Count>0?[..r.MapInitialRoutes]:Row(r.MapSeed.Value,step,depth);
+            string[] kinds=step==r.MapStart&&r.MapInitialRoutes.Count>0?[..r.MapInitialRoutes]:Row(r.MapSeed.Value,step,depth,r.WorldVersion);
             for(int i=0;i<kinds.Length;i++)
             {
                 int lane=kinds.Length==1?1:kinds.Length==2?i*2:i;

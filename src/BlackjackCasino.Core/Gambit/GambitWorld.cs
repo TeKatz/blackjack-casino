@@ -4,17 +4,17 @@ public sealed record GambitWorldChoice(int Id,string Name,string NameDe,string D
 public sealed record GambitWorldView(string Name,string NameDe,string Story,string StoryDe,GambitWorldChoice[] Choices);
 public static class GambitWorld
 {
-    public const int CurrentVersion=1;
+    public const int CurrentVersion=2;
     public static int Depth(GambitRun r)=>r.WorldVersion==0?6:8;
     public static int Total(GambitRun r)=>3*Depth(r);
     public static string Room(GambitRun r)=>r.Path.LastOrDefault()??"";
     public static bool BlackMarket(GambitRun r)=>r.Phase=="shop"&&Room(r)=="blackmarket";
-    public static int Price(GambitRun r,int id)=>GambitCards.Price(id)-(BlackMarket(r)&&(GambitCards.Get(id).Rarity is "rare" or "legendary")?10:0);
+    public static int Price(GambitRun r,int id)=>Math.Max(15,GambitCards.Price(id)-(BlackMarket(r)&&(GambitCards.Get(id).Rarity is "rare" or "legendary")?10:0)-(GambitEconomy.Active(r)&&r.ShopSaleCard==id&&r.Phase=="shop"?10:0));
     public static int RemovePrice(GambitRun r)=>(BlackMarket(r)?25:35)+10*r.Removals;
     public static int RelicPrice=>65;
-    public static bool Valid(GambitRun r)=>(r.WorldVersion is 0 or CurrentVersion)&&r.ShopRelic>=-1&&r.ShopRelic<GambitCatalog.Relics.Length&&
+    public static bool Valid(GambitRun r)=>(r.WorldVersion is 0 or 1 or CurrentVersion)&&r.ShopRelic>=-1&&r.ShopRelic<GambitCatalog.Relics.Length&&
         (r.ShopRelic==-1||(GambitEquipment.Active(r)?r.Phase=="shop"&&GambitEquipment.Eligible(r,r.ShopRelic):BlackMarket(r)&&r.ShopRelic>=50&&r.ShopRelic<58&&!r.Relics.Contains(r.ShopRelic)))&&
-        (r.WorldVersion==0||r.Phase!="event"||Current(r) is not null);
+        (r.WorldVersion==0||r.Phase!="event"||Current(r) is not null)&&GambitEconomy.Valid(r);
     private sealed record Choice(string Name,string De,string Effect,int Value=0,int Gold=0,int Hp=0);
     private sealed record Encounter(string Story,string De,Choice A,Choice B);
     private static Choice C(string n,string de,string e,int v=0,int g=0,int hp=0)=>new(n,de,e,v,g,hp);
@@ -50,7 +50,31 @@ public static class GambitWorld
         "event" when r.Event>=0&&r.Event<Events.Length=>Events[r.Event],
         _=>null
     };
-    public static bool IsExpandedEvent(GambitRun r)=>r.WorldVersion==CurrentVersion&&r.Phase=="event"&&Current(r) is not null;
+    public static bool IsExpandedEvent(GambitRun r)=>r.WorldVersion>=1&&r.Phase=="event"&&Current(r) is not null;
+    private static Choice[] Choices(GambitRun r,Encounter e)
+    {
+        if(!GambitEconomy.Active(r))return [e.A,e.B];
+        // The extra option is derived from the saved room/act and current resources, never rolled in View().
+        Choice extra=Room(r) switch
+        {
+            "cache"=>C("Unlock the medicine chest","Medizintruhe öffnen","potion",0,12),
+            "shrine"=>C("Lift a curse","Fluch aufheben","purge",0,15),
+            "forge"=>C("Trade spare metal","Altmetall eintauschen","max",3,18),
+            "rift"=>C("Seal the rift","Riss versiegeln","max",4,12),
+            _=>(r.Event%6) switch
+            {
+                0=>C("Offer a remedy","Heilmittel erbitten","potion",0,12+2*r.Act),
+                1=>C("Sell a basic technique","Grundtechnik verkaufen","sell",18+3*r.Act),
+                2=>C("Lift a curse","Fluch aufheben","purge",0,15),
+                3=>C("Seek a blessing","Segen erbitten","max",3+r.Act,18+3*r.Act),
+                4=>C("Take the challenge","Herausforderung annehmen","fight"),
+                _=>C("Study a technique","Technik studieren","upgrade",1,12+3*r.Act)
+            }
+        };
+        Choice Adjust(Choice c)=>c.Effect=="gold"?c with {Value=c.Value+5*(r.Act-1)}:c.Effect=="heal"?c with {Value=c.Value+2*(r.Act-1)}:c;
+        return [Adjust(e.A),Adjust(e.B),extra];
+    }
+    private static int BasicIndex(GambitRun r)=>r.Deck.FindIndex(id=>!GambitCards.Upgraded(id)&&(id==r.Hero*20||id==r.Hero*20+1));
     private static int UpgradeCount(GambitRun r)=>r.Deck.Count(GambitMechanics.Upgradeable);
     private static string Reason(GambitRun r,Choice c,bool de)
     {
@@ -60,6 +84,9 @@ public static class GambitWorld
         if(c.Effect is "card" or "curseGold"&&r.Deck.Count>=60)return de?"Deck voll":"Deck full";
         if(c.Effect=="upgrade"&&UpgradeCount(r)==0)return de?"Keine verbesserbaren Karten":"No upgradeable cards";
         if(c.Effect=="max"&&r.MaxHealth>=200)return de?"Maximale LP erreicht":"Maximum HP reached";
+        if(c.Effect=="potion"&&(!GambitEquipment.Active(r)||r.Potions.Count>=GambitEquipment.PotionCap))return de?"Trankgürtel voll oder nicht verfügbar":"Potion belt full or unavailable";
+        if(c.Effect=="purge"&&(!r.Deck.Contains(GambitMechanics.Debt)||r.Deck.Count<=5))return de?"Kein entfernbarer Fluch":"No removable curse";
+        if(c.Effect=="sell"&&(BasicIndex(r)<0||r.Deck.Count<=5))return de?"Keine entbehrliche Grundkarte":"No spare basic card";
         if(c.Effect=="heal"&&r.Health==r.MaxHealth)return de?"LP bereits voll":"Already at full HP";
         return "";
     }
@@ -75,6 +102,9 @@ public static class GambitWorld
             "card"=>c.Value==2?(de?"Zufällige seltene oder legendäre Karte":"Random rare or legendary card"):(de?"Zufällige ungewöhnliche oder bessere Karte":"Random uncommon or better card"),
             "relic"=>de?"Zufälliges neues Relikt (bei vollem Inventar Austausch)":"Random new relic (exchange if inventory full)",
             "upgrade"=>(de?"Zufällige Karten verbessern: ":"Random cards upgraded: ")+Math.Min(c.Value,UpgradeCount(r)),
+            "potion"=>de?"Ein Heiltrank (14 LP bei Verwendung)":"One healing potion (14 HP when used)",
+            "purge"=>de?"Eine verfluchte Schuld entfernen":"Remove one Cursed Debt",
+            "sell"=>"+"+Math.Min(c.Value,100000-r.Gold)+" Gold · "+(de?"Erste unverbesserte Grundkarte entfernen":"Remove first unupgraded basic card")+(BasicIndex(r)>=0?" ("+(de?GambitCards.Get(r.Deck[BasicIndex(r)]).NameDe:GambitCards.Get(r.Deck[BasicIndex(r)]).Name)+")":""),
             "fight"=>de?"Elitebegegnung · garantiertes Relikt bei Sieg (wenn Platz)":"Elite encounter · guaranteed relic on victory (if space)",
             _=>""
         };
@@ -89,14 +119,15 @@ public static class GambitWorld
             "forge"=>("Ember Forge","Glutschmiede"),"rift"=>("Unstable Rift","Instabiler Riss"),
             _=>(GambitCatalog.Events[r.Event].Name,GambitCatalog.Events[r.Event].NameDe)
         };
-        var choices=new[]{e.A,e.B}.Select((c,i)=>new GambitWorldChoice(i,c.Name,c.De,Detail(r,c,false),Detail(r,c,true),Reason(r,c,false)=="",Reason(r,c,false),Reason(r,c,true))).ToArray();
+        var choices=Choices(r,e).Select((c,i)=>new GambitWorldChoice(i,c.Name,c.De,Detail(r,c,false),Detail(r,c,true),Reason(r,c,false)=="",Reason(r,c,false),Reason(r,c,true))).ToArray();
         return new(name,de,e.Story,e.De,choices);
     }
     // Returns true for an optional fight. All other effects finish the room.
     public static bool Resolve(GambitRun r,int id,Func<int,int> next,Action awardRelic)
     {
-        if(!IsExpandedEvent(r)||Current(r) is not { } e||id is <0 or >1)throw new ArgumentException("Invalid event choice.");
-        var c=id==0?e.A:e.B;string reason=Reason(r,c,false);
+        if(!IsExpandedEvent(r)||Current(r) is not { } e||id<0)throw new ArgumentException("Invalid event choice.");
+        var choices=Choices(r,e);if(id>=choices.Length)throw new ArgumentException("Invalid event choice.");
+        var c=choices[id];string reason=Reason(r,c,false);
         if(reason!="")throw new ArgumentException(reason);
         r.Gold-=c.Gold;r.Health-=c.Hp;
         switch(c.Effect)
@@ -116,6 +147,9 @@ public static class GambitWorld
                     if(indices.Length==0)break;r.Deck[indices[next(indices.Length)]]+=80;
                 }
                 break;
+            case "potion":GambitEquipment.OfferPotion(r,0);break;
+            case "purge":r.Deck.Remove(GambitMechanics.Debt);break;
+            case "sell":r.Deck.RemoveAt(BasicIndex(r));r.Gold=Math.Min(100000,r.Gold+c.Value);break;
             case "fight":return true;
         }
         return false;

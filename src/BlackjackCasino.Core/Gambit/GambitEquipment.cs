@@ -46,8 +46,8 @@ public static class GambitEquipment
         var info=Relics[id];
         return (info.Hero<0||info.Hero==r.Hero)&&(info.Starter<0||GambitArchetypes.Active(r)&&info.Starter==r.Starter);
     }
-    public static int RelicPrice(GambitRun r,int id)=>Active(r)?Math.Max(25,Relics[id].Price-(GambitWorld.BlackMarket(r)?5:0)):65;
-    public static int PotionPrice(GambitRun r,int id)=>Potions[id].Price-(GambitWorld.BlackMarket(r)?3:0);
+    public static int RelicPrice(GambitRun r,int id)=>Active(r)?Math.Max(25,Relics[id].Price-(GambitWorld.BlackMarket(r)?5:0)-(GambitEconomy.Active(r)&&r.MerchantKind==1?5:0)):65;
+    public static int PotionPrice(GambitRun r,int id)=>Potions[id].Price-(GambitWorld.BlackMarket(r)?3:0)-(GambitEconomy.Active(r)&&r.MerchantKind==2?4:0);
     public static bool Valid(GambitRun r)
     {
         if(r.EquipmentVersion is not (0 or Version)||r.Potions is null||r.Potions.Count>PotionCap||!r.Potions.All(PotionId)||r.ShopPotions is null||r.ShopPotions.Count>2||!r.ShopPotions.All(PotionId)||r.ShopPotions.Distinct().Count()!=r.ShopPotions.Count)return false;
