@@ -122,10 +122,10 @@ public static class GambitLegacy
         {
             int cleared=Math.Max(0,r.GauntletCleared-(old?.GauntletCleared??0));int elapsedGauntlet=Math.Clamp(seconds,0,120);r.ActiveSeconds+=elapsedGauntlet;
             var classBest=c.GauntletClassBest.ToArray();classBest[r.Hero]=Math.Max(classBest[r.Hero],r.GauntletCleared);
-            var history=c.History.ToArray();int index=history.Length>0&&history[0].Outcome=="won"&&history[0].Hero==r.Hero&&history[0].Seed==(r.MapSeed??r.Seed)?0:-1;
-            if(index>=0)history[index]=history[index] with {GauntletCleared=r.GauntletCleared,GauntletOutcome=r.GauntletOutcome};
+            var gauntletHistory=c.History.ToArray();int index=gauntletHistory.Length>0&&gauntletHistory[0].Outcome=="won"&&gauntletHistory[0].Hero==r.Hero&&gauntletHistory[0].Seed==(r.MapSeed??r.Seed)?0:-1;
+            if(index>=0)gauntletHistory[index]=gauntletHistory[index] with {GauntletCleared=r.GauntletCleared,GauntletOutcome=r.GauntletOutcome};
             bool complete=r.GauntletOutcome=="completed"&&old?.GauntletOutcome!="completed";
-            return candidate with {Career=c with {History=history,Gauntlets=c.Gauntlets+(action=="gauntletStart"?1:0),GauntletWins=c.GauntletWins+(complete?1:0),GauntletBattles=c.GauntletBattles+cleared,BestGauntlet=Math.Max(c.BestGauntlet,r.GauntletCleared),GauntletClassBest=classBest,GoldSpent=c.GoldSpent+Math.Max(0,r.GoldSpentInRun-(old?.GoldSpentInRun??0)),Potions=c.Potions+(action=="potion"?1:0),Upgrades=c.Upgrades+Math.Max(0,r.Deck.Count(GambitCards.Upgraded)-(old?.Deck.Count(GambitCards.Upgraded)??0)),ActiveSeconds=c.ActiveSeconds+elapsedGauntlet,PeakPoison=Math.Max(c.PeakPoison,r.Foes.Select(f=>f.Poison).DefaultIfEmpty().Max()),PeakRelics=Math.Max(c.PeakRelics,r.Relics.Count),SeenRelics=c.SeenRelics.Concat(r.Relics).Distinct().Order().ToArray()}};
+            return candidate with {Career=c with {History=gauntletHistory,Gauntlets=c.Gauntlets+(action=="gauntletStart"?1:0),GauntletWins=c.GauntletWins+(complete?1:0),GauntletBattles=c.GauntletBattles+cleared,BestGauntlet=Math.Max(c.BestGauntlet,r.GauntletCleared),GauntletClassBest=classBest,GoldSpent=c.GoldSpent+Math.Max(0,r.GoldSpentInRun-(old?.GoldSpentInRun??0)),Potions=c.Potions+(action=="potion"?1:0),Upgrades=c.Upgrades+Math.Max(0,r.Deck.Count(GambitCards.Upgraded)-(old?.Deck.Count(GambitCards.Upgraded)??0)),ActiveSeconds=c.ActiveSeconds+elapsedGauntlet,PeakPoison=Math.Max(c.PeakPoison,r.Foes.Select(f=>f.Poison).DefaultIfEmpty().Max()),PeakRelics=Math.Max(c.PeakRelics,r.Relics.Count),SeenRelics=c.SeenRelics.Concat(r.Relics).Distinct().Order().ToArray()}};
         }
         int idx=r.Hero*3+r.Starter;
         var mastery=c.Mastery.ToArray();var challenges=c.Challenges.ToArray();

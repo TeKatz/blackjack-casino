@@ -21,7 +21,7 @@ public sealed class GambitEndgameTests
     private static GambitProgress Kill(GambitProgress p)
     {
         var r=R(p);foreach(var foe in r.Foes){foe.Health=1;foe.Block=0;foe.Ward=0;foe.Reflect=0;}
-        GambitCombat.Sync(r);r.Hand=[16];r.Energy=10;r.Weak=0;r.Strength=50;
+        GambitCombat.Sync(r);r.Hand=[11];r.Energy=10;r.Weak=0;r.Strength=50;
         return Act(p,"play",0,0);
     }
     private static GambitProgress ResolveEquipment(GambitProgress p)
