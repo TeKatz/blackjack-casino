@@ -30,3 +30,5 @@ A green CI run **does not replace** real-Windows manual inspection for hover qua
 ## Icon-only navigation regression
 
 Midnight Gambit uses `GambitArrowButton` for icon-only previous/next controls in the menu, mastery, achievements and hand. The shared SVG and CSS own the icon geometry, button dimensions, focus and disabled styling; do not use text glyphs or ornate text-button skins for these controls. The frontend contract test verifies markup and adoption. The Windows WebView2 smoke opens the real menu, mastery and achievements, verifies the icon center against the actual button bounds and the absence of border-image, checks paging, and validates mastery sprite containment. For additional icon-only controls, add equivalent real-render geometry checks to the affected screen and verify both enabled and disabled states. Manual inspection at other DPI and viewport sizes remains required.
+
+Node-only source/CSS assertions belong in JavaScript Vitest files (for example `gambitArrowSource.test.js`), separate from typed browser/React tests; the frontend TypeScript configuration intentionally provides Vite/DOM types, not Node globals.
