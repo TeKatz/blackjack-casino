@@ -11,7 +11,7 @@ const tabs:{id:GameGroup;de:string;en:string}[]=[
   {id:'arcade',de:'Arcade',en:'Arcade'},
 ];
 const symbols:Record<string,string>={
-  'midnight-gambit':'♠',blackjack:'♠','midnight-dice':'⚄','tower-defense':'♜',minesweeper:'✺',sudoku:'▦','sudoku-x':'╳','sudoku-killer':'Σ','sudoku-jigsaw':'▩','sudoku-samurai':'✧','sudoku-mini':'▫','midnight-reels':'▣',
+  'midnight-gambit-story':'♠','midnight-gambit':'♠',blackjack:'♠','midnight-dice':'⚄','tower-defense':'♜',minesweeper:'✺',sudoku:'▦','sudoku-x':'╳','sudoku-killer':'Σ','sudoku-jigsaw':'▩','sudoku-samurai':'✧','sudoku-mini':'▫','midnight-reels':'▣',
   'midnight-manor':'☽','neon-vault':'◇','nine-lives':'●',
   'neon-features':'◇','nine-features':'●','legacy-slots':'▣',
 };

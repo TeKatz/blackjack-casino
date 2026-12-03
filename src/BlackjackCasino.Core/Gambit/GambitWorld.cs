@@ -5,8 +5,8 @@ public sealed record GambitWorldView(string Name,string NameDe,string Story,stri
 public static class GambitWorld
 {
     public const int CurrentVersion=2;
-    public static int Depth(GambitRun r)=>r.WorldVersion==0?6:8;
-    public static int Total(GambitRun r)=>3*Depth(r);
+    public static int Depth(GambitRun r)=>r.Story?(r.Act==3?3:4):r.WorldVersion==0?6:8;
+    public static int Total(GambitRun r)=>r.Story?11:3*Depth(r);
     public static string Room(GambitRun r)=>r.Path.LastOrDefault()??"";
     public static bool BlackMarket(GambitRun r)=>r.Phase=="shop"&&Room(r)=="blackmarket";
     public static int Price(GambitRun r,int id)=>GambitLegacy.Price(r,Math.Max(15,GambitCards.Price(id)-(BlackMarket(r)&&(GambitCards.Get(id).Rarity is "rare" or "legendary")?10:0)-(GambitEconomy.Active(r)&&r.ShopSaleCard==id&&r.Phase=="shop"?10:0)),true);

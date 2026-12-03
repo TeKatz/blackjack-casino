@@ -214,6 +214,13 @@ jobs:
           }
           if (Test-Path artifacts/preview-app/MidnightIndustries) { throw "Retired game must not be packaged" }
 
+      - name: Exercise the packaged casino and Gambit story entry in WebView2
+        shell: pwsh
+        run: |
+          $app = (Resolve-Path artifacts/preview-app/BlackjackCasino.NativeShell.exe).Path
+          $process = Start-Process -FilePath $app -ArgumentList '--web-smoke' -Wait -PassThru -NoNewWindow
+          if ($process.ExitCode -ne 0) { throw "Packaged WebView2 smoke failed ($($process.ExitCode))." }
+
       - name: Verify native browser artwork and game asset packaging
         shell: pwsh
         run: ./tools/verify_published_artwork.ps1 -AppDirectory artifacts/preview-app -OutputDirectory artifacts/published-artwork-smoke

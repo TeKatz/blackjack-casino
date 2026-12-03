@@ -17,3 +17,5 @@ The native card preview carries a complete, per-target player state and all affe
 ## Menu and progression showcase
 
 The main menu uses existing locally packaged pixel-art panoramas, class-colored champion slides, a transparent Pixi atmosphere with pointer parallax and bounded particles, and separate campaign and archive controls. Animation stops when reduced motion is selected; the Pixi layer is optional and its absence does not prevent navigation. The mastery archive provides class and archetype selection, XP progression and alternate-deck milestones from recorded career data. Achievements retain the global casino claim mechanism, with search, status filters, progress sorting and paginated browsing. No save schema, reward rules or gameplay changes. Manual acceptance covers active and inactive campaigns, all four class slides, keyboard access, motion off, WebView2 resize and achievement filtering in both languages.
+
+The [Last Hand Ledger story mode](gambit-story.md) shares the combat presentation and has an independent save.

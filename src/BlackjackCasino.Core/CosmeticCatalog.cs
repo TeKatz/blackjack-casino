@@ -25,6 +25,7 @@ public static class CosmeticCatalog
         new("title-mastery-scratch", "Ticket Connoisseur", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-teal"),
         new("title-gambit-beyond", "Beyond Midnight", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit gauntlet reward.", "title-violet"),
         new("title-gambit-four-crowns", "Four Crowns", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit gauntlet reward.", "title-dynasty-gold"),
+        new("title-gambit-last-hand", "Last Hand", CosmeticKind.Title, 0, false, "Complete The Last Hand Ledger.", "title-gold"),
         new("title-gambit-midnight", "Midnight Survivor", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit challenge reward.", "title-violet"),
         new("title-gambit-master", "Master of All", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit challenge reward.", "title-gold"),
         new("title-gambit-trials", "Keeper of Trials", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit challenge reward.", "title-dynasty-gold"),
@@ -175,6 +176,9 @@ public static class CosmeticCatalog
     public static IReadOnlyList<CosmeticDefinition> All => Cosmetics;
 
     public static IReadOnlyList<CosmeticDefinition> ShopItems => Cosmetics.Where(x => x.ShopAvailable).ToArray();
+
+    public static string DisplayName(string id, bool german) =>
+        id == "title-gambit-last-hand" && german ? "Letzte Hand" : Get(id).Name;
 
     public static CosmeticDefinition Get(string id) => Cosmetics.First(x => string.Equals(x.Id, id, StringComparison.Ordinal));
 

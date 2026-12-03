@@ -67,7 +67,7 @@ internal static class NativeLobbySnapshot
             Level = player.Level,
             Coins = player.Coins.ToString("N0", CultureInfo.InvariantCulture),
             Prestige = player.Prestige,
-            Title = CosmeticCatalog.Get(player.EquippedTitleId).Name,
+            Title = CosmeticCatalog.DisplayName(player.EquippedTitleId, preferences.Language == UiLanguagePreference.German),
             TitleVariant = CosmeticCatalog.Get(player.EquippedTitleId).VisualVariant ?? "title-default",
             PortraitVariant = CosmeticCatalog.Get(player.EquippedPortraitId).VisualVariant ?? "portrait-house-guest",
             FrameVariant = CosmeticCatalog.Get(player.EquippedFrameId).VisualVariant ?? "classic",

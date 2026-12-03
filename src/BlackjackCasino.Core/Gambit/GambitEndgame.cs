@@ -7,7 +7,7 @@ public static class GambitEndgame
     public static bool Balanced(GambitRun r)=>r.BalanceVersion>=1;
     public static bool Tuned(GambitRun r)=>r.BalanceVersion>=2;
     public static bool Active(GambitRun r)=>r.GauntletStage>0&&r.GauntletOutcome=="";
-    public static bool CanEnter(GambitRun r)=>Balanced(r)&&r.LegacyVersion==1&&r.Challenge<0&&r.Phase=="won"&&r.GauntletStage==0&&r.Health>0;
+    public static bool CanEnter(GambitRun r)=>!r.Story&&Balanced(r)&&r.LegacyVersion==1&&r.Challenge<0&&r.Phase=="won"&&r.GauntletStage==0&&r.Health>0;
     public static string Kind(int stage)=>stage%3==0?"boss":"elite";
     public static int HealthBonus(GambitRun r)=>Active(r)?18+r.GauntletStage*12:Balanced(r)?r.Difficulty*2+(Tuned(r)?6:0):0;
     public static int HealPrice(GambitRun r)=>GambitLegacy.Price(r,25);

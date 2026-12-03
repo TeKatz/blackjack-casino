@@ -56,6 +56,16 @@ internal sealed partial class NativeShellForm
                     RefreshLobbyShop();
                     RefreshLobbyScratchcards();
                     break;
+                case "lobby.gambit.story.clock" when activeMode is null && listening && ready:
+                    runtime.StartStoryClock();
+                    break;
+                case "lobby.gambit.story.ready" when activeMode is null && listening && ready:
+                    hostAudio.BeginGambit();runtime.ResetGambitClock();
+                    Post("lobby.gambit.story.snapshot",runtime.GambitSnapshot(story: true));
+                    break;
+                case "lobby.gambit.story.command" when activeMode is null && listening && ready:
+                    Post("lobby.gambit.story.snapshot",runtime.ApplyGambit(root, story: true));
+                    break;
                 case "lobby.gambit.ready" when activeMode is null && listening && ready:
                     hostAudio.BeginGambit();runtime.ResetGambitClock();
                     Post("lobby.gambit.snapshot",runtime.GambitSnapshot());

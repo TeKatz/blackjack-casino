@@ -49,6 +49,7 @@ internal static class PlayerProfileTransactionSnapshot
             Adventure = source.Adventure,
             ExpandedChallenges = source.ExpandedChallenges,
             GambitRecords = source.GambitRecords,
+            GambitStoryRecords = source.GambitStoryRecords,
             IndianRuby = source.IndianRuby,
             TowerDefense = source.TowerDefense,
             Minesweeper = source.Minesweeper,

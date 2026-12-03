@@ -507,7 +507,34 @@ internal static class NativeShellWebSmoke
                 await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('dialog.gambit-dialog-achievements .gambit-dialog-head button')?.click()");
                 await RequireGambitAsync("!document.querySelector('dialog[open]')", "Gambit achievements did not close.");
-                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.gambit-back')?.click()");
+                async Task ClickStoryAsync(string selector)
+                {
+                    string query = JsonSerializer.Serialize(selector);
+                    await RequireGambitAsync($"(() => {{ const b=document.querySelector({query}); if(!b||b.disabled||b.closest('[inert]'))return false; b.click(); return true; }})()",
+                        "Story control unavailable: " + selector);
+                }
+                await ClickStoryAsync("[data-gambit-story-entry]");
+                await ClickStoryAsync("[data-ledger-new]");
+                await ClickStoryAsync("[data-ledger-start]");
+                await ClickStoryAsync("[data-ledger-skip]");
+                await ClickStoryAsync("[data-ledger-page='S00.note'] .ledger-actions button");
+                await RequireGambitAsync("""
+                    (()=>{const a=[...document.querySelectorAll("[data-ledger-page='S00.choice'] .ledger-actions button")];
+                      return a.length===2&&a.every(b=>{const r=b.getBoundingClientRect();return r.width>40&&r.height>=40&&r.left>=0&&r.right<=innerWidth+1})})()
+                    """, "Story intro skipped its choice or clipped a response.");
+                await ClickStoryAsync(".gambit-back");
+                await ClickStoryAsync("[data-ledger-resume]");
+                await ClickStoryAsync("[data-ledger-page='S00.choice'] .ledger-actions button");
+                foreach (var page in new[] { "S00.sleeve", "S00.roll", "S01.chapter", "S01.stair", "S01.bell" })
+                    await ClickStoryAsync($"[data-ledger-page='{page}'] .ledger-actions button");
+                await RequireGambitAsync("Boolean(document.querySelector('.gambit-battle .gambit-arena'))",
+                    "The first story duel did not open.");
+                await ClickStoryAsync(".gambit-back");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-ledger-resume]'))", "Story checkpoint missing.");
+                await ClickStoryAsync(".gambit-back");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-gambit-story-entry]'))", "Gambit menu missing after story return.");
+                Console.WriteLine("PASS: story menu, skip, choice bounds, resume and native first duel.");
+                await ClickStoryAsync(".gambit-back");
                 await RequireGambitAsync("!document.querySelector('.gambit-fullscreen')", "Gambit did not return to the lobby.");
                 Console.WriteLine("PASS: Gambit native arrow geometry and mastery portrait bounds.");
                 Console.WriteLine("PASS: WPF-free native React casino lobby.");

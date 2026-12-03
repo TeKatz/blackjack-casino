@@ -112,7 +112,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 AutomaticallyAwarded = challenge.Category == ChallengeCategory.Jigsaw,
                 challenge.CoinReward,
                 CosmeticReward = challenge.CosmeticRewardId is string cosmeticId
-                    ? CosmeticCatalog.Get(cosmeticId).Name : null,
+                    ? CosmeticCatalog.DisplayName(cosmeticId, german) : null,
                 CosmeticRewardVariant = challenge.CosmeticRewardId is string variantId
                     ? CosmeticCatalog.Get(variantId).VisualVariant : null,
                 CosmeticRewardKind = challenge.CosmeticRewardId is string kindId
@@ -387,6 +387,22 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 RecordMetric("Moves in saved puzzles", RecordNumber(runs.Sum(x => (long)x.Value.Moves))),
                 RecordMetric("Hints in saved puzzles", RecordNumber(runs.Sum(x => (long)x.Value.Hints)))));
         }
+        if (BlackjackCasino.Core.Gambit.GambitStory.Valid(runtime.Preferences.GambitStory))
+        {
+            var story = runtime.Preferences.GambitStory.Career;
+            bool de = runtime.Preferences.Language == UiLanguagePreference.German;
+            games.Add(Activity("midnight-gambit-story", de ? "Midnight Gambit · Geschichte" : "Midnight Gambit · Story",
+                RecordMetric(de ? "Begonnene Geschichten" : "Stories started", RecordNumber(story.Starts)),
+                RecordMetric(de ? "Abschlüsse" : "Completions", RecordNumber(story.Opened + story.Recorded)),
+                RecordMetric(de ? "Buch geöffnet" : "Ledger opened", RecordNumber(story.Opened)),
+                RecordMetric(de ? "Namen ausgetragen" : "Names released on record", RecordNumber(story.Recorded)),
+                RecordMetric(de ? "Kampf-Wiederholungen" : "Battle retries", RecordNumber(story.Retries)),
+                RecordMetric(de ? "Aktive Kampfzeit (Minuten)" : "Active battle time (minutes)", RecordNumber(story.ActiveSeconds / 60)),
+                RecordMetric(de ? "Meiste Siege · Wächter" : "Most victories · Warden", RecordNumber(story.BestVictories[0])),
+                RecordMetric(de ? "Meiste Siege · Schurke" : "Most victories · Rogue", RecordNumber(story.BestVictories[1])),
+                RecordMetric(de ? "Meiste Siege · Arkanist" : "Most victories · Arcanist", RecordNumber(story.BestVictories[2])),
+                RecordMetric(de ? "Meiste Siege · Alchemist" : "Most victories · Alchemist", RecordNumber(story.BestVictories[3]))));
+        }
         var gambit = runtime.Preferences.Gambit;
         if (BlackjackCasino.Core.Gambit.Gambit.Valid(gambit))
         {
@@ -494,7 +510,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
             profile.Level,
             profile.Prestige,
             Coins = RecordNumber(profile.Coins),
-            Title = CosmeticCatalog.Get(profile.EquippedTitleId).Name,
+            Title = CosmeticCatalog.DisplayName(profile.EquippedTitleId, runtime.Preferences.Language == UiLanguagePreference.German),
             TitleVariant = CosmeticCatalog.Get(profile.EquippedTitleId).VisualVariant ?? "title-default",
             PortraitVariant = CosmeticCatalog.Get(profile.EquippedPortraitId).VisualVariant ?? "portrait-house-guest",
             FrameVariant = CosmeticCatalog.Get(profile.EquippedFrameId).VisualVariant ?? "classic",
@@ -506,7 +522,8 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 .Select(item => new { item.Id, item.Name, item.Description, VisualVariant = item.VisualVariant ?? "" }).ToArray(),
             Titles = CosmeticCatalog.All.Where(item => item.Kind == CosmeticKind.Title
                 && profile.OwnedCosmeticIds.Contains(item.Id, StringComparer.Ordinal))
-                .Select(item => new { item.Id, item.Name, item.Description, VisualVariant = item.VisualVariant ?? "" }).ToArray(),
+                .Select(item => new { item.Id, Name = CosmeticCatalog.DisplayName(item.Id, runtime.Preferences.Language == UiLanguagePreference.German),
+                    Description = item.Id == "title-gambit-last-hand" && runtime.Preferences.Language == UiLanguagePreference.German ? "Schließe Das Buch der letzten Hand ab." : item.Description, VisualVariant = item.VisualVariant ?? "" }).ToArray(),
             ProfileExperience = RecordNumber(profile.LifetimeExperience),
             Playtime = RecordDuration(progressionController.TotalPlaytime),
             OwnedCosmetics = profile.OwnedCosmeticIds.Count,

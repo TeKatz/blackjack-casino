@@ -9,6 +9,7 @@ public static class ProfileNormalization
     {
         ArgumentNullException.ThrowIfNull(state);
         state.ExpandedChallenges ??= new();
+        if (!Gambit.GambitStory.ValidCareer(state.GambitStoryRecords)) state.GambitStoryRecords = new();
         if (!Gambit.GambitLegacy.Valid(state.GambitRecords)) state.GambitRecords = new();
         state.Kniffel ??= new();
         state.Kniffel.MultipleKniffelGames = Math.Clamp(state.Kniffel.MultipleKniffelGames, 0, Math.Max(0, state.Kniffel.CompletedGames));

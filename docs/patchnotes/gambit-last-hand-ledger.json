@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Gambit · The Last Hand Ledger",
+      "titleDe": "Midnight Gambit · Das Buch der letzten Hand",
+      "description": "Join Mara in a separate, offline three-chapter story. Trace Nils’s name through the archive, choose a witness and decide the fate of the ledger. Both endings count toward your casino achievements.",
+      "descriptionDe": "Begleite Mara in einer eigenen Offline-Geschichte mit drei Kapiteln. Folge Nils’ Namen durch das Archiv, wähle eine Zeugin und entscheide über das Buch. Beide Enden zählen für deine Casino-Erfolge."
+    }
+  ]
+}

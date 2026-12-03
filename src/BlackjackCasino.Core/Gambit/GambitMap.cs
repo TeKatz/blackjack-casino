@@ -6,7 +6,7 @@ public sealed record GambitMapView(GambitMapNode[] Nodes,int[] Trail,int[] Reach
 public static class GambitMap
 {
     private static readonly string[] Kinds=["battle","elite","event","shop","rest","cache","shrine","forge","blackmarket","rift"];
-    public static int Step(GambitRun r)=>(r.Act-1)*GambitWorld.Depth(r)+r.Room;
+    public static int Step(GambitRun r)=>(r.Act-1)*(r.Story?4:GambitWorld.Depth(r))+r.Room;
 
     // Legacy runs retain completed rooms and any already presented choices.
     public static void Prepare(GambitRun r)
@@ -66,12 +66,12 @@ public static class GambitMap
 
     public static GambitMapNode[] Nodes(GambitRun r)
     {
-        int depth=GambitWorld.Depth(r),total=GambitWorld.Total(r);
+        int depth=r.Story?4:GambitWorld.Depth(r),total=GambitWorld.Total(r);
         if(!r.MapSeed.HasValue||r.MapStart<0||r.MapStart>total)return [];
         var nodes=new List<GambitMapNode>();
         for(int step=r.MapStart;step<total;step++)
         {
-            string[] kinds=step==r.MapStart&&r.MapInitialRoutes.Count>0?[..r.MapInitialRoutes]:Row(r.MapSeed.Value,step,depth,r.WorldVersion);
+            string[] kinds=r.Story?GambitStory.Route(step):step==r.MapStart&&r.MapInitialRoutes.Count>0?[..r.MapInitialRoutes]:Row(r.MapSeed.Value,step,depth,r.WorldVersion);
             for(int i=0;i<kinds.Length;i++)
             {
                 int lane=kinds.Length==1?1:kinds.Length==2?i*2:i;

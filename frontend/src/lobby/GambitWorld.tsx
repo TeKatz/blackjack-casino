@@ -8,4 +8,4 @@ export function WorldEncounter({world,language,pending,onChoose,onLeave}:{world:
 }
 export const isBlackMarket=(run:{phase:string;path:string[]})=>run.phase==='shop'&&run.path.at(-1)==='blackmarket';
 export const worldCardPrice=(price:number,rarity:string|undefined,black:boolean)=>price-(black&&(rarity==='rare'||rarity==='legendary')?10:0);
-export const worldDepth=(run:{worldVersion?:number})=>(run.worldVersion??0)>=1?8:6;
+export const worldDepth=(run:{worldVersion?:number;story?:boolean;act?:number})=>run.story?(run.act===3?3:4):(run.worldVersion??0)>=1?8:6;

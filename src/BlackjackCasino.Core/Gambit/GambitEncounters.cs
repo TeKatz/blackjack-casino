@@ -61,7 +61,8 @@ public static class GambitEncounters
         var pool=Formations.Where(x=>x.Act==encounterAct&&x.Kind==room&&(r.Room!=1||x.Enemies.Length==1)).ToArray();
         if(pool.Length==0)pool=Formations.Where(x=>x.Act==encounterAct&&x.Kind==room).ToArray();
         if(pool.Length>1)pool=pool.Where(x=>x.Id!=r.FormationId).ToArray();
-        var formation=pool[next(pool.Length)];r.FormationId=formation.Id;
+        var formation=r.Story && room=="boss" ? Formations[31+(r.Act-1)*2]
+            : r.Story && room=="elite" ? Formations[27] : pool[next(pool.Length)];r.FormationId=formation.Id;
         int count=formation.Enemies.Length;
         int leaderHp=GambitCatalog.Enemies[formation.Enemies[0]].Health;
         int budget=leaderHp+r.Difficulty*4+GambitEndgame.HealthBonus(r)+(room=="elite"?8+(GambitLegacy.Tier(r,1)?12:0):0);

@@ -10,7 +10,7 @@ export function landscapeFit(width:number,height:number,sourceWidth:number,sourc
  return {scale,x:width/2,y:height/2};
 }
 export function soundFor(kind:string){
- return ({attack:'blade_01',magic:'spell_fire_02',poison:'spell_02',guard:'metal_02',heal:'spell_01',energy:'item_gem_02',enemy:'blade_02',click:'book_01',victory:'item_coins_03',defeat:'creature_die_01',buy:'item_coins_01',reward:'item_gem_01',remove:'book_03'} as Record<string,string>)[kind]??'book_02';
+ return ({knock:'item_stone_02',jeton:'item_coins_02',drip:'item_gem_02',tick:'metal_02',receipt:'book_04',attack:'blade_01',magic:'spell_fire_02',poison:'spell_02',guard:'metal_02',heal:'spell_01',energy:'item_gem_02',enemy:'blade_02',click:'book_01',victory:'item_coins_03',defeat:'creature_die_01',buy:'item_coins_01',reward:'item_gem_01',remove:'book_03'} as Record<string,string>)[kind]??'book_02';
 }
 export const MUSIC={menu:'dark_cavern_ambient_001',journey:'dungeon002',battle:'great_labyrinth_bpm160'} as const;
 export type MusicScene=keyof typeof MUSIC;

@@ -20,8 +20,8 @@ public sealed class ChallengeExpansionTests
     [Fact]
     public void ExpandedCatalogIsUniqueLocalizedAndRewardIdsAreValid()
     {
-        Assert.Equal(166, ExpandedChallengeCatalog.All.Count);
-        Assert.Equal(732, ChallengeRegistry.All.Count);
+        Assert.Equal(169, ExpandedChallengeCatalog.All.Count);
+        Assert.Equal(735, ChallengeRegistry.All.Count);
         Assert.Equal(ChallengeRegistry.All.Count, ChallengeRegistry.All.Select(c => c.Id).Distinct().Count());
         var profile = new PlayerProfileState();
         _ = new ProgressionService(profile);
@@ -39,7 +39,7 @@ public sealed class ChallengeExpansionTests
                 Assert.Equal(CosmeticKind.Title, cosmetic.Kind);
             }
         }
-        Assert.Equal(15, ExpandedChallengeCatalog.All.Count(c => c.CosmeticRewardId != null));
+        Assert.Equal(16, ExpandedChallengeCatalog.All.Count(c => c.CosmeticRewardId != null));
     }
 
     [Fact]
