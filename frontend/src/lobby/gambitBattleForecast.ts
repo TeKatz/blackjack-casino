@@ -1,5 +1,5 @@
 export type PlayerForecast={health:number;block:number;energy:number;strength:number;weak:number;playerPoison:number;frost:number;channelEnergy:number;echo:number;evasion:number;classResource:number;reagent:string;stance:string;archetypeTriggers:number;drawCount:number;discardCount:number;exhaustedCount:number;powersCount:number;phase:string};
-export type FoeForecast={slot:number;health:number;block:number;poison:number;weak:number;vulnerable:number;power:number;reflect:number;ward:number};
+export type FoeForecast={slot:number;health:number;block:number;poison:number;weak:number;vulnerable:number;power:number;reflect:number;ward:number;intent?:string;intentAmount?:number;intentExtra?:number;intentHits?:number};
 export type DamageForecast={slot:number;healthLoss:number;blockLoss?:number;poisonDelta?:number;weakDelta?:number;vulnerableDelta?:number;playerHealthDelta?:number;playerBlockDelta?:number;playerEnergyDelta?:number;player?:PlayerForecast|null;foes?:FoeForecast[]|null};
 export type CardForecast={handIndex:number;cost:number;playable?:boolean;reason?:string;targets:DamageForecast[]};
 export type HoverCard={index:number;id:number;revision:number};

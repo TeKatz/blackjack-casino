@@ -1,5 +1,6 @@
 import {StatusGlyph} from './GambitHud';
 import type {CombatFoe} from './gambitAssets';
+import type {FoeForecast} from './gambitBattleForecast';
 type Language='en'|'de';
 export type EnemyProfile={id:number;role:string;roleDe:string;description:string;descriptionDe:string};
 const moves:Record<string,[string,string,string]>={attack:['Attack','Angriff','blade'],heavy:['Heavy strike','Schwerer Schlag','blade'],weaken:['Weaken','Schwächen','moon'],guard:['Guard','Blocken','shield'],fortify:['Fortify','Gruppenschutz','shield'],heal:['Heal allies','Verbündete heilen','heart'],rally:['Rally','Stärken','flame'],poison:['Venom','Giftangriff','flask'],freeze:['Frost','Frost','spark'],double:['Double strike','Doppelschlag','blade'],judgment:['Judgment','Urteil','eye'],mirror:['Mirror ward','Spiegelwall','shield'],summon:['Summon','Verstärkung','crown'],dealerSummon:['Deal a hand','Neue Hand','crown'],dealerCollect:['Collect debt','Schulden eintreiben','flame'],ash:['Ash ritual','Ascheritual','flask'],timeLock:['Time lock','Zeitsperre','spark'],prism:['Prismatic ward','Prismaschild','shield'],edict:['Royal edict','Königlicher Erlass','crown'],finalWager:['Final wager','Letzter Einsatz','eye']};
@@ -21,9 +22,10 @@ export function enemyIntent(f:CombatFoe,language:Language,ascension=0){
  const secondary=specials[kind]?detail:kind==='poison'?'+'+extra+(de?' Gift':' Poison'):kind==='freeze'?(de?'+1 Kartenkosten':'+1 card cost'):kind==='weaken'?(Math.max(1,extra)+(de?' Zug/Züge Schwäche':' turn(s) Weak')):kind==='mirror'?'+'+extra+' Block':kind==='summon'?(de?'LP Verstärkung':'HP reinforcement'):'';
  return {kind,icon:move[2],label:move[de?1:0],amount:hits>1?hits+'×'+n:String(n),detail,secondary};
 }
-export function EnemyIntent({foe,language,ascension=0}:{foe:CombatFoe;language:Language;ascension?:number}){
- const x=enemyIntent(foe,language,ascension);
- return <div className={'gambit-intent '+x.kind+(['dealerSummon','dealerCollect','ash','timeLock','prism','edict','finalWager'].includes(x.kind)?' guardian-signature':'')} title={x.detail} aria-label={x.detail}><StatusGlyph kind={x.icon}/><b>{x.amount}</b><span className="gambit-intent-copy"><small>{x.label}</small>{x.secondary&&<small className="gambit-intent-secondary">{x.secondary}</small>}</span></div>;
+export function EnemyIntent({foe,language,ascension=0,projected}:{foe:CombatFoe;language:Language;ascension?:number;projected?:FoeForecast}){
+ const x=enemyIntent(foe,language,ascension),next=projected?.intent?enemyIntent({...foe,...projected},language,ascension):undefined;
+ const change=projected?.health===0?(language==='de'?'Besiegt':'Defeated'):next&&(next.amount!==x.amount||next.kind!==x.kind||next.secondary!==x.secondary)?next.amount+' '+next.label:undefined;
+ return <div className={'gambit-intent '+x.kind+(['dealerSummon','dealerCollect','ash','timeLock','prism','edict','finalWager'].includes(x.kind)?' guardian-signature':'')} title={x.detail+(change?' → '+change:'')} aria-label={x.detail+(change?' → '+change:'')}><StatusGlyph kind={x.icon}/><b>{x.amount}</b><span className="gambit-intent-copy"><small>{x.label}</small>{x.secondary&&<small className="gambit-intent-secondary">{x.secondary}</small>}</span><small className="gambit-intent-forecast" style={{opacity:change?1:0}}>{change?'→ '+change:''}</small></div>;
 }
 export function BossPhase({foe,language}:{foe:CombatFoe;language:Language}){
  const count=foe.phaseCount??1,phase=foe.bossPhase??1;
