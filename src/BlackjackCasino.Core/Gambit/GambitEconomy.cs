@@ -43,10 +43,10 @@ public static class GambitEconomy
             return (FitsSpecialty(r,c)?1000:0)+(r.MerchantKind switch{1=>c.Block*2+c.Strength,2=>c.Heal*2+c.Draw*4+c.Energy*3,_=>GambitCards.Price(id)});
         }).ThenBy(id=>id).First();
     }
-    public static int RefreshPrice(GambitRun r)=>12+3*(r.Act-1);
-    public static int HealPrice(GambitRun r)=>18+4*(r.Act-1);
+    public static int RefreshPrice(GambitRun r)=>GambitLegacy.Price(r,12+3*(r.Act-1));
+    public static int HealPrice(GambitRun r)=>GambitLegacy.Price(r,18+4*(r.Act-1));
     public static int HealAmount(GambitRun r)=>14+3*(r.Act-1);
-    public static int UpgradePrice(GambitRun r)=>30+5*(r.Act-1);
+    public static int UpgradePrice(GambitRun r)=>GambitLegacy.Price(r,30+5*(r.Act-1));
     public static int CampHeal(GambitRun r)=>Active(r)?18+2*(r.Act-1):20;
     public static int VictoryGold(GambitRun r)=>Active(r)?12+4*(r.Act-1)+(r.Elite?14:0):15+(r.Elite?12:0);
     public static bool CanRefresh(GambitRun r)=>Active(r)&&r.Phase=="shop"&&!r.ShopRefreshed&&r.Gold>=RefreshPrice(r);

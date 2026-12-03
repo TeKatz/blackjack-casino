@@ -89,7 +89,7 @@ public static class GambitEnemyBrain
         string kind=GambitEncounters.AdaptiveKind(r,f,sequence[(Math.Max(0,r.Turn-1)+f.IntentOffset)%sequence.Length]);
         // Reinforcement has a hard one-use limit, including after reload; defeated slots are never reused.
         if(kind=="summon"&&(f.HasSummoned||r.Foes.Count>=3))kind="attack";
-        int n=GambitCatalog.Enemies[f.Enemy].Attack+r.Difficulty+(r.Elite&&f.Rules==0?3:0)+r.Turn/4+f.Power;
+        int n=GambitCatalog.Enemies[f.Enemy].Attack+r.Difficulty+(r.Elite&&f.Rules==0?3:0)+r.Turn/4+f.Power+(r.Elite&&GambitLegacy.Tier(r,1)?2:0);
         if(GambitEncounters.IsBoss(f.Enemy))n+=(phase-1)*2;
         int amount=kind switch
         {
@@ -111,7 +111,7 @@ public static class GambitEnemyBrain
         if(scale<100&&(IsAttack(kind)||kind is "guard" or "fortify" or "heal"))
             amount=Math.Max(1,(amount*scale+99)/100);
         if(IsAttack(kind))amount=GambitMechanics.Incoming(r,GambitStatusRules.AttackDamage(amount,f.Weak,0));
-        int extra=kind switch{"poison"=>GambitEncounters.IsBoss(f.Enemy)?2+phase:2,"freeze"=>1,"weaken"=>1,"mirror"=>8+r.Act*2,_=>0};
+        int extra=kind switch{"poison"=>(GambitEncounters.IsBoss(f.Enemy)?2+phase:2)+(GambitLegacy.Tier(r,5)?2:0),"freeze"=>1,"weaken"=>1,"mirror"=>8+r.Act*2,_=>0};
         return new(kind,amount,extra,kind=="double"?2:1);
     }
     private static GambitFoe[] Allies(GambitRun r,GambitFoe f)

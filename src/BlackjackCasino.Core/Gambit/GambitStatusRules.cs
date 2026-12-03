@@ -46,7 +46,7 @@ public static class GambitStatusRules
     }
     public static void ApplyPlayer(GambitRun r,string kind,int extra)
     {
-        if(kind=="weaken"){r.Weak=Stack(GambitStatusKind.Weak,r.Weak,2,GambitStatusStacking.Refresh);GambitMechanics.Record(r,"playerStatus",amount:r.Weak,detail:"weak");}
+        if(kind=="weaken"){r.Weak=Stack(GambitStatusKind.Weak,r.Weak,GambitLegacy.Tier(r,5)?3:2,GambitStatusStacking.Refresh);GambitMechanics.Record(r,"playerStatus",amount:r.Weak,detail:"weak");}
         if(kind=="poison"){r.PlayerPoison=Stack(GambitStatusKind.Poison,r.PlayerPoison,extra);GambitMechanics.Record(r,"playerStatus",amount:r.PlayerPoison,detail:"poison");}
         if(kind=="freeze"){r.Frost=Stack(GambitStatusKind.Frost,r.Frost,1);GambitMechanics.Record(r,"playerStatus",amount:r.Frost,detail:"frost");}
     }
@@ -58,7 +58,7 @@ public static class GambitStatusRules
     public static void TickPlayerPoison(GambitRun r)
     {
         if(r.PlayerPoison<=0)return;
-        GambitRelics.DamagePlayer(r,r.PlayerPoison);r.PlayerPoison=Decay(GambitStatusKind.Poison,r.PlayerPoison);
+        GambitRelics.DamagePlayer(r,r.PlayerPoison,"poison");r.PlayerPoison=Decay(GambitStatusKind.Poison,r.PlayerPoison);
     }
     public static void Expire(GambitRun r)
     {

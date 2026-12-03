@@ -42,12 +42,12 @@ public static class GambitEquipment
     public static bool PotionId(int id)=>id>=0&&id<Potions.Length;
     public static bool Eligible(GambitRun r,int id)
     {
-        if(!RelicId(id)||r.Relics.Contains(id))return false;
+        if(GambitLegacy.IsChallenge(r,4)||!RelicId(id)||r.Relics.Contains(id))return false;
         var info=Relics[id];
         return (info.Hero<0||info.Hero==r.Hero)&&(info.Starter<0||GambitArchetypes.Active(r)&&info.Starter==r.Starter);
     }
-    public static int RelicPrice(GambitRun r,int id)=>Active(r)?Math.Max(25,Relics[id].Price-(GambitWorld.BlackMarket(r)?5:0)-(GambitEconomy.Active(r)&&r.MerchantKind==1?5:0)):65;
-    public static int PotionPrice(GambitRun r,int id)=>Potions[id].Price-(GambitWorld.BlackMarket(r)?3:0)-(GambitEconomy.Active(r)&&r.MerchantKind==2?4:0);
+    public static int RelicPrice(GambitRun r,int id)=>Active(r)?GambitLegacy.Price(r,Math.Max(25,Relics[id].Price-(GambitWorld.BlackMarket(r)?5:0)-(GambitEconomy.Active(r)&&r.MerchantKind==1?5:0))):65;
+    public static int PotionPrice(GambitRun r,int id)=>GambitLegacy.Price(r,Potions[id].Price-(GambitWorld.BlackMarket(r)?3:0)-(GambitEconomy.Active(r)&&r.MerchantKind==2?4:0));
     public static bool Valid(GambitRun r)
     {
         if(r.EquipmentVersion is not (0 or Version)||r.Potions is null||r.Potions.Count>PotionCap||!r.Potions.All(PotionId)||r.ShopPotions is null||r.ShopPotions.Count>2||!r.ShopPotions.All(PotionId)||r.ShopPotions.Distinct().Count()!=r.ShopPotions.Count)return false;
@@ -85,7 +85,7 @@ public static class GambitEquipment
     {
         if(id<0)return;
         if(!Active(r)||!Eligible(r,id)||r.PendingRelic>=0||cost<0||r.Gold<cost)throw new ArgumentException("Invalid relic offer.");
-        if(r.Relics.Count<RelicCap&&Relics[id].Rarity!="cursed"&&cost==0){r.Relics.Add(id);return;}
+        if(r.Relics.Count<GambitLegacy.Cap(r)&&Relics[id].Rarity!="cursed"&&cost==0){r.Relics.Add(id);return;}
         r.PendingRelic=id;r.PendingRelicCost=cost;
     }
     public static void ChooseRelic(GambitRun r,int slot)
@@ -93,7 +93,7 @@ public static class GambitEquipment
         if(r.PendingRelic<0||slot< -1)throw new ArgumentException("Invalid relic choice.");
         if(slot>=0)
         {
-            if(slot==RelicCap&&r.Relics.Count<RelicCap)r.Relics.Add(r.PendingRelic);
+            if(slot==GambitLegacy.Cap(r)&&r.Relics.Count<GambitLegacy.Cap(r))r.Relics.Add(r.PendingRelic);
             else if(slot<r.Relics.Count)r.Relics[slot]=r.PendingRelic;
             else throw new ArgumentException("Invalid relic slot.");
             r.Gold-=r.PendingRelicCost;if(r.PendingRelicCost>0)r.ShopRelic=-1;

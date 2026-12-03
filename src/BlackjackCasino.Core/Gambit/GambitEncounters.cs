@@ -63,7 +63,7 @@ public static class GambitEncounters
         var formation=pool[next(pool.Length)];r.FormationId=formation.Id;
         int count=formation.Enemies.Length;
         int leaderHp=GambitCatalog.Enemies[formation.Enemies[0]].Health;
-        int budget=leaderHp+r.Difficulty*4+(room=="elite"?8:0);
+        int budget=leaderHp+r.Difficulty*4+(room=="elite"?8+(GambitLegacy.Tier(r,1)?12:0):0);
         if(count>1)budget=budget*(count==2?120:140)/100;
         int weight=formation.Enemies.Sum(id=>GambitCatalog.Enemies[id].Health);
         r.Foes=formation.Enemies.Select((id,i)=>new GambitFoe{Slot=i,Enemy=id,Rules=Version,IntentOffset=i,IntentScale=count==1?100:count==2?65:48,MaxHealth=Math.Max(1,budget*GambitCatalog.Enemies[id].Health/weight)}).ToList();
@@ -118,6 +118,7 @@ public static class GambitEncounters
             case "finalWager":r.GambitPenalty=Math.Max(r.GambitPenalty,plan.Amount);break;
             default:return false;
         }
+        if(GambitLegacy.Tier(r,6)){f.Power=Math.Min(20,f.Power+2);f.Block=Math.Min(10000,f.Block+4);}
         f.MechanicPhase=Math.Max(f.MechanicPhase,plan.Extra);
         GambitMechanics.Record(r,"guardian",f.Slot,amount:plan.Amount,secondary:plan.Extra,detail:plan.Kind);
         return true;
@@ -126,7 +127,7 @@ public static class GambitEncounters
     {
         if(r.GambitPenalty>0&&r.CardsThisTurn>=4)
         {
-            int hp=r.Health;GambitRelics.DamagePlayer(r,r.GambitPenalty);
+            int hp=r.Health;GambitRelics.DamagePlayer(r,r.GambitPenalty,"wager");
             GambitMechanics.Record(r,"wager",amount:hp-r.Health);
         }
         r.GambitPenalty=0;

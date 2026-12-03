@@ -9,8 +9,8 @@ public static class GambitWorld
     public static int Total(GambitRun r)=>3*Depth(r);
     public static string Room(GambitRun r)=>r.Path.LastOrDefault()??"";
     public static bool BlackMarket(GambitRun r)=>r.Phase=="shop"&&Room(r)=="blackmarket";
-    public static int Price(GambitRun r,int id)=>Math.Max(15,GambitCards.Price(id)-(BlackMarket(r)&&(GambitCards.Get(id).Rarity is "rare" or "legendary")?10:0)-(GambitEconomy.Active(r)&&r.ShopSaleCard==id&&r.Phase=="shop"?10:0));
-    public static int RemovePrice(GambitRun r)=>(BlackMarket(r)?25:35)+10*r.Removals;
+    public static int Price(GambitRun r,int id)=>GambitLegacy.Price(r,Math.Max(15,GambitCards.Price(id)-(BlackMarket(r)&&(GambitCards.Get(id).Rarity is "rare" or "legendary")?10:0)-(GambitEconomy.Active(r)&&r.ShopSaleCard==id&&r.Phase=="shop"?10:0)),true);
+    public static int RemovePrice(GambitRun r)=>GambitLegacy.Price(r,(BlackMarket(r)?25:35)+10*r.Removals);
     public static int RelicPrice=>65;
     public static bool Valid(GambitRun r)=>(r.WorldVersion is 0 or 1 or CurrentVersion)&&r.ShopRelic>=-1&&r.ShopRelic<GambitCatalog.Relics.Length&&
         (r.ShopRelic==-1||(GambitEquipment.Active(r)?r.Phase=="shop"&&GambitEquipment.Eligible(r,r.ShopRelic):BlackMarket(r)&&r.ShopRelic>=50&&r.ShopRelic<58&&!r.Relics.Contains(r.ShopRelic)))&&
@@ -80,6 +80,7 @@ public static class GambitWorld
     {
         if(r.Gold<c.Gold)return de?"Nicht genug Gold":"Not enough gold";
         if(r.Health<=c.Hp)return de?"Nicht genug LP":"Not enough HP";
+        if(c.Effect=="relic"&&GambitLegacy.IsChallenge(r,4))return de?"Purist: keine Relikte":"Purist: no relics";
         if(c.Effect=="relic"&&r.Relics.Count>=8&&!GambitEquipment.Active(r))return de?"Reliktplätze voll":"Relic slots full";
         if(c.Effect is "card" or "curseGold"&&r.Deck.Count>=60)return de?"Deck voll":"Deck full";
         if(c.Effect=="upgrade"&&UpgradeCount(r)==0)return de?"Keine verbesserbaren Karten":"No upgradeable cards";

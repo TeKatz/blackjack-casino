@@ -8,11 +8,11 @@ public static class GambitRelics
     public static bool BloodAttack(GambitRun r,GambitCard c)=>Has(r,50)&&!r.FirstAttackUsed&&c.Damage>0&&!GambitMechanics.Rule(c.Id).XCost;
     public static int Cost(GambitRun r,GambitCard c)=>(BloodAttack(r,c)?0:c.Cost)+r.Frost;
     public static bool Phantom(GambitRun r,GambitCard c)=>Has(r,52)&&!r.PhantomUsed&&c.Damage>0;
-    public static void DamagePlayer(GambitRun r,int amount)
+    public static void DamagePlayer(GambitRun r,int amount,string cause="relic")
     {
         if(amount<=0)return;
-        r.Health=Math.Max(0,r.Health-amount);
-        if(r.Health==0&&Has(r,54)&&!r.PhoenixUsed){r.PhoenixUsed=true;r.Health=1;}
+        int before=r.Health;r.Health=Math.Max(0,r.Health-amount);r.BattleDamage=(int)Math.Min(int.MaxValue,(long)r.BattleDamage+before-r.Health);if(r.Health==0)r.DeathCause=cause;
+        if(r.Health==0&&Has(r,54)&&!r.PhoenixUsed){r.PhoenixUsed=true;r.Health=1;r.DeathCause="";}
     }
     public static void CardPlayed(GambitRun r,GambitCard c,bool blood,bool phantom)
     {
