@@ -105,7 +105,7 @@ public static class GambitWorld
             "potion"=>de?"Ein Heiltrank (14 LP bei Verwendung)":"One healing potion (14 HP when used)",
             "purge"=>de?"Eine verfluchte Schuld entfernen":"Remove one Cursed Debt",
             "sell"=>"+"+Math.Min(c.Value,100000-r.Gold)+" Gold · "+(de?"Erste unverbesserte Grundkarte entfernen":"Remove first unupgraded basic card")+(BasicIndex(r)>=0?" ("+(de?GambitCards.Get(r.Deck[BasicIndex(r)]).NameDe:GambitCards.Get(r.Deck[BasicIndex(r)]).Name)+")":""),
-            "fight"=>de?"Elitebegegnung · garantiertes Relikt bei Sieg (wenn Platz)":"Elite encounter · guaranteed relic on victory (if space)",
+            "fight"=>GambitEquipment.Active(r)?(de?"Elitebegegnung · Relikt bei Sieg (Austausch möglich)":"Elite encounter · relic on victory (exchange available)"):(de?"Elitebegegnung · garantiertes Relikt bei Sieg (wenn Platz)":"Elite encounter · guaranteed relic on victory (if space)"),
             _=>""
         };
         return cost+reward;

@@ -29,12 +29,18 @@ public static class GambitEconomy
     {
         ClearShop(r);if(Active(r))r.MerchantKind=next(3);
     }
+    public static bool FitsSpecialty(GambitRun r,GambitCard c)=>r.MerchantKind switch
+    {
+        1=>c.Block>0||c.Strength>0,
+        2=>c.Heal>0||c.Draw>0||c.Energy>0,
+        _=>GambitArchetypes.Get(r.Hero,r.Starter).Synergies.Contains(c.Id)
+    };
     public static void SetSale(GambitRun r)
     {
         if(!Active(r)||r.Phase!="shop"||r.Offers.Count==0){r.ShopSaleCard=-1;return;}
         r.ShopSaleCard=r.Offers.OrderByDescending(id=>{
             var c=GambitCards.Get(id);
-            return r.MerchantKind switch{1=>c.Block*2+c.Strength,2=>c.Heal*2+c.Draw*4+c.Energy*3,_=>GambitArchetypes.Get(r.Hero,r.Starter).Synergies.Contains(id)?100:GambitCards.Price(id)};
+            return (FitsSpecialty(r,c)?1000:0)+(r.MerchantKind switch{1=>c.Block*2+c.Strength,2=>c.Heal*2+c.Draw*4+c.Energy*3,_=>GambitCards.Price(id)});
         }).ThenBy(id=>id).First();
     }
     public static int RefreshPrice(GambitRun r)=>12+3*(r.Act-1);

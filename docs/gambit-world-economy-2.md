@@ -1,0 +1,11 @@
+# World & Economy 2.0
+
+New campaigns use WorldVersion 2; v0 and v1 runs retain their exact prior route topology and economy. The three acts still have eight rooms each. A seeded act variant controls corridor width, the order of the forge/black-market and vault/shrine rows, and whether a late route offers an ordinary fight. All map nodes remain connected, every node can reach the act guardian, and all five special room types occur in each act. The graph depends on the saved map seed, not combat or loot RNG.
+
+Random event rooms draw from a persisted 20-event bag without replacement. Existing events and special rooms have a third localized choice: medicine chest (healing potion), curse removal, trade a basic card for gold, optional elite challenge, extra maximum HP or training. Availability is validated natively, including full inventory, minimum deck size, health and gold. Rewards scale by act where appropriate. No RNG is advanced by inspection.
+
+Merchants have four cards, a specialty, one 10-gold sale card, and (where equipment version is active) a relic and two potions. Curators favor archetype synergies and reserve a rare/legendary slot; armorers favor defense and discount relics by 5; apothecaries favor utility and discount potions by 4. Black-market discounts stack subject to the existing price floor. Each shop offers three one-use services: refresh the card stock (12/15/18 gold, excluding unsold previous stock), heal (18/22/26 gold for 14/17/20 HP), upgrade a chosen card (30/35/40 gold). The player may leave without buying. Purchases, sale, merchant style, and one-use flags persist. Native snapshot is the only authority for displayed prices and service eligibility. Campfire healing is 18/20/22 HP and battle gold base is 12/16/20 plus 0–8 random gold, relic bonuses and 14 for elites.
+
+Previous full CI: all six workflows passed at f017596. Balance Lab: 2,880 simulations, 0 rule errors, 0 caps. Warden 605/720 (84.0%), Rogue 710/720 (98.6%), Arcanist 567/720 (78.8%), Alchemist 655/720 (91.0%). This is a heuristic baseline, not a human win rate. Rogue needs further targeted tuning. The next balance run measures the new economy using the same seeds and policies.
+
+Source: https://github.com/TeKatz/blackjack-casino/actions/runs/46999327336

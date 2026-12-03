@@ -183,6 +183,7 @@ public static class Gambit
         {
             bool rare=(boss&&i==0)||(shop&&i==3&&(!GambitEconomy.Active(r)||r.MerchantKind==0||GambitRelics.Has(r,53)||GambitWorld.BlackMarket(r)))||(GambitWorld.BlackMarket(r)&&i<2);
             var pool=GambitCatalog.Cards.Where(c=>c.Hero==r.Hero&&!r.Offers.Contains(c.Id)&&(excluded==null||!excluded.Contains(c.Id))&&(!rare||c.Rarity is "rare" or "legendary")).ToArray();
+            if(shop&&GambitEconomy.Active(r)&&i==0){var specialty=pool.Where(c=>GambitEconomy.FitsSpecialty(r,c)).ToArray();if(specialty.Length>0)pool=specialty;}
             int roll=Next(r,pool.Sum(c=>GambitArchetypes.RewardWeight(r,c,GambitCards.Weight(c,elite,boss))));
             foreach(var c in pool){roll-=GambitArchetypes.RewardWeight(r,c,GambitCards.Weight(c,elite,boss));if(roll<0){r.Offers.Add(c.Id);break;}}
         }
