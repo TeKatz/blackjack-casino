@@ -261,7 +261,7 @@ public static class Gambit
         if(r.Phase!="battle"||r.PendingKind!="")return [];
         if(r.Foes.Count==0){r=r.Copy();GambitCombat.Prepare(r);}
         return r.Hand.Select((id,i)=>{
-            var c=GambitCards.Effective(id);int cost=GambitMechanics.Cost(r,id,c);
+            var c=GambitEndgame.Card(r,id);int cost=GambitMechanics.Cost(r,id,c);
             bool playable=cost<=r.Energy&&!GambitMechanics.Negative(id)&&r.CardsThisTurn<100;
             var targets=GambitCombat.Living(r).Select(f=>{
                 if(!playable)return new GambitDamagePreview(f.Slot,0,0);
@@ -275,7 +275,7 @@ public static class Gambit
     {
         if(i<0||i>=r.Hand.Count||r.PendingKind!=""||r.CardsThisTurn>=100)throw new ArgumentException("Invalid card or turn limit.");
         int id=r.Hand[i];if(GambitMechanics.Negative(id))throw new ArgumentException("Unplayable card.");
-        var c=GambitCards.Effective(id);int cost=GambitMechanics.Cost(r,id,c),x=GambitMechanics.X(r,id);
+        var c=GambitEndgame.Card(r,id);int cost=GambitMechanics.Cost(r,id,c),x=GambitMechanics.X(r,id);
         var rule=GambitMechanics.Rule(id);bool echo=r.Echo>0&&!rule.Echo&&!GambitCards.IsPower(id);int multiplier=echo?2:1;
         if(echo){r.Echo=0;GambitMechanics.Record(r,"echo",card:id);}
         int hpBefore=r.Health,blockBefore=r.Block,energyBefore=r.Energy;

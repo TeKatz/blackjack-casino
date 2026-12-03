@@ -10,23 +10,24 @@ const icons=['shield','blade','spark','flask'];
 const reagentNames:Record<string,[string,string,string]>={toxin:['Toxin','Toxin','flask'],catalyst:['Catalyst','Katalysator','spark'],essence:['Essence','Essenz','heart']};
 const localized=(pair:readonly string[],language:Language)=>pair[language==='de'?1:0];
 export const className=(hero:number,language:Language)=>localized(names[hero]??names[0],language);
-export function classDescription(hero:number,language:Language,starter?:number,balanced=false){
+export function classDescription(hero:number,language:Language,starter?:number,balanceVersion=0){
  const details=[
   ['Gain Resolve from defensive and setup cards and each attack you absorb with Block. Finishers consume it for +2 damage per point. Max 6.','Erhalte Entschlossenheit durch defensive und Aufbaukarten und jeden Angriff, den du mit Block abfängst. Finisher verbrauchen sie für +2 Schaden je Punkt. Max. 6.'],
   ['Build up to 5 Combo with setup cards. Finishers consume all points for +3 damage each.','Sammle bis zu 5 Kombopunkte mit Aufbaukarten. Finisher verbrauchen alle Punkte für jeweils +3 Schaden.'],
   ['Build up to 5 Arcane charges. Discharge spells consume them for +2 damage each; spending at least 3 refunds 1 energy.','Sammle bis zu 5 arkane Ladungen. Entladungen verbrauchen sie für +2 Schaden je Punkt; ab 3 verbrauchten Ladungen erhältst du 1 Energie zurück.'],
   ['Store one reagent. Mixing two different types triggers a reaction: Toxin + Catalyst = 5 Poison on the selected living foe; Toxin + Essence = 6 Block; Catalyst + Essence = 1 Energy.','Speichere ein Reagenz. Zwei verschiedene Typen reagieren: Toxin + Katalysator = 5 Gift auf das gewählte lebende Ziel; Toxin + Essenz = 6 Block; Katalysator + Essenz = 1 Energie.']
  ];
- if(hero===3&&starter!==undefined){const poison=starter===0?4:3,block=starter===1?(balanced?3:5):4;return language==='de'?`Toxin + Katalysator = ${poison} Gift; Toxin + Essenz = ${block} Block; Katalysator + Essenz = 1 Energie. Mischungen lösen einmal je Karte aus.`:`Toxin + Catalyst = ${poison} Poison; Toxin + Essence = ${block} Block; Catalyst + Essence = 1 Energy. Reactions resolve once per card.`;}
+ if(hero===1&&balanceVersion>=2)return language==='de'?'Sammle bis zu 5 Kombopunkte. Finisher verbrauchen alle Punkte für +2 Schaden je Punkt.':'Build up to 5 Combo. Finishers consume all points for +2 damage each.';
+ if(hero===3&&starter!==undefined){const poison=starter===0?4:starter===1&&balanceVersion>=2?2:3,block=starter===1?(balanceVersion>=1?3:5):4;return language==='de'?`Toxin + Katalysator = ${poison} Gift; Toxin + Essenz = ${block} Block; Katalysator + Essenz = 1 Energie. Mischungen lösen einmal je Karte aus.`:`Toxin + Catalyst = ${poison} Poison; Toxin + Essence = ${block} Block; Catalyst + Essence = 1 Energy. Reactions resolve once per card.`;}
  return localized(details[hero]??details[0],language);
 }
-export function classCardLabel(rule:ClassRule|undefined,hero:number,language:Language,resource?:number,starter?:number,balanced=false){
+export function classCardLabel(rule:ClassRule|undefined,hero:number,language:Language,resource?:number,starter?:number,balanceVersion=0){
  if(!rule||rule.kind==='none')return null;
  const de=language==='de',name=localized(shortNames[hero]??shortNames[0],language);
  if(rule.kind==='gain')return {text:'+'+rule.amount+' '+name,detail:de?'Erhalte '+rule.amount+' '+className(hero,language)+' (bis zum Maximum).':'Gain '+rule.amount+' '+className(hero,language)+' (up to the cap).',icon:icons[hero]};
  if(rule.kind==='spend')return {text:resource!==undefined&&resource>0?'+'+resource*rule.amount+' '+(de?'Bonusschaden':'bonus damage'):(de?'Verbraucht ':'Spend ')+name,detail:(de?'Verbraucht alle Punkte: +':'Spend all points: +')+rule.amount+(de?' Schaden je Punkt.':' damage per point.')+(hero===2?(de?' Ab 3 Punkten +1 Energie.':' At 3+ points, refund 1 energy.'):'')+(resource!==undefined?(de?' Aktueller Bonus: ':' Current bonus: ')+resource*rule.amount:''),icon:icons[hero]};
  const reagent=reagentNames[rule.kind];
- return reagent?{text:localized(reagent,language),detail:(de?'Reagenz: ':'Reagent: ')+localized(reagent,language)+'. '+classDescription(3,language,starter,balanced),icon:reagent[2]}:null;
+ return reagent?{text:localized(reagent,language),detail:(de?'Reagenz: ':'Reagent: ')+localized(reagent,language)+'. '+classDescription(3,language,starter,balanceVersion),icon:reagent[2]}:null;
 }
 export function classEventText(run:ClassRun,language:Language){
  const n=run.classEventAmount??0,de=language==='de';
@@ -41,7 +42,7 @@ export function classEventText(run:ClassRun,language:Language){
  }
 }
 export function ClassIdentity({run,language,archetype}:{run:ClassRun;language:Language;archetype?:Archetype}){
- const de=language==='de',cap=run.hero===0?6:run.hero===3?0:5,resource=run.classResource??0,detail=classDescription(run.hero,language,run.classVersion===1?run.starter:undefined,run.balanceVersion===1)+(archetype?' · '+localized([archetype.description,archetype.descriptionDe],language):''),event=classEventText(run,language);
+ const de=language==='de',cap=run.hero===0?6:run.hero===3?0:5,resource=run.classResource??0,detail=classDescription(run.hero,language,run.classVersion===1?run.starter:undefined,run.balanceVersion??0)+(archetype?' · '+localized([archetype.description,archetype.descriptionDe],language):''),event=classEventText(run,language);
  const reagent=run.reagent??'none',reagentName=reagentNames[reagent];
  return <div className={'gambit-class-identity class-'+run.hero} title={detail} tabIndex={0} aria-label={className(run.hero,language)+'. '+detail}>
   <div className="gambit-class-heading"><StatusGlyph kind={icons[run.hero]}/><strong>{className(run.hero,language)}</strong>{cap>0&&<b>{resource}/{cap}</b>}</div>

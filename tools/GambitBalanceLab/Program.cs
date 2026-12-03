@@ -77,9 +77,9 @@ static GambitProgress Decide(GambitProgress p,string policy)
         }
         case "battle":
         {
-            if(r.PendingKind=="scry")return Act(p,"choice",r.PendingCards.FindIndex(id=>GambitMechanics.Negative(id)||Quality(GambitCards.Effective(id))<4));
-            if(r.PendingKind=="discover")return Act(p,"choice",r.PendingCards.Select((id,i)=>(Id:id,Index:i)).OrderByDescending(x=>Quality(GambitCards.Get(x.Id))).First().Index);
-            if(r.PendingKind=="transform")return Act(p,"choice",r.Hand.FindIndex(id=>!GambitMechanics.Negative(id)&&Quality(GambitCards.Effective(id))<4));
+            if(r.PendingKind=="scry")return Act(p,"choice",r.PendingCards.FindIndex(id=>GambitMechanics.Negative(id)||Quality(GambitEndgame.Card(r,id))<4));
+            if(r.PendingKind=="discover")return Act(p,"choice",r.PendingCards.Select((id,i)=>(Id:id,Index:i)).OrderByDescending(x=>Quality(GambitEndgame.Card(r,x.Id))).First().Index);
+            if(r.PendingKind=="transform")return Act(p,"choice",r.Hand.FindIndex(id=>!GambitMechanics.Negative(id)&&Quality(GambitEndgame.Card(r,id))<4));
             if(r.CardsThisTurn>=40)return Act(p,"end");
             int potion=r.Potions.FindIndex(id=>id==0&&r.MaxHealth-r.Health>=14);if(potion>=0)return Act(p,"potion",potion);
             potion=r.Potions.FindIndex(id=>id==5&&(r.PlayerPoison>=4||r.Weak>0&&r.Frost>0));if(potion>=0)return Act(p,"potion",potion);
@@ -90,7 +90,7 @@ static GambitProgress Decide(GambitProgress p,string policy)
             potion=r.Potions.IndexOf(3);var tough=living.Where(x=>x.Health>=35&&x.Poison<8).OrderByDescending(x=>x.Health).FirstOrDefault();if(potion>=0&&tough is not null)return Act(p,"potion",potion,tough.Slot);
             var best=Gambit.Preview(r).Where(v=>v.Playable&&v.Cost<=r.Energy).Select(v=>
             {
-                var c=GambitCards.Effective(r.Hand[v.HandIndex]);
+                var c=GambitEndgame.Card(r,r.Hand[v.HandIndex]);
                 var target=v.Targets.OrderByDescending(t=>{var foe=living.First(f=>f.Slot==t.Slot);return t.HealthLoss+(t.HealthLoss>0&&foe.Health==t.HealthLoss?15+(GambitEnemyBrain.IsAttack(foe.Intent)?foe.IntentAmount*foe.IntentHits:5):0)+(t.HealthLoss>0&&foe.Intent is "heal" or "rally" or "fortify"?3:0)+t.PoisonDelta*.5;}).ThenBy(t=>t.Slot).First();
                 double damage=c.Area?v.Targets.Sum(t=>t.HealthLoss):target.HealthLoss;
                 double offense=policy=="aggressive"?1.5:policy=="defensive"?.75:1,defense=policy=="defensive"?1.6:policy=="aggressive"?.65:1;
@@ -102,8 +102,8 @@ static GambitProgress Decide(GambitProgress p,string policy)
         case "reward":
         {
             if(GambitEndgame.CanHeal(r)&&r.MaxHealth-r.Health>=10)return Act(p,"gauntletHeal");
-            var choices=r.Offers.Select((id,i)=>(Id:id,Index:i)).OrderByDescending(x=>Quality(GambitCards.Get(x.Id))).ToArray();
-            return Act(p,"reward",choices.Length>0&&r.Deck.Count<24&&Quality(GambitCards.Get(choices[0].Id))>=5?choices[0].Index:-1);
+            var choices=r.Offers.Select((id,i)=>(Id:id,Index:i)).OrderByDescending(x=>Quality(GambitEndgame.Card(r,x.Id))).ToArray();
+            return Act(p,"reward",choices.Length>0&&r.Deck.Count<24&&Quality(GambitEndgame.Card(r,choices[0].Id))>=5?choices[0].Index:-1);
         }
         case "shop":
         {
@@ -113,9 +113,9 @@ static GambitProgress Decide(GambitProgress p,string policy)
             int basic=r.Deck.FindIndex(id=>id==GambitMechanics.Debt);
             if(basic<0)basic=r.Deck.FindIndex(id=>GambitCards.BaseId(id)==r.Hero*20);
             if(r.Deck.Count>8&&basic>=0&&r.Gold>=GambitWorld.RemovePrice(r))return Act(p,"remove",basic);
-            var buy=r.Offers.Select((id,i)=>(Id:id,Index:i)).Where(x=>GambitWorld.Price(r,x.Id)<=r.Gold).OrderByDescending(x=>Quality(GambitCards.Get(x.Id))).ToArray();
-            if(r.Deck.Count<24&&buy.Length>0&&Quality(GambitCards.Get(buy[0].Id))>=8)return Act(p,"buy",buy[0].Index);
-            if(GambitEconomy.CanUpgrade(r)&&r.Gold>=GambitEconomy.UpgradePrice(r)+10){var up=r.Deck.Select((id,i)=>(Id:id,Index:i)).Where(x=>GambitMechanics.Upgradeable(x.Id)).OrderByDescending(x=>Quality(GambitCards.Effective(x.Id+80))-Quality(GambitCards.Get(x.Id))).First();return Act(p,"shopUpgrade",up.Index);}
+            var buy=r.Offers.Select((id,i)=>(Id:id,Index:i)).Where(x=>GambitWorld.Price(r,x.Id)<=r.Gold).OrderByDescending(x=>Quality(GambitEndgame.Card(r,x.Id))).ToArray();
+            if(r.Deck.Count<24&&buy.Length>0&&Quality(GambitEndgame.Card(r,buy[0].Id))>=8)return Act(p,"buy",buy[0].Index);
+            if(GambitEconomy.CanUpgrade(r)&&r.Gold>=GambitEconomy.UpgradePrice(r)+10){var up=r.Deck.Select((id,i)=>(Id:id,Index:i)).Where(x=>GambitMechanics.Upgradeable(x.Id)).OrderByDescending(x=>Quality(GambitEndgame.Card(r,x.Id+80))-Quality(GambitEndgame.Card(r,x.Id))).First();return Act(p,"shopUpgrade",up.Index);}
             if(GambitEconomy.CanRefresh(r)&&r.Gold>=GambitEconomy.RefreshPrice(r)+50&&r.Offers.Count>0)return Act(p,"refreshShop");
             return Act(p,"leave");
         }

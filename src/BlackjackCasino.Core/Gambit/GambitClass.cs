@@ -5,6 +5,8 @@ public sealed record GambitClassCard(int Id,string Kind,int Amount);
 public static class GambitClass
 {
     public static readonly GambitClassCard[] Cards=Enumerable.Range(0,80).Select(Rule).Concat(GambitExpansion.ClassCards).ToArray();
+    public static GambitClassCard[] Catalog(int version)=>version>=2?Cards.Select(c=>c.Kind=="spend"&&GambitCards.Get(c.Id).Hero==1?c with {Amount=2}:c).ToArray():Cards;
+    private static int SpendAmount(GambitRun r,GambitClassCard rule)=>GambitEndgame.Tuned(r)&&r.Hero==1?2:rule.Amount;
     public static int Cap(int hero)=>hero switch{0=>6,1=>5,2=>5,_=>0};
 
     private static GambitClassCard Rule(int id)
@@ -64,7 +66,7 @@ public static class GambitClass
         return spent;
     }
     public static int BonusDamage(GambitRun r,GambitCard card,int spent)=>
-        card.Hero==r.Hero&&Cards[GambitCards.Index(card.Id)].Kind=="spend"?Cards[GambitCards.Index(card.Id)].Amount*spent:0;
+        card.Hero==r.Hero&&Cards[GambitCards.Index(card.Id)].Kind=="spend"?SpendAmount(r,Cards[GambitCards.Index(card.Id)])*spent:0;
 
     // Run once per card, never once per target. Reactions resolve after the card's base effects.
     public static void FinishCard(GambitRun r,GambitCard card,int target,int spent)
