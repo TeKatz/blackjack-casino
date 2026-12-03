@@ -13,6 +13,15 @@ public sealed class GambitMechanicsTests
     private static GambitProgress Act(GambitProgress p,string action,int value=-1)=>Gambit.Apply(p,action,value,0,0,0,0,0);
     private static GambitProgress Restore(GambitProgress p)=>JsonSerializer.Deserialize<GambitProgress>(JsonSerializer.Serialize(p))!;
     private static GambitRun R(GambitProgress p)=>p.Run??throw new InvalidOperationException("Run missing.");
+    [Fact] public void HoverForecastReturnsEveryFoeAndActualPlayerStateWithoutMutatingSave()
+    {
+        var p=Battle(0,11);var r=R(p);r.Foes.Add(new(){Slot=1,Enemy=3,Health=100,MaxHealth=100,Block=4,IntentScale=65});GambitCombat.Sync(r);
+        var before=JsonSerializer.Serialize(p);var forecast=Gambit.Preview(r)[0].Targets.Single(x=>x.Slot==1);
+        Assert.Equal(before,JsonSerializer.Serialize(p));var played=Gambit.Apply(p,"play",0,0,0,0,0,1).Run!;
+        Assert.NotNull(forecast.Player);Assert.Equal(played.Health,forecast.Player.Health);Assert.Equal(played.Block,forecast.Player.Block);Assert.Equal(played.Energy,forecast.Player.Energy);
+        Assert.NotNull(forecast.Foes);Assert.Equal(2,forecast.Foes.Length);
+        foreach(var foe in played.Foes){var next=forecast.Foes.Single(x=>x.Slot==foe.Slot);Assert.Equal(foe.Health,next.Health);Assert.Equal(foe.Block,next.Block);Assert.Equal(foe.Poison,next.Poison);Assert.Equal(foe.Weak,next.Weak);Assert.Equal(foe.Vulnerable,next.Vulnerable);}
+    }
     [Fact] public void All160UpgradesAreExplicitAndImproveWithoutChangingIdentity()
     {
         Assert.Equal(160,GambitCatalog.Cards.Length);

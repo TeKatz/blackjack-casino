@@ -121,7 +121,9 @@ public sealed record GambitProgress
     public long Battles {get;init;}
     public long CardsPlayed {get;init;}
 }
-public sealed record GambitDamagePreview(int Slot,int HealthLoss,int BlockLoss,int PoisonDelta=0,int WeakDelta=0,int VulnerableDelta=0,int PlayerHealthDelta=0,int PlayerBlockDelta=0,int PlayerEnergyDelta=0);
+public sealed record GambitPlayerForecast(int Health,int Block,int Energy,int Strength,int Weak,int PlayerPoison,int Frost,int ChannelEnergy,int Echo,int Evasion,int ClassResource,string Reagent,string Stance,int ArchetypeTriggers,int DrawCount,int DiscardCount,int ExhaustedCount,int PowersCount,string Phase);
+public sealed record GambitFoeForecast(int Slot,int Health,int Block,int Poison,int Weak,int Vulnerable,int Power,int Reflect,int Ward);
+public sealed record GambitDamagePreview(int Slot,int HealthLoss,int BlockLoss,int PoisonDelta=0,int WeakDelta=0,int VulnerableDelta=0,int PlayerHealthDelta=0,int PlayerBlockDelta=0,int PlayerEnergyDelta=0,GambitPlayerForecast? Player=null,GambitFoeForecast[]? Foes=null);
 public sealed record GambitEndPreview(int Health,int HealthLoss,string Phase);
 public sealed record GambitCardPreview(int HandIndex,int Cost,GambitDamagePreview[] Targets,bool Playable=true,string Reason="");
 public static class Gambit
@@ -266,7 +268,9 @@ public static class Gambit
             var targets=GambitCombat.Living(r).Select(f=>{
                 if(!playable)return new GambitDamagePreview(f.Slot,0,0);
                 var copy=r.Copy();copy.CombatEvents.Clear();Play(copy,i,f.Slot);var after=copy.Foes[f.Slot];
-                return new GambitDamagePreview(f.Slot,f.Health-after.Health,f.Block-after.Block,after.Poison-f.Poison,after.Weak-f.Weak,after.Vulnerable-f.Vulnerable,copy.Health-r.Health,copy.Block-r.Block,copy.Energy-r.Energy);
+                return new GambitDamagePreview(f.Slot,f.Health-after.Health,f.Block-after.Block,after.Poison-f.Poison,after.Weak-f.Weak,after.Vulnerable-f.Vulnerable,copy.Health-r.Health,copy.Block-r.Block,copy.Energy-r.Energy,
+                    new(copy.Health,copy.Block,copy.Energy,copy.Strength,copy.Weak,copy.PlayerPoison,copy.Frost,copy.ChannelEnergy,copy.Echo,copy.Evasion,copy.ClassResource,copy.Reagent,copy.Stance,copy.ArchetypeTriggers,copy.Draw.Count,copy.Discard.Count,copy.Exhausted.Count,copy.Powers.Count,copy.Phase),
+                    copy.Foes.Select(x=>new GambitFoeForecast(x.Slot,x.Health,x.Block,x.Poison,x.Weak,x.Vulnerable,x.Power,x.Reflect,x.Ward)).ToArray());
             }).ToArray();
             return new GambitCardPreview(i,cost,targets,playable,GambitMechanics.Negative(id)?"unplayable":r.CardsThisTurn>=100?"turnLimit":playable?"":"energy");
         }).ToArray();

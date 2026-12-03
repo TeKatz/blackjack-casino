@@ -44,6 +44,10 @@ describe('Gambit polished HUD',()=>{
   expect(healthPercent(90,50)).toBe(100);expect(healthPercent(-1,50)).toBe(0);expect(healthPercent(10,0)).toBe(0);
   expect(renderToStaticMarkup(<Health value={50} max={50} enemy/>)).toContain('width:100%');
  });
+ it('renders actual HP and a separate non-mutating projection segment',()=>{
+  const html=renderToStaticMarkup(<Health value={40} max={80} projected={25} enemy/>);expect(html).toContain('aria-valuenow="40"');expect(html).toContain('gambit-health-projection loss');expect(html).toContain('40 / 80 HP');expect(html).toContain('-15');
+ });
+ it('previews energy without changing the displayed actual value',()=>{const html=renderToStaticMarkup(<Energy value={3} projected={1} language="en"/>);expect(html).toContain('3 Energy');expect((html.match(/forecast-spend/g)??[]).length).toBe(2);});
  it('shows all current energy including extra charges',()=>{
   const html=renderToStaticMarkup(<Energy value={8} language="de"/>);expect(html).toContain('+2');expect(html).toContain('8 Energie');
   expect(renderToStaticMarkup(<Energy value={0} language="en"/>)).not.toContain('class="charged"');

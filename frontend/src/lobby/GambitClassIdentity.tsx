@@ -41,12 +41,12 @@ export function classEventText(run:ClassRun,language:Language){
   default:return '';
  }
 }
-export function ClassIdentity({run,language,archetype}:{run:ClassRun;language:Language;archetype?:Archetype}){
+export function ClassIdentity({run,language,archetype,projectedResource,projectedReagent}:{run:ClassRun;language:Language;archetype?:Archetype;projectedResource?:number;projectedReagent?:string}){
  const de=language==='de',cap=run.hero===0?6:run.hero===3?0:5,resource=run.classResource??0,detail=classDescription(run.hero,language,run.classVersion===1?run.starter:undefined,run.balanceVersion??0)+(archetype?' · '+localized([archetype.description,archetype.descriptionDe],language):''),event=classEventText(run,language);
  const reagent=run.reagent??'none',reagentName=reagentNames[reagent];
  return <div className={'gambit-class-identity class-'+run.hero} title={detail} tabIndex={0} aria-label={className(run.hero,language)+'. '+detail}>
   <div className="gambit-class-heading"><StatusGlyph kind={icons[run.hero]}/><strong>{className(run.hero,language)}</strong>{cap>0&&<b>{resource}/{cap}</b>}</div>
-  {cap>0?<div className="gambit-class-pips" aria-hidden="true">{Array.from({length:cap},(_,i)=><i key={i} className={i<resource?'filled':''}/>)}</div>:<div className="gambit-reagent-row">{Object.entries(reagentNames).map(([key,v])=><span key={key} className={key===reagent?'stored':''} title={localized(v,language)}><StatusGlyph kind={v[2]}/>{localized(v,language)}</span>)}</div>}
+  {cap>0?<div className="gambit-class-pips" aria-hidden="true">{Array.from({length:cap},(_,i)=><i key={i} className={(i<resource?'filled':'')+(projectedResource!==undefined&&i<resource&&i>=projectedResource?' forecast-spend':projectedResource!==undefined&&i>=resource&&i<projectedResource?' forecast-gain':'')}/>)}</div>:<div className="gambit-reagent-row">{Object.entries(reagentNames).map(([key,v])=><span key={key} className={(key===reagent?'stored':'')+(projectedReagent!==undefined&&projectedReagent!==reagent&&key===projectedReagent?' forecast-gain':'')} title={localized(v,language)}><StatusGlyph kind={v[2]}/>{localized(v,language)}</span>)}</div>}
   {archetype&&<small className="gambit-archetype-state" title={localized([archetype.description,archetype.descriptionDe],language)}>{localized([archetype.name,archetype.nameDe],language)} · {run.archetypeTriggers?(de?'Verbraucht':'Used'):(de?'Bereit':'Ready')}</small>}
   <small className="gambit-class-event" aria-live="polite">{event||(cap>0?(de?'Kampfressource':'Combat resource'):reagentName?(de?'Gespeichert: ':'Stored: ')+localized(reagentName,language):(de?'Noch kein Reagenz':'No reagent stored'))}</small>
  </div>;
