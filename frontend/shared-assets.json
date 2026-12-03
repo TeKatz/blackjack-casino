@@ -2364,6 +2364,14 @@
     "target": "frontend/public/gambit/pixel-pack/credits.txt"
   },
   {
+    "source": "src/BlackjackCasino.Assets/Gambit/pixel-pack/potion-atlas.png",
+    "target": "frontend/public/gambit/pixel-pack/potion-atlas.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Gambit/pixel-pack/potion-credits.txt",
+    "target": "frontend/public/gambit/pixel-pack/potion-credits.txt"
+  },
+  {
     "source": "src/BlackjackCasino.Assets/Gambit/duelyst-icons/artifact_f4_spectralblade.png",
     "target": "frontend/public/gambit/duelyst-icons/artifact_f4_spectralblade.png"
   },
