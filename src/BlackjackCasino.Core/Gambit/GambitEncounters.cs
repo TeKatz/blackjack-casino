@@ -57,8 +57,9 @@ public static class GambitEncounters
     public static void Reset(GambitRun r){r.TimeDebt=0;r.GambitPenalty=0;}
     public static void Spawn(GambitRun r,string room,Func<int,int> next)
     {
-        var pool=Formations.Where(x=>x.Act==r.Act&&x.Kind==room&&(r.Room!=1||x.Enemies.Length==1)).ToArray();
-        if(pool.Length==0)pool=Formations.Where(x=>x.Act==r.Act&&x.Kind==room).ToArray();
+        int encounterAct=GambitEndgame.Active(r)?Math.Min(3,1+(r.GauntletStage-1)/3):r.Act;
+        var pool=Formations.Where(x=>x.Act==encounterAct&&x.Kind==room&&(r.Room!=1||x.Enemies.Length==1)).ToArray();
+        if(pool.Length==0)pool=Formations.Where(x=>x.Act==encounterAct&&x.Kind==room).ToArray();
         if(pool.Length>1)pool=pool.Where(x=>x.Id!=r.FormationId).ToArray();
         var formation=pool[next(pool.Length)];r.FormationId=formation.Id;
         int count=formation.Enemies.Length;

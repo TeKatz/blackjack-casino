@@ -5,8 +5,11 @@ using System.Globalization;
 int samples=args.Length==0?10:int.Parse(args[0],CultureInfo.InvariantCulture);
 if(samples<1||samples>10000)throw new ArgumentOutOfRangeException(nameof(samples));
 int errors=0;
+string mode=args.Length>2?args[2]:"campaign";
+if(mode is not ("campaign" or "gauntlet" or "trials"))throw new ArgumentException("Unknown simulation mode.");
 string policy=args.Length>1?args[1]:"balanced";
 if(policy is not ("balanced" or "aggressive" or "defensive"))throw new ArgumentException("Unknown policy.");
+if(mode!="campaign")return Extras(samples,policy,mode);
 Console.WriteLine("policy,hero,starter,difficulty,samples,wins,losses,capped,errors,averageBattles,averageCards,averageRemainingHp");
 for(int hero=0;hero<4;hero++)
 for(int starter=0;starter<3;starter++)
@@ -32,6 +35,24 @@ for(int difficulty=0;difficulty<8;difficulty++)
     Console.WriteLine(FormattableString.Invariant( $"{policy},{hero},{starter},{difficulty+1},{samples},{wins},{losses},{capped},{failed},{(double)battles/completed:F2},{(double)cards/completed:F2},{(double)hp/completed:F2}"));
 }
 return errors==0?0:1;
+
+static int Extras(int samples,string policy,string mode)
+{
+    Console.WriteLine("mode,policy,hero,starter,trial,sample,campaignWon,gauntletCleared,gauntletWon,capped,errors");int errors=0;
+    for(int hero=0;hero<4;hero++)for(int starter=0;starter<3;starter++)for(int trial=0;trial<(mode=="trials"?6:1);trial++)for(uint seed=0;seed<(uint)(mode=="trials"?1:samples);seed++)
+    {
+        try
+        {
+            var p=Gambit.Apply(new(),"start",-1,hero,0,starter,seed,legacy:true,challenge:mode=="trials"?trial:-1,enforceUnlocks:false);int steps=0;
+            while(p.Run is {Phase:not ("won" or "lost")}&&steps++<3000)p=Decide(p,policy);
+            bool won=p.Run!.Phase=="won";if(mode=="gauntlet"&&won){p=Act(p,"gauntletStart",0);while(p.Run is {Phase:not ("won" or "lost")}&&steps++<6000)p=Decide(p,policy);}
+            var r=p.Run!;int capped=r.Phase is "won" or "lost"?0:1;errors+=capped;
+            Console.WriteLine($"{mode},{policy},{hero},{starter},{trial},{seed},{(won?1:0)},{r.GauntletCleared},{(r.GauntletOutcome=="completed"?1:0)},{capped},0");
+        }
+        catch(Exception ex) when(ex is ArgumentException or InvalidOperationException){errors++;Console.Error.WriteLine($"{mode}: {hero}/{starter}/{trial}/{seed}: {ex.Message}");Console.WriteLine($"{mode},{policy},{hero},{starter},{trial},{seed},0,0,0,0,1");}
+    }
+    return errors==0?0:1;
+}
 
 static GambitProgress Act(GambitProgress p,string action,int value=-1,int target=-1)=>Gambit.Apply(p,action,value,0,0,0,0,target);
 static double Quality(GambitCard c)=>(c.Damage+(c.Area?c.Damage*.5:0)+c.Block*.8+c.Draw*5+c.Heal*1.6+c.Poison*2+c.Strength*5+c.Energy*7+c.Weak*2+c.Vulnerable*3)/(c.Cost+1.0);
@@ -80,13 +101,14 @@ static GambitProgress Decide(GambitProgress p,string policy)
         }
         case "reward":
         {
+            if(GambitEndgame.CanHeal(r)&&r.MaxHealth-r.Health>=10)return Act(p,"gauntletHeal");
             var choices=r.Offers.Select((id,i)=>(Id:id,Index:i)).OrderByDescending(x=>Quality(GambitCards.Get(x.Id))).ToArray();
             return Act(p,"reward",choices.Length>0&&r.Deck.Count<24&&Quality(GambitCards.Get(choices[0].Id))>=5?choices[0].Index:-1);
         }
         case "shop":
         {
             if(GambitEconomy.CanHeal(r)&&r.MaxHealth-r.Health>=GambitEconomy.HealAmount(r)&&r.Health<r.MaxHealth*.55)return Act(p,"shopHeal");
-            if(r.ShopRelic>=0&&r.Relics.Count<8&&GambitEquipment.Relics[r.ShopRelic].Rarity!="cursed"&&r.Gold>=GambitEquipment.RelicPrice(r,r.ShopRelic))return Act(p,"buyRelic",r.ShopRelic);
+            if(r.ShopRelic>=0&&r.Relics.Count<GambitLegacy.Cap(r)&&GambitEquipment.Relics[r.ShopRelic].Rarity!="cursed"&&r.Gold>=GambitEquipment.RelicPrice(r,r.ShopRelic))return Act(p,"buyRelic",r.ShopRelic);
             int tonic=r.ShopPotions.FindIndex(id=>id==0&&r.Potions.Count<3&&r.Gold>=GambitEquipment.PotionPrice(r,id));if(tonic>=0)return Act(p,"buyPotion",r.ShopPotions[tonic]);
             int basic=r.Deck.FindIndex(id=>id==GambitMechanics.Debt);
             if(basic<0)basic=r.Deck.FindIndex(id=>GambitCards.BaseId(id)==r.Hero*20);

@@ -50,7 +50,16 @@ jobs:
           $rows = @(Import-Csv "artifacts/gambit-balance/$env:POLICY.csv")
           if ($rows.Count -ne 96) { throw "Expected 96 class, starter and difficulty combinations." }
           if (($rows | Measure-Object -Property errors -Sum).Sum -ne 0) { throw "Simulation errors detected." }
+          if (($rows | Measure-Object -Property capped -Sum).Sum -ne 0) { throw "Campaign simulations capped." }
           $rows | Format-Table -AutoSize | Out-String | Add-Content $env:GITHUB_STEP_SUMMARY
+          foreach ($mode in @('gauntlet','trials')) {
+            dotnet run --project tools/GambitBalanceLab/GambitBalanceLab.csproj -c Release --no-build -- 3 $env:POLICY $mode |
+              Tee-Object -FilePath "artifacts/gambit-balance/$env:POLICY-$mode.csv"
+            if ($LASTEXITCODE -ne 0) { throw "Simulation errors: $mode" }
+            $extra = @(Import-Csv "artifacts/gambit-balance/$env:POLICY-$mode.csv")
+            if ($extra.Count -ne $(if ($mode -eq 'trials') { 72 } else { 36 })) { throw "Missing $mode simulations." }
+            $extra | Format-Table -AutoSize | Out-String | Add-Content $env:GITHUB_STEP_SUMMARY
+          }
       - uses: actions/upload-artifact@v7
         if: always()
         with:

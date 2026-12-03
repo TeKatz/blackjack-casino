@@ -91,7 +91,7 @@ public sealed class GambitLegacyTests
         var c=GambitLegacy.Snapshot(p);Assert.Equal(12,c.Runs);Assert.Equal(3,c.Finished);Assert.Empty(c.History);Assert.Equal(0,c.WinningClasses);
         var profile=new PlayerProfileState{GambitRecords=c};ProfileNormalization.Normalize(profile);
         var challenges=ChallengeRegistry.All.Where(x=>x.Category==ChallengeCategory.MidnightGambit).ToArray();
-        Assert.Equal(50,challenges.Length);Assert.Equal(50,challenges.Select(x=>x.Id).Distinct().Count());
+        Assert.Equal(56,challenges.Length);Assert.Equal(56,challenges.Select(x=>x.Id).Distinct().Count());
         Assert.True(ChallengeRegistry.Complete(profile,challenges.Single(x=>x.Id=="gambit-wins-1")));
         Assert.False(ChallengeRegistry.Complete(profile,challenges.Single(x=>x.Id=="gambit-all-archetypes")));
         Assert.Equal(4,c.BestDifficulty);Assert.Equal(0m,ChallengeRegistry.Progress(profile,challenges.Single(x=>x.Id=="gambit-ascension-5")));

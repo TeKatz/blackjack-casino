@@ -9,11 +9,13 @@ public static class GambitEndgame
     public static bool CanEnter(GambitRun r)=>Balanced(r)&&r.LegacyVersion==1&&r.Challenge<0&&r.Phase=="won"&&r.GauntletStage==0&&r.Health>0;
     public static string Kind(int stage)=>stage%3==0?"boss":"elite";
     public static int HealthBonus(GambitRun r)=>Active(r)?18+r.GauntletStage*12:Balanced(r)?r.Difficulty*2:0;
+    public static int HealPrice(GambitRun r)=>GambitLegacy.Price(r,25);
+    public static bool CanHeal(GambitRun r)=>Active(r)&&r.Phase=="reward"&&r.GauntletStage<MaxStage&&!r.GauntletHealed&&r.Health<r.MaxHealth&&r.Gold>=HealPrice(r);
     public static int AttackBonus(GambitRun r)=>Active(r)?2+r.GauntletStage:0;
     public static bool Valid(GambitRun r)
     {
         if(r.BalanceVersion is <0 or >Version||r.GauntletStage is <0 or >MaxStage||r.GauntletCleared<0||r.GauntletCleared>r.GauntletStage||r.GauntletOutcome is not ("" or "retired" or "defeated" or "completed"))return false;
-        if(r.GauntletStage==0)return r.GauntletCleared==0&&r.GauntletOutcome==""&&r.GauntletCards==0;
+        if(r.GauntletStage==0)return r.GauntletCleared==0&&r.GauntletOutcome==""&&r.GauntletCards==0&&!r.GauntletHealed;
         if(!Balanced(r)||r.LegacyVersion!=1||r.Challenge>=0||r.Act!=3||r.Room!=GambitWorld.Depth(r)||r.GauntletCards<0)return false;
         return r.GauntletOutcome switch
         {
