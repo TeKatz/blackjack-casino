@@ -11,12 +11,13 @@ const tabs:{id:GameGroup;de:string;en:string}[]=[
   {id:'arcade',de:'Arcade',en:'Arcade'},
 ];
 const symbols:Record<string,string>={
-  blackjack:'♠','midnight-dice':'⚄','tower-defense':'♜',minesweeper:'✺',sudoku:'▦','sudoku-x':'╳','sudoku-killer':'Σ','sudoku-jigsaw':'▩','sudoku-samurai':'✧','sudoku-mini':'▫','midnight-reels':'▣',
+  'midnight-gambit':'♠',blackjack:'♠','midnight-dice':'⚄','tower-defense':'♜',minesweeper:'✺',sudoku:'▦','sudoku-x':'╳','sudoku-killer':'Σ','sudoku-jigsaw':'▩','sudoku-samurai':'✧','sudoku-mini':'▫','midnight-reels':'▣',
   'midnight-manor':'☽','neon-vault':'◇','nine-lives':'●',
   'neon-features':'◇','nine-features':'●','legacy-slots':'▣',
 };
 
 const germanMetrics:Record<string,string>={
+  'Campaigns started':'Begonnene Kampagnen','Defeats':'Niederlagen','Elite encounters won':'Besiegte Eliten','Guardians defeated':'Besiegte Wächter','Flawless guardians':'Wächter ohne LP-Verlust','Acts completed':'Abgeschlossene Akte','Cards upgraded':'Verbesserte Karten','Potions used':'Verwendete Tränke','Gold spent':'Ausgegebenes Kampagnengold','Peak gold':'Höchster Goldbestand','Discovered relics':'Entdeckte Relikte','Winning archetypes':'Siegreiche Archetypen','Challenges won':'Gewonnene Herausforderungen','Mastery XP':'Meisterschafts-XP','Active playtime (minutes)':'Aktive Spielzeit (Minuten, ca.)',
   "Battles won":"Gewonnene Kämpfe","Cards played":"Gespielte Karten","Best difficulty":"Beste Schwierigkeit","Wins":"Siege",
   "Hands won":"Gewonnene Hände","Tournaments completed":"Abgeschlossene Turniere","Tournament wins":"Turniersiege",
   "Largest pot share":"Größter Pot-Anteil","Net wallet transfers":"Netto-Guthabentransfers","Chips at current table":"Chips am aktuellen Tisch",

@@ -33,7 +33,7 @@ internal sealed partial class NativeShellForm
             switch (message)
             {
                 case "lobby.ready" when activeMode is null:
-                    hostAudio.EndGambit(runtime.Preferences);
+                    hostAudio.EndGambit(runtime.Preferences);runtime.ResetGambitClock();
                     listening = true;
                     RefreshLobbySnapshot();
                     break;
@@ -57,11 +57,11 @@ internal sealed partial class NativeShellForm
                     RefreshLobbyScratchcards();
                     break;
                 case "lobby.gambit.ready" when activeMode is null && listening && ready:
-                    hostAudio.BeginGambit();
+                    hostAudio.BeginGambit();runtime.ResetGambitClock();
                     Post("lobby.gambit.snapshot",runtime.GambitSnapshot());
                     break;
                 case "lobby.gambit.close" when activeMode is null && listening && ready:
-                    hostAudio.EndGambit(runtime.Preferences);
+                    hostAudio.EndGambit(runtime.Preferences);runtime.ResetGambitClock();
                     break;
                 case "lobby.gambit.command" when activeMode is null && listening && ready:
                     Post("lobby.gambit.snapshot",runtime.ApplyGambit(root));
