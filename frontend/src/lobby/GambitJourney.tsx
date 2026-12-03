@@ -6,7 +6,7 @@ export type JourneyMap={nodes:JourneyNode[];trail:number[];reachable:number[];st
 type JourneyRun={act:number;room:number;phase:string;path:string[];routes:string[];worldVersion?:number};
 type Language='en'|'de';
 const names=[['Velvet Catacombs','Samtkatakomben'],['Gilded Ruins','Goldruinen'],['Astral Court','Astralhof']];
-const kinds:Record<string,[string,string,string,string,string]>={battle:['Battle','Kampf','blade','Fight for cards & gold','Kampf um Karten & Gold'],elite:['Elite','Elite','crown','Harder fight · relic','Schwerer Kampf · Relikt'],shop:['Merchant','Händler','coin','Buy or remove cards','Karten kaufen oder entfernen'],rest:['Campfire','Lagerfeuer','flame','Heal or upgrade','Heilen oder verbessern'],event:['Mystery','Ereignis','eye','An uncertain encounter','Eine ungewisse Begegnung'],boss:['Boss','Boss','crown','Act guardian','Aktwächter'],cache:['Vault','Gewölbe','coin','Gold or relic','Gold oder Relikt'],shrine:['Shrine','Schrein','heart','Healing or blessing','Heilung oder Segen'],forge:['Forge','Schmiede','spark','Upgrade cards','Karten verbessern'],blackmarket:['Black market','Schwarzmarkt','coin','Rare cards & relic','Seltene Karten & Relikt'],rift:['Rift','Riss','eye','Optional danger','Optionale Gefahr']};
+const kinds:Record<string,[string,string,string,string,string]>={battle:['Battle','Kampf','blade','Fight for cards & gold','Kampf um Karten & Gold'],elite:['Elite','Elite','crown','Harder fight · relic','Schwerer Kampf · Relikt'],shop:['Merchant','Händler','coin','Cards, equipment and services','Karten, Ausrüstung und Dienste'],rest:['Campfire','Lagerfeuer','flame','Heal or upgrade','Heilen oder verbessern'],event:['Mystery','Ereignis','eye','An uncertain encounter','Eine ungewisse Begegnung'],boss:['Boss','Boss','crown','Act guardian','Aktwächter'],cache:['Vault','Gewölbe','coin','Gold or relic','Gold oder Relikt'],shrine:['Shrine','Schrein','heart','Healing or blessing','Heilung oder Segen'],forge:['Forge','Schmiede','spark','Upgrade cards','Karten verbessern'],blackmarket:['Black market','Schwarzmarkt','coin','Rare cards and discounted equipment','Seltene Karten und günstige Ausrüstung'],rift:['Rift','Riss','eye','Optional danger','Optionale Gefahr']};
 const coords=(n:JourneyNode)=>({x:(n.room-.5)*100,y:(n.lane+.5)*100});
 
 export function journeyStates(map:JourneyMap,act:number){
@@ -23,7 +23,7 @@ export function GambitJourney({run,map,language,pending=false,onChoose}:{run:Jou
  const label=(k:string)=>kinds[k]?.[de?1:0]??k;
  const nodes=map?.nodes.filter(n=>n.act===act)??[],byId=new Map(nodes.map(n=>[n.id,n]));
  const state=map?journeyStates(map,act):new Map<number,string>();
- const depth=run.worldVersion===1?8:6;
+ const depth=(run.worldVersion??0)>=1?8:6;
  const visited=map?.trail??[],historic=run.path.slice((act-1)*depth,Math.min(act*depth,map?.start??run.path.length));
  const live=act===run.act&&run.phase==='route'&&!!onChoose;
  return <section className="gambit-journey" aria-label={tr('Journey map','Reisekarte')}>
@@ -37,6 +37,6 @@ export function GambitJourney({run,map,language,pending=false,onChoose}:{run:Jou
    </div>
   </div></div>:<p className="gambit-journey-empty">{historic.length?tr('This act predates the new map. Its completed rooms are recorded above.','Dieser Akt stammt aus der alten Karte. Seine besuchten Räume stehen oben.'):tr('No journey has been generated for this act.','Für diesen Akt wurde keine Reise generiert.')}</p>}
   {!map&&live&&<div className="gambit-route-options">{run.routes.map((k,i)=><button key={i} disabled={pending} onClick={()=>onChoose?.(-i-1)}>{label(k)}</button>)}</div>}
-  <footer className="gambit-journey-legend"><span className="visited">{tr('Travelled','Bereist')}</span><span className="reachable">{tr('Available now','Jetzt erreichbar')}</span><span className="future">{tr('Future route','Spätere Route')}</span><span className="locked">{tr('Unavailable','Nicht erreichbar')}</span></footer>
+  <footer className="gambit-journey-legend">{(run.worldVersion??0)>=2&&<span className="gambit-map-variant">{tr('Variable routes','Variable Routen')} · {nodes.length} {tr('rooms','Räume')}</span>}<span className="visited">{tr('Travelled','Bereist')}</span><span className="reachable">{tr('Available now','Jetzt erreichbar')}</span><span className="future">{tr('Future route','Spätere Route')}</span><span className="locked">{tr('Unavailable','Nicht erreichbar')}</span></footer>
  </section>;
 }

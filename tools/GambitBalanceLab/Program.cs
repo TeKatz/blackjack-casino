@@ -85,17 +85,21 @@ static GambitProgress Decide(GambitProgress p,string policy)
         }
         case "shop":
         {
+            if(GambitEconomy.CanHeal(r)&&r.MaxHealth-r.Health>=GambitEconomy.HealAmount(r)&&r.Health<r.MaxHealth*.55)return Act(p,"shopHeal");
             if(r.ShopRelic>=0&&r.Relics.Count<8&&GambitEquipment.Relics[r.ShopRelic].Rarity!="cursed"&&r.Gold>=GambitEquipment.RelicPrice(r,r.ShopRelic))return Act(p,"buyRelic",r.ShopRelic);
             int tonic=r.ShopPotions.FindIndex(id=>id==0&&r.Potions.Count<3&&r.Gold>=GambitEquipment.PotionPrice(r,id));if(tonic>=0)return Act(p,"buyPotion",r.ShopPotions[tonic]);
             int basic=r.Deck.FindIndex(id=>id==GambitMechanics.Debt);
             if(basic<0)basic=r.Deck.FindIndex(id=>GambitCards.BaseId(id)==r.Hero*20);
             if(r.Deck.Count>8&&basic>=0&&r.Gold>=GambitWorld.RemovePrice(r))return Act(p,"remove",basic);
             var buy=r.Offers.Select((id,i)=>(Id:id,Index:i)).Where(x=>GambitWorld.Price(r,x.Id)<=r.Gold).OrderByDescending(x=>Quality(GambitCards.Get(x.Id))).ToArray();
-            return r.Deck.Count<24&&buy.Length>0&&Quality(GambitCards.Get(buy[0].Id))>=8?Act(p,"buy",buy[0].Index):Act(p,"leave");
+            if(r.Deck.Count<24&&buy.Length>0&&Quality(GambitCards.Get(buy[0].Id))>=8)return Act(p,"buy",buy[0].Index);
+            if(GambitEconomy.CanUpgrade(r)&&r.Gold>=GambitEconomy.UpgradePrice(r)+10){var up=r.Deck.Select((id,i)=>(Id:id,Index:i)).Where(x=>GambitMechanics.Upgradeable(x.Id)).OrderByDescending(x=>Quality(GambitCards.Effective(x.Id+80))-Quality(GambitCards.Get(x.Id))).First();return Act(p,"shopUpgrade",up.Index);}
+            if(GambitEconomy.CanRefresh(r)&&r.Gold>=GambitEconomy.RefreshPrice(r)+50&&r.Offers.Count>0)return Act(p,"refreshShop");
+            return Act(p,"leave");
         }
         case "rest":
         {
-            if(r.MaxHealth-r.Health>=14)return Act(p,"heal");
+            if(r.MaxHealth-r.Health>=GambitEconomy.CampHeal(r)-6)return Act(p,"heal");
             int upgrade=r.Deck.FindIndex(GambitMechanics.Upgradeable);
             return upgrade>=0?Act(p,"upgrade",upgrade):Act(p,"leave");
         }

@@ -109,3 +109,5 @@
 .gambit-intent.guardian-signature{border-color:#d6a168;background:#35233b;box-shadow:0 0 7px #d6a16855}
 .gambit-intent.guardian-signature .gambit-intent-secondary{white-space:normal;max-width:180px;font-size:10px;line-height:1.15}
 .gambit-wager{font-size:10px;border:1px solid #b56e88;border-radius:4px;padding:2px 4px;color:#f2a4b8;background:#2d1b32}
+
+.gambit-merchant-services{display:grid;gap:6px;border-top:1px solid #66536e;padding-top:8px;margin:6px 0}.gambit-merchant-services h4{margin:0;color:#e8c89f;font:600 14px Georgia,serif}.gambit-merchant-services>small,.gambit-merchant-specialty{font-size:11px;line-height:1.35;color:#cab6d2}.gambit-sale-tag{color:#f0d59a;border:1px solid #b69a68;border-radius:3px;padding:1px 3px;margin-left:4px;font-size:9px}.gambit-map-variant{color:#e2c29c}.gambit-world-choices:has(>button:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:850px){.gambit-world-choices:has(>button:nth-child(3)){grid-template-columns:1fr}}

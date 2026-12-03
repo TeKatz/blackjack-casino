@@ -38,7 +38,7 @@ public sealed class GambitTests
     {
         for(uint seed=0;seed<64;seed++)
         {
-            var r=Gambit.Start(0,0,0,seed);var graph=GambitMap.Nodes(r);
+            var r=Gambit.Start(0,0,0,seed);r.WorldVersion=1;r.Routes=GambitMap.Choices(r).Select(n=>n.Kind).ToList();var graph=GambitMap.Nodes(r);
             Assert.Equal(66,graph.Length);Assert.Equal(66,graph.Select(n=>n.Id).Distinct().Count());
             Assert.Equal(3,graph.Count(n=>n.Kind=="boss"));
             Assert.All(graph.Where(n=>n.Room==3),n=>Assert.Contains(n.Kind,new[]{"battle","elite"}));
