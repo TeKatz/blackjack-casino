@@ -3,9 +3,18 @@ namespace BlackjackCasino.Core.Gambit;
 public sealed record GambitAscension(int Id,string Name,string NameDe,string Description,string DescriptionDe);
 public sealed record GambitChallenge(int Id,string Name,string NameDe,string Description,string DescriptionDe,uint Seed);
 public sealed record GambitMastery(long Runs=0,long Wins=0,long Xp=0,int Best=-1);
-public sealed record GambitHistory(long Id,int Hero,int Starter,int Difficulty,int Challenge,string Outcome,uint Seed,int Act,int Room,int Battles,int Played,int Health,int MaxHealth,int Gold,int[] Deck,int[] Relics,int[] Potions,string[] Path,int[] Guardians,string Cause,long ActiveSeconds);
+public sealed record GambitHistory(long Id,int Hero,int Starter,int Difficulty,int Challenge,string Outcome,uint Seed,int Act,int Room,int Battles,int Played,int Health,int MaxHealth,int Gold,int[] Deck,int[] Relics,int[] Potions,string[] Path,int[] Guardians,string Cause,long ActiveSeconds)
+{
+    public int GauntletCleared {get;init;}
+    public string GauntletOutcome {get;init;}="";
+}
 public sealed record GambitCareer
 {
+    public long Gauntlets {get;init;}
+    public long GauntletWins {get;init;}
+    public long GauntletBattles {get;init;}
+    public int BestGauntlet {get;init;}
+    public int[] GauntletClassBest {get;init;}=[0,0,0,0];
     public GambitMastery[] Mastery {get;init;}=Enumerable.Range(0,12).Select(_=>new GambitMastery()).ToArray();
     public GambitMastery[] Challenges {get;init;}=Enumerable.Range(0,6).Select(_=>new GambitMastery()).ToArray();
     public GambitHistory[] History {get;init;}=[];
@@ -75,7 +84,7 @@ public static class GambitLegacy
     public static int Level(long xp)=>(int)Math.Min(100,1+xp/100);
     public static bool Valid(GambitCareer? c)
     {
-        if(c is null||c.Mastery is not {Length:12}||c.Challenges is not {Length:6}||c.History is not {Length:<=100})return false;
+        if(c is null||c.Gauntlets<0||c.GauntletWins<0||c.GauntletWins>c.Gauntlets||c.GauntletBattles<0||c.BestGauntlet is <0 or >GambitEndgame.MaxStage||c.GauntletClassBest is not {Length:4}||c.GauntletClassBest.Any(n=>n<0||n>GambitEndgame.MaxStage)||c.Mastery is not {Length:12}||c.Challenges is not {Length:6}||c.History is not {Length:<=100})return false;
         if(c.Mastery.Concat(c.Challenges).Any(m=>m is null||m.Runs<0||m.Wins<0||m.Wins>m.Runs||m.Xp<0||m.Xp>1000000000||m.Best is <-1 or >7))return false;
         if(c.SeenRelics is null||c.SeenRelics.Length>73||c.SeenRelics.Any(id=>id is <0 or >=73)||c.SeenRelics.Distinct().Count()!=c.SeenRelics.Length||c.SeenGuardians is null||c.SeenGuardians.Length>6||c.SeenGuardians.Any(id=>id is <24 or >29)||c.SeenGuardians.Distinct().Count()!=c.SeenGuardians.Length)return false;
         if(new[]{c.Runs,c.Wins,c.Battles,c.Cards,c.Defeats,c.Abandoned,c.Finished,c.Elites,c.Guardians,c.FlawlessGuardians,c.OneHpWins,c.MinimalWins,c.Potions,c.Upgrades,c.GoldSpent,c.PeakGold,c.PeakPoison,c.PeakRelics,c.ActiveSeconds,c.Acts}.Any(v=>v<0)||c.BestDifficulty is <-1 or >7)return false;
@@ -89,7 +98,7 @@ public static class GambitLegacy
         if(Tier(r,3))r.Deck.Add(GambitMechanics.Debt);
         if(alternate&&challenge<0)
         {
-            var options=GambitArchetypes.Get(r.Hero,r.Starter).Synergies.Where(id=>!r.Deck.Contains(id)).Take(2).ToArray();
+            var options=GambitEndgame.Archetype(r).Synergies.Where(id=>!r.Deck.Contains(id)).Take(2).ToArray();
             for(int i=0;i<options.Length;i++)r.Deck[i]=options[i];
         }
         if(IsChallenge(r,0)){r.MaxHealth/=2;r.Health=r.MaxHealth;}
@@ -109,6 +118,15 @@ public static class GambitLegacy
         var old=previous.Run;bool start=action=="start";
         bool ended=r.Phase is "won" or "lost",won=r.Phase=="won",abandoned=action=="abandon";
         var c=previous.Career;
+        if(!start&&r.GauntletStage>0)
+        {
+            int cleared=Math.Max(0,r.GauntletCleared-(old?.GauntletCleared??0));int elapsedGauntlet=Math.Clamp(seconds,0,120);r.ActiveSeconds+=elapsedGauntlet;
+            var classBest=c.GauntletClassBest.ToArray();classBest[r.Hero]=Math.Max(classBest[r.Hero],r.GauntletCleared);
+            var history=c.History.ToArray();int index=Array.FindIndex(history,h=>h.Outcome=="won"&&h.Hero==r.Hero&&h.Seed==(r.MapSeed??r.Seed));
+            if(index>=0)history[index]=history[index] with {GauntletCleared=r.GauntletCleared,GauntletOutcome=r.GauntletOutcome};
+            bool complete=r.GauntletOutcome=="completed"&&old?.GauntletOutcome!="completed";
+            return candidate with {Career=c with {History=history,Gauntlets=c.Gauntlets+(action=="gauntletStart"?1:0),GauntletWins=c.GauntletWins+(complete?1:0),GauntletBattles=c.GauntletBattles+cleared,BestGauntlet=Math.Max(c.BestGauntlet,r.GauntletCleared),GauntletClassBest=classBest,Potions=c.Potions+(action=="potion"?1:0),Upgrades=c.Upgrades+Math.Max(0,r.Deck.Count(GambitCards.Upgraded)-(old?.Deck.Count(GambitCards.Upgraded)??0)),ActiveSeconds=c.ActiveSeconds+elapsedGauntlet,PeakPoison=Math.Max(c.PeakPoison,r.Foes.Select(f=>f.Poison).DefaultIfEmpty().Max()),PeakRelics=Math.Max(c.PeakRelics,r.Relics.Count),SeenRelics=c.SeenRelics.Concat(r.Relics).Distinct().Order().ToArray()}};
+        }
         int idx=r.Hero*3+r.Starter;
         var mastery=c.Mastery.ToArray();var challenges=c.Challenges.ToArray();
         int battles=start?0:Math.Max(0,r.Victories-(old?.Victories??0));

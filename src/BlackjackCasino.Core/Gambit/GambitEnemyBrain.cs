@@ -89,7 +89,7 @@ public static class GambitEnemyBrain
         string kind=GambitEncounters.AdaptiveKind(r,f,sequence[(Math.Max(0,r.Turn-1)+f.IntentOffset)%sequence.Length]);
         // Reinforcement has a hard one-use limit, including after reload; defeated slots are never reused.
         if(kind=="summon"&&(f.HasSummoned||r.Foes.Count>=3))kind="attack";
-        int n=GambitCatalog.Enemies[f.Enemy].Attack+r.Difficulty+(r.Elite&&f.Rules==0?3:0)+r.Turn/4+f.Power+(r.Elite&&GambitLegacy.Tier(r,1)?2:0);
+        int n=GambitCatalog.Enemies[f.Enemy].Attack+r.Difficulty+(r.Elite&&f.Rules==0?3:0)+r.Turn/4+f.Power+GambitEndgame.AttackBonus(r)+(r.Elite&&GambitLegacy.Tier(r,1)?2:0);
         if(GambitEncounters.IsBoss(f.Enemy))n+=(phase-1)*2;
         int amount=kind switch
         {

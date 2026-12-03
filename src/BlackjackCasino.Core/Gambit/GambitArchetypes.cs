@@ -34,6 +34,7 @@ public static class GambitArchetypes
         if(!Active(r))return;
         if(r.Hero==0&&r.Starter==0)r.Block=Math.Min(10000,r.Block+3);
         if(r.Hero==0&&r.Starter==1)r.ClassResource=1;
+        if(GambitEndgame.Balanced(r)&&r.Hero==2&&r.Starter==1)r.ClassResource=2;
     }
     public static void StartTurn(GambitRun r)=>r.ArchetypeTriggers=0;
     public static int RewardWeight(GambitRun r,GambitCard c,int weight)=>Active(r)&&Get(r.Hero,r.Starter).Synergies.Contains(c.Id)?weight*3/2:weight;
@@ -44,7 +45,7 @@ public static class GambitArchetypes
     }
     public static int PoisonBonus(GambitRun r,GambitCard c)=>Ready(r)&&r.Hero==1&&r.Starter==1&&c.Hero==1&&c.Poison>0?2+(GambitRelics.Has(r,62)?2:0):0;
     public static int Toxic(GambitRun r)=>!Active(r)?5:r.Starter==0?4:3;
-    public static int Neutralize(GambitRun r)=>!Active(r)?6:r.Starter==1?5:4;
+    public static int Neutralize(GambitRun r)=>!Active(r)?6:r.Starter==1?(GambitEndgame.Balanced(r)?3:5):4;
     public static int Distill(GambitRun r)=>1;
     public static void Finish(GambitRun r,GambitCard c,int spent,Action<int> draw)
     {
@@ -54,13 +55,13 @@ public static class GambitArchetypes
         {
             case 0 when c.Block>0:r.Block=Math.Min(10000,r.Block+4);Trigger(r,c.Id,4,"block");break;
             case 1 when c.Damage>0:Trigger(r,c.Id,4,"damage");break;
-            case 2 when spent>=3:r.Block=Math.Min(10000,r.Block+3);draw(1);Trigger(r,c.Id,3,"blockDraw");break;
-            case 3 when spent>=3:r.Block=Math.Min(10000,r.Block+4);Trigger(r,c.Id,4,"block");break;
+            case 2 when spent>=(GambitEndgame.Balanced(r)?2:3):int banner=GambitEndgame.Balanced(r)?5:3;r.Block=Math.Min(10000,r.Block+banner);draw(1);Trigger(r,c.Id,banner,"blockDraw");break;
+            case 3 when spent>=3:int duel=GambitEndgame.Balanced(r)?3:4;r.Block=Math.Min(10000,r.Block+duel);Trigger(r,c.Id,duel,"block");break;
             case 4 when c.Poison>0:Trigger(r,c.Id,2,"poison");break;
-            case 5 when c.Draw>0:r.Evasion=GambitStatusRules.Stack(GambitStatusKind.Evasion,r.Evasion,1);Trigger(r,c.Id,1,"evasion");break;
+            case 5 when c.Draw>0&&(!GambitEndgame.Balanced(r)||c.Cost>=1&&c.Exhaust==0):r.Evasion=GambitStatusRules.Stack(GambitStatusKind.Evasion,r.Evasion,1);Trigger(r,c.Id,1,"evasion");break;
             case 6 when c.Damage>0&&spent>=3:Trigger(r,c.Id,4,"damage");break;
-            case 7 when rule.Channel>0||rule.Scry>0:r.ChannelEnergy=GambitStatusRules.Stack(GambitStatusKind.Channel,r.ChannelEnergy,1);Trigger(r,c.Id,1,"channel");break;
-            case 8 when c.Weak>0:r.Block=Math.Min(10000,r.Block+5);Trigger(r,c.Id,5,"block");break;
+            case 7 when rule.Channel>0||rule.Scry>0:if(GambitEndgame.Balanced(r))r.Block=Math.Min(10000,r.Block+3);r.ChannelEnergy=GambitStatusRules.Stack(GambitStatusKind.Channel,r.ChannelEnergy,1);Trigger(r,c.Id,1,"channel");break;
+            case 8 when c.Weak>0:int frost=GambitEndgame.Balanced(r)?3:5;r.Block=Math.Min(10000,r.Block+frost);Trigger(r,c.Id,frost,"block");break;
             case 9 when r.ClassEvent=="toxic":
                 var foe=GambitCombat.Living(r).FirstOrDefault(f=>f.Slot==r.ArchetypeTarget)??GambitCombat.Living(r).FirstOrDefault();
                 if(foe is not null)foe.Poison=GambitStatusRules.Stack(GambitStatusKind.Poison,foe.Poison,1);
