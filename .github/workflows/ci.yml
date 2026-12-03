@@ -71,7 +71,9 @@ jobs:
         shell: pwsh
         run: |
           python tools/test_player_news.py
+          if ($LASTEXITCODE -ne 0) { throw "Patchnote generator tests failed." }
           python tools/generate_release_notes.py --version 0.10.1-dev.0 --channel development --output-json artifacts/release-notes-ci.json --output-markdown artifacts/release-notes-ci.md
+          if ($LASTEXITCODE -ne 0) { throw "Patchnote generation failed." }
           $notes = Get-Content artifacts/release-notes-ci.json -Raw | ConvertFrom-Json
           if ($notes.version -ne "0.10.1-dev.0" -or $notes.channel -ne "development" -or $notes.changes.Count -lt 1) {
             throw "Generated changelog has incorrect version, channel, or missing entries."

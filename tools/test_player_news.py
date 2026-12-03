@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 import json
 from zipfile import ZipFile
-from generate_release_notes import collect, inferred_notes, order_notes, validate_entry, verify_package, fallback
+from generate_release_notes import collect, inferred_notes, order_notes, validate_entry, verify_package, fallback, player_highlights, main, MAX_ENTRIES
 
 class PlayerNewsTests(unittest.TestCase):
     def test_scoped_dice_commits_and_paths_get_conservative_localized_copy(self):
@@ -31,6 +31,37 @@ class PlayerNewsTests(unittest.TestCase):
             validate_entry({**fallback(),"title":"fix(core): raw message"})
         with self.assertRaises(ValueError):
             validate_entry({**fallback(),"descriptionDe":"x"*281})
+
+    def test_large_release_preserves_full_changelog_and_bounds_installed_news(self):
+        entries = [validate_entry(dict(category="feature" if n % 2 == 0 else "improvement",
+            title=f"Change {n}", titleDe=f"Änderung {n}", description=f"Player change {n}.",
+            descriptionDe=f"Spieleränderung {n}.")) for n in range(40)]
+        self.assertEqual(40, len(order_notes(entries + [entries[0]])))
+        self.assertEqual(order_notes(entries[:24]), player_highlights(entries[:24]))
+        highlights = player_highlights(entries)
+        self.assertEqual(MAX_ENTRIES, len(highlights))
+        self.assertIn("17 additional entries", highlights[-1]["description"])
+        self.assertIn("17 weitere Einträge", highlights[-1]["descriptionDe"])
+        self.assertIn(entries[-1], highlights)
+        self.assertNotIn(entries[0], highlights)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output, markdown = root / "release-notes.json", root / "release-notes.md"
+            args = ["generate_release_notes.py", "--version", "1.0", "--channel", "development",
+                    "--output-json", str(output), "--output-markdown", str(markdown)]
+            with patch("sys.argv", args), patch("generate_release_notes.collect", return_value=entries), patch("generate_release_notes.git", return_value="abc"):
+                main()
+            data = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(40, len(data["changes"]))
+            self.assertEqual(highlights, data["playerNews"])
+            text = markdown.read_text(encoding="utf-8")
+            for entry in entries:
+                self.assertIn(entry["title"], text)
+                self.assertIn(entry["descriptionDe"], text)
+            package = root / "app.zip"
+            with ZipFile(package, "w") as archive: archive.write(output, "release-notes.json")
+            with patch("generate_release_notes.git", return_value="abc"):
+                verify_package(package, output, "1.0", "development")
 
     @patch("generate_release_notes.git")
     def test_release_delta_and_package_identity(self, git):

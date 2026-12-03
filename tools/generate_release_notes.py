@@ -135,7 +135,7 @@ def fallback() -> dict:
         description="No individual player-facing changes are documented for this version.",
         descriptionDe="Für diese Version sind keine einzelnen spielerrelevanten Änderungen dokumentiert."))
 
-def collect(base: str) -> list[dict]:
+def collect(base: str, *, sort_categories: bool = True) -> list[dict]:
     # First published build has no known predecessor: don't claim its entire
     # history is new. Use only its current commit and newly added fragments.
     span = f"{base}..HEAD" if base else "HEAD"
@@ -158,18 +158,35 @@ def collect(base: str) -> list[dict]:
                 git("diff-tree", "--root", "--no-commit-id", "--name-only", "-r", commit).splitlines())
                for commit in commits]
     entries.extend(inferred_notes(records, covered))
-    return order_notes(entries)
+    return order_notes(entries, sort_categories=sort_categories)
 
-def order_notes(entries: list[dict]) -> list[dict]:
+def order_notes(entries: list[dict], *, sort_categories: bool = True) -> list[dict]:
     seen, result = set(), []
-    for entry in sorted(entries, key=lambda e: CATEGORIES.index(e["category"])):
+    ordered = sorted(entries, key=lambda e: CATEGORIES.index(e["category"])) if sort_categories else entries
+    for entry in ordered:
         key = (entry["title"].casefold(), entry["description"].casefold())
         if key not in seen:
             seen.add(key)
             result.append(entry)
-    if len(result) > MAX_ENTRIES:
-        raise ValueError("Too many player notes; consolidate related fragments before release.")
     return result or [fallback()]
+
+def player_highlights(entries: list[dict]) -> list[dict]:
+    """Keep the installed News view bounded without discarding published changes.
+
+    Input is in collection order (dated fragments, followed by inferred notes).
+    Keep the most recent end of that order, then restore editorial category order.
+    The final slot explains the omitted count; full details remain in changes
+    and in the published bilingual Markdown release notes.
+    """
+    entries = order_notes(entries, sort_categories=False)
+    if len(entries) <= MAX_ENTRIES:
+        return order_notes(entries)
+    omitted = len(entries) - (MAX_ENTRIES - 1)
+    notice = validate_entry(dict(category="maintenance",
+        title="More changes in the full changelog", titleDe="Weitere Änderungen im vollständigen Changelog",
+        description=f"{omitted} additional entries are listed in the full bilingual release notes published for this version. All changes are included there.",
+        descriptionDe=f"{omitted} weitere Einträge stehen in den vollständigen zweisprachigen Patchnotes dieser Version. Dort sind alle Änderungen aufgeführt."))
+    return [*order_notes(entries[-(MAX_ENTRIES - 1):]), notice]
 
 def verify_package(package: Path, notes: Path, version: str, channel: str) -> None:
     raw = notes.read_bytes()
@@ -199,14 +216,16 @@ def main() -> None:
     if args.output_markdown is None:
         parser.error("--output-markdown is required for generation")
     base = resolve_base(args.previous_ref, args.channel)
-    notes = collect(base)
+    collected = collect(base, sort_categories=False)
+    notes = order_notes(collected)
+    highlights = player_highlights(collected)
     # Retain the existing wire format for installed and older consumers.
     changes = [{**{k:e[k] for k in FIELDS if k!="category"},
                 "category":HEADINGS[e["category"]][0]} for e in notes]
     document = dict(schemaVersion=1,version=args.version,channel=args.channel,
         publishedAt=dt.datetime.now(dt.timezone.utc).isoformat(),
         sourceCommit=git("rev-parse","HEAD"),previousCommit=base or None,
-        changes=changes,playerNews=notes)
+        changes=changes,playerNews=highlights)
     args.output_json.parent.mkdir(parents=True, exist_ok=True)
     args.output_json.write_text(json.dumps(document,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     lines = [f"# Blackjack Casino {args.version}", "", f"Channel: **{args.channel.capitalize()}**", ""]
@@ -220,7 +239,7 @@ def main() -> None:
                 lines.append("")
     args.output_markdown.parent.mkdir(parents=True, exist_ok=True)
     args.output_markdown.write_text("\n".join(lines)+"\n",encoding="utf-8")
-    print(f"Generated {len(notes)} bilingual player patchnotes for {args.version} ({args.channel}).")
+    print(f"Generated {len(notes)} bilingual release notes and {len(highlights)} installed News entries for {args.version} ({args.channel}).")
 
 if __name__ == "__main__":
     main()
