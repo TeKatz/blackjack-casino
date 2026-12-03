@@ -68,3 +68,37 @@
 @media(max-width:850px){.gambit-main-menu.gambit-menu-overhaul{grid-template-columns:minmax(0,1fr) minmax(0,.8fr);padding:18px;gap:12px}.gambit-menu-overhaul .gambit-menu-links button{font-size:11px}.gambit-menu-links button small{display:none}.gambit-menu-feature{padding:12px}.gambit-mastery-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.gambit-mastery-layout{grid-template-columns:1fr}.gambit-achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gambit-showcase-intro{flex-wrap:wrap}.gambit-achievement-totals{min-width:0;width:100%}}
 @media(max-width:600px){.gambit-main-menu.gambit-menu-overhaul{grid-template-columns:1fr;grid-template-rows:auto auto;min-height:0;overflow:visible}.gambit-menu-landscapes{border-radius:10px}.gambit-menu-feature{width:100%}.gambit-menu-vignette{background:linear-gradient(180deg,#100d18ed,#100d1870,#100d18e8)}.gambit-achievement-grid{grid-template-columns:1fr}.gambit-dialog:is(.gambit-dialog-mastery,.gambit-dialog-achievements) .gambit-dialog-body{padding:10px}.gambit-archetype-tabs{grid-template-columns:1fr}.gambit-mastery-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 [data-menu-motion=off] *, .gambit-showcase-still *{animation:none!important;transition:none!important}
+
+/* Story navigation is a full primary menu action; no separate tiny text link. */
+.gambit-menu-overhaul .gambit-menu-primary-actions .gambit-menu-stories:not(:disabled){background:linear-gradient(110deg,#35263fef,#201a2aee)!important;border-color:#9679ac!important}
+.gambit-menu-primary-actions .gambit-menu-stories>svg:first-child{color:#d4b8ef}
+.gambit-menu-primary-actions .gambit-menu-stories .gambit-story-entry-chevron{width:20px;height:20px;justify-self:end}
+.gambit-story-catalog{position:relative;isolation:isolate;flex:1 0 auto;min-height:0;box-sizing:border-box;padding:clamp(20px,4vw,60px);border:1px solid #977b5e;border-radius:10px;background:radial-gradient(ellipse at 85% 10%,#41304d66,transparent 58%),linear-gradient(135deg,#211927,#100d18 65%);display:flex;flex-direction:column;gap:24px}
+.gambit-story-catalog-head{position:relative;padding-bottom:18px;border-bottom:1px solid #977b5e66}
+.gambit-story-catalog-head>small{font-size:10px;letter-spacing:.18em;color:#cfb58f}
+.gambit-story-catalog-head h1{font:600 clamp(38px,5vw,72px)/1.08 Georgia,serif;color:#f4dfb8;margin:7px 0}
+.gambit-story-catalog-head p{font-size:14px;color:#d4c7d9;max-width:780px;margin:6px 0 0;line-height:1.5}
+.gambit-story-catalog-count{position:absolute;right:0;top:8px;font-size:12px;color:#d2b88e;border:1px solid #977b5e66;padding:6px 10px;border-radius:5px}
+.gambit-story-catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,390px),1fr));align-content:start;align-items:start;gap:20px}
+.gambit-story-catalog-card{display:grid;grid-template-rows:auto 1fr;max-width:680px;overflow:hidden;border:1px solid #aa8a63;border-radius:10px;background:#1a1424;box-shadow:0 12px 30px #08060d88;transition:box-shadow .25s,border-color .25s,transform .25s}
+.gambit-story-catalog-card:hover,.gambit-story-catalog-card:focus-within{border-color:#e3c18d;box-shadow:0 16px 38px #0a0710b0,0 0 20px #c29d7020;transform:translateY(-3px)}
+.gambit-story-catalog-art{height:clamp(150px,26vh,270px);position:relative;isolation:isolate;background-position:center;background-size:cover;image-rendering:pixelated}
+.gambit-story-catalog-art-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#1a1424,transparent 75%),linear-gradient(90deg,#1a142499,transparent 70%)}
+.gambit-story-catalog-index,.gambit-story-catalog-status{position:absolute;top:14px;padding:6px 9px;border-radius:4px;background:#15101ee8;border:1px solid #a68a6266;font-size:10px;color:#e3c9a0;letter-spacing:.08em}
+.gambit-story-catalog-index{left:14px}.gambit-story-catalog-status{right:14px}.gambit-story-catalog-status.active{color:#f3d19a;border-color:#c49b62}.gambit-story-catalog-status.completed{color:#a7d6b7;border-color:#75a389}
+.gambit-story-catalog-symbol{position:absolute;bottom:8px;left:20px;width:62px;height:62px;display:grid;place-items:center;background:linear-gradient(145deg,#392c43,#1a1424);border:1px solid #d5b17d;border-radius:8px;box-shadow:0 0 20px #d5b17d2a;color:#e9c78e}
+.gambit-story-catalog-symbol svg{width:36px;height:36px}
+.gambit-story-catalog-copy{display:grid;align-content:start;gap:13px;padding:18px 22px 22px}
+.gambit-story-catalog-copy h2{margin:0;color:#f4dfb8;font:600 clamp(23px,2.4vw,34px)/1.16 Georgia,serif}
+.gambit-story-catalog-copy p{margin:0;color:#d3c4d5;font-size:13px;line-height:1.5}
+.gambit-story-catalog-meta{display:flex;flex-wrap:wrap;gap:12px;color:#d7bc93;font-size:12px}
+.gambit-story-catalog-meta span{display:flex;align-items:center;gap:5px}.gambit-story-catalog-meta svg{width:17px;height:17px}
+.gambit-story-catalog-progress{display:flex;gap:10px;align-items:center;min-height:56px;padding:8px 10px;border:1px solid #80678b66;border-radius:6px;background:#100d18}
+.gambit-story-catalog-progress>div:last-child{flex:1;display:grid;gap:5px;min-width:0}.gambit-story-catalog-progress b{font-size:14px;color:#e8cba1}.gambit-story-catalog-progress small,.gambit-story-catalog-completed{font-size:12px;color:#c5b7cc}
+.gambit-story-catalog-portrait{position:relative;width:48px;height:48px;flex:none}.gambit-story-catalog-portrait .gambit-pixel-portrait{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}.gambit-story-catalog-portrait canvas{position:absolute;inset:0;object-fit:contain}
+.gambit-story-catalog-chapters{display:flex;gap:4px}.gambit-story-catalog-chapters i{height:4px;flex:1;border-radius:3px;background:#54475f}.gambit-story-catalog-chapters i.done{background:#a5c5a6}.gambit-story-catalog-chapters i.current{background:#e2bf83}
+.gambit-page .gambit-story-catalog .gambit-story-catalog-open:not(.gambit-card):not(.gambit-arrow-button){display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;border:1px solid #ac8b65!important;border-image:none!important;border-radius:5px;background:linear-gradient(110deg,#4c3445,#282031)!important;color:#f1ddbb!important;padding:8px 14px!important;font:600 16px Georgia,serif;box-sizing:border-box}
+.gambit-page .gambit-story-catalog .gambit-story-catalog-open:hover:not(:disabled){border-image:none!important;border-color:#f0d19b!important;background:#49364b!important}
+.gambit-story-catalog-open svg{width:20px;height:20px;flex:none}
+[data-gambit-motion=off] .gambit-story-catalog *{transition:none!important;animation:none!important}
+@media(max-width:650px){.gambit-story-catalog{padding:16px;gap:14px}.gambit-story-catalog-count{position:static;display:inline-block;margin-top:8px}.gambit-story-catalog-copy{padding:14px}.gambit-story-catalog-head h1{font-size:36px}}

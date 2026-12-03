@@ -514,6 +514,12 @@ internal static class NativeShellWebSmoke
                         "Story control unavailable: " + selector);
                 }
                 await ClickStoryAsync("[data-gambit-story-entry]");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-gambit-story-catalog] [data-gambit-story-campaign=last-hand-ledger]')) && !document.querySelector('[data-ledger-start]')",
+                    "Story catalog did not list the actual campaign.");
+                await ClickStoryAsync("[data-gambit-story-campaign=last-hand-ledger]");
+                await ClickStoryAsync(".gambit-back");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-gambit-story-catalog]'))", "Story campaign did not return to the catalog.");
+                await ClickStoryAsync("[data-gambit-story-campaign=last-hand-ledger]");
                 await ClickStoryAsync("[data-ledger-new]");
                 await ClickStoryAsync("[data-ledger-hero-choice='2']");
                 await ClickStoryAsync("[data-ledger-start]");
@@ -550,6 +556,8 @@ internal static class NativeShellWebSmoke
                     "The first story duel did not open.");
                 await ClickStoryAsync(".gambit-back");
                 await RequireGambitAsync("Boolean(document.querySelector('[data-ledger-resume]'))", "Story checkpoint missing.");
+                await ClickStoryAsync(".gambit-back");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-gambit-story-catalog] [data-campaign-status=active]'))", "Story catalog did not preserve the active campaign.");
                 await ClickStoryAsync(".gambit-back");
                 await RequireGambitAsync("Boolean(document.querySelector('[data-gambit-story-entry]'))", "Gambit menu missing after story return.");
                 Console.WriteLine("PASS: story menu, skip, choice bounds, resume and native first duel.");

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "Midnight Gambit: corrected merchant and Astral Court artwork",
+      "titleDe": "Midnight Gambit: Korrigierter Händler und Astralhof",
+      "description": "The merchant uses a smaller grounded sprite without leftover speech-balloon pixels; the Astral Court has one coherent pixel panorama.",
+      "descriptionDe": "Der Händler nutzt einen kleineren, bodennahen Sprite ohne Sprechblasenreste; der Astralhof hat eine einheitliche Pixel-Kulisse."
+    },
+    {
+      "category": "improvement",
+      "title": "Story campaign selection",
+      "titleDe": "Story-Kampagnenauswahl",
+      "description": "Stories opens a dedicated campaign catalog with the current campaign, saved champion, chapter and completion status.",
+      "descriptionDe": "Geschichten öffnet eine eigene Kampagnenübersicht mit der aktuellen Kampagne, gespeichertem Helden, Kapitel und Abschlussstatus."
+    }
+  ]
+}

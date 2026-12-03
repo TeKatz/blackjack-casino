@@ -129,8 +129,8 @@
     },
     {
       "file": "merchant.png",
-      "gitBlob": "b1f273eb08abdea3e9fbb105b74e09022e179878",
-      "sha256": "98ab141a7dd6e97582e038f5c8afb10beac4890b632fdadb984a0c931b1445fa",
+      "gitBlob": "5be291276fba253dbb67950ea15af7e593ecb876",
+      "sha256": "6aa5cf54ba539a562bb9f6ef60fcc5901eabcc4f0ef773481817b50f22b927eb",
       "width": 360,
       "height": 88,
       "archive": "Gipsy.zip",
@@ -139,7 +139,7 @@
       "members": [
         "Gipsy spritesheet no chest.png"
       ],
-      "transform": "Crop original actor cells, six idle and ten dialogue frames; remove embedded balloons; no resampling"
+      "transform": "Crop original actor cells, six idle and ten dialogue frames; remove detached speech-balloon remnants (279 pixels) without modifying the connected actor or resampling."
     },
     {
       "file": "club-room.png",
@@ -198,18 +198,17 @@
     },
     {
       "file": "court.png",
-      "gitBlob": "52120041839612103b6c98c048a1259a31c60485",
-      "sha256": "79c7caf3c2c9a4d624850834d51701592842ecca683d9eea317573298b23ea4c",
-      "width": 480,
-      "height": 270,
+      "gitBlob": "3d5a552e2df51d4c9cd19acd7e372d17355517c9",
+      "sha256": "68b3412b54bc077d9dff0df9a2ed4fc292c5c021007c2d80334c1b2aa22541aa",
+      "width": 640,
+      "height": 304,
       "archive": "_gothicvania patreon collection.zip",
       "author": "Luis Zuno / Ansimuz",
       "license": "CC0-1.0",
       "members": [
-        " gothicvania patreon collection/Gothic-Castle-Files/PNG/layers/gothic-castle-background.png",
         " gothicvania patreon collection/Old-dark-Castle-tileset-Files/PNG/old-dark-castle-interior-background.png"
       ],
-      "transform": "Compose original wall modules and central arch, nearest-neighbour scale, original pixel floor"
+      "transform": "Compose a single-source centered window and mirrored side wall motif at native pixel scale on the source's exact background color; no mixed-image seams."
     },
     {
       "file": "town-sky.png",

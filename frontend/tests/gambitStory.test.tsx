@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {LedgerPanel,ledgerScene,type Ledger} from '../src/lobby/LedgerPanel';
+import {GambitStoryCatalog,storyCampaigns,storyCampaignStatus} from '../src/lobby/GambitStoryCatalog';
 import {ledgerSceneArt,ledgerFrame,ledgerPartner,ledgerNpcArt} from '../src/lobby/gambitLedgerArt';
 
 const heroes=['Warden','Rogue','Arcanist','Alchemist'].map((name,id)=>({name,id,nameDe:['Wächter','Schurke','Arkanist','Alchemist'][id]}));
@@ -70,5 +71,25 @@ describe('Licensed story artwork',()=>{
   expect(ledgerSceneArt('S02.shrine',1).ambient).toEqual(['cleric']);
   expect(ledgerSceneArt('S04.route',2).ambient).toEqual(['blacksmith']);
   expect(ledgerSceneArt('complete',3).foreground).toContain('town-mid.png');
+ });
+});
+
+describe('Story campaign catalog',()=>{
+ it('lists only the actual story, in both languages, without starting or replacing a save',()=>{
+  for(const language of ['en','de'] as const){
+   const html=renderToStaticMarkup(<GambitStoryCatalog language={language} ledger={empty} run={null} heroes={heroes} busy={false} onSelect={noop}/>);
+   expect(html).toContain('data-gambit-story-campaign="last-hand-ledger"');
+   expect(html).toContain(language==='en'?'The Last Hand Ledger':'Das Buch der letzten Hand');
+   expect(html).toContain('data-campaign-status="new"');
+   expect(html).not.toContain('data-ledger-start');
+  }
+  expect(storyCampaigns).toHaveLength(1);
+ });
+ it('shows the saved class and chapter and distinguishes completed campaigns',()=>{
+  const run={hero:2,act:2,room:4,phase:'route'};
+  expect(storyCampaignStatus({...empty,page:'S04.archive'},run)).toBe('active');
+  expect(storyCampaignStatus({...empty,page:'complete'},run)).toBe('completed');
+  const html=renderToStaticMarkup(<GambitStoryCatalog language="en" ledger={{...empty,page:'S04.archive'}} run={run} heroes={heroes} busy={false} onSelect={noop}/>);
+  expect(html).toContain('Arcanist');expect(html).toContain('Chapter 2/3');expect(html).toContain('data-campaign-status="active"');
  });
 });
