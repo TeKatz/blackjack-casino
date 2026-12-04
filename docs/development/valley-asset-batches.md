@@ -53,3 +53,7 @@ The following IDs use the existing `prop-` schema and need no format migration: 
 ### World Expansion slots
 
 The new floor and wall tiles remain 16×16. Village buildings use `prop-building-shop` and `prop-building-cottage` (80×80, anchor 6,70). Furniture slots are `prop-interior-bed/table/shelf/counter/bench/rug` with the full prefix, plus `prop-lantern` and `prop-signpost` (16×16, anchor 8,16). All appear in Asset Lab. Placements can carry `area: "village"`, `"woods"`, `"home"` or `"shop"`; the current map determines placement and removal. Existing sprites remain globally shared across all maps. The five native map definitions supply terrain, scenery positions and portals. Editing a door sprite does not change its portal destination.
+
+### Farming & Economy slot
+
+The fixed farm shipping bin uses `prop-shipping-bin` (16×16, bottom-center anchor 8,16). It can be redrawn in Asset Lab; its gameplay interaction remains at farm tile (5,10). Shop prices and actions are native game data, not artwork metadata.

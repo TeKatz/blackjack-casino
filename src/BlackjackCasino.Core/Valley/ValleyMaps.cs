@@ -19,7 +19,7 @@ public static class ValleyMaps
     public static IReadOnlyList<ValleyMap> All {get;}=Array.AsReadOnly(new ValleyMap[]{
         new("farm","Moonbrook Farm","Mondbach-Farm",18,18,false,
             Grid(18,18,(x,z)=>ValleyFarm.Terrain(x,z) switch{"water"=>'w',"path"=>'p',"house" or "fence"=>'b',_=>'g'}),
-            [new("house",48,103),..Enumerable.Range(8,5).Select(x=>new ValleyScenery("fence",x*16,8*16+3))],
+            [new("house",48,103),Prop("prop-shipping-bin",ValleyFarm.ShippingX,ValleyFarm.ShippingZ),..Enumerable.Range(8,5).Select(x=>new ValleyScenery("fence",x*16,8*16+3))],
             [new("farm-village",17,7,"village",1.5,12.5,"Village","Dorf"),new("farm-woods",8,17,"woods",3.5,2.5,"Moonwood","Mondwald"),new("farm-home",5,6,"home",6.5,10.5,"Farmhouse","Farmhaus")]),
         new("village","Moonbrook Village","Mondbach",32,24,false,
             Grid(32,24,(x,z)=>{

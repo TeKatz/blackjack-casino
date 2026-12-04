@@ -48,13 +48,18 @@ internal sealed partial class NativeShellForm
                     if (new FileInfo(ValleyPath).Length > 1_000_000) throw new InvalidDataException("Farm save too large.");
                     var saved = JsonSerializer.Deserialize<ValleyState>(File.ReadAllText(ValleyPath), MessageJson);
                     if (saved is null || !ValleyFarm.Valid(saved)) throw new InvalidDataException("Invalid farm save.");
-                    var upgraded = ValleyFarm.UpgradeWorld(saved);
+                    var upgraded = ValleyFarm.UpgradeEconomy(ValleyFarm.UpgradeWorld(saved));
                     if (upgraded.WorldVersion != saved.WorldVersion)
                     {
                         string backup = Path.Combine(runtime.ProfileDirectory, "midnight-valley.pre-world-expansion.json");
                         if (!File.Exists(backup)) File.Copy(ValleyPath, backup);
-                        SaveValley(upgraded);
                     }
+                    if (upgraded.EconomyVersion != saved.EconomyVersion)
+                    {
+                        string backup = Path.Combine(runtime.ProfileDirectory, "midnight-valley.pre-economy.json");
+                        if (!File.Exists(backup)) File.Copy(ValleyPath, backup);
+                    }
+                    if (!ReferenceEquals(upgraded, saved)) SaveValley(upgraded);
                     valleyState = upgraded;
                 }
                 else

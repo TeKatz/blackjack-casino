@@ -1,5 +1,5 @@
 import {blankAsset,emptyWorkspace,putAsset,place} from '../src/lobby/valleyAssets';
-import {type ValleyMap} from '../src/lobby/valleyMaps';
+import {commerceTile,type ValleyMap} from '../src/lobby/valleyMaps';
 import {describe,it,expect} from 'vitest';
 import {initialPlots,project,unproject,walkable,worldCollisions,nearestWalkable,cameraOrigin,pickPlot,farmerDirection} from '../src/lobby/valleyWorld';
 describe('Midnight Valley prototype',()=>{
@@ -14,4 +14,5 @@ describe('Midnight Valley prototype',()=>{
  it('uses live resource and chest snapshots rather than resurrecting harvested trees',()=>{const rects=worldCollisions(emptyWorkspace(),[],[],[{x:3,z:10}]);expect(rects).toContainEqual({x:50,y:168,w:12,h:7});expect(walkable(1.5,2.7,rects)).toBe(true);expect(walkable(3.5,10.75,rects)).toBe(false);});
  it('bounds the camera independently on rectangular maps',()=>{expect(cameraOrigin(36,28,160,160,'woods')).toEqual([416,288]);expect(cameraOrigin(0,0,320,320,'home')).toEqual([-48,-64]);expect(walkable(25,20,[],'woods')).toBe(true);expect(walkable(25,20,[],'farm')).toBe(false);});
  it('only collides with decorations in the active area and uses interior walls',()=>{const map:ValleyMap={id:'home',en:'Home',de:'Haus',width:14,height:12,indoor:true,tiles:Array.from({length:12},(_,z)=>z===0?'s'.repeat(14):'f'.repeat(14)),scenery:[],portals:[]};const a={...blankAsset('prop-box',16,16),collision:[{x:0,y:0,w:16,h:16}]};const w=place(putAsset(emptyWorkspace(),a),a.id,3,10,'home');const rects=worldCollisions(w,[],[],[],map);expect(walkable(3.5,10.5,rects,'home')).toBe(false);expect(walkable(3.5,.5,rects,'home')).toBe(false);expect(walkable(3.5,10.5,worldCollisions(w,[],[],[]),'farm')).toBe(true);});
+ it('derives commerce interaction tiles from native scenery anchors',()=>{const map:ValleyMap={id:'farm',en:'Farm',de:'Farm',width:18,height:18,indoor:false,tiles:Array(18).fill('g'.repeat(18)),scenery:[{slot:'prop-shipping-bin',x:88,y:176}],portals:[]};expect(commerceTile(map)).toEqual({kind:'shipping',x:5,z:10});expect(commerceTile({...map,id:'woods'})).toBeUndefined();expect(commerceTile({...map,id:'shop',scenery:[{slot:'prop-interior-counter',x:104,y:80}]})).toEqual({kind:'shop',x:6,z:4});});
 });

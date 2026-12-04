@@ -5,9 +5,9 @@ import {areaSizes,isArea,tileInArea,type AreaId,type ValleyMap} from './valleyMa
 import type {Plot,WorldResource} from './valleyWorld';
 
 export type Stack={id:string;count:number};
-export type ItemDef={id:string;en:string;de:string;maxStack:number;energy:number};
+export type ItemDef={id:string;en:string;de:string;maxStack:number;energy:number;buyPrice:number;sellPrice:number;growthDays:number};
 export type Chest={x:number;z:number;items:Stack[]};
-export type FarmState={schemaVersion:1;worldVersion:1;area:AreaId;revision:number;day:number;minute:number;energy:number;capacity:number;x:number;z:number;direction:number;harvest:number;inventory:Stack[];plots:Plot[];objects:WorldResource[];chests:Chest[];rain:boolean};
+export type FarmState={schemaVersion:1;worldVersion:1;economyVersion:1;coins:number;lifetimeSales:number;lastShipment:number;lastShipmentDay:number;pendingShipment:number;shipping:Stack[];area:AreaId;revision:number;day:number;minute:number;energy:number;capacity:number;x:number;z:number;direction:number;harvest:number;inventory:Stack[];plots:Plot[];objects:WorldResource[];chests:Chest[];rain:boolean};
 export type FarmIntent={action:string;x?:number;z?:number;item?:string;count?:number};
 type Position={x:number;z:number;direction:number};
 type Reply={version:1;session:string|null;requestId:string;success:boolean;code:string;state:FarmState|null;catalog:ItemDef[];maps:ValleyMap[]};
@@ -17,7 +17,7 @@ const id=(v:unknown):v is string=>typeof v==='string'&&/^[a-z][a-z0-9-]{0,39}$/.
 const tile=(p:Record<string,unknown>)=>integer(p.x,0,17)&&integer(p.z,0,17);
 const stacks=(v:unknown,max:number):v is Stack[]=>Array.isArray(v)&&v.length<=max&&v.every(s=>rec(s)&&id(s.id)&&integer(s.count,1,999));
 export function isFarmState(v:unknown):v is FarmState{
- if(!rec(v)||v.schemaVersion!==1||v.worldVersion!==1||!isArea(v.area)||!integer(v.revision,0,Number.MAX_SAFE_INTEGER)||!integer(v.day,1,1_000_000)||!integer(v.minute,0,1439)||!integer(v.energy,0,100)||!integer(v.harvest,0,2147483647)||!integer(v.capacity,12,48)||v.capacity%12!==0||!number(v.x)||!number(v.z)||v.x<.35||v.z<.35||v.x>areaSizes[v.area][0]-.35||v.z>areaSizes[v.area][1]-.35||!number(v.direction)||typeof v.rain!=='boolean'||!stacks(v.inventory,v.capacity))return false;
+ if(!rec(v)||v.schemaVersion!==1||v.worldVersion!==1||v.economyVersion!==1||!integer(v.coins,0,1e12)||!integer(v.lifetimeSales,0,1e12)||!integer(v.lastShipment,0,1e12)||!integer(v.lastShipmentDay,0,1_000_000)||!integer(v.pendingShipment,0,1e12)||!stacks(v.shipping,24)||!isArea(v.area)||!integer(v.revision,0,Number.MAX_SAFE_INTEGER)||!integer(v.day,1,1_000_000)||!integer(v.minute,0,1439)||!integer(v.energy,0,100)||!integer(v.harvest,0,2147483647)||!integer(v.capacity,12,48)||v.capacity%12!==0||!number(v.x)||!number(v.z)||v.x<.35||v.z<.35||v.x>areaSizes[v.area][0]-.35||v.z>areaSizes[v.area][1]-.35||!number(v.direction)||typeof v.rain!=='boolean'||!stacks(v.inventory,v.capacity))return false;
  return Array.isArray(v.plots)&&v.plots.length<=324&&v.plots.every(p=>rec(p)&&tile(p)&&(p.kind===null||['carrot','tomato','pumpkin','sunflower','cabbage'].includes(String(p.kind)))&&integer(p.stage,0,4)&&typeof p.wet==='boolean')&&
  Array.isArray(v.objects)&&v.objects.length<=2048&&v.objects.every(o=>rec(o)&&isArea(o.area)&&integer(o.x,0,areaSizes[o.area][0]-1)&&integer(o.z,0,areaSizes[o.area][1]-1)&&['tree','rock','apple','branch'].includes(String(o.kind))&&integer(o.health,0,3)&&integer(o.returnDay,0,1000003))&&
  Array.isArray(v.chests)&&v.chests.length<=32&&v.chests.every(c=>rec(c)&&tile(c)&&stacks(c.items,24));
@@ -28,7 +28,7 @@ export function isValleyMap(v:unknown):v is ValleyMap{
  return Array.isArray(v.scenery)&&v.scenery.length<=200&&v.scenery.every(s=>rec(s)&&id(s.slot)&&integer(s.x,0,areaSizes[area][0]*16)&&integer(s.y,0,areaSizes[area][1]*16))&&Array.isArray(v.portals)&&v.portals.length<=20&&v.portals.every(p=>rec(p)&&id(p.id)&&integer(p.x,0,areaSizes[area][0]-1)&&integer(p.z,0,areaSizes[area][1]-1)&&isArea(p.to)&&number(p.arrivalX)&&number(p.arrivalZ)&&tileInArea(p.to,Math.floor(p.arrivalX),Math.floor(p.arrivalZ))&&typeof p.en==='string'&&typeof p.de==='string'&&integer(p.opens,0,1439)&&integer(p.closes,1,1440));
 }
 function isReply(v:unknown):v is Reply{
- return rec(v)&&v.version===1&&Array.isArray(v.maps)&&v.maps.length===5&&v.maps.every(isValleyMap)&&new Set(v.maps.map(m=>m.id)).size===5&&(v.session===null||typeof v.session==='string')&&typeof v.requestId==='string'&&typeof v.success==='boolean'&&typeof v.code==='string'&&(v.state===null||isFarmState(v.state))&&Array.isArray(v.catalog)&&v.catalog.length<=100&&v.catalog.every(i=>rec(i)&&id(i.id)&&typeof i.en==='string'&&typeof i.de==='string'&&integer(i.maxStack,1,999)&&integer(i.energy,0,100));
+ return rec(v)&&v.version===1&&Array.isArray(v.maps)&&v.maps.length===5&&v.maps.every(isValleyMap)&&new Set(v.maps.map(m=>m.id)).size===5&&(v.session===null||typeof v.session==='string')&&typeof v.requestId==='string'&&typeof v.success==='boolean'&&typeof v.code==='string'&&(v.state===null||isFarmState(v.state))&&Array.isArray(v.catalog)&&v.catalog.length<=100&&v.catalog.every(i=>rec(i)&&id(i.id)&&typeof i.en==='string'&&typeof i.de==='string'&&integer(i.maxStack,1,999)&&integer(i.energy,0,100)&&integer(i.buyPrice,0,100000)&&integer(i.sellPrice,0,100000)&&integer(i.growthDays,0,365));
 }
 export function useValleyFarm(onLoaded:(state:FarmState)=>void,onReply:(reply:Reply,intent:FarmIntent)=>void){
  const [state,setState]=useState<FarmState|null>(null),[catalog,setCatalog]=useState<ItemDef[]>([]),[maps,setMaps]=useState<ValleyMap[]>([]),[pending,setPending]=useState(false),[error,setError]=useState('');

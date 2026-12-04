@@ -578,6 +578,17 @@ internal static class NativeShellWebSmoke
                 await RequireGambitAsync("document.querySelectorAll('.valley-inventory-overlay .valley-inventory-grid .valley-inventory-slot').length===12",
                     "Valley starter backpack does not contain twelve slots.");
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-inventory-close]')?.click()");
+                await RequireGambitAsync("Number(document.querySelector('[data-valley-coins]')?.dataset.valleyCoins)===250",
+                    "Valley starter wallet did not load.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-commerce=shipping]');if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Valley shipping bin unavailable.");
+                await RequireGambitAsync("Boolean(document.querySelector('.valley-commerce [data-valley-trade-item=apple]'))",
+                    "Shipping bin did not display sellable apples.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-trade-confirm]');if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Valley shipment action unavailable.");
+                await RequireGambitAsync("Number(document.querySelector('[data-valley-pending-shipment]')?.dataset.valleyPendingShipment)===8",
+                    "Valley did not queue the apple without paying early.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-commerce-close]')?.click()");
                 await RequireGambitAsync("document.querySelector('[data-valley-area=farm]') && document.querySelectorAll('[data-valley-portal]').length===3",
                     "Valley did not receive the linked farm map.");
                 await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-portal=farm-home]'); if(!b||b.disabled)return false;b.click();return true;})()",

@@ -106,3 +106,21 @@
 @media(prefers-reduced-motion:reduce){.valley-area-arrival{display:none}}
 
 .valley-mini-map{display:block;width:112px;height:80px;max-width:100%;background:#293c30;border:1px solid #94865d;shape-rendering:crispEdges}.valley-map-routes>div{max-width:220px}.valley-mini-map circle{shape-rendering:geometricPrecision}
+
+.valley-wallet{color:#f3d48d;font-variant-numeric:tabular-nums;white-space:nowrap}
+.valley-commerce{width:min(820px,calc(100% - 24px))}
+.valley-commerce-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px;background:#1a3027;border:1px solid #718564;color:#d9cca3;font-size:12px}
+.valley-commerce-summary strong{font-size:19px;color:#f3d48d;font-variant-numeric:tabular-nums}
+.valley-commerce-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0}
+.valley-commerce-tabs button[aria-pressed=true],.valley-commerce-list button[aria-pressed=true]{border-color:#e8c98b;background:#52664a}
+.valley-commerce-body{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;min-height:240px}
+.valley-commerce-list{display:flex;flex-direction:column;gap:4px;max-height:min(350px,38vh);overflow-y:auto;padding-right:4px}
+.valley-commerce-list button{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:6px;align-items:center;text-align:left;min-height:45px;padding:5px 8px}
+.valley-commerce-list button span{display:grid;gap:2px}.valley-commerce-list button small{font-size:10px;color:#ddd4b7}.valley-commerce-list button b{color:#f1d39a;white-space:nowrap;font-size:12px}
+.valley-commerce-list .valley-item-icon{width:32px;height:32px}
+.valley-commerce-detail{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #7d8c65;background:#263f32}
+.valley-commerce-detail h3{margin:0;color:#f0d7a4;font-family:Georgia,serif}.valley-commerce-detail p{font-size:12px;margin:0;color:#d8c9a7}
+.valley-commerce-quantity{display:flex;gap:4px;align-items:center}.valley-commerce-quantity input{width:58px;min-width:0;text-align:center;padding:5px;background:#192d24;color:#f6e2b9;border:1px solid #a68f62}
+.valley-commerce-quantity button{padding:6px 9px}.valley-commerce-detail>[data-valley-trade-confirm]{background:#b89a5c;color:#24342b;font-weight:700}
+.valley-commerce-upgrade{display:grid;gap:6px;border-top:1px solid #7d8c65;padding-top:10px;margin-top:auto}.valley-commerce-status{min-height:18px}
+@media(max-width:720px){.valley-commerce-body{gap:6px}.valley-commerce-detail{padding:6px}.valley-commerce-quantity{flex-wrap:wrap}.valley-commerce-list button{grid-template-columns:25px minmax(0,1fr) auto;padding:4px}.valley-commerce-list .valley-item-icon{width:24px;height:24px}}

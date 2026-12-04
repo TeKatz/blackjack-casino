@@ -255,6 +255,7 @@ function drawScenery(c:Ctx,id:string,x:number,y:number){
  }
  if(id==='fence'){box(c,x,y-8,16,2,'#a68155');box(c,x,y-4,16,2,'#bc9966');box(c,x,y-11,3,12,'#755638');box(c,x+1,y-11,1,10,'#d3b17b');return;}
  const a=x-8,b=y-16;
+ if(id==='prop-shipping-bin'){box(c,a,b+13,16,3,'#405e384d');box(c,a+1,b+3,14,13,'#523c2c');box(c,a+2,b+4,12,11,'#aa7845');box(c,a+3,b+5,10,5,'#4e392b');box(c,a+3,b+11,10,1,'#d0a469');box(c,a+4,b+12,8,2,'#d9b677');box(c,a+7,b+12,2,2,'#6e7848');box(c,a+1,b+2,14,2,'#c3965d');return;}
  if(id==='prop-lantern'){box(c,a+7,b+4,2,12,'#5a4835');box(c,a+4,b+1,8,7,'#493f2d');box(c,a+5,b+2,6,5,'#f3d37d');box(c,a+3,b,10,2,'#6c5340');return;}
  if(id==='prop-signpost'){box(c,a+7,b+4,2,12,'#624831');box(c,a+1,b+3,14,6,'#7c5437');box(c,a+2,b+4,12,4,'#c8a06a');box(c,a+4,b+5,7,1,'#74543b');return;}
  if(id==='prop-interior-rug'){box(c,a,b+3,16,13,'#84564d');box(c,a+1,b+4,14,11,'#aa7263');box(c,a+3,b+6,10,7,'#d7ad82');box(c,a+5,b+8,6,3,'#aa7263');return;}

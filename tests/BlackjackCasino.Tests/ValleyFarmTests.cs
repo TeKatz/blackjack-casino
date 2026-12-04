@@ -172,4 +172,67 @@ public sealed class ValleyFarmTests
         var loaded=JsonSerializer.Deserialize<ValleyState>(JsonSerializer.Serialize(next))!;
         Assert.True(ValleyFarm.Valid(loaded));Assert.Equal("woods",loaded.Area);
     }
+    [Fact]
+    public void EconomyMigrationPreservesWorldAndOnlyGrantsStartingMoneyOnce()
+    {
+        var old=ValleyFarm.New() with {EconomyVersion=0,Area="woods",X=30.5,Z=22.5,Day=12,Energy=33};
+        var json=JsonSerializer.SerializeToNode(old)!.AsObject();
+        foreach(var key in new[]{"EconomyVersion","Coins","LifetimeSales","LastShipment","LastShipmentDay","Shipping","PendingShipment"})json.Remove(key);
+        var restored=JsonSerializer.Deserialize<ValleyState>(json.ToJsonString())!;
+        Assert.True(ValleyFarm.Valid(restored));
+        var s=ValleyFarm.UpgradeEconomy(restored);
+        Assert.Equal(1,s.EconomyVersion);Assert.Equal(250L,s.Coins);
+        Assert.Equal(old.Inventory,s.Inventory);Assert.Equal(old.Objects,s.Objects);Assert.Equal(old.Plots,s.Plots);
+        Assert.Equal("woods",s.Area);Assert.Equal(old.Energy,s.Energy);Assert.Equal(old.Day,s.Day);
+        s.Coins=13;Assert.Same(s,ValleyFarm.UpgradeEconomy(s));Assert.Equal(13L,s.Coins);
+    }
+    [Fact]
+    public void StoreUsesNativePricesAndChecksReachHoursAndInventory()
+    {
+        var s=ValleyFarm.New() with {Area="shop",X=6.5,Z=5.5};
+        var bought=Act(s,"buy","seed-pumpkin",count:2);
+        Assert.True(bought.Success);Assert.Equal(170L,bought.State.Coins);
+        Assert.Equal(2,bought.State.Inventory.Single(i=>i.Id=="seed-pumpkin").Count);
+        var sold=Act(bought.State,"sell","apple",count:2);
+        Assert.True(sold.Success);Assert.Equal(186L,sold.State.Coins);Assert.Equal(16L,sold.State.LifetimeSales);
+        Assert.False(Act(s with {Minute=1080},"buy","seed-carrot").Success);
+        Assert.False(Act(s with {Area="farm"},"sell","apple").Success);
+        Assert.False(Act(s with {X=12.5,Z=10.5},"buy","seed-carrot").Success);
+        Assert.False(Act(s,"sell","hoe").Success);
+        Assert.False(Act(s,"sell","seed-carrot").Success);
+        Assert.Same(s,Act(s,"buy","seed-pumpkin",count:999).State);
+        var full=s.Copy();full.Inventory.AddRange([new("carrot",1),new("cabbage",1),new("stone",1)]);
+        Assert.Equal("full",Act(full,"buy","seed-pumpkin").Code);
+        Assert.Equal(250L,full.Coins);
+        Assert.Equal(3,s.Inventory.Single(i=>i.Id=="apple").Count);
+    }
+    [Fact]
+    public void ShippingCanBeReversedAndPaysOnceAtMidnightInAnotherArea()
+    {
+        var s=ValleyFarm.New() with {X=5.5,Z=9.5,Minute=1430,Energy=0};
+        var queued=Act(s,"ship","apple",count:3);
+        Assert.True(queued.Success);Assert.Equal(250L,queued.State.Coins);Assert.Equal(24L,queued.State.PendingShipment);
+        var undo=Act(queued.State,"unship","apple",count:1);
+        Assert.True(undo.Success);Assert.Equal(16L,undo.State.PendingShipment);
+        Assert.Equal(1,undo.State.Inventory.Single(i=>i.Id=="apple").Count);
+        var loaded=JsonSerializer.Deserialize<ValleyState>(JsonSerializer.Serialize(undo.State))!;
+        Assert.True(ValleyFarm.Valid(loaded));
+        var night=Act(loaded with {Area="woods",X=15.5,Z=14.5},"tick");
+        Assert.True(night.Success);Assert.Equal(266L,night.State.Coins);Assert.Equal(16L,night.State.LifetimeSales);
+        Assert.Equal(16L,night.State.LastShipment);Assert.Equal(2,night.State.LastShipmentDay);
+        Assert.Empty(night.State.Shipping);Assert.Equal(0,night.State.Energy);
+        Assert.Equal(266L,Act(night.State,"tick").State.Coins);
+        Assert.Equal(250L,s.Coins);Assert.Equal(3,s.Inventory.Single(i=>i.Id=="apple").Count);
+    }
+    [Fact]
+    public void StoreBackpackUpgradeAndWalletLimitAreAtomic()
+    {
+        var s=ValleyFarm.New() with {Area="shop",X=6.5,Z=5.5,Coins=300};
+        var next=Act(s,"buy-upgrade");
+        Assert.True(next.Success);Assert.Equal(24,next.State.Capacity);Assert.Equal(0L,next.State.Coins);
+        Assert.Same(next.State,Act(next.State,"buy-upgrade").State);
+        var full=ValleyFarm.New() with {X=5.5,Z=9.5,Coins=ValleyFarm.MaxCoins-7};
+        Assert.Equal("wallet-full",Act(full,"ship","apple").Code);Assert.Empty(full.Shipping);
+        Assert.Equal(3,full.Inventory.Single(i=>i.Id=="apple").Count);
+    }
 }

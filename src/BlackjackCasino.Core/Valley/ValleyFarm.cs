@@ -1,6 +1,6 @@
 namespace BlackjackCasino.Core.Valley;
 
-public sealed record ValleyItem(string Id, string En, string De, int MaxStack, int Energy = 0);
+public sealed record ValleyItem(string Id, string En, string De, int MaxStack, int Energy = 0, int BuyPrice = 0, int SellPrice = 0, int GrowthDays = 0);
 public sealed record ValleyStack(string Id, int Count);
 public sealed record ValleyPlot(int X, int Z, string? Kind, int Stage, bool Wet, int Growth = 0);
 public sealed record ValleyObject(int X, int Z, string Kind, int Health, int ReturnDay = 0) { public string Area { get; init; } = "farm"; }
@@ -9,6 +9,13 @@ public sealed record ValleyState
 {
     public int SchemaVersion { get; init; } = 1;
     public int WorldVersion { get; init; }
+    public int EconomyVersion { get; init; }
+    public long Coins { get; set; } = 250;
+    public long LifetimeSales { get; set; }
+    public long LastShipment { get; set; }
+    public int LastShipmentDay { get; set; }
+    public List<ValleyStack> Shipping { get; set; } = [];
+    public long PendingShipment => ValleyFarm.ShippingValue(Shipping);
     public string Area { get; set; } = "farm";
     public long Revision { get; set; }
     public int Day { get; set; } = 1;
@@ -26,7 +33,7 @@ public sealed record ValleyState
     public bool Rain => Day % 5 == 0;
     public ValleyState Copy() => this with
     {
-        Inventory = [..Inventory], Plots = [..Plots], Objects = [..Objects],
+        Shipping = [..Shipping], Inventory = [..Inventory], Plots = [..Plots], Objects = [..Objects],
         Chests = Chests.Select(c => c with { Items = [..c.Items] }).ToList(),
     };
 }
@@ -40,6 +47,10 @@ public static class ValleyFarm
     public const int Size = 18;
     public const int MaxEnergy = 100;
     public const int ChestCapacity = 24;
+    public const long MaxCoins = 1_000_000_000_000L;
+    public const int ShippingCapacity = 24;
+    public const int ShippingX=5, ShippingZ=10, CounterX=6, CounterZ=4;
+    public static bool StoreOpen(int minute)=>minute>=480&&minute<1080;
     public static readonly string[] CropKinds = ["carrot", "tomato", "pumpkin", "sunflower", "cabbage"];
     private static readonly int[] GrowthDays = [4, 6, 8, 5, 7];
     private static readonly string[] CropEn = ["Carrot", "Tomato", "Pumpkin", "Sunflower", "Cabbage"];
@@ -50,12 +61,13 @@ public static class ValleyFarm
         List<ValleyItem> items = [
             new("hand","Hands","Hände",1), new("hoe","Hoe","Hacke",1), new("water","Watering can","Gießkanne",1),
             new("axe","Axe","Axt",1), new("pick","Pickaxe","Spitzhacke",1),
-            new("apple","Apple","Apfel",999,15), new("wood","Wood","Holz",999),
-            new("stone","Stone","Stein",999), new("chest","Chest","Truhe",999)];
+            new("apple","Apple","Apfel",999,15,20,8), new("wood","Wood","Holz",999,0,8,2),
+            new("stone","Stone","Stein",999,0,10,3), new("chest","Chest","Truhe",999,0,80,0)];
+        int[] seedPrices=[12,24,40,18,30], cropPrices=[22,48,90,35,65];
         for(int i=0;i<CropKinds.Length;i++)
         {
-            items.Add(new("seed-"+CropKinds[i],CropEn[i]+" seeds",CropDe[i]+"samen",999));
-            items.Add(new(CropKinds[i],CropEn[i],CropDe[i],999,10+i*3));
+            items.Add(new("seed-"+CropKinds[i],CropEn[i]+" seeds",CropDe[i]+"samen",999,0,seedPrices[i],0,GrowthDays[i]));
+            items.Add(new(CropKinds[i],CropEn[i],CropDe[i],999,10+i*3,0,cropPrices[i],GrowthDays[i]));
         }
         return items.AsReadOnly();
     }
@@ -81,7 +93,7 @@ public static class ValleyFarm
             s.Objects.Add(new(x,z,k,1));
         // A small starter bed demonstrates growth; all other grass is available for tilling.
         for(int i=0;i<5;i++)s.Plots.Add(new(8+i,9,null,0,false));
-        return UpgradeWorld(s);
+        return UpgradeEconomy(UpgradeWorld(s));
     }
     public static ValleyState UpgradeWorld(ValleyState s)
     {
@@ -90,6 +102,17 @@ public static class ValleyFarm
         var next=s.Copy() with {WorldVersion=1};
         next.Objects.AddRange(ValleyMaps.ExpansionResources());
         return next;
+    }
+    public static ValleyState UpgradeEconomy(ValleyState s)
+    {
+        if(s.EconomyVersion==1)return s;
+        if(s.EconomyVersion!=0||!Valid(s))throw new InvalidDataException("Invalid legacy economy state.");
+        return s.Copy() with {EconomyVersion=1,Coins=250};
+    }
+    public static long ShippingValue(List<ValleyStack>? items)=>items?.Sum(i=>i is null?0L:(long)(Item(i.Id)?.SellPrice??0)*i.Count)??0;
+    private static void Earn(ValleyState s,long value)
+    {
+        s.Coins+=value;s.LifetimeSales=Math.Min(MaxCoins,s.LifetimeSales+value);
     }
     private static int Amount(List<ValleyStack> list,string id)=>list.Where(i=>i.Id==id).Sum(i=>i.Count);
     private static bool Add(List<ValleyStack> list,int capacity,string id,int count)
@@ -128,6 +151,10 @@ public static class ValleyFarm
         while(next>=1440&&s.Day<1_000_000)
         {
             next-=1440;bool rain=s.Rain;s.Day++;
+            if(s.Shipping.Count>0)
+            {
+                long value=ShippingValue(s.Shipping);Earn(s,value);s.LastShipment=value;s.LastShipmentDay=s.Day;s.Shipping.Clear();
+            }
             for(int i=0;i<s.Plots.Count;i++)
             {
                 var p=s.Plots[i];int kind=p.Kind is null?-1:Array.IndexOf(CropKinds,p.Kind);
@@ -172,6 +199,57 @@ public static class ValleyFarm
                 var food=Item(item);
                 if(food is null||food.Energy<=0||!Take(s.Inventory,item,1))return Fail("missing");
                 s.Energy=Math.Min(MaxEnergy,s.Energy+food.Energy);code="eat";break;
+            case "buy":case "sell":
+                if(s.EconomyVersion!=1)return Fail("invalid");
+                if(s.Area!="shop"||!Near(s,CounterX,CounterZ))return Fail("reach");
+                if(!StoreOpen(s.Minute))return Fail("closed");
+                if(intent.Count<1||intent.Count>999)return Fail("invalid");
+                var offer=Item(item);
+                if(offer is null)return Fail("invalid");
+                if(intent.Action=="buy")
+                {
+                    if(offer.BuyPrice<=0)return Fail("not-traded");
+                    long price=(long)offer.BuyPrice*intent.Count;
+                    if(s.Coins<price)return Fail("coins");
+                    if(!Add(s.Inventory,s.Capacity,item,intent.Count))return Fail("full");
+                    s.Coins-=price;code="bought";
+                }
+                else
+                {
+                    if(offer.SellPrice<=0)return Fail("not-traded");
+                    long value=(long)offer.SellPrice*intent.Count;
+                    if(s.Coins+ShippingValue(s.Shipping)+value>MaxCoins)return Fail("wallet-full");
+                    if(!Take(s.Inventory,item,intent.Count))return Fail("missing");
+                    Earn(s,value);code="sold";
+                }
+                break;
+            case "ship":case "unship":
+                if(s.EconomyVersion!=1)return Fail("invalid");
+                if(s.Area!="farm"||!Near(s,ShippingX,ShippingZ))return Fail("reach");
+                var shippable=Item(item);
+                if(intent.Count<1||intent.Count>999||shippable is null||shippable.SellPrice<=0)return Fail("not-traded");
+                if(intent.Action=="ship")
+                {
+                    if(s.Coins+ShippingValue(s.Shipping)+(long)shippable.SellPrice*intent.Count>MaxCoins)return Fail("wallet-full");
+                    if(!Take(s.Inventory,item,intent.Count))return Fail("missing");
+                    if(!Add(s.Shipping,ShippingCapacity,item,intent.Count))return Fail("full");
+                    code="shipped";
+                }
+                else
+                {
+                    if(!Take(s.Shipping,item,intent.Count))return Fail("missing");
+                    if(!Add(s.Inventory,s.Capacity,item,intent.Count))return Fail("full");
+                    code="unshipped";
+                }
+                break;
+            case "buy-upgrade":
+                if(s.EconomyVersion!=1)return Fail("invalid");
+                if(s.Area!="shop"||!Near(s,CounterX,CounterZ))return Fail("reach");
+                if(!StoreOpen(s.Minute))return Fail("closed");
+                if(s.Capacity>=48)return Fail("max");
+                long upgradePrice=300L*(s.Capacity/12);
+                if(s.Coins<upgradePrice)return Fail("coins");
+                s.Coins-=upgradePrice;s.Capacity+=12;code="upgrade";break;
             case "sort":
                 s.Inventory=s.Inventory.OrderBy(a=>Array.FindIndex(Catalog.ToArray(),i=>i.Id==a.Id)).ToList();break;
             case "craft":
@@ -182,7 +260,7 @@ public static class ValleyFarm
                 }
                 else if(item.StartsWith("seed-",StringComparison.Ordinal)&&CropKinds.Contains(item[5..]))
                 {
-                    // Temporary seed exchange until the village merchant system arrives.
+                    // A low-cost barter fallback remains available at all hours.
                     if(!Take(s.Inventory,"wood",2))return Fail("materials");
                     if(!Add(s.Inventory,s.Capacity,item,3))return Fail("full");
                 }
@@ -261,10 +339,11 @@ public static class ValleyFarm
     }
     public static bool Valid(ValleyState s)
     {
-        if(s.SchemaVersion!=1||s.WorldVersion is not (0 or 1)||(s.WorldVersion==0&&s.Area!="farm")||s.Revision<0||s.Revision>=9_007_199_254_740_991L||s.Day<1||s.Day>1_000_000||s.Minute<0||s.Minute>=1440||
+        if(s.SchemaVersion!=1||s.EconomyVersion is not (0 or 1)||s.Coins<0||s.Coins>MaxCoins||s.LifetimeSales<0||s.LifetimeSales>MaxCoins||s.LastShipment<0||s.LastShipment>MaxCoins||s.LastShipmentDay<0||s.LastShipmentDay>s.Day||s.Shipping is null||s.WorldVersion is not (0 or 1)||(s.WorldVersion==0&&s.Area!="farm")||s.Revision<0||s.Revision>=9_007_199_254_740_991L||s.Day<1||s.Day>1_000_000||s.Minute<0||s.Minute>=1440||
             s.Energy<0||s.Energy>MaxEnergy||s.Capacity is not (12 or 24 or 36 or 48)||s.Harvest<0||!Position(s.Area,s.X,s.Z,s.Direction)
             ||s.Inventory is null||s.Plots is null||s.Objects is null||s.Chests is null)return false;
         bool Stacks(List<ValleyStack> a,int capacity)=>a.Count<=capacity&&a.All(i=>i is not null&&Item(i.Id) is {} def&&i.Count>0&&i.Count<=def.MaxStack);
+        if(!Stacks(s.Shipping,ShippingCapacity)||s.Shipping.Any(i=>Item(i.Id)?.SellPrice is not >0)||s.Coins+ShippingValue(s.Shipping)>MaxCoins||(s.EconomyVersion==0&&(s.Coins!=250||s.Shipping.Count!=0||s.LifetimeSales!=0||s.LastShipment!=0||s.LastShipmentDay!=0)))return false;
         if(!Stacks(s.Inventory,s.Capacity)||Catalog.Where(i=>i.MaxStack==1).Any(i=>Amount(s.Inventory,i.Id)!=1))return false;
         if(s.Plots.Count>Size*Size||s.Objects.Count>2048||s.Chests.Count>32)return false;
         if(s.Plots.Any(p=>p is null||!Tile(p.X,p.Z)||Terrain(p.X,p.Z)!="grass"||p.Stage<0||p.Stage>4||p.Growth<0||p.Growth>8||

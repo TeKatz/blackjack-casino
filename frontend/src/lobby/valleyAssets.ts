@@ -156,6 +156,7 @@ export function defaultCollision(id:string):CollisionRect[]{
  if(id==='fence')return [{x:0,y:8,w:16,h:2}];
  if(id==='terrain-water')return [{x:0,y:0,w:16,h:16}];
  if(id==='prop-resource-rock')return [{x:3,y:9,w:10,h:5}];
+ if(id==='prop-shipping-bin')return [{x:1,y:8,w:14,h:8}];
  if(id==='prop-storage-chest')return [{x:2,y:8,w:12,h:7}];
  return [];
 }

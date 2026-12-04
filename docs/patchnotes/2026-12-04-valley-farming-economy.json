@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "general",
+    "assets"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Valley: Farming & Economy",
+      "titleDe": "Midnight Valley: Farming & Economy",
+      "description": "Earn Moon coins by selling crops and gathered goods, buy seeds and supplies in the village, and ship products from the farm at any time. Expand the backpack with money or materials.",
+      "descriptionDe": "Verdiene Mondtaler mit Ernte und Sammelgut, kaufe Saatgut und Vorräte im Dorf und verkaufe Produkte jederzeit über die Farm-Verkaufskiste. Erweitere den Rucksack mit Geld oder Materialien."
+    }
+  ]
+}
