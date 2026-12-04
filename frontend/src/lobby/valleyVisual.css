@@ -143,3 +143,11 @@
 @keyframes valley-window-out{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,-48%) scale(.98)}}
 .valley-no-motion .valley-area-arrival{display:none}
 @media(prefers-reduced-motion:reduce){.valley-visual .valley-area-arrival{display:none}}
+
+/* Keep the world backing store independent of child intrinsic canvas dimensions. */
+.valley-living .valley-game-stage .valley-viewport{position:relative;display:block;contain:size layout paint;overflow:hidden}
+.valley-living .valley-viewport>canvas{position:absolute;max-width:none;max-height:none;outline:none!important;cursor:default}
+.valley-living .valley-portal-prompt{pointer-events:none}
+.valley-living .valley-portal-prompt button{pointer-events:auto;animation:none}
+.valley-living[data-valley-saving=true] .valley-viewport{cursor:default}
+.valley-visual .valley-inventory-overlay[aria-busy=true],.valley-visual .valley-dialogue-panel[aria-busy=true]{cursor:default}

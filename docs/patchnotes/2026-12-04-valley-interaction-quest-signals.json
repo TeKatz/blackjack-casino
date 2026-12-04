@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "general"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Valley: interaction and quest signals",
+      "titleDe": "Midnight Valley: Interaktion und Questmarker",
+      "description": "Use E or a click to interact with the highlighted tile, switch tools with the mouse wheel and open the backpack with Tab. New quest offers show a persistent marker above their NPC.",
+      "descriptionDe": "Interagiere per E oder Klick mit dem markierten Feld, wechsle Werkzeuge per Mausrad und öffne den Rucksack mit Tab. Neue Questangebote zeigen ein dauerhaftes Symbol über ihrem NPC."
+    },
+    {
+      "category": "fix",
+      "title": "Aligned world markers and steadier UI",
+      "titleDe": "Korrigierte Weltmarker und ruhigeres UI",
+      "description": "Doorway and map-exit arrows are aligned and gently animated. Saving no longer swaps all controls to disabled artwork, and unchanged snapshots retain their visual elements.",
+      "descriptionDe": "Tür- und Gebietspfeile sind ausgerichtet und schweben sanft. Beim Speichern wechseln nicht mehr sämtliche Bedienelemente ihre Grafik; unveränderte UI-Elemente bleiben bestehen."
+    }
+  ]
+}

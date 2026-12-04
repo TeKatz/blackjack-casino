@@ -12,6 +12,7 @@ import './valley.css';
 import './valleyVisual.css';
 import {ValleyDialoguePanel} from './ValleyDialoguePanel';
 import {nearestActor,type DialogueActor} from './valleyDialogue';
+import {interactionTarget,cycleHotbar,type InteractionTarget} from './valleyInteraction';
 import './valleyDialogue.css';
 
 export function valleyLobbyMode(language:'de'|'en'){
@@ -38,10 +39,11 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
  useEffect(()=>()=>{if(feedbackTimer.current!==undefined)window.clearTimeout(feedbackTimer.current);},[]);
  const [notice,setNotice]=useState(''),[arrival,setArrival]=useState(0),[nearPortal,setNearPortal]=useState<string|null>(null),[mapTile,setMapTile]=useState({x:6,z:8});
  const transitioning=useRef(false),dialogueStarting=useRef(false);
- const [nearNpc,setNearNpc]=useState<string|null>(null);
+ const [nearNpc,setNearNpc]=useState<string|null>(null),[front,setFront]=useState<InteractionTarget|null>(null),[lastAction,setLastAction]=useState('');
  const messages:Record<string,[string,string]>={loaded:['Farm loaded.','Farm geladen.'],ok:['Saved.','Gespeichert.'],rest:['Rested. +25 energy.','Ausgeruht. Bis zu 25 Energie.'],sleep:['A new morning. Energy restored.','Ein neuer Morgen. Energie aufgefüllt.'],eat:['Energy restored.','Energie aufgefüllt.'],craft:['Crafted.','Hergestellt.'],upgrade:['Backpack expanded!','Rucksack erweitert!'],transfer:['Items moved.','Gegenstände verschoben.'],tilled:['Soil prepared.','Boden umgegraben.'],cleared:['Soil restored.','Boden wiederhergestellt.'],planted:['Seed planted.','Saat gepflanzt.'],watered:['Watered.','Gegossen.'],harvest:['Harvest collected.','Ernte eingesammelt.'],placed:['Chest placed.','Truhe platziert.'],hit:['Keep going!','Weiter so!'],collected:['Resource collected.','Ressource gesammelt.'],energy:['Not enough energy. Eat or rest.','Zu wenig Energie. Iss etwas oder ruhe dich aus.'],reach:['Move closer.','Geh näher heran.'],full:['Not enough inventory space.','Nicht genug Inventarplatz.'],missing:['Missing item.','Gegenstand fehlt.'],materials:['Not enough materials.','Nicht genug Materialien.'],tool:['Use the matching tool.','Wähle das passende Werkzeug.'],home:['Rest at the farmhouse to sleep.','Zum Schlafen geh zum Farmhaus.'],target:['Nothing to do here with this item.','Hier kannst du diesen Gegenstand nicht verwenden.'],max:['Backpack fully upgraded.','Rucksack vollständig ausgebaut.'],chest:['Open the chest with a click.','Öffne die Truhe per Klick.'],stale:['State refreshed. Try again.','Spielstand aktualisiert. Versuche es erneut.'],'save-error':['Could not save. No action was committed.','Speichern fehlgeschlagen. Die Aktion wurde nicht übernommen.'],'load-error':['Farm could not be loaded. Existing save is protected.','Farm konnte nicht geladen werden. Der bestehende Spielstand bleibt geschützt.'],timeout:['Connection interrupted. Reload the farm.','Verbindung unterbrochen. Lade die Farm neu.'],'native-only':['Use the installed Windows build for persistent gameplay.','Für den persistenten Spielmodus wird der Windows-Build benötigt.'],'not-empty':['Empty the chest first.','Leere zuerst die Truhe.'],packed:['Chest picked up.','Truhe aufgenommen.'],travel:['New area reached.','Neues Gebiet erreicht.'],closed:['The store is closed (08:00–18:00).','Der Laden ist geschlossen (08:00–18:00).'],bought:['Purchase completed.','Einkauf abgeschlossen.'],sold:['Sold successfully.','Erfolgreich verkauft.'],shipped:['Added to the shipping bin.','In die Verkaufskiste gelegt.'],unshipped:['Returned to backpack.','Zurück in den Rucksack gelegt.'],coins:['Not enough Moon coins.','Nicht genug Mondtaler.'],'not-traded':['This item cannot be traded here.','Dieser Gegenstand kann hier nicht gehandelt werden.'],'wallet-full':['Wallet limit reached.','Geldbeutel-Limit erreicht.'],'moved-slot':['Inventory rearranged.','Inventar umgeordnet.'],'dialogue-open':['Conversation opened.','Gespräch begonnen.'],'dialogue-closed':['Conversation ended.','Gespräch beendet.'],'dialogue-active':['Finish or leave the conversation first.','Beende zuerst das Gespräch.'],'dialogue-stale':['Conversation updated.','Gespräch aktualisiert.'],'dialogue-unavailable':['That response is unavailable.','Diese Antwort ist nicht verfügbar.'],'dialogue-choice-required':['Choose a response.','Wähle eine Antwort.'],invalid:['Invalid action.','Ungültige Aktion.']};
  const message=(code:string)=>messages[code]?.[de?1:0]??code;
  const farm=useValleyFarm((state:FarmState)=>{transitioning.current=false;dialogueStarting.current=false;keys.current.clear();player.current={x:state.x,z:state.z,direction:state.direction,moving:false};camera.current={x:state.x,z:state.z};setTrade(null);setInventoryOpen(false);setNotice(message('loaded'));},(reply,intent,previous)=>{
+  if(intent.action!=='tick')setLastAction(reply.code);
   if(intent.action==='talk'){dialogueStarting.current=false;keys.current.clear();}
   if(reply.dialogue){setInventoryOpen(false);setTrade(null);setChestTile(null);keys.current.clear();}
   else if(reply.success&&intent.action.startsWith('dialogue-')){keys.current.clear();canvas.current?.focus();}
@@ -63,7 +65,7 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
  const state=farm.state,area=state?.area??'farm',map=farm.maps.find(m=>m.id===area),[width,height]=areaSizes[area];
  const plots=area==='farm'?state?.plots??emptyPlots:emptyPlots,resources=useMemo(()=>state?.objects.filter(o=>(o.area??'farm')===area)??emptyResources,[state?.objects,area]),chests=area==='farm'?state?.chests??emptyChests:emptyChests;
  const target=commerceTile(map),dialogue=farm.dialogue,actors=farm.actors;
- const nearbyActor=actors.find(a=>a.id===nearNpc);
+
  const day=state?.day??1,minute=state?.minute??480,harvest=state?.harvest??0,energy=state?.energy??100;
  const inventory=state?.inventory??[],capacity=state?.capacity??12;
  const selectedStack=stackAt(inventory,selectedSlot,true),item=selectedStack?.id??'hand';
@@ -110,38 +112,56 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
  }
  useEffect(()=>{if(labOpen&&dock.current&&!detached)dock.current.appendChild(portal);},[labOpen,detached,portal]);
  useEffect(()=>()=>{clearPopupTimer();try{popup.current?.close();}catch{/* Closed. */}portal.remove();},[portal]);
- const toggleLab=()=>{if(dialogue||dialogueStarting.current)return;if(labOpen)dockEditor();setLabOpen(o=>!o);setPlacing(false);setRemoving(false);setPreviewEnabled(false);setInventoryOpen(false);setChestTile(null);setTrade(null);keys.current.clear();};
+ const toggleLab=()=>{if(dialogue||dialogueStarting.current||farm.pending)return;if(labOpen)dockEditor();setLabOpen(o=>!o);setPlacing(false);setRemoving(false);setPreviewEnabled(false);setInventoryOpen(false);setChestTile(null);setTrade(null);keys.current.clear();};
  const rendered=useRef<{origin:[number,number];w:number;h:number}|null>(null);
  const hour=labOpen&&previewEnabled?previewHour:minute/60,rain=labOpen&&previewEnabled?previewRain:!!state?.rain;
  const view=useRef({plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace,collisionRects,showCollision:labOpen&&showCollision,resources,chests,paused:inventoryOpen||!!dialogue||!state,area,map,minute,width,height,actors});view.current={plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace,collisionRects,showCollision:labOpen&&showCollision,resources,chests,paused:inventoryOpen||!!dialogue||!state,area,map,minute,width,height,actors};
  useEffect(()=>{const p=player.current;if(!walkable(p.x,p.z,collisionRects,area)){const safe=nearestWalkable(p.x,p.z,collisionRects,area);if(safe){[p.x,p.z]=safe;}else setNotice(de?'Keine freie Fläche mehr. Bitte Kollisionen korrigieren.':'No walkable area. Adjust collision shapes.');}},[collisionRects,de,area]);
  function moveSlot(from:number,to:number,id:string){send({action:'move-slot',x:from,z:to,item:id});}
- function send(intent:FarmIntent){if(!farm.send(intent,player.current)){setNotice(tr('Wait for the current action or reload the farm.','Warte auf die aktuelle Aktion oder lade die Farm neu.'));return false;}return true;}
+ function send(intent:FarmIntent){if(farm.pending||farm.error)return false;if(!farm.send(intent,player.current)){setNotice(tr('Wait for the current action or reload the farm.','Warte auf die aktuelle Aktion oder lade die Farm neu.'));return false;}return true;}
  function travel(p:Portal){if(!state||farm.pending||farm.error||transitioning.current||inventoryOpen||dialogue||dialogueStarting.current)return;if(Math.hypot(player.current.x-p.x-.5,player.current.z-p.z-.5)>2.25){setNotice(message('reach'));return;}if(minute<p.opens||minute>=p.closes){setNotice(message('closed'));return;}keys.current.clear();transitioning.current=send({action:'travel',x:p.x,z:p.z,item:p.id});}
- const travelRef=useRef(travel);travelRef.current=travel;
+
  function closeTrade(){setTrade(null);setInventoryOpen(false);setChestTile(null);}
  function openTrade(){if(!target||!state||labOpen||inventoryOpen||dialogue||dialogueStarting.current||farm.pending||farm.error)return;if(Math.hypot(player.current.x-target.x-.5,player.current.z-target.z-.5)>2.25){setNotice(message('reach'));return;}keys.current.clear();setChestTile(null);setTrade(target.kind);setInventoryOpen(true);}
- const tradeRef=useRef(openTrade);tradeRef.current=openTrade;
+
  function talk(actor:DialogueActor){if(!state||labOpen||inventoryOpen||dialogue||dialogueStarting.current||farm.pending||farm.error)return;if(Math.hypot(player.current.x-actor.x-.5,player.current.z-actor.z-.5)>2.25){setNotice(message('reach'));return;}keys.current.clear();player.current.direction=Math.atan2(actor.z+.5-player.current.z,actor.x+.5-player.current.x);dialogueStarting.current=send({action:'talk',item:actor.id});}
- const talkRef=useRef(talk);talkRef.current=talk;
+ function interact(){
+  if(!state||labOpen||inventoryOpen||dialogue||dialogueStarting.current||transitioning.current||farm.pending||farm.error)return;
+  const t=interactionTarget(player.current,map,actors,chests);if(!t)return;
+  if(t.kind==='actor'){talk(t.actor);return;}
+  if(t.kind==='portal'){travel(t.portal);return;}
+  if(t.kind==='commerce'){openTrade();return;}
+  const {x,z}=t.field;
+  if(t.kind==='chest'){keys.current.clear();setChestTile({x,z});setInventoryOpen(true);return;}
+  if(lab.workspace.placements.some(p=>placementArea(p)===area&&p.x===x&&p.y===z)){setNotice(tr('This tile has a developer decoration.','Dieses Feld enthält eine Entwickler-Dekoration.'));return;}
+  const collectible=resources.some(o=>o.health>0&&o.x===x&&o.z===z&&(o.kind==='apple'||o.kind==='branch'))||plots.some(p=>p.x===x&&p.z===z&&p.kind&&p.stage===4);
+  send({action:'use',x,z,item:collectible?'hand':item,slot:collectible?undefined:selectedStack?.slot});
+ }
+ const interactRef=useRef(interact);interactRef.current=interact;
  function dialogueAction(action:'dialogue-next'|'dialogue-choice'|'dialogue-leave',item?:string){return !!dialogue&&send({action,item,dialogueScene:dialogue.scene,dialogueNode:dialogue.node});}
  function back(){if(!state||farm.error){onBack();return;}if(farm.pending)return;keys.current.clear();leaving.current=true;if(!send({action:'checkpoint'}))leaving.current=false;}
- const controls=useRef({labOpen,inventoryOpen,dialogue,setSelectedSlot,setInventoryOpen,setChestTile,setTrade});controls.current={labOpen,inventoryOpen,dialogue,setSelectedSlot,setInventoryOpen,setChestTile,setTrade};
+ const controls=useRef({labOpen,inventoryOpen,dialogue,pending:farm.pending,setSelectedSlot,setInventoryOpen,setChestTile,setTrade});controls.current={labOpen,inventoryOpen,dialogue,pending:farm.pending,setSelectedSlot,setInventoryOpen,setChestTile,setTrade};
  useEffect(()=>{const timer=window.setInterval(()=>{if(!labOpen&&!inventoryOpen&&!dialogue&&!dialogueStarting.current&&!document.hidden&&!leaving.current)farm.send({action:'tick'},player.current);},10000);return()=>window.clearInterval(timer);},[labOpen,inventoryOpen,!!dialogue]);
  useEffect(()=>{if(inventoryOpen||dialogue)keys.current.clear();},[inventoryOpen,dialogue]);
  useEffect(()=>{
   const el=canvas.current;if(!el)return;const ctx=el.getContext('2d');if(!ctx)return;
-  let raf=0,last=0,lastPortal:string|null=null,lastMapTile='',lastNearTrade=false,lastActor:string|null=null;
-  const down=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if((e.target as HTMLElement|null)?.closest('input,select,textarea,[contenteditable=true]'))return;const ctl=controls.current;if(ctl.dialogue||dialogueStarting.current)return;
-   if(k==='t'&&!ctl.inventoryOpen&&!ctl.labOpen&&!e.repeat){const a=nearestActor(view.current.actors,player.current.x,player.current.z);if(a){e.preventDefault();talkRef.current(a);}return;}
-   if(k==='e'&&!ctl.inventoryOpen&&!e.repeat){const p=view.current.map?.portals.find(p=>Math.hypot(player.current.x-p.x-.5,player.current.z-p.z-.5)<=2.25);if(p){e.preventDefault();travelRef.current(p);}else if(!ctl.labOpen){e.preventDefault();tradeRef.current();}return;}
-   if(k==='escape'&&ctl.inventoryOpen){ctl.setInventoryOpen(false);ctl.setChestTile(null);ctl.setTrade(null);return;}
-   if(!ctl.labOpen&&k==='i'&&!e.repeat){ctl.setInventoryOpen(v=>!v);ctl.setChestTile(null);ctl.setTrade(null);e.preventDefault();return;}
-   if(!ctl.labOpen&&/^[0-9]$/.test(k)){ctl.setSelectedSlot((Number(k)+9)%10);e.preventDefault();return;}
-   if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();if(!ctl.inventoryOpen)keys.current.add(k);}};
+  let raf=0,last=0,lastPortal:string|null=null,lastMapTile='',lastNearTrade=false,lastActor:string|null=null,lastFront='';
+  const viewport=el.parentElement!;let viewportWidth=viewport.clientWidth,viewportHeight=viewport.clientHeight;
+  const resize=new ResizeObserver(()=>{viewportWidth=viewport.clientWidth;viewportHeight=viewport.clientHeight;});resize.observe(viewport);
+  const down=(e:KeyboardEvent)=>{
+   const k=e.key.toLowerCase(),ctl=controls.current;
+   if(e.target instanceof Element&&e.target.closest('input,select,textarea,[contenteditable=true]'))return;
+   if(ctl.dialogue||dialogueStarting.current)return;
+   if(k==='e'&&!ctl.inventoryOpen&&!ctl.labOpen&&!e.repeat){e.preventDefault();interactRef.current();return;}
+   if(k==='escape'&&ctl.inventoryOpen){e.preventDefault();ctl.setInventoryOpen(false);ctl.setChestTile(null);ctl.setTrade(null);return;}
+   if(!ctl.labOpen&&!ctl.inventoryOpen&&/^[0-9]$/.test(k)){ctl.setSelectedSlot((Number(k)+9)%10);e.preventDefault();return;}
+   if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)&&!ctl.inventoryOpen){e.preventDefault();keys.current.add(k);}
+  };
+  const tab=(e:KeyboardEvent)=>{const ctl=controls.current;if(e.key!=='Tab'||ctl.labOpen)return;e.preventDefault();e.stopPropagation();if(!ctl.dialogue&&!dialogueStarting.current&&!e.repeat&&!ctl.pending){keys.current.clear();ctl.setInventoryOpen(v=>!v);ctl.setChestTile(null);ctl.setTrade(null);}};
+  const wheel=(e:WheelEvent)=>{const ctl=controls.current;if(ctl.labOpen||ctl.inventoryOpen||ctl.dialogue||dialogueStarting.current||!(e.target instanceof Element)||!e.target.closest('.valley-living'))return;if(!e.deltaY)return;e.preventDefault();ctl.setSelectedSlot(v=>cycleHotbar(v,e.deltaY));};
   const up=(e:KeyboardEvent)=>keys.current.delete(e.key.toLowerCase());
   const blur=()=>keys.current.clear();
-  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',blur);
+  window.addEventListener('keydown',tab,true);window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',blur);window.addEventListener('wheel',wheel,{passive:false});
   const frame=(now:number)=>{
    const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
    const s=view.current,p=player.current,k=keys.current,cam=camera.current;
@@ -150,11 +170,15 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
    const oldX=p.x,oldZ=p.z;if(!s.paused&&!dialogueStarting.current&&!transitioning.current&&!leaving.current&&(sx||sy)){p.direction=movementDirection(sx,sy,p.direction);if(walkable(p.x+dx,p.z,s.collisionRects,s.area))p.x+=dx;if(walkable(p.x,p.z+dz,s.collisionRects,s.area))p.z+=dz;}p.moving=p.x!==oldX||p.z!==oldZ;
    if(s.follow){cam.x+=(p.x-cam.x)*Math.min(1,dt*4);cam.z+=(p.z-cam.z)*Math.min(1,dt*4);}
    else{const ax=Number(k.has('arrowright'))-Number(k.has('arrowleft')),ay=Number(k.has('arrowdown'))-Number(k.has('arrowup'));cam.x=Math.max(0,Math.min(s.width,cam.x+ax*dt*3));cam.z=Math.max(0,Math.min(s.height,cam.z+ay*dt*3));}
-   const bounds=el.parentElement!.getBoundingClientRect();
-   const w=Math.max(1,Math.floor(bounds.width/s.zoom)),h=Math.max(1,Math.floor(bounds.height/s.zoom));
-   if(el.width!==w||el.height!==h||el.style.width!==w*s.zoom+'px'){el.width=w;el.height=h;el.style.width=w*s.zoom+'px';el.style.height=h*s.zoom+'px';}
+   const w=Math.max(1,Math.floor(viewportWidth/s.zoom)),h=Math.max(1,Math.floor(viewportHeight/s.zoom));
+   if(el.width!==w)el.width=w;if(el.height!==h)el.height=h;
+   const cw=w*s.zoom+'px',ch=h*s.zoom+'px',left=Math.floor((viewportWidth-w*s.zoom)/2)+'px',top=Math.floor((viewportHeight-h*s.zoom)/2)+'px';
+   if(el.style.width!==cw)el.style.width=cw;if(el.style.height!==ch)el.style.height=ch;if(el.style.left!==left)el.style.left=left;if(el.style.top!==top)el.style.top=top;
+   const target=interactionTarget(p,s.map,s.actors,s.chests);
+   const targetKey=target?s.area+':'+target.kind+':'+target.field.x+':'+target.field.z+(target.kind==='actor'?':'+target.actor.id:target.kind==='portal'?':'+target.portal.id:''):'';
+   if(lastFront!==targetKey){lastFront=targetKey;setFront(target);}
    const origin=cameraOrigin(cam.x,cam.z,w,h,s.area);
-   drawValley(ctx,w,h,{x:cam.x,z:cam.z,hour:s.hour,time:now/1000,rain:s.rain,motion:s.motionEnabled,plots:s.plots,player:p,selected:s.selected,workspace:s.workspace,collisionOverlay:s.showCollision?s.collisionRects:undefined,resources:s.resources,chests:s.chests,effect:fx.current,map:s.map,minute:s.minute,actors:s.actors});
+   drawValley(ctx,w,h,{x:cam.x,z:cam.z,hour:s.hour,time:now/1000,rain:s.rain,motion:s.motionEnabled,plots:s.plots,player:p,selected:controls.current.labOpen?s.selected:target?.field??null,workspace:s.workspace,collisionOverlay:s.showCollision?s.collisionRects:undefined,resources:s.resources,chests:s.chests,effect:fx.current,map:s.map,minute:s.minute,actors:s.actors});
    const nearby=s.map?.portals.find(g=>Math.hypot(p.x-g.x-.5,p.z-g.z-.5)<=2.25)?.id??null;
    if(nearby!==lastPortal){lastPortal=nearby;setNearPortal(nearby);}
    const service=commerceTile(s.map),near=!!service&&Math.hypot(p.x-service.x-.5,p.z-service.z-.5)<=2.25;if(near!==lastNearTrade){lastNearTrade=near;setNearCommerce(near);}
@@ -164,37 +188,30 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
    raf=requestAnimationFrame(frame);
   };
   raf=requestAnimationFrame(frame);
-  return()=>{cancelAnimationFrame(raf);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);keys.current.clear();};
+  return()=>{resize.disconnect();cancelAnimationFrame(raf);window.removeEventListener('keydown',tab,true);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);window.removeEventListener('wheel',wheel);keys.current.clear();};
  },[]);
  function clickBed(e:React.PointerEvent<HTMLCanvasElement>){
-  const rect=e.currentTarget.getBoundingClientRect(),frame=rendered.current;
-  if(!frame||rect.width<=0||rect.height<=0)return;
-  const px=(e.clientX-rect.left)*frame.w/rect.width,py=(e.clientY-rect.top)*frame.h/rect.height;
-  const x=Math.floor((px+frame.origin[0])/TILE),z=Math.floor((py+frame.origin[1])/TILE);
-  if(x<0||z<0||x>=width||z>=height||transitioning.current)return;
-  if(labOpen&&!dialogue&&(placing||removing)){lab.change(w=>place(w,removing?null:assetId,x,z,area));e.currentTarget.focus();return;}
-  if(inventoryOpen||dialogue||dialogueStarting.current||!state||farm.pending||farm.error)return;
-  const actor=actors.find(a=>a.x===x&&a.z===z);if(actor&&!labOpen){talk(actor);return;}
-  const portal=map?.portals.find(p=>p.x===x&&p.z===z);if(portal){travel(portal);return;}
-  if(labOpen)return;
-  setSelected({x,z});
-  if(Math.hypot(player.current.x-x-.5,player.current.z-z-.5)>2.25){setNotice(message('reach'));return;}
-  if(target&&target.x===x&&target.z===z){openTrade();return;}
-  const chest=chests.find(c=>c.x===x&&c.z===z);
-  if(chest){setChestTile({x,z});setInventoryOpen(true);return;}
-  if(lab.workspace.placements.some(p=>placementArea(p)===area&&p.x===x&&p.y===z)){setNotice(tr('This tile has a developer decoration.','Dieses Feld enthält eine Entwickler-Dekoration.'));return;}
-  if(Math.hypot(x+.5-player.current.x,z+.5-player.current.z)>.1)player.current.direction=Math.atan2(z+.5-player.current.z,x+.5-player.current.x);
-  send({action:'use',x,z,item,slot:selectedStack?.slot});e.currentTarget.focus();
+  if(e.button!==0)return;
+  if(labOpen){
+   if(!placing&&!removing)return;
+   const rect=e.currentTarget.getBoundingClientRect(),frame=rendered.current;
+   if(!frame||rect.width<=0||rect.height<=0)return;
+   const px=(e.clientX-rect.left)*frame.w/rect.width,py=(e.clientY-rect.top)*frame.h/rect.height;
+   const x=Math.floor((px+frame.origin[0])/TILE),z=Math.floor((py+frame.origin[1])/TILE);
+   if(x<0||z<0||x>=width||z>=height||transitioning.current)return;
+   lab.change(w=>place(w,removing?null:assetId,x,z,area));setSelected({x,z});e.currentTarget.focus();return;
+  }
+  e.currentTarget.focus({preventScroll:true});interact();
  }
  const timeLabel=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
  const selectedDef=farm.catalog.find(d=>d.id===item),name=(id:string)=>{const d=farm.catalog.find(d=>d.id===id);return d?(de?d.de:d.en):id;};
  const hasSide=labOpen&&!detached;
- const nearby=map?.portals.find(p=>p.id===nearPortal),areaName=map?(de?map.de:map.en):'Midnight Valley';
- return <section className={"valley-screen valley-living valley-visual"+(motionEnabled?"":" valley-no-motion")} aria-label="Midnight Valley">
+ const areaName=map?(de?map.de:map.en):'Midnight Valley';
+ return <section className={"valley-screen valley-living valley-visual"+(motionEnabled?"":" valley-no-motion")} aria-label="Midnight Valley" data-valley-front={front?front.field.x+':'+front.field.z:''} data-valley-front-kind={front?.kind??''} data-valley-saving={farm.pending} data-valley-last-action={lastAction}>
   <header className="valley-header">
-   <button data-valley-back onClick={back} disabled={farm.pending&&!!state}>‹ {tr('Lobby','Lobby')}</button>
-   <div><small>NARRATIVE FOUNDATION · 0.8</small><h1>Midnight Valley</h1><small data-valley-area={area}>{areaName}</small></div>
-   <div className="valley-header-actions"><button data-valley-inventory-toggle onClick={()=>{setInventoryOpen(v=>!v);setChestTile(null);setTrade(null);}} disabled={!state||labOpen||!!dialogue||farm.pending}>{tr('Inventory','Inventar')} (I)</button><button type="button" data-valley-lab-toggle aria-pressed={labOpen} disabled={!!dialogue||farm.pending} onClick={toggleLab}>⚙ Asset Lab</button></div>
+   <button data-valley-back onClick={back} aria-disabled={farm.pending&&!!state}>‹ {tr('Lobby','Lobby')}</button>
+   <div><small>INTERACTION & QUEST SIGNALS · 0.9</small><h1>Midnight Valley</h1><small data-valley-area={area}>{areaName}</small></div>
+   <div className="valley-header-actions"><button data-valley-inventory-toggle onClick={()=>{if(farm.pending)return;keys.current.clear();setInventoryOpen(v=>!v);setChestTile(null);setTrade(null);}} disabled={!state||labOpen||!!dialogue}>{tr('Inventory','Inventar')} (Tab)</button><button type="button" data-valley-lab-toggle aria-pressed={labOpen} disabled={!!dialogue} onClick={toggleLab}>⚙ Asset Lab</button></div>
    <div className="valley-day" data-valley-day={day} data-valley-minute={minute}><strong><ValleyUiIcon name={rain?'rain':hour>=6&&hour<19?'sun':'moon'}/> {tr('Day','Tag')} {day} · {timeLabel}</strong><small>{tr('Harvest','Ernte')}: {harvest}</small>{state&&<strong className="valley-wallet" data-valley-coins={state.coins}><ValleyUiIcon name="gold"/> <ValleyCoinCounter value={state.coins} language={language} motion={motionEnabled}/></strong>}</div>
   </header>
   <div className={'valley-play'+(hasSide?' valley-lab-open':' valley-full-world')}>
@@ -202,17 +219,15 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
     {state&&<div className="valley-map-routes"><strong>{areaName}</strong>{map&&<svg className="valley-mini-map" viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-label={tr('Area overview with exits and your position','Gebietsübersicht mit Ausgängen und deiner Position')}>
       {map.tiles.map((row,z)=><g key={z}>{[...row].map((t,x)=><rect key={x} x={x} y={z} width={1} height={1} fill={t==='w'?'#477e85':t==='p'?'#b8a077':t==='b'||t==='s'?'#5e5547':t==='f'?'#bd9b70':'#6d8957'}/>)}</g>)}
       {map.portals.map(p=><rect key={p.id} x={p.x} y={p.z} width={1} height={1} fill={minute>=p.opens&&minute<p.closes?'#f4d18c':'#bc7771'}><title>{de?p.de:p.en}</title></rect>)}
-      <circle cx={mapTile.x+.5} cy={mapTile.z+.5} r={.65} fill="#f3f5e1" stroke="#1b3127" strokeWidth={.2}/></svg>}<div>{map?.portals.map(p=><button key={p.id} data-valley-portal={p.id} disabled={farm.pending||!!farm.error||!!dialogue||nearPortal!==p.id} title={tr('Walk near the marked exit','Gehe zum markierten Ausgang')} onClick={()=>travel(p)}>{de?p.de:p.en}{p.opens>0?' · 08–18':''}</button>)}{target&&!labOpen&&<button data-valley-commerce={target.kind} disabled={!nearCommerce||farm.pending||!!farm.error||inventoryOpen||!!dialogue} onClick={openTrade}>{target.kind==='shop'?tr('Trade','Handeln'):tr('Shipping bin','Verkaufskiste')}</button>}{actors.map(a=><button key={a.id} data-valley-talk={a.id} disabled={nearNpc!==a.id||labOpen||inventoryOpen||!!dialogue||farm.pending||!!farm.error} onClick={()=>talk(a)}>{tr('Talk','Reden')}: {a.name[language]}</button>)}</div></div>}
+      <circle cx={mapTile.x+.5} cy={mapTile.z+.5} r={.65} fill="#f3f5e1" stroke="#1b3127" strokeWidth={.2}/></svg>}<div>{map?.portals.map(p=><button key={p.id} data-valley-portal={p.id} disabled={!!farm.error||!!dialogue||nearPortal!==p.id} title={tr('Walk near the marked exit','Gehe zum markierten Ausgang')} onClick={()=>travel(p)}>{de?p.de:p.en}{p.opens>0?' · 08–18':''}</button>)}{target&&!labOpen&&<button data-valley-commerce={target.kind} disabled={!nearCommerce||!!farm.error||inventoryOpen||!!dialogue} onClick={openTrade}>{target.kind==='shop'?tr('Trade','Handeln'):tr('Shipping bin','Verkaufskiste')}</button>}{actors.map(a=><button key={a.id} data-valley-talk={a.id} data-valley-quest-available={!!a.questAvailable} disabled={nearNpc!==a.id||labOpen||inventoryOpen||!!dialogue||!!farm.error} onClick={()=>talk(a)}>{a.questAvailable?'! · ':''}{tr('Talk','Reden')}: {a.name[language]}</button>)}</div></div>}
     {arrival>0&&motionEnabled&&<div key={arrival} className="valley-area-arrival" aria-hidden="true"><span>{areaName}</span></div>}
-    {nearbyActor&&state&&!inventoryOpen&&!labOpen&&!dialogue&&<div className="valley-talk-prompt"><button onClick={()=>talk(nearbyActor)} disabled={farm.pending||!!farm.error}>T · {tr('Talk to','Reden mit')} {nearbyActor.name[language]}</button></div>}
-    {!nearby&&target&&nearCommerce&&state&&!inventoryOpen&&!labOpen&&!dialogue&&!nearbyActor&&<div className="valley-portal-prompt"><button onClick={openTrade} disabled={farm.pending||!!farm.error}><ValleyUiIcon name="key-e"/> {target.kind==='shop'?tr('Trade','Handeln'):tr('Shipping bin','Verkaufskiste')}</button></div>}
-    {nearby&&state&&!inventoryOpen&&!dialogue&&!nearbyActor&&<div className="valley-portal-prompt"><button onClick={()=>travel(nearby)} disabled={farm.pending||!!farm.error}>{minute>=nearby.opens&&minute<nearby.closes?<><ValleyUiIcon name="key-e"/> {de?nearby.de:nearby.en}</>:tr('Closed · 08–18','Geschlossen · 08–18')}</button></div>}
-    <div className="valley-viewport"><canvas ref={canvas} tabIndex={0} aria-label={tr('Farm: WASD to walk, click nearby tile to interact.','Farm: WASD zum Laufen, nahes Feld zum Interagieren anklicken.')} onPointerDown={clickBed}/></div>
+    {front&&front.kind!=='field'&&state&&!inventoryOpen&&!labOpen&&!dialogue&&<div className="valley-portal-prompt"><button data-valley-interact onClick={interact} disabled={!!farm.error}><ValleyUiIcon name="key-e"/> {front.kind==='actor'?tr('Talk to','Reden mit')+' '+front.actor.name[language]:front.kind==='portal'?(minute>=front.portal.opens&&minute<front.portal.closes?front.portal[language]:tr('Closed','Geschlossen')):front.kind==='chest'?tr('Open chest','Truhe öffnen'):front.commerce==='shop'?tr('Trade','Handeln'):tr('Shipping bin','Verkaufskiste')}</button></div>}
+    <div className="valley-viewport"><canvas ref={canvas} tabIndex={0} aria-label={tr('Farm: WASD to walk, click or press E to interact with the marked tile.','Farm: WASD zum Laufen, Klick oder E zum Interagieren mit dem markierten Feld.')} onPointerDown={clickBed}/></div>
     {!state&&<div className="valley-game-message" role="status"><h2>{tr('Your farm','Deine Farm')}</h2><p>{farm.error?message(farm.error):tr('Loading saved farm…','Spielstand wird geladen…')}</p>{farm.error&&<button onClick={farm.reload}>{tr('Retry','Erneut versuchen')}</button>}</div>}
     {state&&!labOpen&&!dialogue&&<div className="valley-game-hud">
-      <div className="valley-hud-info"><div className="valley-energy"><span>{tr('Energy','Energie')} · {energy}/100</span><div role="meter" aria-label={tr('Energy','Energie')} aria-valuenow={energy} aria-valuemin={0} aria-valuemax={100}><i style={{width:energy+'%'}} data-low={energy<20}/></div></div><div className="valley-hud-actions"><button data-valley-rest disabled={farm.pending||!!farm.error} onClick={()=>send({action:'rest'})}>{tr('Rest +25','Ausruhen +25')}</button><button disabled={farm.pending||!!farm.error} onClick={()=>send({action:'sleep'})}>{tr('Sleep','Schlafen')}</button><button disabled={farm.pending||!!farm.error||!selectedDef?.energy} onClick={()=>send({action:'eat',item,slot:selectedStack?.slot})}>{tr('Eat','Essen')}</button></div></div>
+      <div className="valley-hud-info"><div className="valley-energy"><span>{tr('Energy','Energie')} · {energy}/100</span><div role="meter" aria-label={tr('Energy','Energie')} aria-valuenow={energy} aria-valuemin={0} aria-valuemax={100}><i style={{width:energy+'%'}} data-low={energy<20}/></div></div><div className="valley-hud-actions"><button data-valley-rest disabled={!!farm.error} onClick={()=>send({action:'rest'})}>{tr('Rest +25','Ausruhen +25')}</button><button disabled={!!farm.error} onClick={()=>send({action:'sleep'})}>{tr('Sleep','Schlafen')}</button><button disabled={!!farm.error||!selectedDef?.energy} onClick={()=>send({action:'eat',item,slot:selectedStack?.slot})}>{tr('Eat','Essen')}</button></div></div>
       <InventorySlots hotbar items={inventory} capacity={10} catalog={farm.catalog} language={language} workspace={lab.workspace} selected={item} fixed selectedSlot={selectedSlot} onSelect={(_,i)=>setSelectedSlot(i)}/>
-      <div className="valley-hud-selection"><span>{selectedStack?name(item):tr('Empty slot · hands','Leerer Slot · Hände')} · {inventory.length}/{capacity} {tr('slots','Plätze')}</span><span>{state.pendingShipment>0?tr('At midnight','Um Mitternacht')+': '+valleyCoins(state.pendingShipment,language):state.lastShipmentDay===state.day&&state.lastShipment>0?tr('Last shipment','Letzte Lieferung')+': +'+valleyCoins(state.lastShipment,language):farm.pending?tr('Saving…','Speichere…'):tr('1–0 select · I inventory','1–0 wählen · I Inventar')}</span></div>
+      <div className="valley-hud-selection"><span>{selectedStack?name(item):tr('Empty slot · hands','Leerer Slot · Hände')} · {inventory.length}/{capacity} {tr('slots','Plätze')}</span><span>{state.pendingShipment>0?tr('At midnight','Um Mitternacht')+': '+valleyCoins(state.pendingShipment,language):state.lastShipmentDay===state.day&&state.lastShipment>0?tr('Last shipment','Letzte Lieferung')+': +'+valleyCoins(state.lastShipment,language):tr('Wheel / 1–0 · Tab inventory','Mausrad / 1–0 · Tab Inventar')}</span></div>
     </div>}
     {state&&farm.error&&<div className="valley-game-message"><p>{message(farm.error)}</p><button onClick={farm.reload}>{tr('Reload saved farm','Gespeicherte Farm neu laden')}</button></div>}
     {detached&&<div className="valley-detached-overlay"><button onClick={dockEditor}>{tr('Dock editor','Editor andocken')}</button></div>}
@@ -223,11 +238,11 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
     {state&&inventoryOpen&&!trade&&!labOpen&&<div className="valley-inventory-overlay" role="dialog" aria-modal="true" aria-label={tr('Inventory and crafting','Inventar und Herstellung')}>
       <div className="valley-inventory-head"><div><h2>{tr('Backpack','Rucksack')}</h2><small>{inventory.length}/{capacity} {tr('slots','Plätze')} · {tr('Drag to arrange · Alt+arrows','Ziehen zum Sortieren · Alt+Pfeiltasten')}</small></div><button data-valley-inventory-close onClick={()=>{setInventoryOpen(false);setChestTile(null);}}>{tr('Close (Esc)','Schließen (Esc)')}</button></div>
       <div className="valley-inventory-body">
-       <div><InventorySlots items={inventory} capacity={capacity} catalog={farm.catalog} language={language} workspace={lab.workspace} selected={item} fixed selectedSlot={selectedSlot} disabled={farm.pending||!!farm.error} onSelect={(_,i)=>setSelectedSlot(i)} onMove={moveSlot} onQuickTransfer={currentChest?s=>{if(farm.catalog.find(d=>d.id===s.id)?.maxStack!==1)send({action:"deposit",x:currentChest.x,z:currentChest.z,item:s.id,count:s.count,slot:s.slot});}:undefined}/>
+       <div><InventorySlots items={inventory} capacity={capacity} catalog={farm.catalog} language={language} workspace={lab.workspace} selected={item} fixed selectedSlot={selectedSlot} disabled={!!farm.error} onSelect={(_,i)=>setSelectedSlot(i)} onMove={moveSlot} onQuickTransfer={currentChest?s=>{if(farm.catalog.find(d=>d.id===s.id)?.maxStack!==1)send({action:"deposit",x:currentChest.x,z:currentChest.z,item:s.id,count:s.count,slot:s.slot});}:undefined}/>
         <div className="valley-inventory-selected">{selectedStack&&<ItemIcon id={item} workspace={lab.workspace}/>}<strong>{selectedStack?name(item):tr('Empty slot','Leerer Slot')}</strong>{selectedStack&&<span>×{selectedStack.count}</span>}{!!selectedDef?.sellPrice&&<small>{tr('Sale value','Verkaufswert')}: {valleyCoins(selectedDef.sellPrice,language)}</small>}{!!selectedDef?.growthDays&&item.startsWith('seed-')&&<small>{selectedDef.growthDays} {tr('watered days','Gießtage')}</small>}</div>
-        <div className="valley-inventory-actions"><button disabled={farm.pending} onClick={()=>send({action:'sort'})}>{tr('Sort','Sortieren')}</button><button disabled={farm.pending||!selectedDef?.energy} onClick={()=>send({action:'eat',item,slot:selectedStack?.slot})}>{tr('Eat','Essen')}</button>{currentChest&&<button disabled={farm.pending||!selectedDef||selectedDef.maxStack===1} onClick={()=>send({action:'deposit',x:currentChest.x,z:currentChest.z,item,count:selectedStack?.count??1,slot:selectedStack?.slot})}>{tr('Deposit stack','Stapel einlagern')}</button>}</div>
+        <div className="valley-inventory-actions"><button disabled={!!farm.error} onClick={()=>send({action:'sort'})}>{tr('Sort','Sortieren')}</button><button disabled={!selectedDef?.energy} onClick={()=>send({action:'eat',item,slot:selectedStack?.slot})}>{tr('Eat','Essen')}</button>{currentChest&&<button disabled={!selectedDef||selectedDef.maxStack===1} onClick={()=>send({action:'deposit',x:currentChest.x,z:currentChest.z,item,count:selectedStack?.count??1,slot:selectedStack?.slot})}>{tr('Deposit stack','Stapel einlagern')}</button>}</div>
        </div>
-       {currentChest?<div className="valley-inventory-storage"><h3>{tr('Chest','Truhe')} · {currentChest.items.length}/24</h3><p>{tr('Click to withdraw. Shift-click or right-click a backpack item to deposit.','Klick zum Entnehmen. Umschalt- oder Rechtsklick im Rucksack zum Einlagern.')}</p><InventorySlots items={currentChest.items} capacity={24} catalog={farm.catalog} language={language} workspace={lab.workspace} selected="" disabled={farm.pending} onSelect={s=>{if(s)send({action:'withdraw',x:currentChest.x,z:currentChest.z,item:s.id,count:s.count});}}/><button disabled={farm.pending||currentChest.items.length>0} onClick={()=>send({action:'pack-chest',x:currentChest.x,z:currentChest.z})}>{tr('Pick up empty chest','Leere Truhe aufnehmen')}</button></div>:<div className="valley-inventory-storage"><h3>{tr('Workshop','Werkstatt')}</h3><button disabled={farm.pending} onClick={()=>send({action:'craft',item:'chest'})}>{tr('Craft chest · 8 wood','Truhe bauen · 8 Holz')}</button><label>{tr('Seed exchange','Saatgut-Tausch')}<select value={craftSeed} onChange={e=>setCraftSeed(e.target.value)}>{farm.catalog.filter(d=>d.id.startsWith('seed-')).map(d=><option key={d.id} value={d.id}>{de?d.de:d.en}</option>)}</select></label><button disabled={farm.pending} onClick={()=>send({action:'craft',item:craftSeed})}>{tr('3 seeds · 2 wood','3 Samen · 2 Holz')}</button><h3>{tr('Backpack upgrade','Rucksackausbau')}</h3><button disabled={farm.pending||capacity>=48} onClick={()=>send({action:'upgrade'})}>{capacity>=48?tr('Fully upgraded','Vollständig ausgebaut'):(capacity+12)+' '+tr('slots','Plätze')+' · '+(capacity)+' '+tr('wood','Holz')+' + '+(capacity/2)+' '+tr('stone','Stein')}</button></div>}
+       {currentChest?<div className="valley-inventory-storage"><h3>{tr('Chest','Truhe')} · {currentChest.items.length}/24</h3><p>{tr('Click to withdraw. Shift-click or right-click a backpack item to deposit.','Klick zum Entnehmen. Umschalt- oder Rechtsklick im Rucksack zum Einlagern.')}</p><InventorySlots items={currentChest.items} capacity={24} catalog={farm.catalog} language={language} workspace={lab.workspace} selected="" disabled={!!farm.error} onSelect={s=>{if(s)send({action:'withdraw',x:currentChest.x,z:currentChest.z,item:s.id,count:s.count});}}/><button disabled={currentChest.items.length>0} onClick={()=>send({action:'pack-chest',x:currentChest.x,z:currentChest.z})}>{tr('Pick up empty chest','Leere Truhe aufnehmen')}</button></div>:<div className="valley-inventory-storage"><h3>{tr('Workshop','Werkstatt')}</h3><button disabled={!!farm.error} onClick={()=>send({action:'craft',item:'chest'})}>{tr('Craft chest · 8 wood','Truhe bauen · 8 Holz')}</button><label>{tr('Seed exchange','Saatgut-Tausch')}<select value={craftSeed} onChange={e=>setCraftSeed(e.target.value)}>{farm.catalog.filter(d=>d.id.startsWith('seed-')).map(d=><option key={d.id} value={d.id}>{de?d.de:d.en}</option>)}</select></label><button disabled={!!farm.error} onClick={()=>send({action:'craft',item:craftSeed})}>{tr('3 seeds · 2 wood','3 Samen · 2 Holz')}</button><h3>{tr('Backpack upgrade','Rucksackausbau')}</h3><button disabled={capacity>=48} onClick={()=>send({action:'upgrade'})}>{capacity>=48?tr('Fully upgraded','Vollständig ausgebaut'):(capacity+12)+' '+tr('slots','Plätze')+' · '+(capacity)+' '+tr('wood','Holz')+' + '+(capacity/2)+' '+tr('stone','Stein')}</button></div>}
       </div>
       <p role="status">{notice}</p>
     </div>}
@@ -236,6 +251,6 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
    {hasSide&&<aside className="valley-panel"><div ref={dock} className="valley-dock"/></aside>}
   </div>
   {labOpen&&createPortal(<><div className="valley-window-toolbar"><button type="button" disabled={opening} onClick={detached?dockEditor:detachEditor}>{detached?tr('Dock in game','Im Spiel andocken'):opening?tr('Opening…','Öffne…'):tr('Separate window ↗','Separates Fenster ↗')}</button></div><div className="valley-preview-controls"><label className="valley-lab-check"><input type="checkbox" checked={previewEnabled} onChange={e=>setPreviewEnabled(e.target.checked)}/>{tr('Preview atmosphere only','Nur Atmosphärenvorschau')}</label><label>{tr('Preview hour','Vorschau-Stunde')}<input type="range" min="0" max="23" value={previewHour} disabled={!previewEnabled} onChange={e=>setPreviewHour(Number(e.target.value))}/></label><button disabled={!previewEnabled} aria-pressed={previewRain} onClick={()=>setPreviewRain(v=>!v)}>{tr('Preview rain','Regen-Vorschau')}</button><label>{tr('Camera zoom','Kamera-Zoom')}<input type="range" min="2" max="5" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label><button aria-pressed={follow} onClick={()=>setFollow(v=>!v)}>{follow?tr('Camera follows','Kamera folgt'):tr('Free camera','Freie Kamera')}</button></div><ValleyAssetLab language={language} workspace={lab.workspace} change={lab.change} status={lab.status} setStatus={lab.setStatus} reset={lab.reset} restoreAsset={lab.restoreAsset} selected={assetId} setSelected={setAssetId} placing={placing} setPlacing={setPlacing} removing={removing} setRemoving={setRemoving} showCollision={showCollision} setShowCollision={setShowCollision} ready={lab.ready}/></>,portal)}
-  <footer className="valley-footer"><span>WASD · {tr('Walk','Laufen')}　E · {tr('Enter / exit','Betreten / Verlassen')}　T · {tr('Talk','Reden')}　{tr('Click nearby tile','Nahes Feld anklicken')}　I · {tr('Backpack','Rucksack')}</span><span role="status">{labOpen&&(placing||removing)?tr('Click a map tile to place/remove decoration.','Klicke auf ein Feld zum Platzieren/Entfernen.'):notice||tr('Your farm, your rhythm.','Deine Farm, dein Rhythmus.')}</span></footer>
+  <footer className="valley-footer"><span>WASD · {tr('Walk','Laufen')}　E / {tr('Click','Klick')} · {tr('Interact','Interagieren')}　{tr('Wheel','Mausrad')} / 1–0 · {tr('Slot','Slot')}　Tab · {tr('Backpack','Rucksack')}</span><span role="status">{labOpen&&(placing||removing)?tr('Click a map tile to place/remove decoration.','Klicke auf ein Feld zum Platzieren/Entfernen.'):notice||tr('Your farm, your rhythm.','Deine Farm, dein Rhythmus.')}</span></footer>
  </section>;
 }

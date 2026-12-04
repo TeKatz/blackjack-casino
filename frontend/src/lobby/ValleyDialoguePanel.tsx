@@ -34,16 +34,16 @@ export function ValleyDialoguePanel({dialogue,language,motion,workspace,pending,
  const submit=(action:Action,item?:string)=>{if(pending||error||blocked.current)return;blocked.current=true;if(!onAction(action,item))blocked.current=false;};
  function advance(){if(!complete){revealAll();return;}if(dialogue.canContinue)submit('dialogue-next');}
  return <div className="valley-dialogue-shade" onPointerDown={e=>e.stopPropagation()}>
-  <div ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={tr('Conversation','Gespräch')+' · '+dialogue.speaker.name[language]} className="valley-dialogue-panel" data-valley-dialogue={dialogue.scene} data-valley-dialogue-node={dialogue.node}
+  <div ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-busy={pending} aria-label={tr('Conversation','Gespräch')+' · '+dialogue.speaker.name[language]} className="valley-dialogue-panel" data-valley-dialogue={dialogue.scene} data-valley-quest-offer={dialogue.questOffer??undefined} data-valley-dialogue-node={dialogue.node}
    onKeyDown={e=>{
-    if(e.key==='Tab'){const buttons=Array.from(root.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')??[]);if(buttons.length){const index=buttons.indexOf(document.activeElement as HTMLButtonElement);if(index===-1||!e.shiftKey&&index===buttons.length-1||e.shiftKey&&index===0){e.preventDefault();buttons[e.shiftKey?buttons.length-1:0].focus();}}return;}
+    if(e.key==='Tab'){e.preventDefault();return;}
     e.stopPropagation();
     if(e.repeat){e.preventDefault();return;}
     if(e.key==='Escape'){e.preventDefault();submit('dialogue-leave');}
-    else if((e.key==='Enter'||e.key===' ')&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();advance();}
+    else if(e.key.toLowerCase()==='e'||((e.key==='Enter'||e.key===' ')&&!(e.target instanceof HTMLButtonElement))){e.preventDefault();advance();}
     else if(/^[1-4]$/.test(e.key)&&complete){const c=dialogue.choices[Number(e.key)-1];if(c){e.preventDefault();submit('dialogue-choice',c.id);}}
    }}>
-   <div className="valley-dialogue-top"><small>{tr('Conversation · time paused','Gespräch · Zeit pausiert')}</small><button data-valley-dialogue-save onClick={onBack} disabled={pending}>{tr('Save & lobby','Speichern & Lobby')}</button><button data-valley-dialogue-leave onClick={()=>submit('dialogue-leave')} disabled={pending||!!error}>{tr('Leave conversation','Gespräch verlassen')}</button></div>
+   <div className="valley-dialogue-top"><small>{dialogue.questOffer?tr('Quest offer · time paused','Questangebot · Zeit pausiert'):tr('Conversation · time paused','Gespräch · Zeit pausiert')}</small><button data-valley-dialogue-save onClick={onBack} aria-disabled={pending}>{tr('Save & lobby','Speichern & Lobby')}</button><button data-valley-dialogue-leave onClick={()=>submit('dialogue-leave')} disabled={!!error} aria-disabled={pending||!!error}>{tr('Leave conversation','Gespräch verlassen')}</button></div>
    <div className="valley-dialogue-body">
     <div className="valley-dialogue-face"><Portrait dialogue={dialogue} workspace={workspace}/><strong data-valley-speaker>{dialogue.speaker.name[language]}</strong></div>
     <div className="valley-dialogue-line" ref={line} onClick={revealAll} ><span className="valley-dialogue-sr">{text}</span>
@@ -51,10 +51,10 @@ export function ValleyDialoguePanel({dialogue,language,motion,workspace,pending,
     </div>
    </div>
    <div className="valley-dialogue-actions">
-    {Array.from({length:4},(_,i)=>{const c=dialogue.choices[i];return <button key={i} className={'valley-dialogue-choice'+(!c||!complete?' valley-dialogue-hidden':'')} data-valley-choice={c?.id} aria-hidden={!c||!complete} disabled={!c||!complete||pending||!!error} tabIndex={!c||!complete?-1:0} onClick={()=>c&&submit('dialogue-choice',c.id)}>{c&&<><span>{i+1}</span> {c.text[language]}</>}</button>;})}
+    {Array.from({length:4},(_,i)=>{const c=dialogue.choices[i];return <button key={i} className={'valley-dialogue-choice'+(!c||!complete?' valley-dialogue-hidden':'')} data-valley-choice={c?.id} aria-hidden={!c||!complete} disabled={!c||!complete||!!error} aria-disabled={!c||!complete||pending||!!error} tabIndex={!c||!complete?-1:0} onClick={()=>c&&submit('dialogue-choice',c.id)}>{c&&<><span>{i+1}</span> {c.text[language]}</>}</button>;})}
    </div>
-   <div className="valley-dialogue-bottom"><small role="status">{error||notice|| (pending?tr('Saving…','Speichere…'):complete?tr('Take your time.','Lass dir Zeit.'):tr('Click the text or press Enter to reveal.','Klicke den Text an oder drücke Enter zum Aufdecken.'))}</small>
-    {error?<button onClick={onReload}>{tr('Reload saved game','Spielstand neu laden')}</button>:<button data-valley-dialogue-next disabled={pending||complete&&!dialogue.canContinue} onClick={advance}>{!complete?tr('Show text','Text anzeigen'):dialogue.ends?tr('Finish','Beenden'):tr('Continue','Weiter')}</button>}
+   <div className="valley-dialogue-bottom"><small role="status">{error||notice|| (pending?tr('Saving…','Speichere…'):complete?tr('Take your time.','Lass dir Zeit.'):tr('Click the text or press E to reveal.','Klicke den Text an oder drücke E zum Aufdecken.'))}</small>
+    {error?<button onClick={onReload}>{tr('Reload saved game','Spielstand neu laden')}</button>:<button data-valley-dialogue-next disabled={complete&&!dialogue.canContinue} aria-disabled={pending||complete&&!dialogue.canContinue} onClick={advance}>{!complete?tr('Show text','Text anzeigen'):dialogue.ends?tr('Finish','Beenden'):tr('Continue','Weiter')}</button>}
    </div>
   </div>
  </div>;

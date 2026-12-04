@@ -398,6 +398,81 @@
           "remember": []
         }
       ]
+    },
+    {
+      "id": "mara-quest-offer",
+      "actor": "mara",
+      "priority": 90,
+      "questOffer": "first-harvest-request",
+      "when": [
+        {
+          "kind": "completed",
+          "value": "mara-introduction",
+          "number": 0
+        }
+      ],
+      "start": "offer",
+      "nodes": [
+        {
+          "id": "offer",
+          "speaker": "mara",
+          "text": {
+            "en": "Would you tell me about your first harvest sometime? I'd love to hear how the farm is doing. There's no deadline.",
+            "de": "Erzählst du mir irgendwann von deiner ersten Ernte? Ich würde gerne wissen, wie es auf deiner Farm läuft. Lass dir ruhig Zeit."
+          },
+          "emotion": "happy",
+          "next": null,
+          "remember": [],
+          "choices": [
+            {
+              "id": "accept",
+              "text": {
+                "en": "Gladly, when I'm ready.",
+                "de": "Gerne, wenn es so weit ist."
+              },
+              "next": "accepted",
+              "when": [],
+              "remember": [
+                "first-harvest-request-accepted"
+              ]
+            },
+            {
+              "id": "decline",
+              "text": {
+                "en": "I'd rather take it easy for now.",
+                "de": "Ich lasse es vorerst ruhig angehen."
+              },
+              "next": "declined",
+              "when": [],
+              "remember": []
+            }
+          ]
+        },
+        {
+          "id": "accepted",
+          "speaker": "mara",
+          "text": {
+            "en": "Wonderful. Whenever you feel like it!",
+            "de": "Wunderbar. Wann immer du Lust hast!"
+          },
+          "emotion": "happy",
+          "next": null,
+          "choices": [],
+          "remember": []
+        },
+        {
+          "id": "declined",
+          "speaker": "mara",
+          "text": {
+            "en": "Of course. Enjoy your day!",
+            "de": "Natürlich. Genieß deinen Tag!"
+          },
+          "emotion": "neutral",
+          "next": null,
+          "choices": [],
+          "remember": []
+        }
+      ]
     }
   ]
 }

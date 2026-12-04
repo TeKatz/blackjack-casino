@@ -1,3 +1,4 @@
+import {portalMarker,markerAboveActor} from './valleyInteraction';
 import {dialogueArtIds,type DialogueActor} from './valleyDialogue';
 import {areaSizes,placementArea,sceneryIds,type AreaId,type ValleyMap} from './valleyMaps';
 import {blankAsset,drawAsset,encodePixels,terrainIds,resourceIds,itemIconIds,defaultAnchor,defaultCollision,type CollisionRect,type PixelAsset,type Workspace} from './valleyAssets';
@@ -189,7 +190,7 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
   if(indoor)drawInteriorTile(c,slot,a,b);
   const replaced=art(slot,a,b);
   if(replaced&&pond&&!p){shore(c,a,b,x,z,v.map);}
-  if(v.selected?.x===x&&v.selected.z===z){box(c,a,b,16,1,'#fff0b5');box(c,a,b+15,16,1,'#fff0b5');box(c,a,b,1,16,'#fff0b5');box(c,a+15,b,1,16,'#fff0b5');}
+
  }
  const objects:{depth:number;draw:()=>void}[]=[];
  const scenery=v.map?.scenery??[{slot:'house',x:48,y:103}];
@@ -207,7 +208,7 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
  if(!v.map)for(let x=8;x<13;x++)objects.push({depth:8*TILE+3,draw:()=>{const a=x*TILE,b=8*TILE;if(art('fence',a,b+3))return;box(c,a,b-5,16,2,'#a68155');box(c,a,b-1,16,2,'#bc9966');box(c,a,b-8,3,12,'#755638');box(c,a+1,b-8,1,10,'#d3b17b');}});
  v.plots.forEach(p=>objects.push({depth:p.z*TILE+13,draw:()=>{if(!p.kind||!art('crop-'+p.kind+'-'+p.stage,p.x*TILE+8,p.z*TILE+13))crop(c,p,v.time,v.motion);}}));
  for(const p of v.workspace?.placements??[])if(placementArea(p)===area)objects.push({depth:(p.y+1)*TILE,draw:()=>{art(p.id,p.x*TILE+8,(p.y+1)*TILE);}});
- for(const actor of v.actors??[]){const x=(actor.x+.5)*TILE,y=(actor.z+.5)*TILE;objects.push({depth:y,draw:()=>{if(!art(actor.sprite,x,y))drawNpc(c,x,y);box(c,x-2,y-26,5,4,'#42392e');box(c,x-1,y-25,3,2,'#f3d9a1');box(c,x,y-22,1,1,'#f3d9a1');}});}
+ for(const actor of v.actors??[]){const x=(actor.x+.5)*TILE,y=(actor.z+.5)*TILE;objects.push({depth:y,draw:()=>{if(!art(actor.sprite,x,y))drawNpc(c,x,y);}});}
  objects.push({depth:v.player.z*TILE,draw:()=>{const x=Math.round(v.player.x*TILE),y=Math.round(v.player.z*TILE),dir=farmerDirection(v.player.direction);if(!art('farmer-'+dir+'-'+(v.player.moving?'walk':'idle'),x,y,v.motion))farmer(c,x,y,v.player.direction,v.player.moving,v.time,v.motion);
  const e=v.effect;if(e&&v.motion&&e.until>v.time+(e.gains?.length ? .6 : 0)&&['hoe','axe','pick','water'].includes(e.item??'')){
   const progress=1-(e.until-v.time-(e.gains?.length ? .6 : 0))/.6,dir=v.player.direction,dx=Math.cos(dir),dy=Math.sin(dir),swing=Math.sin(Math.max(0,Math.min(1,progress))*Math.PI)*6;
@@ -217,7 +218,6 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
  }
  }});
  objects.sort((a,b)=>a.depth-b.depth).forEach(o=>o.draw());
- for(const p of v.map?.portals??[]){const x=p.x*TILE,y=p.z*TILE,open=(v.minute??480)>=p.opens&&(v.minute??480)<p.closes;box(c,x+3,y+11,10,3,'#3c4639');box(c,x+5,y+9,6,2,open?'#f4d18c':'#bf7770');box(c,x+7,y+6,2,3,open?'#f4d18c':'#bf7770');}
  if(v.effect&&v.effect.until>v.time&&v.motion){const e=v.effect,x=e.x*TILE,y=e.z*TILE,alpha=Math.max(0,Math.min(1,(e.until-v.time)*2));
   c.save();c.globalAlpha=alpha;
   const col=e.kind==='watered'?'#9adbe0':e.kind==='hit'?'#e7d4a9':'#f9df92';
@@ -247,6 +247,25 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
   }
  }
  if(v.rain&&!indoor){box(c,0,0,w,h,'#435c7425');for(let i=0;i<100;i++){const x=Math.floor(noise(i,9)*w),y=Math.floor((noise(i,5)*h+(v.motion?v.time*85:0))%h);box(c,x,y,1,4,'#d8e9e879');}}
+ // Interaction overlays are drawn in world coordinates after lighting, so they remain legible at night.
+ c.save();c.translate(-origin[0],-origin[1]);
+ if(v.selected){const x=v.selected.x*TILE,y=v.selected.z*TILE;for(const [dx,dy] of [[0,0],[12,0],[0,12],[12,12]]){const xx=x+dx,yy=y+dy;box(c,xx,yy,4,1,'#fff0b5');box(c,xx+(dx?3:0),yy,1,4,'#fff0b5');}}
+ if(v.map)for(const p of v.map.portals){
+  const m=portalMarker(v.map,p,v.time,v.motion),open=(v.minute??480)>=p.opens&&(v.minute??480)<p.closes;
+  const color=open?'#f7d88e':'#c3847d',angle=m.direction==='left'?Math.PI/2:m.direction==='right'?-Math.PI/2:m.direction==='up'?Math.PI:0;
+  c.save();c.translate(m.x,m.y);c.rotate(angle);
+  box(c,-3,-5,6,6,'#392b20');box(c,-5,0,10,3,'#392b20');box(c,-3,3,6,2,'#392b20');box(c,-1,5,2,1,'#392b20');
+  box(c,-2,-4,4,5,color);box(c,-4,1,8,1,color);box(c,-3,2,6,1,color);box(c,-2,3,4,1,color);box(c,-1,4,2,1,color);box(c,-2,-4,1,4,'#fff0bd');
+  c.restore();
+ }
+ for(const actor of v.actors??[]){
+  const active=v.selected?.x===actor.x&&v.selected.z===actor.z;
+  if(!actor.questAvailable&&!active)continue;
+  const m=markerAboveActor(actor.x,actor.z,assets.get(actor.sprite)?.ay??20,v.time,v.motion);
+  if(actor.questAvailable){box(c,m.x-4,m.y-6,9,13,'#392b20');box(c,m.x-3,m.y-7,7,15,'#392b20');box(c,m.x-2,m.y-5,5,6,'#f6cf67');box(c,m.x-1,m.y+1,3,1,'#f6cf67');box(c,m.x-1,m.y+4,3,2,'#ffe9a8');box(c,m.x-2,m.y-5,1,4,'#fff0bd');}
+  else {box(c,m.x-4,m.y-3,9,6,'#392b20');box(c,m.x-3,m.y-2,7,4,'#f3d9a1');box(c,m.x-1,m.y+3,2,2,'#392b20');}
+ }
+ c.restore();
 }
 
 function shore(c:Ctx,a:number,b:number,x:number,z:number,map?:ValleyMap){

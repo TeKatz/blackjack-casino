@@ -17,6 +17,12 @@ public sealed class ValleyDialogueTests
         return Step(s).State;
     }
 
+    private static ValleyState FinishOffer(ValleyState s)
+    {
+        var opened=Talk(s);Assert.True(opened.Success);Assert.Equal("mara-quest-offer",opened.State.Story.Active!.Scene);
+        return Step(Step(opened.State,"dialogue-choice","accept").State).State;
+    }
+
     [Fact]
     public void BranchesAndMemoriesArePersistedOnlyOnCompletion()
     {
@@ -35,6 +41,7 @@ public sealed class ValleyDialogueTests
         var finished=Step(Step(loaded).State).State;
         Assert.Null(finished.Story.Active);Assert.Contains("likes-farming",finished.Story.Memories);
         Assert.Equal(1,finished.Story.Completed["mara-introduction"]);
+        finished=FinishOffer(finished);
         Assert.Equal("mara-repeat",Talk(finished).State.Story.Active!.Scene);
         var tomorrow=finished with {Day=2};
         var follow=Talk(tomorrow).State;
@@ -72,7 +79,7 @@ public sealed class ValleyDialogueTests
         var s=ValleyFarm.New();Assert.False(Talk(s with {X=16,Z=16}).Success);
         Assert.False(Talk(s with {Area="woods"}).Success);
         Assert.False(Talk(s,"unknown").Success);
-        var done=Complete("quiet");
+        var done=FinishOffer(Complete("quiet"));
         Assert.Equal("mara-rain",Talk(done with {Day=5}).State.Story.Active!.Scene);
         Assert.Equal("mara-evening",Talk(done with {Day=2,Minute=1200}).State.Story.Active!.Scene);
         Assert.Equal("mara-idle",Talk(done with {Day=2}).State.Story.Active!.Scene);
@@ -99,5 +106,23 @@ public sealed class ValleyDialogueTests
         Assert.Throws<InvalidDataException>(()=>new ValleyDialogueEngine(Content([Node("start",choices:[new("choice",new("Yes","Ja"),null,[new("rain",Number:1)],[])])])));
         Assert.Throws<InvalidDataException>(()=>new ValleyDialogueEngine(Content([Node("start"),Node("start")])));
         Assert.NotNull(new ValleyDialogueEngine(Content([Node("start","end"),Node("end")])));
+    }
+    [Fact]
+    public void QuestSignalPersistsUntilQuestConversationStarts()
+    {
+        var initial=ValleyFarm.New();Assert.False(ValleyDialogueEngine.Default.ActorsIn(initial).Single().QuestAvailable);
+        var unlocked=Complete("quiet");Assert.True(ValleyDialogueEngine.Default.ActorsIn(unlocked).Single().QuestAvailable);
+        var later=unlocked with {Day=99,Minute=1300};
+        Assert.True(ValleyDialogueEngine.Default.ActorsIn(later).Single().QuestAvailable);
+        var loaded=JsonSerializer.Deserialize<ValleyState>(JsonSerializer.Serialize(later))!;
+        Assert.True(ValleyDialogueEngine.Default.ActorsIn(loaded).Single().QuestAvailable);
+        var offered=Talk(loaded);Assert.True(offered.Success);Assert.Equal("first-harvest-request",ValleyDialogueEngine.Default.View(offered.State)!.QuestOffer);
+        Assert.False(ValleyDialogueEngine.Default.ActorsIn(offered.State).Single().QuestAvailable);
+        Assert.Contains("first-harvest-request",offered.State.Story.SeenQuestOffers);Assert.Empty(loaded.Story.SeenQuestOffers);
+        var left=Step(offered.State,"dialogue-leave").State;Assert.False(ValleyDialogueEngine.Default.ActorsIn(left).Single().QuestAvailable);
+        var resumed=Talk(left);Assert.Equal("mara-quest-offer",resumed.State.Story.Active!.Scene);
+        var complete=Step(Step(resumed.State,"dialogue-choice","accept").State).State;
+        Assert.Contains("first-harvest-request-accepted",complete.Story.Memories);
+        Assert.NotEqual("mara-quest-offer",Talk(complete).State.Story.Active!.Scene);
     }
 }

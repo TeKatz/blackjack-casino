@@ -31,13 +31,16 @@ export function isValleyMap(v:unknown):v is ValleyMap{
 function isReply(v:unknown):v is Reply{
  return rec(v)&&v.version===1&&Array.isArray(v.actors)&&v.actors.length<=128&&v.actors.every(isDialogueActor)&&new Set(v.actors.map(a=>a.id)).size===v.actors.length&&(v.dialogue===null||isDialogue(v.dialogue))&&Array.isArray(v.maps)&&v.maps.length===5&&v.maps.every(isValleyMap)&&new Set(v.maps.map(m=>m.id)).size===5&&(v.session===null||typeof v.session==='string')&&typeof v.requestId==='string'&&typeof v.success==='boolean'&&typeof v.code==='string'&&(v.state===null||isFarmState(v.state))&&Array.isArray(v.catalog)&&v.catalog.length<=100&&v.catalog.every(i=>rec(i)&&id(i.id)&&typeof i.en==='string'&&typeof i.de==='string'&&integer(i.maxStack,1,999)&&integer(i.energy,0,100)&&integer(i.buyPrice,0,100000)&&integer(i.sellPrice,0,100000)&&integer(i.growthDays,0,365));
 }
+// Reuse unchanged snapshot slices so clock-only replies do not redraw every inventory icon or rebuild collision geometry.
+export function retainSnapshot<T>(previous:T,next:T):T{return previous===next||JSON.stringify(previous)===JSON.stringify(next)?previous:next;}
 export function useValleyFarm(onLoaded:(state:FarmState)=>void,onReply:(reply:Reply,intent:FarmIntent,previous:FarmState|null)=>void){
  const [state,setState]=useState<FarmState|null>(null),[catalog,setCatalog]=useState<ItemDef[]>([]),[maps,setMaps]=useState<ValleyMap[]>([]),[actors,setActors]=useState<DialogueActor[]>([]),[dialogue,setDialogue]=useState<DialogueView|null>(null),[pending,setPending]=useState(false),[error,setError]=useState('');
  const current=useRef<FarmState|null>(null),session=useRef<string|null>(null),inflight=useRef<{id:string;intent:FarmIntent;timer:number}|null>(null);
+ const queued=useRef<{intent:FarmIntent;position:Position}|null>(null);
  const callbacks=useRef({onLoaded,onReply});callbacks.current={onLoaded,onReply};
  const clear=()=>{if(inflight.current)window.clearTimeout(inflight.current.timer);inflight.current=null;setPending(false);};
  function reload(){
-  clear();session.current=null;current.current=null;setState(null);setDialogue(null);setActors([]);setError('');setPending(true);
+  queued.current=null;clear();session.current=null;current.current=null;setState(null);setDialogue(null);setActors([]);setError('');setPending(true);
   if(!window.chrome?.webview){setPending(false);setError('native-only');return;}
   const requestId=crypto.randomUUID();
   inflight.current={id:requestId,intent:{action:'load'},timer:window.setTimeout(()=>{clear();setError('timeout');},8000)};
@@ -56,17 +59,22 @@ export function useValleyFarm(onLoaded:(state:FarmState)=>void,onReply:(reply:Re
     return;
    }
    if(reply.session!==session.current||!reply.state)return;
-   const previous=current.current;clear();current.current=reply.state;setActors(reply.actors);setDialogue(reply.dialogue);setState(reply.state);callbacks.current.onReply(reply,request.intent,previous);
+   const previous=current.current;clear();
+   const next=previous?{...reply.state,inventory:retainSnapshot(previous.inventory,reply.state.inventory),plots:retainSnapshot(previous.plots,reply.state.plots),objects:retainSnapshot(previous.objects,reply.state.objects),chests:retainSnapshot(previous.chests,reply.state.chests),shipping:retainSnapshot(previous.shipping,reply.state.shipping)}:reply.state;
+   current.current=next;setActors(old=>retainSnapshot(old,reply.actors));setDialogue(old=>retainSnapshot(old,reply.dialogue));setState(next);callbacks.current.onReply({...reply,state:next},request.intent,previous);
+   const waiting=queued.current;queued.current=null;
+   if(waiting){if(reply.success||reply.code==='clock'||reply.code==='stale'){if(!send(waiting.intent,waiting.position))callbacks.current.onReply({...reply,state:next,success:false,code:'stale'},waiting.intent,next);}else callbacks.current.onReply({...reply,state:next,success:false},waiting.intent,next);}
   });
   reload();
-  return()=>{if(inflight.current)window.clearTimeout(inflight.current.timer);inflight.current=null;stop();window.chrome?.webview?.postMessage({type:'lobby.valley.close'});};
+  return()=>{if(inflight.current)window.clearTimeout(inflight.current.timer);inflight.current=null;queued.current=null;stop();window.chrome?.webview?.postMessage({type:'lobby.valley.close'});};
  },[]);
  function send(intent:FarmIntent,position:Position):boolean{
   const host=window.chrome?.webview,s=current.current,token=session.current;
-  if(!host||!s||!token||inflight.current)return false;
+  if(!host||!s||!token)return false;
+  if(inflight.current){if(inflight.current.intent.action==='tick'&&intent.action!=='tick'&&!queued.current){queued.current={intent,position:{...position}};setPending(true);return true;}return false;}
   const requestId=crypto.randomUUID();
-  inflight.current={id:requestId,intent,timer:window.setTimeout(()=>{clear();setError('timeout');session.current=null;},8000)};
-  setPending(true);
+  inflight.current={id:requestId,intent,timer:window.setTimeout(()=>{queued.current=null;clear();setError('timeout');session.current=null;},8000)};
+  if(intent.action!=='tick')setPending(true);
   host.postMessage({type:'lobby.valley.command',version:1,session:token,expectedRevision:s.revision,requestId,...intent,playerX:position.x,playerZ:position.z,direction:position.direction});
   return true;
  }

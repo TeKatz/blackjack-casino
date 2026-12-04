@@ -570,6 +570,30 @@ internal static class NativeShellWebSmoke
                     "Midnight Valley did not open.");
                 await RequireGambitAsync("document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10 && !document.querySelector('.valley-game-message')",
                     "Valley did not load the native farm and hotbar.");
+                await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyFront==='6:9'",
+                    "Valley facing field is not initialized in front of the farmer.");
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const c=document.querySelector('.valley-viewport canvas');
+                    c.dispatchEvent(new WheelEvent('wheel',{deltaY:120,bubbles:true,cancelable:true}));})()
+                    """);
+                await RequireGambitAsync("document.querySelector('.valley-hotbar [data-valley-slot=\"2\"]')?.getAttribute('aria-pressed')==='true'",
+                    "Valley wheel did not select the next slot.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('.valley-inventory-overlay'))",
+                    "Valley Tab did not open the backpack.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("!document.querySelector('.valley-inventory-overlay')",
+                    "Valley Tab did not close the backpack.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'2',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("document.querySelector('.valley-hotbar [data-valley-slot=\"1\"]')?.getAttribute('aria-pressed')==='true'", "Valley hoe selection unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.valley-viewport canvas').dispatchEvent(new PointerEvent('pointerdown',{button:0,clientX:1,clientY:1,bubbles:true}))");
+                await RequireGambitAsync("document.querySelector('.valley-energy [role=meter]')?.getAttribute('aria-valuenow')==='98' && document.querySelector('.valley-living')?.dataset.valleyFront==='6:9'",
+                    "Valley mouse interaction did not use the facing field independently of the pointer.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyLastAction==='cleared' && document.querySelector('.valley-living')?.dataset.valleyFront==='6:9'",
+                    "Valley E interaction did not use the same facing tile.");
+
+
                 await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-talk=mara]');if(!b||b.disabled)return false;b.click();return true;})()",
                     "Valley conversation is unavailable near the starter farm.");
                 await RequireGambitAsync("Boolean(document.querySelector('[data-valley-dialogue=mara-introduction][data-valley-dialogue-node=hello]'))",
@@ -591,10 +615,22 @@ internal static class NativeShellWebSmoke
                 await RequireGambitAsync("Boolean(document.querySelector('[data-valley-dialogue=mara-introduction][data-valley-dialogue-node=farm-answer]'))",
                     "Valley did not restore the exact conversation node.");
 
-                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-dialogue-leave]');if(!b||b.disabled)return false;b.click();return true;})()",
-                    "Valley conversation could not be left.");
+                await RequireGambitAsync("(() => {const p=document.querySelector('[data-valley-dialogue-node=farm-answer]');if(!p)return true;const b=p.querySelector('[data-valley-dialogue-next]');if(b&&!b.disabled&&b.getAttribute('aria-disabled')!=='true')b.click();return false;})()",
+                    "Valley could not advance its resumed dialogue.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-dialogue-node=farewell]'))",
+                    "Valley farewell was not reached.");
+                await RequireGambitAsync("(() => {const p=document.querySelector('[data-valley-dialogue-node=farewell]');if(!p)return true;const b=p.querySelector('[data-valley-dialogue-next]');if(b&&!b.disabled&&b.getAttribute('aria-disabled')!=='true')b.click();return false;})()",
+                    "Valley could not finish the introduction.");
+                await RequireGambitAsync("document.querySelector('[data-valley-talk=mara]')?.dataset.valleyQuestAvailable==='true' && document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10",
+                    "Valley quest signal did not persist after unlocking.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-talk=mara]');if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Valley quest offer unavailable.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-quest-offer=first-harvest-request]')) && document.querySelector('[data-valley-talk=mara]')?.dataset.valleyQuestAvailable==='false'",
+                    "Valley did not clear the quest signal when the offer was opened.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-dialogue-leave]');if(!b||b.disabled||b.getAttribute('aria-disabled')==='true')return false;b.click();return true;})()",
+                    "Valley quest conversation could not be left.");
                 await RequireGambitAsync("!document.querySelector('[data-valley-dialogue]') && document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10",
-                    "Valley controls did not restore after the conversation.");
+                    "Valley controls did not restore after the quest conversation.");
 
                 await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-rest]'); if(!b||b.disabled)return false;b.click();return true;})()",
                     "Valley rest action unavailable.");

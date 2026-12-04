@@ -31,7 +31,7 @@ internal sealed partial class NativeShellForm
             Success = success, Code = code, State = valleyState,
             Catalog = ValleyFarm.Catalog,
             Maps = ValleyMaps.All,
-            Actors = valleyState is null ? Array.Empty<ValleyActorView>() : ValleyDialogueEngine.Default.ActorsIn(valleyState.Area),
+            Actors = valleyState is null ? Array.Empty<ValleyActorView>() : ValleyDialogueEngine.Default.ActorsIn(valleyState),
             Dialogue = valleyState is null ? null : ValleyDialogueEngine.Default.View(valleyState),
         });
 
