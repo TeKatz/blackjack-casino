@@ -686,6 +686,21 @@ internal static class NativeShellWebSmoke
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-zoom-in]')?.click()");
                 await RequireGambitAsync("document.querySelector('.valley-pixel-stage canvas')?.getBoundingClientRect().width>=448",
                     "Valley pixel zoom did not enlarge the editable canvas.");
+                await RequireGambitAsync("""
+                    (()=>{const b=document.querySelector('[data-valley-asset=tree]'),c=b?.querySelector('canvas');
+                    if(!b||!c)return false;const r=b.getBoundingClientRect(),t=c.getBoundingClientRect();
+                    return b.getAttribute('aria-pressed')==='true'&&c.width===32&&t.width>0&&t.height>0&&t.left>=r.left&&t.right<=r.right&&t.top>=r.top&&t.bottom<=r.bottom&&getComputedStyle(c).imageRendering==='pixelated'})()
+                    """, "Valley library thumbnail is missing, blurry or outside its button.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-frame-duplicate]')?.click()");
+                await RequireGambitAsync("document.querySelectorAll('[data-valley-frame]').length===2 && document.querySelector('[data-valley-frame=\"1\"]')?.getAttribute('aria-pressed')==='true'",
+                    "Valley animation timeline did not select the duplicated frame.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-undo]')?.click()");
+                await RequireGambitAsync("document.querySelectorAll('[data-valley-frame]').length===1 && document.querySelector('[data-valley-redo]')?.disabled===false",
+                    "Valley workspace undo did not restore the previous animation.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-redo]')?.click()");
+                await RequireGambitAsync("document.querySelectorAll('[data-valley-frame]').length===2 && document.querySelector('.valley-onion-skin')?.width===32",
+                    "Valley workspace redo or previous-frame overlay is unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-undo]')?.click()");
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-collision-mode]')?.click()");
                 await RequireGambitAsync("Boolean(document.querySelector('.valley-collision-rect'))",
                     "Valley did not show the inherited tree collision.");

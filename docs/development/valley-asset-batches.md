@@ -7,7 +7,7 @@ All new art batches use the same validated workspace format as the in-game edito
 1. Produce original PNG sprites or rectangular sprite sheets at native pixel resolution. Use transparent RGBA, top-down perspective, and consistent scale (16 pixels per world tile).
 2. Assign stable IDs. Existing slots are `terrain-grass/path/water/soil/wet/floor/wall` (each with the terrain- prefix), `house`, `tree`, `fence`, `crop-{species}-{0..4}` (carrot, tomato, pumpkin, sunflower, cabbage), and `farmer-{up/down/left/right}-{idle/walk}`. New decorative assets use `prop-` plus 1–41 lowercase letters/digits/hyphens, beginning with a letter or digit.
 3. Compile a source manifest with `python tools/compile_valley_assets.py batch-source.json --output valley-batch.json` (Pillow required only for PNG compilation). Running the command without --output validates an existing export using only the Python standard library. The in-game importer validates again.
-4. Import the generated JSON in Asset Lab. New IDs and free placement tiles are merged automatically; matching local entries win unless explicit overwrite is selected. All imported assets appear in the searchable workspace library, including unplaced sprites.
+4. Import the generated JSON in Asset Lab. A preview lists ID changes and occupied placement conflicts before applying. New IDs and free placement tiles are merged on confirmation; matching local entries win unless explicit overwrite is selected. All imported assets appear in the searchable workspace library, including unplaced sprites.
 5. Approve a complete exported workspace, review origins and dimensions, validate it, and replace `src/BlackjackCasino.Assets/Valley/approved.json` in one normal commit. The existing sync and CI pipeline packages it. Never commit generated browser copies.
 6. On installation, the editor combines the approved library with the local draft delta. Untouched slots update automatically and new IDs are visible; locally edited IDs remain unchanged until reset. Legacy full snapshots preserve matching local entries on initial migration.
 
@@ -69,3 +69,10 @@ The sample character uses `prop-npc-mara` (16×24, anchor 8,20) and `prop-portra
 ### Town Expansion
 
 `terrain-bridge-wood` and `terrain-bridge-stone` are 16×16 origin (0,0) editable deck tiles; the renderer draws outer rail details on the river crossing edges. Nine building slots use bottom-left anchors (0,h−4): rose 64×64, timber 64×80, slate 48×64, manor 96×80, workshop 80×64, stone 48×48, inn 80×80, riverhouse 80×64, garden 64×64 (prefix `prop-building-`). The shop and cottage retain their legacy 80×80/6,70 slot contract. `prop-town-flowers` and `prop-town-hedge` are 16×16, anchor 8,16. Old packs remain valid; village placement bounds are now 52×36.
+
+
+### Studio editing and export
+
+The visual library filters workspace assets by ID, category or local changes. Originals are added only when explicitly opened for editing. Workspace undo/redo includes asset and placement changes, grouped pointer strokes and whole-package imports. The history is bounded and session-local; only the resulting draft delta is durable. Existing failed-load protection and explicit storage failure messages remain in effect.
+
+Animation tools operate on the existing frames array. Onion skin is a presentation overlay, and mirror operations affect the selected frame's pixels without changing its anchor or collision geometry. Native-resolution PNG exports are either the selected frame or a single horizontal strip of all frames, ordered left-to-right. Reimport a strip with the original frame dimensions and the sheet option enabled. PNG does not carry workspace metadata; selected-asset JSON includes the asset and all of its area placements. Complete JSON export remains the backup/integration format. All imports and exports retain schema version 1 and the current validation limits.

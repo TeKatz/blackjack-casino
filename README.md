@@ -23,7 +23,7 @@ Play classic table games, original slot machines, puzzles, management games and 
 | **Nine Lives** | A cat-themed slot with Pounce Wilds and bonus spins. |
 | **Midnight Dice** | A Kniffel-style dice game, casually or at paid tables against AI. |
 | **Midnight Merge** | Restore a casino room by room through matching, deliveries and unlockable renovations. |
-| **Midnight Valley** | Persistent cozy pixel-art farming across five connected areas, with voluntary sleep, expandable storage, local commerce and an in-game Asset Lab. [Details](docs/midnight-valley-prototype.md). |
+| **Midnight Valley** | Persistent cozy pixel-art farming across five connected areas, with voluntary sleep, expandable storage, local commerce and an in-game Asset Lab with a visual library, workspace undo/redo and animation tools. [Details](docs/midnight-valley-prototype.md). |
 | **Casino Empire** | Grow a casino with a satisfying chip-stack clicker, twelve evolving buildings and prestige. |
 | **Chill Lounge** | Ten activities: Sudoku, Solitaire, Word Search, Memory, Jigsaw Puzzle, Tales from the Backroom, **Midnight Bastion** tower defense, **Midnight Sweep** minesweeper, **Midnight Nonograms** and **Midnight Mahjong**. |
 | **Arcade** | 21 small skill-based games with independent high scores and challenges. |

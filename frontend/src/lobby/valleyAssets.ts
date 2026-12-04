@@ -48,7 +48,10 @@ export function place(w:Workspace,id:string|null,x:number,y:number,area:AreaId='
  const placements=w.placements.filter(p=>placementArea(p)!==area||p.x!==x||p.y!==y);
  return {...w,placements:id?[...placements,{id,x,y,...(area==='farm'?{}:{area})}]:placements};
 }
-export function blankAsset(id:string,w:number,h:number):PixelAsset{return {id,w,h,ax:Math.floor(w/2),ay:h,fps:6,frames:[encodePixels(new Uint8ClampedArray(w*h*4))]};}
+export function blankAsset(id:string,w:number,h:number):PixelAsset{
+ const terrain=(terrainIds as readonly string[]).includes(id);
+ return {id,w,h,ax:terrain?0:Math.floor(w/2),ay:terrain?0:h,fps:6,frames:[encodePixels(new Uint8ClampedArray(w*h*4))]};
+}
 export type PixelPoint={x:number;y:number};
 function rgbaFor(color:string|null):number[]{return color?[parseInt(color.slice(1,3),16),parseInt(color.slice(3,5),16),parseInt(color.slice(5,7),16),255]:[0,0,0,0];}
 function writePixels(a:PixelAsset,frame:number,bytes:Uint8ClampedArray):PixelAsset{
