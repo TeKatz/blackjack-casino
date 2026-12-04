@@ -1,3 +1,4 @@
+import {dialogueArtIds,type DialogueActor} from './valleyDialogue';
 import {areaSizes,placementArea,sceneryIds,type AreaId,type ValleyMap} from './valleyMaps';
 import {blankAsset,drawAsset,encodePixels,terrainIds,resourceIds,itemIconIds,defaultAnchor,defaultCollision,type CollisionRect,type PixelAsset,type Workspace} from './valleyAssets';
 // Original procedural art and simulation for the Midnight Valley visual prototype.
@@ -58,7 +59,7 @@ export function nearestWalkable(x:number,z:number,rects:readonly CollisionRect[]
  for(let j=0;j<height;j++)for(let i=0;i<width;i++){const a=i+.5,b=j+.5,d=(a-x)**2+(b-z)**2;if(d<distance&&walkable(a,b,rects,area)){distance=d;best=[a,b];}}
  return best;
 }
-export type WorldView={x:number;z:number;hour:number;time:number;rain:boolean;motion:boolean;plots:readonly Plot[];player:{x:number;z:number;moving:boolean;direction:number};selected:{x:number;z:number}|null;workspace?:Workspace;map?:ValleyMap;minute?:number;collisionOverlay?:readonly CollisionRect[];resources?:readonly WorldResource[];chests?:readonly WorldChest[];effect?:{x:number;z:number;until:number;kind:string;item?:string;gains?:{id:string;count:number}[]}};
+export type WorldView={x:number;z:number;hour:number;time:number;rain:boolean;motion:boolean;plots:readonly Plot[];player:{x:number;z:number;moving:boolean;direction:number};selected:{x:number;z:number}|null;workspace?:Workspace;map?:ValleyMap;minute?:number;collisionOverlay?:readonly CollisionRect[];resources?:readonly WorldResource[];chests?:readonly WorldChest[];actors?:readonly DialogueActor[];effect?:{x:number;z:number;until:number;kind:string;item?:string;gains?:{id:string;count:number}[]}};
 export function cameraOrigin(x:number,z:number,w:number,h:number,area:AreaId='farm'):[number,number]{
  const [width,height]=areaSizes[area];const offset=(v:number,span:number,size:number)=>Math.round(span>=size*TILE?(size*TILE-span)/2:Math.max(0,Math.min(size*TILE-span,v*TILE-span/2)));
  return [offset(x,w,width),offset(z,h,height)];
@@ -206,6 +207,7 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
  if(!v.map)for(let x=8;x<13;x++)objects.push({depth:8*TILE+3,draw:()=>{const a=x*TILE,b=8*TILE;if(art('fence',a,b+3))return;box(c,a,b-5,16,2,'#a68155');box(c,a,b-1,16,2,'#bc9966');box(c,a,b-8,3,12,'#755638');box(c,a+1,b-8,1,10,'#d3b17b');}});
  v.plots.forEach(p=>objects.push({depth:p.z*TILE+13,draw:()=>{if(!p.kind||!art('crop-'+p.kind+'-'+p.stage,p.x*TILE+8,p.z*TILE+13))crop(c,p,v.time,v.motion);}}));
  for(const p of v.workspace?.placements??[])if(placementArea(p)===area)objects.push({depth:(p.y+1)*TILE,draw:()=>{art(p.id,p.x*TILE+8,(p.y+1)*TILE);}});
+ for(const actor of v.actors??[]){const x=(actor.x+.5)*TILE,y=(actor.z+.5)*TILE;objects.push({depth:y,draw:()=>{if(!art(actor.sprite,x,y))drawNpc(c,x,y);box(c,x-2,y-26,5,4,'#42392e');box(c,x-1,y-25,3,2,'#f3d9a1');box(c,x,y-22,1,1,'#f3d9a1');}});}
  objects.push({depth:v.player.z*TILE,draw:()=>{const x=Math.round(v.player.x*TILE),y=Math.round(v.player.z*TILE),dir=farmerDirection(v.player.direction);if(!art('farmer-'+dir+'-'+(v.player.moving?'walk':'idle'),x,y,v.motion))farmer(c,x,y,v.player.direction,v.player.moving,v.time,v.motion);
  const e=v.effect;if(e&&v.motion&&e.until>v.time+(e.gains?.length ? .6 : 0)&&['hoe','axe','pick','water'].includes(e.item??'')){
   const progress=1-(e.until-v.time-(e.gains?.length ? .6 : 0))/.6,dir=v.player.direction,dx=Math.cos(dir),dy=Math.sin(dir),swing=Math.sin(Math.max(0,Math.min(1,progress))*Math.PI)*6;
@@ -306,9 +308,33 @@ function drawItem(c:Ctx,id:string){
  if(crops.includes(key as CropKind)){crop(c,{x:0,z:0,kind:key as CropKind,stage:4,wet:false},0,false);return;}
 }
 // Capture the existing procedural art as editable, transparent source frames.
+function drawNpc(c:Ctx,x:number,y:number){
+ const a=Math.round(x)-8,b=Math.round(y)-20;
+ box(c,a+2,b+18,12,3,'#35442e66');box(c,a+4,b+15,3,4,'#573d31');box(c,a+9,b+15,3,4,'#573d31');
+ box(c,a+3,b+9,10,7,'#52796a');box(c,a+5,b+10,6,6,'#a5a66f');box(c,a+4,b+1,8,9,'#694633');
+ box(c,a+5,b+3,6,6,'#e5b58c');box(c,a+4,b+2,8,2,'#885b43');box(c,a+4,b+4,2,4,'#754a36');box(c,a+10,b+4,2,4,'#754a36');box(c,a+6,b+5,1,1,'#423b32');box(c,a+9,b+5,1,1,'#423b32');box(c,a+7,b+8,2,1,'#a56651');
+}
+function drawPortrait(c:Ctx,id:string){
+ const player=id.startsWith('prop-portrait-player'),hair=player?'#946c48':'#704733',light=player?'#be9162':'#a67550';
+ box(c,2,2,44,46,'#435c48');box(c,3,3,42,45,'#60795b');box(c,7,5,34,42,'#6d8a64');
+ box(c,6,35,36,13,player?'#577d8b':'#52796a');box(c,12,33,24,15,player?'#6f9aa4':'#879b79');
+ box(c,11,9,26,28,hair);box(c,8,13,5,20,hair);box(c,35,13,5,20,hair);
+ box(c,15,14,18,18,'#e5b58c');box(c,14,18,2,8,'#d19a77');box(c,32,18,2,8,'#d19a77');
+ box(c,13,10,22,6,hair);box(c,15,8,18,3,light);box(c,13,14,5,7,hair);box(c,31,14,4,8,hair);
+ box(c,20,31,8,5,'#c38c68');box(c,20,35,8,3,'#e5b58c');
+ const happy=id.endsWith('-happy'),sad=id.endsWith('-sad'),surprised=id.endsWith('-surprised'),thoughtful=id.endsWith('-thoughtful');
+ box(c,17,20,4,happy?1:2,'#453a31');box(c,27,20,4,happy?1:2,'#453a31');
+ if(sad){box(c,17,17,4,1,'#704733');box(c,27,17,4,1,'#704733');box(c,22,28,4,1,'#a26554');box(c,21,29,1,1,'#a26554');box(c,26,29,1,1,'#a26554');}
+ else if(surprised){box(c,23,26,3,4,'#915747');box(c,17,17,4,1,hair);box(c,27,17,4,1,hair);}
+ else {box(c,21,27,6,1,'#a26554');if(happy){box(c,21,26,1,1,'#a26554');box(c,26,26,1,1,'#a26554');box(c,18,24,3,1,'#d88f77');box(c,28,24,3,1,'#d88f77');}if(thoughtful)box(c,27,18,4,1,hair);}
+ box(c,9,40,9,8,'#3f5e54');box(c,30,40,9,8,'#3f5e54');
+}
+
 export function makeDefaultAsset(id:string):PixelAsset{
  let w=16,h=16,ax=8,ay=13,count=1;
  if((terrainIds as readonly string[]).includes(id)){ax=0;ay=0;if(id==='terrain-water')count=4;}
+ else if(id.startsWith('prop-portrait-')){w=48;h=48;ax=24;ay=48;}
+ else if(id.startsWith('prop-npc-')){h=24;ay=20;}
  else if(id==='tree'){w=32;h=32;ax=16;ay=26;}
  else if(id==='house'||id.startsWith('prop-building-')){w=80;h=80;ax=6;ay=70;}
  else if(id==='fence'){ax=0;ay=11;}
@@ -316,12 +342,14 @@ export function makeDefaultAsset(id:string):PixelAsset{
  else if(id.startsWith('farmer-')){h=24;ay=20;count=id.endsWith('-walk')?4:1;}
  else if(id.startsWith('crop-')){h=24;ay=21;if(Number(id.split('-')[2])>1&& !id.startsWith('crop-cabbage'))count=4;}
  const asset={...blankAsset(id,w,h),ax,ay,fps:id==='terrain-water'?2:id.startsWith('crop-')?2:8};
- if(id.startsWith('prop-')&&!(resourceIds as readonly string[]).includes(id)&&!itemIconIds.includes(id)&&!(sceneryIds as readonly string[]).includes(id))return asset;
+ if(id.startsWith('prop-')&&!(resourceIds as readonly string[]).includes(id)&&!itemIconIds.includes(id)&&!(sceneryIds as readonly string[]).includes(id)&&!dialogueArtIds.includes(id))return asset;
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const c=canvas.getContext('2d')!;
  const frames:string[]=[];
  for(let i=0;i<count;i++){
   c.clearRect(0,0,w,h);c.save();
   if(id==='house'){c.translate(ax-48,ay-103);house(c);}
+  else if(id.startsWith('prop-portrait-'))drawPortrait(c,id);
+  else if(id.startsWith('prop-npc-'))drawNpc(c,ax,ay);
   else if(id==='tree')tree(c,ax,ay,0,false,0);
   else if((sceneryIds as readonly string[]).includes(id))drawScenery(c,id,ax,ay);
   else if(id==='terrain-floor'||id==='terrain-wall')drawInteriorTile(c,id,0,0);

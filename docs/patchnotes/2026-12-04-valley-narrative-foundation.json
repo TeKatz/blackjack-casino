@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "general",
+    "assets"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Valley: Narrative Foundation",
+      "titleDe": "Midnight Valley: Narrative Foundation",
+      "description": "Meet a first test character and try branching conversations with portraits, response choices and remembered preferences. Conversations pause time and can be saved and resumed.",
+      "descriptionDe": "Triff eine erste Testfigur und erprobe verzweigte Gespräche mit Portraits, Antworten und Erinnerungen. Gespräche pausieren die Zeit und lassen sich speichern und fortsetzen."
+    }
+  ]
+}

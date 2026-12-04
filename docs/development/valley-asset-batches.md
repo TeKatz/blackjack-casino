@@ -61,3 +61,7 @@ The fixed farm shipping bin uses `prop-shipping-bin` (16×16, bottom-center anch
 ### UI skin and world graphics separation
 
 Pixemith is used only for interface artwork, not world, item or character sprites. The canonical UI files, original source metadata and license are maintained separately in `src/BlackjackCasino.Assets/Valley/Pixemith/`. Reusable CSS skin rules live in `frontend/src/lobby/valleyVisual.css`. Existing Asset Lab exports and approved artwork retain their original format and precedence. Do not mix the licensed UI art into the world-editing bundle.
+
+### Narrative graphics
+
+The sample character uses `prop-npc-mara` (16×24, anchor 8,20) and `prop-portrait-mara` / `prop-portrait-player` (48×48, anchor 24,48). Expression variants append `-happy`, `-thoughtful`, `-sad` or `-surprised`. All eleven slots are editable original art; the portrait renderer uses an authored expression override, then an authored neutral portrait, then the original fallback. The dialogue catalog controls speaker identity and expression independently of the graphics. Future character batches extend the slot registry alongside the native catalog.

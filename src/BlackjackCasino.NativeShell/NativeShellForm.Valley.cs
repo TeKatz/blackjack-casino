@@ -31,6 +31,8 @@ internal sealed partial class NativeShellForm
             Success = success, Code = code, State = valleyState,
             Catalog = ValleyFarm.Catalog,
             Maps = ValleyMaps.All,
+            Actors = valleyState is null ? Array.Empty<ValleyActorView>() : ValleyDialogueEngine.Default.ActorsIn(valleyState.Area),
+            Dialogue = valleyState is null ? null : ValleyDialogueEngine.Default.View(valleyState),
         });
 
     private void OpenValleyFarm(JsonElement root)
@@ -47,7 +49,17 @@ internal sealed partial class NativeShellForm
                 {
                     if (new FileInfo(ValleyPath).Length > 1_000_000) throw new InvalidDataException("Farm save too large.");
                     var saved = JsonSerializer.Deserialize<ValleyState>(File.ReadAllText(ValleyPath), MessageJson);
-                    if (saved is null || !ValleyFarm.Valid(saved)) throw new InvalidDataException("Invalid farm save.");
+                    if (saved is null) throw new InvalidDataException("Invalid farm save.");
+                    if (!ValleyFarm.Valid(saved))
+                    {
+                        if (saved.Story?.Active is null) throw new InvalidDataException("Invalid farm save.");
+                        var recovered = saved with { Story = saved.Story with { Active = null } };
+                        if (!ValleyFarm.Valid(recovered)) throw new InvalidDataException("Invalid farm save.");
+                        string backup = Path.Combine(runtime.ProfileDirectory, "midnight-valley.dialogue-recovery.json");
+                        if (!File.Exists(backup)) File.Copy(ValleyPath, backup);
+                        SaveValley(recovered);
+                        saved = recovered;
+                    }
                     var upgraded = ValleyFarm.UpgradeInventorySlots(ValleyFarm.UpgradeEconomy(ValleyFarm.UpgradeWorld(saved)));
                     if (upgraded.WorldVersion != saved.WorldVersion)
                     {
@@ -103,7 +115,8 @@ internal sealed partial class NativeShellForm
             return;
         }
         string action = ReadString(root, "action"), item = ReadString(root, "item");
-        if (action.Length > 20 || item.Length > 40) { SendValley(false, "invalid", request); return; }
+        string dialogueScene = ReadString(root, "dialogueScene"), dialogueNode = ReadString(root, "dialogueNode");
+        if (action.Length > 20 || item.Length > 40 || dialogueScene.Length > 40 || dialogueNode.Length > 40) { SendValley(false, "invalid", request); return; }
         if (action == "tick" && Stopwatch.GetElapsedTime(valleyClock).TotalSeconds < 9)
         {
             SendValley(false, "clock", request);
@@ -112,7 +125,7 @@ internal sealed partial class NativeShellForm
         try
         {
             var result = ValleyFarm.Apply(state, new ValleyIntent(action, ReadInt(root,"x",-1), ReadInt(root,"z",-1),
-                item, ReadInt(root,"count",1), ReadDouble(root,"playerX"), ReadDouble(root,"playerZ"), ReadDouble(root,"direction"), ReadInt(root,"slot",-1)));
+                item, ReadInt(root,"count",1), ReadDouble(root,"playerX"), ReadDouble(root,"playerZ"), ReadDouble(root,"direction"), ReadInt(root,"slot",-1),dialogueScene,dialogueNode));
             if (result.Success)
             {
                 SaveValley(result.State);

@@ -1,0 +1,403 @@
+{
+  "schemaVersion": 1,
+  "speakers": [
+    {
+      "id": "mara",
+      "name": {
+        "en": "Mara",
+        "de": "Mara"
+      },
+      "portrait": "prop-portrait-mara"
+    },
+    {
+      "id": "player",
+      "name": {
+        "en": "You",
+        "de": "Du"
+      },
+      "portrait": "prop-portrait-player"
+    }
+  ],
+  "actors": [
+    {
+      "id": "mara",
+      "speaker": "mara",
+      "area": "farm",
+      "x": 7,
+      "z": 7
+    }
+  ],
+  "scenes": [
+    {
+      "id": "mara-introduction",
+      "actor": "mara",
+      "priority": 100,
+      "when": [
+        {
+          "kind": "not-completed",
+          "value": "mara-introduction",
+          "number": 0
+        }
+      ],
+      "start": "hello",
+      "nodes": [
+        {
+          "id": "hello",
+          "speaker": "mara",
+          "text": {
+            "en": "Hello! I was just passing by. How are you settling in?",
+            "de": "Hallo! Ich bin gerade auf dem Weg durchs Tal. Wie lebst du dich ein?"
+          },
+          "emotion": "happy",
+          "next": "answer",
+          "choices": [],
+          "remember": []
+        },
+        {
+          "id": "answer",
+          "speaker": "mara",
+          "text": {
+            "en": "There's no rush here. What are you looking forward to?",
+            "de": "Hier musst du dich nicht beeilen. Worauf freust du dich?"
+          },
+          "emotion": "neutral",
+          "next": null,
+          "choices": [
+            {
+              "id": "farm",
+              "text": {
+                "en": "Working on the farm.",
+                "de": "Auf die Arbeit auf der Farm."
+              },
+              "next": "farm-answer",
+              "when": [],
+              "remember": [
+                "likes-farming"
+              ]
+            },
+            {
+              "id": "explore",
+              "text": {
+                "en": "Exploring the valley.",
+                "de": "Das Tal zu erkunden."
+              },
+              "next": "explore-answer",
+              "when": [],
+              "remember": [
+                "likes-exploring"
+              ]
+            },
+            {
+              "id": "quiet",
+              "text": {
+                "en": "Just taking things slowly.",
+                "de": "Alles in Ruhe angehen."
+              },
+              "next": "quiet-answer",
+              "when": [],
+              "remember": [
+                "likes-quiet"
+              ]
+            }
+          ],
+          "remember": []
+        },
+        {
+          "id": "farm-answer",
+          "speaker": "player",
+          "text": {
+            "en": "I'd like to see what I can grow.",
+            "de": "Ich möchte sehen, was ich alles anbauen kann."
+          },
+          "emotion": "neutral",
+          "next": "farewell",
+          "choices": [],
+          "remember": []
+        },
+        {
+          "id": "explore-answer",
+          "speaker": "player",
+          "text": {
+            "en": "I haven't seen much of the valley yet.",
+            "de": "Ich habe noch nicht viel vom Tal gesehen."
+          },
+          "emotion": "neutral",
+          "next": "farewell",
+          "choices": [],
+          "remember": []
+        },
+        {
+          "id": "quiet-answer",
+          "speaker": "player",
+          "text": {
+            "en": "One day at a time.",
+            "de": "Ein Tag nach dem anderen."
+          },
+          "emotion": "neutral",
+          "next": "farewell",
+          "choices": [],
+          "remember": []
+        },
+        {
+          "id": "farewell",
+          "speaker": "mara",
+          "text": {
+            "en": "That sounds good. Make yourself at home. See you around!",
+            "de": "Das klingt gut. Fühl dich wie zu Hause. Bis bald!"
+          },
+          "emotion": "happy",
+          "next": null,
+          "choices": [],
+          "remember": []
+        }
+      ]
+    },
+    {
+      "id": "mara-farm-followup",
+      "actor": "mara",
+      "priority": 70,
+      "when": [
+        {
+          "kind": "completed",
+          "value": "mara-introduction",
+          "number": 0
+        },
+        {
+          "kind": "memory",
+          "value": "likes-farming",
+          "number": 0
+        },
+        {
+          "kind": "not-completed",
+          "value": "mara-farm-followup",
+          "number": 0
+        },
+        {
+          "kind": "not-spoken-today",
+          "value": "mara",
+          "number": 0
+        }
+      ],
+      "start": "hello",
+      "nodes": [
+        {
+          "id": "hello",
+          "speaker": "mara",
+          "text": {
+            "en": "You mentioned wanting to grow things. How are your beds coming along?",
+            "de": "Du hast erzählt, dass du gerne etwas anbauen möchtest. Wie geht es deinen Beeten?"
+          },
+          "emotion": "neutral",
+          "next": null,
+          "choices": [
+            {
+              "id": "harvest",
+              "text": {
+                "en": "I've already harvested something.",
+                "de": "Ich habe schon etwas geerntet."
+              },
+              "next": "harvest",
+              "when": [
+                {
+                  "kind": "harvest-at-least",
+                  "value": "",
+                  "number": 1
+                }
+              ],
+              "remember": []
+            },
+            {
+              "id": "progress",
+              "text": {
+                "en": "I'm taking my time.",
+                "de": "Ich lasse mir Zeit."
+              },
+              "next": "slow",
+              "when": [],
+              "remember": []
+            }
+          ],
+          "remember": []
+        },
+        {
+          "id": "harvest",
+          "speaker": "mara",
+          "text": {
+            "en": "That's a lovely first milestone.",
+            "de": "Das ist ein schöner erster Meilenstein."
+          },
+          "emotion": "happy",
+          "next": null,
+          "choices": [],
+          "remember": []
+        },
+        {
+          "id": "slow",
+          "speaker": "mara",
+          "text": {
+            "en": "Of course. Everything grows at its own pace.",
+            "de": "Natürlich. Alles wächst in seinem eigenen Tempo."
+          },
+          "emotion": "thoughtful",
+          "next": null,
+          "choices": [],
+          "remember": []
+        }
+      ]
+    },
+    {
+      "id": "mara-explore-followup",
+      "actor": "mara",
+      "priority": 70,
+      "when": [
+        {
+          "kind": "completed",
+          "value": "mara-introduction",
+          "number": 0
+        },
+        {
+          "kind": "memory",
+          "value": "likes-exploring",
+          "number": 0
+        },
+        {
+          "kind": "not-completed",
+          "value": "mara-explore-followup",
+          "number": 0
+        },
+        {
+          "kind": "not-spoken-today",
+          "value": "mara",
+          "number": 0
+        }
+      ],
+      "start": "hello",
+      "nodes": [
+        {
+          "id": "hello",
+          "speaker": "mara",
+          "text": {
+            "en": "You said you wanted to explore. The woodland path is a pleasant walk.",
+            "de": "Du wolltest doch das Tal erkunden. Der Waldweg ist ein schöner Spaziergang."
+          },
+          "emotion": "happy",
+          "next": null,
+          "choices": [],
+          "remember": []
+        }
+      ]
+    },
+    {
+      "id": "mara-rain",
+      "actor": "mara",
+      "priority": 30,
+      "when": [
+        {
+          "kind": "rain",
+          "value": "",
+          "number": 1
+        },
+        {
+          "kind": "not-spoken-today",
+          "value": "mara",
+          "number": 0
+        }
+      ],
+      "start": "hello",
+      "nodes": [
+        {
+          "id": "hello",
+          "speaker": "mara",
+          "text": {
+            "en": "The rain makes everything smell fresh, doesn't it?",
+            "de": "Der Regen lässt alles so frisch duften, findest du nicht?"
+          },
+          "emotion": "thoughtful",
+          "next": null,
+          "choices": [],
+          "remember": []
+        }
+      ]
+    },
+    {
+      "id": "mara-evening",
+      "actor": "mara",
+      "priority": 20,
+      "when": [
+        {
+          "kind": "minute-at-least",
+          "value": "",
+          "number": 1080
+        },
+        {
+          "kind": "not-spoken-today",
+          "value": "mara",
+          "number": 0
+        }
+      ],
+      "start": "hello",
+      "nodes": [
+        {
+          "id": "hello",
+          "speaker": "mara",
+          "text": {
+            "en": "It's lovely and quiet this evening.",
+            "de": "Heute Abend ist es wunderbar ruhig."
+          },
+          "emotion": "neutral",
+          "next": null,
+          "choices": [],
+          "remember": []
+        }
+      ]
+    },
+    {
+      "id": "mara-repeat",
+      "actor": "mara",
+      "priority": 10,
+      "when": [
+        {
+          "kind": "spoken-today",
+          "value": "mara",
+          "number": 0
+        }
+      ],
+      "start": "hello",
+      "nodes": [
+        {
+          "id": "hello",
+          "speaker": "mara",
+          "text": {
+            "en": "See you later. Enjoy the rest of your day!",
+            "de": "Bis später. Genieß den Rest deines Tages!"
+          },
+          "emotion": "happy",
+          "next": null,
+          "choices": [],
+          "remember": []
+        }
+      ]
+    },
+    {
+      "id": "mara-idle",
+      "actor": "mara",
+      "priority": 0,
+      "when": [],
+      "start": "hello",
+      "nodes": [
+        {
+          "id": "hello",
+          "speaker": "mara",
+          "text": {
+            "en": "Good to see you. I hope you're having a pleasant day.",
+            "de": "Schön, dich zu sehen. Ich hoffe, du hast einen angenehmen Tag."
+          },
+          "emotion": "neutral",
+          "next": null,
+          "choices": [],
+          "remember": []
+        }
+      ]
+    }
+  ]
+}

@@ -10,6 +10,7 @@ public sealed record ValleyState
     public int SchemaVersion { get; init; } = 1;
     public int WorldVersion { get; init; }
     public int EconomyVersion { get; init; }
+    public ValleyStoryState Story { get; init; } = new();
     public long Coins { get; set; } = 250;
     public long LifetimeSales { get; set; }
     public long LastShipment { get; set; }
@@ -33,12 +34,12 @@ public sealed record ValleyState
     public bool Rain => Day % 5 == 0;
     public ValleyState Copy() => this with
     {
-        Shipping = [..Shipping], Inventory = [..Inventory], Plots = [..Plots], Objects = [..Objects],
+        Story = Story.Copy(), Shipping = [..Shipping], Inventory = [..Inventory], Plots = [..Plots], Objects = [..Objects],
         Chests = Chests.Select(c => c with { Items = [..c.Items] }).ToList(),
     };
 }
 public sealed record ValleyIntent(string Action, int X = 0, int Z = 0, string Item = "", int Count = 1,
-    double PlayerX = 6.5, double PlayerZ = 8.5, double Direction = Math.PI / 2, int SourceSlot = -1);
+    double PlayerX = 6.5, double PlayerZ = 8.5, double Direction = Math.PI / 2, int SourceSlot = -1, string DialogueScene = "", string DialogueNode = "");
 public sealed record ValleyResult(bool Success, string Code, ValleyState State);
 
 /// <summary>Independent cozy farm rules. No casino balance, payouts or global rewards.</summary>
@@ -200,7 +201,9 @@ public static class ValleyFarm
     {
         ValleyResult Fail(string code)=>new(false,code,original);
         if(original.Revision>=9_007_199_254_740_990L||!Position(original.Area,intent.PlayerX,intent.PlayerZ,intent.Direction))return Fail("invalid");
-        var s=original.Copy();AssignSlots(s);s.X=intent.PlayerX;s.Z=intent.PlayerZ;s.Direction=intent.Direction;
+        if(original.Story.Active is not null&&intent.Action is not ("checkpoint" or "dialogue-next" or "dialogue-choice" or "dialogue-leave"))return Fail("dialogue-active");
+        var s=original.Copy();AssignSlots(s);
+        if(original.Story.Active is null){s.X=intent.PlayerX;s.Z=intent.PlayerZ;s.Direction=intent.Direction;}
         string code="ok"; int x=intent.X,z=intent.Z;string item=intent.Item;
         int pi=s.Area=="farm"?s.Plots.FindIndex(p=>p.X==x&&p.Z==z):-1,oi=s.Objects.FindIndex(o=>o.Area==s.Area&&o.X==x&&o.Z==z&&o.Health>0),ci=s.Area=="farm"?s.Chests.FindIndex(c=>c.X==x&&c.Z==z):-1;
         var plot=pi>=0?s.Plots[pi]:null;
@@ -209,6 +212,11 @@ public static class ValleyFarm
         switch(intent.Action)
         {
             case "checkpoint":break;
+            case "talk":case "dialogue-next":case "dialogue-choice":case "dialogue-leave":
+                code=ValleyDialogueEngine.Default.Apply(s,intent);
+                if(code is not ("dialogue-open" or "dialogue-closed"))return Fail(code);
+                if(!ValleyDialogueEngine.Default.Valid(s.Story,s.Day))return Fail("invalid");
+                break;
             case "travel":
                 if(s.WorldVersion!=1)return Fail("invalid");
                 var portal=ValleyMaps.Find(s.Area)?.Portals.FirstOrDefault(p=>p.Id==item&&p.X==x&&p.Z==z);
@@ -391,7 +399,7 @@ public static class ValleyFarm
     }
     public static bool Valid(ValleyState s)
     {
-        if(s.SchemaVersion!=1||s.EconomyVersion is not (0 or 1)||s.Coins<0||s.Coins>MaxCoins||s.LifetimeSales<0||s.LifetimeSales>MaxCoins||s.LastShipment<0||s.LastShipment>MaxCoins||s.LastShipmentDay<0||s.LastShipmentDay>s.Day||s.Shipping is null||s.WorldVersion is not (0 or 1)||(s.WorldVersion==0&&s.Area!="farm")||s.Revision<0||s.Revision>=9_007_199_254_740_991L||s.Day<1||s.Day>1_000_000||s.Minute<0||s.Minute>=1440||
+        if(!ValleyDialogueEngine.Default.Valid(s.Story,s.Day)||s.SchemaVersion!=1||s.EconomyVersion is not (0 or 1)||s.Coins<0||s.Coins>MaxCoins||s.LifetimeSales<0||s.LifetimeSales>MaxCoins||s.LastShipment<0||s.LastShipment>MaxCoins||s.LastShipmentDay<0||s.LastShipmentDay>s.Day||s.Shipping is null||s.WorldVersion is not (0 or 1)||(s.WorldVersion==0&&s.Area!="farm")||s.Revision<0||s.Revision>=9_007_199_254_740_991L||s.Day<1||s.Day>1_000_000||s.Minute<0||s.Minute>=1440||
             s.Energy<0||s.Energy>MaxEnergy||s.Capacity is not (12 or 24 or 36 or 48)||s.Harvest<0||!Position(s.Area,s.X,s.Z,s.Direction)
             ||s.Inventory is null||s.Plots is null||s.Objects is null||s.Chests is null)return false;
         bool Stacks(List<ValleyStack> a,int capacity)=>a.Count<=capacity&&a.All(i=>i is not null&&Item(i.Id) is {} def&&i.Count>0&&i.Count<=def.MaxStack);

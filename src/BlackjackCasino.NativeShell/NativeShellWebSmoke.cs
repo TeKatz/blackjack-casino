@@ -570,6 +570,32 @@ internal static class NativeShellWebSmoke
                     "Midnight Valley did not open.");
                 await RequireGambitAsync("document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10 && !document.querySelector('.valley-game-message')",
                     "Valley did not load the native farm and hotbar.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-talk=mara]');if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Valley conversation is unavailable near the starter farm.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-dialogue=mara-introduction][data-valley-dialogue-node=hello]'))",
+                    "Valley dialogue introduction did not load.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-dialogue-next]');if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Valley dialogue text cannot be revealed.");
+                await RequireGambitAsync("(() => {const panel=document.querySelector('[data-valley-dialogue-node=hello]');if(!panel)return true;const b=panel.querySelector('[data-valley-dialogue-next]');if(!b||b.disabled)return false;b.click();return false;})()",
+                    "Valley dialogue could not advance to the choice.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-dialogue-node=answer]'))",
+                    "Valley dialogue choices did not load.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-choice=farm]');if(b&&!b.disabled){b.click();return true;}document.querySelector('[data-valley-dialogue-next]:not(:disabled)')?.click();return false;})()",
+                    "Valley choice could not be selected.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-dialogue-node=farm-answer]'))",
+                    "Valley did not follow the selected dialogue branch.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-dialogue-save]');if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Valley could not save during an active conversation.");
+                await RequireGambitAsync("!document.querySelector('.valley-screen')", "Valley could not return to lobby during a conversation.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-dialogue=mara-introduction][data-valley-dialogue-node=farm-answer]'))",
+                    "Valley did not restore the exact conversation node.");
+
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-dialogue-leave]');if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Valley conversation could not be left.");
+                await RequireGambitAsync("!document.querySelector('[data-valley-dialogue]') && document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10",
+                    "Valley controls did not restore after the conversation.");
+
                 await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-rest]'); if(!b||b.disabled)return false;b.click();return true;})()",
                     "Valley rest action unavailable.");
                 await RequireGambitAsync("Number(document.querySelector('[data-valley-minute]')?.dataset.valleyMinute)>=510",

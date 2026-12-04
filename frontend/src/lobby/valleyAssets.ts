@@ -1,3 +1,4 @@
+import {dialogueArtIds} from './valleyDialogue';
 import {isArea,placementArea,tileInArea,sceneryIds,type AreaId} from './valleyMaps';
 // Versioned, self-contained pixel workspace. No file paths or executable content.
 export type CollisionRect={x:number;y:number;w:number;h:number};
@@ -12,7 +13,7 @@ export const cropIds=['carrot','tomato','pumpkin','sunflower','cabbage'].flatMap
 export const farmerIds=['up','down','left','right'].flatMap(d=>['idle','walk'].map(a=>'farmer-'+d+'-'+a));
 export const resourceIds=['prop-resource-rock','prop-storage-chest','prop-forage-apple','prop-forage-branch'] as const;
 export const itemIconIds=['hand','hoe','water','axe','pick','apple','wood','stone','chest',...['carrot','tomato','pumpkin','sunflower','cabbage'].flatMap(k=>[k,'seed-'+k])].map(k=>'prop-icon-'+k);
-export const slotIds=[...terrainIds,'house','tree','fence',...cropIds,...farmerIds,...resourceIds,...itemIconIds,...sceneryIds];
+export const slotIds=[...terrainIds,'house','tree','fence',...cropIds,...farmerIds,...resourceIds,...itemIconIds,...sceneryIds,...dialogueArtIds];
 export const validId=(id:unknown):id is string=>typeof id==='string'&&(slotIds.includes(id)||/^prop-[a-z0-9][a-z0-9-]{0,40}$/.test(id));
 export function encodePixels(bytes:Uint8ClampedArray):string{let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s);}
 export function decodePixels(frame:string):Uint8ClampedArray{return Uint8ClampedArray.from(atob(frame),c=>c.charCodeAt(0));}
@@ -161,6 +162,7 @@ export function defaultCollision(id:string):CollisionRect[]{
  return [];
 }
 export function defaultAnchor(id:string):[number,number]{
+ if(id.startsWith('prop-portrait-'))return [24,48];
  if((resourceIds as readonly string[]).includes(id)||id.startsWith('prop-icon-'))return [8,16];if(id==='house'||id==='prop-building-shop'||id==='prop-building-cottage')return [6,70];if((sceneryIds as readonly string[]).includes(id))return [8,16];if(id==='tree')return [16,26];if(id==='fence')return [0,11];if(id.startsWith('terrain-'))return [0,0];if(id.startsWith('crop-'))return [8,21];return [8,20];
 }
 export function editableCollision(a:PixelAsset):CollisionRect[]{
