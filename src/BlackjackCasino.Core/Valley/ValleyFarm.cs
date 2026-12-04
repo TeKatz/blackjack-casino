@@ -22,6 +22,7 @@ public sealed record ValleyState
     public int Day { get; set; } = 1;
     public int Minute { get; set; } = 480;
     public int Energy { get; set; } = 100;
+    public int Hp { get; set; } = 100;
     public int Capacity { get; set; } = 12;
     public double X { get; set; } = 6.5;
     public double Z { get; set; } = 8.5;
@@ -47,6 +48,7 @@ public static class ValleyFarm
 {
     public const int Size = 18;
     public const int MaxEnergy = 100;
+    public const int MaxHp = 100;
     public const int ChestCapacity = 24;
     public const long MaxCoins = 1_000_000_000_000L;
     public const int ShippingCapacity = 24;
@@ -170,7 +172,7 @@ public static class ValleyFarm
     private static bool Position(string area,double x,double z,double direction)=>ValleyMaps.Find(area) is {} map&&double.IsFinite(x)&&double.IsFinite(z)&&double.IsFinite(direction)
         &&x>=.35&&z>=.35&&x<=map.Width-.35&&z<=map.Height-.35&&Math.Abs(direction)<=Math.PI+.001;
     private static bool Near(ValleyState s,int x,int z)=>ValleyMaps.Find(s.Area)?.Contains(x,z)==true&&Math.Sqrt(Math.Pow(s.X-x-.5,2)+Math.Pow(s.Z-z-.5,2))<=2.25;
-    private static bool Home(ValleyState s)=>s.Area=="home"||(s.Area=="farm"&&s.X>=2&&s.X<=8&&s.Z>=1&&s.Z<=8);
+    private static bool Home(ValleyState s)=>s.Area=="home"&&Near(s,3,3);
     private static bool Occupied(ValleyState s,int x,int z)=>s.Objects.Any(o=>o.Area==s.Area&&o.X==x&&o.Z==z&&o.Health>0)||(s.Area=="farm"&&s.Chests.Any(c=>c.X==x&&c.Z==z));
     private static void Advance(ValleyState s,int minutes)
     {
@@ -228,7 +230,7 @@ public static class ValleyFarm
             case "sleep":
                 if(!Home(s))return Fail("home");
                 Advance(s,s.Minute<480?480-s.Minute:1440-s.Minute+480);
-                s.Energy=MaxEnergy;code="sleep";break;
+                s.Energy=MaxEnergy;s.Hp=MaxHp;code="sleep";break;
             case "eat":
                 var food=Item(item);
                 if(food is null||food.Energy<=0||!Take(s.Inventory,item,1,intent.SourceSlot))return Fail("missing");
@@ -400,7 +402,7 @@ public static class ValleyFarm
     public static bool Valid(ValleyState s)
     {
         if(!ValleyDialogueEngine.Default.Valid(s.Story,s.Day)||s.SchemaVersion!=1||s.EconomyVersion is not (0 or 1)||s.Coins<0||s.Coins>MaxCoins||s.LifetimeSales<0||s.LifetimeSales>MaxCoins||s.LastShipment<0||s.LastShipment>MaxCoins||s.LastShipmentDay<0||s.LastShipmentDay>s.Day||s.Shipping is null||s.WorldVersion is not (0 or 1)||(s.WorldVersion==0&&s.Area!="farm")||s.Revision<0||s.Revision>=9_007_199_254_740_991L||s.Day<1||s.Day>1_000_000||s.Minute<0||s.Minute>=1440||
-            s.Energy<0||s.Energy>MaxEnergy||s.Capacity is not (12 or 24 or 36 or 48)||s.Harvest<0||!Position(s.Area,s.X,s.Z,s.Direction)
+            s.Energy<0||s.Energy>MaxEnergy||s.Hp<0||s.Hp>MaxHp||s.Capacity is not (12 or 24 or 36 or 48)||s.Harvest<0||!Position(s.Area,s.X,s.Z,s.Direction)
             ||s.Inventory is null||s.Plots is null||s.Objects is null||s.Chests is null)return false;
         bool Stacks(List<ValleyStack> a,int capacity)=>a.Count<=capacity&&a.All(i=>i is not null&&Item(i.Id) is {} def&&i.Count>0&&i.Count<=def.MaxStack);
         if(!Stacks(s.Shipping,ShippingCapacity)||s.Shipping.Any(i=>Item(i.Id)?.SellPrice is not >0)||s.Coins+ShippingValue(s.Shipping)>MaxCoins||(s.EconomyVersion==0&&(s.Coins!=250||s.Shipping.Count!=0||s.LifetimeSales!=0||s.LastShipment!=0||s.LastShipmentDay!=0)))return false;

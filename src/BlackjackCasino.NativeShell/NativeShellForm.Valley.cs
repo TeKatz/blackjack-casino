@@ -9,9 +9,17 @@ internal sealed partial class NativeShellForm
     private ValleyState? valleyState;
     private string? valleySession;
     private long valleyClock;
-    private string ValleyPath => Path.Combine(runtime.ProfileDirectory, "midnight-valley.json");
+    private int valleyProfile = 1;
+    private string ValleyPath => ValleyProfilePath(valleyProfile);
+    private string ValleyProfilePath(int slot) => ValleyProfiles.PathFor(runtime.ProfileDirectory, slot);
+    private void ListValleyProfiles(string request)
+    {
+        var profiles = Enumerable.Range(1, ValleyProfiles.Count).Select(slot =>
+            ValleyProfiles.Describe(ValleyProfilePath(slot), slot, MessageJson)).ToArray();
+        Post("lobby.valley.profiles", new { Version = 1, RequestId = request, Profiles = profiles });
+    }
 
-    private void SaveValley(ValleyState state)
+    private void SaveValley(ValleyState state, bool create = false)
     {
         if (!ValleyFarm.Valid(state)) throw new InvalidDataException("Invalid farm state.");
         Directory.CreateDirectory(runtime.ProfileDirectory);
@@ -21,7 +29,7 @@ internal sealed partial class NativeShellForm
             JsonSerializer.Serialize(stream, state, MessageJson);
             stream.Flush(flushToDisk: true);
         }
-        File.Move(temporary, ValleyPath, overwrite: true);
+        File.Move(temporary, ValleyPath, overwrite: !create);
     }
 
     private void SendValley(bool success, string code, string requestId = "")
@@ -40,9 +48,16 @@ internal sealed partial class NativeShellForm
         if (!root.TryGetProperty("version", out var version) || version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out int protocol) || protocol != 1 ||
             !root.TryGetProperty("requestId", out var id) || id.ValueKind != JsonValueKind.String || !Guid.TryParse(id.GetString(), out _)) return;
         string request = id.GetString()!;
+        string operation = root.TryGetProperty("operation", out var op) && op.ValueKind == JsonValueKind.String ? op.GetString() ?? "" : "load";
+        if (operation == "list") { ListValleyProfiles(request); return; }
+        if (operation is not ("new" or "load") || !root.TryGetProperty("profile", out var profile) || profile.ValueKind != JsonValueKind.Number || !profile.TryGetInt32(out int slot) || slot < 1 || slot > ValleyProfiles.Count) return;
         valleySession = null;
+        valleyState = null;
+        valleyProfile = slot;
         try
         {
+            if (operation == "new" && File.Exists(ValleyPath)) { SendValley(false, "profile-occupied", request); return; }
+            if (operation == "load" && !File.Exists(ValleyPath)) { SendValley(false, "profile-empty", request); return; }
             if (valleyState is null)
             {
                 if (File.Exists(ValleyPath))
@@ -55,7 +70,7 @@ internal sealed partial class NativeShellForm
                         if (saved.Story?.Active is null) throw new InvalidDataException("Invalid farm save.");
                         var recovered = saved with { Story = saved.Story with { Active = null } };
                         if (!ValleyFarm.Valid(recovered)) throw new InvalidDataException("Invalid farm save.");
-                        string backup = Path.Combine(runtime.ProfileDirectory, "midnight-valley.dialogue-recovery.json");
+                        string backup = ValleyPath + ".dialogue-recovery.json";
                         if (!File.Exists(backup)) File.Copy(ValleyPath, backup);
                         SaveValley(recovered);
                         saved = recovered;
@@ -63,17 +78,17 @@ internal sealed partial class NativeShellForm
                     var upgraded = ValleyFarm.UpgradeInventorySlots(ValleyFarm.UpgradeEconomy(ValleyFarm.UpgradeWorld(saved)));
                     if (upgraded.WorldVersion != saved.WorldVersion)
                     {
-                        string backup = Path.Combine(runtime.ProfileDirectory, "midnight-valley.pre-world-expansion.json");
+                        string backup = ValleyPath + ".pre-world-expansion.json";
                         if (!File.Exists(backup)) File.Copy(ValleyPath, backup);
                     }
                     if (upgraded.EconomyVersion != saved.EconomyVersion)
                     {
-                        string backup = Path.Combine(runtime.ProfileDirectory, "midnight-valley.pre-economy.json");
+                        string backup = ValleyPath + ".pre-economy.json";
                         if (!File.Exists(backup)) File.Copy(ValleyPath, backup);
                     }
                     if (saved.Inventory.Any(i=>i.Slot<0))
                     {
-                        string backup = Path.Combine(runtime.ProfileDirectory, "midnight-valley.pre-inventory-layout.json");
+                        string backup = ValleyPath + ".pre-inventory-layout.json";
                         if (!File.Exists(backup)) File.Copy(ValleyPath, backup);
                     }
                     if (!ReferenceEquals(upgraded, saved)) SaveValley(upgraded);
@@ -82,7 +97,7 @@ internal sealed partial class NativeShellForm
                 else
                 {
                     var initial = ValleyFarm.New();
-                    SaveValley(initial);
+                    SaveValley(initial, create: true);
                     valleyState = initial;
                 }
             }

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "general"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Valley: main menu and five profiles",
+      "titleDe": "Midnight Valley: Hauptmenü und fünf Profile",
+      "description": "Choose one of five independent save profiles, adjust Valley settings and return to the main menu without losing progress. The original farm remains profile 1.",
+      "descriptionDe": "Wähle eines von fünf getrennten Speicherprofilen, passe Einstellungen an und kehre ohne Fortschrittsverlust zum Hauptmenü zurück. Die ursprüngliche Farm bleibt Profil 1."
+    },
+    {
+      "category": "improvement",
+      "title": "Compact HUD and contextual controls",
+      "titleDe": "Kompaktes HUD und kontextbezogene Steuerung",
+      "description": "Full viewport world, compact clock, energy and health, M for full map, Esc for pause, G for Asset Lab, and sleep at the farmhouse bed.",
+      "descriptionDe": "Welt im gesamten Spielfenster, kompakte Uhr, Energie und HP, M für die große Karte, Esc für das Menü, G für Asset Lab und Schlafen am Bett."
+    }
+  ]
+}

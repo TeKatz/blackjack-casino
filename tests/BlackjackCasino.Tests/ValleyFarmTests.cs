@@ -78,9 +78,9 @@ public sealed class ValleyFarmTests
     [Fact]
     public void OptionalSleepAndFoodAreNotRequiredForNight()
     {
-        var s=At(ValleyFarm.New() with {Minute=1380,Energy=0},6.5,7.5);
+        var s=At(ValleyFarm.New() with {Area="home",Minute=1380,Energy=0,Hp=45},3.5,4.5);
         var eat=Act(s,"eat","apple");Assert.Equal(15,eat.State.Energy);Assert.Equal(2,eat.State.Inventory.Single(i=>i.Id=="apple").Count);
-        var sleep=Act(eat.State,"sleep");Assert.True(sleep.Success);Assert.Equal(2,sleep.State.Day);Assert.Equal(480,sleep.State.Minute);Assert.Equal(100,sleep.State.Energy);
+        var sleep=Act(eat.State,"sleep");Assert.True(sleep.Success);Assert.Equal(2,sleep.State.Day);Assert.Equal(480,sleep.State.Minute);Assert.Equal(100,sleep.State.Energy);Assert.Equal(100,sleep.State.Hp);
         Assert.False(Act(At(s,12.5,15.5),"sleep").Success);
     }
     [Fact]
@@ -328,5 +328,45 @@ public sealed class ValleyFarmTests
         Assert.Equal(saved.Objects,loaded.Objects);Assert.Equal(saved.Inventory,loaded.Inventory);Assert.Equal(456L,loaded.Coins);
         var returned=Act(At(loaded with {Area="woods"},31.5,1.5),"travel","woods-village",31,0);
         Assert.True(returned.Success);Assert.Equal("village",returned.State.Area);Assert.Equal(34.5,returned.State.Z);
+    }
+    [Fact]
+    public void SleepRequiresBedAndLegacySavesDefaultToFullHealth()
+    {
+        var s=ValleyFarm.New();
+        Assert.False(Act(At(s,5.5,7.5),"sleep").Success);
+        Assert.False(Act(At(s with {Area="home"},10.5,10.5),"sleep").Success);
+        var legacy=JsonSerializer.SerializeToNode(s)!.AsObject();legacy.Remove("Hp");
+        var restored=JsonSerializer.Deserialize<ValleyState>(legacy.ToJsonString())!;
+        Assert.Equal(100,restored.Hp);Assert.True(ValleyFarm.Valid(restored));
+        Assert.False(ValleyFarm.Valid(restored with {Hp=101}));
+        Assert.False(ValleyFarm.Valid(restored with {Hp=-1}));
+    }
+    [Fact]
+    public void FiveProfilesHaveDistinctPathsAndReadOnlySummaries()
+    {
+        string directory=Path.Combine(Path.GetTempPath(),"valley-profiles-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var paths=Enumerable.Range(1,ValleyProfiles.Count).Select(i=>ValleyProfiles.PathFor(directory,i)).ToArray();
+            Assert.Equal(5,paths.Distinct().Count());
+            Assert.Equal(Path.Combine(directory,"midnight-valley.json"),paths[0]);
+            var options=new JsonSerializerOptions();
+            Assert.Equal("empty",ValleyProfiles.Describe(paths[0],1,options).Status);
+            var first=ValleyFarm.New() with {Day=6,Coins=282,Hp=67};
+            File.WriteAllText(paths[0],JsonSerializer.Serialize(first,options));
+            File.WriteAllText(paths[1],JsonSerializer.Serialize(ValleyFarm.New(),options));
+            File.WriteAllText(paths[2],"invalid");
+            Assert.Equal(282L,ValleyProfiles.Describe(paths[0],1,options).Coins);
+            Assert.Equal(67,ValleyProfiles.Describe(paths[0],1,options).Hp);
+            Assert.Equal(1,ValleyProfiles.Describe(paths[1],2,options).Day);
+            Assert.Equal("unreadable",ValleyProfiles.Describe(paths[2],3,options).Status);
+            Assert.Equal("empty",ValleyProfiles.Describe(paths[3],4,options).Status);
+            Assert.Equal("empty",ValleyProfiles.Describe(paths[4],5,options).Status);
+            Assert.Equal("invalid",File.ReadAllText(paths[2]));
+            Assert.Throws<ArgumentOutOfRangeException>(()=>ValleyProfiles.PathFor(directory,0));
+            Assert.Throws<ArgumentOutOfRangeException>(()=>ValleyProfiles.PathFor(directory,6));
+        }
+        finally {Directory.Delete(directory,true);}
     }
 }

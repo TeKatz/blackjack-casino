@@ -43,7 +43,7 @@ export function ValleyDialoguePanel({dialogue,language,motion,workspace,pending,
     else if(e.key.toLowerCase()==='e'||((e.key==='Enter'||e.key===' ')&&!(e.target instanceof HTMLButtonElement))){e.preventDefault();advance();}
     else if(/^[1-4]$/.test(e.key)&&complete){const c=dialogue.choices[Number(e.key)-1];if(c){e.preventDefault();submit('dialogue-choice',c.id);}}
    }}>
-   <div className="valley-dialogue-top"><small>{dialogue.questOffer?tr('Quest offer · time paused','Questangebot · Zeit pausiert'):tr('Conversation · time paused','Gespräch · Zeit pausiert')}</small><button data-valley-dialogue-save onClick={onBack} aria-disabled={pending}>{tr('Save & lobby','Speichern & Lobby')}</button><button data-valley-dialogue-leave onClick={()=>submit('dialogue-leave')} disabled={!!error} aria-disabled={pending||!!error}>{tr('Leave conversation','Gespräch verlassen')}</button></div>
+   <div className="valley-dialogue-top"><small>{dialogue.questOffer?tr('Quest offer · time paused','Questangebot · Zeit pausiert'):tr('Conversation · time paused','Gespräch · Zeit pausiert')}</small><button data-valley-dialogue-save onClick={onBack} aria-disabled={pending}>{tr('Save & main menu','Speichern & Hauptmenü')}</button><button data-valley-dialogue-leave onClick={()=>submit('dialogue-leave')} disabled={!!error} aria-disabled={pending||!!error}>{tr('Leave conversation','Gespräch verlassen')}</button></div>
    <div className="valley-dialogue-body">
     <div className="valley-dialogue-face"><Portrait dialogue={dialogue} workspace={workspace}/><strong data-valley-speaker>{dialogue.speaker.name[language]}</strong></div>
     <div className="valley-dialogue-line" ref={line} onClick={revealAll} ><span className="valley-dialogue-sr">{text}</span>

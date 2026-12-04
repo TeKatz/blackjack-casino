@@ -566,10 +566,19 @@ internal static class NativeShellWebSmoke
                 Console.WriteLine("PASS: Gambit native arrow geometry and mastery portrait bounds.");
                 await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
-                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-lab-toggle]'))",
-                    "Midnight Valley did not open.");
+                async Task MoveValleyAsync(string key, string condition, string failure)
+                {
+                    await form.BrowserCore.ExecuteScriptAsync($"window.dispatchEvent(new KeyboardEvent('keydown',{{key:'{key}',bubbles:true,cancelable:true}}))");
+                    try { await RequireGambitAsync(condition, failure); }
+                    finally { await form.BrowserCore.ExecuteScriptAsync($"window.dispatchEvent(new KeyboardEvent('keyup',{{key:'{key}',bubbles:true,cancelable:true}}))"); }
+                }
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]'))", "Valley main menu missing.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-new]')?.click()");
+                await RequireGambitAsync("document.querySelectorAll('[data-valley-profile]').length===5 && document.querySelector('[data-valley-profile=\"1\"]')?.disabled===false", "Valley profile unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-profile=\"1\"]')?.click()");
                 await RequireGambitAsync("document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10 && !document.querySelector('.valley-game-message')",
                     "Valley did not load the native farm and hotbar.");
+                await RequireGambitAsync("!document.querySelector('.valley-header,.valley-footer,.valley-hud-info,.valley-hud-selection,.valley-map-routes [data-valley-talk],.valley-map-routes [data-valley-commerce]') && document.querySelectorAll('.valley-status-hud [role=meter]').length===2", "Valley compact HUD is not active.");
                 await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyFront==='6:9'",
                     "Valley facing field is not initialized in front of the farmer.");
                 await form.BrowserCore.ExecuteScriptAsync("""
@@ -594,8 +603,9 @@ internal static class NativeShellWebSmoke
                     "Valley E interaction did not use the same facing tile.");
 
 
-                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-talk=mara]');if(!b||b.disabled)return false;b.click();return true;})()",
-                    "Valley conversation is unavailable near the starter farm.");
+                await MoveValleyAsync("w", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='6.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='7.5'", "Valley could not move onto the farm path.");
+                await MoveValleyAsync("d", "document.querySelector('.valley-living')?.dataset.valleyFront==='7:7'", "Valley could not face Mara.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
                 await RequireGambitAsync("Boolean(document.querySelector('[data-valley-dialogue=mara-introduction][data-valley-dialogue-node=hello]'))",
                     "Valley dialogue introduction did not load.");
                 await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-dialogue-next]');if(!b||b.disabled)return false;b.click();return true;})()",
@@ -610,8 +620,10 @@ internal static class NativeShellWebSmoke
                     "Valley did not follow the selected dialogue branch.");
                 await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-dialogue-save]');if(!b||b.disabled)return false;b.click();return true;})()",
                     "Valley could not save during an active conversation.");
-                await RequireGambitAsync("!document.querySelector('.valley-screen')", "Valley could not return to lobby during a conversation.");
-                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]'))", "Valley main menu missing.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-load]')?.click()");
+                await RequireGambitAsync("document.querySelector('[data-valley-profile=\"1\"]')?.disabled===false", "Valley profile unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-profile=\"1\"]')?.click()");
                 await RequireGambitAsync("Boolean(document.querySelector('[data-valley-dialogue=mara-introduction][data-valley-dialogue-node=farm-answer]'))",
                     "Valley did not restore the exact conversation node.");
 
@@ -621,22 +633,26 @@ internal static class NativeShellWebSmoke
                     "Valley farewell was not reached.");
                 await RequireGambitAsync("(() => {const p=document.querySelector('[data-valley-dialogue-node=farewell]');if(!p)return true;const b=p.querySelector('[data-valley-dialogue-next]');if(b&&!b.disabled&&b.getAttribute('aria-disabled')!=='true')b.click();return false;})()",
                     "Valley could not finish the introduction.");
-                await RequireGambitAsync("document.querySelector('[data-valley-talk=mara]')?.dataset.valleyQuestAvailable==='true' && document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10",
+                await RequireGambitAsync("document.querySelector('[data-valley-actor=mara]')?.dataset.valleyQuestAvailable==='true' && document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10",
                     "Valley quest signal did not persist after unlocking.");
-                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-talk=mara]');if(!b||b.disabled)return false;b.click();return true;})()",
-                    "Valley quest offer unavailable.");
-                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-quest-offer=first-harvest-request]')) && document.querySelector('[data-valley-talk=mara]')?.dataset.valleyQuestAvailable==='false'",
+                await MoveValleyAsync("d", "document.querySelector('.valley-living')?.dataset.valleyFront==='7:7'", "Valley could not face the quest giver.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-quest-offer=first-harvest-request]')) && document.querySelector('[data-valley-actor=mara]')?.dataset.valleyQuestAvailable==='false'",
                     "Valley did not clear the quest signal when the offer was opened.");
                 await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-dialogue-leave]');if(!b||b.disabled||b.getAttribute('aria-disabled')==='true')return false;b.click();return true;})()",
                     "Valley quest conversation could not be left.");
                 await RequireGambitAsync("!document.querySelector('[data-valley-dialogue]') && document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10",
                     "Valley controls did not restore after the quest conversation.");
 
-                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-rest]'); if(!b||b.disabled)return false;b.click();return true;})()",
-                    "Valley rest action unavailable.");
-                await RequireGambitAsync("Number(document.querySelector('[data-valley-minute]')?.dataset.valleyMinute)>=510",
-                    "Valley rest did not advance native farm time.");
-                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-inventory-toggle]')?.click()");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'m',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-full-map]'))", "Valley fullscreen map unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'m',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("!document.querySelector('[data-valley-full-map]')", "Valley fullscreen map did not close.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-pause]'))", "Valley pause menu unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("!document.querySelector('[data-valley-pause]')", "Valley pause menu did not close.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}))");
                 await RequireGambitAsync("document.querySelectorAll('.valley-inventory-overlay .valley-inventory-grid .valley-inventory-slot').length===12",
                     "Valley starter backpack does not contain twelve slots.");
                 await RequireGambitAsync("""
@@ -655,8 +671,9 @@ internal static class NativeShellWebSmoke
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-inventory-close]')?.click()");
                 await RequireGambitAsync("Number(document.querySelector('[data-valley-coins]')?.dataset.valleyCoins)===250",
                     "Valley starter wallet did not load.");
-                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-commerce=shipping]');if(!b||b.disabled)return false;b.click();return true;})()",
-                    "Valley shipping bin unavailable.");
+                await MoveValleyAsync("s", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='6.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='10.5'", "Valley could not approach the shipping bin.");
+                await MoveValleyAsync("a", "document.querySelector('.valley-living')?.dataset.valleyFront==='5:10'", "Valley could not face the shipping bin.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
                 await RequireGambitAsync("Boolean(document.querySelector('.valley-commerce [data-valley-trade-item=apple]'))",
                     "Shipping bin did not display sellable apples.");
                 await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-trade-confirm]');if(!b||b.disabled)return false;b.click();return true;})()",
@@ -666,16 +683,27 @@ internal static class NativeShellWebSmoke
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-commerce-close]')?.click()");
                 await RequireGambitAsync("document.querySelector('[data-valley-area=farm]') && document.querySelectorAll('[data-valley-portal]').length===3",
                     "Valley did not receive the linked farm map.");
-                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-portal=farm-home]'); if(!b||b.disabled)return false;b.click();return true;})()",
-                    "Farmhouse entrance is unavailable from the starter position.");
+                await MoveValleyAsync("w", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='6.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='7.5'", "Valley could not approach the farmhouse.");
+                await MoveValleyAsync("a", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='5.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='7.5'", "Valley could not walk to the farmhouse approach.");
+                await MoveValleyAsync("w", "document.querySelector('.valley-living')?.dataset.valleyFront==='5:6'", "Valley could not face the farmhouse door.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
                 await RequireGambitAsync("Boolean(document.querySelector('[data-valley-area=home]'))",
                     "Valley did not enter the farmhouse.");
-                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-portal=home-farm]'); if(!b||b.disabled)return false;b.click();return true;})()",
-                    "Farmhouse exit is unavailable.");
+                await MoveValleyAsync("w", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='6.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='4.5'", "Valley could not walk toward the bed.");
+                await MoveValleyAsync("a", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='3.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='4.5'", "Valley could not reach the bed.");
+                await MoveValleyAsync("w", "document.querySelector('.valley-living')?.dataset.valleyFrontKind==='bed'", "Valley bed interaction unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-sleep]'))", "Valley sleep confirmation unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-sleep-confirm]')?.click()");
+                await RequireGambitAsync("Number(document.querySelector('[data-valley-day]')?.dataset.valleyDay)>=2 && !document.querySelector('[data-valley-sleep]')", "Valley sleeping did not advance to morning.");
+                await MoveValleyAsync("s", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='3.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='9.5'", "Valley could not walk away from bed.");
+                await MoveValleyAsync("d", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='6.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='9.5'", "Valley could not approach the exit.");
+                await MoveValleyAsync("s", "document.querySelector('.valley-living')?.dataset.valleyFront==='6:11'", "Valley could not face farmhouse exit.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
                 await RequireGambitAsync("Boolean(document.querySelector('[data-valley-area=farm]'))",
                     "Valley did not return from the farmhouse.");
 
-                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-lab-toggle]')?.click()");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'g',bubbles:true,cancelable:true}))");
                 await RequireGambitAsync("Boolean(document.querySelector('[data-valley-edit-original]'))",
                     "Valley docked editor did not open.");
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-edit-original]')?.click()");
@@ -704,15 +732,30 @@ internal static class NativeShellWebSmoke
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-collision-mode]')?.click()");
                 await RequireGambitAsync("Boolean(document.querySelector('.valley-collision-rect'))",
                     "Valley did not show the inherited tree collision.");
-                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-back]'); if(!b||b.disabled)return false;b.click();return true;})()",
-                    "Valley save and return unavailable.");
-                await RequireGambitAsync("!document.querySelector('.valley-screen')", "Valley did not return to the lobby.");
-                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
-                await RequireGambitAsync("Number(document.querySelector('[data-valley-minute]')?.dataset.valleyMinute)>=510 && document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10 && document.querySelector('.valley-hotbar [data-valley-slot=\"7\"]')?.dataset.valleyItem==='hoe'",
-                    "Valley did not retain the saved farm on reopening.");
-                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-back]'); if(!b||b.disabled)return false;b.click();return true;})()",
-                    "Valley could not close after reopening.");
-                await RequireGambitAsync("!document.querySelector('.valley-screen')", "Valley did not close after reloading.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("!document.querySelector('.valley-panel')", "Valley developer mode did not close.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-pause]'))", "Valley pause unavailable before save.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-back]'); if(!b||b.disabled)return false;b.click();return true;})()", "Valley could not save to main menu.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]'))", "Valley main menu missing.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-new]')?.click()");
+                await RequireGambitAsync("document.querySelector('[data-valley-profile=\"2\"]')?.disabled===false", "Valley profile unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-profile=\"2\"]')?.click()");
+                await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyProfileActive==='2' && document.querySelector('.valley-hotbar [data-valley-slot=\"1\"]')?.dataset.valleyItem==='hoe' && Number(document.querySelector('[data-valley-day]')?.dataset.valleyDay)===1 && document.querySelector('.valley-health [role=meter]')?.getAttribute('aria-valuenow')==='100'", "Valley second profile inherited the first profile.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-pause]'))", "Valley pause unavailable before save.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-back]'); if(!b||b.disabled)return false;b.click();return true;})()", "Valley could not save to main menu.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]'))", "Valley main menu missing.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-load]')?.click()");
+                await RequireGambitAsync("document.querySelector('[data-valley-profile=\"1\"]')?.disabled===false", "Valley profile unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-profile=\"1\"]')?.click()");
+                await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyProfileActive==='1' && Number(document.querySelector('[data-valley-day]')?.dataset.valleyDay)>=2 && document.querySelector('.valley-hotbar [data-valley-slot=\"7\"]')?.dataset.valleyItem==='hoe'", "Valley did not retain the first profile independently.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-pause]'))", "Valley pause unavailable before save.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-back]'); if(!b||b.disabled)return false;b.click();return true;})()", "Valley could not save to main menu.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]'))", "Valley could not return to main menu.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-lobby]')?.click()");
+                await RequireGambitAsync("!document.querySelector('.valley-screen')", "Valley could not return to casino lobby.");
                 Console.WriteLine("PASS: Valley native farm, persistence, inventory, docked asset editor and integer pixel zoom.");
                 Console.WriteLine("PASS: WPF-free native React casino lobby.");
                 result = 0;

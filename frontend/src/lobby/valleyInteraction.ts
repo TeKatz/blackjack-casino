@@ -3,7 +3,7 @@ import type {DialogueActor} from './valleyDialogue';
 
 export type Field={x:number;z:number};
 export type PlayerPose={x:number;z:number;direction:number};
-export type InteractionTarget={kind:'actor';actor:DialogueActor;field:Field}|{kind:'portal';portal:Portal;field:Field}|{kind:'commerce';commerce:Commerce;field:Field}|{kind:'chest';field:Field}|{kind:'field';field:Field};
+export type InteractionTarget={kind:'actor';actor:DialogueActor;field:Field}|{kind:'portal';portal:Portal;field:Field}|{kind:'commerce';commerce:Commerce;field:Field}|{kind:'chest';field:Field}|{kind:'bed';field:Field}|{kind:'field';field:Field};
 export function facingField(player:PlayerPose,area:AreaId):Field|null{
  const [width,height]=areaSizes[area],x=Math.floor(player.x),z=Math.floor(player.z);
  const dx=Math.cos(player.direction),dz=Math.sin(player.direction);
@@ -20,6 +20,8 @@ export function interactionTarget(player:PlayerPose,map:ValleyMap|undefined,acto
  const actor=actors.find(a=>a.area===map.id&&at(a,field));if(actor)return {kind:'actor',actor,field};
  const portal=map.portals.find(p=>at(p,field));if(portal)return {kind:'portal',portal,field};
  const service=commerceTile(map);if(service&&at(service,field))return {kind:'commerce',commerce:service.kind,field};
+ const bed=map.id==='home'?map.scenery.find(s=>s.slot==='prop-interior-bed'):undefined;
+ if(bed){const tile={x:Math.floor(bed.x/16),z:Math.floor(bed.y/16)-1};if(at(tile,field)||Math.hypot(player.x-tile.x-.5,player.z-tile.z-.5)<=1.4)return {kind:'bed',field:tile};}
  if(chests.some(c=>at(c,field)))return {kind:'chest',field};
  return {kind:'field',field};
 }

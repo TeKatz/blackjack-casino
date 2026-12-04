@@ -45,4 +45,10 @@ describe('Valley interaction targeting and markers',()=>{
   expect(retainSnapshot(old,next)).toBe(old);
   const changed=[{id:'hoe',count:1,slot:2}];expect(retainSnapshot(old,changed)).toBe(changed);
  });
+ it('offers the bed only in the farmhouse and near its actual tile',()=>{
+  const home:ValleyMap={id:'home',en:'Home',de:'Haus',width:14,height:12,indoor:true,tiles:Array(12).fill('f'.repeat(14)),scenery:[{slot:'prop-interior-bed',x:56,y:64}],portals:[]};
+  expect(interactionTarget({x:3.5,z:4.5,direction:-Math.PI/2},home,[],[])?.kind).toBe('bed');
+  expect(interactionTarget({x:4.5,z:3.5,direction:0},home,[],[])?.kind).toBe('bed');
+  expect(interactionTarget({x:10.5,z:10.5,direction:0},home,[],[])?.kind).toBe('field');
+ });
 });
