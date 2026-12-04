@@ -1,0 +1,78 @@
+import {useEffect,useRef,useState} from 'react';
+import {crops,cropNames,drawValley,initialPlots,nextDay,project,unproject,tendPlot,walkable,type CropKind,type Plot} from './valleyWorld';
+import './valley.css';
+
+export function valleyLobbyMode(language:'de'|'en'){
+ return {id:'midnight-valley',title:'Midnight Valley',category:language==='de'?'Cozy Farming':'Cozy farming',description:language==='de'?'Deine kleine Farm. Säen, gießen und die Ruhe genießen. Visueller Prototyp.':'Your little farm. Plant, water and enjoy the quiet. Visual prototype.',enabled:true,secondary:false};
+}
+export function ValleyTileArt(){
+ return <svg className="valley-tile-art" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="valley-tile-sky" x2="0" y2="1"><stop stopColor="#354a58"/><stop offset="1" stopColor="#c5a77e"/></linearGradient></defs><rect width="320" height="180" fill="url(#valley-tile-sky)"/><circle cx="258" cy="31" r="20" fill="#f3d9a1"/><path d="M0 94 63 44 108 73 163 28 240 86 320 53V180H0Z" fill="#536f61"/><path d="M0 126 115 77 320 125V180H0Z" fill="#8ca371"/><path d="m43 128 78-36 88 43-82 40Z" fill="#b9a17b"/><path d="m83 83 52-24 47 24-49 26Z" fill="#ae6750"/><path d="m83 83 50 26v43l-50-26Z" fill="#dec398"/><path d="m133 109 49-26v43l-49 26Z" fill="#ae8968"/><path d="m80 85 25-42 54 27-26 41Z" fill="#b96e55"/><path d="m105 43 50 3 31 39-27-15Z" fill="#8f4c3e"/><path d="m97 104 13 7v24l-13-7Z" fill="#765241"/><path d="m145 111 19-9v15l-19 10Z" fill="#f4d293"/>{[0,1,2,3].map(i=><g key={i} transform={'translate('+(188+i*17)+' '+(132+i*6)+')'}><path d="m-12 0 13-7 13 7-13 7Z" fill="#79563c"/><path d="M0 0v-13" stroke="#547748" strokeWidth="2"/><ellipse cx="-4" cy="-10" rx="5" ry="3" fill="#729a53"/><circle cx="4" cy="-6" r="4" fill="#e1a15e"/></g>)}<g fill="#426d52"><circle cx="40" cy="103" r="19"/><circle cx="20" cy="114" r="22"/><circle cx="286" cy="109" r="23"/><circle cx="308" cy="95" r="25"/></g></svg>;
+}
+type Tool='seed'|'water'|'harvest';
+export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en';motionEnabled:boolean;onBack:()=>void}){
+ const de=language==='de',canvas=useRef<HTMLCanvasElement>(null);
+ const [plots,setPlots]=useState(initialPlots),[tool,setTool]=useState<Tool>('water'),[kind,setKind]=useState<CropKind>('carrot');
+ const [day,setDay]=useState(1),[hour,setHour]=useState(9),[rain,setRain]=useState(false),[harvest,setHarvest]=useState(0);
+ const [zoom,setZoom]=useState(1),[follow,setFollow]=useState(true),[selected,setSelected]=useState<{x:number;z:number}|null>(null);
+ const [notice,setNotice]=useState('');
+ const player=useRef({x:6.5,z:8.5,moving:false,direction:0}),camera=useRef({x:9,z:9}),keys=useRef(new Set<string>());
+ const view=useRef({plots,hour,rain,zoom,follow,selected,motionEnabled});view.current={plots,hour,rain,zoom,follow,selected,motionEnabled};
+ const tr=(en:string,ger:string)=>de?ger:en;
+ function usePlot(p:Plot){
+  const r=tendPlot(p,tool,kind);
+  if(r.plot===p){setNotice(tr('Choose an empty bed, a plant to water, or a ripe crop to harvest.','Wähle ein freies Beet, eine Pflanze zum Gießen oder eine reife Pflanze zur Ernte.'));return;}
+  setPlots(old=>old.map(q=>q.x===p.x&&q.z===p.z?r.plot:q));
+  if(r.harvested)setHarvest(n=>n+1);
+  setNotice(r.harvested?tr('Harvested!','Geerntet!'):tool==='water'?tr('Watered.','Gegossen.'):tr('Seed planted.','Saat gepflanzt.'));
+ }
+ useEffect(()=>{
+  const el=canvas.current;if(!el)return;const ctx=el.getContext('2d');if(!ctx)return;
+  let raf=0,last=0;
+  const down=(e:KeyboardEvent)=>{if((e.target as HTMLElement|null)?.matches('input,select,button'))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();keys.current.add(k);}};
+  const up=(e:KeyboardEvent)=>keys.current.delete(e.key.toLowerCase());
+  const blur=()=>keys.current.clear();
+  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',blur);
+  const frame=(now:number)=>{
+   const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
+   const s=view.current,p=player.current,k=keys.current,cam=camera.current;
+   const sx=Number(k.has('d'))-Number(k.has('a')),sy=Number(k.has('s'))-Number(k.has('w'));
+   const norm=Math.max(1,Math.hypot(sx,sy)),dx=(sx+sy)/norm*dt*2,dz=(sy-sx)/norm*dt*2;
+   p.moving=!!(sx||sy);if(p.moving){p.direction=Math.atan2(sy,sx);if(walkable(p.x+dx,p.z))p.x+=dx;if(walkable(p.x,p.z+dz))p.z+=dz;}
+   if(s.follow){cam.x+=(p.x-cam.x)*Math.min(1,dt*4);cam.z+=(p.z-cam.z)*Math.min(1,dt*4);}
+   else{const ax=Number(k.has('arrowright'))-Number(k.has('arrowleft')),ay=Number(k.has('arrowdown'))-Number(k.has('arrowup'));cam.x=Math.max(0,Math.min(18,cam.x+(ax+ay)*dt*3));cam.z=Math.max(0,Math.min(18,cam.z+(ay-ax)*dt*3));}
+   const bounds=el.getBoundingClientRect(),w=bounds.width,h=bounds.height,dpr=Math.min(2,window.devicePixelRatio||1);
+   const pw=Math.max(1,Math.round(w*dpr)),ph=Math.max(1,Math.round(h*dpr));
+   if(el.width!==pw||el.height!==ph){el.width=pw;el.height=ph;}
+   ctx.setTransform(dpr,0,0,dpr,0,0);
+   drawValley(ctx,w,h,{x:cam.x,z:cam.z,zoom:s.zoom*Math.min(w/900,h/560),hour:s.hour,time:now/1000,rain:s.rain,motion:s.motionEnabled,plots:s.plots,player:p,selected:s.plots.find(q=>q.x===s.selected?.x&&q.z===s.selected?.z)??null});
+   raf=requestAnimationFrame(frame);
+  };
+  raf=requestAnimationFrame(frame);
+  return()=>{cancelAnimationFrame(raf);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);keys.current.clear();};
+ },[]);
+ function clickBed(e:React.PointerEvent<HTMLCanvasElement>){
+  const rect=e.currentTarget.getBoundingClientRect(),scale=zoom*Math.min(rect.width/900,rect.height/560);
+  if(scale<=0)return;
+  const center=project(camera.current.x,camera.current.z);
+  const [x,z]=unproject((e.clientX-rect.left-rect.width/2)/scale+center[0],(e.clientY-rect.top-rect.height*.48)/scale+center[1]);
+  const p=plots.find(q=>q.x===Math.floor(x)&&q.z===Math.floor(z));
+  if(p){setSelected({x:p.x,z:p.z});usePlot(p);}
+  e.currentTarget.focus();
+ }
+ function advance(){setPlots(old=>nextDay(rain?old.map(p=>({...p,wet:true})):old));setDay(n=>n+1);setHour(8);setNotice(tr('A new morning. Watered plants have grown.','Ein neuer Morgen. Gegossene Pflanzen sind gewachsen.'));}
+ return <section className="valley-screen" aria-label="Midnight Valley">
+  <header className="valley-header"><button onClick={onBack}>‹ {tr('Lobby','Lobby')}</button><div><small>{tr('VISUAL PROTOTYPE · ORIGINAL ART','VISUELLER PROTOTYP · EIGENE GRAFIKEN')}</small><h1>Midnight Valley</h1></div><div className="valley-day"><strong>{tr('Day','Tag')} {day} · {String(hour).padStart(2,'0')}:00</strong><small>{tr('Harvest','Ernte')}: {harvest}</small></div></header>
+  <div className="valley-play"><canvas ref={canvas} tabIndex={0} aria-label={tr('Isometric farm; WASD to walk. Click a garden bed to use the selected tool.','Isometrische Farm; WASD zum Laufen. Klicke ein Beet mit dem gewählten Werkzeug.')} onPointerDown={clickBed}/>
+   <aside className="valley-panel"><h2>{tr('Farm journal','Farmtagebuch')}</h2><p>{tr('Choose a tool, then click a bed. Water crops and start a new day to grow them.','Werkzeug wählen, dann ein Beet anklicken. Gieße Pflanzen und starte den nächsten Tag, damit sie wachsen.')}</p>
+   <div className="valley-tools">{(['seed','water','harvest'] as const).map((t,i)=><button key={t} aria-pressed={tool===t} onClick={()=>setTool(t)}>{['♧','◈','✿'][i]} {de?['Säen','Gießen','Ernten'][i]:['Plant','Water','Harvest'][i]}</button>)}</div>
+   <label>{tr('Seeds','Samen')}<select value={kind} onChange={e=>{setKind(e.target.value as CropKind);setTool('seed');}}>{crops.map(k=><option key={k} value={k}>{cropNames[k][de?1:0]}</option>)}</select></label>
+   <div className="valley-count">{plots.filter(p=>p.kind&&p.stage===4).length} {tr('ripe','reif')} · {plots.filter(p=>p.kind&&p.wet).length} {tr('watered','gegossen')}</div>
+   <button className="valley-next" onClick={advance}>{tr('Next morning','Nächster Morgen')} ›</button>
+   <hr/><h2>{tr('Atmosphere','Atmosphäre')}</h2><label>{tr('Time of day','Tageszeit')} <input type="range" min="0" max="23" value={hour} onChange={e=>setHour(Number(e.target.value))}/></label>
+   <label>{tr('Camera zoom','Kamera-Zoom')} <input type="range" min=".65" max="1.7" step=".05" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label>
+   <button aria-pressed={rain} onClick={()=>setRain(r=>!r)}>{rain?tr('Rain on','Regen an'):tr('Rain off','Regen aus')}</button>
+   <button aria-pressed={follow} onClick={()=>setFollow(f=>!f)}>{follow?tr('Camera follows','Kamera folgt'):tr('Free camera','Freie Kamera')}</button>
+   </aside></div>
+  <footer className="valley-footer"><span>WASD · {tr('Walk','Laufen')}　↑↓←→ · {tr('Free camera','Freie Kamera')}　{tr('Click bed','Beet anklicken')}</span><span role="status">{notice||tr('Prototype: session only, no casino rewards.','Prototyp: nur Sitzung, keine Casino-Belohnungen.')}</span></footer>
+ </section>;
+}
