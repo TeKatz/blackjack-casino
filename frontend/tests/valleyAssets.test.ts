@@ -19,7 +19,8 @@ describe('Valley asset workspace',()=>{
  it('receives new approved revisions for untouched assets',()=>{const a=blankAsset('prop-a',2,2),base=putAsset(emptyWorkspace(),a),revision=paintPixel(a,0,0,0,'#123456');expect(applyDraft(putAsset(base,revision),draftDelta(base,base)).assets).toEqual([revision]);});
  it('preserves legacy farm coordinates and distinguishes placements by area in exports and draft deltas',()=>{const a=blankAsset('prop-flower',16,16);const base=place(putAsset(emptyWorkspace(),a),a.id,3,4);const all=place(place(base,a.id,3,4,'home'),a.id,31,25,'woods');expect(all.placements).toHaveLength(3);expect(parseWorkspace(exportWorkspace(all))).toEqual(all);const edited=place(all,null,3,4,'home');expect(applyDraft(all,draftDelta(all,edited))).toEqual(edited);expect(mergeWorkspaces(base,all).placements).toHaveLength(3);expect(place(all,a.id,31,25,'home')).toBe(all);expect(validateWorkspace(base)).toEqual(base);});
  it('roundtrips new town placements beyond the previous bounds and bridge tiles',()=>{
-  const wood=blankAsset('terrain-bridge-wood',16,16),stone=blankAsset('terrain-bridge-stone',16,16),prop=blankAsset('prop-building-manor',96,80);
+  // Terrain tiles use origin anchors; blankAsset defaults to a bottom-center sprite anchor.
+  const wood={...blankAsset('terrain-bridge-wood',16,16),ax:0,ay:0},stone={...blankAsset('terrain-bridge-stone',16,16),ax:0,ay:0},prop=blankAsset('prop-building-manor',96,80);
   const w=place(putAsset(putAsset(putAsset(emptyWorkspace(),wood),stone),prop),prop.id,50,34,'village');
   expect(parseWorkspace(exportWorkspace(w))).toEqual(w);expect(w.placements).toHaveLength(1);
   expect(place(w,prop.id,52,36,'village')).toBe(w);
