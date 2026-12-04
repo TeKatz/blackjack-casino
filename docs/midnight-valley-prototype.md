@@ -1,4 +1,4 @@
-# Midnight Valley — top-down pixel prototype
+# Midnight Valley — Living Farm foundation
 
 A self-contained offline farming sandbox accessible from Relaxed games. The previous isometric renderer is replaced by original 16-pixel top-down tile and sprite art, rendered into a low-resolution Canvas and enlarged by integer 2–5x CSS pixel scaling. All artwork is generated locally by code; no downloaded tilesets, sprites, textures or models are used. The lobby preview uses the same renderer.
 
@@ -8,7 +8,7 @@ A self-contained offline farming sandbox accessible from Relaxed games. The prev
 - Time slider previews lighting, rain toggle previews weather. Camera zoom, follow mode and arrow-key free camera.
 - Motion setting suppresses decorative motion. English/German interface.
 - Camera and picking share the same logical pixel projection, with bounded camera offsets.
-- State remains session-local. No casino rewards, save migration, NPCs or persistent progression.
+- The visual prototype is superseded by the persistent Living Farm foundation below. No casino rewards or NPC systems yet.
 
 Vitest covers simulation, projection, picking, camera bounds and direction selection. Packaged Windows visual acceptance remains a manual playtest.
 
@@ -35,3 +35,16 @@ Collision mode adds up to 16 axis-aligned rectangles per asset by dragging direc
 The version 1 JSON format is backward compatible: missing collision metadata inherits a built-in footprint, an empty array makes the asset passable, and explicit rectangles use sprite-local pixels (before applying its anchor). The editor and runtime both validate the same data. Legacy local snapshots are merged conservatively by ID; prior snapshots cannot distinguish untouched from changed overrides. New local drafts save only edits and deletions relative to the approved package. The asset catalog is searchable, with approved and imported graphics immediately editable.
 
 See [batch asset format and compiler](development/valley-asset-batches.md) for the production contract. No per-sprite code changes or commits are needed for compatible assets. Manual Windows acceptance of collision editing and batch imports remains required.
+
+## Living Farm Foundation (0.4)
+
+The farm has a versioned native C# simulation independent of the casino economy. The former session-only controls are replaced with a world-first HUD and a 10-slot hotbar. Inventory opens with I, selection uses 1–0 or the inventory grid; WASD moves the farmer. Click a nearby tile to interact with the selected item. Hands collect ripe crops and forage. The hoe tills grass or clears an empty bed; the watering can waters tilled soil. Trees take three axe hits, rocks two pickaxe hits. Resources and storage objects are sent as world state and use the same editable artwork and collision registry as scenery.
+
+- Clock: every ten active real seconds advances ten game minutes. Inventory, Asset Lab, and hidden windows pause clock requests; no offline time simulation. Midnight advances the day, grows watered crops, resets watering, and never causes collapse. Rain occurs every fifth day and waters planted beds. Night changes the lighting and adds fireflies. No night-specific NPC or fishing system yet.
+- Energy: 100 maximum; hoe 2, water 1, axe/pick 3. Rest anywhere restores up to 25 and advances 30 minutes. Food replenishes energy, walking and collecting do not consume it. Optional sleep near the farmhouse advances to the next 08:00 and restores energy; no forced sleep.
+- Inventory: 12 starting slots; 24/36/48 upgrades cost wood and stone. Stackable items hold up to 999; tools occupy one slot. Sorting, stack transfer to 24-slot chests, chest crafting and moving empty chests are supported. Harvest returns a crop and a seed; a temporary wood-for-seeds exchange provides all five crop kinds until shops exist. Growth requires 4/6/8/5/7 watered days respectively. A full inventory rejects the entire action, including resource/energy changes.
+- Persistence: the native host saves `midnight-valley.json` atomically in the active native profile directory before acknowledging every committed command. Position is captured on actions, periodic clock checkpoints and lobby exit. A revision and session token prevent duplicate application; malformed or oversized existing saves are not overwritten. The farm file is independent of the Asset Lab's local draft and existing casino profile data. The general casino profile export/import does not yet include this separate farm file.
+- Developer mode: preserves all approved and local artwork, collision authoring, import/export and pop-out editor. Atmosphere sliders are a non-persistent preview. Resource sprites and inventory icons are added as editable original pixel slots. The editor's decorative placements remain separate from player-owned storage and resource state.
+- Scope: the existing 18×18 map is retained for compatibility with the current artwork placement contract. Larger maps, doors/interiors, NPC schedules, shops, fishing, insects, seasons, a full recipe system, equipment upgrades, drag-and-drop inventory rearrangement and global progression are later updates. No external artwork is used.
+
+The Core has focused rule tests; the native smoke covers opening the saved farm, rest, inventory, editor geometry and reopening. Actual packaged Windows playtesting remains required.

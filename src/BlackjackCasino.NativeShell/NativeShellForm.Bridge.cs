@@ -56,6 +56,15 @@ internal sealed partial class NativeShellForm
                     RefreshLobbyShop();
                     RefreshLobbyScratchcards();
                     break;
+                case "lobby.valley.ready" when activeMode is null && listening && ready && !runtime.ScratchcardRequiresRestart:
+                    OpenValleyFarm(root);
+                    break;
+                case "lobby.valley.command" when activeMode is null && listening && ready && !runtime.ScratchcardRequiresRestart:
+                    ApplyValleyCommand(root);
+                    break;
+                case "lobby.valley.close" when activeMode is null:
+                    valleySession = null;
+                    break;
                 case "lobby.gambit.story.clock" when activeMode is null && listening && ready:
                     runtime.StartStoryClock();
                     break;

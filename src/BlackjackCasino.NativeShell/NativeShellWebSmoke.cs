@@ -568,6 +568,16 @@ internal static class NativeShellWebSmoke
                     "document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
                 await RequireGambitAsync("Boolean(document.querySelector('[data-valley-lab-toggle]'))",
                     "Midnight Valley did not open.");
+                await RequireGambitAsync("document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10 && !document.querySelector('.valley-game-message')",
+                    "Valley did not load the native farm and hotbar.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-rest]'); if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Valley rest action unavailable.");
+                await RequireGambitAsync("Number(document.querySelector('[data-valley-minute]')?.dataset.valleyMinute)>=510",
+                    "Valley rest did not advance native farm time.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-inventory-toggle]')?.click()");
+                await RequireGambitAsync("document.querySelectorAll('.valley-inventory-overlay .valley-inventory-grid .valley-inventory-slot').length===12",
+                    "Valley starter backpack does not contain twelve slots.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-inventory-close]')?.click()");
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-lab-toggle]')?.click()");
                 await RequireGambitAsync("Boolean(document.querySelector('[data-valley-edit-original]'))",
                     "Valley docked editor did not open.");
@@ -582,9 +592,16 @@ internal static class NativeShellWebSmoke
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-collision-mode]')?.click()");
                 await RequireGambitAsync("Boolean(document.querySelector('.valley-collision-rect'))",
                     "Valley did not show the inherited tree collision.");
-                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-back]')?.click()");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-back]'); if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Valley save and return unavailable.");
                 await RequireGambitAsync("!document.querySelector('.valley-screen')", "Valley did not return to the lobby.");
-                Console.WriteLine("PASS: Valley docked asset editor and integer pixel zoom.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
+                await RequireGambitAsync("Number(document.querySelector('[data-valley-minute]')?.dataset.valleyMinute)>=510 && document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10",
+                    "Valley did not retain the saved farm on reopening.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-back]'); if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Valley could not close after reopening.");
+                await RequireGambitAsync("!document.querySelector('.valley-screen')", "Valley did not close after reloading.");
+                Console.WriteLine("PASS: Valley native farm, persistence, inventory, docked asset editor and integer pixel zoom.");
                 Console.WriteLine("PASS: WPF-free native React casino lobby.");
                 result = 0;
             }

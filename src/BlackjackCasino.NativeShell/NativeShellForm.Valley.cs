@@ -1,0 +1,111 @@
+using System.Diagnostics;
+using System.Text.Json;
+using BlackjackCasino.Core.Valley;
+
+namespace BlackjackCasino.NativeShell;
+
+internal sealed partial class NativeShellForm
+{
+    private ValleyState? valleyState;
+    private string? valleySession;
+    private long valleyClock;
+    private string ValleyPath => Path.Combine(runtime.ProfileDirectory, "midnight-valley.json");
+
+    private void SaveValley(ValleyState state)
+    {
+        if (!ValleyFarm.Valid(state)) throw new InvalidDataException("Invalid farm state.");
+        Directory.CreateDirectory(runtime.ProfileDirectory);
+        string temporary = ValleyPath + ".tmp";
+        using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            JsonSerializer.Serialize(stream, state, MessageJson);
+            stream.Flush(flushToDisk: true);
+        }
+        File.Move(temporary, ValleyPath, overwrite: true);
+    }
+
+    private void SendValley(bool success, string code, string requestId = "")
+        => Post("lobby.valley.snapshot", new
+        {
+            Version = 1, Session = valleySession, RequestId = requestId,
+            Success = success, Code = code, State = valleyState,
+            Catalog = ValleyFarm.Catalog,
+        });
+
+    private void OpenValleyFarm(JsonElement root)
+    {
+        if (!root.TryGetProperty("version", out var version) || version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out int protocol) || protocol != 1 ||
+            !root.TryGetProperty("requestId", out var id) || id.ValueKind != JsonValueKind.String || !Guid.TryParse(id.GetString(), out _)) return;
+        string request = id.GetString()!;
+        valleySession = null;
+        try
+        {
+            if (valleyState is null)
+            {
+                if (File.Exists(ValleyPath))
+                {
+                    if (new FileInfo(ValleyPath).Length > 1_000_000) throw new InvalidDataException("Farm save too large.");
+                    var saved = JsonSerializer.Deserialize<ValleyState>(File.ReadAllText(ValleyPath), MessageJson);
+                    if (saved is null || !ValleyFarm.Valid(saved)) throw new InvalidDataException("Invalid farm save.");
+                    valleyState = saved;
+                }
+                else
+                {
+                    var initial = ValleyFarm.New();
+                    SaveValley(initial);
+                    valleyState = initial;
+                }
+            }
+            valleySession = Guid.NewGuid().ToString();
+            valleyClock = Stopwatch.GetTimestamp();
+            SendValley(true, "loaded", request);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or InvalidOperationException)
+        {
+            SendValley(false, "load-error", request);
+        }
+    }
+
+    private void ApplyValleyCommand(JsonElement root)
+    {
+        if (valleyState is not { } state || valleySession is null) return;
+        static string ReadString(JsonElement r, string key) =>
+            r.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+        static int ReadInt(JsonElement r, string key, int fallback = 0) =>
+            r.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n) ? n : fallback;
+        static double ReadDouble(JsonElement r, string key) =>
+            r.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out double n) ? n : double.NaN;
+        string request = ReadString(root, "requestId");
+        if (!Guid.TryParse(request, out _) || ReadInt(root, "version") != 1 || ReadString(root, "session") != valleySession)
+            return;
+        if (!root.TryGetProperty("expectedRevision", out var revision) || revision.ValueKind != JsonValueKind.Number ||
+            !revision.TryGetInt64(out long expected) || expected != state.Revision)
+        {
+            SendValley(false, "stale", request);
+            return;
+        }
+        string action = ReadString(root, "action"), item = ReadString(root, "item");
+        if (action.Length > 20 || item.Length > 40) { SendValley(false, "invalid", request); return; }
+        if (action == "tick" && Stopwatch.GetElapsedTime(valleyClock).TotalSeconds < 9)
+        {
+            SendValley(false, "clock", request);
+            return;
+        }
+        try
+        {
+            var result = ValleyFarm.Apply(state, new ValleyIntent(action, ReadInt(root,"x",-1), ReadInt(root,"z",-1),
+                item, ReadInt(root,"count",1), ReadDouble(root,"playerX"), ReadDouble(root,"playerZ"), ReadDouble(root,"direction")));
+            if (result.Success)
+            {
+                SaveValley(result.State);
+                valleyState = result.State;
+                if (action is "tick" or "sleep" or "rest") valleyClock = Stopwatch.GetTimestamp();
+            }
+            SendValley(result.Success, result.Code, request);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or OverflowException)
+        {
+            SendValley(false, "save-error", request);
+        }
+    }
+}

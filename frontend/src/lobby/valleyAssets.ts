@@ -9,7 +9,9 @@ export const emptyWorkspace=():Workspace=>({schemaVersion:1,assets:[],placements
 export const terrainIds=['terrain-grass','terrain-path','terrain-water','terrain-soil','terrain-wet'] as const;
 export const cropIds=['carrot','tomato','pumpkin','sunflower','cabbage'].flatMap(k=>Array.from({length:5},(_,i)=>'crop-'+k+'-'+i));
 export const farmerIds=['up','down','left','right'].flatMap(d=>['idle','walk'].map(a=>'farmer-'+d+'-'+a));
-export const slotIds=[...terrainIds,'house','tree','fence',...cropIds,...farmerIds];
+export const resourceIds=['prop-resource-rock','prop-storage-chest','prop-forage-apple','prop-forage-branch'] as const;
+export const itemIconIds=['hand','hoe','water','axe','pick','apple','wood','stone','chest',...['carrot','tomato','pumpkin','sunflower','cabbage'].flatMap(k=>[k,'seed-'+k])].map(k=>'prop-icon-'+k);
+export const slotIds=[...terrainIds,'house','tree','fence',...cropIds,...farmerIds,...resourceIds,...itemIconIds];
 export const validId=(id:unknown):id is string=>typeof id==='string'&&(slotIds.includes(id)||/^prop-[a-z0-9][a-z0-9-]{0,40}$/.test(id));
 export function encodePixels(bytes:Uint8ClampedArray):string{let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s);}
 export function decodePixels(frame:string):Uint8ClampedArray{return Uint8ClampedArray.from(atob(frame),c=>c.charCodeAt(0));}
@@ -146,10 +148,12 @@ export function defaultCollision(id:string):CollisionRect[]{
  if(id==='tree')return [{x:14,y:24,w:4,h:4}];
  if(id==='fence')return [{x:0,y:8,w:16,h:2}];
  if(id==='terrain-water')return [{x:0,y:0,w:16,h:16}];
+ if(id==='prop-resource-rock')return [{x:3,y:9,w:10,h:5}];
+ if(id==='prop-storage-chest')return [{x:2,y:8,w:12,h:7}];
  return [];
 }
 export function defaultAnchor(id:string):[number,number]{
- if(id==='house')return [6,70];if(id==='tree')return [16,26];if(id==='fence')return [0,11];if(id.startsWith('terrain-'))return [0,0];if(id.startsWith('crop-'))return [8,21];return [8,20];
+ if((resourceIds as readonly string[]).includes(id)||id.startsWith('prop-icon-'))return [8,16];if(id==='house')return [6,70];if(id==='tree')return [16,26];if(id==='fence')return [0,11];if(id.startsWith('terrain-'))return [0,0];if(id.startsWith('crop-'))return [8,21];return [8,20];
 }
 export function editableCollision(a:PixelAsset):CollisionRect[]{
  if(a.collision!==undefined)return a.collision;

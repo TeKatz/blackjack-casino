@@ -45,3 +45,7 @@ Frames are read left-to-right, top-to-bottom, without resizing. The compiled JSO
 - New data fields must be validated and migrated by both editor and compiler. Keep ID semantics stable. A new interactive object type, map topology or gameplay mechanic requires separate implementation; art-only prop batches do not.
 
 The source PNGs may be retained separately for authorship records. The approved JSON is the canonical runtime art representation. Original or appropriately licensed artwork is required. The tool does not authorize or upload anything to GitHub.
+
+### Living Farm slots
+
+The following IDs use the existing `prop-` schema and need no format migration: `prop-resource-rock`, `prop-storage-chest`, `prop-forage-apple`, `prop-forage-branch`, and `prop-icon-{item-id}`. The built-in library exposes these slots for editing. Rock/chest collision defaults use the 16×16 bottom-center anchor; forage and icons are passable. The item catalog is sent by the native farm simulation. Existing approved artwork and local drafts keep precedence over fallback art. Developer placements of these sprites are visual decorations; player-owned chest and resource placement comes from the game state.

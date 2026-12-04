@@ -105,6 +105,7 @@ internal sealed partial class NativeShellForm
 
     private void DisposeBrowser()
     {
+        valleySession = null;
         CloseValleyAssetWindow();
         lobbyEmpireRefresh.Stop();
         lastLobbyEmpireCredits = null;

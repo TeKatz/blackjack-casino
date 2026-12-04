@@ -54,3 +54,45 @@
 .valley-detached-info{padding:10px;border:1px solid #76907a55;margin-bottom:8px}
 
 .valley-collision-rect{position:absolute;background:#ed575645;border:2px solid #ffab96;pointer-events:none;z-index:2;box-sizing:border-box}.valley-collision-tools{display:grid;gap:6px;padding:8px;background:#563d35;border:1px solid #b27767}.valley-collision-tools .valley-lab-actions span{flex:1;font-size:12px}.valley-collision-tools p{font-size:12px}
+
+/* Living Farm HUD: world fills the viewport unless the optional developer panel is docked. */
+.valley-living .valley-full-world{grid-template-columns:minmax(0,1fr)}
+.valley-game-stage{position:relative;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);overflow:hidden;background:#354f43}
+.valley-game-stage .valley-viewport{width:100%;height:100%}
+.valley-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.valley-living .valley-header{padding:9px 16px}
+.valley-game-hud{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:min(700px,calc(100% - 24px));display:grid;gap:6px;pointer-events:none}
+.valley-hud-info,.valley-hud-selection,.valley-hotbar{pointer-events:auto}
+.valley-hud-info{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:#22342ce8;border:2px solid #7d7651;box-shadow:0 3px #16251f77}
+.valley-energy{flex:1;min-width:70px;max-width:230px;display:grid;gap:4px;font-size:12px;font-weight:600}
+.valley-energy [role=meter]{height:10px;background:#142922;border:1px solid #101e17;overflow:hidden}
+.valley-energy i{display:block;height:100%;transition:width .18s ease}
+.valley-hud-actions{display:flex;gap:4px}
+.valley-hud-actions button{font-size:11px;padding:6px 8px;white-space:nowrap}
+.valley-hotbar{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;padding:6px;background:#69523a;border:2px solid #dfbf86;box-shadow:0 4px #17261f99}
+.valley-inventory-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.valley-screen .valley-inventory-slot{position:relative;display:grid;place-items:center;aspect-ratio:1;min-width:0;padding:2px;background:#b49a6c;border:2px solid #5b4530;color:#3c3023;box-shadow:inset 0 2px #e3c18d66,inset 0 -2px #74563866}
+.valley-screen .valley-inventory-slot[aria-pressed=true]{background:#e8c88d;border-color:#fff0bd;box-shadow:inset 0 0 0 1px #987645,0 0 0 1px #e8c88d}
+.valley-screen .valley-inventory-slot:disabled{opacity:.55;cursor:default}
+.valley-item-icon,.valley-play .valley-item-icon{display:block;width:75%;height:75%;max-width:42px;max-height:42px;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+.valley-slot-key{position:absolute;left:3px;top:2px;font-size:10px;color:#604828}
+.valley-stack-count{position:absolute;bottom:2px;right:3px;color:#fff4d7;font-weight:800;font-size:11px;text-shadow:1px 1px #382e23,-1px -1px #382e23}
+.valley-hud-selection{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;font-size:12px;background:#25382ee6;color:#e6d3ac}
+.valley-inventory-overlay{position:absolute;z-index:5;inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:min(840px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:#243a31f7;border:3px solid #bba273;padding:14px;box-shadow:0 0 0 200vmax #14251eb3,0 8px 28px #15251d}
+.valley-inventory-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.valley-inventory-head h2,.valley-inventory-storage h3{margin:0;color:#f0d7a4;font-family:Georgia,serif}
+.valley-inventory-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.valley-inventory-storage{display:flex;flex-direction:column;gap:8px;padding-left:14px;border-left:1px solid #77937b66}
+.valley-inventory-storage label{display:grid;gap:4px;font-size:12px}
+.valley-inventory-storage p,.valley-inventory-overlay>p{font-size:12px;color:#d4c7a6;margin:4px 0}
+.valley-inventory-selected{min-height:40px;display:flex;align-items:center;gap:8px;margin:6px 0}
+.valley-inventory-selected .valley-item-icon{width:32px;height:32px}
+.valley-inventory-actions{display:flex;gap:6px;flex-wrap:wrap}
+.valley-game-message{position:absolute;inset:30% auto auto 50%;transform:translateX(-50%);padding:16px;min-width:230px;max-width:90%;z-index:6;background:#243a31;border:2px solid #bba273;text-align:center}
+.valley-game-message h2{margin:0;color:#f0d7a4}.valley-game-message p{font-size:13px}
+.valley-detached-overlay{position:absolute;top:10px;right:10px}
+.valley-preview-controls{display:grid;gap:6px;padding:8px;background:#233b31;border:1px solid #708a6755}
+.valley-preview-controls label{font-size:12px;display:grid;gap:4px}
+.valley-screen button:disabled{cursor:default;opacity:.5}
+@media(max-width:720px){.valley-inventory-body{gap:10px}.valley-inventory-storage{padding-left:8px}.valley-hud-info{padding:5px;gap:4px}.valley-hud-actions button{padding:5px 3px;font-size:10px}.valley-hotbar{gap:2px;padding:3px}.valley-header-actions{gap:3px}.valley-header-actions button{padding:5px}.valley-stack-count{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.valley-energy i{transition:none}}
