@@ -52,3 +52,5 @@
 
 .valley-popout .valley-lab-pixels:focus-visible,.valley-lab-pixels:focus-visible{outline:2px solid #d5bd85;outline-offset:-2px}
 .valley-detached-info{padding:10px;border:1px solid #76907a55;margin-bottom:8px}
+
+.valley-collision-rect{position:absolute;background:#ed575645;border:2px solid #ffab96;pointer-events:none;z-index:2;box-sizing:border-box}.valley-collision-tools{display:grid;gap:6px;padding:8px;background:#563d35;border:1px solid #b27767}.valley-collision-tools .valley-lab-actions span{flex:1;font-size:12px}.valley-collision-tools p{font-size:12px}

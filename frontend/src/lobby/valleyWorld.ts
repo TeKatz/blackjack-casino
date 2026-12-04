@@ -1,4 +1,4 @@
-import {blankAsset,drawAsset,encodePixels,terrainIds,type PixelAsset,type Workspace} from './valleyAssets';
+import {blankAsset,drawAsset,encodePixels,terrainIds,defaultAnchor,defaultCollision,type CollisionRect,type PixelAsset,type Workspace} from './valleyAssets';
 // Original procedural art and simulation for the Midnight Valley visual prototype.
 export type CropKind='carrot'|'tomato'|'pumpkin'|'sunflower'|'cabbage';
 export type Plot={x:number;z:number;kind:CropKind|null;stage:number;wet:boolean};
@@ -18,14 +18,43 @@ export const SIZE=18;
 export const trees:readonly [number,number][]=[[1,2],[1,6],[1,10],[2,15],[4,16],[7,16],[10,16],[15,15],[16,12],[16,8],[12,1],[9,1],[7,1],[16,1]];
 export function project(x:number,z:number):[number,number]{return [x*TILE,z*TILE];}
 export function unproject(x:number,y:number):[number,number]{return [x/TILE,y/TILE];}
-export function walkable(x:number,z:number):boolean{
- return x>.35&&z>.35&&x<SIZE-.35&&z<SIZE-.35&&
- !(x>2.65&&x<7.35&&z>2.65&&z<6.35)&&
- !(x>12.65&&x<17.35&&z>1.65&&z<6.35)&&
- !(x>7.7&&x<13.3&&z>7.72&&z<8.28)&&
- !trees.some(([a,b])=>Math.abs(x-a-.5)<.35&&Math.abs(z-b-.7)<.35);
+export function terrainSlot(x:number,z:number,p?:Plot):string{
+ if(p)return p.wet?'terrain-wet':'terrain-soil';
+ if(x>=13&&x<=16&&z>=2&&z<=5)return 'terrain-water';
+ if((x===5&&z>=6&&z<=12)||(z===7&&x>=5&&x<=13)||(x===13&&z>=6&&z<=9))return 'terrain-path';
+ return 'terrain-grass';
 }
-export type WorldView={x:number;z:number;hour:number;time:number;rain:boolean;motion:boolean;plots:readonly Plot[];player:{x:number;z:number;moving:boolean;direction:number};selected:Plot|null;workspace?:Workspace};
+export function worldCollisions(workspace?:Workspace,plots:readonly Plot[]=initialPlots()):CollisionRect[]{
+ const assets=new Map(workspace?.assets.map(a=>[a.id,a])??[]),rects:CollisionRect[]=[];
+ const add=(id:string,x:number,y:number)=>{
+  const a=assets.get(id),custom=a?.collision!==undefined;
+  const [ax,ay]=custom&&a?[a.ax,a.ay]:defaultAnchor(id);
+  for(const r of custom&&a?a.collision!:defaultCollision(id))rects.push({x:x-ax+r.x,y:y-ay+r.y,w:r.w,h:r.h});
+ };
+ add('house',48,103);
+ for(const [x,z] of trees)add('tree',x*TILE+8,z*TILE+11);
+ for(let x=8;x<13;x++)add('fence',x*TILE,8*TILE+3);
+ const lookup=new Map(plots.map(p=>[p.x+':'+p.z,p]));
+ for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++){
+  const p=lookup.get(x+':'+z);add(terrainSlot(x,z,p),x*TILE,z*TILE);
+  if(p?.kind)add('crop-'+p.kind+'-'+p.stage,x*TILE+8,z*TILE+13);
+ }
+ for(const p of workspace?.placements??[])add(p.id,p.x*TILE+8,(p.y+1)*TILE);
+ return rects;
+}
+const defaultWorld=worldCollisions();
+const radius=5.6;
+export function walkable(x:number,z:number,rects:readonly CollisionRect[]=defaultWorld):boolean{
+ if(x<=.35||z<=.35||x>=SIZE-.35||z>=SIZE-.35)return false;
+ return !rects.some(r=>x*TILE>r.x-radius&&x*TILE<r.x+r.w+radius&&z*TILE>r.y-radius&&z*TILE<r.y+r.h+radius);
+}
+export function nearestWalkable(x:number,z:number,rects:readonly CollisionRect[]):[number,number]|null{
+ if(walkable(x,z,rects))return [x,z];
+ let best:[number,number]|null=null,distance=Infinity;
+ for(let j=0;j<SIZE;j++)for(let i=0;i<SIZE;i++){const a=i+.5,b=j+.5,d=(a-x)**2+(b-z)**2;if(d<distance&&walkable(a,b,rects)){distance=d;best=[a,b];}}
+ return best;
+}
+export type WorldView={x:number;z:number;hour:number;time:number;rain:boolean;motion:boolean;plots:readonly Plot[];player:{x:number;z:number;moving:boolean;direction:number};selected:Plot|null;workspace?:Workspace;collisionOverlay?:readonly CollisionRect[]};
 export function cameraOrigin(x:number,z:number,w:number,h:number):[number,number]{
  const offset=(v:number,span:number)=>Math.round(span>=SIZE*TILE?(SIZE*TILE-span)/2:Math.max(0,Math.min(SIZE*TILE-span,v*TILE-span/2)));
  return [offset(x,w),offset(z,h)];
@@ -152,7 +181,8 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
    box(c,a,b,16,16,p.wet?'#67503f':'#a07953');box(c,a,b+15,16,1,p.wet?'#45392f':'#765238');
    for(let i=0;i<3;i++){box(c,a+2,b+3+i*4,12,1,p.wet?'#4d3e33':'#805a3d');box(c,a+3,b+4+i*4,9,1,p.wet?'#7b6250':'#b58b5e');}
   }
-  art(p?(p.wet?'terrain-wet':'terrain-soil'):pond?'terrain-water':path?'terrain-path':'terrain-grass',a,b);
+  const replaced=art(terrainSlot(x,z,p),a,b);
+  if(replaced&&pond&&!p){if(x===13)box(c,a,b,2,16,'#b6b17c');if(x===16)box(c,a+14,b,2,16,'#547c60');if(z===2)box(c,a,b,16,2,'#b6b17c');if(z===5)box(c,a,b+14,16,2,'#547c60');}
   if(p){
    if(v.selected?.x===x&&v.selected.z===z){box(c,a,b,16,1,'#fff0b5');box(c,a,b+15,16,1,'#fff0b5');box(c,a,b,1,16,'#fff0b5');box(c,a+15,b,1,16,'#fff0b5');}
   }
@@ -164,6 +194,7 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
  for(const p of v.workspace?.placements??[])objects.push({depth:(p.y+1)*TILE,draw:()=>{art(p.id,p.x*TILE+8,(p.y+1)*TILE);}});
  objects.push({depth:v.player.z*TILE,draw:()=>{const x=Math.round(v.player.x*TILE),y=Math.round(v.player.z*TILE),dir=farmerDirection(v.player.direction);if(!art('farmer-'+dir+'-'+(v.player.moving?'walk':'idle'),x,y,v.motion&&v.player.moving))farmer(c,x,y,v.player.direction,v.player.moving,v.time,v.motion);}});
  objects.sort((a,b)=>a.depth-b.depth).forEach(o=>o.draw());
+ for(const r of v.collisionOverlay??[]){box(c,r.x,r.y,r.w,r.h,'#e8575360');c.strokeStyle='#ffb6a2';c.lineWidth=1;c.strokeRect(r.x+.5,r.y+.5,Math.max(0,r.w-1),Math.max(0,r.h-1));}
  c.restore();
  const night=Math.max(0,Math.min(.5,(Math.abs(v.hour-12)-5)/12));
  if(night)box(c,0,0,w,h,'rgba(24,35,78,'+night+')');
@@ -174,13 +205,13 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
 // Capture the existing procedural art as editable, transparent source frames.
 export function makeDefaultAsset(id:string):PixelAsset{
  let w=16,h=16,ax=8,ay=13,count=1;
- if((terrainIds as readonly string[]).includes(id)){ax=0;ay=0;}
+ if((terrainIds as readonly string[]).includes(id)){ax=0;ay=0;if(id==='terrain-water')count=4;}
  else if(id==='tree'){w=32;h=32;ax=16;ay=26;}
  else if(id==='house'){w=80;h=80;ax=6;ay=70;}
  else if(id==='fence'){ax=0;ay=11;}
  else if(id.startsWith('farmer-')){h=24;ay=20;count=id.endsWith('-walk')?4:1;}
- else if(id.startsWith('crop-')){h=24;ay=21;}
- const asset={...blankAsset(id,w,h),ax,ay,fps:8};
+ else if(id.startsWith('crop-')){h=24;ay=21;if(Number(id.split('-')[2])>1&& !id.startsWith('crop-cabbage'))count=4;}
+ const asset={...blankAsset(id,w,h),ax,ay,fps:id==='terrain-water'?2:id.startsWith('crop-')?2:8};
  if(id.startsWith('prop-'))return asset;
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const c=canvas.getContext('2d')!;
  const frames:string[]=[];
@@ -190,13 +221,13 @@ export function makeDefaultAsset(id:string):PixelAsset{
   else if(id==='tree')tree(c,ax,ay,0,false,0);
   else if(id==='fence'){box(c,0,3,16,2,'#a68155');box(c,0,7,16,2,'#bc9966');box(c,0,0,3,12,'#755638');box(c,1,0,1,10,'#d3b17b');}
   else if(id.startsWith('farmer-')){const dir=id.split('-')[1];const angle=dir==='up'?-Math.PI/2:dir==='down'?Math.PI/2:dir==='left'?Math.PI:0;farmer(c,ax,ay,angle,count>1,i/8+.001,true);}
-  else if(id.startsWith('crop-')){const [,kind,stage]=id.split('-');c.translate(ax-8,ay-13);crop(c,{x:0,z:0,kind:kind as CropKind,stage:Number(stage),wet:false},0,false);}
+  else if(id.startsWith('crop-')){const [,kind,stage]=id.split('-');c.translate(ax-8,ay-13);crop(c,{x:0,z:0,kind:kind as CropKind,stage:Number(stage),wet:false},i*Math.PI/4,count>1);}
   else {
    const color=id==='terrain-grass'?'#7e9f59':id==='terrain-path'?'#c4aa79':id==='terrain-water'?'#4e8d92':id==='terrain-wet'?'#67503f':'#a07953';
    box(c,0,0,16,16,color);
    if(id==='terrain-grass')for(let j=0;j<5;j++)box(c,(j*7)%14,(j*11)%14,2,1,j%2?'#8bac64':'#63874d');
    if(id==='terrain-path'){box(c,2,3,2,1,'#d9c18e');box(c,10,11,3,1,'#ad9265');}
-   if(id==='terrain-water'){box(c,4,5,7,1,'#9bc7b9');box(c,3,11,9,1,'#39747f');}
+   if(id==='terrain-water'){box(c,2+i,5,7,1,'#9bc7b9');box(c,3,11,9,1,'#39747f');}
    if(id==='terrain-soil'||id==='terrain-wet')for(let j=0;j<3;j++)box(c,2,3+j*4,12,1,id==='terrain-wet'?'#4d3e33':'#805a3d');
   }
   c.restore();frames.push(encodePixels(c.getImageData(0,0,w,h).data));

@@ -24,6 +24,10 @@ jobs:
         run: python3 tools/check_repo_contract.py
       - name: Canonical artwork and tracked build hygiene
         run: python3 tools/check_asset_layout.py
+      - name: Validate Valley approved library and batch interchange fixture
+        run: |
+          python3 tools/compile_valley_assets.py src/BlackjackCasino.Assets/Valley/approved.json
+          python3 tools/compile_valley_assets.py frontend/tests/fixtures/valley-batch.json
       - name: Player patchnote generation self-test
         run: python3 tools/test_player_news.py
       - name: Package size report self-test

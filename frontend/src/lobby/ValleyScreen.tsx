@@ -1,6 +1,6 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {crops,cropNames,drawValley,initialPlots,nextDay,cameraOrigin,pickPlot,tendPlot,walkable,type CropKind,type Plot} from './valleyWorld';
+import {crops,cropNames,drawValley,initialPlots,nextDay,cameraOrigin,pickPlot,tendPlot,walkable,worldCollisions,nearestWalkable,type CropKind,type Plot} from './valleyWorld';
 import {ValleyAssetLab,useValleyWorkspace} from './ValleyAssetLab';
 import {place} from './valleyAssets';
 import './valley.css';
@@ -24,6 +24,8 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
  const [zoom,setZoom]=useState(3),[follow,setFollow]=useState(true),[selected,setSelected]=useState<{x:number;z:number}|null>(null);
  const [notice,setNotice]=useState('');
  const lab=useValleyWorkspace();
+ const [showCollision,setShowCollision]=useState(false);
+ const collisionRects=useMemo(()=>worldCollisions(lab.workspace,plots),[lab.workspace,plots]);
  const [labOpen,setLabOpen]=useState(false),[assetId,setAssetId]=useState(''),[placing,setPlacing]=useState(false),[removing,setRemoving]=useState(false);
  const [portal]=useState(()=>{const el=document.createElement('div');el.className='valley-lab-host';return el;});
  const dock=useRef<HTMLDivElement>(null),popup=useRef<Window|null>(null),popupTimer=useRef<number|null>(null);
@@ -64,7 +66,8 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
  const toggleLab=()=>{if(labOpen)dockEditor();setLabOpen(o=>!o);setPlacing(false);setRemoving(false);};
  const player=useRef({x:6.5,z:8.5,moving:false,direction:Math.PI/2}),camera=useRef({x:9,z:9}),keys=useRef(new Set<string>());
  const rendered=useRef<{origin:[number,number];w:number;h:number}|null>(null);
- const view=useRef({plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace});view.current={plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace};
+ const view=useRef({plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace,collisionRects,showCollision:labOpen&&showCollision});view.current={plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace,collisionRects,showCollision:labOpen&&showCollision};
+ useEffect(()=>{const p=player.current;if(!walkable(p.x,p.z,collisionRects)){const safe=nearestWalkable(p.x,p.z,collisionRects);if(safe){[p.x,p.z]=safe;}else setNotice(de?'Keine freie Fläche mehr. Bitte Kollisionen korrigieren.':'No walkable area. Adjust collision shapes.');}},[collisionRects,de]);
  const tr=(en:string,ger:string)=>de?ger:en;
  function usePlot(p:Plot){
   const r=tendPlot(p,tool,kind);
@@ -85,14 +88,14 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
    const s=view.current,p=player.current,k=keys.current,cam=camera.current;
    const sx=Number(k.has('d'))-Number(k.has('a')),sy=Number(k.has('s'))-Number(k.has('w'));
    const norm=Math.max(1,Math.hypot(sx,sy)),dx=sx/norm*dt*2.7,dz=sy/norm*dt*2.7;
-   const oldX=p.x,oldZ=p.z;if(sx||sy){p.direction=Math.atan2(sy,sx);if(walkable(p.x+dx,p.z))p.x+=dx;if(walkable(p.x,p.z+dz))p.z+=dz;}p.moving=p.x!==oldX||p.z!==oldZ;
+   const oldX=p.x,oldZ=p.z;if(sx||sy){p.direction=Math.atan2(sy,sx);if(walkable(p.x+dx,p.z,s.collisionRects))p.x+=dx;if(walkable(p.x,p.z+dz,s.collisionRects))p.z+=dz;}p.moving=p.x!==oldX||p.z!==oldZ;
    if(s.follow){cam.x+=(p.x-cam.x)*Math.min(1,dt*4);cam.z+=(p.z-cam.z)*Math.min(1,dt*4);}
    else{const ax=Number(k.has('arrowright'))-Number(k.has('arrowleft')),ay=Number(k.has('arrowdown'))-Number(k.has('arrowup'));cam.x=Math.max(0,Math.min(18,cam.x+ax*dt*3));cam.z=Math.max(0,Math.min(18,cam.z+ay*dt*3));}
    const bounds=el.parentElement!.getBoundingClientRect();
    const w=Math.max(1,Math.floor(bounds.width/s.zoom)),h=Math.max(1,Math.floor(bounds.height/s.zoom));
    if(el.width!==w||el.height!==h||el.style.width!==w*s.zoom+'px'){el.width=w;el.height=h;el.style.width=w*s.zoom+'px';el.style.height=h*s.zoom+'px';}
    const origin=cameraOrigin(cam.x,cam.z,w,h);
-   drawValley(ctx,w,h,{x:cam.x,z:cam.z,hour:s.hour,time:now/1000,rain:s.rain,motion:s.motionEnabled,plots:s.plots,player:p,selected:s.plots.find(q=>q.x===s.selected?.x&&q.z===s.selected?.z)??null,workspace:s.workspace});
+   drawValley(ctx,w,h,{x:cam.x,z:cam.z,hour:s.hour,time:now/1000,rain:s.rain,motion:s.motionEnabled,plots:s.plots,player:p,selected:s.plots.find(q=>q.x===s.selected?.x&&q.z===s.selected?.z)??null,workspace:s.workspace,collisionOverlay:s.showCollision?s.collisionRects:undefined});
    rendered.current={origin,w,h};
    raf=requestAnimationFrame(frame);
   };
@@ -125,7 +128,7 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
    <button aria-pressed={rain} onClick={()=>setRain(r=>!r)}>{rain?tr('Rain on','Regen an'):tr('Rain off','Regen aus')}</button>
    <button aria-pressed={follow} onClick={()=>setFollow(f=>!f)}>{follow?tr('Camera follows','Kamera folgt'):tr('Free camera','Freie Kamera')}</button>
    </>}</aside></div>
-  {labOpen&&createPortal(<><div className="valley-window-toolbar"><button type="button" disabled={opening} onClick={detached?dockEditor:detachEditor}>{detached?tr('Dock in game','Im Spiel andocken'):opening?tr('Opening…','Öffne…'):tr('Separate window ↗','Separates Fenster ↗')}</button></div><ValleyAssetLab language={language} workspace={lab.workspace} change={lab.change} status={lab.status} setStatus={lab.setStatus} reset={lab.reset} selected={assetId} setSelected={setAssetId} placing={placing} setPlacing={setPlacing} removing={removing} setRemoving={setRemoving}/></>,portal)}
+  {labOpen&&createPortal(<><div className="valley-window-toolbar"><button type="button" disabled={opening} onClick={detached?dockEditor:detachEditor}>{detached?tr('Dock in game','Im Spiel andocken'):opening?tr('Opening…','Öffne…'):tr('Separate window ↗','Separates Fenster ↗')}</button></div><ValleyAssetLab language={language} workspace={lab.workspace} change={lab.change} status={lab.status} setStatus={lab.setStatus} reset={lab.reset} restoreAsset={lab.restoreAsset} selected={assetId} setSelected={setAssetId} placing={placing} setPlacing={setPlacing} removing={removing} setRemoving={setRemoving} showCollision={showCollision} setShowCollision={setShowCollision} ready={lab.ready}/></>,portal)}
   <footer className="valley-footer"><span>WASD · {tr('Walk','Laufen')}　↑↓←→ · {tr('Free camera','Freie Kamera')}　{tr('Click bed','Beet anklicken')}</span><span role="status">{labOpen&&(placing||removing)?tr('Click a map tile to place/remove decoration.','Klicke auf ein Feld zum Platzieren/Entfernen.'):notice||tr('Prototype: session only, no casino rewards.','Prototyp: nur Sitzung, keine Casino-Belohnungen.')}</span></footer>
  </section>;
 }

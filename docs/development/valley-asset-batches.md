@@ -1,0 +1,47 @@
+# Midnight Valley asset batch contract
+
+All new art batches use the same validated workspace format as the in-game editor. No sprite-specific renderer code is needed for new props or replacements of existing slots. An exported package can be opened locally without a commit or merged into the canonical approved library after review.
+
+## Production
+
+1. Produce original PNG sprites or rectangular sprite sheets at native pixel resolution. Use transparent RGBA, top-down perspective, and consistent scale (16 pixels per world tile).
+2. Assign stable IDs. Existing slots are `terrain-grass/path/water/soil/wet` (each with the terrain- prefix), `house`, `tree`, `fence`, `crop-{species}-{0..4}` (carrot, tomato, pumpkin, sunflower, cabbage), and `farmer-{up/down/left/right}-{idle/walk}`. New decorative assets use `prop-` plus 1–41 lowercase letters/digits/hyphens, beginning with a letter or digit.
+3. Compile a source manifest with `python tools/compile_valley_assets.py batch-source.json --output valley-batch.json` (Pillow required only for PNG compilation). Running the command without --output validates an existing export using only the Python standard library. The in-game importer validates again.
+4. Import the generated JSON in Asset Lab. New IDs and free placement tiles are merged automatically; matching local entries win unless explicit overwrite is selected. All imported assets appear in the searchable workspace library, including unplaced sprites.
+5. Approve a complete exported workspace, review origins and dimensions, validate it, and replace `src/BlackjackCasino.Assets/Valley/approved.json` in one normal commit. The existing sync and CI pipeline packages it. Never commit generated browser copies.
+6. On installation, the editor combines the approved library with the local draft delta. Untouched slots update automatically and new IDs are visible; locally edited IDs remain unchanged until reset. Legacy full snapshots preserve matching local entries on initial migration.
+
+## Source manifest example
+
+```json
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "prop-crate",
+      "png": "crate.png",
+      "w": 16,
+      "h": 16,
+      "ax": 8,
+      "ay": 16,
+      "fps": 6,
+      "collision": [{"x": 2, "y": 8, "w": 12, "h": 8}]
+    }
+  ],
+  "placements": [{"id": "prop-crate", "x": 3, "y": 10}]
+}
+```
+
+Frames are read left-to-right, top-to-bottom, without resizing. The compiled JSON replaces the png field with frames: an array of base64-encoded straight RGBA bytes, four channels per pixel, row-major from the top left. The editor uses this exact format for painting, playback, export and world rendering. No external files, URLs, scripts or executable content are referenced by an exported workspace.
+
+## Geometry and compatibility
+
+- Frames: 1–96 pixels per dimension; 1–16 equal-sized frames per asset; 1–20 FPS. Terrain must be 16×16 with anchor 0,0.
+- Anchors ax, ay are integer sprite-local coordinates (0 through width/height). Objects are drawn at world anchor minus sprite anchor; props are bottom-center anchored to a tile by default.
+- Optional collision rectangles use sprite-local x/y and positive w/h, within frame bounds. Omission inherits the built-in footprint; [] explicitly disables collision. Props and crops default to passable. All frames share one collision shape set. Farmer collision is controlled by movement rules.
+- Placements reference existing prop IDs on 18×18 map tiles, one prop per tile. Unplaced assets are valid and immediately editable.
+- Single-frame tree sprites keep procedural wind; explicit frame sequences take precedence.
+- Up to 100 assets, 400 placements and 3 MB serialized workspace. These are explicit v1 safety limits; batches exceeding them require a planned storage/schema extension, not bypassing validation.
+- New data fields must be validated and migrated by both editor and compiler. Keep ID semantics stable. A new interactive object type, map topology or gameplay mechanic requires separate implementation; art-only prop batches do not.
+
+The source PNGs may be retained separately for authorship records. The approved JSON is the canonical runtime art representation. Original or appropriately licensed artwork is required. The tool does not authorize or upload anything to GitHub.

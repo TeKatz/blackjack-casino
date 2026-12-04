@@ -579,6 +579,9 @@ internal static class NativeShellWebSmoke
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-zoom-in]')?.click()");
                 await RequireGambitAsync("document.querySelector('.valley-pixel-stage canvas')?.getBoundingClientRect().width>=448",
                     "Valley pixel zoom did not enlarge the editable canvas.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-collision-mode]')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('.valley-collision-rect'))",
+                    "Valley did not show the inherited tree collision.");
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-back]')?.click()");
                 await RequireGambitAsync("!document.querySelector('.valley-screen')", "Valley did not return to the lobby.");
                 Console.WriteLine("PASS: Valley docked asset editor and integer pixel zoom.");
