@@ -756,6 +756,11 @@ function LobbyApp() {
         <button type="button" onClick={()=>lobbyCommand('lobby.settings.fullscreen')}>
           {de?'Vollbild umschalten (F11)':'Toggle fullscreen (F11)'}
         </button>
+        <details className="lobby-asset-credits">
+          <summary>{de?'Grafik-Credits und Lizenzen':'Artwork credits and licenses'}</summary>
+          <p>Midnight Valley · Pixemith Free Pixel UI Pack — Pixemith (pixemith.com), CC0 1.0.</p>
+          <p>{de?'Originalpaket: ArslanEren-Dev auf itch.io. Die Lizenzdatei liegt bei den lokalen Spielassets.':'Original pack: ArslanEren-Dev on itch.io. The license is included with the local game assets.'}</p>
+        </details>
       </section>
     </div>}
     {updatesOpen&&<ModernUpdates state={updates} language={data.language}

@@ -1,11 +1,12 @@
 import {useState} from 'react';
 import {ItemIcon} from './ValleyInventory';
+import {ValleyUiIcon,ValleyCoinCounter} from './valleyVisual';
 import type {FarmState,ItemDef,FarmIntent} from './valleyFarmBridge';
 import type {Workspace} from './valleyAssets';
 import type {Commerce} from './valleyMaps';
 
 export const valleyCoins=(value:number,language:'de'|'en')=>value.toLocaleString(language==='de'?'de-DE':'en-US')+' M';
-export function ValleyCommerce({kind,state,catalog,workspace,language,pending,notice,send,onClose}:{kind:Commerce;state:FarmState;catalog:readonly ItemDef[];workspace:Workspace;language:'de'|'en';pending:boolean;notice:string;send:(intent:FarmIntent)=>boolean;onClose:()=>void}){
+export function ValleyCommerce({kind,state,catalog,workspace,language,pending,notice,send,motionEnabled,onClose}:{kind:Commerce;state:FarmState;catalog:readonly ItemDef[];workspace:Workspace;language:'de'|'en';pending:boolean;notice:string;send:(intent:FarmIntent)=>boolean;motionEnabled:boolean;onClose:()=>void}){
  const tr=(en:string,de:string)=>language==='de'?de:en,coin=(n:number)=>valleyCoins(n,language);
  const [mode,setMode]=useState<'buy'|'sell'|'ship'|'unship'>(kind==='shop'?'buy':'ship');
  const [chosen,setChosen]=useState(''),[quantity,setQuantity]=useState(1);
@@ -21,7 +22,7 @@ export function ValleyCommerce({kind,state,catalog,workspace,language,pending,no
  const changeMode=(next:typeof mode)=>{setMode(next);setChosen('');setQuantity(1);};
  return <div className="valley-inventory-overlay valley-commerce" role="dialog" aria-modal="true" aria-label={kind==='shop'?tr('General store','Dorfladen'):tr('Shipping bin','Verkaufskiste')}>
   <div className="valley-inventory-head"><div><h2>{kind==='shop'?tr('Moonbrook general store','Mondbacher Dorfladen'):tr('Shipping bin','Verkaufskiste')}</h2><small>{kind==='shop'?tr('08:00–18:00 · Fixed prices','08:00–18:00 · Feste Preise'):tr('Open all day · Paid at midnight','Immer geöffnet · Auszahlung um Mitternacht')}</small></div><button data-valley-commerce-close onClick={onClose}>{tr('Close (Esc)','Schließen (Esc)')}</button></div>
-  <div className="valley-commerce-summary"><strong data-valley-commerce-coins>{coin(state.coins)}</strong><span>{tr('Backpack','Rucksack')}: {state.inventory.length}/{state.capacity}</span><span data-valley-pending-shipment={state.pendingShipment}>{tr('Pending sales','Ausstehender Verkauf')}: {coin(state.pendingShipment)}</span></div>
+  <div className="valley-commerce-summary"><strong data-valley-commerce-coins><ValleyUiIcon name="gold"/> <ValleyCoinCounter value={state.coins} language={language} motion={motionEnabled}/></strong><span>{tr('Backpack','Rucksack')}: {state.inventory.length}/{state.capacity}</span><span data-valley-pending-shipment={state.pendingShipment}>{tr('Pending sales','Ausstehender Verkauf')}: {coin(state.pendingShipment)}</span></div>
   {closed&&<p role="status">{tr('The store is closed. You can leave at any time.','Der Laden ist geschlossen. Du kannst jederzeit hinausgehen.')}</p>}
   <div className="valley-commerce-tabs">{(kind==='shop'?(['buy','sell'] as const):(['ship','unship'] as const)).map(t=><button key={t} aria-pressed={mode===t} onClick={()=>changeMode(t)}>{t==='buy'?tr('Buy','Kaufen'):t==='sell'?tr('Sell','Verkaufen'):t==='ship'?tr('Ship','Einlegen'):tr('Retrieve','Entnehmen')}</button>)}</div>
   <div className="valley-commerce-body">

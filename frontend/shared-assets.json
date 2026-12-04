@@ -2494,5 +2494,101 @@
   {
     "source": "src/BlackjackCasino.Assets/Valley/approved.json",
     "target": "frontend/public/valley/approved.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-panel.png",
+    "target": "frontend/public/valley/ui/wood-panel.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-button_normal.png",
+    "target": "frontend/public/valley/ui/wood-button_normal.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-button_hover.png",
+    "target": "frontend/public/valley/ui/wood-button_hover.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-button_pressed.png",
+    "target": "frontend/public/valley/ui/wood-button_pressed.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-button_disabled.png",
+    "target": "frontend/public/valley/ui/wood-button_disabled.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-panel_inset.png",
+    "target": "frontend/public/valley/ui/wood-panel_inset.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-slot_normal.png",
+    "target": "frontend/public/valley/ui/wood-slot_normal.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-slot_hover.png",
+    "target": "frontend/public/valley/ui/wood-slot_hover.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-slot_selected.png",
+    "target": "frontend/public/valley/ui/wood-slot_selected.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-tooltip.png",
+    "target": "frontend/public/valley/ui/wood-tooltip.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-input.png",
+    "target": "frontend/public/valley/ui/wood-input.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-input_focused.png",
+    "target": "frontend/public/valley/ui/wood-input_focused.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-checkbox_off.png",
+    "target": "frontend/public/valley/ui/wood-checkbox_off.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-checkbox_on.png",
+    "target": "frontend/public/valley/ui/wood-checkbox_on.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/wood-slider_knob.png",
+    "target": "frontend/public/valley/ui/wood-slider_knob.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/forest-bar.png",
+    "target": "frontend/public/valley/ui/forest-bar.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/parchment-panel.png",
+    "target": "frontend/public/valley/ui/parchment-panel.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/gold.png",
+    "target": "frontend/public/valley/ui/gold.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/sun.png",
+    "target": "frontend/public/valley/ui/sun.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/moon.png",
+    "target": "frontend/public/valley/ui/moon.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/rain.png",
+    "target": "frontend/public/valley/ui/rain.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/key-e.png",
+    "target": "frontend/public/valley/ui/key-e.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/LICENSE.txt",
+    "target": "frontend/public/valley/ui/LICENSE.txt"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/Pixemith/manifest.json",
+    "target": "frontend/public/valley/ui/manifest.json"
   }
 ]

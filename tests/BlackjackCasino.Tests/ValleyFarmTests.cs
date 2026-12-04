@@ -235,4 +235,51 @@ public sealed class ValleyFarmTests
         Assert.Equal("wallet-full",Act(full,"ship","apple").Code);Assert.Empty(full.Shipping);
         Assert.Equal(3,full.Inventory.Single(i=>i.Id=="apple").Count);
     }
+    [Fact]
+    public void InventorySlotsPersistAndEmptySlotsDoNotShiftTools()
+    {
+        var s=ValleyFarm.New();
+        var moved=Act(s,"move-slot","hoe",1,11);
+        Assert.True(moved.Success);
+        Assert.Equal(11,moved.State.Inventory.Single(i=>i.Id=="hoe").Slot);
+        Assert.Equal(2,moved.State.Inventory.Single(i=>i.Id=="water").Slot);
+        var eaten=Act(Act(Act(moved.State,"eat","apple").State,"eat","apple").State,"eat","apple");
+        Assert.True(eaten.Success);Assert.DoesNotContain(eaten.State.Inventory,i=>i.Id=="apple");
+        Assert.Equal(8,eaten.State.Inventory.Single(i=>i.Id=="chest").Slot);
+        var swapped=Act(eaten.State,"move-slot","hoe",11,2);
+        Assert.True(swapped.Success);Assert.Equal(2,swapped.State.Inventory.Single(i=>i.Id=="hoe").Slot);
+        Assert.Equal(11,swapped.State.Inventory.Single(i=>i.Id=="water").Slot);
+        Assert.Same(swapped.State,Act(swapped.State,"move-slot","axe",2,3).State);
+        var roundtrip=JsonSerializer.Deserialize<ValleyState>(JsonSerializer.Serialize(swapped.State))!;
+        Assert.True(ValleyFarm.Valid(roundtrip));Assert.Equal(swapped.State.Inventory,roundtrip.Inventory);
+    }
+    [Fact]
+    public void LegacySlotsMigrateAndStackMergeIsAtomic()
+    {
+        var legacy=ValleyFarm.New();legacy.Inventory=legacy.Inventory.Select(i=>i with {Slot=-1}).ToList();
+        var s=ValleyFarm.UpgradeInventorySlots(legacy);
+        Assert.True(ValleyFarm.Valid(s));Assert.Equal(Enumerable.Range(0,s.Inventory.Count),s.Inventory.Select(i=>i.Slot));
+        Assert.Same(s,ValleyFarm.UpgradeInventorySlots(s));
+        s.Inventory.Add(new("wood",700){Slot=9});s.Inventory.Add(new("wood",400){Slot=10});
+        var r=Act(s,"move-slot","wood",9,10);
+        Assert.True(r.Success);Assert.Equal(101,r.State.Inventory.Single(i=>i.Slot==9).Count);
+        Assert.Equal(999,r.State.Inventory.Single(i=>i.Slot==10).Count);
+        Assert.Equal(1100,r.State.Inventory.Where(i=>i.Id=="wood").Sum(i=>i.Count));
+        Assert.True(ValleyFarm.Valid(r.State));
+    }
+    [Fact]
+    public void UsingSelectedStackConsumesOnlyThatSlot()
+    {
+        var s=ValleyFarm.New();s.Inventory.Add(new("apple",2){Slot=11});
+        var r=ValleyFarm.Apply(s,new ValleyIntent("eat",Item:"apple",PlayerX:s.X,PlayerZ:s.Z,SourceSlot:11));
+        Assert.True(r.Success);Assert.Equal(3,r.State.Inventory.Single(i=>i.Slot==7).Count);
+        Assert.Equal(1,r.State.Inventory.Single(i=>i.Slot==11).Count);
+        Assert.False(ValleyFarm.Apply(r.State,new ValleyIntent("eat",Item:"apple",PlayerX:s.X,PlayerZ:s.Z,SourceSlot:1)).Success);
+    }
+    [Fact]
+    public void DuplicateOrOutOfRangeSlotsAreInvalid()
+    {
+        var s=ValleyFarm.New();s.Inventory[1]=s.Inventory[1] with {Slot=0};Assert.False(ValleyFarm.Valid(s));
+        s.Inventory[1]=s.Inventory[1] with {Slot=12};Assert.False(ValleyFarm.Valid(s));
+    }
 }

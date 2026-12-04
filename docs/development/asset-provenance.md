@@ -9,6 +9,7 @@ The repository is publicly readable, but does not contain a root source-code lic
 | Shop portrait artwork | [Portrait sources](../../src/BlackjackCasino.Assets/Portraits/README.md) |
 | Nine Lives art | [Original symbol artwork](../../src/BlackjackCasino.Assets/NineLives/README.md) |
 | Synthesized music and soundfont | [Music notes](../../src/BlackjackCasino.Assets/Music/README.md), [GeneralUser GS license](../../src/BlackjackCasino.Assets/Music/GeneralUser-GS-license.txt) |
+| Midnight Valley UI | [Pixemith original asset manifest](../../src/BlackjackCasino.Assets/Valley/Pixemith/manifest.json), [CC0 license included in upload](../../src/BlackjackCasino.Assets/Valley/Pixemith/LICENSE.txt), [original source](https://arslaneren-dev.itch.io/free-pixel-ui-pack) |
 | Imported soundtracks | [Track inventory and unresolved attribution](../../src/BlackjackCasino.Assets/Music/Licensed/README.md) |
 | Godot and included fonts | [Godot license](../../games/shared/licenses/GODOT-LICENSE.txt), [copyright](../../games/shared/licenses/GODOT-COPYRIGHT.txt), [Alegreya Sans](../../games/midnight-descent/fonts/OFL-AlegreyaSans.txt), [Cinzel](../../games/midnight-descent/fonts/OFL-Cinzel.txt) |
 

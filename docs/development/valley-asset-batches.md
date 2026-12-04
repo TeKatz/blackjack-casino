@@ -57,3 +57,7 @@ The new floor and wall tiles remain 16×16. Village buildings use `prop-building
 ### Farming & Economy slot
 
 The fixed farm shipping bin uses `prop-shipping-bin` (16×16, bottom-center anchor 8,16). It can be redrawn in Asset Lab; its gameplay interaction remains at farm tile (5,10). Shop prices and actions are native game data, not artwork metadata.
+
+### UI skin and world graphics separation
+
+Pixemith is used only for interface artwork, not world, item or character sprites. The canonical UI files, original source metadata and license are maintained separately in `src/BlackjackCasino.Assets/Valley/Pixemith/`. Reusable CSS skin rules live in `frontend/src/lobby/valleyVisual.css`. Existing Asset Lab exports and approved artwork retain their original format and precedence. Do not mix the licensed UI art into the world-editing bundle.

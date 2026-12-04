@@ -58,7 +58,7 @@ export function nearestWalkable(x:number,z:number,rects:readonly CollisionRect[]
  for(let j=0;j<height;j++)for(let i=0;i<width;i++){const a=i+.5,b=j+.5,d=(a-x)**2+(b-z)**2;if(d<distance&&walkable(a,b,rects,area)){distance=d;best=[a,b];}}
  return best;
 }
-export type WorldView={x:number;z:number;hour:number;time:number;rain:boolean;motion:boolean;plots:readonly Plot[];player:{x:number;z:number;moving:boolean;direction:number};selected:{x:number;z:number}|null;workspace?:Workspace;map?:ValleyMap;minute?:number;collisionOverlay?:readonly CollisionRect[];resources?:readonly WorldResource[];chests?:readonly WorldChest[];effect?:{x:number;z:number;until:number;kind:string;item?:string}};
+export type WorldView={x:number;z:number;hour:number;time:number;rain:boolean;motion:boolean;plots:readonly Plot[];player:{x:number;z:number;moving:boolean;direction:number};selected:{x:number;z:number}|null;workspace?:Workspace;map?:ValleyMap;minute?:number;collisionOverlay?:readonly CollisionRect[];resources?:readonly WorldResource[];chests?:readonly WorldChest[];effect?:{x:number;z:number;until:number;kind:string;item?:string;gains?:{id:string;count:number}[]}};
 export function cameraOrigin(x:number,z:number,w:number,h:number,area:AreaId='farm'):[number,number]{
  const [width,height]=areaSizes[area];const offset=(v:number,span:number,size:number)=>Math.round(span>=size*TILE?(size*TILE-span)/2:Math.max(0,Math.min(size*TILE-span,v*TILE-span/2)));
  return [offset(x,w,width),offset(z,h,height)];
@@ -196,8 +196,9 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
  (v.resources??previewResources).forEach((o,i)=>{
   if(o.health<=0||(o.area??'farm')!==area)return;
   const x=o.x*TILE+8,y=o.z*TILE+(o.kind==='tree'?11:16);
-  objects.push({depth:y,draw:()=>{if(o.kind==='tree'){if(!drawAsset(c,assets.get('tree'),x,y,v.time+i/1.6,v.motion))tree(c,x,y,v.time,v.motion,i);}
-   else if(!art(resourceSlot(o.kind),x,y))drawResource(c,resourceSlot(o.kind),x,y);
+  objects.push({depth:y,draw:()=>{const hit=v.effect;const shake=v.motion&&hit?.kind==='hit'&&hit.x===o.x&&hit.z===o.z&&hit.until>v.time?Math.round(Math.sin((hit.until-v.time)*35)*Math.min(1,(hit.until-v.time)*2)):0;
+   c.save();c.translate(shake,0);if(o.kind==='tree'){if(!drawAsset(c,assets.get('tree'),x,y,v.time+i/1.6,v.motion))tree(c,x,y,v.time,v.motion,i);}
+   else if(!art(resourceSlot(o.kind),x,y))drawResource(c,resourceSlot(o.kind),x,y);c.restore();
    if(o.health<(o.kind==='tree'?3:o.kind==='rock'?2:1)){box(c,x-4,y+1,8,2,'#30392c');box(c,x-4,y+1,Math.ceil(8*o.health/(o.kind==='tree'?3:2)),2,'#e1ba72');}
   }});
  });
@@ -206,8 +207,8 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
  v.plots.forEach(p=>objects.push({depth:p.z*TILE+13,draw:()=>{if(!p.kind||!art('crop-'+p.kind+'-'+p.stage,p.x*TILE+8,p.z*TILE+13))crop(c,p,v.time,v.motion);}}));
  for(const p of v.workspace?.placements??[])if(placementArea(p)===area)objects.push({depth:(p.y+1)*TILE,draw:()=>{art(p.id,p.x*TILE+8,(p.y+1)*TILE);}});
  objects.push({depth:v.player.z*TILE,draw:()=>{const x=Math.round(v.player.x*TILE),y=Math.round(v.player.z*TILE),dir=farmerDirection(v.player.direction);if(!art('farmer-'+dir+'-'+(v.player.moving?'walk':'idle'),x,y,v.motion))farmer(c,x,y,v.player.direction,v.player.moving,v.time,v.motion);
- const e=v.effect;if(e&&v.motion&&e.until>v.time&&['hoe','axe','pick','water'].includes(e.item??'')){
-  const progress=1-(e.until-v.time)/.6,dir=v.player.direction,dx=Math.cos(dir),dy=Math.sin(dir),swing=Math.sin(Math.max(0,Math.min(1,progress))*Math.PI)*6;
+ const e=v.effect;if(e&&v.motion&&e.until>v.time+(e.gains?.length ? .6 : 0)&&['hoe','axe','pick','water'].includes(e.item??'')){
+  const progress=1-(e.until-v.time-(e.gains?.length ? .6 : 0))/.6,dir=v.player.direction,dx=Math.cos(dir),dy=Math.sin(dir),swing=Math.sin(Math.max(0,Math.min(1,progress))*Math.PI)*6;
   const px=x+Math.round(dx*(8+swing)),py=y+Math.round(dy*(8+swing))-3;
   const icon='prop-icon-'+e.item;
   if(!art(icon,px,py,false)){c.save();c.translate(px-8,py-16);drawItem(c,icon);c.restore();}
@@ -219,6 +220,15 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
   c.save();c.globalAlpha=alpha;
   const col=e.kind==='watered'?'#9adbe0':e.kind==='hit'?'#e7d4a9':'#f9df92';
   for(let i=0;i<5;i++){const d=(1-alpha)*5;box(c,x+3+i*2,y+5+Math.round(Math.sin(i*2)*3-d),2,2,col);}
+  if(e.gains?.length){
+   const remaining=e.until-v.time,progress=Math.max(0,Math.min(1,1-remaining/1.2));c.globalAlpha=Math.min(1,remaining*3);
+   for(const [i,g] of e.gains.slice(0,3).entries()){
+    const px=x+8+i*14-Math.floor((e.gains.length-1)*7),py=y-4-Math.round(progress*19);
+    const icon='prop-icon-'+g.id;
+    if(!art(icon,px,py,false)){c.save();c.translate(px-8,py-16);drawItem(c,icon);c.restore();}
+    c.font='bold 8px monospace';c.textAlign='center';c.lineWidth=2;c.strokeStyle='#253026';c.strokeText('+'+g.count,px,py+5);c.fillStyle='#ffedbd';c.fillText('+'+g.count,px,py+5);
+   }
+  }
   c.restore();
  }
  for(const r of v.collisionOverlay??[]){box(c,r.x,r.y,r.w,r.h,'#e8575360');c.strokeStyle='#ffb6a2';c.lineWidth=1;c.strokeRect(r.x+.5,r.y+.5,Math.max(0,r.w-1),Math.max(0,r.h-1));}

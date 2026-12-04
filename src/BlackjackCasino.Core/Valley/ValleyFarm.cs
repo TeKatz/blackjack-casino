@@ -1,7 +1,7 @@
 namespace BlackjackCasino.Core.Valley;
 
 public sealed record ValleyItem(string Id, string En, string De, int MaxStack, int Energy = 0, int BuyPrice = 0, int SellPrice = 0, int GrowthDays = 0);
-public sealed record ValleyStack(string Id, int Count);
+public sealed record ValleyStack(string Id, int Count) { public int Slot { get; init; } = -1; }
 public sealed record ValleyPlot(int X, int Z, string? Kind, int Stage, bool Wet, int Growth = 0);
 public sealed record ValleyObject(int X, int Z, string Kind, int Health, int ReturnDay = 0) { public string Area { get; init; } = "farm"; }
 public sealed record ValleyChest(int X, int Z, List<ValleyStack> Items);
@@ -38,7 +38,7 @@ public sealed record ValleyState
     };
 }
 public sealed record ValleyIntent(string Action, int X = 0, int Z = 0, string Item = "", int Count = 1,
-    double PlayerX = 6.5, double PlayerZ = 8.5, double Direction = Math.PI / 2);
+    double PlayerX = 6.5, double PlayerZ = 8.5, double Direction = Math.PI / 2, int SourceSlot = -1);
 public sealed record ValleyResult(bool Success, string Code, ValleyState State);
 
 /// <summary>Independent cozy farm rules. No casino balance, payouts or global rewards.</summary>
@@ -93,7 +93,7 @@ public static class ValleyFarm
             s.Objects.Add(new(x,z,k,1));
         // A small starter bed demonstrates growth; all other grass is available for tilling.
         for(int i=0;i<5;i++)s.Plots.Add(new(8+i,9,null,0,false));
-        return UpgradeEconomy(UpgradeWorld(s));
+        return UpgradeInventorySlots(UpgradeEconomy(UpgradeWorld(s)));
     }
     public static ValleyState UpgradeWorld(ValleyState s)
     {
@@ -108,6 +108,24 @@ public static class ValleyFarm
         if(s.EconomyVersion==1)return s;
         if(s.EconomyVersion!=0||!Valid(s))throw new InvalidDataException("Invalid legacy economy state.");
         return s.Copy() with {EconomyVersion=1,Coins=250};
+    }
+    // Legacy compact stacks are assigned their original order once. Existing explicit slots are never shifted.
+    public static ValleyState UpgradeInventorySlots(ValleyState s)
+    {
+        if(s.Inventory.All(i=>i.Slot>=0))return s;
+        if(!Valid(s))throw new InvalidDataException("Invalid inventory layout.");
+        var copy=s.Copy();AssignSlots(copy);return copy;
+    }
+    private static void AssignSlots(ValleyState s)
+    {
+        var used=s.Inventory.Where(i=>i.Slot>=0).Select(i=>i.Slot).ToHashSet();
+        for(int i=0;i<s.Inventory.Count;i++)
+        {
+            if(s.Inventory[i].Slot>=0)continue;
+            int slot=Enumerable.Range(0,s.Capacity).First(n=>!used.Contains(n));
+            used.Add(slot);s.Inventory[i]=s.Inventory[i] with {Slot=slot};
+        }
+        s.Inventory=s.Inventory.OrderBy(i=>i.Slot).ToList();
     }
     public static long ShippingValue(List<ValleyStack>? items)=>items?.Sum(i=>i is null?0L:(long)(Item(i.Id)?.SellPrice??0)*i.Count)??0;
     private static void Earn(ValleyState s,long value)
@@ -129,8 +147,16 @@ public static class ValleyFarm
         while(count>0){int n=Math.Min(count,item.MaxStack);list.Add(new(id,n));count-=n;}
         return true;
     }
-    private static bool Take(List<ValleyStack> list,string id,int count)
+    private static bool Take(List<ValleyStack> list,string id,int count,int slot=-1)
     {
+        if(slot>=0)
+        {
+            int index=list.FindIndex(i=>i.Slot==slot&&i.Id==id);
+            if(index<0||count<=0||list[index].Count<count)return false;
+            var stack=list[index];
+            if(stack.Count==count)list.RemoveAt(index);else list[index]=stack with {Count=stack.Count-count};
+            return true;
+        }
         if(count<=0||Amount(list,id)<count)return false;
         for(int i=list.Count-1;i>=0&&count>0;i--)
         {
@@ -174,7 +200,7 @@ public static class ValleyFarm
     {
         ValleyResult Fail(string code)=>new(false,code,original);
         if(original.Revision>=9_007_199_254_740_990L||!Position(original.Area,intent.PlayerX,intent.PlayerZ,intent.Direction))return Fail("invalid");
-        var s=original.Copy();s.X=intent.PlayerX;s.Z=intent.PlayerZ;s.Direction=intent.Direction;
+        var s=original.Copy();AssignSlots(s);s.X=intent.PlayerX;s.Z=intent.PlayerZ;s.Direction=intent.Direction;
         string code="ok"; int x=intent.X,z=intent.Z;string item=intent.Item;
         int pi=s.Area=="farm"?s.Plots.FindIndex(p=>p.X==x&&p.Z==z):-1,oi=s.Objects.FindIndex(o=>o.Area==s.Area&&o.X==x&&o.Z==z&&o.Health>0),ci=s.Area=="farm"?s.Chests.FindIndex(c=>c.X==x&&c.Z==z):-1;
         var plot=pi>=0?s.Plots[pi]:null;
@@ -197,7 +223,7 @@ public static class ValleyFarm
                 s.Energy=MaxEnergy;code="sleep";break;
             case "eat":
                 var food=Item(item);
-                if(food is null||food.Energy<=0||!Take(s.Inventory,item,1))return Fail("missing");
+                if(food is null||food.Energy<=0||!Take(s.Inventory,item,1,intent.SourceSlot))return Fail("missing");
                 s.Energy=Math.Min(MaxEnergy,s.Energy+food.Energy);code="eat";break;
             case "buy":case "sell":
                 if(s.EconomyVersion!=1)return Fail("invalid");
@@ -250,8 +276,33 @@ public static class ValleyFarm
                 long upgradePrice=300L*(s.Capacity/12);
                 if(s.Coins<upgradePrice)return Fail("coins");
                 s.Coins-=upgradePrice;s.Capacity+=12;code="upgrade";break;
+            case "move-slot":
+                if(x<0||x>=s.Capacity||z<0||z>=s.Capacity||x==z)return Fail("invalid");
+                int source=s.Inventory.FindIndex(i=>i.Slot==x),destination=s.Inventory.FindIndex(i=>i.Slot==z);
+                if(source<0||s.Inventory[source].Id!=item)return Fail("missing");
+                var moving=s.Inventory[source];
+                if(destination<0)s.Inventory[source]=moving with {Slot=z};
+                else
+                {
+                    var existing=s.Inventory[destination];
+                    if(existing.Id==moving.Id)
+                    {
+                        int merged=Math.Min(moving.Count,Item(item)!.MaxStack-existing.Count);
+                        if(merged<=0)return Fail("full");
+                        s.Inventory[destination]=existing with {Count=existing.Count+merged};
+                        if(merged==moving.Count)s.Inventory.RemoveAt(source);
+                        else s.Inventory[source]=moving with {Count=moving.Count-merged};
+                    }
+                    else
+                    {
+                        s.Inventory[source]=moving with {Slot=z};
+                        s.Inventory[destination]=existing with {Slot=x};
+                    }
+                }
+                code="moved-slot";break;
             case "sort":
-                s.Inventory=s.Inventory.OrderBy(a=>Array.FindIndex(Catalog.ToArray(),i=>i.Id==a.Id)).ToList();break;
+                s.Inventory=s.Inventory.OrderBy(a=>Array.FindIndex(Catalog.ToArray(),i=>i.Id==a.Id))
+                    .Select((a,i)=>a with {Slot=i}).ToList();break;
             case "craft":
                 if(item=="chest")
                 {
@@ -282,12 +333,12 @@ public static class ValleyFarm
                 var chest=s.Chests[ci];
                 var from=intent.Action=="deposit"?s.Inventory:chest.Items;
                 var to=intent.Action=="deposit"?chest.Items:s.Inventory;
-                if(!Take(from,item,intent.Count))return Fail("missing");
+                if(!Take(from,item,intent.Count,intent.Action=="deposit"?intent.SourceSlot:-1))return Fail("missing");
                 if(!Add(to,intent.Action=="deposit"?ChestCapacity:s.Capacity,item,intent.Count))return Fail("full");
                 code="transfer";break;
             case "use":
                 if(!Near(s,x,z))return Fail("reach");
-                if(Amount(s.Inventory,item)<1)return Fail("missing");
+                if(Amount(s.Inventory,item)<1||intent.SourceSlot>=0&&!s.Inventory.Any(i=>i.Slot==intent.SourceSlot&&i.Id==item))return Fail("missing");
                 if(resource is not null)
                 {
                     if((resource.Kind=="tree"&&item=="axe")||(resource.Kind=="rock"&&item=="pick"))
@@ -313,7 +364,7 @@ public static class ValleyFarm
                 if(item=="hoe"&&plot is {Kind:null}){s.Plots.RemoveAt(pi);code="cleared";break;}
                 if(item.StartsWith("seed-",StringComparison.Ordinal)&&plot is {Kind:null}&&CropKinds.Contains(item[5..]))
                 {
-                    if(!Take(s.Inventory,item,1))return Fail("missing");
+                    if(!Take(s.Inventory,item,1,intent.SourceSlot))return Fail("missing");
                     s.Plots[pi]=plot with {Kind=item[5..],Stage=0,Growth=0,Wet=plot.Wet||s.Rain};code="planted";break;
                 }
                 if(item=="water"&&plot is {Wet:false})
@@ -328,12 +379,13 @@ public static class ValleyFarm
                 }
                 if(s.Area=="farm"&&item=="chest"&&plot is null&&Terrain(x,z)=="grass"&&!Occupied(s,x,z)&&s.Chests.Count<32&&!ValleyMaps.Find("farm")!.Portals.Any(p=>p.X==x&&p.Z==z))
                 {
-                    if(!Take(s.Inventory,item,1))return Fail("missing");
+                    if(!Take(s.Inventory,item,1,intent.SourceSlot))return Fail("missing");
                     s.Chests.Add(new(x,z,[]));code="placed";break;
                 }
                 return Fail("target");
             default:return Fail("invalid");
         }
+        AssignSlots(s);
         s.Revision++;
         return new(true,code,s);
     }
@@ -344,7 +396,8 @@ public static class ValleyFarm
             ||s.Inventory is null||s.Plots is null||s.Objects is null||s.Chests is null)return false;
         bool Stacks(List<ValleyStack> a,int capacity)=>a.Count<=capacity&&a.All(i=>i is not null&&Item(i.Id) is {} def&&i.Count>0&&i.Count<=def.MaxStack);
         if(!Stacks(s.Shipping,ShippingCapacity)||s.Shipping.Any(i=>Item(i.Id)?.SellPrice is not >0)||s.Coins+ShippingValue(s.Shipping)>MaxCoins||(s.EconomyVersion==0&&(s.Coins!=250||s.Shipping.Count!=0||s.LifetimeSales!=0||s.LastShipment!=0||s.LastShipmentDay!=0)))return false;
-        if(!Stacks(s.Inventory,s.Capacity)||Catalog.Where(i=>i.MaxStack==1).Any(i=>Amount(s.Inventory,i.Id)!=1))return false;
+        if(!Stacks(s.Inventory,s.Capacity)||s.Inventory.Any(i=>i.Slot< -1||i.Slot>=s.Capacity)
+            ||s.Inventory.Where(i=>i.Slot>=0).Select(i=>i.Slot).Distinct().Count()!=s.Inventory.Count(i=>i.Slot>=0)||Catalog.Where(i=>i.MaxStack==1).Any(i=>Amount(s.Inventory,i.Id)!=1))return false;
         if(s.Plots.Count>Size*Size||s.Objects.Count>2048||s.Chests.Count>32)return false;
         if(s.Plots.Any(p=>p is null||!Tile(p.X,p.Z)||Terrain(p.X,p.Z)!="grass"||p.Stage<0||p.Stage>4||p.Growth<0||p.Growth>8||
             (p.Kind is null?p.Stage!=0||p.Growth!=0:!CropKinds.Contains(p.Kind)))||

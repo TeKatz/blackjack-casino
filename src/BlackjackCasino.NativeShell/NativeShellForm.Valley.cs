@@ -48,7 +48,7 @@ internal sealed partial class NativeShellForm
                     if (new FileInfo(ValleyPath).Length > 1_000_000) throw new InvalidDataException("Farm save too large.");
                     var saved = JsonSerializer.Deserialize<ValleyState>(File.ReadAllText(ValleyPath), MessageJson);
                     if (saved is null || !ValleyFarm.Valid(saved)) throw new InvalidDataException("Invalid farm save.");
-                    var upgraded = ValleyFarm.UpgradeEconomy(ValleyFarm.UpgradeWorld(saved));
+                    var upgraded = ValleyFarm.UpgradeInventorySlots(ValleyFarm.UpgradeEconomy(ValleyFarm.UpgradeWorld(saved)));
                     if (upgraded.WorldVersion != saved.WorldVersion)
                     {
                         string backup = Path.Combine(runtime.ProfileDirectory, "midnight-valley.pre-world-expansion.json");
@@ -57,6 +57,11 @@ internal sealed partial class NativeShellForm
                     if (upgraded.EconomyVersion != saved.EconomyVersion)
                     {
                         string backup = Path.Combine(runtime.ProfileDirectory, "midnight-valley.pre-economy.json");
+                        if (!File.Exists(backup)) File.Copy(ValleyPath, backup);
+                    }
+                    if (saved.Inventory.Any(i=>i.Slot<0))
+                    {
+                        string backup = Path.Combine(runtime.ProfileDirectory, "midnight-valley.pre-inventory-layout.json");
                         if (!File.Exists(backup)) File.Copy(ValleyPath, backup);
                     }
                     if (!ReferenceEquals(upgraded, saved)) SaveValley(upgraded);
@@ -107,7 +112,7 @@ internal sealed partial class NativeShellForm
         try
         {
             var result = ValleyFarm.Apply(state, new ValleyIntent(action, ReadInt(root,"x",-1), ReadInt(root,"z",-1),
-                item, ReadInt(root,"count",1), ReadDouble(root,"playerX"), ReadDouble(root,"playerZ"), ReadDouble(root,"direction")));
+                item, ReadInt(root,"count",1), ReadDouble(root,"playerX"), ReadDouble(root,"playerZ"), ReadDouble(root,"direction"), ReadInt(root,"slot",-1)));
             if (result.Success)
             {
                 SaveValley(result.State);

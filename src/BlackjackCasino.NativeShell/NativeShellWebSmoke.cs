@@ -577,6 +577,19 @@ internal static class NativeShellWebSmoke
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-inventory-toggle]')?.click()");
                 await RequireGambitAsync("document.querySelectorAll('.valley-inventory-overlay .valley-inventory-grid .valley-inventory-slot').length===12",
                     "Valley starter backpack does not contain twelve slots.");
+                await RequireGambitAsync("""
+                    (()=>{const panel=document.querySelector('.valley-inventory-overlay'),icons=[...document.querySelectorAll('.valley-ui-icon')];
+                    return Boolean(panel&&getComputedStyle(panel).borderImageSource.includes('wood-panel.png')&&icons.length>=2&&icons.every(i=>i.complete&&i.naturalWidth===16));})()
+                    """, "Valley Pixemith skin or weather/currency icons did not load.");
+                await RequireGambitAsync("""
+                    (()=>{const b=document.querySelector('.valley-inventory-overlay [data-valley-slot="1"]');
+                    if(!b||b.disabled||b.dataset.valleyItem!=='hoe')return false;
+                    b.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',altKey:true,bubbles:true}));return true;})()
+                    """, "Valley native slot rearrangement unavailable.");
+                await RequireGambitAsync("""
+                    document.querySelector('.valley-inventory-overlay [data-valley-slot="7"]')?.dataset.valleyItem==='hoe'
+                    """, "Valley slot rearrangement was not committed.");
+
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-inventory-close]')?.click()");
                 await RequireGambitAsync("Number(document.querySelector('[data-valley-coins]')?.dataset.valleyCoins)===250",
                     "Valley starter wallet did not load.");
@@ -618,7 +631,7 @@ internal static class NativeShellWebSmoke
                     "Valley save and return unavailable.");
                 await RequireGambitAsync("!document.querySelector('.valley-screen')", "Valley did not return to the lobby.");
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
-                await RequireGambitAsync("Number(document.querySelector('[data-valley-minute]')?.dataset.valleyMinute)>=510 && document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10",
+                await RequireGambitAsync("Number(document.querySelector('[data-valley-minute]')?.dataset.valleyMinute)>=510 && document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10 && document.querySelector('.valley-hotbar [data-valley-slot=\"7\"]')?.dataset.valleyItem==='hoe'",
                     "Valley did not retain the saved farm on reopening.");
                 await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-back]'); if(!b||b.disabled)return false;b.click();return true;})()",
                     "Valley could not close after reopening.");

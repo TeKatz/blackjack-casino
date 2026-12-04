@@ -1,0 +1,253 @@
+{
+  "name": "Pixemith Free Pixel UI Pack",
+  "source": "https://arslaneren-dev.itch.io/free-pixel-ui-pack",
+  "license": "CC0-1.0",
+  "files": [
+    {
+      "name": "wood-panel.png",
+      "original": "themes/wood/panel.png",
+      "gitBlobSha": "705937a3ee566437c5752e723f9f8ac8d255678e",
+      "width": 48,
+      "height": 48,
+      "nineSlice": {
+        "left": 8,
+        "top": 8,
+        "right": 8,
+        "bottom": 8
+      }
+    },
+    {
+      "name": "wood-button_normal.png",
+      "original": "themes/wood/button_normal.png",
+      "gitBlobSha": "27c323e1a71e72df6615e940b72d8c6cf9e5a67e",
+      "width": 48,
+      "height": 16,
+      "nineSlice": {
+        "left": 4,
+        "top": 4,
+        "right": 4,
+        "bottom": 4
+      }
+    },
+    {
+      "name": "wood-button_hover.png",
+      "original": "themes/wood/button_hover.png",
+      "gitBlobSha": "d2a5d876fc90fc9d8c4d002bbdaa164aec1be09f",
+      "width": 48,
+      "height": 16,
+      "nineSlice": {
+        "left": 4,
+        "top": 4,
+        "right": 4,
+        "bottom": 4
+      }
+    },
+    {
+      "name": "wood-button_pressed.png",
+      "original": "themes/wood/button_pressed.png",
+      "gitBlobSha": "0ff5d820c3effa42d8f1f68910a147d3c0625415",
+      "width": 48,
+      "height": 16,
+      "nineSlice": {
+        "left": 4,
+        "top": 4,
+        "right": 4,
+        "bottom": 4
+      }
+    },
+    {
+      "name": "wood-button_disabled.png",
+      "original": "themes/wood/button_disabled.png",
+      "gitBlobSha": "293bf87d3f6f2794ef7107cdef81337382e616bd",
+      "width": 48,
+      "height": 16,
+      "nineSlice": {
+        "left": 4,
+        "top": 4,
+        "right": 4,
+        "bottom": 4
+      }
+    },
+    {
+      "name": "wood-panel_inset.png",
+      "original": "themes/wood/panel_inset.png",
+      "gitBlobSha": "9f77de7d9841d67c839f09e9ef9829e9be56f737",
+      "width": 32,
+      "height": 32,
+      "nineSlice": {
+        "left": 4,
+        "top": 4,
+        "right": 4,
+        "bottom": 4
+      }
+    },
+    {
+      "name": "wood-slot_normal.png",
+      "original": "themes/wood/slot_normal.png",
+      "gitBlobSha": "5d3b252821da49351351db378be71a28f031ef3e",
+      "width": 20,
+      "height": 20,
+      "nineSlice": {
+        "left": 4,
+        "top": 4,
+        "right": 4,
+        "bottom": 4
+      }
+    },
+    {
+      "name": "wood-slot_hover.png",
+      "original": "themes/wood/slot_hover.png",
+      "gitBlobSha": "61b5f12cbd266c8b41d794abbf9b01358a032ca9",
+      "width": 20,
+      "height": 20,
+      "nineSlice": {
+        "left": 4,
+        "top": 4,
+        "right": 4,
+        "bottom": 4
+      }
+    },
+    {
+      "name": "wood-slot_selected.png",
+      "original": "themes/wood/slot_selected.png",
+      "gitBlobSha": "a69700156b6c9c32fd7f0b8f9055081912149908",
+      "width": 20,
+      "height": 20,
+      "nineSlice": {
+        "left": 4,
+        "top": 4,
+        "right": 4,
+        "bottom": 4
+      }
+    },
+    {
+      "name": "wood-tooltip.png",
+      "original": "themes/wood/tooltip.png",
+      "gitBlobSha": "556cc68250338d8d2d86a5128474a12ff800cfc0",
+      "width": 32,
+      "height": 16,
+      "nineSlice": {
+        "left": 4,
+        "top": 4,
+        "right": 4,
+        "bottom": 4
+      }
+    },
+    {
+      "name": "wood-input.png",
+      "original": "themes/wood/input.png",
+      "gitBlobSha": "cb4ccbb994919ecf9747147f8f17e7f73738e985",
+      "width": 48,
+      "height": 16,
+      "nineSlice": {
+        "left": 4,
+        "top": 4,
+        "right": 4,
+        "bottom": 4
+      }
+    },
+    {
+      "name": "wood-input_focused.png",
+      "original": "themes/wood/input_focused.png",
+      "gitBlobSha": "b93b3ad68bf15f4e4d98c92c9f8dbf590b30edfb",
+      "width": 48,
+      "height": 16,
+      "nineSlice": {
+        "left": 4,
+        "top": 4,
+        "right": 4,
+        "bottom": 4
+      }
+    },
+    {
+      "name": "wood-checkbox_off.png",
+      "original": "themes/wood/checkbox_off.png",
+      "gitBlobSha": "5fa76b5ea999a2038b96087bee9f4d0956cfb110",
+      "width": 12,
+      "height": 12,
+      "nineSlice": null
+    },
+    {
+      "name": "wood-checkbox_on.png",
+      "original": "themes/wood/checkbox_on.png",
+      "gitBlobSha": "b3f8f1419fabcc6872a4c0e94db1508895ca4f5e",
+      "width": 12,
+      "height": 12,
+      "nineSlice": null
+    },
+    {
+      "name": "wood-slider_knob.png",
+      "original": "themes/wood/slider_knob.png",
+      "gitBlobSha": "eb0ff50635a570bb5a24fd4e32b44e3a546c3b51",
+      "width": 8,
+      "height": 12,
+      "nineSlice": null
+    },
+    {
+      "name": "forest-bar.png",
+      "original": "themes/forest/bar_frame.png",
+      "gitBlobSha": "19f1e3110145a2acf37f9cf1dec3a2d0c27a6da5",
+      "width": 64,
+      "height": 12,
+      "nineSlice": {
+        "left": 4,
+        "top": 4,
+        "right": 4,
+        "bottom": 4
+      }
+    },
+    {
+      "name": "parchment-panel.png",
+      "original": "themes/parchment/panel.png",
+      "gitBlobSha": "04a31b18b0932efe14e0175428f459e0f1e8ac07",
+      "width": 48,
+      "height": 48,
+      "nineSlice": {
+        "left": 8,
+        "top": 8,
+        "right": 8,
+        "bottom": 8
+      }
+    },
+    {
+      "name": "gold.png",
+      "original": "icons/light/gold.png",
+      "gitBlobSha": "b085a74d7ac2711debf95d2f0b0094f2b7e303fe",
+      "width": 16,
+      "height": 16,
+      "nineSlice": null
+    },
+    {
+      "name": "sun.png",
+      "original": "icons/light/sun.png",
+      "gitBlobSha": "45278b13ba565a7333b15d4cda60c461529fc17f",
+      "width": 16,
+      "height": 16,
+      "nineSlice": null
+    },
+    {
+      "name": "moon.png",
+      "original": "icons/light/moon.png",
+      "gitBlobSha": "52f662b3c6803cfc01e7a83c5bd5e70c3a5eb932",
+      "width": 16,
+      "height": 16,
+      "nineSlice": null
+    },
+    {
+      "name": "rain.png",
+      "original": "icons/light/rain.png",
+      "gitBlobSha": "327eac260354d6c804f5cb278885205bd43567f0",
+      "width": 16,
+      "height": 16,
+      "nineSlice": null
+    },
+    {
+      "name": "key-e.png",
+      "original": "prompts/key_e.png",
+      "gitBlobSha": "5bfa2b878dd8813f0a549cc269b6fe45821821f8",
+      "width": 16,
+      "height": 16,
+      "nineSlice": null
+    }
+  ]
+}
