@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "assets"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Larger and detachable Valley Asset Lab",
+      "titleDe": "Größeres, auslagerbares Valley Asset Lab",
+      "description": "Draw with a zoomable pixel grid, fill and color picker, or move the editor into its own window without losing the draft.",
+      "descriptionDe": "Mit zoombarem Pixelraster, Füllwerkzeug und Pipette zeichnen oder den Editor ohne Verlust des Entwurfs in ein eigenes Fenster verschieben."
+    },
+    {
+      "category": "fix",
+      "title": "Edited trees keep moving in the wind",
+      "titleDe": "Bearbeitete Bäume bewegen sich weiter im Wind",
+      "description": "Single-frame tree edits preserve wind movement; custom animation frames still take priority.",
+      "descriptionDe": "Bearbeitete Bäume mit einem Frame behalten ihre Windbewegung; eigene Animationsframes haben weiterhin Vorrang."
+    }
+  ]
+}

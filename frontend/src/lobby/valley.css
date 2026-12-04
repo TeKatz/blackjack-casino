@@ -25,3 +25,30 @@
 .valley-lab-status{color:#f3c67d!important;overflow-wrap:anywhere}
 .valley-lab button:disabled{opacity:.5;cursor:default}
 @media(max-width:750px){.valley-lab-open{grid-template-columns:minmax(0,1fr) min(48vw,300px)}.valley-lab-open .valley-panel{padding:8px}}
+
+/* One editor instance, docked or moved to an owned same-origin window. */
+.valley-lab-open{grid-template-columns:minmax(0,1fr) clamp(380px,40vw,620px)}
+.valley-lab-host{min-width:0;display:flex;flex-direction:column;gap:8px}
+.valley-dock[hidden]{display:none}
+.valley-window-toolbar{display:flex;justify-content:flex-end;position:sticky;top:0;z-index:3;background:#30483d;padding:4px 0}
+.valley-lab .valley-drawing{display:flex;flex-direction:column;gap:8px;min-width:0}
+.valley-lab .valley-lab-pixels{display:block;min-height:320px;height:clamp(320px,47vh,600px);max-height:none;overflow:auto;overscroll-behavior:contain;background:#24332b;padding:12px}
+.valley-pixel-stage{position:relative;flex:none;margin:auto;background:repeating-conic-gradient(#4b5651 0% 25%,#2e3833 0% 50%) 0 0/16px 16px}
+.valley-lab .valley-pixel-stage canvas{display:block;width:100%;height:100%;max-width:none;max-height:none;min-width:0;min-height:0;object-fit:fill;image-rendering:pixelated;touch-action:none}
+.valley-pixel-grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,#121b1a55 1px,transparent 1px),linear-gradient(to bottom,#121b1a55 1px,transparent 1px)}
+.valley-zoom-tools{flex-wrap:nowrap}.valley-zoom-tools input{flex:1;min-width:45px}.valley-zoom-tools>button{flex:0 0 auto;min-width:32px}.valley-zoom-tools strong{flex:1}
+.valley-brush-tools>button{flex:1 1 auto}
+.valley-popout{margin:0;padding:16px;position:fixed;inset:0;overflow:auto;display:block;background:#263e37}
+.valley-popout .valley-lab-host{max-width:1280px;margin:0 auto}
+.valley-popout .valley-lab{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2fr);align-items:start;gap:10px 18px}
+.valley-popout .valley-drawing{grid-column:2;grid-row:1/span 12}
+.valley-popout .valley-lab-pixels{height:clamp(360px,65vh,1000px)}
+.valley-popout .valley-lab label{display:grid;gap:5px;font-size:12px;color:#c8d3b8}
+.valley-popout .valley-lab h2,.valley-popout .valley-lab p{margin:0}
+.valley-popout .valley-lab-actions{min-width:0}
+.valley-popout .valley-lab-animation canvas{width:96px;max-height:128px}
+.valley-detached-info{display:grid;gap:10px}
+@media(max-width:750px){.valley-lab-open{grid-template-columns:minmax(0,1fr) min(60vw,420px)}.valley-popout .valley-lab{display:flex}.valley-popout .valley-lab-pixels{height:50vh}}
+
+.valley-popout .valley-lab-pixels:focus-visible,.valley-lab-pixels:focus-visible{outline:2px solid #d5bd85;outline-offset:-2px}
+.valley-detached-info{padding:10px;border:1px solid #76907a55;margin-bottom:8px}

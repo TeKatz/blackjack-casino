@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
 import {crops,cropNames,drawValley,initialPlots,nextDay,cameraOrigin,pickPlot,tendPlot,walkable,type CropKind,type Plot} from './valleyWorld';
 import {ValleyAssetLab,useValleyWorkspace} from './ValleyAssetLab';
 import {place} from './valleyAssets';
@@ -24,7 +25,43 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
  const [notice,setNotice]=useState('');
  const lab=useValleyWorkspace();
  const [labOpen,setLabOpen]=useState(false),[assetId,setAssetId]=useState(''),[placing,setPlacing]=useState(false),[removing,setRemoving]=useState(false);
- const toggleLab=()=>{setLabOpen(o=>!o);setPlacing(false);setRemoving(false);};
+ const [portal]=useState(()=>{const el=document.createElement('div');el.className='valley-lab-host';return el;});
+ const dock=useRef<HTMLDivElement>(null),popup=useRef<Window|null>(null),popupTimer=useRef<number|null>(null);
+ const [detached,setDetached]=useState(false),[opening,setOpening]=useState(false);
+ const clearPopupTimer=()=>{if(popupTimer.current!==null){window.clearInterval(popupTimer.current);popupTimer.current=null;}};
+ function dockEditor(){
+  clearPopupTimer();const child=popup.current;popup.current=null;
+  if(dock.current)dock.current.appendChild(portal);else portal.remove();
+  try{child?.close();}catch{/* Already closed. */}
+  setDetached(false);setOpening(false);
+ }
+ function detachEditor(){
+  if(popup.current)return;
+  const url=new URL('./valley-lab-window.html',window.location.href);
+  const child=window.open(url.href,'midnight-valley-asset-lab','popup,width=1120,height=850,resizable=yes');
+  if(!child){lab.setStatus(de?'Fenster blockiert. Der Editor bleibt im Spiel.':'Window blocked; editor remains in game.');return;}
+  popup.current=child;setOpening(true);let attempts=0,attached=false;
+  popupTimer.current=window.setInterval(()=>{
+   try{
+    if(child.closed){dockEditor();return;}
+    if(!attached&&child.location.href===url.href&&child.document.readyState!=='loading'&&child.document.body){
+     const doc=child.document;
+     for(const source of document.querySelectorAll('link[rel="stylesheet"],style')){
+      const clone=source.cloneNode(true) as HTMLElement;
+      if(source instanceof HTMLLinkElement)clone.setAttribute('href',source.href);
+      doc.head.appendChild(clone);
+     }
+     doc.documentElement.lang=language;doc.title='Midnight Valley · Asset Lab';
+     doc.body.className='valley-screen valley-popout';doc.body.appendChild(portal);
+     attached=true;setDetached(true);setOpening(false);lab.setStatus('');
+    }
+    if(!attached&&++attempts>100){dockEditor();lab.setStatus(de?'Fenster konnte nicht geöffnet werden.':'Window could not be opened.');}
+   }catch{if(++attempts>100){dockEditor();lab.setStatus(de?'Fenster nicht erreichbar.':'Window unavailable.');}}
+  },100);
+ }
+ useEffect(()=>{if(labOpen&&dock.current&&!detached)dock.current.appendChild(portal);},[labOpen,detached,portal]);
+ useEffect(()=>()=>{clearPopupTimer();try{popup.current?.close();}catch{/* Closed. */}portal.remove();},[portal]);
+ const toggleLab=()=>{if(labOpen)dockEditor();setLabOpen(o=>!o);setPlacing(false);setRemoving(false);};
  const player=useRef({x:6.5,z:8.5,moving:false,direction:Math.PI/2}),camera=useRef({x:9,z:9}),keys=useRef(new Set<string>());
  const rendered=useRef<{origin:[number,number];w:number;h:number}|null>(null);
  const view=useRef({plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace});view.current={plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace};
@@ -76,9 +113,9 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
  }
  function advance(){setPlots(old=>nextDay(rain?old.map(p=>({...p,wet:!!p.kind})):old));setDay(n=>n+1);setHour(8);setNotice(tr('A new morning. Watered plants have grown.','Ein neuer Morgen. Gegossene Pflanzen sind gewachsen.'));}
  return <section className="valley-screen" aria-label="Midnight Valley">
-  <header className="valley-header"><button onClick={onBack}>‹ {tr('Lobby','Lobby')}</button><div><small>{tr('PIXEL PROTOTYPE · ORIGINAL ART','PIXEL-PROTOTYP · EIGENE GRAFIKEN')}</small><h1>Midnight Valley</h1></div><button type="button" aria-pressed={labOpen} onClick={toggleLab}>⚙ Asset Lab</button><div className="valley-day"><strong>{tr('Day','Tag')} {day} · {String(hour).padStart(2,'0')}:00</strong><small>{tr('Harvest','Ernte')}: {harvest}</small></div></header>
-  <div className={"valley-play"+(labOpen?" valley-lab-open":"")}><div className="valley-viewport"><canvas ref={canvas} tabIndex={0} aria-label={tr('Pixel farm; WASD to walk. Click a garden bed to use the selected tool.','Pixel-Farm; WASD zum Laufen. Klicke ein Beet mit dem gewählten Werkzeug.')} onPointerDown={clickBed}/></div>
-   <aside className="valley-panel">{labOpen?<ValleyAssetLab language={language} workspace={lab.workspace} change={lab.change} status={lab.status} setStatus={lab.setStatus} reset={lab.reset} selected={assetId} setSelected={setAssetId} placing={placing} setPlacing={setPlacing} removing={removing} setRemoving={setRemoving}/>:<><h2>{tr('Farm journal','Farmtagebuch')}</h2><p>{tr('Choose a tool, then click a bed. Water crops and start a new day to grow them.','Werkzeug wählen, dann ein Beet anklicken. Gieße Pflanzen und starte den nächsten Tag, damit sie wachsen.')}</p>
+  <header className="valley-header"><button data-valley-back onClick={onBack}>‹ {tr('Lobby','Lobby')}</button><div><small>{tr('PIXEL PROTOTYPE · ORIGINAL ART','PIXEL-PROTOTYP · EIGENE GRAFIKEN')}</small><h1>Midnight Valley</h1></div><button type="button" data-valley-lab-toggle aria-pressed={labOpen} onClick={toggleLab}>⚙ Asset Lab</button><div className="valley-day"><strong>{tr('Day','Tag')} {day} · {String(hour).padStart(2,'0')}:00</strong><small>{tr('Harvest','Ernte')}: {harvest}</small></div></header>
+  <div className={"valley-play"+(labOpen&&!detached?" valley-lab-open":"")}><div className="valley-viewport"><canvas ref={canvas} tabIndex={0} aria-label={tr('Pixel farm; WASD to walk. Click a garden bed to use the selected tool.','Pixel-Farm; WASD zum Laufen. Klicke ein Beet mit dem gewählten Werkzeug.')} onPointerDown={clickBed}/></div>
+   <aside className="valley-panel">{labOpen&&!detached?<div ref={dock} className="valley-dock"/>:<>{detached&&<div className="valley-detached-info"><h2>Asset Lab</h2><p>{tr('Editor open in a separate window.','Editor in einem separaten Fenster geöffnet.')}</p><button onClick={dockEditor}>{tr('Dock editor','Editor andocken')}</button></div>}<h2>{tr('Farm journal','Farmtagebuch')}</h2><p>{tr('Choose a tool, then click a bed. Water crops and start a new day to grow them.','Werkzeug wählen, dann ein Beet anklicken. Gieße Pflanzen und starte den nächsten Tag, damit sie wachsen.')}</p>
    <div className="valley-tools">{(['seed','water','harvest'] as const).map((t,i)=><button key={t} aria-pressed={tool===t} onClick={()=>setTool(t)}>{['♧','◈','✿'][i]} {de?['Säen','Gießen','Ernten'][i]:['Plant','Water','Harvest'][i]}</button>)}</div>
    <label>{tr('Seeds','Samen')}<select value={kind} onChange={e=>{setKind(e.target.value as CropKind);setTool('seed');}}>{crops.map(k=><option key={k} value={k}>{cropNames[k][de?1:0]}</option>)}</select></label>
    <div className="valley-count">{plots.filter(p=>p.kind&&p.stage===4).length} {tr('ripe','reif')} · {plots.filter(p=>p.kind&&p.wet).length} {tr('watered','gegossen')}</div>
@@ -88,6 +125,7 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
    <button aria-pressed={rain} onClick={()=>setRain(r=>!r)}>{rain?tr('Rain on','Regen an'):tr('Rain off','Regen aus')}</button>
    <button aria-pressed={follow} onClick={()=>setFollow(f=>!f)}>{follow?tr('Camera follows','Kamera folgt'):tr('Free camera','Freie Kamera')}</button>
    </>}</aside></div>
+  {labOpen&&createPortal(<><div className="valley-window-toolbar"><button type="button" disabled={opening} onClick={detached?dockEditor:detachEditor}>{detached?tr('Dock in game','Im Spiel andocken'):opening?tr('Opening…','Öffne…'):tr('Separate window ↗','Separates Fenster ↗')}</button></div><ValleyAssetLab language={language} workspace={lab.workspace} change={lab.change} status={lab.status} setStatus={lab.setStatus} reset={lab.reset} selected={assetId} setSelected={setAssetId} placing={placing} setPlacing={setPlacing} removing={removing} setRemoving={setRemoving}/></>,portal)}
   <footer className="valley-footer"><span>WASD · {tr('Walk','Laufen')}　↑↓←→ · {tr('Free camera','Freie Kamera')}　{tr('Click bed','Beet anklicken')}</span><span role="status">{labOpen&&(placing||removing)?tr('Click a map tile to place/remove decoration.','Klicke auf ein Feld zum Platzieren/Entfernen.'):notice||tr('Prototype: session only, no casino rewards.','Prototyp: nur Sitzung, keine Casino-Belohnungen.')}</span></footer>
  </section>;
 }

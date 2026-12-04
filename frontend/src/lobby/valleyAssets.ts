@@ -38,12 +38,35 @@ export function place(w:Workspace,id:string|null,x:number,y:number):Workspace{
  return {...w,placements:id?[...placements,{id,x,y}]:placements};
 }
 export function blankAsset(id:string,w:number,h:number):PixelAsset{return {id,w,h,ax:Math.floor(w/2),ay:h,fps:6,frames:[encodePixels(new Uint8ClampedArray(w*h*4))]};}
-export function paintPixel(a:PixelAsset,frame:number,x:number,y:number,color:string|null):PixelAsset{
+export type PixelPoint={x:number;y:number};
+function rgbaFor(color:string|null):number[]{return color?[parseInt(color.slice(1,3),16),parseInt(color.slice(3,5),16),parseInt(color.slice(5,7),16),255]:[0,0,0,0];}
+function writePixels(a:PixelAsset,frame:number,bytes:Uint8ClampedArray):PixelAsset{
+ const next=encodePixels(bytes);return next===a.frames[frame]?a:{...a,frames:a.frames.map((f,i)=>i===frame?next:f)};
+}
+export function paintStroke(a:PixelAsset,frame:number,from:PixelPoint,to:PixelPoint,color:string|null):PixelAsset{
+ const inside=(p:PixelPoint)=>integer(p.x,0,a.w-1)&&integer(p.y,0,a.h-1);
+ if(!integer(frame,0,a.frames.length-1)||!inside(from)||!inside(to)||color!==null&&!/^#[a-f0-9]{6}$/i.test(color))return a;
+ const bytes=decodePixels(a.frames[frame]),rgba=rgbaFor(color);
+ let x=from.x,y=from.y;const dx=Math.abs(to.x-x),dy=-Math.abs(to.y-y),sx=x<to.x?1:-1,sy=y<to.y?1:-1;let err=dx+dy;
+ for(;;){bytes.set(rgba,(y*a.w+x)*4);if(x===to.x&&y===to.y)break;const e2=err*2;if(e2>=dy){err+=dy;x+=sx;}if(e2<=dx){err+=dx;y+=sy;}}
+ return writePixels(a,frame,bytes);
+}
+export function paintPixel(a:PixelAsset,frame:number,x:number,y:number,color:string|null):PixelAsset{return paintStroke(a,frame,{x,y},{x,y},color);}
+export function floodPixel(a:PixelAsset,frame:number,x:number,y:number,color:string|null):PixelAsset{
  if(!integer(frame,0,a.frames.length-1)||!integer(x,0,a.w-1)||!integer(y,0,a.h-1)||color!==null&&!/^#[a-f0-9]{6}$/i.test(color))return a;
- const bytes=decodePixels(a.frames[frame]),i=(y*a.w+x)*4;
- const rgba=color?[parseInt(color.slice(1,3),16),parseInt(color.slice(3,5),16),parseInt(color.slice(5,7),16),255]:[0,0,0,0];
- if(rgba.every((b,j)=>bytes[i+j]===b))return a;
- bytes.set(rgba,i);return {...a,frames:a.frames.map((f,j)=>j===frame?encodePixels(bytes):f)};
+ const bytes=decodePixels(a.frames[frame]),index=y*a.w+x,old=Array.from(bytes.slice(index*4,index*4+4)),rgba=rgbaFor(color);
+ if(old.every((v,i)=>v===rgba[i]))return a;
+ const queue=[index];bytes.set(rgba,index*4);
+ for(let i=0;i<queue.length;i++){
+  const p=queue[i],px=p%a.w,py=Math.floor(p/a.w);
+  for(const n of [px>0?p-1:-1,px<a.w-1?p+1:-1,py>0?p-a.w:-1,py<a.h-1?p+a.w:-1]){
+   if(n>=0&&old.every((v,j)=>bytes[n*4+j]===v)){bytes.set(rgba,n*4);queue.push(n);}
+  }
+ }
+ return writePixels(a,frame,bytes);
+}
+export function treeWindOffset(a:PixelAsset,time:number,motion:boolean):number{
+ return a.id==='tree'&&a.frames.length===1&&motion?Math.round(Math.sin(time*1.6)*.8):0;
 }
 export function animationFrame(a:PixelAsset,time:number,motion:boolean):number{return motion?Math.floor(Math.max(0,time)*a.fps)%a.frames.length:0;}
 const cache=new WeakMap<PixelAsset,HTMLCanvasElement[]>();
@@ -53,7 +76,14 @@ export function frameCanvas(a:PixelAsset,i:number):HTMLCanvasElement{
  return frames[i];
 }
 export function drawAsset(ctx:CanvasRenderingContext2D,a:PixelAsset|undefined,x:number,y:number,time:number,motion:boolean):boolean{
- if(!a)return false;ctx.drawImage(frameCanvas(a,animationFrame(a,time,motion)),Math.round(x-a.ax),Math.round(y-a.ay));return true;
+ if(!a)return false;
+ const frame=frameCanvas(a,animationFrame(a,time,motion)),left=Math.round(x-a.ax),top=Math.round(y-a.ay),sway=treeWindOffset(a,time,motion);
+ // Single-frame trees keep their original wind behaviour; the lower trunk stays anchored.
+ // Explicit multi-frame animations take precedence, including deliberately static frames.
+ const split=Math.max(0,Math.min(a.h,a.ay-4));
+ if(sway&&split>0&&split<a.h){ctx.drawImage(frame,0,0,a.w,split,left+sway,top,a.w,split);ctx.drawImage(frame,0,split,a.w,a.h-split,left,top+split,a.w,a.h-split);}
+ else ctx.drawImage(frame,left,top);
+ return true;
 }
 export async function importPng(file:File,a:PixelAsset,sheet:boolean):Promise<PixelAsset>{
  if(file.size>4_000_000)throw Error('PNG too large');

@@ -158,7 +158,7 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
   }
  }
  const objects:{depth:number;draw:()=>void}[]=[{depth:103,draw:()=>{if(!art('house',48,103))house(c);}}];
- trees.forEach(([x,z],i)=>objects.push({depth:(z+.7)*TILE,draw:()=>{if(!art('tree',x*TILE+8,z*TILE+11))tree(c,x*TILE+8,z*TILE+11,v.time,v.motion,i);}}));
+ trees.forEach(([x,z],i)=>objects.push({depth:(z+.7)*TILE,draw:()=>{if(!drawAsset(c,assets.get('tree'),x*TILE+8,z*TILE+11,v.time+i/1.6,v.motion))tree(c,x*TILE+8,z*TILE+11,v.time,v.motion,i);}}));
  for(let x=8;x<13;x++)objects.push({depth:8*TILE+3,draw:()=>{const a=x*TILE,b=8*TILE;if(art('fence',a,b+3))return;box(c,a,b-5,16,2,'#a68155');box(c,a,b-1,16,2,'#bc9966');box(c,a,b-8,3,12,'#755638');box(c,a+1,b-8,1,10,'#d3b17b');}});
  v.plots.forEach(p=>objects.push({depth:p.z*TILE+13,draw:()=>{if(!p.kind||!art('crop-'+p.kind+'-'+p.stage,p.x*TILE+8,p.z*TILE+13))crop(c,p,v.time,v.motion);}}));
  for(const p of v.workspace?.placements??[])objects.push({depth:(p.y+1)*TILE,draw:()=>{art(p.id,p.x*TILE+8,(p.y+1)*TILE);}});

@@ -564,6 +564,24 @@ internal static class NativeShellWebSmoke
                 await ClickStoryAsync(".gambit-back");
                 await RequireGambitAsync("!document.querySelector('.gambit-fullscreen')", "Gambit did not return to the lobby.");
                 Console.WriteLine("PASS: Gambit native arrow geometry and mastery portrait bounds.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-lab-toggle]'))",
+                    "Midnight Valley did not open.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-lab-toggle]')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-edit-original]'))",
+                    "Valley docked editor did not open.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-edit-original]')?.click()");
+                await RequireGambitAsync("""
+                    (()=>{const c=document.querySelector('.valley-pixel-stage canvas'),v=document.querySelector('.valley-lab-pixels');
+                    return Boolean(c&&v&&c.width===32&&c.getBoundingClientRect().width>=384&&v.clientHeight>=300&&getComputedStyle(c).imageRendering==='pixelated')})()
+                    """, "Valley pixel canvas is too small or blurred.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-zoom-in]')?.click()");
+                await RequireGambitAsync("document.querySelector('.valley-pixel-stage canvas')?.getBoundingClientRect().width>=448",
+                    "Valley pixel zoom did not enlarge the editable canvas.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-back]')?.click()");
+                await RequireGambitAsync("!document.querySelector('.valley-screen')", "Valley did not return to the lobby.");
+                Console.WriteLine("PASS: Valley docked asset editor and integer pixel zoom.");
                 Console.WriteLine("PASS: WPF-free native React casino lobby.");
                 result = 0;
             }

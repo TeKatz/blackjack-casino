@@ -258,7 +258,7 @@ internal sealed partial class NativeShellForm
             {
                 if (!IsTrusted(null, args.Uri)) args.Cancel = true;
             };
-            core.NewWindowRequested += (_, args) => args.Handled = true;
+            core.NewWindowRequested += OpenValleyAssetWindow;
             core.PermissionRequested += (_, args) => args.State = CoreWebView2PermissionState.Deny;
             core.NavigationCompleted += (_, args) =>
             {
