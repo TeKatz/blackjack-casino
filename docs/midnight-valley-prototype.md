@@ -1,14 +1,13 @@
-# Midnight Valley — visual prototype
+# Midnight Valley — top-down pixel prototype
 
-A self-contained, offline 2.5D farming sandbox accessible from the Relaxed games category. This is a visual and interaction experiment, not yet a persistent career. It does not award credits, XP or casino progression and resets on leaving the screen.
+A self-contained offline farming sandbox accessible from Relaxed games. The previous isometric renderer is replaced by original 16-pixel top-down tile and sprite art, rendered into a low-resolution Canvas and enlarged by integer 2–5x CSS pixel scaling. All artwork is generated locally by code; no downloaded tilesets, sprites, textures or models are used. The lobby preview uses the same renderer.
 
-All art is original procedural Canvas geometry and a matching inline SVG lobby illustration. No downloaded sprites, textures, models or sounds are used. The existing React lobby is used for this phase rather than adding another Godot export; a future 3D production pipeline is not ruled out.
+- WASD moves the four-direction farmer; house, pond, fence, tree trunks and map edges block movement.
+- Select a tool and click a bed: five crop species, stages 0–4, 20 beds.
+- Next morning advances watered crops one stage; rain waters planted beds.
+- Time slider previews lighting, rain toggle previews weather. Camera zoom, follow mode and arrow-key free camera.
+- Motion setting suppresses decorative motion. English/German interface.
+- Camera and picking share the same logical pixel projection, with bounded camera offsets.
+- State remains session-local. No casino rewards, save migration, NPCs or persistent progression.
 
-- WASD: walk; house, pond and outer boundaries block movement.
-- Select a tool and click a bed to plant, water or harvest; five crops have stages 0–4.
-- Next morning: advances watered crops one stage, clears watering; rain waters all planted beds.
-- Time slider: preview lighting at any hour. Rain toggle previews weather. Camera zoom and follow/free camera mode; arrow keys pan in free mode.
-- Motion setting suppresses decorative motion. English/German controls.
-- Prototype state is local to the mounted screen. No native save schema or casino economy changes.
-
-The core simulation and projection have Vitest coverage. Visual and performance acceptance still require a packaged Windows playtest.
+Vitest covers simulation, projection, picking, camera bounds and direction selection. Packaged Windows visual acceptance remains a manual playtest.
