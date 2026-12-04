@@ -24,7 +24,7 @@ export function isFarmState(v:unknown):v is FarmState{
  Array.isArray(v.chests)&&v.chests.length<=32&&v.chests.every(c=>rec(c)&&tile(c)&&stacks(c.items,24));
 }
 export function isValleyMap(v:unknown):v is ValleyMap{
- if(!rec(v)||!isArea(v.id)||v.width!==areaSizes[v.id][0]||v.height!==areaSizes[v.id][1]||typeof v.en!=='string'||typeof v.de!=='string'||typeof v.indoor!=='boolean'||!Array.isArray(v.tiles)||v.tiles.length!==v.height||!v.tiles.every(t=>typeof t==='string'&&t.length===v.width&&/^[gpwbsf]+$/.test(t)))return false;
+ if(!rec(v)||!isArea(v.id)||v.width!==areaSizes[v.id][0]||v.height!==areaSizes[v.id][1]||typeof v.en!=='string'||typeof v.de!=='string'||typeof v.indoor!=='boolean'||!Array.isArray(v.tiles)||v.tiles.length!==v.height||!v.tiles.every(t=>typeof t==='string'&&t.length===v.width&&/^[gpwbsfhk]+$/.test(t)))return false;
  const area=v.id;
  return Array.isArray(v.scenery)&&v.scenery.length<=200&&v.scenery.every(s=>rec(s)&&id(s.slot)&&integer(s.x,0,areaSizes[area][0]*16)&&integer(s.y,0,areaSizes[area][1]*16))&&Array.isArray(v.portals)&&v.portals.length<=20&&v.portals.every(p=>rec(p)&&id(p.id)&&integer(p.x,0,areaSizes[area][0]-1)&&integer(p.z,0,areaSizes[area][1]-1)&&isArea(p.to)&&number(p.arrivalX)&&number(p.arrivalZ)&&tileInArea(p.to,Math.floor(p.arrivalX),Math.floor(p.arrivalZ))&&typeof p.en==='string'&&typeof p.de==='string'&&integer(p.opens,0,1439)&&integer(p.closes,1,1440));
 }

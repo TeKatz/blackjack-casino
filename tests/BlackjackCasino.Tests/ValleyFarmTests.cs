@@ -153,7 +153,7 @@ public sealed class ValleyFarmTests
         Assert.True(open.Success);Assert.Equal("shop",open.State.Area);
         var leave=Act(open.State with {Minute=1300},"travel","shop-village",6,11);
         Assert.True(leave.Success);Assert.Equal("village",leave.State.Area);
-        Assert.True(Act(At(leave.State,16.5,22.5),"travel","village-woods",16,23).Success);
+        Assert.True(Act(At(leave.State,16.5,34.5),"travel","village-woods",16,35).Success);
         Assert.False(Act(leave.State,"use","hoe",10,9).Success);
     }
     [Fact]
@@ -281,5 +281,52 @@ public sealed class ValleyFarmTests
     {
         var s=ValleyFarm.New();s.Inventory[1]=s.Inventory[1] with {Slot=0};Assert.False(ValleyFarm.Valid(s));
         s.Inventory[1]=s.Inventory[1] with {Slot=12};Assert.False(ValleyFarm.Valid(s));
+    }
+    [Fact]
+    public void TownRiverHasTwoIndependentTraversableCrossingsAndConnectedExits()
+    {
+        var map=ValleyMaps.Find("village")!;
+        Assert.Equal(52,map.Width);Assert.Equal(36,map.Height);
+        Assert.Equal(11,map.Scenery.Count(s=>s.Slot.StartsWith("prop-building-",StringComparison.Ordinal)));
+        Assert.Equal(11,map.Scenery.Where(s=>s.Slot.StartsWith("prop-building-",StringComparison.Ordinal)).Select(s=>s.Slot).Distinct().Count());
+        Assert.Equal(8,map.Tiles.Sum(row=>row.Count(c=>c=='h')));
+        Assert.Equal(8,map.Tiles.Sum(row=>row.Count(c=>c=='k')));
+        for(int z=0;z<map.Height;z++)Assert.Equal(4,map.Tiles[z].Count(c=>c is 'w' or 'h' or 'k'));
+        HashSet<(int X,int Z)> Reach(bool wood,bool stone)
+        {
+            var visited=new HashSet<(int,int)>{(1,12)};
+            var queue=new Queue<(int X,int Z)>();queue.Enqueue((1,12));
+            while(queue.TryDequeue(out var p))
+            foreach(var (dx,dz) in new (int,int)[]{(1,0),(-1,0),(0,1),(0,-1)})
+            {
+                var next=(X:p.X+dx,Z:p.Z+dz);
+                var tile=map.Tile(next.X,next.Z);
+                if(tile is 'w' or 'b' or 's'||(!wood&&tile=='h')||(!stone&&tile=='k')||!visited.Add(next))continue;
+                queue.Enqueue(next);
+            }
+            return visited;
+        }
+        foreach(var (wood,stone) in new[]{(true,false),(false,true)})
+        {
+            var reached=Reach(wood,stone);
+            Assert.Contains((46,12),reached);
+            Assert.Contains((16,35),reached);
+            Assert.Contains((10,8),reached);
+        }
+        Assert.DoesNotContain((46,12),Reach(false,false));
+        foreach(var resource in ValleyMaps.ExpansionResources().Where(o=>o.Area=="village"))
+            Assert.Contains(map.Tile(resource.X,resource.Z),new[]{'g','p'});
+    }
+    [Fact]
+    public void ExpandedTownPreservesOldCoordinatesAndExistingState()
+    {
+        var saved=ValleyFarm.New() with {Area="village",X=29.5,Z=21.5,Day=12,Coins=456};
+        Assert.True(ValleyFarm.Valid(saved));
+        var loaded=JsonSerializer.Deserialize<ValleyState>(JsonSerializer.Serialize(saved))!;
+        Assert.True(ValleyFarm.Valid(loaded));
+        Assert.Same(loaded,ValleyFarm.UpgradeWorld(loaded));
+        Assert.Equal(saved.Objects,loaded.Objects);Assert.Equal(saved.Inventory,loaded.Inventory);Assert.Equal(456L,loaded.Coins);
+        var returned=Act(At(loaded with {Area="woods"},31.5,1.5),"travel","woods-village",31,0);
+        Assert.True(returned.Success);Assert.Equal("village",returned.State.Area);Assert.Equal(34.5,returned.State.Z);
     }
 }

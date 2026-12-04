@@ -39,7 +39,7 @@ Frames are read left-to-right, top-to-bottom, without resizing. The compiled JSO
 - Frames: 1–96 pixels per dimension; 1–16 equal-sized frames per asset; 1–20 FPS. Terrain must be 16×16 with anchor 0,0.
 - Anchors ax, ay are integer sprite-local coordinates (0 through width/height). Objects are drawn at world anchor minus sprite anchor; props are bottom-center anchored to a tile by default.
 - Optional collision rectangles use sprite-local x/y and positive w/h, within frame bounds. Omission inherits the built-in footprint; [] explicitly disables collision. Props and crops default to passable. All frames share one collision shape set. Farmer collision is controlled by movement rules.
-- Placements reference existing prop IDs and an optional area ID, one prop per tile in each area. Omitted area means farm (18×18). Other bounds: village 32×24, woods 36×28, home and shop 14×12 each. Legacy farm-only packages and local deletion keys are unchanged. Unplaced assets are valid and immediately editable.
+- Placements reference existing prop IDs and an optional area ID, one prop per tile in each area. Omitted area means farm (18×18). Other bounds: village 52×36, woods 36×28, home and shop 14×12 each. Legacy farm-only packages and local deletion keys are unchanged. Unplaced assets are valid and immediately editable.
 - Single-frame tree sprites keep procedural wind; explicit frame sequences take precedence.
 - Up to 100 assets, 400 placements and 3 MB serialized workspace. These are explicit v1 safety limits; batches exceeding them require a planned storage/schema extension, not bypassing validation.
 - New data fields must be validated and migrated by both editor and compiler. Keep ID semantics stable. A new interactive object type, map topology or gameplay mechanic requires separate implementation; art-only prop batches do not.
@@ -65,3 +65,7 @@ Pixemith is used only for interface artwork, not world, item or character sprite
 ### Narrative graphics
 
 The sample character uses `prop-npc-mara` (16×24, anchor 8,20) and `prop-portrait-mara` / `prop-portrait-player` (48×48, anchor 24,48). Expression variants append `-happy`, `-thoughtful`, `-sad` or `-surprised`. All eleven slots are editable original art; the portrait renderer uses an authored expression override, then an authored neutral portrait, then the original fallback. The dialogue catalog controls speaker identity and expression independently of the graphics. Future character batches extend the slot registry alongside the native catalog.
+
+### Town Expansion
+
+`terrain-bridge-wood` and `terrain-bridge-stone` are 16×16 origin (0,0) editable deck tiles; the renderer draws outer rail details on the river crossing edges. Nine building slots use bottom-left anchors (0,h−4): rose 64×64, timber 64×80, slate 48×64, manor 96×80, workshop 80×64, stone 48×48, inn 80×80, riverhouse 80×64, garden 64×64 (prefix `prop-building-`). The shop and cottage retain their legacy 80×80/6,70 slot contract. `prop-town-flowers` and `prop-town-hedge` are 16×16, anchor 8,16. Old packs remain valid; village placement bounds are now 52×36.

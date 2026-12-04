@@ -1,7 +1,10 @@
+import {townDesigns} from '../src/lobby/valleyTownArt';
+import {defaultAnchor,defaultCollision,slotIds} from '../src/lobby/valleyAssets';
+import {isValleyMap} from '../src/lobby/valleyFarmBridge';
 import {blankAsset,emptyWorkspace,putAsset,place} from '../src/lobby/valleyAssets';
 import {commerceTile,type ValleyMap} from '../src/lobby/valleyMaps';
 import {describe,it,expect} from 'vitest';
-import {initialPlots,project,unproject,walkable,worldCollisions,nearestWalkable,cameraOrigin,pickPlot,farmerDirection} from '../src/lobby/valleyWorld';
+import {initialPlots,project,unproject,walkable,worldCollisions,nearestWalkable,cameraOrigin,pickPlot,farmerDirection,mapTerrain} from '../src/lobby/valleyWorld';
 describe('Midnight Valley prototype',()=>{
  it('starts with 20 distinct beds and five plant kinds',()=>{const p=initialPlots();expect(p).toHaveLength(20);expect(new Set(p.map(x=>x.x+':'+x.z)).size).toBe(20);expect(new Set(p.map(x=>x.kind).filter(Boolean)).size).toBe(5);});
  it('round trips the top-down ground projection',()=>{const [x,z]=unproject(...project(8.5,10.5));expect(x).toBeCloseTo(8.5);expect(z).toBeCloseTo(10.5);});
@@ -15,4 +18,21 @@ describe('Midnight Valley prototype',()=>{
  it('bounds the camera independently on rectangular maps',()=>{expect(cameraOrigin(36,28,160,160,'woods')).toEqual([416,288]);expect(cameraOrigin(0,0,320,320,'home')).toEqual([-48,-64]);expect(walkable(25,20,[],'woods')).toBe(true);expect(walkable(25,20,[],'farm')).toBe(false);});
  it('only collides with decorations in the active area and uses interior walls',()=>{const map:ValleyMap={id:'home',en:'Home',de:'Haus',width:14,height:12,indoor:true,tiles:Array.from({length:12},(_,z)=>z===0?'s'.repeat(14):'f'.repeat(14)),scenery:[],portals:[]};const a={...blankAsset('prop-box',16,16),collision:[{x:0,y:0,w:16,h:16}]};const w=place(putAsset(emptyWorkspace(),a),a.id,3,10,'home');const rects=worldCollisions(w,[],[],[],map);expect(walkable(3.5,10.5,rects,'home')).toBe(false);expect(walkable(3.5,.5,rects,'home')).toBe(false);expect(walkable(3.5,10.5,worldCollisions(w,[],[],[]),'farm')).toBe(true);});
  it('derives commerce interaction tiles from native scenery anchors',()=>{const map:ValleyMap={id:'farm',en:'Farm',de:'Farm',width:18,height:18,indoor:false,tiles:Array(18).fill('g'.repeat(18)),scenery:[{slot:'prop-shipping-bin',x:88,y:176}],portals:[]};expect(commerceTile(map)).toEqual({kind:'shipping',x:5,z:10});expect(commerceTile({...map,id:'woods'})).toBeUndefined();expect(commerceTile({...map,id:'shop',scenery:[{slot:'prop-interior-counter',x:104,y:80}]})).toEqual({kind:'shop',x:6,z:4});});
+ it('supports the expanded town with two walkable bridge materials and blocked river tiles',()=>{
+  const map:ValleyMap={id:'village',en:'Village',de:'Dorf',width:52,height:36,indoor:false,tiles:Array.from({length:36},(_,z)=>'g'.repeat(34)+(z===12||z===13?'hhhh':z===27||z===28?'kkkk':'wwww')+'g'.repeat(14)),scenery:[],portals:[]};
+  expect(isValleyMap(map)).toBe(true);
+  expect(mapTerrain(map,35,12)).toBe('terrain-bridge-wood');expect(mapTerrain(map,35,27)).toBe('terrain-bridge-stone');
+  const rects=worldCollisions(emptyWorkspace(),[],[],[],map);
+  for(let x=33;x<=38;x++){expect(walkable(x+.5,12.5,rects,'village')).toBe(true);expect(walkable(x+.5,27.5,rects,'village')).toBe(true);}
+  expect(walkable(35.5,20.5,rects,'village')).toBe(false);expect(cameraOrigin(52,36,160,160,'village')).toEqual([672,416]);
+ });
+ it('registers individual town buildings with correct editable anchors and footprints',()=>{
+  expect(Object.keys(townDesigns)).toHaveLength(9);
+  expect(new Set(Object.values(townDesigns).map(d=>d.w+'x'+d.h)).size).toBeGreaterThanOrEqual(5);
+  for(const [id,d] of Object.entries(townDesigns)){
+   expect(slotIds).toContain(id);expect(defaultAnchor(id)).toEqual([0,d.h-4]);
+   for(const r of defaultCollision(id)){expect(r.x+r.w).toBeLessThanOrEqual(d.w);expect(r.y+r.h).toBeLessThanOrEqual(d.h);}
+  }
+  expect(slotIds).toContain('terrain-bridge-wood');expect(slotIds).toContain('terrain-bridge-stone');
+ });
 });

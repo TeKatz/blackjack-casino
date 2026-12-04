@@ -65,6 +65,14 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
  const state=farm.state,area=state?.area??'farm',map=farm.maps.find(m=>m.id===area),[width,height]=areaSizes[area];
  const plots=area==='farm'?state?.plots??emptyPlots:emptyPlots,resources=useMemo(()=>state?.objects.filter(o=>(o.area??'farm')===area)??emptyResources,[state?.objects,area]),chests=area==='farm'?state?.chests??emptyChests:emptyChests;
  const target=commerceTile(map),dialogue=farm.dialogue,actors=farm.actors;
+ const miniPaths=useMemo(()=>{
+  const paths:Record<string,string>={};
+  if(map)for(let z=0;z<map.height;z++)for(let x=0;x<map.width;){
+   const tile=map.tiles[z][x];let end=x+1;while(end<map.width&&map.tiles[z][end]===tile)end++;
+   const span=end-x;paths[tile]=(paths[tile]??'')+`M${x} ${z}h${span}v1h-${span}Z`;x=end;
+  }
+  return Object.entries(paths);
+ },[map]);
 
  const day=state?.day??1,minute=state?.minute??480,harvest=state?.harvest??0,energy=state?.energy??100;
  const inventory=state?.inventory??[],capacity=state?.capacity??12;
@@ -210,14 +218,14 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
  return <section className={"valley-screen valley-living valley-visual"+(motionEnabled?"":" valley-no-motion")} aria-label="Midnight Valley" data-valley-front={front?front.field.x+':'+front.field.z:''} data-valley-front-kind={front?.kind??''} data-valley-saving={farm.pending} data-valley-last-action={lastAction}>
   <header className="valley-header">
    <button data-valley-back onClick={back} aria-disabled={farm.pending&&!!state}>‹ {tr('Lobby','Lobby')}</button>
-   <div><small>INTERACTION & QUEST SIGNALS · 0.9</small><h1>Midnight Valley</h1><small data-valley-area={area}>{areaName}</small></div>
+   <div><small>TOWN EXPANSION · 0.10</small><h1>Midnight Valley</h1><small data-valley-area={area}>{areaName}</small></div>
    <div className="valley-header-actions"><button data-valley-inventory-toggle onClick={()=>{if(farm.pending)return;keys.current.clear();setInventoryOpen(v=>!v);setChestTile(null);setTrade(null);}} disabled={!state||labOpen||!!dialogue}>{tr('Inventory','Inventar')} (Tab)</button><button type="button" data-valley-lab-toggle aria-pressed={labOpen} disabled={!!dialogue} onClick={toggleLab}>⚙ Asset Lab</button></div>
    <div className="valley-day" data-valley-day={day} data-valley-minute={minute}><strong><ValleyUiIcon name={rain?'rain':hour>=6&&hour<19?'sun':'moon'}/> {tr('Day','Tag')} {day} · {timeLabel}</strong><small>{tr('Harvest','Ernte')}: {harvest}</small>{state&&<strong className="valley-wallet" data-valley-coins={state.coins}><ValleyUiIcon name="gold"/> <ValleyCoinCounter value={state.coins} language={language} motion={motionEnabled}/></strong>}</div>
   </header>
   <div className={'valley-play'+(hasSide?' valley-lab-open':' valley-full-world')}>
    <div className="valley-game-stage">
     {state&&<div className="valley-map-routes"><strong>{areaName}</strong>{map&&<svg className="valley-mini-map" viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-label={tr('Area overview with exits and your position','Gebietsübersicht mit Ausgängen und deiner Position')}>
-      {map.tiles.map((row,z)=><g key={z}>{[...row].map((t,x)=><rect key={x} x={x} y={z} width={1} height={1} fill={t==='w'?'#477e85':t==='p'?'#b8a077':t==='b'||t==='s'?'#5e5547':t==='f'?'#bd9b70':'#6d8957'}/>)}</g>)}
+      {miniPaths.map(([t,d])=><path key={t} d={d} fill={t==='h'?'#926744':t==='k'?'#a6aaa1':t==='w'?'#477e85':t==='p'?'#b8a077':t==='b'||t==='s'?'#5e5547':t==='f'?'#bd9b70':'#6d8957'}/>)} 
       {map.portals.map(p=><rect key={p.id} x={p.x} y={p.z} width={1} height={1} fill={minute>=p.opens&&minute<p.closes?'#f4d18c':'#bc7771'}><title>{de?p.de:p.en}</title></rect>)}
       <circle cx={mapTile.x+.5} cy={mapTile.z+.5} r={.65} fill="#f3f5e1" stroke="#1b3127" strokeWidth={.2}/></svg>}<div>{map?.portals.map(p=><button key={p.id} data-valley-portal={p.id} disabled={!!farm.error||!!dialogue||nearPortal!==p.id} title={tr('Walk near the marked exit','Gehe zum markierten Ausgang')} onClick={()=>travel(p)}>{de?p.de:p.en}{p.opens>0?' · 08–18':''}</button>)}{target&&!labOpen&&<button data-valley-commerce={target.kind} disabled={!nearCommerce||!!farm.error||inventoryOpen||!!dialogue} onClick={openTrade}>{target.kind==='shop'?tr('Trade','Handeln'):tr('Shipping bin','Verkaufskiste')}</button>}{actors.map(a=><button key={a.id} data-valley-talk={a.id} data-valley-quest-available={!!a.questAvailable} disabled={nearNpc!==a.id||labOpen||inventoryOpen||!!dialogue||!!farm.error} onClick={()=>talk(a)}>{a.questAvailable?'! · ':''}{tr('Talk','Reden')}: {a.name[language]}</button>)}</div></div>}
     {arrival>0&&motionEnabled&&<div key={arrival} className="valley-area-arrival" aria-hidden="true"><span>{areaName}</span></div>}

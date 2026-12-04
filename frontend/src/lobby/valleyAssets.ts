@@ -1,3 +1,4 @@
+import {townDesign} from './valleyTownArt';
 import {dialogueArtIds} from './valleyDialogue';
 import {isArea,placementArea,tileInArea,sceneryIds,type AreaId} from './valleyMaps';
 // Versioned, self-contained pixel workspace. No file paths or executable content.
@@ -8,7 +9,7 @@ export type Workspace={schemaVersion:1;assets:PixelAsset[];placements:Placement[
 export const STORAGE_KEY='midnight-valley.asset-lab.v1';
 export const MAX_WORKSPACE_BYTES=3_000_000;
 export const emptyWorkspace=():Workspace=>({schemaVersion:1,assets:[],placements:[]});
-export const terrainIds=['terrain-grass','terrain-path','terrain-water','terrain-soil','terrain-wet','terrain-floor','terrain-wall'] as const;
+export const terrainIds=['terrain-grass','terrain-path','terrain-water','terrain-soil','terrain-wet','terrain-floor','terrain-wall','terrain-bridge-wood','terrain-bridge-stone'] as const;
 export const cropIds=['carrot','tomato','pumpkin','sunflower','cabbage'].flatMap(k=>Array.from({length:5},(_,i)=>'crop-'+k+'-'+i));
 export const farmerIds=['up','down','left','right'].flatMap(d=>['idle','walk'].map(a=>'farmer-'+d+'-'+a));
 export const resourceIds=['prop-resource-rock','prop-storage-chest','prop-forage-apple','prop-forage-branch'] as const;
@@ -147,6 +148,8 @@ export function collisionFromDrag(from:PixelPoint,to:PixelPoint):CollisionRect{
 // Default rectangles are expressed in the original sprite's local pixel coordinates.
 // For replacements, undefined inherits the slot footprint; [] explicitly disables it.
 export function defaultCollision(id:string):CollisionRect[]{
+ const d=townDesign(id);if(d)return [{x:4,y:12,w:d.w-8,h:d.h-19}];
+ if(id==='prop-town-hedge')return [{x:2,y:9,w:12,h:6}];
  if(id==='terrain-wall')return [{x:0,y:0,w:16,h:16}];
  if(id==='prop-building-shop'||id==='prop-building-cottage')return [{x:6,y:15,w:64,h:48}];
  if(id==='prop-interior-bed')return [{x:1,y:4,w:14,h:11}];
@@ -162,6 +165,7 @@ export function defaultCollision(id:string):CollisionRect[]{
  return [];
 }
 export function defaultAnchor(id:string):[number,number]{
+ const d=townDesign(id);if(d)return [0,d.h-4];
  if(id.startsWith('prop-portrait-'))return [24,48];
  if((resourceIds as readonly string[]).includes(id)||id.startsWith('prop-icon-'))return [8,16];if(id==='house'||id==='prop-building-shop'||id==='prop-building-cottage')return [6,70];if((sceneryIds as readonly string[]).includes(id))return [8,16];if(id==='tree')return [16,26];if(id==='fence')return [0,11];if(id.startsWith('terrain-'))return [0,0];if(id.startsWith('crop-'))return [8,21];return [8,20];
 }
