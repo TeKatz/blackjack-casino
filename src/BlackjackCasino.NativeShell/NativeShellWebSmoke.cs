@@ -578,6 +578,17 @@ internal static class NativeShellWebSmoke
                 await RequireGambitAsync("document.querySelectorAll('.valley-inventory-overlay .valley-inventory-grid .valley-inventory-slot').length===12",
                     "Valley starter backpack does not contain twelve slots.");
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-inventory-close]')?.click()");
+                await RequireGambitAsync("document.querySelector('[data-valley-area=farm]') && document.querySelectorAll('[data-valley-portal]').length===3",
+                    "Valley did not receive the linked farm map.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-portal=farm-home]'); if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Farmhouse entrance is unavailable from the starter position.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-area=home]'))",
+                    "Valley did not enter the farmhouse.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-portal=home-farm]'); if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Farmhouse exit is unavailable.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-area=farm]'))",
+                    "Valley did not return from the farmhouse.");
+
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-lab-toggle]')?.click()");
                 await RequireGambitAsync("Boolean(document.querySelector('[data-valley-edit-original]'))",
                     "Valley docked editor did not open.");

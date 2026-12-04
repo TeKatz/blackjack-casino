@@ -96,3 +96,13 @@
 .valley-screen button:disabled{cursor:default;opacity:.5}
 @media(max-width:720px){.valley-inventory-body{gap:10px}.valley-inventory-storage{padding-left:8px}.valley-hud-info{padding:5px;gap:4px}.valley-hud-actions button{padding:5px 3px;font-size:10px}.valley-hotbar{gap:2px;padding:3px}.valley-header-actions{gap:3px}.valley-header-actions button{padding:5px}.valley-stack-count{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.valley-energy i{transition:none}}
+
+.valley-map-routes{position:absolute;top:10px;left:10px;z-index:2;max-width:calc(100% - 20px);padding:7px 9px;background:#23382fe8;border:2px solid #9a8b61;color:#f2dba9;font-size:12px;display:grid;gap:4px}
+.valley-map-routes>div{display:flex;flex-wrap:wrap;gap:4px}.valley-map-routes button{font-size:11px;padding:4px 7px}.valley-map-routes button:disabled{opacity:.65}
+.valley-portal-prompt{position:absolute;left:50%;top:19%;transform:translateX(-50%);z-index:3;max-width:90%}.valley-portal-prompt button{background:#e2c48a;color:#26382d;font-weight:600;box-shadow:0 3px #25352999}
+.valley-area-arrival{position:absolute;inset:0;pointer-events:none;z-index:4;display:grid;place-items:center;background:#162820;animation:valley-arrive .65s ease-out both}
+.valley-area-arrival span{font:600 clamp(18px,3vw,34px) Georgia,serif;color:#f4dfb6;text-shadow:0 2px #14271e}
+@keyframes valley-arrive{0%{opacity:1}25%{opacity:.85}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.valley-area-arrival{display:none}}
+
+.valley-mini-map{display:block;width:112px;height:80px;max-width:100%;background:#293c30;border:1px solid #94865d;shape-rendering:crispEdges}.valley-map-routes>div{max-width:220px}.valley-mini-map circle{shape-rendering:geometricPrecision}

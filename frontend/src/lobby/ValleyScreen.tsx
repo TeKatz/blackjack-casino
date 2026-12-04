@@ -1,8 +1,9 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {drawValley,initialPlots,cameraOrigin,walkable,worldCollisions,nearestWalkable,SIZE,TILE,type WorldResource,type WorldChest} from './valleyWorld';
+import {drawValley,initialPlots,cameraOrigin,walkable,worldCollisions,nearestWalkable,TILE,type WorldResource,type WorldChest} from './valleyWorld';
 import {ValleyAssetLab,useValleyWorkspace} from './ValleyAssetLab';
 import {place} from './valleyAssets';
+import {areaSizes,placementArea,type Portal} from './valleyMaps';
 import {useValleyFarm,type FarmIntent,type FarmState} from './valleyFarmBridge';
 import {InventorySlots,ItemIcon} from './ValleyInventory';
 import './valley.css';
@@ -18,7 +19,7 @@ export function ValleyTileArt(){
  },[]);
  return <canvas ref={ref} width={224} height={126} className="valley-tile-art" aria-hidden="true"/>;
 }
-const emptyResources:WorldResource[]=[];const emptyChests:WorldChest[]=[];
+const emptyResources:WorldResource[]=[];const emptyChests:WorldChest[]=[];const emptyPlots:FarmState['plots']=[];
 export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en';motionEnabled:boolean;onBack:()=>void}){
  const de=language==='de',canvas=useRef<HTMLCanvasElement>(null);
  const tr=(en:string,ger:string)=>de?ger:en;
@@ -26,25 +27,28 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
  const [previewHour,setPreviewHour]=useState(12),[previewRain,setPreviewRain]=useState(false),[previewEnabled,setPreviewEnabled]=useState(false);
  const player=useRef({x:6.5,z:8.5,moving:false,direction:Math.PI/2}),camera=useRef({x:9,z:9}),keys=useRef(new Set<string>());
  const fx=useRef<{x:number;z:number;until:number;kind:string;item?:string}|undefined>(undefined),leaving=useRef(false);
- const [notice,setNotice]=useState('');
- const messages:Record<string,[string,string]>={loaded:['Farm loaded.','Farm geladen.'],ok:['Saved.','Gespeichert.'],rest:['Rested. +25 energy.','Ausgeruht. Bis zu 25 Energie.'],sleep:['A new morning. Energy restored.','Ein neuer Morgen. Energie aufgefüllt.'],eat:['Energy restored.','Energie aufgefüllt.'],craft:['Crafted.','Hergestellt.'],upgrade:['Backpack expanded!','Rucksack erweitert!'],transfer:['Items moved.','Gegenstände verschoben.'],tilled:['Soil prepared.','Boden umgegraben.'],cleared:['Soil restored.','Boden wiederhergestellt.'],planted:['Seed planted.','Saat gepflanzt.'],watered:['Watered.','Gegossen.'],harvest:['Harvest collected.','Ernte eingesammelt.'],placed:['Chest placed.','Truhe platziert.'],hit:['Keep going!','Weiter so!'],collected:['Resource collected.','Ressource gesammelt.'],energy:['Not enough energy. Eat or rest.','Zu wenig Energie. Iss etwas oder ruhe dich aus.'],reach:['Move closer.','Geh näher heran.'],full:['Not enough inventory space.','Nicht genug Inventarplatz.'],missing:['Missing item.','Gegenstand fehlt.'],materials:['Not enough materials.','Nicht genug Materialien.'],tool:['Use the matching tool.','Wähle das passende Werkzeug.'],home:['Rest at the farmhouse to sleep.','Zum Schlafen geh zum Farmhaus.'],target:['Nothing to do here with this item.','Hier kannst du diesen Gegenstand nicht verwenden.'],max:['Backpack fully upgraded.','Rucksack vollständig ausgebaut.'],chest:['Open the chest with a click.','Öffne die Truhe per Klick.'],stale:['State refreshed. Try again.','Spielstand aktualisiert. Versuche es erneut.'],'save-error':['Could not save. No action was committed.','Speichern fehlgeschlagen. Die Aktion wurde nicht übernommen.'],'load-error':['Farm could not be loaded. Existing save is protected.','Farm konnte nicht geladen werden. Der bestehende Spielstand bleibt geschützt.'],timeout:['Connection interrupted. Reload the farm.','Verbindung unterbrochen. Lade die Farm neu.'],'native-only':['Use the installed Windows build for persistent gameplay.','Für den persistenten Spielmodus wird der Windows-Build benötigt.'],'not-empty':['Empty the chest first.','Leere zuerst die Truhe.'],packed:['Chest picked up.','Truhe aufgenommen.'],invalid:['Invalid action.','Ungültige Aktion.']};
+ const [notice,setNotice]=useState(''),[arrival,setArrival]=useState(0),[nearPortal,setNearPortal]=useState<string|null>(null),[mapTile,setMapTile]=useState({x:6,z:8});
+ const transitioning=useRef(false);
+ const messages:Record<string,[string,string]>={loaded:['Farm loaded.','Farm geladen.'],ok:['Saved.','Gespeichert.'],rest:['Rested. +25 energy.','Ausgeruht. Bis zu 25 Energie.'],sleep:['A new morning. Energy restored.','Ein neuer Morgen. Energie aufgefüllt.'],eat:['Energy restored.','Energie aufgefüllt.'],craft:['Crafted.','Hergestellt.'],upgrade:['Backpack expanded!','Rucksack erweitert!'],transfer:['Items moved.','Gegenstände verschoben.'],tilled:['Soil prepared.','Boden umgegraben.'],cleared:['Soil restored.','Boden wiederhergestellt.'],planted:['Seed planted.','Saat gepflanzt.'],watered:['Watered.','Gegossen.'],harvest:['Harvest collected.','Ernte eingesammelt.'],placed:['Chest placed.','Truhe platziert.'],hit:['Keep going!','Weiter so!'],collected:['Resource collected.','Ressource gesammelt.'],energy:['Not enough energy. Eat or rest.','Zu wenig Energie. Iss etwas oder ruhe dich aus.'],reach:['Move closer.','Geh näher heran.'],full:['Not enough inventory space.','Nicht genug Inventarplatz.'],missing:['Missing item.','Gegenstand fehlt.'],materials:['Not enough materials.','Nicht genug Materialien.'],tool:['Use the matching tool.','Wähle das passende Werkzeug.'],home:['Rest at the farmhouse to sleep.','Zum Schlafen geh zum Farmhaus.'],target:['Nothing to do here with this item.','Hier kannst du diesen Gegenstand nicht verwenden.'],max:['Backpack fully upgraded.','Rucksack vollständig ausgebaut.'],chest:['Open the chest with a click.','Öffne die Truhe per Klick.'],stale:['State refreshed. Try again.','Spielstand aktualisiert. Versuche es erneut.'],'save-error':['Could not save. No action was committed.','Speichern fehlgeschlagen. Die Aktion wurde nicht übernommen.'],'load-error':['Farm could not be loaded. Existing save is protected.','Farm konnte nicht geladen werden. Der bestehende Spielstand bleibt geschützt.'],timeout:['Connection interrupted. Reload the farm.','Verbindung unterbrochen. Lade die Farm neu.'],'native-only':['Use the installed Windows build for persistent gameplay.','Für den persistenten Spielmodus wird der Windows-Build benötigt.'],'not-empty':['Empty the chest first.','Leere zuerst die Truhe.'],packed:['Chest picked up.','Truhe aufgenommen.'],travel:['New area reached.','Neues Gebiet erreicht.'],closed:['The store is closed (08:00–18:00).','Der Laden ist geschlossen (08:00–18:00).'],invalid:['Invalid action.','Ungültige Aktion.']};
  const message=(code:string)=>messages[code]?.[de?1:0]??code;
- const farm=useValleyFarm((state:FarmState)=>{player.current={x:state.x,z:state.z,direction:state.direction,moving:false};camera.current={x:state.x,z:state.z};setNotice(message('loaded'));},(reply,intent)=>{
+ const farm=useValleyFarm((state:FarmState)=>{transitioning.current=false;player.current={x:state.x,z:state.z,direction:state.direction,moving:false};camera.current={x:state.x,z:state.z};setNotice(message('loaded'));},(reply,intent)=>{
+  if(intent.action==='travel'){transitioning.current=false;if(reply.success&&reply.state){const next=reply.state;player.current={x:next.x,z:next.z,direction:next.direction,moving:false};camera.current={x:next.x,z:next.z};keys.current.clear();fx.current=undefined;setNearPortal(null);setSelected(null);setArrival(v=>v+1);}}
   if(intent.action!=='tick'||!reply.success&&reply.code!=='clock')setNotice(message(reply.code));
   if(reply.success&&intent.action==='use'&&intent.x!==undefined&&intent.z!==undefined)fx.current={x:intent.x,z:intent.z,until:performance.now()/1000+.6,kind:reply.code,item:intent.item};
   if(reply.success&&intent.action==='pack-chest'){setChestTile(null);}
   if(intent.action==='checkpoint'&&leaving.current){leaving.current=false;if(reply.success)onBack();}
  });
- const state=farm.state,plots=state?.plots??[],resources=state?.objects??emptyResources,chests=state?.chests??emptyChests;
+ const state=farm.state,area=state?.area??'farm',map=farm.maps.find(m=>m.id===area),[width,height]=areaSizes[area];
+ const plots=area==='farm'?state?.plots??emptyPlots:emptyPlots,resources=useMemo(()=>state?.objects.filter(o=>(o.area??'farm')===area)??emptyResources,[state?.objects,area]),chests=area==='farm'?state?.chests??emptyChests:emptyChests;
  const day=state?.day??1,minute=state?.minute??480,harvest=state?.harvest??0,energy=state?.energy??100;
  const inventory=state?.inventory??[],capacity=state?.capacity??12;
  const selectedStack=inventory.find(s=>s.id===selectedItem)??inventory[0],item=selectedStack?.id??'hand';
- const currentChest=chestTile?state?.chests.find(c=>c.x===chestTile.x&&c.z===chestTile.z):undefined;
+ const currentChest=chestTile&&area==='farm'?state?.chests.find(c=>c.x===chestTile.x&&c.z===chestTile.z):undefined;
  const [craftSeed,setCraftSeed]=useState('seed-carrot');
  const [zoom,setZoom]=useState(3),[follow,setFollow]=useState(true),[selected,setSelected]=useState<{x:number;z:number}|null>(null);
  const lab=useValleyWorkspace();
  const [showCollision,setShowCollision]=useState(false);
- const collisionRects=useMemo(()=>worldCollisions(lab.workspace,plots,resources,chests),[lab.workspace,plots,resources,chests]);
+ const collisionRects=useMemo(()=>worldCollisions(lab.workspace,plots,resources,chests,map),[lab.workspace,plots,resources,chests,map]);
  const [labOpen,setLabOpen]=useState(false),[assetId,setAssetId]=useState(''),[placing,setPlacing]=useState(false),[removing,setRemoving]=useState(false);
  const [portal]=useState(()=>{const el=document.createElement('div');el.className='valley-lab-host';return el;});
  const dock=useRef<HTMLDivElement>(null),popup=useRef<Window|null>(null),popupTimer=useRef<number|null>(null);
@@ -85,17 +89,20 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
  const toggleLab=()=>{if(labOpen)dockEditor();setLabOpen(o=>!o);setPlacing(false);setRemoving(false);setPreviewEnabled(false);setInventoryOpen(false);setChestTile(null);keys.current.clear();};
  const rendered=useRef<{origin:[number,number];w:number;h:number}|null>(null);
  const hour=labOpen&&previewEnabled?previewHour:minute/60,rain=labOpen&&previewEnabled?previewRain:!!state?.rain;
- const view=useRef({plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace,collisionRects,showCollision:labOpen&&showCollision,resources,chests,paused:inventoryOpen||!state||leaving.current});view.current={plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace,collisionRects,showCollision:labOpen&&showCollision,resources,chests,paused:inventoryOpen||!state};
- useEffect(()=>{const p=player.current;if(!walkable(p.x,p.z,collisionRects)){const safe=nearestWalkable(p.x,p.z,collisionRects);if(safe){[p.x,p.z]=safe;}else setNotice(de?'Keine freie Fläche mehr. Bitte Kollisionen korrigieren.':'No walkable area. Adjust collision shapes.');}},[collisionRects,de]);
+ const view=useRef({plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace,collisionRects,showCollision:labOpen&&showCollision,resources,chests,paused:inventoryOpen||!state,area,map,minute,width,height});view.current={plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace,collisionRects,showCollision:labOpen&&showCollision,resources,chests,paused:inventoryOpen||!state,area,map,minute,width,height};
+ useEffect(()=>{const p=player.current;if(!walkable(p.x,p.z,collisionRects,area)){const safe=nearestWalkable(p.x,p.z,collisionRects,area);if(safe){[p.x,p.z]=safe;}else setNotice(de?'Keine freie Fläche mehr. Bitte Kollisionen korrigieren.':'No walkable area. Adjust collision shapes.');}},[collisionRects,de,area]);
  function send(intent:FarmIntent){if(!farm.send(intent,player.current)){setNotice(tr('Wait for the current action or reload the farm.','Warte auf die aktuelle Aktion oder lade die Farm neu.'));return false;}return true;}
+ function travel(p:Portal){if(!state||farm.pending||farm.error||transitioning.current||inventoryOpen)return;if(Math.hypot(player.current.x-p.x-.5,player.current.z-p.z-.5)>2.25){setNotice(message('reach'));return;}if(minute<p.opens||minute>=p.closes){setNotice(message('closed'));return;}keys.current.clear();transitioning.current=send({action:'travel',x:p.x,z:p.z,item:p.id});}
+ const travelRef=useRef(travel);travelRef.current=travel;
  function back(){if(!state||farm.error){onBack();return;}if(farm.pending)return;keys.current.clear();leaving.current=true;if(!send({action:'checkpoint'}))leaving.current=false;}
  const controls=useRef({inventory,labOpen,inventoryOpen,setSelectedItem,setInventoryOpen,setChestTile});controls.current={inventory,labOpen,inventoryOpen,setSelectedItem,setInventoryOpen,setChestTile};
  useEffect(()=>{const timer=window.setInterval(()=>{if(!labOpen&&!inventoryOpen&&!document.hidden&&!leaving.current)farm.send({action:'tick'},player.current);},10000);return()=>window.clearInterval(timer);},[labOpen,inventoryOpen]);
  useEffect(()=>{if(inventoryOpen)keys.current.clear();},[inventoryOpen]);
  useEffect(()=>{
   const el=canvas.current;if(!el)return;const ctx=el.getContext('2d');if(!ctx)return;
-  let raf=0,last=0;
+  let raf=0,last=0,lastPortal:string|null=null,lastMapTile='';
   const down=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if((e.target as HTMLElement|null)?.closest('input,select,textarea,[contenteditable=true]'))return;const ctl=controls.current;
+   if(k==='e'&&!ctl.inventoryOpen&&!e.repeat){const p=view.current.map?.portals.find(p=>Math.hypot(player.current.x-p.x-.5,player.current.z-p.z-.5)<=2.25);if(p){e.preventDefault();travelRef.current(p);}return;}
    if(k==='escape'&&ctl.inventoryOpen){ctl.setInventoryOpen(false);ctl.setChestTile(null);return;}
    if(!ctl.labOpen&&k==='i'&&!e.repeat){ctl.setInventoryOpen(v=>!v);ctl.setChestTile(null);e.preventDefault();return;}
    if(!ctl.labOpen&&/^[0-9]$/.test(k)){const slot=ctl.inventory[(Number(k)+9)%10];if(slot)ctl.setSelectedItem(slot.id);e.preventDefault();return;}
@@ -108,14 +115,17 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
    const s=view.current,p=player.current,k=keys.current,cam=camera.current;
    const sx=Number(k.has('d'))-Number(k.has('a')),sy=Number(k.has('s'))-Number(k.has('w'));
    const norm=Math.max(1,Math.hypot(sx,sy)),dx=sx/norm*dt*2.7,dz=sy/norm*dt*2.7;
-   const oldX=p.x,oldZ=p.z;if(!s.paused&&(sx||sy)){p.direction=Math.atan2(sy,sx);if(walkable(p.x+dx,p.z,s.collisionRects))p.x+=dx;if(walkable(p.x,p.z+dz,s.collisionRects))p.z+=dz;}p.moving=p.x!==oldX||p.z!==oldZ;
+   const oldX=p.x,oldZ=p.z;if(!s.paused&&!transitioning.current&&!leaving.current&&(sx||sy)){p.direction=Math.atan2(sy,sx);if(walkable(p.x+dx,p.z,s.collisionRects,s.area))p.x+=dx;if(walkable(p.x,p.z+dz,s.collisionRects,s.area))p.z+=dz;}p.moving=p.x!==oldX||p.z!==oldZ;
    if(s.follow){cam.x+=(p.x-cam.x)*Math.min(1,dt*4);cam.z+=(p.z-cam.z)*Math.min(1,dt*4);}
-   else{const ax=Number(k.has('arrowright'))-Number(k.has('arrowleft')),ay=Number(k.has('arrowdown'))-Number(k.has('arrowup'));cam.x=Math.max(0,Math.min(SIZE,cam.x+ax*dt*3));cam.z=Math.max(0,Math.min(SIZE,cam.z+ay*dt*3));}
+   else{const ax=Number(k.has('arrowright'))-Number(k.has('arrowleft')),ay=Number(k.has('arrowdown'))-Number(k.has('arrowup'));cam.x=Math.max(0,Math.min(s.width,cam.x+ax*dt*3));cam.z=Math.max(0,Math.min(s.height,cam.z+ay*dt*3));}
    const bounds=el.parentElement!.getBoundingClientRect();
    const w=Math.max(1,Math.floor(bounds.width/s.zoom)),h=Math.max(1,Math.floor(bounds.height/s.zoom));
    if(el.width!==w||el.height!==h||el.style.width!==w*s.zoom+'px'){el.width=w;el.height=h;el.style.width=w*s.zoom+'px';el.style.height=h*s.zoom+'px';}
-   const origin=cameraOrigin(cam.x,cam.z,w,h);
-   drawValley(ctx,w,h,{x:cam.x,z:cam.z,hour:s.hour,time:now/1000,rain:s.rain,motion:s.motionEnabled,plots:s.plots,player:p,selected:s.selected,workspace:s.workspace,collisionOverlay:s.showCollision?s.collisionRects:undefined,resources:s.resources,chests:s.chests,effect:fx.current});
+   const origin=cameraOrigin(cam.x,cam.z,w,h,s.area);
+   drawValley(ctx,w,h,{x:cam.x,z:cam.z,hour:s.hour,time:now/1000,rain:s.rain,motion:s.motionEnabled,plots:s.plots,player:p,selected:s.selected,workspace:s.workspace,collisionOverlay:s.showCollision?s.collisionRects:undefined,resources:s.resources,chests:s.chests,effect:fx.current,map:s.map,minute:s.minute});
+   const nearby=s.map?.portals.find(g=>Math.hypot(p.x-g.x-.5,p.z-g.z-.5)<=2.25)?.id??null;
+   if(nearby!==lastPortal){lastPortal=nearby;setNearPortal(nearby);}
+   const tx=Math.floor(p.x),tz=Math.floor(p.z),tile=s.area+':'+tx+':'+tz;if(tile!==lastMapTile){lastMapTile=tile;setMapTile({x:tx,z:tz});}
    rendered.current={origin,w,h};
    raf=requestAnimationFrame(frame);
   };
@@ -127,29 +137,38 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
   if(!frame||rect.width<=0||rect.height<=0)return;
   const px=(e.clientX-rect.left)*frame.w/rect.width,py=(e.clientY-rect.top)*frame.h/rect.height;
   const x=Math.floor((px+frame.origin[0])/TILE),z=Math.floor((py+frame.origin[1])/TILE);
-  if(x<0||z<0||x>=SIZE||z>=SIZE)return;
-  if(labOpen&&(placing||removing)){lab.change(w=>place(w,removing?null:assetId,x,z));e.currentTarget.focus();return;}
-  if(labOpen||inventoryOpen||!state||farm.pending||farm.error)return;
+  if(x<0||z<0||x>=width||z>=height||transitioning.current)return;
+  if(labOpen&&(placing||removing)){lab.change(w=>place(w,removing?null:assetId,x,z,area));e.currentTarget.focus();return;}
+  if(inventoryOpen||!state||farm.pending||farm.error)return;
+  const portal=map?.portals.find(p=>p.x===x&&p.z===z);if(portal){travel(portal);return;}
+  if(labOpen)return;
   setSelected({x,z});
   if(Math.hypot(player.current.x-x-.5,player.current.z-z-.5)>2.25){setNotice(message('reach'));return;}
-  const chest=state.chests.find(c=>c.x===x&&c.z===z);
+  const chest=chests.find(c=>c.x===x&&c.z===z);
   if(chest){setChestTile({x,z});setInventoryOpen(true);return;}
-  if(lab.workspace.placements.some(p=>p.x===x&&p.y===z)){setNotice(tr('This tile has a developer decoration.','Dieses Feld enthält eine Entwickler-Dekoration.'));return;}
+  if(lab.workspace.placements.some(p=>placementArea(p)===area&&p.x===x&&p.y===z)){setNotice(tr('This tile has a developer decoration.','Dieses Feld enthält eine Entwickler-Dekoration.'));return;}
   if(Math.hypot(x+.5-player.current.x,z+.5-player.current.z)>.1)player.current.direction=Math.atan2(z+.5-player.current.z,x+.5-player.current.x);
   send({action:'use',x,z,item});e.currentTarget.focus();
  }
  const timeLabel=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
  const selectedDef=farm.catalog.find(d=>d.id===item),name=(id:string)=>{const d=farm.catalog.find(d=>d.id===id);return d?(de?d.de:d.en):id;};
  const hasSide=labOpen&&!detached;
+ const nearby=map?.portals.find(p=>p.id===nearPortal),areaName=map?(de?map.de:map.en):'Midnight Valley';
  return <section className="valley-screen valley-living" aria-label="Midnight Valley">
   <header className="valley-header">
    <button data-valley-back onClick={back} disabled={farm.pending&&!!state}>‹ {tr('Lobby','Lobby')}</button>
-   <div><small>LIVING FARM · 0.4</small><h1>Midnight Valley</h1></div>
+   <div><small>WORLD EXPANSION · 0.5</small><h1>Midnight Valley</h1><small data-valley-area={area}>{areaName}</small></div>
    <div className="valley-header-actions"><button data-valley-inventory-toggle onClick={()=>{setInventoryOpen(v=>!v);setChestTile(null);}} disabled={!state||labOpen}>{tr('Inventory','Inventar')} (I)</button><button type="button" data-valley-lab-toggle aria-pressed={labOpen} onClick={toggleLab}>⚙ Asset Lab</button></div>
    <div className="valley-day" data-valley-day={day} data-valley-minute={minute}><strong>{rain?'☂':hour>=6&&hour<19?'☀':'☾'} {tr('Day','Tag')} {day} · {timeLabel}</strong><small>{tr('Harvest','Ernte')}: {harvest}</small></div>
   </header>
   <div className={'valley-play'+(hasSide?' valley-lab-open':' valley-full-world')}>
    <div className="valley-game-stage">
+    {state&&<div className="valley-map-routes"><strong>{areaName}</strong>{map&&<svg className="valley-mini-map" viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-label={tr('Area overview with exits and your position','Gebietsübersicht mit Ausgängen und deiner Position')}>
+      {map.tiles.map((row,z)=><g key={z}>{[...row].map((t,x)=><rect key={x} x={x} y={z} width={1} height={1} fill={t==='w'?'#477e85':t==='p'?'#b8a077':t==='b'||t==='s'?'#5e5547':t==='f'?'#bd9b70':'#6d8957'}/>)}</g>)}
+      {map.portals.map(p=><rect key={p.id} x={p.x} y={p.z} width={1} height={1} fill={minute>=p.opens&&minute<p.closes?'#f4d18c':'#bc7771'}><title>{de?p.de:p.en}</title></rect>)}
+      <circle cx={mapTile.x+.5} cy={mapTile.z+.5} r={.65} fill="#f3f5e1" stroke="#1b3127" strokeWidth={.2}/></svg>}<div>{map?.portals.map(p=><button key={p.id} data-valley-portal={p.id} disabled={farm.pending||!!farm.error||nearPortal!==p.id} title={tr('Walk near the marked exit','Gehe zum markierten Ausgang')} onClick={()=>travel(p)}>{de?p.de:p.en}{p.opens>0?' · 08–18':''}</button>)}</div></div>}
+    {arrival>0&&motionEnabled&&<div key={arrival} className="valley-area-arrival" aria-hidden="true"><span>{areaName}</span></div>}
+    {nearby&&state&&!inventoryOpen&&<div className="valley-portal-prompt"><button onClick={()=>travel(nearby)} disabled={farm.pending||!!farm.error}>{minute>=nearby.opens&&minute<nearby.closes?'E · '+(de?nearby.de:nearby.en):tr('Closed · 08–18','Geschlossen · 08–18')}</button></div>}
     <div className="valley-viewport"><canvas ref={canvas} tabIndex={0} aria-label={tr('Farm: WASD to walk, click nearby tile to interact.','Farm: WASD zum Laufen, nahes Feld zum Interagieren anklicken.')} onPointerDown={clickBed}/></div>
     {!state&&<div className="valley-game-message" role="status"><h2>{tr('Your farm','Deine Farm')}</h2><p>{farm.error?message(farm.error):tr('Loading saved farm…','Spielstand wird geladen…')}</p>{farm.error&&<button onClick={farm.reload}>{tr('Retry','Erneut versuchen')}</button>}</div>}
     {state&&!labOpen&&<div className="valley-game-hud">
@@ -174,6 +193,6 @@ export function ValleyScreen({language,motionEnabled,onBack}:{language:'de'|'en'
    {hasSide&&<aside className="valley-panel"><div ref={dock} className="valley-dock"/></aside>}
   </div>
   {labOpen&&createPortal(<><div className="valley-window-toolbar"><button type="button" disabled={opening} onClick={detached?dockEditor:detachEditor}>{detached?tr('Dock in game','Im Spiel andocken'):opening?tr('Opening…','Öffne…'):tr('Separate window ↗','Separates Fenster ↗')}</button></div><div className="valley-preview-controls"><label className="valley-lab-check"><input type="checkbox" checked={previewEnabled} onChange={e=>setPreviewEnabled(e.target.checked)}/>{tr('Preview atmosphere only','Nur Atmosphärenvorschau')}</label><label>{tr('Preview hour','Vorschau-Stunde')}<input type="range" min="0" max="23" value={previewHour} disabled={!previewEnabled} onChange={e=>setPreviewHour(Number(e.target.value))}/></label><button disabled={!previewEnabled} aria-pressed={previewRain} onClick={()=>setPreviewRain(v=>!v)}>{tr('Preview rain','Regen-Vorschau')}</button><label>{tr('Camera zoom','Kamera-Zoom')}<input type="range" min="2" max="5" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label><button aria-pressed={follow} onClick={()=>setFollow(v=>!v)}>{follow?tr('Camera follows','Kamera folgt'):tr('Free camera','Freie Kamera')}</button></div><ValleyAssetLab language={language} workspace={lab.workspace} change={lab.change} status={lab.status} setStatus={lab.setStatus} reset={lab.reset} restoreAsset={lab.restoreAsset} selected={assetId} setSelected={setAssetId} placing={placing} setPlacing={setPlacing} removing={removing} setRemoving={setRemoving} showCollision={showCollision} setShowCollision={setShowCollision} ready={lab.ready}/></>,portal)}
-  <footer className="valley-footer"><span>WASD · {tr('Walk','Laufen')}　{tr('Click nearby tile','Nahes Feld anklicken')}　I · {tr('Backpack','Rucksack')}</span><span role="status">{labOpen&&(placing||removing)?tr('Click a map tile to place/remove decoration.','Klicke auf ein Feld zum Platzieren/Entfernen.'):notice||tr('Your farm, your rhythm.','Deine Farm, dein Rhythmus.')}</span></footer>
+  <footer className="valley-footer"><span>WASD · {tr('Walk','Laufen')}　E · {tr('Enter / exit','Betreten / Verlassen')}　{tr('Click nearby tile','Nahes Feld anklicken')}　I · {tr('Backpack','Rucksack')}</span><span role="status">{labOpen&&(placing||removing)?tr('Click a map tile to place/remove decoration.','Klicke auf ein Feld zum Platzieren/Entfernen.'):notice||tr('Your farm, your rhythm.','Deine Farm, dein Rhythmus.')}</span></footer>
  </section>;
 }

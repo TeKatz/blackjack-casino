@@ -1,17 +1,18 @@
+import {isArea,placementArea,tileInArea,sceneryIds,type AreaId} from './valleyMaps';
 // Versioned, self-contained pixel workspace. No file paths or executable content.
 export type CollisionRect={x:number;y:number;w:number;h:number};
 export type PixelAsset={id:string;w:number;h:number;ax:number;ay:number;fps:number;frames:string[];collision?:CollisionRect[]};
-export type Placement={id:string;x:number;y:number};
+export type Placement={id:string;x:number;y:number;area?:AreaId};
 export type Workspace={schemaVersion:1;assets:PixelAsset[];placements:Placement[]};
 export const STORAGE_KEY='midnight-valley.asset-lab.v1';
 export const MAX_WORKSPACE_BYTES=3_000_000;
 export const emptyWorkspace=():Workspace=>({schemaVersion:1,assets:[],placements:[]});
-export const terrainIds=['terrain-grass','terrain-path','terrain-water','terrain-soil','terrain-wet'] as const;
+export const terrainIds=['terrain-grass','terrain-path','terrain-water','terrain-soil','terrain-wet','terrain-floor','terrain-wall'] as const;
 export const cropIds=['carrot','tomato','pumpkin','sunflower','cabbage'].flatMap(k=>Array.from({length:5},(_,i)=>'crop-'+k+'-'+i));
 export const farmerIds=['up','down','left','right'].flatMap(d=>['idle','walk'].map(a=>'farmer-'+d+'-'+a));
 export const resourceIds=['prop-resource-rock','prop-storage-chest','prop-forage-apple','prop-forage-branch'] as const;
 export const itemIconIds=['hand','hoe','water','axe','pick','apple','wood','stone','chest',...['carrot','tomato','pumpkin','sunflower','cabbage'].flatMap(k=>[k,'seed-'+k])].map(k=>'prop-icon-'+k);
-export const slotIds=[...terrainIds,'house','tree','fence',...cropIds,...farmerIds,...resourceIds,...itemIconIds];
+export const slotIds=[...terrainIds,'house','tree','fence',...cropIds,...farmerIds,...resourceIds,...itemIconIds,...sceneryIds];
 export const validId=(id:unknown):id is string=>typeof id==='string'&&(slotIds.includes(id)||/^prop-[a-z0-9][a-z0-9-]{0,40}$/.test(id));
 export function encodePixels(bytes:Uint8ClampedArray):string{let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s);}
 export function decodePixels(frame:string):Uint8ClampedArray{return Uint8ClampedArray.from(atob(frame),c=>c.charCodeAt(0));}
@@ -33,17 +34,17 @@ export function validateWorkspace(input:unknown):Workspace{
   }
   return {id:a.id,w:a.w,h:a.h,ax:a.ax,ay:a.ay,fps:a.fps,frames,...(collision===undefined?{}:{collision})};
  });
- const placements=obj.placements.map(p=>{if(!p||!ids.has(p.id)||!p.id.startsWith('prop-')||!integer(p.x,0,17)||!integer(p.y,0,17))throw Error('Invalid placement');return {id:p.id,x:p.x,y:p.y};});
- if(new Set(placements.map(p=>p.x+':'+p.y)).size!==placements.length)throw Error('Duplicate placement');
+ const placements=obj.placements.map(p=>{if(!p||!ids.has(p.id)||!p.id.startsWith('prop-')||(p.area!==undefined&&!isArea(p.area))||!tileInArea(placementArea(p),p.x,p.y))throw Error('Invalid placement');return {id:p.id,x:p.x,y:p.y,...(placementArea(p)==='farm'?{}:{area:p.area})};});
+ if(new Set(placements.map(tileKey)).size!==placements.length)throw Error('Duplicate placement');
  return {schemaVersion:1,assets,placements};
 }
 export function parseWorkspace(raw:string):Workspace{if(raw.length>MAX_WORKSPACE_BYTES)throw Error('Workspace too large');return validateWorkspace(JSON.parse(raw));}
 export function putAsset(w:Workspace,a:PixelAsset):Workspace{return {...w,assets:[...w.assets.filter(b=>b.id!==a.id),a].sort((a,b)=>a.id.localeCompare(b.id))};}
 export function removeAsset(w:Workspace,id:string):Workspace{return {...w,assets:w.assets.filter(a=>a.id!==id),placements:w.placements.filter(p=>p.id!==id)};}
-export function place(w:Workspace,id:string|null,x:number,y:number):Workspace{
- if(!integer(x,0,17)||!integer(y,0,17)||id!==null&&(!id.startsWith('prop-')||!w.assets.some(a=>a.id===id)))return w;
- const placements=w.placements.filter(p=>p.x!==x||p.y!==y);
- return {...w,placements:id?[...placements,{id,x,y}]:placements};
+export function place(w:Workspace,id:string|null,x:number,y:number,area:AreaId='farm'):Workspace{
+ if(!isArea(area)||!tileInArea(area,x,y)||id!==null&&(!id.startsWith('prop-')||!w.assets.some(a=>a.id===id)))return w;
+ const placements=w.placements.filter(p=>placementArea(p)!==area||p.x!==x||p.y!==y);
+ return {...w,placements:id?[...placements,{id,x,y,...(area==='farm'?{}:{area})}]:placements};
 }
 export function blankAsset(id:string,w:number,h:number):PixelAsset{return {id,w,h,ax:Math.floor(w/2),ay:h,fps:6,frames:[encodePixels(new Uint8ClampedArray(w*h*4))]};}
 export type PixelPoint={x:number;y:number};
@@ -112,7 +113,8 @@ export async function importPng(file:File,a:PixelAsset,sheet:boolean):Promise<Pi
 export function exportWorkspace(w:Workspace):string{return JSON.stringify(validateWorkspace(w),null,2);}
 
 // Additive import: local entries win by default, replacement is explicit.
-const tileKey=(p:Placement)=>p.x+':'+p.y;
+function tileKey(p:Placement){return (placementArea(p)==='farm'?'':placementArea(p)+':')+p.x+':'+p.y;}
+function validTileKey(k:unknown){if(typeof k!=='string')return false;const parts=k.split(':');const area=parts.length===2?'farm':parts.shift();if(parts.length!==2||!isArea(area)||!parts.every(p=>/^\d{1,2}$/.test(p)))return false;return tileInArea(area,Number(parts[0]),Number(parts[1]));}
 export function mergeWorkspaces(local:Workspace,incoming:Workspace,replace=false):Workspace{
  const assets=new Map(local.assets.map(a=>[a.id,a]));
  for(const a of incoming.assets)if(replace||!assets.has(a.id))assets.set(a.id,a);
@@ -130,12 +132,12 @@ export function draftDelta(base:Workspace,local:Workspace):DraftDelta{
  return {schemaVersion:1,assets:local.assets.filter(a=>!sameAsset(a,old.get(a.id))||local.placements.some(p=>p.id===a.id&&!equal(p,oldP.get(tileKey(p))))),removedAssets:base.assets.filter(a=>!next.has(a.id)).map(a=>a.id),placements:local.placements.filter(p=>!equal(p,oldP.get(tileKey(p)))),removedPlacements:base.placements.filter(p=>!nextP.has(tileKey(p))).map(tileKey)};
 }
 export function applyDraft(base:Workspace,d:DraftDelta):Workspace{
- if(!d||d.schemaVersion!==1||!Array.isArray(d.assets)||d.assets.length>100||!Array.isArray(d.placements)||d.placements.length>400||!Array.isArray(d.removedAssets)||d.removedAssets.length>100||!d.removedAssets.every(validId)||!Array.isArray(d.removedPlacements)||d.removedPlacements.length>400||!d.removedPlacements.every(k=>typeof k==='string'&&/^(?:[0-9]|1[0-7]):(?:[0-9]|1[0-7])$/.test(k)))throw Error('Invalid draft');
+ if(!d||d.schemaVersion!==1||!Array.isArray(d.assets)||d.assets.length>100||!Array.isArray(d.placements)||d.placements.length>400||!Array.isArray(d.removedAssets)||d.removedAssets.length>100||!d.removedAssets.every(validId)||!Array.isArray(d.removedPlacements)||d.removedPlacements.length>400||!d.removedPlacements.every(validTileKey))throw Error('Invalid draft');
  if(new Set(d.assets.map(a=>a?.id)).size!==d.assets.length||new Set(d.placements.map(p=>p&&tileKey(p))).size!==d.placements.length)throw Error('Duplicate draft entries');
  const assets=new Map(base.assets.filter(a=>!d.removedAssets.includes(a.id)).map(a=>[a.id,a]));
  for(const a of d.assets){if(!a||!validId(a.id))throw Error('Invalid draft asset');assets.set(a.id,a);}
  const placements=new Map(base.placements.filter(p=>!d.removedPlacements.includes(tileKey(p))&&assets.has(p.id)).map(p=>[tileKey(p),p]));
- for(const p of d.placements){if(!p||!assets.has(p.id)||!p.id.startsWith('prop-')||!integer(p.x,0,17)||!integer(p.y,0,17))throw Error('Invalid draft placement');placements.set(tileKey(p),p);}
+ for(const p of d.placements){if(!p||!assets.has(p.id)||!p.id.startsWith('prop-')||(p.area!==undefined&&!isArea(p.area))||!tileInArea(placementArea(p),p.x,p.y))throw Error('Invalid draft placement');placements.set(tileKey(p),p);}
  return validateWorkspace({schemaVersion:1,assets:[...assets.values()],placements:[...placements.values()]});
 }
 export function collisionFromDrag(from:PixelPoint,to:PixelPoint):CollisionRect{
@@ -144,6 +146,11 @@ export function collisionFromDrag(from:PixelPoint,to:PixelPoint):CollisionRect{
 // Default rectangles are expressed in the original sprite's local pixel coordinates.
 // For replacements, undefined inherits the slot footprint; [] explicitly disables it.
 export function defaultCollision(id:string):CollisionRect[]{
+ if(id==='terrain-wall')return [{x:0,y:0,w:16,h:16}];
+ if(id==='prop-building-shop'||id==='prop-building-cottage')return [{x:6,y:15,w:64,h:48}];
+ if(id==='prop-interior-bed')return [{x:1,y:4,w:14,h:11}];
+ if(id==='prop-interior-table'||id==='prop-interior-counter'||id==='prop-interior-shelf'||id==='prop-interior-bench')return [{x:1,y:7,w:14,h:8}];
+ if(id==='prop-lantern'||id==='prop-signpost')return [{x:6,y:12,w:4,h:4}];
  if(id==='house')return [{x:6,y:15,w:64,h:48}];
  if(id==='tree')return [{x:14,y:24,w:4,h:4}];
  if(id==='fence')return [{x:0,y:8,w:16,h:2}];
@@ -153,7 +160,7 @@ export function defaultCollision(id:string):CollisionRect[]{
  return [];
 }
 export function defaultAnchor(id:string):[number,number]{
- if((resourceIds as readonly string[]).includes(id)||id.startsWith('prop-icon-'))return [8,16];if(id==='house')return [6,70];if(id==='tree')return [16,26];if(id==='fence')return [0,11];if(id.startsWith('terrain-'))return [0,0];if(id.startsWith('crop-'))return [8,21];return [8,20];
+ if((resourceIds as readonly string[]).includes(id)||id.startsWith('prop-icon-'))return [8,16];if(id==='house'||id==='prop-building-shop'||id==='prop-building-cottage')return [6,70];if((sceneryIds as readonly string[]).includes(id))return [8,16];if(id==='tree')return [16,26];if(id==='fence')return [0,11];if(id.startsWith('terrain-'))return [0,0];if(id.startsWith('crop-'))return [8,21];return [8,20];
 }
 export function editableCollision(a:PixelAsset):CollisionRect[]{
  if(a.collision!==undefined)return a.collision;

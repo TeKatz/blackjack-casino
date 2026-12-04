@@ -7,7 +7,8 @@ from pathlib import Path
 import re
 
 MAX_BYTES = 3_000_000
-TERRAIN = {"terrain-" + k for k in ("grass", "path", "water", "soil", "wet")}
+AREA_SIZES = {"farm": (18, 18), "village": (32, 24), "woods": (36, 28), "home": (14, 12), "shop": (14, 12)}
+TERRAIN = {"terrain-" + k for k in ("grass", "path", "water", "soil", "wet", "floor", "wall")}
 SLOTS = TERRAIN | {"house", "tree", "fence"} | {
     f"crop-{k}-{i}" for k in ("carrot", "tomato", "pumpkin", "sunflower", "cabbage") for i in range(5)
 } | {f"farmer-{d}-{a}" for d in ("up", "down", "left", "right") for a in ("idle", "walk")}
@@ -52,9 +53,13 @@ def validate(bundle):
                     raise ValueError("Collision outside sprite")
     for p in placements:
         key, x, y = p["id"], p["x"], p["y"]
-        if key not in ids or not key.startswith("prop-") or not integer(x, 0, 17) or not integer(y, 0, 17) or (x,y) in tiles:
+        area = p.get("area", "farm")
+        if area not in AREA_SIZES:
+            raise ValueError("Invalid placement area")
+        w, h = AREA_SIZES[area]
+        if key not in ids or not key.startswith("prop-") or not integer(x, 0, w-1) or not integer(y, 0, h-1) or (area,x,y) in tiles:
             raise ValueError("Invalid placement")
-        tiles.add((x,y))
+        tiles.add((area,x,y))
     if total > MAX_BYTES-100000 or len(json.dumps(bundle, separators=(",", ":")).encode("utf-8")) > MAX_BYTES:
         raise ValueError("Workspace byte limit")
     return bundle

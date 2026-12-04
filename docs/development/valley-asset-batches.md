@@ -5,7 +5,7 @@ All new art batches use the same validated workspace format as the in-game edito
 ## Production
 
 1. Produce original PNG sprites or rectangular sprite sheets at native pixel resolution. Use transparent RGBA, top-down perspective, and consistent scale (16 pixels per world tile).
-2. Assign stable IDs. Existing slots are `terrain-grass/path/water/soil/wet` (each with the terrain- prefix), `house`, `tree`, `fence`, `crop-{species}-{0..4}` (carrot, tomato, pumpkin, sunflower, cabbage), and `farmer-{up/down/left/right}-{idle/walk}`. New decorative assets use `prop-` plus 1–41 lowercase letters/digits/hyphens, beginning with a letter or digit.
+2. Assign stable IDs. Existing slots are `terrain-grass/path/water/soil/wet/floor/wall` (each with the terrain- prefix), `house`, `tree`, `fence`, `crop-{species}-{0..4}` (carrot, tomato, pumpkin, sunflower, cabbage), and `farmer-{up/down/left/right}-{idle/walk}`. New decorative assets use `prop-` plus 1–41 lowercase letters/digits/hyphens, beginning with a letter or digit.
 3. Compile a source manifest with `python tools/compile_valley_assets.py batch-source.json --output valley-batch.json` (Pillow required only for PNG compilation). Running the command without --output validates an existing export using only the Python standard library. The in-game importer validates again.
 4. Import the generated JSON in Asset Lab. New IDs and free placement tiles are merged automatically; matching local entries win unless explicit overwrite is selected. All imported assets appear in the searchable workspace library, including unplaced sprites.
 5. Approve a complete exported workspace, review origins and dimensions, validate it, and replace `src/BlackjackCasino.Assets/Valley/approved.json` in one normal commit. The existing sync and CI pipeline packages it. Never commit generated browser copies.
@@ -39,7 +39,7 @@ Frames are read left-to-right, top-to-bottom, without resizing. The compiled JSO
 - Frames: 1–96 pixels per dimension; 1–16 equal-sized frames per asset; 1–20 FPS. Terrain must be 16×16 with anchor 0,0.
 - Anchors ax, ay are integer sprite-local coordinates (0 through width/height). Objects are drawn at world anchor minus sprite anchor; props are bottom-center anchored to a tile by default.
 - Optional collision rectangles use sprite-local x/y and positive w/h, within frame bounds. Omission inherits the built-in footprint; [] explicitly disables collision. Props and crops default to passable. All frames share one collision shape set. Farmer collision is controlled by movement rules.
-- Placements reference existing prop IDs on 18×18 map tiles, one prop per tile. Unplaced assets are valid and immediately editable.
+- Placements reference existing prop IDs and an optional area ID, one prop per tile in each area. Omitted area means farm (18×18). Other bounds: village 32×24, woods 36×28, home and shop 14×12 each. Legacy farm-only packages and local deletion keys are unchanged. Unplaced assets are valid and immediately editable.
 - Single-frame tree sprites keep procedural wind; explicit frame sequences take precedence.
 - Up to 100 assets, 400 placements and 3 MB serialized workspace. These are explicit v1 safety limits; batches exceeding them require a planned storage/schema extension, not bypassing validation.
 - New data fields must be validated and migrated by both editor and compiler. Keep ID semantics stable. A new interactive object type, map topology or gameplay mechanic requires separate implementation; art-only prop batches do not.
@@ -49,3 +49,7 @@ The source PNGs may be retained separately for authorship records. The approved 
 ### Living Farm slots
 
 The following IDs use the existing `prop-` schema and need no format migration: `prop-resource-rock`, `prop-storage-chest`, `prop-forage-apple`, `prop-forage-branch`, and `prop-icon-{item-id}`. The built-in library exposes these slots for editing. Rock/chest collision defaults use the 16×16 bottom-center anchor; forage and icons are passable. The item catalog is sent by the native farm simulation. Existing approved artwork and local drafts keep precedence over fallback art. Developer placements of these sprites are visual decorations; player-owned chest and resource placement comes from the game state.
+
+### World Expansion slots
+
+The new floor and wall tiles remain 16×16. Village buildings use `prop-building-shop` and `prop-building-cottage` (80×80, anchor 6,70). Furniture slots are `prop-interior-bed/table/shelf/counter/bench/rug` with the full prefix, plus `prop-lantern` and `prop-signpost` (16×16, anchor 8,16). All appear in Asset Lab. Placements can carry `area: "village"`, `"woods"`, `"home"` or `"shop"`; the current map determines placement and removal. Existing sprites remain globally shared across all maps. The five native map definitions supply terrain, scenery positions and portals. Editing a door sprite does not change its portal destination.

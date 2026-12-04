@@ -3,11 +3,13 @@ namespace BlackjackCasino.Core.Valley;
 public sealed record ValleyItem(string Id, string En, string De, int MaxStack, int Energy = 0);
 public sealed record ValleyStack(string Id, int Count);
 public sealed record ValleyPlot(int X, int Z, string? Kind, int Stage, bool Wet, int Growth = 0);
-public sealed record ValleyObject(int X, int Z, string Kind, int Health, int ReturnDay = 0);
+public sealed record ValleyObject(int X, int Z, string Kind, int Health, int ReturnDay = 0) { public string Area { get; init; } = "farm"; }
 public sealed record ValleyChest(int X, int Z, List<ValleyStack> Items);
 public sealed record ValleyState
 {
     public int SchemaVersion { get; init; } = 1;
+    public int WorldVersion { get; init; }
+    public string Area { get; set; } = "farm";
     public long Revision { get; set; }
     public int Day { get; set; } = 1;
     public int Minute { get; set; } = 480;
@@ -79,7 +81,15 @@ public static class ValleyFarm
             s.Objects.Add(new(x,z,k,1));
         // A small starter bed demonstrates growth; all other grass is available for tilling.
         for(int i=0;i<5;i++)s.Plots.Add(new(8+i,9,null,0,false));
-        return s;
+        return UpgradeWorld(s);
+    }
+    public static ValleyState UpgradeWorld(ValleyState s)
+    {
+        if(s.WorldVersion==1)return s;
+        if(s.WorldVersion!=0||!Valid(s))throw new InvalidDataException("Invalid legacy farm state.");
+        var next=s.Copy() with {WorldVersion=1};
+        next.Objects.AddRange(ValleyMaps.ExpansionResources());
+        return next;
     }
     private static int Amount(List<ValleyStack> list,string id)=>list.Where(i=>i.Id==id).Sum(i=>i.Count);
     private static bool Add(List<ValleyStack> list,int capacity,string id,int count)
@@ -107,11 +117,11 @@ public static class ValleyFarm
         }
         return true;
     }
-    private static bool Position(double x,double z,double direction)=>double.IsFinite(x)&&double.IsFinite(z)&&double.IsFinite(direction)
-        &&x>=.35&&z>=.35&&x<=Size-.35&&z<=Size-.35&&Math.Abs(direction)<=Math.PI+.001;
-    private static bool Near(ValleyState s,int x,int z)=>Tile(x,z)&&Math.Sqrt(Math.Pow(s.X-x-.5,2)+Math.Pow(s.Z-z-.5,2))<=2.25;
-    private static bool Home(ValleyState s)=>s.X>=2&&s.X<=8&&s.Z>=1&&s.Z<=8;
-    private static bool Occupied(ValleyState s,int x,int z)=>s.Objects.Any(o=>o.X==x&&o.Z==z&&o.Health>0)||s.Chests.Any(c=>c.X==x&&c.Z==z);
+    private static bool Position(string area,double x,double z,double direction)=>ValleyMaps.Find(area) is {} map&&double.IsFinite(x)&&double.IsFinite(z)&&double.IsFinite(direction)
+        &&x>=.35&&z>=.35&&x<=map.Width-.35&&z<=map.Height-.35&&Math.Abs(direction)<=Math.PI+.001;
+    private static bool Near(ValleyState s,int x,int z)=>ValleyMaps.Find(s.Area)?.Contains(x,z)==true&&Math.Sqrt(Math.Pow(s.X-x-.5,2)+Math.Pow(s.Z-z-.5,2))<=2.25;
+    private static bool Home(ValleyState s)=>s.Area=="home"||(s.Area=="farm"&&s.X>=2&&s.X<=8&&s.Z>=1&&s.Z<=8);
+    private static bool Occupied(ValleyState s,int x,int z)=>s.Objects.Any(o=>o.Area==s.Area&&o.X==x&&o.Z==z&&o.Health>0)||(s.Area=="farm"&&s.Chests.Any(c=>c.X==x&&c.Z==z));
     private static void Advance(ValleyState s,int minutes)
     {
         int next=s.Minute+minutes;
@@ -127,7 +137,7 @@ public static class ValleyFarm
             for(int i=0;i<s.Objects.Count;i++)
             {
                 var o=s.Objects[i];
-                if(o.Health==0&&o.ReturnDay<=s.Day&&!s.Plots.Any(p=>p.X==o.X&&p.Z==o.Z)&&!s.Chests.Any(c=>c.X==o.X&&c.Z==o.Z))
+                if(o.Health==0&&o.ReturnDay<=s.Day&&(o.Area!="farm"||(!s.Plots.Any(p=>p.X==o.X&&p.Z==o.Z)&&!s.Chests.Any(c=>c.X==o.X&&c.Z==o.Z))))
                     s.Objects[i]=o with {Health=o.Kind=="tree"?3:o.Kind=="rock"?2:1,ReturnDay=0};
             }
         }
@@ -136,16 +146,22 @@ public static class ValleyFarm
     public static ValleyResult Apply(ValleyState original,ValleyIntent intent)
     {
         ValleyResult Fail(string code)=>new(false,code,original);
-        if(original.Revision>=9_007_199_254_740_990L||!Position(intent.PlayerX,intent.PlayerZ,intent.Direction))return Fail("invalid");
+        if(original.Revision>=9_007_199_254_740_990L||!Position(original.Area,intent.PlayerX,intent.PlayerZ,intent.Direction))return Fail("invalid");
         var s=original.Copy();s.X=intent.PlayerX;s.Z=intent.PlayerZ;s.Direction=intent.Direction;
         string code="ok"; int x=intent.X,z=intent.Z;string item=intent.Item;
-        int pi=s.Plots.FindIndex(p=>p.X==x&&p.Z==z),oi=s.Objects.FindIndex(o=>o.X==x&&o.Z==z&&o.Health>0),ci=s.Chests.FindIndex(c=>c.X==x&&c.Z==z);
+        int pi=s.Area=="farm"?s.Plots.FindIndex(p=>p.X==x&&p.Z==z):-1,oi=s.Objects.FindIndex(o=>o.Area==s.Area&&o.X==x&&o.Z==z&&o.Health>0),ci=s.Area=="farm"?s.Chests.FindIndex(c=>c.X==x&&c.Z==z):-1;
         var plot=pi>=0?s.Plots[pi]:null;
         var resource=oi>=0?s.Objects[oi]:null;
         bool Spend(int n){if(s.Energy<n)return false;s.Energy-=n;return true;}
         switch(intent.Action)
         {
             case "checkpoint":break;
+            case "travel":
+                if(s.WorldVersion!=1)return Fail("invalid");
+                var portal=ValleyMaps.Find(s.Area)?.Portals.FirstOrDefault(p=>p.Id==item&&p.X==x&&p.Z==z);
+                if(portal is null||!Near(s,x,z))return Fail("reach");
+                if(!portal.IsOpen(s.Minute))return Fail("closed");
+                s.Area=portal.To;s.X=portal.ArrivalX;s.Z=portal.ArrivalZ;s.Direction=Math.PI/2;code="travel";break;
             case "tick":Advance(s,10);break;
             case "rest":s.Energy=Math.Min(MaxEnergy,s.Energy+25);Advance(s,30);code="rest";break;
             case "sleep":
@@ -211,7 +227,7 @@ public static class ValleyFarm
                     return Fail("tool");
                 }
                 if(ci>=0)return Fail("chest");
-                if(item=="hoe"&&plot is null&&Terrain(x,z)=="grass")
+                if(s.Area=="farm"&&item=="hoe"&&plot is null&&Terrain(x,z)=="grass"&&!ValleyMaps.Find("farm")!.Portals.Any(p=>p.X==x&&p.Z==z))
                 {
                     if(!Spend(2))return Fail("energy");
                     s.Plots.Add(new(x,z,null,0,s.Rain));code="tilled";break;
@@ -232,7 +248,7 @@ public static class ValleyFarm
                     if(!Add(s.Inventory,s.Capacity,plot.Kind!,1)||!Add(s.Inventory,s.Capacity,"seed-"+plot.Kind,1))return Fail("full");
                     s.Plots[pi]=plot with {Kind=null,Stage=0,Growth=0};if(s.Harvest<int.MaxValue)s.Harvest++;code="harvest";break;
                 }
-                if(item=="chest"&&plot is null&&Terrain(x,z)=="grass"&&!Occupied(s,x,z)&&s.Chests.Count<32)
+                if(s.Area=="farm"&&item=="chest"&&plot is null&&Terrain(x,z)=="grass"&&!Occupied(s,x,z)&&s.Chests.Count<32&&!ValleyMaps.Find("farm")!.Portals.Any(p=>p.X==x&&p.Z==z))
                 {
                     if(!Take(s.Inventory,item,1))return Fail("missing");
                     s.Chests.Add(new(x,z,[]));code="placed";break;
@@ -245,20 +261,20 @@ public static class ValleyFarm
     }
     public static bool Valid(ValleyState s)
     {
-        if(s.SchemaVersion!=1||s.Revision<0||s.Revision>=9_007_199_254_740_991L||s.Day<1||s.Day>1_000_000||s.Minute<0||s.Minute>=1440||
-            s.Energy<0||s.Energy>MaxEnergy||s.Capacity is not (12 or 24 or 36 or 48)||s.Harvest<0||!Position(s.X,s.Z,s.Direction)
+        if(s.SchemaVersion!=1||s.WorldVersion is not (0 or 1)||(s.WorldVersion==0&&s.Area!="farm")||s.Revision<0||s.Revision>=9_007_199_254_740_991L||s.Day<1||s.Day>1_000_000||s.Minute<0||s.Minute>=1440||
+            s.Energy<0||s.Energy>MaxEnergy||s.Capacity is not (12 or 24 or 36 or 48)||s.Harvest<0||!Position(s.Area,s.X,s.Z,s.Direction)
             ||s.Inventory is null||s.Plots is null||s.Objects is null||s.Chests is null)return false;
         bool Stacks(List<ValleyStack> a,int capacity)=>a.Count<=capacity&&a.All(i=>i is not null&&Item(i.Id) is {} def&&i.Count>0&&i.Count<=def.MaxStack);
         if(!Stacks(s.Inventory,s.Capacity)||Catalog.Where(i=>i.MaxStack==1).Any(i=>Amount(s.Inventory,i.Id)!=1))return false;
-        if(s.Plots.Count>Size*Size||s.Objects.Count>Size*Size||s.Chests.Count>32)return false;
+        if(s.Plots.Count>Size*Size||s.Objects.Count>2048||s.Chests.Count>32)return false;
         if(s.Plots.Any(p=>p is null||!Tile(p.X,p.Z)||Terrain(p.X,p.Z)!="grass"||p.Stage<0||p.Stage>4||p.Growth<0||p.Growth>8||
             (p.Kind is null?p.Stage!=0||p.Growth!=0:!CropKinds.Contains(p.Kind)))||
-            s.Objects.Any(o=>o is null||!Tile(o.X,o.Z)||o.Kind is not ("tree" or "rock" or "apple" or "branch")||o.Health<0||o.Health>(o.Kind=="tree"?3:o.Kind=="rock"?2:1)||o.ReturnDay<0||o.ReturnDay>1_000_003)||
+            s.Objects.Any(o=>o is null||(s.WorldVersion==0&&o.Area!="farm")||ValleyMaps.Find(o.Area)?.Contains(o.X,o.Z)!=true||o.Kind is not ("tree" or "rock" or "apple" or "branch")||o.Health<0||o.Health>(o.Kind=="tree"?3:o.Kind=="rock"?2:1)||o.ReturnDay<0||o.ReturnDay>1_000_003)||
             s.Chests.Any(c=>c is null||!Tile(c.X,c.Z)||Terrain(c.X,c.Z)!="grass"||c.Items is null||!Stacks(c.Items,ChestCapacity)||c.Items.Any(i=>Item(i.Id)?.MaxStack==1)))return false;
         return s.Plots.Select(p=>(p.X,p.Z)).Distinct().Count()==s.Plots.Count&&
-            s.Objects.Select(o=>(o.X,o.Z)).Distinct().Count()==s.Objects.Count&&
+            s.Objects.Select(o=>(o.Area,o.X,o.Z)).Distinct().Count()==s.Objects.Count&&
             s.Chests.Select(c=>(c.X,c.Z)).Distinct().Count()==s.Chests.Count&&
-            !s.Plots.Any(p=>s.Objects.Any(o=>o.X==p.X&&o.Z==p.Z&&o.Health>0))&&
-            !s.Chests.Any(c=>s.Plots.Any(p=>p.X==c.X&&p.Z==c.Z)||s.Objects.Any(o=>o.X==c.X&&o.Z==c.Z&&o.Health>0));
+            !s.Plots.Any(p=>s.Objects.Any(o=>o.Area=="farm"&&o.X==p.X&&o.Z==p.Z&&o.Health>0))&&
+            !s.Chests.Any(c=>s.Plots.Any(p=>p.X==c.X&&p.Z==c.Z)||s.Objects.Any(o=>o.Area=="farm"&&o.X==c.X&&o.Z==c.Z&&o.Health>0));
     }
 }
