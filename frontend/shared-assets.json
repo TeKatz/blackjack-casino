@@ -2490,5 +2490,9 @@
   {
     "source": "src/BlackjackCasino.Assets/Gambit/story-art/credits.json",
     "target": "frontend/public/gambit/story-art/credits.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Valley/approved.json",
+    "target": "frontend/public/valley/approved.json"
   }
 ]

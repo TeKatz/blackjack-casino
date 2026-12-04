@@ -11,3 +11,13 @@ A self-contained offline farming sandbox accessible from Relaxed games. The prev
 - State remains session-local. No casino rewards, save migration, NPCs or persistent progression.
 
 Vitest covers simulation, projection, picking, camera bounds and direction selection. Packaged Windows visual acceptance remains a manual playtest.
+
+## In-game Asset Lab
+
+The Asset Lab button opens a local editing panel. Existing slots (terrain, farmhouse, tree, fence, crop growth stages, and all four farmer idle/walk directions) can be copied into an editable pixel asset. New decorative props can be created with a custom size, drawn with a brush/eraser, imported from PNG, or imported as a sheet of equal-sized frames in row-major order. Frame duplication/deletion, FPS, anchor position and animation preview are available. Placement and removal use map clicks in explicit placement mode. Decorative props are visual only and do not change collision or farming rules.
+
+Edits are visible immediately and are saved to the local WebView/browser storage when possible. Storage failures are reported; exporting a backup before closing is recommended. The JSON export contains the complete versioned workspace, exact RGBA pixels, animation metadata, anchors and placements. It is a standalone file; no GitHub credentials or network requests to GitHub are used. Importing a workspace replaces the local draft. The reset action restores the packaged approved artwork, which is loaded through the existing canonical asset alias system. Local drafts intentionally take precedence over packaged artwork until reset.
+
+Approved workspace source: `src/BlackjackCasino.Assets/Valley/approved.json`. A reviewed exported workspace can replace this file in one normal commit; the existing sync and release validation remain unchanged. No individual edit triggers CI. The initial approved workspace is empty; procedural defaults remain available as fallbacks. Version 1 limits: 96x96 pixels per frame, 16 frames per asset, 100 assets, 400 placements, 3 MB serialized workspace. Validation rejects malformed IDs, dimensions, pixel payloads and references. All imported imagery must be original or appropriately licensed before approval.
+
+This tool is included in the experimental Valley mode, not a standalone editor. It supports visual iteration; object collision authoring, layered editing, PNG export and native file-system persistence are not included. Native WebView2 export/download and interactive visual behavior still require manual acceptance.

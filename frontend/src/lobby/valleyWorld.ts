@@ -1,3 +1,4 @@
+import {blankAsset,drawAsset,encodePixels,terrainIds,type PixelAsset,type Workspace} from './valleyAssets';
 // Original procedural art and simulation for the Midnight Valley visual prototype.
 export type CropKind='carrot'|'tomato'|'pumpkin'|'sunflower'|'cabbage';
 export type Plot={x:number;z:number;kind:CropKind|null;stage:number;wet:boolean};
@@ -24,7 +25,7 @@ export function walkable(x:number,z:number):boolean{
  !(x>7.7&&x<13.3&&z>7.72&&z<8.28)&&
  !trees.some(([a,b])=>Math.abs(x-a-.5)<.35&&Math.abs(z-b-.7)<.35);
 }
-export type WorldView={x:number;z:number;hour:number;time:number;rain:boolean;motion:boolean;plots:readonly Plot[];player:{x:number;z:number;moving:boolean;direction:number};selected:Plot|null};
+export type WorldView={x:number;z:number;hour:number;time:number;rain:boolean;motion:boolean;plots:readonly Plot[];player:{x:number;z:number;moving:boolean;direction:number};selected:Plot|null;workspace?:Workspace};
 export function cameraOrigin(x:number,z:number,w:number,h:number):[number,number]{
  const offset=(v:number,span:number)=>Math.round(span>=SIZE*TILE?(SIZE*TILE-span)/2:Math.max(0,Math.min(SIZE*TILE-span,v*TILE-span/2)));
  return [offset(x,w),offset(z,h)];
@@ -129,6 +130,8 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
  const origin=cameraOrigin(v.x,v.z,w,h);
  c.save();c.translate(-origin[0],-origin[1]);
  const lookup=new Map(v.plots.map(p=>[p.x+':'+p.z,p]));
+ const assets=new Map(v.workspace?.assets.map(a=>[a.id,a])??[]);
+ const art=(id:string,x:number,y:number,animate=v.motion)=>drawAsset(c,assets.get(id),x,y,v.time,animate);
  for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++){
   const a=x*TILE,b=z*TILE,n=noise(x,z);
   const p=lookup.get(x+':'+z),pond=x>=13&&x<=16&&z>=2&&z<=5;
@@ -148,18 +151,55 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
   if(p){
    box(c,a,b,16,16,p.wet?'#67503f':'#a07953');box(c,a,b+15,16,1,p.wet?'#45392f':'#765238');
    for(let i=0;i<3;i++){box(c,a+2,b+3+i*4,12,1,p.wet?'#4d3e33':'#805a3d');box(c,a+3,b+4+i*4,9,1,p.wet?'#7b6250':'#b58b5e');}
+  }
+  art(p?(p.wet?'terrain-wet':'terrain-soil'):pond?'terrain-water':path?'terrain-path':'terrain-grass',a,b);
+  if(p){
    if(v.selected?.x===x&&v.selected.z===z){box(c,a,b,16,1,'#fff0b5');box(c,a,b+15,16,1,'#fff0b5');box(c,a,b,1,16,'#fff0b5');box(c,a+15,b,1,16,'#fff0b5');}
   }
  }
- const objects:{depth:number;draw:()=>void}[]=[{depth:103,draw:()=>house(c)}];
- trees.forEach(([x,z],i)=>objects.push({depth:(z+.7)*TILE,draw:()=>tree(c,x*TILE+8,z*TILE+11,v.time,v.motion,i)}));
- for(let x=8;x<13;x++)objects.push({depth:8*TILE+3,draw:()=>{const a=x*TILE,b=8*TILE;box(c,a,b-5,16,2,'#a68155');box(c,a,b-1,16,2,'#bc9966');box(c,a,b-8,3,12,'#755638');box(c,a+1,b-8,1,10,'#d3b17b');}});
- v.plots.forEach(p=>objects.push({depth:p.z*TILE+13,draw:()=>crop(c,p,v.time,v.motion)}));
- objects.push({depth:v.player.z*TILE,draw:()=>farmer(c,Math.round(v.player.x*TILE),Math.round(v.player.z*TILE),v.player.direction,v.player.moving,v.time,v.motion)});
+ const objects:{depth:number;draw:()=>void}[]=[{depth:103,draw:()=>{if(!art('house',48,103))house(c);}}];
+ trees.forEach(([x,z],i)=>objects.push({depth:(z+.7)*TILE,draw:()=>{if(!art('tree',x*TILE+8,z*TILE+11))tree(c,x*TILE+8,z*TILE+11,v.time,v.motion,i);}}));
+ for(let x=8;x<13;x++)objects.push({depth:8*TILE+3,draw:()=>{const a=x*TILE,b=8*TILE;if(art('fence',a,b+3))return;box(c,a,b-5,16,2,'#a68155');box(c,a,b-1,16,2,'#bc9966');box(c,a,b-8,3,12,'#755638');box(c,a+1,b-8,1,10,'#d3b17b');}});
+ v.plots.forEach(p=>objects.push({depth:p.z*TILE+13,draw:()=>{if(!p.kind||!art('crop-'+p.kind+'-'+p.stage,p.x*TILE+8,p.z*TILE+13))crop(c,p,v.time,v.motion);}}));
+ for(const p of v.workspace?.placements??[])objects.push({depth:(p.y+1)*TILE,draw:()=>{art(p.id,p.x*TILE+8,(p.y+1)*TILE);}});
+ objects.push({depth:v.player.z*TILE,draw:()=>{const x=Math.round(v.player.x*TILE),y=Math.round(v.player.z*TILE),dir=farmerDirection(v.player.direction);if(!art('farmer-'+dir+'-'+(v.player.moving?'walk':'idle'),x,y,v.motion&&v.player.moving))farmer(c,x,y,v.player.direction,v.player.moving,v.time,v.motion);}});
  objects.sort((a,b)=>a.depth-b.depth).forEach(o=>o.draw());
  c.restore();
  const night=Math.max(0,Math.min(.5,(Math.abs(v.hour-12)-5)/12));
  if(night)box(c,0,0,w,h,'rgba(24,35,78,'+night+')');
  if(v.hour>=16&&v.hour<20)box(c,0,0,w,h,'#ed9a481b');
  if(v.rain){box(c,0,0,w,h,'#435c7425');for(let i=0;i<100;i++){const x=Math.floor(noise(i,9)*w),y=Math.floor((noise(i,5)*h+(v.motion?v.time*85:0))%h);box(c,x,y,1,4,'#d8e9e879');}}
+}
+
+// Capture the existing procedural art as editable, transparent source frames.
+export function makeDefaultAsset(id:string):PixelAsset{
+ let w=16,h=16,ax=8,ay=13,count=1;
+ if((terrainIds as readonly string[]).includes(id)){ax=0;ay=0;}
+ else if(id==='tree'){w=32;h=32;ax=16;ay=26;}
+ else if(id==='house'){w=80;h=80;ax=6;ay=70;}
+ else if(id==='fence'){ax=0;ay=11;}
+ else if(id.startsWith('farmer-')){h=24;ay=20;count=id.endsWith('-walk')?4:1;}
+ else if(id.startsWith('crop-')){h=24;ay=21;}
+ const asset={...blankAsset(id,w,h),ax,ay,fps:8};
+ if(id.startsWith('prop-'))return asset;
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const c=canvas.getContext('2d')!;
+ const frames:string[]=[];
+ for(let i=0;i<count;i++){
+  c.clearRect(0,0,w,h);c.save();
+  if(id==='house'){c.translate(ax-48,ay-103);house(c);}
+  else if(id==='tree')tree(c,ax,ay,0,false,0);
+  else if(id==='fence'){box(c,0,3,16,2,'#a68155');box(c,0,7,16,2,'#bc9966');box(c,0,0,3,12,'#755638');box(c,1,0,1,10,'#d3b17b');}
+  else if(id.startsWith('farmer-')){const dir=id.split('-')[1];const angle=dir==='up'?-Math.PI/2:dir==='down'?Math.PI/2:dir==='left'?Math.PI:0;farmer(c,ax,ay,angle,count>1,i/8+.001,true);}
+  else if(id.startsWith('crop-')){const [,kind,stage]=id.split('-');c.translate(ax-8,ay-13);crop(c,{x:0,z:0,kind:kind as CropKind,stage:Number(stage),wet:false},0,false);}
+  else {
+   const color=id==='terrain-grass'?'#7e9f59':id==='terrain-path'?'#c4aa79':id==='terrain-water'?'#4e8d92':id==='terrain-wet'?'#67503f':'#a07953';
+   box(c,0,0,16,16,color);
+   if(id==='terrain-grass')for(let j=0;j<5;j++)box(c,(j*7)%14,(j*11)%14,2,1,j%2?'#8bac64':'#63874d');
+   if(id==='terrain-path'){box(c,2,3,2,1,'#d9c18e');box(c,10,11,3,1,'#ad9265');}
+   if(id==='terrain-water'){box(c,4,5,7,1,'#9bc7b9');box(c,3,11,9,1,'#39747f');}
+   if(id==='terrain-soil'||id==='terrain-wet')for(let j=0;j<3;j++)box(c,2,3+j*4,12,1,id==='terrain-wet'?'#4d3e33':'#805a3d');
+  }
+  c.restore();frames.push(encodePixels(c.getImageData(0,0,w,h).data));
+ }
+ return {...asset,frames};
 }

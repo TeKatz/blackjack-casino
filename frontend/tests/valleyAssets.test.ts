@@ -1,0 +1,11 @@
+import approved from '../../src/BlackjackCasino.Assets/Valley/approved.json';
+import {describe,it,expect} from 'vitest';
+import {blankAsset,emptyWorkspace,paintPixel,decodePixels,putAsset,place,removeAsset,parseWorkspace,exportWorkspace,animationFrame,validateWorkspace} from '../src/lobby/valleyAssets';
+describe('Valley asset workspace',()=>{
+ it('validates the canonical approved bundle before packaging',()=>{expect(validateWorkspace(approved)).toEqual(approved);});
+ it('roundtrips exact RGBA pixels, metadata and placements',()=>{let a=blankAsset('prop-flower',16,16);a=paintPixel(a,0,3,5,'#ff8844');const w=place(putAsset(emptyWorkspace(),a),a.id,8,7);expect(parseWorkspace(exportWorkspace(w))).toEqual(w);expect(Array.from(decodePixels(a.frames[0]).slice((5*16+3)*4,(5*16+3)*4+4))).toEqual([255,136,68,255]);});
+ it('erases and rejects out-of-range painting',()=>{let a=paintPixel(blankAsset('prop-test',2,2),0,1,1,'#ffffff');expect(paintPixel(a,0,2,1,'#123456')).toBe(a);a=paintPixel(a,0,1,1,null);expect(Array.from(decodePixels(a.frames[0]))).toEqual(Array(16).fill(0));});
+ it('replaces a placement and removes orphaned placements with the asset',()=>{let w=putAsset(putAsset(emptyWorkspace(),blankAsset('prop-a',2,2)),blankAsset('prop-b',2,2));w=place(place(w,'prop-a',1,2),'prop-b',1,2);expect(w.placements).toEqual([{id:'prop-b',x:1,y:2}]);expect(removeAsset(w,'prop-b').placements).toEqual([]);expect(place(w,'prop-a',18,0)).toBe(w);});
+ it('rejects unsafe IDs, invalid payloads, wrong terrain dimensions and dangling references',()=>{expect(()=>validateWorkspace(putAsset(emptyWorkspace(),blankAsset('../bad',2,2)))).toThrow();expect(()=>validateWorkspace(putAsset(emptyWorkspace(),{...blankAsset('tree',2,2),frames:['bad']}))).toThrow();expect(()=>validateWorkspace(putAsset(emptyWorkspace(),blankAsset('terrain-grass',2,2)))).toThrow();expect(()=>validateWorkspace({...emptyWorkspace(),placements:[{id:'prop-missing',x:1,y:1}]})).toThrow();});
+ it('loops animation and respects reduced motion',()=>{const a=blankAsset('prop-test',2,2);a.frames=[a.frames[0],a.frames[0],a.frames[0]];a.fps=4;expect(animationFrame(a,.5,true)).toBe(2);expect(animationFrame(a,.75,true)).toBe(0);expect(animationFrame(a,.5,false)).toBe(0);});
+});

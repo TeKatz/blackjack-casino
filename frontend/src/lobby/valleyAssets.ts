@@ -1,0 +1,74 @@
+// Versioned, self-contained pixel workspace. No file paths or executable content.
+export type PixelAsset={id:string;w:number;h:number;ax:number;ay:number;fps:number;frames:string[]};
+export type Placement={id:string;x:number;y:number};
+export type Workspace={schemaVersion:1;assets:PixelAsset[];placements:Placement[]};
+export const STORAGE_KEY='midnight-valley.asset-lab.v1';
+export const MAX_WORKSPACE_BYTES=3_000_000;
+export const emptyWorkspace=():Workspace=>({schemaVersion:1,assets:[],placements:[]});
+export const terrainIds=['terrain-grass','terrain-path','terrain-water','terrain-soil','terrain-wet'] as const;
+export const cropIds=['carrot','tomato','pumpkin','sunflower','cabbage'].flatMap(k=>Array.from({length:5},(_,i)=>'crop-'+k+'-'+i));
+export const farmerIds=['up','down','left','right'].flatMap(d=>['idle','walk'].map(a=>'farmer-'+d+'-'+a));
+export const slotIds=[...terrainIds,'house','tree','fence',...cropIds,...farmerIds];
+export const validId=(id:unknown):id is string=>typeof id==='string'&&(slotIds.includes(id)||/^prop-[a-z0-9][a-z0-9-]{0,40}$/.test(id));
+export function encodePixels(bytes:Uint8ClampedArray):string{let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s);}
+export function decodePixels(frame:string):Uint8ClampedArray{return Uint8ClampedArray.from(atob(frame),c=>c.charCodeAt(0));}
+const integer=(n:unknown,min:number,max:number):n is number=>typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max;
+export function validateWorkspace(input:unknown):Workspace{
+ if(!input||typeof input!=='object')throw Error('Invalid workspace');
+ const obj=input as Workspace;
+ if(obj.schemaVersion!==1||!Array.isArray(obj.assets)||obj.assets.length>100||!Array.isArray(obj.placements)||obj.placements.length>400)throw Error('Invalid workspace schema or limits');
+ const ids=new Set<string>();let total=0;
+ const assets=obj.assets.map(a=>{
+  if(!a||!validId(a.id)||ids.has(a.id)||!integer(a.w,1,96)||!integer(a.h,1,96)||!integer(a.ax,0,a.w)||!integer(a.ay,0,a.h)||!integer(a.fps,1,20)||!Array.isArray(a.frames)||a.frames.length<1||a.frames.length>16)throw Error('Invalid asset metadata');
+  if((terrainIds as readonly string[]).includes(a.id)&&(a.w!==16||a.h!==16||a.ax!==0||a.ay!==0))throw Error('Terrain requires 16x16 and origin 0,0');
+  ids.add(a.id);const size=a.w*a.h*4;
+  const frames=a.frames.map(f=>{if(typeof f!=='string'||f.length!==Math.ceil(size/3)*4||!(/^[A-Za-z0-9+/]+={0,2}$/).test(f)|| (f.endsWith('==')?2:f.endsWith('=')?1:0)!==(3-size%3)%3)throw Error('Invalid pixel frame');total+=f.length;if(total>MAX_WORKSPACE_BYTES-100000)throw Error('Workspace too large');return f;});
+  return {id:a.id,w:a.w,h:a.h,ax:a.ax,ay:a.ay,fps:a.fps,frames};
+ });
+ const placements=obj.placements.map(p=>{if(!p||!ids.has(p.id)||!p.id.startsWith('prop-')||!integer(p.x,0,17)||!integer(p.y,0,17))throw Error('Invalid placement');return {id:p.id,x:p.x,y:p.y};});
+ if(new Set(placements.map(p=>p.x+':'+p.y)).size!==placements.length)throw Error('Duplicate placement');
+ return {schemaVersion:1,assets,placements};
+}
+export function parseWorkspace(raw:string):Workspace{if(raw.length>MAX_WORKSPACE_BYTES)throw Error('Workspace too large');return validateWorkspace(JSON.parse(raw));}
+export function putAsset(w:Workspace,a:PixelAsset):Workspace{return {...w,assets:[...w.assets.filter(b=>b.id!==a.id),a].sort((a,b)=>a.id.localeCompare(b.id))};}
+export function removeAsset(w:Workspace,id:string):Workspace{return {...w,assets:w.assets.filter(a=>a.id!==id),placements:w.placements.filter(p=>p.id!==id)};}
+export function place(w:Workspace,id:string|null,x:number,y:number):Workspace{
+ if(!integer(x,0,17)||!integer(y,0,17)||id!==null&&(!id.startsWith('prop-')||!w.assets.some(a=>a.id===id)))return w;
+ const placements=w.placements.filter(p=>p.x!==x||p.y!==y);
+ return {...w,placements:id?[...placements,{id,x,y}]:placements};
+}
+export function blankAsset(id:string,w:number,h:number):PixelAsset{return {id,w,h,ax:Math.floor(w/2),ay:h,fps:6,frames:[encodePixels(new Uint8ClampedArray(w*h*4))]};}
+export function paintPixel(a:PixelAsset,frame:number,x:number,y:number,color:string|null):PixelAsset{
+ if(!integer(frame,0,a.frames.length-1)||!integer(x,0,a.w-1)||!integer(y,0,a.h-1)||color!==null&&!/^#[a-f0-9]{6}$/i.test(color))return a;
+ const bytes=decodePixels(a.frames[frame]),i=(y*a.w+x)*4;
+ const rgba=color?[parseInt(color.slice(1,3),16),parseInt(color.slice(3,5),16),parseInt(color.slice(5,7),16),255]:[0,0,0,0];
+ if(rgba.every((b,j)=>bytes[i+j]===b))return a;
+ bytes.set(rgba,i);return {...a,frames:a.frames.map((f,j)=>j===frame?encodePixels(bytes):f)};
+}
+export function animationFrame(a:PixelAsset,time:number,motion:boolean):number{return motion?Math.floor(Math.max(0,time)*a.fps)%a.frames.length:0;}
+const cache=new WeakMap<PixelAsset,HTMLCanvasElement[]>();
+export function frameCanvas(a:PixelAsset,i:number):HTMLCanvasElement{
+ let frames=cache.get(a);if(!frames){frames=[];cache.set(a,frames);}
+ if(!frames[i]){const c=document.createElement('canvas');c.width=a.w;c.height=a.h;const ctx=c.getContext('2d')!;const data=ctx.createImageData(a.w,a.h);data.data.set(decodePixels(a.frames[i]));ctx.putImageData(data,0,0);frames[i]=c;}
+ return frames[i];
+}
+export function drawAsset(ctx:CanvasRenderingContext2D,a:PixelAsset|undefined,x:number,y:number,time:number,motion:boolean):boolean{
+ if(!a)return false;ctx.drawImage(frameCanvas(a,animationFrame(a,time,motion)),Math.round(x-a.ax),Math.round(y-a.ay));return true;
+}
+export async function importPng(file:File,a:PixelAsset,sheet:boolean):Promise<PixelAsset>{
+ if(file.size>4_000_000)throw Error('PNG too large');
+ // Read IHDR before decoding to bound memory and reject other formats.
+ const header=new Uint8Array(await file.slice(0,24).arrayBuffer());
+ if(header.length!==24||![137,80,78,71,13,10,26,10].every((v,i)=>header[i]===v)||String.fromCharCode(...header.slice(12,16))!=='IHDR')throw Error('PNG required');
+ const dv=new DataView(header.buffer),width=dv.getUint32(16),height=dv.getUint32(20);
+ if(!integer(width,1,1536)||!integer(height,1,1536)||width*height>96*96*16)throw Error('PNG dimensions exceed limits');
+ const w=sheet?a.w:width,h=sheet?a.h:height;
+ if(w>96||h>96||width%w||height%h||width/w*height/h>16)throw Error('Sheet must contain 1–16 complete frames');
+ const bitmap=await createImageBitmap(file);
+ try{
+ const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d')!;const frames:string[]=[];
+ for(let y=0;y<height;y+=h)for(let x=0;x<width;x+=w){ctx.clearRect(0,0,w,h);ctx.drawImage(bitmap,x,y,w,h,0,0,w,h);frames.push(encodePixels(ctx.getImageData(0,0,w,h).data));}
+ return {...a,w,h,ax:Math.min(a.ax,w),ay:Math.min(a.ay,h),frames};
+ }finally{bitmap.close();}
+}
+export function exportWorkspace(w:Workspace):string{return JSON.stringify(validateWorkspace(w),null,2);}
