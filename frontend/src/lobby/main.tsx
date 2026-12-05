@@ -1,3 +1,4 @@
+import {HotlineDesktop,HotlineTileArt,hotlineLobbyMode,HOTLINE_MODE_ID} from '../hotline/HotlineDesktop';
 import {PokerScreen} from './PokerScreen';
 import {GambitScreen} from './GambitScreen';
 import {ValleyScreen,ValleyTileArt,valleyLobbyMode} from './ValleyScreen';
@@ -53,7 +54,7 @@ import './lobbyDashboard.css';
 
 type Filter = 'all'|'tables'|'slots'|'adventure'|'relax'|'empire'|'collections'|'scratchcards'|'shop'|'stats'|'season'|'challenges'|'vault'|'daily'|'profile';
 const artOrder = ['blackjack','roulette','texas-holdem','kniffel','chill-lounge','casino-empire','midnight-reels',
-  'neon-vault','nine-lives','midnight-manor','indian-ruby','midnight-merge','midnight-valley',ARCADE_MODE_ID,'midnight-gambit','midnight-descent'];
+  'neon-vault','nine-lives','midnight-manor','indian-ruby','midnight-merge','midnight-valley',ARCADE_MODE_ID,'midnight-gambit','midnight-descent',HOTLINE_MODE_ID];
 const categoryById: Record<string, string> = {
   'texas-holdem':'TABLE GAMES',blackjack:'TABLE GAMES',roulette:'TABLE GAMES · HIGH LIMIT',kniffel:'TABLE GAMES','chill-lounge':'RELAXED',
   'casino-empire':'EMPIRE','midnight-reels':'SLOTS','neon-vault':'SLOTS',
@@ -114,6 +115,7 @@ function GameTile({ mode, hidden, language, motionEnabled, onOpen, onSecondary }
     <div className="game-art-window" data-mode-art={mode.id} aria-hidden="true">
       {mode.id==='midnight-gambit'&&<GambitTileArt/>}
       {mode.id==='midnight-valley'&&<ValleyTileArt/>}
+      {mode.id===HOTLINE_MODE_ID&&<HotlineTileArt/>}
       {mode.id==='indian-ruby'&&<SunsetLobbyArt/>}
       {mode.id==='texas-holdem'&&<div className="poker-tile-art"><span className="poker-card"><b>A</b>♠</span><span className="poker-card red"><b>K</b>♥</span><span className="poker-card"><b>Q</b>♣</span></div>}
       {mode.id==='roulette'&&<div className="roulette-tile-art"><span>✦</span><i/></div>}
@@ -247,6 +249,7 @@ function LobbyApp() {
   const [pokerOpen,setPokerOpen]=useState(false);
   const [gambitOpen,setGambitOpen]=useState(false);
   const [valleyOpen,setValleyOpen]=useState(false);
+  const [hotlineOpen,setHotlineOpen]=useState(false);
   const [valleyAccessOpen,setValleyAccessOpen]=useState(false);
   const [gambitResume,setGambitResume]=useState(false);
   const [updates,setUpdates] = useState<LobbyUpdatesSnapshot>(fallbackUpdates);
@@ -456,13 +459,14 @@ function LobbyApp() {
   const launchMode = (id:string,resume=false)=>{
     cancelFilterMotion();
     if(scratchcardsVisible)closeScratchcards();
-    if(nativePreview&&id!==ARCADE_MODE_ID&&id!=='midnight-valley'&&!data.modes.some(mode=>mode.id===id&&mode.enabled)){
+    if(nativePreview&&id!==ARCADE_MODE_ID&&id!==HOTLINE_MODE_ID&&id!=='midnight-valley'&&!data.modes.some(mode=>mode.id===id&&mode.enabled)){
       previewUnavailable();return;
     }
     if(shopVisible)closeShop();
     if(recordsVisible)closeRecords();
-    if(id===ARCADE_MODE_ID||id==='midnight-valley'||data.modes.some(mode=>mode.id===id&&mode.enabled))rememberSelection(id);
-    setValleyOpen(false);
+    if(id===ARCADE_MODE_ID||id===HOTLINE_MODE_ID||id==='midnight-valley'||data.modes.some(mode=>mode.id===id&&mode.enabled))rememberSelection(id);
+    setValleyOpen(false);setHotlineOpen(false);
+    if(id===HOTLINE_MODE_ID){setDailyOpen(false);setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);setHotlineOpen(true);return;}
     if(id==='midnight-valley'){setDailyOpen(false);setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);setValleyOpen(true);return;}
     if(id==='roulette'&&!embeddedLobby){window.location.href='./roulette.html';return;}
     if(id===ARCADE_MODE_ID){
@@ -535,7 +539,7 @@ function LobbyApp() {
   // Arcade is a local selection screen; it does not issue an unknown native game route.
   // Preserve the artwork DOM and its Pixi scene objects while a subpage is
   // open. Hiding instead of unmounting prevents delayed icon reconstruction.
-  const lobbyContentVisible=recordsVisible===null&&!shopVisible&&!scratchcardsVisible&&!arcadeOpen&&!pokerOpen&&!gambitOpen&&!valleyOpen;
+  const lobbyContentVisible=recordsVisible===null&&!shopVisible&&!scratchcardsVisible&&!arcadeOpen&&!pokerOpen&&!gambitOpen&&!valleyOpen&&!hotlineOpen;
   useEffect(()=>{
     if(!lobbyContentVisible)cancelFilterMotion();
   },[lobbyContentVisible]);
@@ -552,7 +556,7 @@ function LobbyApp() {
   };
   // Keep the same keyed tile elements across category changes; their PixiJS
   // sprites and first-frame readiness must not reset when returning to Lobby.
-  const allModes=[...data.modes.filter(x=>x.id!==ARCADE_MODE_ID&&x.id!=='midnight-valley'),arcadeLobbyMode(data.language),valleyLobbyMode(data.language)];
+  const allModes=[...data.modes.filter(x=>x.id!==ARCADE_MODE_ID&&x.id!=='midnight-valley'&&x.id!==HOTLINE_MODE_ID),arcadeLobbyMode(data.language),valleyLobbyMode(data.language),hotlineLobbyMode(data.language)];
   const modes = stableLobbyTiles(
     allModes,
     filter,artOrder);
@@ -563,7 +567,7 @@ function LobbyApp() {
       <div className="native-lobby-loading">THE MIDNIGHT CLUB · {data.language==='de'?'Lade Spielerdaten…':'Loading player data…'}</div>
     </div>;
   }
-  return <><div className="casino-lobby-shell" data-reduced={lowMotion || !data.animationsEnabled} style={gambitOpen||valleyOpen?{display:"none"}:undefined}>
+  return <><div className="casino-lobby-shell" data-reduced={lowMotion || !data.animationsEnabled} style={gambitOpen||valleyOpen||hotlineOpen?{display:"none"}:undefined}>
     {nativePreviewNotice&&<div className="native-preview-notice" role="status">
       <strong>{de?'NativeShell-Vorschau':'NativeShell Preview'}</strong>
       <span>{nativePreviewNotice}</span>
@@ -782,7 +786,7 @@ function LobbyApp() {
       <span>{shopNotice.message}</span>
       <button type="button" onClick={()=>setShopNotice(null)} aria-label="Dismiss message">×</button>
     </div>}
-  </div>{valleyOpen&&<ValleyScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>setValleyOpen(false)}/>}{gambitOpen&&<div className="gambit-fullscreen"><GambitScreen resumeOnOpen={gambitResume} language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} masterMusic={data.musicEnabled} masterVolume={data.musicVolume} onBack={()=>{setGambitOpen(false);lobbyCommand('lobby.refresh');}}/></div>}</>;
+  </div>{hotlineOpen&&<HotlineDesktop language={data.language} onBack={()=>setHotlineOpen(false)}/>}{valleyOpen&&<ValleyScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>setValleyOpen(false)}/>}{gambitOpen&&<div className="gambit-fullscreen"><GambitScreen resumeOnOpen={gambitResume} language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} masterMusic={data.musicEnabled} masterVolume={data.musicVolume} onBack={()=>{setGambitOpen(false);lobbyCommand('lobby.refresh');}}/></div>}</>;
 }
 
 createRoot(document.getElementById('root')!).render(<LobbyApp/>);
