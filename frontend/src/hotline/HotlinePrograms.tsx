@@ -1,5 +1,7 @@
 import {useRef,useState} from 'react';
-import type {PointerEvent as ReactPointerEvent} from 'react';
+import type {Dispatch,PointerEvent as ReactPointerEvent} from 'react';
+import {storyMail,unreadMail} from './hotlineStory';
+import type {Folder,StoryState,StoryAction} from './hotlineStory';
 type Language='de'|'en';
 
 export function CompanyWallpaper(){
@@ -24,21 +26,15 @@ export function CompanyWallpaper(){
  </svg></div>;
 }
 
-const messages=[
- {id:'welcome',from:'Personnel <hr@aster.internal>',date:'04.10.2004 · 18:04',de:'Willkommen bei ASTER',en:'Welcome to ASTER',bodyDe:'Guten Abend,\n\nwillkommen bei ASTER Response Services. Ihr Arbeitsplatz ist eingerichtet. Bitte machen Sie sich mit der Telefonzentrale, dem Vorfallkatalog und der Fallaktenverwaltung vertraut.\n\nWir wünschen Ihnen eine ruhige erste Nachtschicht.\n\nPersonalabteilung',bodyEn:'Good evening,\n\nwelcome to ASTER Response Services. Your workstation is ready. Please familiarize yourself with the call center, incident catalog and case files.\n\nWe wish you a quiet first night shift.\n\nPersonnel department'},
- {id:'it',from:'IT Service <support@aster.internal>',date:'04.10.2004 · 19:21',de:'Ihr neuer Arbeitsplatz',en:'Your new workstation',bodyDe:'Die ASTER Workstation 2004 ist mit dem internen Netz verbunden. Rechner, Notizblock und Paint stehen zur freien Verfügung.\n\nBitte melden Sie technische Störungen an den internen Support. Externe Nachrichten sind auf diesem Arbeitsplatz nicht vorgesehen.\n\nIT-Service',bodyEn:'ASTER Workstation 2004 is connected to the internal network. Calculator, Notepad and Paint are available for your use.\n\nPlease report technical problems to internal support. External mail is not available on this workstation.\n\nIT Service'},
- {id:'shift',from:'Shift Control <dispatch@aster.internal>',date:'04.10.2004 · 22:36',de:'Hinweise zur Nachtschicht',en:'Night shift briefing',bodyDe:'Bitte dokumentieren Sie alle eingehenden Meldungen sachlich und vollständig. Nicht jeder ungewöhnliche Vorfall erfordert einen Einsatz. Verlassen Sie sich auf die freigegebenen internen Unterlagen.\n\nDie Telefonleitung wird nach Abschluss der Einweisung freigeschaltet.\n\nSchichtleitung',bodyEn:'Please document incoming reports objectively and completely. Not every unusual incident requires a response team. Refer to the approved internal records.\n\nThe phone line will be enabled after your orientation.\n\nShift Control'},
-] as const;
-type Folder='inbox'|'archive'|'trash';
-export function Inbox({language}:{language:Language}){
+export function Inbox({language,story,dispatch}:{language:Language;story:StoryState;dispatch:Dispatch<StoryAction>}){
  const de=language==='de';
  const [folder,setFolder]=useState<Folder>('inbox'),[selected,setSelected]=useState<string|null>(null);
- const [read,setRead]=useState<string[]>([]),[locations,setLocations]=useState<Record<string,Folder>>({});
+ const messages=storyMail(story),{read,locations}=story;
  const items=messages.filter(m=>(locations[m.id]??'inbox')===folder),current=items.find(m=>m.id===selected);
- const choose=(id:string)=>{setSelected(id);setRead(old=>old.includes(id)?old:[...old,id]);};
- const move=(to:Folder)=>{if(!current)return;setLocations(old=>({...old,[current.id]:to}));setSelected(null);};
+ const choose=(id:string)=>{setSelected(id);dispatch({type:'read',id});};
+ const move=(to:Folder)=>{if(!current)return;dispatch({type:'move',id:current.id,folder:to});setSelected(null);};
  const folders:{id:Folder;de:string;en:string;symbol:string}[]=[{id:'inbox',de:'Posteingang',en:'Inbox',symbol:'▣'},{id:'archive',de:'Archiv',en:'Archive',symbol:'▤'},{id:'trash',de:'Gelöscht',en:'Deleted',symbol:'×'}];
- const unread=messages.filter(m=>(locations[m.id]??'inbox')==='inbox'&&!read.includes(m.id)).length;
+ const unread=unreadMail(story);
  return <div className="mh-mail-app">
  <div className="mh-app-menu">{de?'Datei     Bearbeiten     Ansicht':'File     Edit     View'} <span>ASTER Mail 2.1</span></div>
  <div className="mh-app-toolbar"><button type="button" disabled={!current||folder==='archive'} onClick={()=>move('archive')}>▤ {de?'Archivieren':'Archive'}</button><button type="button" disabled={!current||folder==='trash'} onClick={()=>move('trash')}>× {de?'Löschen':'Delete'}</button><button type="button" disabled={!current||folder==='inbox'} onClick={()=>move('inbox')}>↶ {de?'Wiederherstellen':'Restore'}</button></div>

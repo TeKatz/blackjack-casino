@@ -1,4 +1,6 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useReducer,useRef,useState} from 'react';
+import {HotlinePhone} from './HotlinePhone';
+import {initialStory,storyReducer,unreadMail,SUPERVISOR_MAIL_DELAY,CALL_CONNECT_MS} from './hotlineStory';
 import type {PointerEvent as ReactPointerEvent} from 'react';
 import type {LobbyMode} from '../lobby/lobbyBridge';
 import {CompanyWallpaper,Inbox,Calculator,Paint} from './HotlinePrograms';
@@ -42,6 +44,19 @@ export function HotlineDesktop({language,onBack,visible=true}:{language:Language
  const de=language==='de', desktop=useRef<HTMLDivElement>(null);
  const [windows,setWindows]=useState<DeskWindow[]>([]);
  const [active,setActive]=useState<AppId|null>(null),[start,setStart]=useState(false),[notes,setNotes]=useState('');
+ const [story,dispatch]=useReducer(storyReducer,undefined,initialStory);
+ const unread=unreadMail(story);
+ // A successful login starts one story deadline, even when the app is closed.
+ useEffect(()=>{
+  if(story.loginAt===null||story.supervisorMail)return;
+  const timer=window.setTimeout(()=>dispatch({type:'tick',now:Date.now()}),Math.max(0,story.loginAt+SUPERVISOR_MAIL_DELAY-Date.now()));
+  return ()=>window.clearTimeout(timer);
+ },[story.loginAt,story.supervisorMail]);
+ useEffect(()=>{
+  if(story.call?.status!=='dialing')return;
+  const timer=window.setTimeout(()=>dispatch({type:'tick',now:Date.now()}),Math.max(0,story.call.startedAt+CALL_CONNECT_MS-Date.now()));
+  return ()=>window.clearTimeout(timer);
+ },[story.call]);
  const gesture=useRef<Gesture|null>(null);
  const launchTimers=useRef(new Map<AppId,number>());
  // Timers are tied to window lifetime, not focus or the current menu.
@@ -76,13 +91,13 @@ export function HotlineDesktop({language,onBack,visible=true}:{language:Language
  const label=(a:typeof apps[number])=>de?a.de:a.en;
  return <main className="mh-desktop" ref={desktop} aria-label="Midnight Hotline" hidden={!visible}>
   <CompanyWallpaper/>
-  <div className="mh-icons">{apps.map(a=><button key={a.id} className="mh-shortcut" type="button" onClick={()=>open(a.id)}><AppIcon id={a.id}/><span>{label(a)}</span></button>)}</div>
+  <div className="mh-icons">{apps.map(a=><button key={a.id} className={"mh-shortcut"+(a.id==="mail"&&unread>0?" mh-shortcut-unread":"")} type="button" onClick={()=>open(a.id)}><AppIcon id={a.id}/>{a.id==="mail"&&unread>0&&<b className="mh-mail-badge" aria-label={unread+(de?" ungelesene Nachrichten":" unread messages")}>{unread}</b>}<span>{label(a)}</span></button>)}</div>
   {apps.map(a=>{const w=windows.find(x=>x.id===a.id);if(!w)return null;const i=windows.indexOf(w);return <section key={w.id} hidden={w.min} aria-busy={w.loading} className={'mh-window mh-window-'+w.id+(w.loading?' mh-window-loading':'')+(w.max?' mh-max':'')+(active===w.id?' mh-focused':'')} style={w.max?{zIndex:10+i}:{left:w.x,top:w.y,width:w.width,height:w.height,zIndex:10+i}} onPointerDown={()=>focus(w.id)} aria-label={de?a.titleDe:a.titleEn}>
    <header className="mh-titlebar" onPointerDown={e=>begin(e,w,'move')} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} onDoubleClick={e=>{if(!(e.target as Element).closest('button'))toggle(w.id,'max');}}><AppIcon id={w.id}/><strong>{de?a.titleDe:a.titleEn}</strong><button type="button" aria-label={de?'Minimieren':'Minimize'} onClick={()=>toggle(w.id,'min')}>_</button><button type="button" aria-label={de?'Maximieren / Wiederherstellen':'Maximize / Restore'} onClick={()=>toggle(w.id,'max')}>{w.max?'❐':'□'}</button><button type="button" className="mh-close" aria-label={de?'Schließen':'Close'} onClick={()=>close(w.id)}>×</button></header>
-   <div className={'mh-window-content'+(['mail','calculator','paint'].includes(w.id)?' mh-program-content':'')}>{w.loading?<div className="mh-app-launch" role="status"><AppIcon id={w.id}/><strong>{de?a.titleDe:a.titleEn}</strong><span>{appLaunchText(w.id,language)}</span><div className="mh-launch-track" aria-hidden="true"><i style={{animationDuration:appLaunchDelay(w.id)+'ms'}}/></div></div>:w.id==='mail'?<Inbox language={language}/>:w.id==='calculator'?<Calculator language={language}/>:w.id==='paint'?<Paint language={language}/>:w.id==='notes'?<textarea aria-label={de?'Notizen':'Notes'} value={notes} onChange={e=>setNotes(e.target.value)}/>:<><AppIcon id={w.id}/><p>{de?a.bodyDe:a.bodyEn}</p></>}</div><footer className="mh-window-status">{w.loading?(de?'Anwendung wird gestartet…':'Starting application…'):(de?'Bereit':'Ready')}</footer>
+   <div className={'mh-window-content'+(['phone','mail','calculator','paint'].includes(w.id)?' mh-program-content':'')}>{w.loading?<div className="mh-app-launch" role="status"><AppIcon id={w.id}/><strong>{de?a.titleDe:a.titleEn}</strong><span>{appLaunchText(w.id,language)}</span><div className="mh-launch-track" aria-hidden="true"><i style={{animationDuration:appLaunchDelay(w.id)+'ms'}}/></div></div>:w.id==='phone'?<HotlinePhone language={language} story={story} dispatch={dispatch}/>:w.id==='mail'?<Inbox language={language} story={story} dispatch={dispatch}/>:w.id==='calculator'?<Calculator language={language}/>:w.id==='paint'?<Paint language={language}/>:w.id==='notes'?<textarea aria-label={de?'Notizen':'Notes'} value={notes} onChange={e=>setNotes(e.target.value)}/>:<><AppIcon id={w.id}/><p>{de?a.bodyDe:a.bodyEn}</p></>}</div><footer className="mh-window-status">{w.loading?(de?'Anwendung wird gestartet…':'Starting application…'):(de?'Bereit':'Ready')}</footer>
    {!w.max&&resizeEdges.map(edge=><div key={edge} className={'mh-resize-handle mh-resize-'+edge} data-resize-edge={edge} aria-hidden="true" onPointerDown={e=>begin(e,w,edge)} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}/>)}
   </section>})}
   {start&&<aside className="mh-start-menu"><header>ASTER Workstation <small>ASTER Response Services · 2004</small></header>{apps.map(a=><button type="button" key={a.id} onClick={()=>open(a.id)}><AppIcon id={a.id}/>{label(a)}</button>)}<button type="button" className="mh-logoff" onClick={onBack}>{de?'Abmelden – zum Hauptmenü':'Log off – return to main menu'}</button></aside>}
-  <footer className="mh-taskbar"><button className="mh-start" type="button" aria-expanded={start} onClick={()=>setStart(x=>!x)}><span aria-hidden="true">✦</span> {de?'Start':'Start'}</button><div className="mh-tasks">{windows.map(w=><button type="button" key={w.id} className={active===w.id&&!w.min?'mh-task-active':''} onClick={()=>{if(active===w.id&&!w.min)toggle(w.id,'min');else open(w.id);}}><AppIcon id={w.id}/>{label(apps.find(a=>a.id===w.id)!)}{w.loading&&<span className="mh-task-loading" aria-label={de?'Wird geladen':'Loading'}>⌛</span>}</button>)}</div><div className="mh-tray"><span title={de?'ASTER Intranet verbunden':'ASTER intranet connected'}>▣</span><time>23:48</time><button type="button" onClick={onBack} title={de?'Zum Hauptmenü':'Return to main menu'} aria-label={de?'Zum Hauptmenü':'Return to main menu'}>⏻</button></div></footer>
+  <footer className="mh-taskbar"><button className="mh-start" type="button" aria-expanded={start} onClick={()=>setStart(x=>!x)}><span aria-hidden="true">✦</span> {de?'Start':'Start'}</button><div className="mh-tasks">{windows.map(w=><button type="button" key={w.id} className={active===w.id&&!w.min?'mh-task-active':''} onClick={()=>{if(active===w.id&&!w.min)toggle(w.id,'min');else open(w.id);}}><AppIcon id={w.id}/>{label(apps.find(a=>a.id===w.id)!)}{w.id==='mail'&&unread>0&&<span className="mh-task-unread">{unread}</span>}{w.loading&&<span className="mh-task-loading" aria-label={de?'Wird geladen':'Loading'}>⌛</span>}</button>)}</div><div className="mh-tray"><span title={de?'ASTER Intranet verbunden':'ASTER intranet connected'}>▣</span><button type="button" className={'mh-tray-mail'+(unread?' mh-tray-unread':'')} onClick={()=>open('mail')} aria-label={de?'Posteingang: '+unread+' ungelesen':'Inbox: '+unread+' unread'} title={de?'Posteingang':'Inbox'}>✉{unread>0&&<sup>{unread}</sup>}</button><time>23:48</time><button type="button" onClick={onBack} title={de?'Zum Hauptmenü':'Return to main menu'} aria-label={de?'Zum Hauptmenü':'Return to main menu'}>⏻</button></div></footer>
  </main>;
 }

@@ -13,6 +13,6 @@ describe('Midnight Hotline prototype',()=>{
   expect(de).toContain('Fallakten');expect(de).toContain('Papierkorb');
   expect(en).toContain('Case files');expect(en).toContain('Recycle bin');
   expect(de).toContain('Rechner');expect(en).toContain('Calculator');expect(de).toContain('ASTER');expect(de).toContain('Paint');
-  expect(de).toContain('mh-taskbar');expect(de).toContain('mh-wallpaper');
+  expect(de).toContain('mh-shortcut-unread');expect(de).toContain('mh-tray-unread');expect(de).toContain('mh-taskbar');expect(de).toContain('mh-wallpaper');
  });
 });
