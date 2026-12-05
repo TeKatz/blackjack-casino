@@ -12,6 +12,7 @@ describe('Midnight Hotline prototype',()=>{
   const en=renderToStaticMarkup(<HotlineDesktop language="en" onBack={()=>{}}/>);
   expect(de).toContain('Fallakten');expect(de).toContain('Papierkorb');
   expect(en).toContain('Case files');expect(en).toContain('Recycle bin');
+  expect(de).toContain('Rechner');expect(en).toContain('Calculator');expect(de).toContain('ASTER');expect(de).toContain('Paint');
   expect(de).toContain('mh-taskbar');expect(de).toContain('mh-wallpaper');
  });
 });
