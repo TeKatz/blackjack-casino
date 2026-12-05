@@ -23,7 +23,7 @@ describe('Valley cutscene packages',()=>{
  });
  it('rejects invalid IDs, duplicate scenes, out-of-map triggers and unsafe actions',()=>{
   expect(()=>validateCutscenes([scene,scene])).toThrow();
-  expect(()=>validateCutscenes([{...scene,trigger:{kind:'tile',x:18,z:0}}])).toThrow();
+  expect(()=>validateCutscenes([{...scene,trigger:{kind:'tile',x:32,z:0}}])).toThrow();
   expect(()=>validateCutscenes([{...scene,actions:[{kind:'script',code:'x'}]}])).toThrow();
   expect(()=>validateCutscenes([{...scene,actions:[{kind:'fade',opacity:101,ms:0}]}])).toThrow();
   expect(()=>validateCutscenes([{...scene,actions:[{kind:'wait',ms:10001}]}])).toThrow();

@@ -29,7 +29,7 @@ public static class ValleyNpcRoutine
             foreach(var s in map.Scenery)
             {
                 if(s.Slot=="house"||s.Slot=="fence"||s.Slot.StartsWith("prop-building-",StringComparison.Ordinal)
-                    ||s.Slot is "prop-interior-rug" or "prop-town-flowers" or "prop-poi-flowerbed" or "prop-poi-reeds" or "prop-poi-mushrooms" or "prop-poi-dock")continue;
+                    ||s.Slot is "prop-farm-grass" or "prop-farm-wildflowers" or "prop-farm-lilies" or "prop-interior-rug" or "prop-town-flowers" or "prop-poi-flowerbed" or "prop-poi-reeds" or "prop-poi-mushrooms" or "prop-poi-dock")continue;
                 int x=s.X/16,z=(s.Y-1)/16;
                 set.Add((x,z));
                 if(s.Slot is "prop-poi-fountain" or "prop-poi-picnic" or "prop-poi-camp" or "prop-poi-rocks" or "prop-poi-shrine" or "prop-poi-hearth" or "prop-poi-workbench" or "prop-poi-crates" or "prop-poi-planter" or "prop-poi-board" or "prop-poi-well" or "prop-poi-anvil")

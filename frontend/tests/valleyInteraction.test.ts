@@ -4,8 +4,8 @@ import {retainSnapshot} from '../src/lobby/valleyFarmBridge';
 import type {DialogueActor} from '../src/lobby/valleyDialogue';
 import type {ValleyMap,Portal} from '../src/lobby/valleyMaps';
 const house:Portal={id:'farm-home',x:5,z:6,to:'home',arrivalX:6.5,arrivalZ:10.5,en:'Home',de:'Haus',opens:0,closes:1440};
-const edge:Portal={...house,id:'farm-village',x:17,z:7,to:'village'};
-const map:ValleyMap={id:'farm',en:'Farm',de:'Farm',width:18,height:18,indoor:false,tiles:Array(18).fill('g'.repeat(18)),scenery:[{slot:'house',x:48,y:103},{slot:'prop-shipping-bin',x:88,y:176}],portals:[house,edge]};
+const edge:Portal={...house,id:'farm-village',x:31,z:7,to:'village'};
+const map:ValleyMap={id:'farm',en:'Farm',de:'Farm',width:32,height:30,indoor:false,tiles:Array(30).fill('g'.repeat(32)),scenery:[{slot:'house',x:48,y:103},{slot:'prop-shipping-bin',x:88,y:176}],portals:[house,edge]};
 const actor:DialogueActor={id:'mara',name:{en:'Mara',de:'Mara'},area:'farm',x:7,z:7,sprite:'prop-npc-mara',questAvailable:true};
 describe('Valley interaction targeting and markers',()=>{
  it('uses the cardinal facing tile independently of mouse coordinates',()=>{
@@ -21,12 +21,12 @@ describe('Valley interaction targeting and markers',()=>{
   expect(interactionTarget({x:5.5,z:7.5,direction:-Math.PI/2},map,[actor],[])?.kind).toBe('portal');
   expect(interactionTarget({x:5.5,z:9.5,direction:Math.PI/2},map,[actor],[])?.kind).toBe('commerce');
   expect(interactionTarget({x:6.5,z:8.5,direction:Math.PI/2},map,[actor],[{x:6,z:9}])?.kind).toBe('chest');
-  expect(interactionTarget({x:17.5,z:7.5,direction:0},map,[actor],[])?.kind).toBe('portal');
+  expect(interactionTarget({x:31.5,z:7.5,direction:0},map,[actor],[])?.kind).toBe('portal');
   expect(interactionTarget({x:6.5,z:8.5,direction:Math.PI/2},map,[actor],[])?.kind).toBe('field');
  });
  it('aligns the doorway arrow to the building and points outward at the border',()=>{
   expect(portalMarker(map,house,0,false)).toEqual({x:80,y:94,direction:'down'});
-  expect(portalMarker(map,edge,0,false)).toEqual({x:280,y:120,direction:'right'});
+  expect(portalMarker(map,edge,0,false)).toEqual({x:504,y:120,direction:'right'});
   expect(portalMarker(map,house,Math.PI/5.4,true).y).not.toBe(94);
   expect(portalMarker(map,house,7,false).y).toBe(94);
  });

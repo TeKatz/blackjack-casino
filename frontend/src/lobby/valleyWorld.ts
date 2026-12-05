@@ -1,3 +1,5 @@
+import {farmArt,drawFarmArt} from './valleyFarmArt';
+import {outsideDistance,outsideSlot,outsideProp,drawRoomSurround} from './valleyScenicBorder';
 import {landmarkArt,drawLandmark,drawLandmarkTerrain} from './valleyLandmarkArt';
 import {townDesign,drawTownBuilding,drawTownDecor,drawBridgeTile,bridgeEdge,drawLegacyTownBuilding} from './valleyTownArt';
 import {portalMarker,markerAboveActor,fieldCorners} from './valleyInteraction';
@@ -12,7 +14,7 @@ export const cropNames:Record<CropKind,[string,string]>={carrot:['Carrot','Karot
 export const initialPlots=():Plot[]=>Array.from({length:20},(_,i)=>({x:8+i%5,z:9+Math.floor(i/5),kind:i<15?crops[i%5]:null,stage:i<15?1+Math.floor(i/5):0,wet:false}));
 // Pixel world coordinates: 16 logical pixels per tile, no fractional sprite scaling.
 export const TILE=16;
-export const SIZE=18;
+export const SIZE=areaSizes.farm[0];
 export const trees:readonly [number,number][]=[[1,2],[1,6],[1,10],[2,15],[4,16],[7,16],[10,16],[15,15],[16,12],[16,8],[12,1],[9,1],[7,1],[16,1]];
 export function project(x:number,z:number):[number,number]{return [x*TILE,z*TILE];}
 export function unproject(x:number,y:number):[number,number]{return [x/TILE,y/TILE];}
@@ -33,7 +35,7 @@ export function worldCollisions(workspace?:Workspace,plots:readonly Plot[]=initi
   const [ax,ay]=custom&&a?[a.ax,a.ay]:defaultAnchor(id);
   for(const r of custom&&a?a.collision!:defaultCollision(id))rects.push({x:x-ax+r.x,y:y-ay+r.y,w:r.w,h:r.h});
  };
- const area=map?.id??'farm',width=map?.width??SIZE,height=map?.height??SIZE;
+ const area=map?.id??'farm',width=map?.width??SIZE,height=map?.height??areaSizes.farm[1];
  if(map)for(const s of map.scenery)add(s.slot,s.x,s.y);else add('house',48,103);
  for(const o of resources)if(o.health>0&&(o.area??'farm')===area)add(resourceSlot(o.kind),o.x*TILE+8,o.z*TILE+(o.kind==='tree'?11:16));
  for(const chest of chests)add('prop-storage-chest',chest.x*TILE+8,(chest.z+1)*TILE);
@@ -47,7 +49,7 @@ export function worldCollisions(workspace?:Workspace,plots:readonly Plot[]=initi
  return rects;
 }
 export function mapTerrain(map:ValleyMap|undefined,x:number,z:number,p?:Plot):string{
- if(p)return p.wet?'terrain-wet':'terrain-soil';if(!map||map.id==='farm')return terrainSlot(x,z);
+ if(p)return p.wet?'terrain-wet':'terrain-soil';if(!map)return terrainSlot(x,z);
  const t=map.tiles[z]?.[x];return t==='m'?'terrain-meadow':t==='c'?'terrain-cobble':t==='a'?'terrain-sand':t==='h'?'terrain-bridge-wood':t==='k'?'terrain-bridge-stone':t==='w'?'terrain-water':t==='p'?'terrain-path':t==='s'?'terrain-wall':t==='f'?'terrain-floor':'terrain-grass';
 }
 const defaultWorld=worldCollisions();
@@ -64,7 +66,7 @@ export function nearestWalkable(x:number,z:number,rects:readonly CollisionRect[]
 }
 export type WorldView={x:number;z:number;hour:number;time:number;rain:boolean;motion:boolean;plots:readonly Plot[];player:{x:number;z:number;moving:boolean;direction:number};selected:{x:number;z:number}|null;selectionColor?:string;workspace?:Workspace;map?:ValleyMap;minute?:number;collisionOverlay?:readonly CollisionRect[];resources?:readonly WorldResource[];chests?:readonly WorldChest[];actors?:readonly DialogueActor[];effect?:{x:number;z:number;until:number;kind:string;item?:string;gains?:{id:string;count:number}[]}};
 export function cameraOrigin(x:number,z:number,w:number,h:number,area:AreaId='farm'):[number,number]{
- const [width,height]=areaSizes[area];const offset=(v:number,span:number,size:number)=>Math.round(span>=size*TILE?(size*TILE-span)/2:Math.max(0,Math.min(size*TILE-span,v*TILE-span/2)));
+ const [width,height]=areaSizes[area],margin=['home','shop','inn','workshop'].includes(area)?0:3*TILE;const offset=(v:number,span:number,size:number)=>Math.round(span>=size*TILE?(size*TILE-span)/2:Math.max(-margin,Math.min(size*TILE-span+margin,v*TILE-span/2)));
  return [offset(x,w,width),offset(z,h,height)];
 }
 export function pickPlot(plots:readonly Plot[],origin:readonly [number,number],px:number,py:number):Plot|null{
@@ -170,9 +172,16 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
  const lookup=new Map(v.plots.map(p=>[p.x+':'+p.z,p]));
  const assets=new Map(v.workspace?.assets.map(a=>[a.id,a])??[]);
  const art=(id:string,x:number,y:number,animate=v.motion)=>drawAsset(c,assets.get(id),x,y,v.time,animate);
- for(let z=Math.max(0,Math.floor(origin[1]/TILE));z<Math.min(height,Math.ceil((origin[1]+h)/TILE));z++)for(let x=Math.max(0,Math.floor(origin[0]/TILE));x<Math.min(width,Math.ceil((origin[0]+w)/TILE));x++){
+ const objects:{depth:number;draw:()=>void}[]=[];
+ for(let z=Math.floor(origin[1]/TILE)-1;z<Math.ceil((origin[1]+h)/TILE)+2;z++)for(let x=Math.floor(origin[0]/TILE)-1;x<Math.ceil((origin[0]+w)/TILE)+1;x++){
   const a=x*TILE,b=z*TILE,n=noise(x,z);
-  const p=lookup.get(x+':'+z),slot=mapTerrain(v.map,x,z,p),pond=slot==='terrain-water',path=slot==='terrain-path';
+  const dist=outsideDistance(x,z,width,height);
+  const p=dist?undefined:lookup.get(x+':'+z),slot=dist?outsideSlot(v.map,area,x,z):mapTerrain(v.map,x,z,p),pond=slot==='terrain-water',path=slot==='terrain-path';
+  if(slot==='room-surround'){drawRoomSurround(c,x,z,dist);continue;}
+  if(dist){
+   const prop=outsideProp(area,x,z,slot,dist);
+   if(prop){const px=a+8,py=b+16;objects.push({depth:py,draw:()=>{if(prop==='tree'){if(!art('tree',px,py))tree(c,px,py,v.time,v.motion,x+z);}else if(!art(prop,px,py))drawFarmArt(c,prop,px,py);}});}
+  }
   box(c,a,b,16,16,'#7e9f59');
   for(let i=0;i<4;i++){const ox=Math.floor(noise(x+i*7,z)*14),oy=Math.floor(noise(x,z+i*9)*14);box(c,a+ox,b+oy,2,1,i%2?'#8bac64':'#63874d');}
   if(n>.86){box(c,a+3,b+10,1,3,'#567849');box(c,a+2,b+9,3,2,'#e9d39b');}
@@ -196,9 +205,12 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
   if(slot.startsWith('terrain-bridge-'))bridgeEdge(c,slot,a,b,mapTerrain(v.map,x,z-1)!==slot,mapTerrain(v.map,x,z+1)!==slot);
 
  }
- const objects:{depth:number;draw:()=>void}[]=[];
  const scenery=v.map?.scenery??[{slot:'house',x:48,y:103}];
- for(const [i,o] of scenery.entries())objects.push({depth:o.y,draw:()=>{if(!art(o.slot,o.x,o.y)){if(o.slot==='tree')tree(c,o.x,o.y,v.time,v.motion,i);else drawScenery(c,o.slot,o.x,o.y);}}});
+ for(const [i,o] of scenery.entries()){
+  const x=Math.floor(o.x/16),z=Math.floor((o.y-1)/16);
+  if(area==='farm'&&farmArt[o.slot]?.collision.length===0&&(lookup.has(x+':'+z)||(v.chests??[]).some(c=>c.x===x&&c.z===z)))continue;
+  objects.push({depth:o.y,draw:()=>{if(!art(o.slot,o.x,o.y)){if(o.slot==='tree')tree(c,o.x,o.y,v.time,v.motion,i);else drawScenery(c,o.slot,o.x,o.y);}}});
+ }
  (v.resources??previewResources).forEach((o,i)=>{
   if(o.health<=0||(o.area??'farm')!==area)return;
   const x=o.x*TILE+8,y=o.z*TILE+(o.kind==='tree'?11:16);
@@ -280,7 +292,7 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
 }
 
 function shore(c:Ctx,a:number,b:number,x:number,z:number,map?:ValleyMap){
- const water=(i:number,j:number)=>{if(map&&(i<0||j<0||i>=map.width||j>=map.height))return true;const slot=mapTerrain(map,i,j);return slot==='terrain-water'||slot.startsWith('terrain-bridge-');};
+ const water=(i:number,j:number)=>{const area=map?.id??'farm',[w,h]=areaSizes[area];const slot=outsideDistance(i,j,w,h)?outsideSlot(map,area,i,j):mapTerrain(map,i,j);return slot==='terrain-water'||slot.startsWith('terrain-bridge-');};
  if(!water(x-1,z))box(c,a,b,2,16,'#b6b17c');if(!water(x+1,z))box(c,a+14,b,2,16,'#547c60');
  if(!water(x,z-1))box(c,a,b,16,2,'#b6b17c');if(!water(x,z+1))box(c,a,b+14,16,2,'#547c60');
 }
@@ -289,7 +301,7 @@ function drawInteriorTile(c:Ctx,id:string,x:number,y:number){
  box(c,x,y,16,16,'#c29b67');for(let j=0;j<4;j++){box(c,x,y+j*4,16,1,'#92704d');box(c,x+((j%2)*8),y+j*4+1,1,3,'#a37b52');box(c,x+2,y+j*4+2,4,1,'#d0ac79');}
 }
 function drawScenery(c:Ctx,id:string,x:number,y:number){
- if(drawLandmark(c,id,x,y))return;
+ if(drawFarmArt(c,id,x,y)||drawLandmark(c,id,x,y))return;
  const d=townDesign(id);if(d){drawTownBuilding(c,d,x,y);return;}if(drawTownDecor(c,id,x,y)||drawLegacyTownBuilding(c,id,x,y))return;
  if(id==='house'||id==='prop-building-shop'||id==='prop-building-cottage'){
   c.save();c.translate(x-48,y-103);house(c);c.restore();
@@ -370,7 +382,7 @@ export function makeDefaultAsset(id:string):PixelAsset{
  else if(id.startsWith('prop-portrait-')){w=48;h=48;ax=24;ay=48;}
  else if(id.startsWith('prop-npc-')){h=24;ay=20;count=id.endsWith('-walk')?4:1;}
  else if(id==='tree'){w=32;h=32;ax=16;ay=26;}
- else if(landmarkArt[id]){const d=landmarkArt[id];w=d.w;h=d.h;ax=w/2;ay=h;}
+ else if(farmArt[id]||landmarkArt[id]){const d=farmArt[id]??landmarkArt[id];w=d.w;h=d.h;ax=w/2;ay=h;}
  else if(townDesign(id)){const d=townDesign(id)!;w=d.w;h=d.h;ax=0;ay=h-4;}
  else if(id==='house'||id.startsWith('prop-building-')){w=80;h=80;ax=6;ay=70;}
  else if(id==='fence'){ax=0;ay=11;}

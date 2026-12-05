@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 
 MAX_BYTES = 3_000_000
-AREA_SIZES = {"farm": (18, 18), "village": (52, 36), "woods": (36, 28), "home": (14, 12), "shop": (14, 12), "lakeside": (40, 30), "orchard": (32, 28), "highlands": (40, 30), "inn": (18, 14), "workshop": (16, 12)}
+AREA_SIZES = {"farm": (32, 30), "village": (52, 36), "woods": (36, 28), "home": (14, 12), "shop": (14, 12), "lakeside": (40, 30), "orchard": (32, 28), "highlands": (40, 30), "inn": (18, 14), "workshop": (16, 12)}
 TERRAIN = {"terrain-" + k for k in ("grass", "path", "water", "soil", "wet", "floor", "wall", "bridge-wood", "bridge-stone", "cobble", "sand", "meadow")}
 SLOTS = TERRAIN | {"house", "tree", "fence"} | {
     f"crop-{k}-{i}" for k in ("carrot", "tomato", "pumpkin", "sunflower", "cabbage") for i in range(5)

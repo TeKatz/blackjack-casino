@@ -133,16 +133,16 @@ public sealed class ValleyFarmTests
     public void TravelRequiresNearbyKnownPortalAndDoesNotAdvanceTimeOrResetFarm()
     {
         var s=ValleyFarm.New();
-        Assert.False(Act(s,"travel","farm-village",17,7).Success);
-        var near=At(s,16.5,7.5);
-        Assert.False(Act(near,"travel","village-farm",17,7).Success);
-        var go=Act(near,"travel","farm-village",17,7);
+        Assert.False(Act(s,"travel","farm-village",31,7).Success);
+        var near=At(s,30.5,7.5);
+        Assert.False(Act(near,"travel","village-farm",31,7).Success);
+        var go=Act(near,"travel","farm-village",31,7);
         Assert.True(go.Success);Assert.Equal("village",go.State.Area);Assert.Equal(1.5,go.State.X);
         Assert.Equal(s.Minute,go.State.Minute);Assert.Equal(s.Energy,go.State.Energy);
         Assert.Equal(s.Inventory,go.State.Inventory);Assert.Equal(s.Plots,go.State.Plots);
         Assert.True(ValleyFarm.Valid(go.State));
         var back=Act(go.State,"travel","village-farm",0,12);
-        Assert.True(back.Success);Assert.Equal("farm",back.State.Area);Assert.Equal(16.5,back.State.X);
+        Assert.True(back.Success);Assert.Equal("farm",back.State.Area);Assert.Equal(30.5,back.State.X);
     }
     [Fact]
     public void ShopClosesAtNightButExitAndOutdoorTravelRemainAvailable()
@@ -386,7 +386,7 @@ public sealed class ValleyFarmTests
             Assert.All(map.Landmarks,l=>Assert.True(map.Contains(l.X,l.Z)));
             Assert.InRange(map.Scenery.Length,1,200);
         }
-        Assert.Equal(21,ValleyMaps.All.Sum(m=>m.Landmarks.Length));
+        Assert.Equal(25,ValleyMaps.All.Sum(m=>m.Landmarks.Length));
         var lake=ValleyMaps.Find("lakeside")!;
         Assert.All(Enumerable.Range(14,4),x=>Assert.Equal('h',lake.Tile(x,13)));
         Assert.Equal('w',lake.Tile(18,13));
@@ -417,5 +417,48 @@ public sealed class ValleyFarmTests
         Assert.Equal(original.Minute,s.Minute);Assert.Equal(original.Day,s.Day);
         Assert.Equal(original.Energy,s.Energy);Assert.Equal(original.Hp,s.Hp);
         Assert.Equal(original.Inventory,s.Inventory);Assert.Equal(original.Objects,s.Objects);Assert.Equal(original.Plots,s.Plots);
+    }
+    [Fact]
+    public void FarmExpansionPreservesEveryLegacyTileAndAddsUsableFields()
+    {
+        var map=ValleyMaps.Find("farm")!;
+        Assert.Equal(32,map.Width);Assert.Equal(30,map.Height);
+        Assert.Equal(4,map.Landmarks.Length);
+        string Legacy(int x,int z)
+        {
+            if(x>=13&&x<=16&&z>=2&&z<=5)return "water";
+            if((x==5&&z>=6&&z<=12)||(z==7&&x>=5&&x<=13)||(x==13&&z>=6&&z<=9))return "path";
+            if(x>=3&&x<=6&&z>=2&&z<=6)return "house";
+            if(x>=8&&x<13&&z==8)return "fence";
+            return "grass";
+        }
+        for(int z=0;z<18;z++)for(int x=0;x<18;x++)Assert.Equal(Legacy(x,z),ValleyFarm.Terrain(x,z));
+        Assert.Equal('w',map.Tile(25,18));
+        Assert.Equal('c',map.Tile(24,4));
+        Assert.Equal('p',map.Tile(31,7));
+        Assert.Equal('p',map.Tile(8,29));
+        Assert.All(ValleyFarmLandscape.Decorations.Where(d=>d.Solid),d=>Assert.Equal("decoration",ValleyFarm.Terrain(d.X,d.Z)));
+        var s=At(ValleyFarm.New(),24.5,10.5);
+        Assert.Equal("grass",ValleyFarm.Terrain(24,10));
+        var till=Act(s,"use","hoe",24,10);
+        Assert.True(till.Success,till.Code);
+        var seed=Act(till.State,"use","seed-carrot",24,10);
+        Assert.True(seed.Success,seed.Code);
+        var loaded=JsonSerializer.Deserialize<ValleyState>(JsonSerializer.Serialize(seed.State))!;
+        Assert.True(ValleyFarm.Valid(loaded));
+        Assert.Contains(loaded.Plots,p=>p.X==24&&p.Z==10&&p.Kind=="carrot");
+        var yard=At(s,19.5,4.5);
+        Assert.False(Act(yard,"use","hoe",19,4).Success);
+        Assert.False(Act(s with {X=32.5},"tick").Success);
+    }
+    [Fact]
+    public void FarmForestPortalMovesToNewEdgeAndReturnsToNewApproach()
+    {
+        var s=At(ValleyFarm.New(),8.5,28.5);
+        var enter=Act(s,"travel","farm-woods",8,29);
+        Assert.True(enter.Success,enter.Code);
+        var exit=Act(At(enter.State,3.5,1.5),"travel","woods-farm",3,0);
+        Assert.True(exit.Success,exit.Code);
+        Assert.Equal("farm",exit.State.Area);Assert.Equal(28.5,exit.State.Z);
     }
 }

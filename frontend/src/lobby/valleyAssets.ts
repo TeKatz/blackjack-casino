@@ -1,3 +1,4 @@
+import {farmArt} from './valleyFarmArt';
 import {landmarkArt} from './valleyLandmarkArt';
 import {validateCutscenes,sceneId,type Cutscene} from './valleyCutscenes';
 import {townDesign} from './valleyTownArt';
@@ -163,6 +164,7 @@ export function collisionFromDrag(from:PixelPoint,to:PixelPoint):CollisionRect{
 // Default rectangles are expressed in the original sprite's local pixel coordinates.
 // For replacements, undefined inherits the slot footprint; [] explicitly disables it.
 export function defaultCollision(id:string):CollisionRect[]{
+ if(farmArt[id])return farmArt[id].collision.map(r=>({...r}));
  if(landmarkArt[id])return landmarkArt[id].collision.map(r=>({...r}));
  const d=townDesign(id);if(d)return [{x:4,y:12,w:d.w-8,h:d.h-19}];
  if(id==='prop-town-hedge')return [{x:2,y:9,w:12,h:6}];
@@ -181,6 +183,7 @@ export function defaultCollision(id:string):CollisionRect[]{
  return [];
 }
 export function defaultAnchor(id:string):[number,number]{
+ if(farmArt[id])return [farmArt[id].w/2,farmArt[id].h];
  if(landmarkArt[id])return [landmarkArt[id].w/2,landmarkArt[id].h];
  const d=townDesign(id);if(d)return [0,d.h-4];
  if(id.startsWith('prop-portrait-'))return [24,48];

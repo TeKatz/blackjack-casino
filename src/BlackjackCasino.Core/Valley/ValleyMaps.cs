@@ -19,10 +19,7 @@ public static class ValleyMaps
     private static ValleyScenery Building(string slot,int x,int z)=>new(slot,x*16,z*16+7);
     private static bool Within(int x,int z,int l,int t,int r,int b)=>x>=l&&x<=r&&z>=t&&z<=b;
     public static IReadOnlyList<ValleyMap> All {get;}=Array.AsReadOnly(new ValleyMap[]{
-        new("farm","Moonbrook Farm","Mondbach-Farm",18,18,false,
-            Grid(18,18,(x,z)=>ValleyFarm.Terrain(x,z) switch{"water"=>'w',"path"=>'p',"house" or "fence"=>'b',_=>'g'}),
-            [new("house",48,103),Prop("prop-shipping-bin",ValleyFarm.ShippingX,ValleyFarm.ShippingZ),..Enumerable.Range(8,5).Select(x=>new ValleyScenery("fence",x*16,8*16+3))],
-            [new("farm-village",17,7,"village",1.5,12.5,"Village","Dorf"),new("farm-woods",8,17,"woods",3.5,2.5,"Moonwood","Mondwald"),new("farm-home",5,6,"home",6.5,10.5,"Farmhouse","Farmhaus")]),
+        Farm(),
         Town(),
         new("woods","Moonwood Trail","Mondwald",36,28,false,
             Grid(36,28,(x,z)=>{
@@ -31,7 +28,7 @@ public static class ValleyMaps
                 return 'g';
             }),
             [Prop("prop-signpost",5,3),Prop("prop-signpost",30,3),Prop("prop-lantern",15,24),Prop("prop-interior-bench",19,15),Prop("prop-poi-shrine",12,23),Prop("prop-poi-mushrooms",17,24),Prop("prop-poi-reeds",22,14),Prop("prop-poi-reeds",29,22)],
-            [new("woods-farm",3,0,"farm",8.5,16.5,"Farm","Farm"),new("woods-village",31,0,"village",16.5,34.5,"Village","Dorf"),new("woods-highlands",16,27,"highlands",4.5,1.5,"Fernridge","Farnhöhe")]) {Landmarks=[new("wood-shrine",12,23,"Woodland shrine","Waldschrein"),new("wood-pool",25,14,"Quiet pool","Stiller Waldteich")]},
+            [new("woods-farm",3,0,"farm",8.5,28.5,"Farm","Farm"),new("woods-village",31,0,"village",16.5,34.5,"Village","Dorf"),new("woods-highlands",16,27,"highlands",4.5,1.5,"Fernridge","Farnhöhe")]) {Landmarks=[new("wood-shrine",12,23,"Woodland shrine","Waldschrein"),new("wood-pool",25,14,"Quiet pool","Stiller Waldteich")]},
         new("home","Farmhouse","Farmhaus",14,12,true,
             Grid(14,12,(x,z)=>x==0||x==13||z==0||z==1||(z==11&&x!=6&&x!=7)?'s':'f'),
             [Prop("prop-interior-bed",3,3),Prop("prop-interior-table",8,5),Prop("prop-interior-shelf",11,2),Prop("prop-lantern",2,2),Prop("prop-interior-bench",9,7),Prop("prop-interior-rug",6,7)],
@@ -42,6 +39,19 @@ public static class ValleyMaps
             [new("shop-village",6,11,"village",10.5,9.5,"Outside","Nach draußen")]),
         Lakeside(), Orchard(), Highlands(), Inn(), Workshop()
     });
+    private static ValleyMap Farm()
+    {
+        const int w=ValleyFarmLandscape.Width,h=ValleyFarmLandscape.Height;
+        var scenery=new List<ValleyScenery>{new("house",48,103),Prop("prop-shipping-bin",ValleyFarm.ShippingX,ValleyFarm.ShippingZ)};
+        scenery.AddRange(Enumerable.Range(8,5).Select(x=>new ValleyScenery("fence",x*16,8*16+3)));
+        scenery.AddRange(new[]{Prop("prop-farm-wildflowers",3,6),Prop("prop-farm-wildflowers",6,6),Prop("prop-farm-grass",4,6)});
+        scenery.AddRange(ValleyFarmLandscape.Decorations.Select(d=>d.Slot=="tree"?new ValleyScenery(d.Slot,d.X*16+8,d.Z*16+11):Prop(d.Slot,d.X,d.Z)));
+        return new("farm","Moonbrook Farm","Mondbach-Farm",w,h,false,
+            Grid(w,h,(x,z)=>ValleyFarm.Terrain(x,z) switch{"water"=>'w',"path"=>'p',"house" or "fence" or "decoration"=>'b',"sand"=>'a',"meadow"=>'m',"cobble"=>'c',_=>'g'}),
+            scenery.ToArray(),
+            [new("farm-village",w-1,7,"village",1.5,12.5,"Village","Dorf"),new("farm-woods",8,h-1,"woods",3.5,2.5,"Moonwood","Mondwald"),new("farm-home",5,6,"home",6.5,10.5,"Farmhouse","Farmhaus")])
+            {Landmarks=[new("farm-yard",21,5,"Work yard","Werkhof"),new("farm-fields",26,11,"East fields","Ostfelder"),new("farm-pond",23,16,"Willow pond","Weidenteich"),new("farm-meadow",4,25,"Wildflower meadow","Wildblumenwiese")]};
+    }
     // The original west-side coordinates remain valid, including shop, existing resources and farm entrance.
     private static ValleyMap Town()
     {
@@ -95,7 +105,7 @@ public static class ValleyMaps
         foreach(var (x,z) in new (int,int)[]{(3,29),(6,34),(13,23),(18,31),(28,34),(31,4),(30,17),(39,3),(50,3),(48,16),(40,25),(50,32),(38,33)})
             if(Tile(x,z)=='g')scenery.Add(new("tree",x*16+8,z*16+11));
         return new("village","Moonbrook Village","Mondbach",width,height,false,Grid(width,height,Tile),scenery.ToArray(),
-            [new("village-farm",0,12,"farm",16.5,7.5,"Farm","Farm"),new("village-woods",16,35,"woods",31.5,2.5,"Moonwood","Mondwald"),new("village-shop",10,8,"shop",6.5,10.5,"General store","Dorfladen",480,1080),new("village-lake",51,27,"lakeside",1.5,12.5,"Silvermere","Silbersee"),new("village-orchard",16,0,"orchard",15.5,26.5,"Applecross","Apfelhain"),new("village-inn",42,22,"inn",8.5,12.5,"Lantern Inn","Zum Laternenwirt"),new("village-workshop",42,9,"workshop",7.5,10.5,"Workshop","Werkstatt")]) {Landmarks=[new("town-square",16,11,"Moonbrook square","Mondbach-Dorfplatz"),new("notice-board",13,10,"Notice board","Anschlagbrett"),new("town-green",19,27,"Village green","Dorfwiese"),new("inn-front",42,22,"Lantern Inn","Zum Laternenwirt"),new("workshop-front",42,9,"Workshop","Werkstatt")]};
+            [new("village-farm",0,12,"farm",30.5,7.5,"Farm","Farm"),new("village-woods",16,35,"woods",31.5,2.5,"Moonwood","Mondwald"),new("village-shop",10,8,"shop",6.5,10.5,"General store","Dorfladen",480,1080),new("village-lake",51,27,"lakeside",1.5,12.5,"Silvermere","Silbersee"),new("village-orchard",16,0,"orchard",15.5,26.5,"Applecross","Apfelhain"),new("village-inn",42,22,"inn",8.5,12.5,"Lantern Inn","Zum Laternenwirt"),new("village-workshop",42,9,"workshop",7.5,10.5,"Workshop","Werkstatt")]) {Landmarks=[new("town-square",16,11,"Moonbrook square","Mondbach-Dorfplatz"),new("notice-board",13,10,"Notice board","Anschlagbrett"),new("town-green",19,27,"Village green","Dorfwiese"),new("inn-front",42,22,"Lantern Inn","Zum Laternenwirt"),new("workshop-front",42,9,"Workshop","Werkstatt")]};
     }
     // New zones use fixed, editable scenery rather than modifying saved resource lists.
     private static ValleyMap Lakeside()

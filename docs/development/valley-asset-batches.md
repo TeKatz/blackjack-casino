@@ -39,7 +39,7 @@ Frames are read left-to-right, top-to-bottom, without resizing. The compiled JSO
 - Frames: 1–96 pixels per dimension; 1–16 equal-sized frames per asset; 1–20 FPS. Terrain must be 16×16 with anchor 0,0.
 - Anchors ax, ay are integer sprite-local coordinates (0 through width/height). Objects are drawn at world anchor minus sprite anchor; props are bottom-center anchored to a tile by default.
 - Optional collision rectangles use sprite-local x/y and positive w/h, within frame bounds. Omission inherits the built-in footprint; [] explicitly disables collision. Props and crops default to passable. All frames share one collision shape set. Farmer collision is controlled by movement rules.
-- Placements reference existing prop IDs and an optional area ID, one prop per tile in each area. Omitted area means farm (18×18). Other bounds: village 52×36, woods 36×28, home and shop 14×12 each. Legacy farm-only packages and local deletion keys are unchanged. Unplaced assets are valid and immediately editable.
+- Placements reference existing prop IDs and an optional area ID, one prop per tile in each area. Omitted area means farm (32×30). Other bounds: village 52×36, woods 36×28, home and shop 14×12 each. Legacy farm-only packages and local deletion keys are unchanged. Unplaced assets are valid and immediately editable.
 - Single-frame tree sprites keep procedural wind; explicit frame sequences take precedence.
 - Up to 100 assets, 400 placements and 3 MB serialized workspace. These are explicit v1 safety limits; batches exceeding them require a planned storage/schema extension, not bypassing validation.
 - New data fields must be validated and migrated by both editor and compiler. Keep ID semantics stable. A new interactive object type, map topology or gameplay mechanic requires separate implementation; art-only prop batches do not.
@@ -94,3 +94,7 @@ Additional map IDs and placement / cutscene bounds: `lakeside` 40×30, `orchard`
 ### Directional Mara animation slots
 
 `prop-npc-mara-{up,down,left,right}-{idle,walk}` use 16×24 pixels, anchor (8,20); original walk cycles have four frames at 8 FPS. Directional overrides take precedence. Existing `prop-npc-mara` remains a valid fallback for custom art (single-frame legacy art bobs while walking), and portraits are unchanged. NPC poses and the daily schedule are not exported with the artwork workspace.
+
+### Expanded farm
+
+The new farm bounds are 32×30; old coordinates and area-less placement records remain valid. Eighteen `prop-farm-*` original assets in `frontend/src/lobby/valleyFarmArt.ts` have bottom-centre anchors and explicit default collision rectangles. The new props are registered in the existing original-slot list and support import, drawing, placement, export and undo. Decorative scenery beyond the map is generated at render time and is not placeable or part of the save. Existing schema 1 exports remain compatible.

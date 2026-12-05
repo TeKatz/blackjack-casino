@@ -46,7 +46,7 @@ public sealed record ValleyResult(bool Success, string Code, ValleyState State);
 /// <summary>Independent cozy farm rules. No casino balance, payouts or global rewards.</summary>
 public static class ValleyFarm
 {
-    public const int Size = 18;
+    public const int Width=ValleyFarmLandscape.Width, Height=ValleyFarmLandscape.Height;
     public const int MaxEnergy = 100;
     public const int MaxHp = 100;
     public const int ChestCapacity = 24;
@@ -75,15 +75,8 @@ public static class ValleyFarm
         return items.AsReadOnly();
     }
     private static ValleyItem? Item(string id) => Catalog.FirstOrDefault(i=>i.Id==id);
-    private static bool Tile(int x,int z)=>x>=0&&z>=0&&x<Size&&z<Size;
-    public static string Terrain(int x,int z)
-    {
-        if(x>=13&&x<=16&&z>=2&&z<=5)return "water";
-        if((x==5&&z>=6&&z<=12)||(z==7&&x>=5&&x<=13)||(x==13&&z>=6&&z<=9))return "path";
-        if(x>=3&&x<=6&&z>=2&&z<=6)return "house";
-        if(x>=8&&x<13&&z==8)return "fence";
-        return "grass";
-    }
+    private static bool Tile(int x,int z)=>x>=0&&z>=0&&x<Width&&z<Height;
+    public static string Terrain(int x,int z)=>ValleyFarmLandscape.Terrain(x,z);
     public static ValleyState New()
     {
         var s=new ValleyState { Inventory=[new("hand",1),new("hoe",1),new("water",1),new("axe",1),new("pick",1),
@@ -408,7 +401,7 @@ public static class ValleyFarm
         if(!Stacks(s.Shipping,ShippingCapacity)||s.Shipping.Any(i=>Item(i.Id)?.SellPrice is not >0)||s.Coins+ShippingValue(s.Shipping)>MaxCoins||(s.EconomyVersion==0&&(s.Coins!=250||s.Shipping.Count!=0||s.LifetimeSales!=0||s.LastShipment!=0||s.LastShipmentDay!=0)))return false;
         if(!Stacks(s.Inventory,s.Capacity)||s.Inventory.Any(i=>i.Slot< -1||i.Slot>=s.Capacity)
             ||s.Inventory.Where(i=>i.Slot>=0).Select(i=>i.Slot).Distinct().Count()!=s.Inventory.Count(i=>i.Slot>=0)||Catalog.Where(i=>i.MaxStack==1).Any(i=>Amount(s.Inventory,i.Id)!=1))return false;
-        if(s.Plots.Count>Size*Size||s.Objects.Count>2048||s.Chests.Count>32)return false;
+        if(s.Plots.Count>Width*Height||s.Objects.Count>2048||s.Chests.Count>32)return false;
         if(s.Plots.Any(p=>p is null||!Tile(p.X,p.Z)||Terrain(p.X,p.Z)!="grass"||p.Stage<0||p.Stage>4||p.Growth<0||p.Growth>8||
             (p.Kind is null?p.Stage!=0||p.Growth!=0:!CropKinds.Contains(p.Kind)))||
             s.Objects.Any(o=>o is null||(s.WorldVersion==0&&o.Area!="farm")||ValleyMaps.Find(o.Area)?.Contains(o.X,o.Z)!=true||o.Kind is not ("tree" or "rock" or "apple" or "branch")||o.Health<0||o.Health>(o.Kind=="tree"?3:o.Kind=="rock"?2:1)||o.ReturnDay<0||o.ReturnDay>1_000_003)||
