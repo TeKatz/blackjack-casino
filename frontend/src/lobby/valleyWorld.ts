@@ -1,5 +1,5 @@
 import {townDesign,drawTownBuilding,drawTownDecor,drawBridgeTile,bridgeEdge,drawLegacyTownBuilding} from './valleyTownArt';
-import {portalMarker,markerAboveActor} from './valleyInteraction';
+import {portalMarker,markerAboveActor,fieldCorners} from './valleyInteraction';
 import {dialogueArtIds,type DialogueActor} from './valleyDialogue';
 import {areaSizes,placementArea,sceneryIds,type AreaId,type ValleyMap} from './valleyMaps';
 import {blankAsset,drawAsset,encodePixels,terrainIds,resourceIds,itemIconIds,defaultAnchor,defaultCollision,type CollisionRect,type PixelAsset,type Workspace} from './valleyAssets';
@@ -61,7 +61,7 @@ export function nearestWalkable(x:number,z:number,rects:readonly CollisionRect[]
  for(let j=0;j<height;j++)for(let i=0;i<width;i++){const a=i+.5,b=j+.5,d=(a-x)**2+(b-z)**2;if(d<distance&&walkable(a,b,rects,area)){distance=d;best=[a,b];}}
  return best;
 }
-export type WorldView={x:number;z:number;hour:number;time:number;rain:boolean;motion:boolean;plots:readonly Plot[];player:{x:number;z:number;moving:boolean;direction:number};selected:{x:number;z:number}|null;workspace?:Workspace;map?:ValleyMap;minute?:number;collisionOverlay?:readonly CollisionRect[];resources?:readonly WorldResource[];chests?:readonly WorldChest[];actors?:readonly DialogueActor[];effect?:{x:number;z:number;until:number;kind:string;item?:string;gains?:{id:string;count:number}[]}};
+export type WorldView={x:number;z:number;hour:number;time:number;rain:boolean;motion:boolean;plots:readonly Plot[];player:{x:number;z:number;moving:boolean;direction:number};selected:{x:number;z:number}|null;selectionColor?:string;workspace?:Workspace;map?:ValleyMap;minute?:number;collisionOverlay?:readonly CollisionRect[];resources?:readonly WorldResource[];chests?:readonly WorldChest[];actors?:readonly DialogueActor[];effect?:{x:number;z:number;until:number;kind:string;item?:string;gains?:{id:string;count:number}[]}};
 export function cameraOrigin(x:number,z:number,w:number,h:number,area:AreaId='farm'):[number,number]{
  const [width,height]=areaSizes[area];const offset=(v:number,span:number,size:number)=>Math.round(span>=size*TILE?(size*TILE-span)/2:Math.max(0,Math.min(size*TILE-span,v*TILE-span/2)));
  return [offset(x,w,width),offset(z,h,height)];
@@ -251,7 +251,7 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
  if(v.rain&&!indoor){box(c,0,0,w,h,'#435c7425');for(let i=0;i<100;i++){const x=Math.floor(noise(i,9)*w),y=Math.floor((noise(i,5)*h+(v.motion?v.time*85:0))%h);box(c,x,y,1,4,'#d8e9e879');}}
  // Interaction overlays are drawn in world coordinates after lighting, so they remain legible at night.
  c.save();c.translate(-origin[0],-origin[1]);
- if(v.selected){const x=v.selected.x*TILE,y=v.selected.z*TILE;for(const [dx,dy] of [[0,0],[12,0],[0,12],[12,12]]){const xx=x+dx,yy=y+dy;box(c,xx,yy,4,1,'#fff0b5');box(c,xx+(dx?3:0),yy,1,4,'#fff0b5');}}
+ if(v.selected){const x=v.selected.x*TILE,y=v.selected.z*TILE;for(const r of fieldCorners(TILE))box(c,x+r.x,y+r.y,r.w,r.h,v.selectionColor??'#fff0b5');}
  if(v.map)for(const p of v.map.portals){
   const m=portalMarker(v.map,p,v.time,v.motion),open=(v.minute??480)>=p.opens&&(v.minute??480)<p.closes;
   const color=open?'#f7d88e':'#c3847d',angle=m.direction==='left'?Math.PI/2:m.direction==='right'?-Math.PI/2:m.direction==='up'?Math.PI:0;

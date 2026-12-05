@@ -1,7 +1,7 @@
 import batch from './fixtures/valley-batch.json';
 import approved from '../../src/BlackjackCasino.Assets/Valley/approved.json';
 import {describe,it,expect} from 'vitest';
-import {blankAsset,emptyWorkspace,paintPixel,paintStroke,floodPixel,treeWindOffset,decodePixels,putAsset,place,removeAsset,parseWorkspace,exportWorkspace,animationFrame,validateWorkspace,mergeWorkspaces,draftDelta,applyDraft,collisionFromDrag,editableCollision} from '../src/lobby/valleyAssets';
+import {blankAsset,emptyWorkspace,paintPixel,paintStroke,floodPixel,treeWindOffset,decodePixels,putAsset,place,removeAsset,parseWorkspace,exportWorkspace,animationFrame,validateWorkspace,mergeWorkspaces,draftDelta,applyDraft,collisionFromDrag,editableCollision,placementAtPoint} from '../src/lobby/valleyAssets';
 describe('Valley asset workspace',()=>{
  it('loads the external batch contract, edits a frame and roundtrips collision and placement',()=>{const pack=validateWorkspace(batch),a=pack.assets[0];expect(a.frames).toHaveLength(2);const local=mergeWorkspaces(emptyWorkspace(),pack);const edited=paintPixel(a,1,1,1,'#ffcc11');const restored=parseWorkspace(exportWorkspace(putAsset(local,edited)));expect(restored.assets[0].frames[0]).toBe(a.frames[0]);expect(restored.assets[0].frames[1]).not.toBe(a.frames[1]);expect(restored.assets[0].collision).toEqual(a.collision);expect(restored.placements).toEqual(pack.placements);});
  it('validates the canonical approved bundle before packaging',()=>{expect(validateWorkspace(approved)).toEqual(approved);});
@@ -24,5 +24,26 @@ describe('Valley asset workspace',()=>{
   const w=place(putAsset(putAsset(putAsset(emptyWorkspace(),wood),stone),prop),prop.id,50,34,'village');
   expect(parseWorkspace(exportWorkspace(w))).toEqual(w);expect(w.placements).toHaveLength(1);
   expect(place(w,prop.id,52,36,'village')).toBe(w);
+ });
+});
+
+describe('World placement deletion',()=>{
+ it('selects a tall sprite outside its anchor tile and removes only its placement',()=>{
+  const a=paintPixel({...blankAsset('prop-tall',16,32),ax:8,ay:32,collision:[{x:6,y:28,w:4,h:4}]},0,7,2,'#447733');
+  const w=place(place(putAsset(emptyWorkspace(),a),a.id,4,5),a.id,8,5);
+  const picked=placementAtPoint(w,'farm',71,66);
+  expect(picked).toMatchObject({id:a.id,x:4,y:5});
+  const next=place(w,null,picked!.x,picked!.y,'farm');
+  expect(next.assets).toEqual(w.assets);
+  expect(next.placements).toEqual([{id:a.id,x:8,y:5}]);
+  expect(placementAtPoint(next,'farm',71,66)).toBeUndefined();
+  expect(placementAtPoint(w,'village',71,66)).toBeUndefined();
+ });
+ it('chooses the topmost painted sprite by depth and uses anchor tile fallback',()=>{
+  const a=paintPixel(blankAsset('prop-back',16,32),0,3,20,'#ffffff');
+  const b=paintPixel(blankAsset('prop-front',16,32),0,3,4,'#ffffff');
+  const w=place(place(putAsset(putAsset(emptyWorkspace(),a),b),a.id,3,4),b.id,3,5);
+  expect(placementAtPoint(w,'farm',51,68)?.id).toBe('prop-front');
+  expect(placementAtPoint(w,'farm',62,94)?.id).toBe('prop-front');
  });
 });

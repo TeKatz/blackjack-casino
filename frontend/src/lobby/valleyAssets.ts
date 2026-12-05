@@ -191,3 +191,19 @@ export function editableCollision(a:PixelAsset):CollisionRect[]{
  return right>x&&bottom>y?[{x,y,w:right-x,h:bottom-y}]:[];
  });
 }
+
+/** Pick the topmost visible placed sprite using the same anchor and depth order as drawValley.
+ * Fall back to the anchor tile for fully transparent or tiny custom decorations.
+ * Native scenery, harvestable resources and inventory chests are not workspace placements.
+ */
+export function placementAtPoint(w:Workspace,area:AreaId,px:number,py:number,time=0,motion=false):Placement|undefined{
+ if(!Number.isFinite(px)||!Number.isFinite(py))return;
+ const assets=new Map(w.assets.map(a=>[a.id,a]));
+ const candidates=w.placements.filter(p=>placementArea(p)===area).sort((a,b)=>a.y-b.y).reverse();
+ for(const p of candidates){
+  const a=assets.get(p.id);if(!a)continue;
+  const x=Math.floor(px-(p.x*16+8-a.ax)),y=Math.floor(py-((p.y+1)*16-a.ay));
+  if(x>=0&&y>=0&&x<a.w&&y<a.h&&decodePixels(a.frames[animationFrame(a,time,motion)])[(y*a.w+x)*4+3]>0)return p;
+ }
+ return candidates.find(p=>p.x===Math.floor(px/16)&&p.y===Math.floor(py/16));
+}

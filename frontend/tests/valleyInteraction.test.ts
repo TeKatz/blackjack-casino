@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {facingField,interactionTarget,cycleHotbar,portalMarker,markerAboveActor} from '../src/lobby/valleyInteraction';
+import {facingField,interactionTarget,cycleHotbar,portalMarker,markerAboveActor,fieldCorners,worldMarker} from '../src/lobby/valleyInteraction';
 import {retainSnapshot} from '../src/lobby/valleyFarmBridge';
 import type {DialogueActor} from '../src/lobby/valleyDialogue';
 import type {ValleyMap,Portal} from '../src/lobby/valleyMaps';
@@ -50,5 +50,26 @@ describe('Valley interaction targeting and markers',()=>{
   expect(interactionTarget({x:3.5,z:4.5,direction:-Math.PI/2},home,[],[])?.kind).toBe('bed');
   expect(interactionTarget({x:4.5,z:3.5,direction:0},home,[],[])?.kind).toBe('bed');
   expect(interactionTarget({x:10.5,z:10.5,direction:0},home,[],[])?.kind).toBe('field');
+ });
+});
+describe('World editing marker lifecycle',()=>{
+ it('draws all four corners inside the tile, including upward lower arms',()=>{
+  const corners=fieldCorners();
+  expect(corners).toHaveLength(8);
+  expect(corners).toContainEqual({x:0,y:15,w:4,h:1});
+  expect(corners).toContainEqual({x:0,y:12,w:1,h:4});
+  expect(corners).toContainEqual({x:15,y:12,w:1,h:4});
+  expect(corners).toContainEqual({x:12,y:15,w:4,h:1});
+  for(const r of corners){expect(r.x).toBeGreaterThanOrEqual(0);expect(r.y).toBeGreaterThanOrEqual(0);expect(r.x+r.w).toBeLessThanOrEqual(16);expect(r.y+r.h).toBeLessThanOrEqual(16);}
+ });
+ it('returns to live facing target after drop, even with editor open or an obsolete hover',()=>{
+  const facing={x:3,z:4},drop={x:12,z:7},next={x:4,z:4};
+  expect(worldMarker(facing,true,false,false,drop,null)).toEqual({field:drop,mode:'place'});
+  expect(worldMarker(facing,true,false,false,null,drop)).toEqual({field:facing,mode:'play'});
+  expect(worldMarker(next,true,false,false,null,drop)).toEqual({field:next,mode:'play'});
+  expect(worldMarker(next,true,false,true,null,drop)).toEqual({field:drop,mode:'delete'});
+  expect(worldMarker(next,true,false,true,null,null)).toBeNull();
+  expect(worldMarker(next,false,false,true,drop,drop)).toEqual({field:next,mode:'play'});
+  expect(worldMarker(next,true,false,false,null,null,true)).toBeNull();
  });
 });

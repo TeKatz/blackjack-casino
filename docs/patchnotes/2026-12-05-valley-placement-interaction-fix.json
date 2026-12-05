@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "assets",
+    "general"
+  ],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "Valley: restore interaction after drag placement",
+      "titleDe": "Valley: Interaktion nach Drag-and-drop wiederherstellen",
+      "description": "Drop markers clear and the character target follows movement again. All field marker corners point inward, and ordinary world interactions work in neutral editor mode.",
+      "descriptionDe": "Drop-Markierungen verschwinden und die Zielmarkierung folgt wieder der Figur. Alle Ecken zeigen nach innen; normale Weltinteraktionen funktionieren im neutralen Editor-Modus."
+    },
+    {
+      "category": "improvement",
+      "title": "Delete individual world placements",
+      "titleDe": "Einzelne Platzierungen direkt in der Welt löschen",
+      "description": "Use the world delete tool or right-click a placed decoration. The individual placement and collision are removed while its sprite stays in the library. Undo restores it.",
+      "descriptionDe": "Lösche platzierte Dekorationen per Löschmodus oder Rechtsklick. Nur die Platzierung samt Kollision verschwindet; das Sprite bleibt in der Bibliothek. Rückgängig stellt sie wieder her."
+    }
+  ]
+}

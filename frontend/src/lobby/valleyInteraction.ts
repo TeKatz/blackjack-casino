@@ -44,3 +44,18 @@ export function portalMarker(map:ValleyMap,p:Portal,time:number,motion:boolean){
 export function markerAboveActor(x:number,z:number,anchorY=20,time=0,motion=false){
  return {x:Math.round((x+.5)*16),y:Math.round((z+.5)*16-anchorY-7+(motion?Math.sin(time*2.7)*1.4:0))};
 }
+
+/** All four L-shaped corners face inward and stay within the tile. */
+export function fieldCorners(size=16,length=4){
+ const far=size-1,last=size-length;
+ return [{x:0,y:0,w:length,h:1},{x:0,y:0,w:1,h:length},
+ {x:last,y:0,w:length,h:1},{x:far,y:0,w:1,h:length},
+ {x:0,y:far,w:length,h:1},{x:0,y:last,w:1,h:length},
+ {x:last,y:far,w:length,h:1},{x:far,y:last,w:1,h:length}];
+}
+export function worldMarker(facing:Field|null,labOpen:boolean,placing:boolean,removing:boolean,drag:Field|null,hover:Field|null,scenePlaying=false):{field:Field;mode:'play'|'place'|'delete'}|null{
+ if(scenePlaying)return null;
+ if(labOpen&&drag)return {field:drag,mode:'place'};
+ if(labOpen&&(placing||removing))return hover?{field:hover,mode:removing?'delete':'place'}:null;
+ return facing?{field:facing,mode:'play'}:null;
+}

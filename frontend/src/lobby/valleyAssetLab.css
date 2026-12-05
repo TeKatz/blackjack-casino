@@ -65,3 +65,5 @@
 .valley-scene-playback{pointer-events:auto}
 .valley-cutscene-editor fieldset{display:grid;gap:8px;min-width:0;border:0;padding:0;margin:0}
 .valley-cutscene-editor .valley-lab-check{display:flex;align-items:center;gap:6px}.valley-cutscene-editor .valley-lab-check input{width:auto}
+
+.valley-world-tools{display:grid;gap:4px;padding:6px;border:1px solid #b1956555}.valley-world-tools small{color:#d9c19b;line-height:1.4}.valley-visual .valley-world-tools button[data-valley-world-delete][aria-pressed=true]{color:#ffe0dc;background-color:#74443b}.valley-living[data-valley-edit-mode=delete] .valley-viewport canvas{cursor:crosshair}

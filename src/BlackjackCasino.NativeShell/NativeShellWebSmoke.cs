@@ -742,10 +742,48 @@ internal static class NativeShellWebSmoke
                     (()=>{const c=document.querySelector('.valley-viewport canvas'),r=c.getBoundingClientRect(),data=new DataTransfer();
                     data.setData('application/x-midnight-valley-asset','prop-town-flowers');
                     const root=document.querySelector('.valley-living');root.dataset.smokePreviousPlacements=root.dataset.valleyPlacements;
+                    const [ox,oy]=c.dataset.valleyOrigin.split(':').map(Number);root.dataset.smokeDropX=String(Math.floor((ox+c.width/2)/16));root.dataset.smokeDropZ=String(Math.floor((oy+c.height/2)/16));
                     c.dispatchEvent(new DragEvent('drop',{dataTransfer:data,clientX:r.left+r.width/2,clientY:r.top+r.height/2,bubbles:true,cancelable:true}));})()
                     """);
                 await RequireGambitAsync("Number(document.querySelector('.valley-living')?.dataset.valleyPlacements)===Number(document.querySelector('.valley-living')?.dataset.smokePreviousPlacements)+1",
                     "Valley drop did not place a world asset.");
+                await RequireGambitAsync("""
+                    (()=>{const c=document.querySelector('.valley-viewport canvas'),root=document.querySelector('.valley-living');
+                    return c.dataset.valleyMarkerMode==='play'&&c.dataset.valleyMarker===root.dataset.valleyFront&&root.dataset.valleyEditMode==='play'&&document.activeElement===c;})()
+                    ""","Valley drop left the marker or focus stuck in editing mode.");
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const c=document.querySelector('.valley-viewport canvas'),root=document.querySelector('.valley-living');
+                    root.dataset.smokePriorFront=root.dataset.valleyFront;
+                    c.dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true,cancelable:true}));})()
+                    """);
+                try{
+                    await RequireGambitAsync("""
+                        (()=>{const c=document.querySelector('.valley-viewport canvas'),root=document.querySelector('.valley-living');
+                        return root.dataset.valleyFront!==root.dataset.smokePriorFront&&c.dataset.valleyMarker===root.dataset.valleyFront&&root.dataset.valleyFrontKind==='field';})()
+                        ""","Valley marker did not follow movement after drop.");
+                }finally{
+                    await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.valley-viewport canvas').dispatchEvent(new KeyboardEvent('keyup',{key:'a',bubbles:true}))");
+                }
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const c=document.querySelector('.valley-viewport canvas'),root=document.querySelector('.valley-living');
+                    root.dataset.smokePreviousActions=root.dataset.valleyActionCount;
+                    c.dispatchEvent(new KeyboardEvent('keydown',{key:'1',bubbles:true,cancelable:true}));})()
+                    """);
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.valley-viewport canvas').dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Number(document.querySelector('.valley-living')?.dataset.valleyActionCount)>Number(document.querySelector('.valley-living')?.dataset.smokePreviousActions)",
+                    "Valley native interaction stayed locked after drop.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-world-delete]')?.click()");
+                await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyEditMode==='delete'","Valley world delete mode unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const c=document.querySelector('.valley-viewport canvas'),r=c.getBoundingClientRect(),root=document.querySelector('.valley-living');const [ox,oy]=c.dataset.valleyOrigin.split(':').map(Number);
+                    const x=(Number(root.dataset.smokeDropX)*16+8-ox)*r.width/c.width,z=(Number(root.dataset.smokeDropZ)*16+8-oy)*r.height/c.height;
+                    c.dispatchEvent(new PointerEvent('pointerdown',{button:0,clientX:r.left+x,clientY:r.top+z,bubbles:true,cancelable:true}));})()
+                    """);
+                await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyPlacements===document.querySelector('.valley-living')?.dataset.smokePreviousPlacements && Boolean(document.querySelector('[data-valley-asset=prop-town-flowers]'))",
+                    "Valley delete did not remove the placement while preserving its sprite.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-undo]')?.click()");
+                await RequireGambitAsync("Number(document.querySelector('.valley-living')?.dataset.valleyPlacements)===Number(document.querySelector('.valley-living')?.dataset.smokePreviousPlacements)+1",
+                    "Valley world deletion could not be undone.");
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-undo]')?.click()");
                 await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyPlacements===document.querySelector('.valley-living')?.dataset.smokePreviousPlacements",
                     "Valley drop did not undo as one workspace action.");
