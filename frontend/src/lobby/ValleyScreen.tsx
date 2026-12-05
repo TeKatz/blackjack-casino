@@ -15,6 +15,7 @@ import './valley.css';
 import './valleyVisual.css';
 import {ValleyDialoguePanel} from './ValleyDialoguePanel';
 import {type DialogueActor} from './valleyDialogue';
+import {sampleNpcs,interactionActors,npcSignature,advanceNpcClock,resumeNpcClock} from './valleyNpcMotion';
 import {interactionTarget,cycleHotbar,worldMarker,type InteractionTarget} from './valleyInteraction';
 import './valleyDialogue.css';
 import './valleyAssetLab.css';
@@ -89,6 +90,9 @@ function ValleyGameScreen({language,motionEnabled,onBack,profile,prefs,setPrefs}
  },[map]);
 
  const day=state?.day??1,minute=state?.minute??480,energy=state?.energy??100,hp=state?.hp??100;
+ const npcClock=useRef({day,minute,offset:0}),liveNpcs=useRef<DialogueActor[]>([]),npcKey=useRef('');
+ const fixedNpcPose=useRef<DialogueActor[]|null>(null);
+ const [mapActors,setMapActors]=useState<DialogueActor[]>([]);
  const inventory=state?.inventory??[],capacity=state?.capacity??12;
  const selectedStack=stackAt(inventory,selectedSlot,true),item=selectedStack?.id??'hand';
  const currentChest=chestTile&&area==='farm'?state?.chests.find(c=>c.x===chestTile.x&&c.z===chestTile.z):undefined;
@@ -96,7 +100,7 @@ function ValleyGameScreen({language,motionEnabled,onBack,profile,prefs,setPrefs}
  const [zoom,setZoom]=useState(prefs.zoom),[follow,setFollow]=useState(true),[selected,setSelected]=useState<{x:number;z:number}|null>(null);
  useEffect(()=>setZoom(prefs.zoom),[prefs.zoom]);
  const lab=useValleyWorkspace();
- const scene=useValleyCutscene(camera,actors,motionEnabled),sceneRunning=!!scene.run;
+ const scene=useValleyCutscene(camera,mapActors,motionEnabled),sceneRunning=!!scene.run;
  const lastTrigger=useRef<{area:string;tile:string}|null>(null);
  const [dropTile,setDropTile]=useState<{x:number;z:number}|null>(null);
  const [showCollision,setShowCollision]=useState(false);
@@ -141,7 +145,7 @@ function ValleyGameScreen({language,motionEnabled,onBack,profile,prefs,setPrefs}
  const toggleLab=()=>{if(scene.active.current||dialogue||dialogueStarting.current||farm.pending||!state)return;setDropTile(null);setSelected(null);setPause(false);setSettings(false);setMapOpen(false);setSleepOpen(false);if(labOpen)dockEditor();setLabOpen(o=>!o);setPlacing(false);setRemoving(false);setPreviewEnabled(false);setInventoryOpen(false);setChestTile(null);setTrade(null);keys.current.clear();};
  const rendered=useRef<{origin:[number,number];w:number;h:number}|null>(null);
  const hour=labOpen&&previewEnabled?previewHour:minute/60,rain=labOpen&&previewEnabled?previewRain:!!state?.rain;
- const view=useRef({plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace,collisionRects,showCollision:labOpen&&showCollision,resources,chests,paused:inventoryOpen||!!dialogue||!state||pause||mapOpen||sleepOpen||sceneRunning,area,map,minute,width,height,actors});view.current={plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace,collisionRects,showCollision:labOpen&&showCollision,resources,chests,paused:inventoryOpen||!!dialogue||!state||pause||mapOpen||sleepOpen||sceneRunning,area,map,minute,width,height,actors};
+ const view=useRef({plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace,collisionRects,showCollision:labOpen&&showCollision,resources,chests,paused:inventoryOpen||!!dialogue||!state||pause||mapOpen||sleepOpen||sceneRunning,area,map,day,minute,width,height,actors});view.current={plots,hour,rain,zoom,follow,selected,motionEnabled,workspace:lab.workspace,collisionRects,showCollision:labOpen&&showCollision,resources,chests,paused:inventoryOpen||!!dialogue||!state||pause||mapOpen||sleepOpen||sceneRunning,area,map,day,minute,width,height,actors};
  useEffect(()=>{const p=player.current;if(!walkable(p.x,p.z,collisionRects,area)){const safe=nearestWalkable(p.x,p.z,collisionRects,area);if(safe){[p.x,p.z]=safe;}else setNotice(de?'Keine freie Fläche mehr. Bitte Kollisionen korrigieren.':'No walkable area. Adjust collision shapes.');}},[collisionRects,de,area]);
  function moveSlot(from:number,to:number,id:string){send({action:'move-slot',x:from,z:to,item:id});}
  function send(intent:FarmIntent){if(farm.pending||farm.error)return false;if(!farm.send(intent,player.current)){setNotice(tr('Wait for the current action or reload the farm.','Warte auf die aktuelle Aktion oder lade die Farm neu.'));return false;}return true;}
@@ -150,11 +154,11 @@ function ValleyGameScreen({language,motionEnabled,onBack,profile,prefs,setPrefs}
  function closeTrade(){setTrade(null);setInventoryOpen(false);setChestTile(null);}
  function openTrade(){if(!target||!state||inventoryOpen||dialogue||dialogueStarting.current||farm.pending||farm.error)return;if(Math.hypot(player.current.x-target.x-.5,player.current.z-target.z-.5)>2.25){setNotice(message('reach'));return;}keys.current.clear();if(labOpen)toggleLab();setChestTile(null);setTrade(target.kind);setInventoryOpen(true);}
 
- function talk(actor:DialogueActor){if(!state||inventoryOpen||dialogue||dialogueStarting.current||farm.pending||farm.error)return;if(Math.hypot(player.current.x-actor.x-.5,player.current.z-actor.z-.5)>2.25){setNotice(message('reach'));return;}keys.current.clear();if(labOpen)toggleLab();player.current.direction=Math.atan2(actor.z+.5-player.current.z,actor.x+.5-player.current.x);dialogueStarting.current=send({action:'talk',item:actor.id});}
+ function talk(actor:DialogueActor){if(!state||inventoryOpen||dialogue||dialogueStarting.current||farm.pending||farm.error)return;if(Math.hypot(player.current.x-actor.x-.5,player.current.z-actor.z-.5)>2.25){setNotice(message('reach'));return;}keys.current.clear();if(labOpen)toggleLab();player.current.direction=Math.atan2(actor.z+.5-player.current.z,actor.x+.5-player.current.x);dialogueStarting.current=send({action:'talk',item:actor.id,x:actor.x,z:actor.z});}
  function interact(){
   if(scene.active.current)return;
   if(!state||(labOpen&&(placing||removing))||inventoryOpen||dialogue||dialogueStarting.current||transitioning.current||farm.pending||farm.error||pause||mapOpen||sleepOpen)return;
-  const t=interactionTarget(player.current,map,actors,chests);if(!t)return;
+  const t=interactionTarget(player.current,map,liveNpcs.current,chests);if(!t)return;
   const event=eligibleScene(lab.workspace.cutscenes??[],scene.seen.current,area,t.field,'interact');if(lab.ready&&event){keys.current.clear();scene.start(event);return;}
   if(t.kind==='bed'){keys.current.clear();if(labOpen)toggleLab();setSleepOpen(true);return;}
   if(t.kind==='actor'){talk(t.actor);return;}
@@ -208,7 +212,7 @@ function ValleyGameScreen({language,motionEnabled,onBack,profile,prefs,setPrefs}
   window.addEventListener('dragend',dragEnd);
   window.addEventListener('keydown',tab,true);window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',blur);window.addEventListener('wheel',wheel,{passive:false});
   const frame=(now:number)=>{
-   const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
+   const elapsed=last?Math.max(0,(now-last)/1000):0,dt=Math.min(.05,elapsed);last=now;
    const s=view.current,p=player.current,k=keys.current,cam=camera.current;
    const sx=Number(k.has('d'))-Number(k.has('a')),sy=Number(k.has('s'))-Number(k.has('w'));
    const norm=Math.max(1,Math.hypot(sx,sy)),dx=sx/norm*dt*2.7,dz=sy/norm*dt*2.7;
@@ -219,7 +223,15 @@ function ValleyGameScreen({language,motionEnabled,onBack,profile,prefs,setPrefs}
    if(el.width!==w)el.width=w;if(el.height!==h)el.height=h;
    const cw=w*s.zoom+'px',ch=h*s.zoom+'px',left=Math.floor((viewportWidth-w*s.zoom)/2)+'px',top=Math.floor((viewportHeight-h*s.zoom)/2)+'px';
    if(el.style.width!==cw)el.style.width=cw;if(el.style.height!==ch)el.style.height=ch;if(el.style.left!==left)el.style.left=left;if(el.style.top!==top)el.style.top=top;
-   const target=interactionTarget(p,s.map,s.actors,s.chests);
+   const ctlNow=controls.current,scNow=sceneControls.current;
+   npcClock.current=advanceNpcClock(npcClock.current,s.day,s.minute,Math.min(.25,elapsed),!!ctlNow.state&&!s.paused&&!ctlNow.labOpen&&!scNow.scene.active.current&&!dialogueStarting.current&&!transitioning.current&&!leaving.current&&!document.hidden);
+   // The route is sampled once for rendering, interaction and map markers.
+   if(ctlNow.dialogue)fixedNpcPose.current=s.actors.filter(a=>!a.route);
+   else if(fixedNpcPose.current){npcClock.current=resumeNpcClock(npcClock.current,s.actors,fixedNpcPose.current);fixedNpcPose.current=null;}
+   const sampled=sampleNpcs(s.actors,npcClock.current.offset);
+   const live=interactionActors(sampled);liveNpcs.current=live;
+   const signature=npcSignature(live);if(signature!==npcKey.current){npcKey.current=signature;setMapActors(live);}
+   const target=interactionTarget(p,s.map,live,s.chests);
    const targetKey=target?s.area+':'+target.kind+':'+target.field.x+':'+target.field.z+(target.kind==='actor'?':'+target.actor.id:target.kind==='portal'?':'+target.portal.id:''):'';
    if(lastFront!==targetKey){lastFront=targetKey;setFront(target);}
    const sc=sceneControls.current;
@@ -230,7 +242,7 @@ function ValleyGameScreen({language,motionEnabled,onBack,profile,prefs,setPrefs}
     const event=(enter?eligibleScene(sc.scenes,sc.scene.seen.current,s.area,tile,'enter'):undefined)??(step?eligibleScene(sc.scenes,sc.scene.seen.current,s.area,tile,'tile'):undefined);
     if(event){keys.current.clear();sc.scene.start(event);}
    }
-   const visual=sc.scene.active.current?sc.scene.sample(now,cam,s.actors):{camera:cam,actors:s.actors},display=visual.camera;
+   const visual=sc.scene.active.current?sc.scene.sample(now,cam,sampled):{camera:cam,actors:sampled},display=visual.camera;
    const origin=cameraOrigin(display.x,display.z,w,h,s.area);
    const ctl=controls.current,marker=worldMarker(target?.field??null,ctl.labOpen,ctl.placing,ctl.removing,sc.dropTile,s.selected,!!sc.scene.active.current);
    const markerKey=marker?marker.field.x+':'+marker.field.z:'';
@@ -311,7 +323,7 @@ function ValleyGameScreen({language,motionEnabled,onBack,profile,prefs,setPrefs}
  {miniPaths.map(([t,d])=><path key={t} d={d} fill={t==='m'?'#749a55':t==='c'?'#a7a798':t==='a'?'#d0bc8d':t==='h'?'#926744':t==='k'?'#a6aaa1':t==='w'?'#477e85':t==='p'?'#b8a077':t==='b'||t==='s'?'#5e5547':t==='f'?'#bd9b70':'#6d8957'}/>)}
  {(map.landmarks??[]).map(l=><g key={l.id} data-valley-landmark={l.id}><circle cx={l.x+.5} cy={l.z+.5} r={.37} fill="#e6b987" stroke="#5d4637" strokeWidth={.12}/><title>{l[language]}</title></g>)}
  {map.portals.map(p=><rect data-valley-portal={p.id} key={p.id} x={p.x} y={p.z} width={1} height={1} fill={minute>=p.opens&&minute<p.closes?'#f4d18c':'#bc7771'}><title>{de?p.de:p.en}</title></rect>)}
- {actors.map(a=><circle key={a.id} data-valley-quest-available={!!a.questAvailable} data-valley-actor={a.id} cx={a.x+.5} cy={a.z+.5} r={.4} fill={a.questAvailable?'#f6cf67':'#e0ad91'}><title>{a.name[language]}</title></circle>)}
+ {mapActors.filter(a=>a.area===area).map(a=><circle key={a.id} data-valley-quest-available={!!a.questAvailable} data-valley-actor={a.id} cx={a.x+.5} cy={a.z+.5} r={.4} fill={a.questAvailable?'#f6cf67':'#e0ad91'}><title>{a.name[language]}</title></circle>)}
  <circle data-valley-position cx={mapTile.x+.5} cy={mapTile.z+.5} r={.65} fill="#f3f5e1" stroke="#1b3127" strokeWidth={.2}/></svg>;
  const [toast,setToast]=useState('');
  useEffect(()=>{if(!notice||notice===message('loaded')||notice===message('ok')){setToast('');return;}setToast(notice);const timer=window.setTimeout(()=>setToast(''),2400);return()=>window.clearTimeout(timer);},[notice,lastAction]);

@@ -473,6 +473,134 @@
           "remember": []
         }
       ]
+    },
+    {
+      "id": "mara-at-village",
+      "actor": "mara",
+      "priority": 15,
+      "when": [
+        {
+          "kind": "area",
+          "value": "village",
+          "number": 0
+        },
+        {
+          "kind": "not-spoken-today",
+          "value": "mara",
+          "number": 0
+        }
+      ],
+      "start": "hello",
+      "nodes": [
+        {
+          "id": "hello",
+          "speaker": "mara",
+          "text": {
+            "en": "I like stopping in the square for a little while. It gives me a chance to see who's about.",
+            "de": "Ich bleibe gerne ein wenig auf dem Dorfplatz. Da sehe ich, wer heute unterwegs ist."
+          },
+          "emotion": "neutral",
+          "next": null,
+          "choices": [],
+          "remember": []
+        }
+      ]
+    },
+    {
+      "id": "mara-at-shop",
+      "actor": "mara",
+      "priority": 15,
+      "when": [
+        {
+          "kind": "area",
+          "value": "shop",
+          "number": 0
+        },
+        {
+          "kind": "not-spoken-today",
+          "value": "mara",
+          "number": 0
+        }
+      ],
+      "start": "hello",
+      "nodes": [
+        {
+          "id": "hello",
+          "speaker": "mara",
+          "text": {
+            "en": "I'm picking up a few things. It's nice having the shop so close to home.",
+            "de": "Ich besorge ein paar Kleinigkeiten. Schön, dass der Laden so nah an meinem Zuhause ist."
+          },
+          "emotion": "neutral",
+          "next": null,
+          "choices": [],
+          "remember": []
+        }
+      ]
+    },
+    {
+      "id": "mara-at-lakeside",
+      "actor": "mara",
+      "priority": 15,
+      "when": [
+        {
+          "kind": "area",
+          "value": "lakeside",
+          "number": 0
+        },
+        {
+          "kind": "not-spoken-today",
+          "value": "mara",
+          "number": 0
+        }
+      ],
+      "start": "hello",
+      "nodes": [
+        {
+          "id": "hello",
+          "speaker": "mara",
+          "text": {
+            "en": "The water is particularly peaceful today. I could sit here for hours.",
+            "de": "Am Wasser ist es heute besonders ruhig. Hier könnte ich stundenlang sitzen."
+          },
+          "emotion": "neutral",
+          "next": null,
+          "choices": [],
+          "remember": []
+        }
+      ]
+    },
+    {
+      "id": "mara-at-inn",
+      "actor": "mara",
+      "priority": 15,
+      "when": [
+        {
+          "kind": "area",
+          "value": "inn",
+          "number": 0
+        },
+        {
+          "kind": "not-spoken-today",
+          "value": "mara",
+          "number": 0
+        }
+      ],
+      "start": "hello",
+      "nodes": [
+        {
+          "id": "hello",
+          "speaker": "mara",
+          "text": {
+            "en": "A little company at the inn is a lovely way to finish the day.",
+            "de": "Ein wenig Gesellschaft im Gasthaus ist ein schöner Tagesausklang."
+          },
+          "emotion": "neutral",
+          "next": null,
+          "choices": [],
+          "remember": []
+        }
+      ]
     }
   ]
 }

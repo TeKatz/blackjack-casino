@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "general",
+    "assets"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Valley: Mara's daily routine",
+      "titleDe": "Midnight Valley: Maras Tagesablauf",
+      "description": "Mara walks between the farm, village, shop, lake, inn and home on a daily schedule. Conversations and quest signals follow her actual location.",
+      "descriptionDe": "Mara läuft nach einem Tagesablauf zwischen Farm, Dorf, Laden, See, Gasthaus und Wohnhaus. Gespräche und Questmarker folgen ihrem Aufenthaltsort."
+    },
+    {
+      "category": "improvement",
+      "title": "Directional NPC movement and saved conversations",
+      "titleDe": "NPC-Laufanimationen und gespeicherte Gespräche",
+      "description": "Smooth cardinal movement, editable directional sprite slots and saved conversation positions keep Mara consistent across maps and profile reloads.",
+      "descriptionDe": "Flüssige Bewegung, editierbare Richtungssprites und gespeicherte Gesprächspositionen halten Mara über Kartenwechsel und erneutes Laden hinweg konsistent."
+    }
+  ]
+}

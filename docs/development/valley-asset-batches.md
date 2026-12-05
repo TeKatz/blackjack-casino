@@ -90,3 +90,7 @@ After a drop, the editor returns to its neutral Play / interact mode, clears tem
 ### Worldbuilding zones and landmarks
 
 Additional map IDs and placement / cutscene bounds: `lakeside` 40×30, `orchard` 32×28, `highlands` 40×30, `inn` 18×14, `workshop` 16×12. New `terrain-cobble`, `terrain-sand`, `terrain-meadow` slots are 16×16, anchor 0,0. Twenty `prop-poi-*` graphics are registered as built-in editable originals (see `frontend/src/lobby/valleyLandmarkArt.ts` for dimensions, collision rectangles and artwork). They use bottom-centre anchors `(w/2,h)` and support placement and replacement like other props. Map-defined landmark metadata is native content, not mutable through a sprite export. Existing schema 1 packages remain valid.
+
+### Directional Mara animation slots
+
+`prop-npc-mara-{up,down,left,right}-{idle,walk}` use 16×24 pixels, anchor (8,20); original walk cycles have four frames at 8 FPS. Directional overrides take precedence. Existing `prop-npc-mara` remains a valid fallback for custom art (single-frame legacy art bobs while walking), and portraits are unchanged. NPC poses and the daily schedule are not exported with the artwork workspace.

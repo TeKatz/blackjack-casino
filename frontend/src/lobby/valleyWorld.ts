@@ -212,7 +212,13 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
  if(!v.map)for(let x=8;x<13;x++)objects.push({depth:8*TILE+3,draw:()=>{const a=x*TILE,b=8*TILE;if(art('fence',a,b+3))return;box(c,a,b-5,16,2,'#a68155');box(c,a,b-1,16,2,'#bc9966');box(c,a,b-8,3,12,'#755638');box(c,a+1,b-8,1,10,'#d3b17b');}});
  v.plots.forEach(p=>objects.push({depth:p.z*TILE+13,draw:()=>{if(!p.kind||!art('crop-'+p.kind+'-'+p.stage,p.x*TILE+8,p.z*TILE+13))crop(c,p,v.time,v.motion);}}));
  for(const p of v.workspace?.placements??[])if(placementArea(p)===area)objects.push({depth:(p.y+1)*TILE,draw:()=>{art(p.id,p.x*TILE+8,(p.y+1)*TILE);}});
- for(const actor of v.actors??[]){const x=(actor.x+.5)*TILE,y=(actor.z+.5)*TILE;objects.push({depth:y,draw:()=>{if(!art(actor.sprite,x,y))drawNpc(c,x,y);}});}
+ for(const actor of v.actors??[]){const x=(actor.x+.5)*TILE,y=(actor.z+.5)*TILE,dir=actor.facing??'down',moving=!!actor.moving;objects.push({depth:y,draw:()=>{
+  const pose=actor.sprite+'-'+dir+'-'+(moving?'walk':'idle');
+  if(art(pose,x,y))return;
+  const legacy=assets.get(actor.sprite);
+  if(legacy){const bob=moving&&v.motion&&legacy.frames.length===1?Math.floor(v.time*8)%2:0;drawAsset(c,legacy,x,y-bob,v.time,v.motion);}
+  else drawNpc(c,x,y,dir,moving,v.time,v.motion);
+ }});}
  objects.push({depth:v.player.z*TILE,draw:()=>{const x=Math.round(v.player.x*TILE),y=Math.round(v.player.z*TILE),dir=farmerDirection(v.player.direction);if(!art('farmer-'+dir+'-'+(v.player.moving?'walk':'idle'),x,y,v.motion))farmer(c,x,y,v.player.direction,v.player.moving,v.time,v.motion);
  const e=v.effect;if(e&&v.motion&&e.until>v.time+(e.gains?.length ? .6 : 0)&&['hoe','axe','pick','water'].includes(e.item??'')){
   const progress=1-(e.until-v.time-(e.gains?.length ? .6 : 0))/.6,dir=v.player.direction,dx=Math.cos(dir),dy=Math.sin(dir),swing=Math.sin(Math.max(0,Math.min(1,progress))*Math.PI)*6;
@@ -263,9 +269,10 @@ export function drawValley(c:Ctx,w:number,h:number,v:WorldView){
   c.restore();
  }
  for(const actor of v.actors??[]){
-  const active=v.selected?.x===actor.x&&v.selected.z===actor.z;
+  const active=v.selected?.x===Math.round(actor.x)&&v.selected.z===Math.round(actor.z);
   if(!actor.questAvailable&&!active)continue;
-  const m=markerAboveActor(actor.x,actor.z,assets.get(actor.sprite)?.ay??20,v.time,v.motion);
+  const pose=actor.sprite+'-'+(actor.facing??'down')+'-'+(actor.moving?'walk':'idle');
+  const m=markerAboveActor(actor.x,actor.z,(assets.get(pose)??assets.get(actor.sprite))?.ay??20,v.time,v.motion);
   if(actor.questAvailable){box(c,m.x-4,m.y-6,9,13,'#392b20');box(c,m.x-3,m.y-7,7,15,'#392b20');box(c,m.x-2,m.y-5,5,6,'#f6cf67');box(c,m.x-1,m.y+1,3,1,'#f6cf67');box(c,m.x-1,m.y+4,3,2,'#ffe9a8');box(c,m.x-2,m.y-5,1,4,'#fff0bd');}
   else {box(c,m.x-4,m.y-3,9,6,'#392b20');box(c,m.x-3,m.y-2,7,4,'#f3d9a1');box(c,m.x-1,m.y+3,2,2,'#392b20');}
  }
@@ -333,11 +340,13 @@ function drawItem(c:Ctx,id:string){
  if(crops.includes(key as CropKind)){crop(c,{x:0,z:0,kind:key as CropKind,stage:4,wet:false},0,false);return;}
 }
 // Capture the existing procedural art as editable, transparent source frames.
-function drawNpc(c:Ctx,x:number,y:number){
+function drawNpc(c:Ctx,x:number,y:number,dir='down',moving=false,time=0,motion=true){
  const a=Math.round(x)-8,b=Math.round(y)-20;
- box(c,a+2,b+18,12,3,'#35442e66');box(c,a+4,b+15,3,4,'#573d31');box(c,a+9,b+15,3,4,'#573d31');
+ const step=moving&&motion?Math.floor(time*8)%4:0,leg=step===1?1:step===3?-1:0;
+ box(c,a+2,b+18,12,3,'#35442e66');box(c,a+4,b+15+leg,3,4,'#573d31');box(c,a+9,b+15-leg,3,4,'#573d31');
  box(c,a+3,b+9,10,7,'#52796a');box(c,a+5,b+10,6,6,'#a5a66f');box(c,a+4,b+1,8,9,'#694633');
- box(c,a+5,b+3,6,6,'#e5b58c');box(c,a+4,b+2,8,2,'#885b43');box(c,a+4,b+4,2,4,'#754a36');box(c,a+10,b+4,2,4,'#754a36');box(c,a+6,b+5,1,1,'#423b32');box(c,a+9,b+5,1,1,'#423b32');box(c,a+7,b+8,2,1,'#a56651');
+ if(dir==='up'){box(c,a+4,b+2,8,8,'#754a36');box(c,a+5,b+2,6,2,'#885b43');box(c,a+7,b+9,2,2,'#80513b');return;}
+ box(c,a+5,b+3,6,6,'#e5b58c');box(c,a+4,b+2,8,2,'#885b43');box(c,a+4,b+4,2,4,'#754a36');box(c,a+10,b+4,2,4,'#754a36');if(dir==='left'){box(c,a+5,b+5,1,1,'#423b32');box(c,a+4,b+7,2,1,'#d7a47f');}else if(dir==='right'){box(c,a+10,b+5,1,1,'#423b32');box(c,a+10,b+7,2,1,'#d7a47f');}else{box(c,a+6,b+5,1,1,'#423b32');box(c,a+9,b+5,1,1,'#423b32');box(c,a+7,b+8,2,1,'#a56651');}
 }
 function drawPortrait(c:Ctx,id:string){
  const player=id.startsWith('prop-portrait-player'),hair=player?'#946c48':'#704733',light=player?'#be9162':'#a67550';
@@ -359,7 +368,7 @@ export function makeDefaultAsset(id:string):PixelAsset{
  let w=16,h=16,ax=8,ay=13,count=1;
  if((terrainIds as readonly string[]).includes(id)){ax=0;ay=0;if(id==='terrain-water')count=4;}
  else if(id.startsWith('prop-portrait-')){w=48;h=48;ax=24;ay=48;}
- else if(id.startsWith('prop-npc-')){h=24;ay=20;}
+ else if(id.startsWith('prop-npc-')){h=24;ay=20;count=id.endsWith('-walk')?4:1;}
  else if(id==='tree'){w=32;h=32;ax=16;ay=26;}
  else if(landmarkArt[id]){const d=landmarkArt[id];w=d.w;h=d.h;ax=w/2;ay=h;}
  else if(townDesign(id)){const d=townDesign(id)!;w=d.w;h=d.h;ax=0;ay=h-4;}
@@ -376,7 +385,7 @@ export function makeDefaultAsset(id:string):PixelAsset{
   c.clearRect(0,0,w,h);c.save();
   if(id==='house'){c.translate(ax-48,ay-103);house(c);}
   else if(id.startsWith('prop-portrait-'))drawPortrait(c,id);
-  else if(id.startsWith('prop-npc-'))drawNpc(c,ax,ay);
+  else if(id.startsWith('prop-npc-'))drawNpc(c,ax,ay,id.split('-')[3]??'down',count>1,i/8+.001,true);
   else if(id==='tree')tree(c,ax,ay,0,false,0);
   else if((sceneryIds as readonly string[]).includes(id))drawScenery(c,id,ax,ay);
   else if(id.startsWith('terrain-bridge-'))drawBridgeTile(c,id,0,0);

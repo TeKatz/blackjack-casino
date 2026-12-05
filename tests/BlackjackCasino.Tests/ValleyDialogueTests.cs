@@ -5,7 +5,7 @@ namespace BlackjackCasino.Tests;
 
 public sealed class ValleyDialogueTests
 {
-    private static ValleyResult Talk(ValleyState s,string actor="mara")=>ValleyFarm.Apply(s,new ValleyIntent("talk",Item:actor,PlayerX:s.X,PlayerZ:s.Z));
+    private static ValleyResult Talk(ValleyState s,string actor="mara")=>ValleyFarm.Apply(s,new ValleyIntent("talk",X:-1,Z:-1,Item:actor,PlayerX:s.X,PlayerZ:s.Z));
     private static ValleyResult Step(ValleyState s,string action="dialogue-next",string item="",string? scene=null,string? node=null)
         =>ValleyFarm.Apply(s,new ValleyIntent(action,Item:item,PlayerX:s.X,PlayerZ:s.Z,DialogueScene:scene??s.Story.Active!.Scene,DialogueNode:node??s.Story.Active!.Node));
     private static ValleyState OpenChoice()=>Step(Talk(ValleyFarm.New()).State).State;
@@ -81,7 +81,7 @@ public sealed class ValleyDialogueTests
         Assert.False(Talk(s,"unknown").Success);
         var done=FinishOffer(Complete("quiet"));
         Assert.Equal("mara-rain",Talk(done with {Day=5}).State.Story.Active!.Scene);
-        Assert.Equal("mara-evening",Talk(done with {Day=2,Minute=1200}).State.Story.Active!.Scene);
+        Assert.Equal("mara-evening",Talk(done with {Day=2,Minute=1200,Area="inn",X=8.5,Z=7.5}).State.Story.Active!.Scene);
         Assert.Equal("mara-idle",Talk(done with {Day=2}).State.Story.Active!.Scene);
     }
     [Fact]
@@ -112,7 +112,7 @@ public sealed class ValleyDialogueTests
     {
         var initial=ValleyFarm.New();Assert.False(ValleyDialogueEngine.Default.ActorsIn(initial).Single().QuestAvailable);
         var unlocked=Complete("quiet");Assert.True(ValleyDialogueEngine.Default.ActorsIn(unlocked).Single().QuestAvailable);
-        var later=unlocked with {Day=99,Minute=1300};
+        var later=unlocked with {Day=99,Minute=960,Area="lakeside",X=12.5,Z=14.5};
         Assert.True(ValleyDialogueEngine.Default.ActorsIn(later).Single().QuestAvailable);
         var loaded=JsonSerializer.Deserialize<ValleyState>(JsonSerializer.Serialize(later))!;
         Assert.True(ValleyDialogueEngine.Default.ActorsIn(loaded).Single().QuestAvailable);
@@ -124,5 +124,69 @@ public sealed class ValleyDialogueTests
         var complete=Step(Step(resumed.State,"dialogue-choice","accept").State).State;
         Assert.Contains("first-harvest-request-accepted",complete.Story.Memories);
         Assert.NotEqual("mara-quest-offer",Talk(complete).State.Story.Active!.Scene);
+    }
+    [Fact]
+    public void MaraHasACompleteDeterministicDailyRoutine()
+    {
+        Assert.Null(ValleyNpcRoutine.At("mara",360));
+        Assert.Equal(("farm",7,7),Location(480));
+        Assert.Equal(("village",17,14),Location(690));
+        Assert.Equal(("shop",7,7),Location(765));
+        Assert.Equal(("lakeside",12,13),Location(960));
+        Assert.Equal(("inn",8,6),Location(1140));
+        Assert.Null(ValleyNpcRoutine.At("mara",1380));
+        Assert.Null(ValleyNpcRoutine.At("unknown",480));
+        static (string,int,int) Location(int minute){var p=ValleyNpcRoutine.At("mara",minute)!;return (p.Area,p.X,p.Z);}
+        var changes=0;
+        for(int minute=0;minute<1439;minute++)
+        {
+            var a=ValleyNpcRoutine.At("mara",minute);var b=ValleyNpcRoutine.At("mara",minute+1);
+            if(a is not null)
+            {
+                var map=ValleyMaps.Find(a.Area)!;
+                Assert.True(map.Contains(a.X,a.Z));
+                Assert.DoesNotContain(map.Tile(a.X,a.Z),new[]{'w','b','s'});
+            }
+            if(a is null||b is null)continue;
+            if(a.Area==b.Area)Assert.InRange(Math.Abs(a.X-b.X)+Math.Abs(a.Z-b.Z),0,1);
+            else
+            {
+                changes++;
+                Assert.Contains(ValleyMaps.Find(a.Area)!.Portals,p=>p.X==a.X&&p.Z==a.Z&&p.To==b.Area&&(int)p.ArrivalX==b.X&&(int)p.ArrivalZ==b.Z&&p.IsOpen(minute+1));
+            }
+        }
+        Assert.Equal(8,changes);
+    }
+    [Fact]
+    public void MovingMaraUsesTheActualScheduledTileForTalkAndPersistsThatPose()
+    {
+        var moving=Enumerable.Range(630,10).Select(m=>ValleyNpcRoutine.At("mara",m)).OfType<ValleyNpcPosition>().First(p=>p.Area=="farm"&&p.X!=7);
+        var s=ValleyFarm.New() with {Minute=630,Area="farm",X=moving.X+.5,Z=moving.Z+.5};
+        var actor=ValleyDialogueEngine.Default.ActorsIn(s).Single();
+        Assert.Equal(11,actor.Route!.Length);
+        Assert.Contains(actor.Route!,p=>p is not null&&p.X==moving.X&&p.Z==moving.Z);
+        Assert.False(ValleyFarm.Apply(s,new ValleyIntent("talk",X:17,Z:17,Item:"mara",PlayerX:s.X,PlayerZ:s.Z)).Success);
+        var open=ValleyFarm.Apply(s,new ValleyIntent("talk",X:moving.X,Z:moving.Z,Item:"mara",PlayerX:s.X,PlayerZ:s.Z));
+        Assert.True(open.Success);
+        var saved=JsonSerializer.Deserialize<ValleyState>(JsonSerializer.Serialize(open.State))!;
+        Assert.True(ValleyFarm.Valid(saved));
+        var fixedActor=ValleyDialogueEngine.Default.ActorsIn(saved).Single();
+        Assert.Equal(moving.X,fixedActor.X);Assert.Equal(moving.Z,fixedActor.Z);Assert.Null(fixedActor.Route);
+        var advanced=Step(saved).State;
+        Assert.Equal(saved.Story.Active!.ActorPosition,advanced.Story.Active!.ActorPosition);
+        Assert.Equal(630,advanced.Minute);
+        Assert.Empty(ValleyDialogueEngine.Default.ActorsIn(s with {Minute=1380}));
+        Assert.False(Talk(s with {Minute=1380}).Success);
+    }
+    [Fact]
+    public void QuestMarkerFollowsMaraAcrossAreasAndSurvivesNight()
+    {
+        var s=Complete("quiet");
+        Assert.True(ValleyDialogueEngine.Default.ActorsIn(s).Single().QuestAvailable);
+        var later=s with {Minute=960,Area="lakeside"};
+        Assert.True(ValleyDialogueEngine.Default.ActorsIn(later).Single().QuestAvailable);
+        Assert.Empty(ValleyDialogueEngine.Default.ActorsIn(later with {Area="farm"}));
+        Assert.Empty(ValleyDialogueEngine.Default.ActorsIn(later with {Minute=1380}));
+        Assert.True(ValleyDialogueEngine.Default.ActorsIn(s with {Day=2}).Single().QuestAvailable);
     }
 }

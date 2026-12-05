@@ -12,7 +12,7 @@ public sealed record ValleyChoice(string Id,ValleyText Text,string? Next,ValleyC
 public sealed record ValleyNode(string Id,string Speaker,ValleyText Text,string Emotion,string? Next,ValleyChoice[] Choices,string[] Remember);
 public sealed record ValleyScene(string Id,string Actor,int Priority,ValleyCondition[] When,string Start,ValleyNode[] Nodes,string? QuestOffer=null);
 public sealed record ValleyDialogueContent(int SchemaVersion,ValleySpeaker[] Speakers,ValleyActor[] Actors,ValleyScene[] Scenes);
-public sealed record ValleyConversation(string Scene,string Node,int Steps=0) { public string[] PendingMemories { get; init; } = []; }
+public sealed record ValleyConversation(string Scene,string Node,int Steps=0) { public string[] PendingMemories { get; init; } = []; public ValleyNpcPosition? ActorPosition { get; init; } }
 public sealed record ValleyStoryState
 {
     public int SchemaVersion { get; init; } = 1;
@@ -25,7 +25,7 @@ public sealed record ValleyStoryState
 }
 public sealed record ValleyDialogueOption(string Id,ValleyText Text);
 public sealed record ValleyDialogueView(string Scene,string Node,ValleySpeaker Speaker,ValleyText Text,string Emotion,ValleyDialogueOption[] Choices,bool CanContinue,bool Ends,string? QuestOffer);
-public sealed record ValleyActorView(string Id,ValleyText Name,string Area,int X,int Z,string Sprite,bool QuestAvailable);
+public sealed record ValleyActorView(string Id,ValleyText Name,string Area,int X,int Z,string Sprite,bool QuestAvailable) { public string Facing {get;init;}="down"; public ValleyNpcStep?[]? Route {get;init;} }
 
 /// <summary>Validated content graph and authoritative, save-backed conversation cursor.</summary>
 public sealed class ValleyDialogueEngine
@@ -106,8 +106,9 @@ public sealed class ValleyDialogueEngine
     {
         if(story is null||story.SchemaVersion!=1||story.Memories is null||story.Completed is null||story.LastSpokenDay is null||story.SeenQuestOffers is null||story.SeenQuestOffers.Count>512||!story.SeenQuestOffers.All(Key)||story.Memories.Count>2048||story.Completed.Count>512||story.LastSpokenDay.Count>128)return false;
         if(!story.Memories.All(Key)||!story.Completed.All(p=>Key(p.Key)&&p.Value>=1&&p.Value<=1_000_000)||!story.LastSpokenDay.All(p=>Key(p.Key)&&p.Value>=1&&p.Value<=day))return false;
-        return story.Active is null||(story.Active.Steps>=0&&story.Active.Steps<128&&story.Active.PendingMemories is {Length:<=2048}&&story.Active.PendingMemories.All(Key)&&story.Active.PendingMemories.Distinct().Count()==story.Active.PendingMemories.Length&&Key(story.Active.Scene)&&Key(story.Active.Node)&&nodes.TryGetValue(story.Active.Scene,out var graph)&&graph.ContainsKey(story.Active.Node));
+        return story.Active is null||(story.Active.Steps>=0&&story.Active.Steps<128&&story.Active.PendingMemories is {Length:<=2048}&&story.Active.PendingMemories.All(Key)&&story.Active.PendingMemories.Distinct().Count()==story.Active.PendingMemories.Length&&(story.Active.ActorPosition is null||ValidPosition(story.Active.ActorPosition))&&Key(story.Active.Scene)&&Key(story.Active.Node)&&nodes.TryGetValue(story.Active.Scene,out var graph)&&graph.ContainsKey(story.Active.Node));
     }
+    private static bool ValidPosition(ValleyNpcPosition p)=>ValleyMaps.Find(p.Area)?.Contains(p.X,p.Z)==true&&p.Facing is "up" or "down" or "left" or "right";
     private bool Matches(ValleyState s,ValleyCondition c)=>c.Kind switch
     {
         "memory"=>HasMemory(s.Story,c.Value),
@@ -125,7 +126,34 @@ public sealed class ValleyDialogueEngine
         _=>false
     };
     private IEnumerable<ValleyScene> Available(ValleyState s,string actor)=>scenes.Values.Where(scene=>scene.Actor==actor&&scene.When.All(c=>Matches(s,c))&&(scene.QuestOffer is null||!s.Story.Completed.ContainsKey(scene.Id)));
-    public ValleyActorView[] ActorsIn(ValleyState state)=>actors.Values.Where(a=>a.Area==state.Area).Select(a=>new ValleyActorView(a.Id,speakers[a.Speaker].Name,a.Area,a.X,a.Z,"prop-npc-"+a.Id,Available(state,a.Id).Any(s=>s.QuestOffer is not null&&!state.Story.SeenQuestOffers.Contains(s.QuestOffer)))).ToArray();
+    private ValleyNpcPosition? ConversationPosition(ValleyState state,ValleyActor actor)
+    {
+        if(state.Story.Active is {} cursor&&scenes[cursor.Scene].Actor==actor.Id)
+            return cursor.ActorPosition??new(actor.Area,actor.X,actor.Z); // legacy active conversation
+        return null;
+    }
+    private ValleyNpcPosition?[] Positions(ValleyState state,ValleyActor actor)
+    {
+        if(ConversationPosition(state,actor) is {} fixedPosition)return [fixedPosition];
+        if(ValleyNpcRoutine.Scheduled(actor.Id))return ValleyNpcRoutine.WindowAt(actor.Id,state.Minute);
+        return [new(actor.Area,actor.X,actor.Z)];
+    }
+    public ValleyActorView[] ActorsIn(ValleyState state)
+    {
+        var views=new List<ValleyActorView>();
+        foreach(var a in actors.Values)
+        {
+            var positions=Positions(state,a);
+            var present=positions.FirstOrDefault(p=>p?.Area==state.Area);
+            if(present is null)continue;
+            var view=new ValleyActorView(a.Id,speakers[a.Speaker].Name,present.Area,present.X,present.Z,"prop-npc-"+a.Id,
+                Available(state,a.Id).Any(s=>s.QuestOffer is not null&&!state.Story.SeenQuestOffers.Contains(s.QuestOffer)))
+                {Facing=present.Facing};
+            if(positions.Length>1)view=view with {Route=positions.Select(p=>p is not null&&p.Area==state.Area?new ValleyNpcStep(p.X,p.Z,p.Facing):null).ToArray()};
+            views.Add(view);
+        }
+        return views.ToArray();
+    }
     public ValleyDialogueView? View(ValleyState s)
     {
         if(s.Story.Active is not {} cursor)return null;
@@ -135,7 +163,7 @@ public sealed class ValleyDialogueEngine
     private static bool HasMemory(ValleyStoryState s,string key)=>s.Memories.Contains(key)||(s.Active?.PendingMemories.Contains(key)??false);
     private void Enter(ValleyStoryState s,ValleyScene scene,string node,int steps,IEnumerable<string>? chosen=null)
     {
-        s.Active=new(scene.Id,node,steps){PendingMemories=(chosen??[]).Concat(nodes[scene.Id][node].Remember).Distinct(StringComparer.Ordinal).ToArray()};
+        s.Active=new(scene.Id,node,steps){ActorPosition=s.Active?.ActorPosition,PendingMemories=(chosen??[]).Concat(nodes[scene.Id][node].Remember).Distinct(StringComparer.Ordinal).ToArray()};
     }
     public string Apply(ValleyState state,ValleyIntent intent)
     {
@@ -143,11 +171,18 @@ public sealed class ValleyDialogueEngine
         if(intent.Action=="talk")
         {
             if(story.Active is not null)return "dialogue-active";
-            if(!actors.TryGetValue(intent.Item,out var actor)||actor.Area!=state.Area||Math.Sqrt(Math.Pow(state.X-actor.X-.5,2)+Math.Pow(state.Z-actor.Z-.5,2))>2.25)return "reach";
+            if(!actors.TryGetValue(intent.Item,out var actor))return "reach";
+            var positions=Positions(state,actor).OfType<ValleyNpcPosition>().Where(p=>p.Area==state.Area&&Math.Sqrt(Math.Pow(state.X-p.X-.5,2)+Math.Pow(state.Z-p.Z-.5,2))<=2.25);
+            // Modern clients send the exact displayed tile. Older callers can select the nearest scheduled tile.
+            var pose=intent.X>=0&&intent.Z>=0?positions.FirstOrDefault(p=>p.X==intent.X&&p.Z==intent.Z)
+                :positions.OrderBy(p=>Math.Pow(state.X-p.X-.5,2)+Math.Pow(state.Z-p.Z-.5,2)).FirstOrDefault();
+            if(pose is null)return "reach";
             var scene=Available(state,actor.Id).OrderByDescending(s=>s.QuestOffer is not null&&!story.SeenQuestOffers.Contains(s.QuestOffer)).ThenByDescending(s=>s.Priority).ThenBy(s=>s.Id,StringComparer.Ordinal).FirstOrDefault();
             if(scene is null)return "dialogue-unavailable";
             if(scene.QuestOffer is not null)story.SeenQuestOffers.Add(scene.QuestOffer);
-            Enter(story,scene,scene.Start,0);return "dialogue-open";
+            double dx=state.X-pose.X-.5,dz=state.Z-pose.Z-.5;
+            string facing=Math.Abs(dx)>Math.Abs(dz)?dx<0?"left":"right":dz<0?"up":"down";
+            Enter(story,scene,scene.Start,0);story.Active=story.Active! with {ActorPosition=pose with {Facing=facing}};return "dialogue-open";
         }
         if(story.Active is not {} cursor||intent.DialogueNode!=cursor.Node||intent.DialogueScene!=cursor.Scene)return "dialogue-stale";
         if(intent.Action=="dialogue-leave"){story.Active=null;return "dialogue-closed";}
