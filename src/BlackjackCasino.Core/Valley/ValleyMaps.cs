@@ -5,8 +5,10 @@ public sealed record ValleyPortal(string Id,int X,int Z,string To,double Arrival
 {
     public bool IsOpen(int minute)=>minute>=Opens&&minute<Closes;
 }
+public sealed record ValleyLandmark(string Id,int X,int Z,string En,string De);
 public sealed record ValleyMap(string Id,string En,string De,int Width,int Height,bool Indoor,string[] Tiles,ValleyScenery[] Scenery,ValleyPortal[] Portals)
 {
+    public ValleyLandmark[] Landmarks {get;init;}=[];
     public bool Contains(int x,int z)=>x>=0&&z>=0&&x<Width&&z<Height;
     public char Tile(int x,int z)=>Contains(x,z)?Tiles[z][x]:'b';
 }
@@ -25,11 +27,11 @@ public static class ValleyMaps
         new("woods","Moonwood Trail","Mondwald",36,28,false,
             Grid(36,28,(x,z)=>{
                 if(Within(x,z,22,15,29,21)||Within(x,z,20,17,21,19))return 'w';
-                if(z==2||((x==3||x==4)&&z<=12)||((x==31||x==32)&&z<=12)||((z==11||z==12)&&x>=3&&x<=31)||((x==15||x==16)&&z>=12&&z<=25))return 'p';
+                if(z==2||((x==3||x==4)&&z<=12)||((x==31||x==32)&&z<=12)||((z==11||z==12)&&x>=3&&x<=31)||((x==15||x==16)&&z>=12))return 'p';
                 return 'g';
             }),
-            [Prop("prop-signpost",5,3),Prop("prop-signpost",30,3),Prop("prop-lantern",15,24),Prop("prop-interior-bench",19,15)],
-            [new("woods-farm",3,0,"farm",8.5,16.5,"Farm","Farm"),new("woods-village",31,0,"village",16.5,34.5,"Village","Dorf")]),
+            [Prop("prop-signpost",5,3),Prop("prop-signpost",30,3),Prop("prop-lantern",15,24),Prop("prop-interior-bench",19,15),Prop("prop-poi-shrine",12,23),Prop("prop-poi-mushrooms",17,24),Prop("prop-poi-reeds",22,14),Prop("prop-poi-reeds",29,22)],
+            [new("woods-farm",3,0,"farm",8.5,16.5,"Farm","Farm"),new("woods-village",31,0,"village",16.5,34.5,"Village","Dorf"),new("woods-highlands",16,27,"highlands",4.5,1.5,"Fernridge","Farnhöhe")]) {Landmarks=[new("wood-shrine",12,23,"Woodland shrine","Waldschrein"),new("wood-pool",25,14,"Quiet pool","Stiller Waldteich")]},
         new("home","Farmhouse","Farmhaus",14,12,true,
             Grid(14,12,(x,z)=>x==0||x==13||z==0||z==1||(z==11&&x!=6&&x!=7)?'s':'f'),
             [Prop("prop-interior-bed",3,3),Prop("prop-interior-table",8,5),Prop("prop-interior-shelf",11,2),Prop("prop-lantern",2,2),Prop("prop-interior-bench",9,7),Prop("prop-interior-rug",6,7)],
@@ -37,7 +39,8 @@ public static class ValleyMaps
         new("shop","General Store","Dorfladen",14,12,true,
             Grid(14,12,(x,z)=>x==0||x==13||z==0||z==1||(z==11&&x!=6&&x!=7)?'s':'f'),
             [Prop("prop-interior-counter",6,4),Prop("prop-interior-shelf",3,2),Prop("prop-interior-shelf",10,2),Prop("prop-lantern",2,2),Prop("prop-interior-table",10,7),Prop("prop-interior-rug",6,8)],
-            [new("shop-village",6,11,"village",10.5,9.5,"Outside","Nach draußen")])
+            [new("shop-village",6,11,"village",10.5,9.5,"Outside","Nach draußen")]),
+        Lakeside(), Orchard(), Highlands(), Inn(), Workshop()
     });
     // The original west-side coordinates remain valid, including shop, existing resources and farm entrance.
     private static ValleyMap Town()
@@ -60,8 +63,10 @@ public static class ValleyMaps
         {
             int bank=RiverLeft(z);
             if(x>=bank&&x<bank+4)return z is 12 or 13?'h':z is 27 or 28?'k':'w';
+            if(Within(x,z,13,10,18,15)||Within(x,z,18,26,20,29))return 'c';
             if(Within(x,z,8,4,11,7)||Within(x,z,19,4,22,7)||homes.Any(b=>Within(x,z,b.X,b.Z-b.H+1,b.X+b.W-1,b.Z)))return 'b';
             if(z is 12 or 13||z is 27 or 28||x is 15 or 16||x is 45 or 46||
+               (x>=42&&x<=44&&z>=22&&z<=27)||(x==42&&z>=9&&z<=12)||
                Within(x,z,12,10,19,15)||Within(x,z,17,25,20,29)||
                (x==10&&z>=8&&z<=12)||(x==21&&z>=8&&z<=12)||
                (x==25&&z>=13&&z<=14)||(x==25&&z>=19&&z<=27)||
@@ -83,15 +88,97 @@ public static class ValleyMaps
             Prop("prop-town-flowers",4,24),Prop("prop-town-flowers",9,34),Prop("prop-town-flowers",41,9),Prop("prop-town-flowers",50,9),
             Prop("prop-town-flowers",40,22),Prop("prop-town-flowers",48,24),Prop("prop-town-flowers",41,35),
             Prop("prop-town-hedge",2,23),Prop("prop-town-hedge",7,23),Prop("prop-town-hedge",20,31),Prop("prop-town-hedge",27,31),
-            Prop("prop-town-hedge",39,20),Prop("prop-town-hedge",44,32),Prop("prop-town-hedge",51,24)
+            Prop("prop-poi-fountain",16,11),Prop("prop-poi-board",13,10),Prop("prop-poi-planter",18,10),Prop("prop-poi-planter",13,15),Prop("prop-poi-planter",18,15),Prop("prop-poi-picnic",19,27),Prop("prop-poi-reeds",30,22),Prop("prop-poi-reeds",38,24),Prop("prop-poi-crates",39,9),Prop("prop-poi-anvil",41,9),Prop("prop-town-hedge",39,20),Prop("prop-town-hedge",44,32),Prop("prop-town-hedge",51,24)
         };
         scenery.AddRange(homes.Select(b=>new ValleyScenery(b.Slot,b.X*16,(b.Z+1)*16)));
         // Static trees supplement (not replace or reset) existing saved harvestable resources.
         foreach(var (x,z) in new (int,int)[]{(3,29),(6,34),(13,23),(18,31),(28,34),(31,4),(30,17),(39,3),(50,3),(48,16),(40,25),(50,32),(38,33)})
             if(Tile(x,z)=='g')scenery.Add(new("tree",x*16+8,z*16+11));
         return new("village","Moonbrook Village","Mondbach",width,height,false,Grid(width,height,Tile),scenery.ToArray(),
-            [new("village-farm",0,12,"farm",16.5,7.5,"Farm","Farm"),new("village-woods",16,35,"woods",31.5,2.5,"Moonwood","Mondwald"),new("village-shop",10,8,"shop",6.5,10.5,"General store","Dorfladen",480,1080)]);
+            [new("village-farm",0,12,"farm",16.5,7.5,"Farm","Farm"),new("village-woods",16,35,"woods",31.5,2.5,"Moonwood","Mondwald"),new("village-shop",10,8,"shop",6.5,10.5,"General store","Dorfladen",480,1080),new("village-lake",51,27,"lakeside",1.5,12.5,"Silvermere","Silbersee"),new("village-orchard",16,0,"orchard",15.5,26.5,"Applecross","Apfelhain"),new("village-inn",42,22,"inn",8.5,12.5,"Lantern Inn","Zum Laternenwirt"),new("village-workshop",42,9,"workshop",7.5,10.5,"Workshop","Werkstatt")]) {Landmarks=[new("town-square",16,11,"Moonbrook square","Mondbach-Dorfplatz"),new("notice-board",13,10,"Notice board","Anschlagbrett"),new("town-green",19,27,"Village green","Dorfwiese"),new("inn-front",42,22,"Lantern Inn","Zum Laternenwirt"),new("workshop-front",42,9,"Workshop","Werkstatt")]};
     }
+    // New zones use fixed, editable scenery rather than modifying saved resource lists.
+    private static ValleyMap Lakeside()
+    {
+        const int w=40,h=30;
+        char Tile(int x,int z)
+        {
+            double q=Math.Pow((x-26)/11.5,2)+Math.Pow((z-13)/9.5,2);
+            if(z==13&&x>=14&&x<=17)return 'h';
+            if(q<1.0)return 'w';
+            if((z==12||z==13)&&x<=13||(x==11||x==12)&&z>=12||z==25&&x<=22||(x==21||x==22)&&z>=24)return 'p';
+            if(q<1.36)return 'a';
+            return 'g';
+        }
+        var art=new List<ValleyScenery>{
+            Prop("prop-poi-dock",17,13),
+            Prop("prop-poi-boat",18,15),Prop("prop-poi-picnic",9,18),Prop("prop-poi-camp",9,21),
+            Prop("prop-poi-reeds",16,8),Prop("prop-poi-reeds",32,5),Prop("prop-poi-reeds",35,19),Prop("prop-poi-reeds",23,23),
+            Prop("prop-signpost",2,11),Prop("prop-signpost",20,27),Prop("prop-interior-bench",13,10),
+            Prop("prop-poi-rocks",36,24),Prop("prop-poi-rocks",8,5),Prop("prop-poi-crates",13,15)};
+        foreach(var (x,z) in new (int,int)[]{(3,5),(6,3),(10,6),(4,18),(6,26),(15,26),(27,27),(35,27),(38,8),(36,3),(20,2)})
+            art.Add(new("tree",x*16+8,z*16+11));
+        return new("lakeside","Silvermere Lake","Silbersee",w,h,false,Grid(w,h,Tile),art.ToArray(),
+            [new("lake-village",0,12,"village",50.5,27.5,"Village","Dorf"),new("lake-highlands",22,29,"highlands",38.5,17.5,"Fernridge","Farnhöhe")])
+            {Landmarks=[new("lake-dock",16,13,"Fishing pier","Angelsteg"),new("lake-camp",9,21,"Lakeside camp","Lagerplatz am See"),new("lake-picnic",9,18,"Picnic meadow","Picknickwiese")]};
+    }
+    private static ValleyMap Orchard()
+    {
+        const int w=32,h=28;
+        char Tile(int x,int z)
+        {
+            if(Within(x,z,4,3,7,6))return 'b';
+            if(x is 15 or 16||z is 8 or 9||z is 20 or 21||(x==6&&z>=7&&z<=9))return 'p';
+            if(Within(x,z,20,4,28,17)||Within(x,z,3,12,11,18))return 'm';
+            return 'g';
+        }
+        var art=new List<ValleyScenery>{
+            new ValleyScenery("prop-building-garden",4*16,7*16),Prop("prop-poi-crates",8,7),Prop("prop-poi-well",13,6),
+            Prop("prop-poi-beehive",24,23),Prop("prop-poi-beehive",27,23),Prop("prop-poi-planter",14,21),
+            Prop("prop-poi-planter",17,21),Prop("prop-poi-picnic",9,23),Prop("prop-signpost",14,26),
+            Prop("prop-poi-board",17,8),Prop("prop-poi-flowerbed",22,19),Prop("prop-poi-flowerbed",26,19)};
+        for(int z=5;z<=17;z+=4)for(int x=21;x<=27;x+=3)art.Add(Prop("prop-poi-appletree",x,z));
+        for(int z=13;z<=17;z+=4)for(int x=4;x<=10;x+=3)art.Add(Prop("prop-poi-appletree",x,z));
+        foreach(var (x,z) in new (int,int)[]{(2,2),(11,3),(29,3),(2,23),(30,25),(19,25)})art.Add(new("tree",x*16+8,z*16+11));
+        return new("orchard","Applecross Orchard","Apfelhain",w,h,false,Grid(w,h,Tile),art.ToArray(),
+            [new("orchard-village",15,27,"village",16.5,1.5,"Village","Dorf")])
+            {Landmarks=[new("orchard-house",6,7,"Gardener's cottage","Gärtnerhaus"),new("orchard-well",13,6,"Old well","Alter Brunnen"),new("orchard-apiary",25,23,"Apiary","Bienenstand"),new("orchard-grove",24,11,"Fruit grove","Obstgarten")]};
+    }
+    private static ValleyMap Highlands()
+    {
+        const int w=40,h=30;
+        char Tile(int x,int z)
+        {
+            if((x==3||x==4)&&z<=18||z is 17 or 18||(x==20||x==21)&&z>=8&&z<=18||z==8&&x>=20&&x<=34)return 'p';
+            if(Within(x,z,25,4,35,10))return 'c';
+            if(Within(x,z,7,22,17,28)||Within(x,z,28,23,37,29))return 'm';
+            return 'g';
+        }
+        var art=new List<ValleyScenery>{
+            Prop("prop-poi-shrine",30,6),Prop("prop-poi-standingstone",27,6),Prop("prop-poi-standingstone",33,6),
+            Prop("prop-interior-bench",29,10),Prop("prop-interior-bench",32,10),Prop("prop-poi-camp",12,24),
+            Prop("prop-poi-picnic",14,26),Prop("prop-poi-rocks",8,13),Prop("prop-poi-rocks",24,22),
+            Prop("prop-poi-rocks",34,25),Prop("prop-poi-mushrooms",18,14),Prop("prop-poi-mushrooms",10,21),
+            Prop("prop-poi-flowerbed",25,11),Prop("prop-poi-flowerbed",35,11),Prop("prop-signpost",5,2),Prop("prop-signpost",37,16)};
+        foreach(var (x,z) in new (int,int)[]{(1,6),(8,4),(12,7),(15,2),(19,4),(23,3),(37,3),(10,15),(2,24),(20,26),(37,26),(35,13)})
+            art.Add(new("tree",x*16+8,z*16+11));
+        return new("highlands","Fernridge Heights","Farnhöhe",w,h,false,Grid(w,h,Tile),art.ToArray(),
+            [new("highlands-woods",4,0,"woods",16.5,26.5,"Moonwood","Mondwald"),new("highlands-lake",39,17,"lakeside",22.5,28.5,"Silvermere","Silbersee")])
+            {Landmarks=[new("ridge-shrine",30,6,"Old stones","Alte Steine"),new("ridge-view",30,10,"Fernridge lookout","Aussichtspunkt Farnhöhe"),new("ridge-camp",12,24,"Ridge camp","Höhenlager")]};
+    }
+    private static string[] Room(int w,int h,int door)=>Grid(w,h,(x,z)=>x==0||x==w-1||z<=1||(z==h-1&&x!=door&&x!=door+1)?'s':'f');
+    private static ValleyMap Inn()=>new("inn","Lantern Inn","Zum Laternenwirt",18,14,true,Room(18,14,8),
+        [Prop("prop-poi-hearth",3,3),Prop("prop-interior-counter",8,3),Prop("prop-interior-counter",9,3),Prop("prop-interior-shelf",11,2),Prop("prop-interior-shelf",12,2),
+         Prop("prop-interior-table",4,6),Prop("prop-interior-bench",4,8),Prop("prop-interior-table",12,6),Prop("prop-interior-bench",12,8),Prop("prop-interior-table",4,10),Prop("prop-interior-table",14,10),
+         Prop("prop-interior-rug",8,9),Prop("prop-lantern",2,4),Prop("prop-lantern",15,4),Prop("prop-poi-planter",15,11)],
+        [new("inn-village",8,13,"village",42.5,23.5,"Outside","Nach draußen")])
+        {Landmarks=[new("inn-hearth",3,3,"Hearth","Kamin"),new("inn-counter",8,3,"Inn counter","Tresen")]};
+    private static ValleyMap Workshop()=>new("workshop","Timber & Iron","Holz und Eisen",16,12,true,Room(16,12,7),
+        [Prop("prop-poi-anvil",4,4),Prop("prop-poi-hearth",2,3),Prop("prop-poi-workbench",10,3),Prop("prop-poi-crates",12,3),Prop("prop-interior-shelf",13,2),
+         Prop("prop-poi-workbench",11,7),Prop("prop-poi-crates",3,8),Prop("prop-lantern",2,5),Prop("prop-lantern",13,8),Prop("prop-interior-rug",7,8)],
+        [new("workshop-village",7,11,"village",42.5,10.5,"Outside","Nach draußen")])
+        {Landmarks=[new("workshop-forge",4,4,"Forge","Schmiede"),new("workshop-bench",10,3,"Carpenter's bench","Schreinerbank")]};
+
     public static ValleyMap? Find(string? id)=>All.FirstOrDefault(m=>m.Id==id);
     public static IEnumerable<ValleyObject> ExpansionResources()
     {

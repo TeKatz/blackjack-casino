@@ -34,7 +34,7 @@ export function ValleyMainMenu({language,motionEnabled,prefs,setPrefs,onSelect,o
   return()=>{window.clearTimeout(timer);stop();};
  },[refresh]);
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(page!=='main')setPage('main');else onBack();}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[page,onBack]);
- const areaName=(area:string)=>({farm:tr('Moonbrook Farm','Mondbach-Farm'),village:tr('Moonbrook Village','Mondbach'),woods:tr('Moonwood','Mondwald'),home:tr('Farmhouse','Farmhaus'),shop:tr('General store','Dorfladen')}[area as AreaId]??area);
+ const areaName=(area:string)=>({farm:tr('Moonbrook Farm','Mondbach-Farm'),village:tr('Moonbrook Village','Mondbach'),woods:tr('Moonwood','Mondwald'),home:tr('Farmhouse','Farmhaus'),shop:tr('General store','Dorfladen'),lakeside:tr('Silvermere Lake','Silbersee'),orchard:tr('Applecross Orchard','Apfelhain'),highlands:tr('Fernridge Heights','Farnhöhe'),inn:tr('Lantern Inn','Zum Laternenwirt'),workshop:tr('Timber & Iron','Holz und Eisen')}[area as AreaId]??area);
  return <section className={'valley-screen valley-visual valley-main-menu'+(motionEnabled?'':' valley-no-motion')} data-valley-main-menu>
   <canvas ref={canvas} className="valley-menu-landscape" width={224} height={160} aria-hidden="true"/>
   <div className="valley-menu-vignette"/>

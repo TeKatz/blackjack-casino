@@ -35,6 +35,7 @@ export function portalMarker(map:ValleyMap,p:Portal,time:number,motion:boolean){
  let x=p.x*16+8,y=p.z*16+8,direction:'left'|'right'|'up'|'down'='down';
  const door=p.to==='home'?map.scenery.find(s=>s.slot==='house'):p.to==='shop'?map.scenery.find(s=>s.slot==='prop-building-shop'):undefined;
  if(door){x=door.x+32;y=door.y-9;}
+ else if(map.id==='village'&&(p.to==='inn'||p.to==='workshop')){const building=map.scenery.find(s=>s.slot===(p.to==='inn'?'prop-building-inn':'prop-building-workshop'));if(building){x=building.x+40;y=building.y-9;}}
  else if(p.x===0){direction='left';x=8;}
  else if(p.x===map.width-1){direction='right';x=map.width*16-8;}
  else if(p.z===0){direction='up';y=8;}

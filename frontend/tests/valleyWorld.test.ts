@@ -1,3 +1,5 @@
+import {landmarkArt} from '../src/lobby/valleyLandmarkArt';
+import {areaSizes} from '../src/lobby/valleyMaps';
 import {townDesigns} from '../src/lobby/valleyTownArt';
 import {defaultAnchor,defaultCollision,slotIds} from '../src/lobby/valleyAssets';
 import {isValleyMap} from '../src/lobby/valleyFarmBridge';
@@ -34,5 +36,31 @@ describe('Midnight Valley prototype',()=>{
    for(const r of defaultCollision(id)){expect(r.x+r.w).toBeLessThanOrEqual(d.w);expect(r.y+r.h).toBeLessThanOrEqual(d.h);}
   }
   expect(slotIds).toContain('terrain-bridge-wood');expect(slotIds).toContain('terrain-bridge-stone');
+ });
+});
+describe('Valley worldbuilding',()=>{
+ it('registers new outdoor and indoor areas with shared bounds and landmark validation',()=>{
+  expect(Object.keys(areaSizes)).toHaveLength(10);
+  expect(areaSizes.lakeside).toEqual([40,30]);expect(areaSizes.orchard).toEqual([32,28]);expect(areaSizes.highlands).toEqual([40,30]);
+  expect(areaSizes.inn).toEqual([18,14]);expect(areaSizes.workshop).toEqual([16,12]);
+  const map:ValleyMap={id:'lakeside',en:'Lake',de:'See',width:40,height:30,indoor:false,tiles:Array.from({length:30},(_,z)=>z===13?'p'.repeat(14)+'hhhh'+'w'.repeat(22):'m'.repeat(40)),scenery:[],portals:[],landmarks:[{id:'pier',x:16,z:13,en:'Pier',de:'Steg'}]};
+  expect(isValleyMap(map)).toBe(true);
+  expect(isValleyMap({...map,landmarks:[{...map.landmarks![0],x:40}]})).toBe(false);
+  expect(isValleyMap({...map,landmarks:[map.landmarks![0],map.landmarks![0]]})).toBe(false);
+  expect(mapTerrain(map,16,13)).toBe('terrain-bridge-wood');expect(mapTerrain(map,20,13)).toBe('terrain-water');expect(mapTerrain(map,20,12)).toBe('terrain-meadow');
+  const rects=worldCollisions(emptyWorkspace(),[],[],[],map);
+  expect(walkable(16.5,13.5,rects,'lakeside')).toBe(true);expect(walkable(18.5,13.5,rects,'lakeside')).toBe(false);
+ });
+ it('provides twenty independently editable landmark slots and valid inherited collision bounds',()=>{
+  expect(Object.keys(landmarkArt)).toHaveLength(20);
+  for(const [id,d] of Object.entries(landmarkArt)){
+   expect(slotIds).toContain(id);expect(defaultAnchor(id)).toEqual([d.w/2,d.h]);
+   for(const r of defaultCollision(id)){expect(r.x).toBeGreaterThanOrEqual(0);expect(r.y).toBeGreaterThanOrEqual(0);expect(r.x+r.w).toBeLessThanOrEqual(d.w);expect(r.y+r.h).toBeLessThanOrEqual(d.h);}
+  }
+  for(const id of ['terrain-cobble','terrain-sand','terrain-meadow'])expect(slotIds).toContain(id);
+  const a=blankAsset('prop-poi-fountain',32,32),w=place(putAsset(emptyWorkspace(),{...a,ax:16,ay:32}),a.id,35,25,'lakeside');
+  expect(w.placements[0]).toMatchObject({area:'lakeside',x:35,y:25});
+  const rects=worldCollisions(w,[],[],[],{id:'lakeside',en:'Lake',de:'See',width:40,height:30,indoor:false,tiles:Array(30).fill('g'.repeat(40)),scenery:[],portals:[]});
+  expect(walkable(35.5,25.5,rects,'lakeside')).toBe(false);
  });
 });

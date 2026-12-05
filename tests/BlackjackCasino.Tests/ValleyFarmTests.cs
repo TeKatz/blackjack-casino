@@ -369,4 +369,53 @@ public sealed class ValleyFarmTests
         }
         finally {Directory.Delete(directory,true);}
     }
+    [Fact]
+    public void WorldbuildingZonesAreConnectedAndAllLandmarksHaveValidCoordinates()
+    {
+        Assert.Equal(10,ValleyMaps.All.Count);
+        Assert.Equal(10,ValleyMaps.All.Select(m=>m.Id).Distinct().Count());
+        var visited=new HashSet<string>{"farm"};
+        var queue=new Queue<string>();queue.Enqueue("farm");
+        while(queue.TryDequeue(out var id))
+            foreach(var portal in ValleyMaps.Find(id)!.Portals)
+                if(visited.Add(portal.To))queue.Enqueue(portal.To);
+        Assert.Equal(ValleyMaps.All.Count,visited.Count);
+        foreach(var map in ValleyMaps.All)
+        {
+            Assert.Equal(map.Landmarks.Length,map.Landmarks.Select(l=>l.Id).Distinct().Count());
+            Assert.All(map.Landmarks,l=>Assert.True(map.Contains(l.X,l.Z)));
+            Assert.InRange(map.Scenery.Length,1,200);
+        }
+        Assert.Equal(21,ValleyMaps.All.Sum(m=>m.Landmarks.Length));
+        var lake=ValleyMaps.Find("lakeside")!;
+        Assert.All(Enumerable.Range(14,4),x=>Assert.Equal('h',lake.Tile(x,13)));
+        Assert.Equal('w',lake.Tile(18,13));
+        Assert.True(ValleyMaps.Find("inn")!.Indoor);
+        Assert.True(ValleyMaps.Find("workshop")!.Indoor);
+    }
+    [Fact]
+    public void NewZonesTravelRoundTripRetainsInventoryTimeAndSavedState()
+    {
+        var original=ValleyFarm.New() with {Area="village",Day=6,Minute=690,Coins=282,Energy=86,Hp=73};
+        var s=original;
+        string[] itinerary=["village-lake","lake-highlands","highlands-woods","woods-village","village-orchard","orchard-village","village-inn","inn-village","village-workshop","workshop-village"];
+        foreach(string id in itinerary)
+        {
+            var portal=ValleyMaps.Find(s.Area)!.Portals.Single(p=>p.Id==id);
+            // Core proximity is checked against the exact portal; world-renderer tests cover collision.
+            var result=Act(At(s,portal.X+.5,portal.Z+.5),"travel",id,portal.X,portal.Z);
+            Assert.True(result.Success,result.Code);
+            s=result.State;
+            Assert.Equal(portal.To,s.Area);
+            Assert.True(ValleyFarm.Valid(s));
+            var loaded=JsonSerializer.Deserialize<ValleyState>(JsonSerializer.Serialize(s))!;
+            Assert.True(ValleyFarm.Valid(loaded));
+            Assert.Equal(s.Area,loaded.Area);
+            Assert.Equal(s.X,loaded.X);Assert.Equal(s.Z,loaded.Z);
+        }
+        Assert.Equal("village",s.Area);Assert.Equal(original.Coins,s.Coins);
+        Assert.Equal(original.Minute,s.Minute);Assert.Equal(original.Day,s.Day);
+        Assert.Equal(original.Energy,s.Energy);Assert.Equal(original.Hp,s.Hp);
+        Assert.Equal(original.Inventory,s.Inventory);Assert.Equal(original.Objects,s.Objects);Assert.Equal(original.Plots,s.Plots);
+    }
 }
