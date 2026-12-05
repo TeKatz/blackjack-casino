@@ -1,4 +1,5 @@
-import {HotlineDesktop,HotlineTileArt,hotlineLobbyMode,HOTLINE_MODE_ID} from '../hotline/HotlineDesktop';
+import {HotlineGame} from '../hotline/HotlineGame';
+import {HotlineTileArt,hotlineLobbyMode,HOTLINE_MODE_ID} from '../hotline/HotlineDesktop';
 import {PokerScreen} from './PokerScreen';
 import {GambitScreen} from './GambitScreen';
 import {ValleyScreen,ValleyTileArt,valleyLobbyMode} from './ValleyScreen';
@@ -786,7 +787,7 @@ function LobbyApp() {
       <span>{shopNotice.message}</span>
       <button type="button" onClick={()=>setShopNotice(null)} aria-label="Dismiss message">×</button>
     </div>}
-  </div>{hotlineOpen&&<HotlineDesktop language={data.language} onBack={()=>setHotlineOpen(false)}/>}{valleyOpen&&<ValleyScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>setValleyOpen(false)}/>}{gambitOpen&&<div className="gambit-fullscreen"><GambitScreen resumeOnOpen={gambitResume} language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} masterMusic={data.musicEnabled} masterVolume={data.musicVolume} onBack={()=>{setGambitOpen(false);lobbyCommand('lobby.refresh');}}/></div>}</>;
+  </div>{hotlineOpen&&<HotlineGame language={data.language} onBack={()=>setHotlineOpen(false)}/>}{valleyOpen&&<ValleyScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>setValleyOpen(false)}/>}{gambitOpen&&<div className="gambit-fullscreen"><GambitScreen resumeOnOpen={gambitResume} language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} masterMusic={data.musicEnabled} masterVolume={data.musicVolume} onBack={()=>{setGambitOpen(false);lobbyCommand('lobby.refresh');}}/></div>}</>;
 }
 
 createRoot(document.getElementById('root')!).render(<LobbyApp/>);

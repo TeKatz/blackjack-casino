@@ -2,6 +2,8 @@ import {useEffect,useRef,useState} from 'react';
 import type {PointerEvent as ReactPointerEvent} from 'react';
 import type {LobbyMode} from '../lobby/lobbyBridge';
 import {CompanyWallpaper,Inbox,Calculator,Paint} from './HotlinePrograms';
+import {fitWindow,moveWindow,resizeWindow,windowSize,resizeEdges} from './windowGeometry';
+import type {WindowRect,Workspace,ResizeEdge} from './windowGeometry';
 import './hotline.css';
 
 export const HOTLINE_MODE_ID='midnight-hotline';
@@ -17,7 +19,8 @@ const apps=[
  {id:'trash',de:'Papierkorb',en:'Recycle bin',titleDe:'Papierkorb',titleEn:'Recycle bin',bodyDe:'Der Papierkorb ist leer.',bodyEn:'The recycle bin is empty.'},
 ] as const;
 type AppId=typeof apps[number]['id'];
-type DeskWindow={id:AppId;x:number;y:number;min:boolean;max:boolean};
+type DeskWindow=WindowRect&{id:AppId;min:boolean;max:boolean};
+type Gesture={id:AppId;pointerId:number;edge:ResizeEdge|'move';rect:WindowRect;startX:number;startY:number};
 export function hotlineLobbyMode(language:Language):LobbyMode{
  return {id:HOTLINE_MODE_ID,title:'Midnight Hotline',category:language==='de'?'Mystery · Prototyp':'Mystery · Prototype',description:language==='de'?'Dein erster Arbeitstag an einer ungewöhnlichen Telefonzentrale.':'Your first day at an unusual call center.',enabled:true,secondary:false};
 }
@@ -34,33 +37,39 @@ function AppIcon({id}:{id:AppId}){
  </svg>;
 }
 export function HotlineTileArt(){return <div className="mh-tile-art" aria-hidden="true"><div className="mh-tile-monitor"><div className="mh-tile-screen"><AppIcon id="phone"/><span>ASTER / 2004</span></div></div></div>}
-export function HotlineDesktop({language,onBack}:{language:Language;onBack:()=>void}){
+export function HotlineDesktop({language,onBack,visible=true}:{language:Language;onBack:()=>void;visible?:boolean}){
  const de=language==='de', desktop=useRef<HTMLDivElement>(null);
  const [windows,setWindows]=useState<DeskWindow[]>([]);
  const [active,setActive]=useState<AppId|null>(null),[start,setStart]=useState(false),[notes,setNotes]=useState('');
- const drag=useRef<{id:AppId;offsetX:number;offsetY:number}|null>(null);
- const open=(id:AppId)=>{setStart(false);setActive(id);setWindows(old=>{
-  const found=old.find(w=>w.id===id);return [...old.filter(w=>w.id!==id),found?{...found,min:false}:{id,x:140+old.length*22,y:42+old.length*22,min:false,max:false}];
+ const gesture=useRef<Gesture|null>(null);
+ const workspace=():Workspace=>{const el=desktop.current;return {width:Math.max(1,el?.clientWidth||window.innerWidth),height:Math.max(1,(el?.clientHeight||window.innerHeight)-34)};};
+ const open=(id:AppId)=>{setStart(false);setActive(id);const bounds=workspace();setWindows(old=>{
+  const found=old.find(w=>w.id===id);const size=windowSize(id);
+  return [...old.filter(w=>w.id!==id),found?{...found,min:false}:{id,...fitWindow({x:140+old.length*22,y:42+old.length*22,...size},bounds,id),min:false,max:false}];
  });};
- const focus=(id:AppId)=>{setActive(id);setWindows(old=>{const w=old.find(x=>x.id===id);return w?[...old.filter(x=>x.id!==id),w]:old;});};
+ const focus=(id:AppId)=>{setActive(id);setWindows(old=>{const w=old.find(x=>x.id===id);return w&&old.at(-1)?.id!==id?[...old.filter(x=>x.id!==id),w]:old;});};
  const close=(id:AppId)=>{setWindows(old=>old.filter(w=>w.id!==id));setActive(old=>old===id?null:old);};
  const toggle=(id:AppId,key:'min'|'max')=>{setWindows(old=>old.map(w=>w.id===id?{...w,[key]:!w[key]}:w));if(key==='min')setActive(null);};
- useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(start)setStart(false);else onBack();}};window.addEventListener('keydown',handler,true);return ()=>window.removeEventListener('keydown',handler,true);},[start,onBack]);
- const begin=(e:ReactPointerEvent<HTMLElement>,w:DeskWindow)=>{
-  if(w.max||e.button!==0||(e.target as HTMLElement).closest('button'))return;
-  const r=e.currentTarget.parentElement?.getBoundingClientRect();if(!r)return;
-  drag.current={id:w.id,offsetX:e.clientX-r.left,offsetY:e.clientY-r.top};e.currentTarget.setPointerCapture(e.pointerId);
+ useEffect(()=>{if(!visible)return;const handler=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(start)setStart(false);else onBack();}};window.addEventListener('keydown',handler,true);return ()=>window.removeEventListener('keydown',handler,true);},[start,onBack,visible]);
+ useEffect(()=>{const el=desktop.current;if(!el||!visible)return;const fit=()=>{if(!el.clientWidth||!el.clientHeight)return;const bounds={width:el.clientWidth,height:Math.max(1,el.clientHeight-34)};setWindows(old=>old.map(w=>({...w,...fitWindow(w,bounds,w.id)})));};fit();const observer=new ResizeObserver(fit);observer.observe(el);return ()=>{observer.disconnect();gesture.current=null;};},[visible]);
+ const begin=(e:ReactPointerEvent<HTMLElement>,w:DeskWindow,edge:ResizeEdge|'move')=>{
+  if(w.max||e.button!==0||gesture.current||(edge==='move'&&(e.target as Element).closest('button')))return;
+  e.preventDefault();e.stopPropagation();focus(w.id);
+  gesture.current={id:w.id,pointerId:e.pointerId,edge,rect:{x:w.x,y:w.y,width:w.width,height:w.height},startX:e.clientX,startY:e.clientY};
+  e.currentTarget.setPointerCapture(e.pointerId);
  };
- const move=(e:ReactPointerEvent<HTMLElement>)=>{const d=drag.current,r=desktop.current?.getBoundingClientRect();if(!d||!r)return;setWindows(old=>old.map(w=>w.id===d.id?{...w,x:Math.max(0,Math.min(r.width-140,e.clientX-r.left-d.offsetX)),y:Math.max(0,Math.min(r.height-80,e.clientY-r.top-d.offsetY))}:w));};
+ const move=(e:ReactPointerEvent<HTMLElement>)=>{const g=gesture.current;if(!g||g.pointerId!==e.pointerId)return;const dx=e.clientX-g.startX,dy=e.clientY-g.startY,bounds=workspace();const rect=g.edge==='move'?moveWindow(g.rect,dx,dy,bounds,g.id):resizeWindow(g.rect,g.edge,dx,dy,bounds,g.id);setWindows(old=>old.map(w=>w.id===g.id?{...w,...rect}:w));};
+ const finish=(e:ReactPointerEvent<HTMLElement>)=>{if(gesture.current?.pointerId===e.pointerId)gesture.current=null;};
  const label=(a:typeof apps[number])=>de?a.de:a.en;
- return <main className="mh-desktop" ref={desktop} aria-label="Midnight Hotline">
+ return <main className="mh-desktop" ref={desktop} aria-label="Midnight Hotline" hidden={!visible}>
   <CompanyWallpaper/>
   <div className="mh-icons">{apps.map(a=><button key={a.id} className="mh-shortcut" type="button" onClick={()=>open(a.id)}><AppIcon id={a.id}/><span>{label(a)}</span></button>)}</div>
-  {windows.map((w,i)=>{const a=apps.find(x=>x.id===w.id)!;return <section key={w.id} hidden={w.min} className={'mh-window mh-window-'+w.id+(w.max?' mh-max':'')+(active===w.id?' mh-focused':'')} style={{left:w.x,top:w.y,zIndex:10+i}} onPointerDown={()=>focus(w.id)} aria-label={de?a.titleDe:a.titleEn}>
-   <header className="mh-titlebar" onPointerDown={e=>begin(e,w)} onPointerMove={move} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}}><AppIcon id={w.id}/><strong>{de?a.titleDe:a.titleEn}</strong><button type="button" aria-label={de?'Minimieren':'Minimize'} onClick={()=>toggle(w.id,'min')}>_</button><button type="button" aria-label={de?'Maximieren / Wiederherstellen':'Maximize / Restore'} onClick={()=>toggle(w.id,'max')}>{w.max?'❐':'□'}</button><button type="button" className="mh-close" aria-label={de?'Schließen':'Close'} onClick={()=>close(w.id)}>×</button></header>
+  {apps.map(a=>{const w=windows.find(x=>x.id===a.id);if(!w)return null;const i=windows.indexOf(w);return <section key={w.id} hidden={w.min} className={'mh-window mh-window-'+w.id+(w.max?' mh-max':'')+(active===w.id?' mh-focused':'')} style={w.max?{zIndex:10+i}:{left:w.x,top:w.y,width:w.width,height:w.height,zIndex:10+i}} onPointerDown={()=>focus(w.id)} aria-label={de?a.titleDe:a.titleEn}>
+   <header className="mh-titlebar" onPointerDown={e=>begin(e,w,'move')} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} onDoubleClick={e=>{if(!(e.target as Element).closest('button'))toggle(w.id,'max');}}><AppIcon id={w.id}/><strong>{de?a.titleDe:a.titleEn}</strong><button type="button" aria-label={de?'Minimieren':'Minimize'} onClick={()=>toggle(w.id,'min')}>_</button><button type="button" aria-label={de?'Maximieren / Wiederherstellen':'Maximize / Restore'} onClick={()=>toggle(w.id,'max')}>{w.max?'❐':'□'}</button><button type="button" className="mh-close" aria-label={de?'Schließen':'Close'} onClick={()=>close(w.id)}>×</button></header>
    <div className={'mh-window-content'+(['mail','calculator','paint'].includes(w.id)?' mh-program-content':'')}>{w.id==='mail'?<Inbox language={language}/>:w.id==='calculator'?<Calculator language={language}/>:w.id==='paint'?<Paint language={language}/>:w.id==='notes'?<textarea aria-label={de?'Notizen':'Notes'} value={notes} onChange={e=>setNotes(e.target.value)}/>:<><AppIcon id={w.id}/><p>{de?a.bodyDe:a.bodyEn}</p></>}</div><footer className="mh-window-status">{de?'Bereit':'Ready'}</footer>
+   {!w.max&&resizeEdges.map(edge=><div key={edge} className={'mh-resize-handle mh-resize-'+edge} data-resize-edge={edge} aria-hidden="true" onPointerDown={e=>begin(e,w,edge)} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}/>)}
   </section>})}
-  {start&&<aside className="mh-start-menu"><header>ASTER Workstation <small>ASTER Response Services · 2004</small></header>{apps.map(a=><button type="button" key={a.id} onClick={()=>open(a.id)}><AppIcon id={a.id}/>{label(a)}</button>)}<button type="button" className="mh-logoff" onClick={onBack}>{de?'Abmelden – zurück zur Lobby':'Log off – return to lobby'}</button></aside>}
-  <footer className="mh-taskbar"><button className="mh-start" type="button" aria-expanded={start} onClick={()=>setStart(x=>!x)}><span aria-hidden="true">✦</span> {de?'Start':'Start'}</button><div className="mh-tasks">{windows.map(w=><button type="button" key={w.id} className={active===w.id&&!w.min?'mh-task-active':''} onClick={()=>{if(active===w.id&&!w.min)toggle(w.id,'min');else open(w.id);}}><AppIcon id={w.id}/>{label(apps.find(a=>a.id===w.id)!)}</button>)}</div><div className="mh-tray"><span title={de?'ASTER Intranet verbunden':'ASTER intranet connected'}>▣</span><time>23:48</time><button type="button" onClick={onBack} title={de?'Zurück zur Lobby':'Return to lobby'} aria-label={de?'Zurück zur Lobby':'Return to lobby'}>⏻</button></div></footer>
+  {start&&<aside className="mh-start-menu"><header>ASTER Workstation <small>ASTER Response Services · 2004</small></header>{apps.map(a=><button type="button" key={a.id} onClick={()=>open(a.id)}><AppIcon id={a.id}/>{label(a)}</button>)}<button type="button" className="mh-logoff" onClick={onBack}>{de?'Abmelden – zum Hauptmenü':'Log off – return to main menu'}</button></aside>}
+  <footer className="mh-taskbar"><button className="mh-start" type="button" aria-expanded={start} onClick={()=>setStart(x=>!x)}><span aria-hidden="true">✦</span> {de?'Start':'Start'}</button><div className="mh-tasks">{windows.map(w=><button type="button" key={w.id} className={active===w.id&&!w.min?'mh-task-active':''} onClick={()=>{if(active===w.id&&!w.min)toggle(w.id,'min');else open(w.id);}}><AppIcon id={w.id}/>{label(apps.find(a=>a.id===w.id)!)}</button>)}</div><div className="mh-tray"><span title={de?'ASTER Intranet verbunden':'ASTER intranet connected'}>▣</span><time>23:48</time><button type="button" onClick={onBack} title={de?'Zum Hauptmenü':'Return to main menu'} aria-label={de?'Zum Hauptmenü':'Return to main menu'}>⏻</button></div></footer>
  </main>;
 }
