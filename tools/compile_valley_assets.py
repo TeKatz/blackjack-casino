@@ -22,9 +22,47 @@ def valid_id(value):
     return isinstance(value, str) and (value in SLOTS or re.fullmatch(r"prop-[a-z0-9][a-z0-9-]{0,40}", value))
 
 
+def validate_cutscenes(scenes):
+    if not isinstance(scenes, list) or len(scenes) > 32:
+        raise ValueError("Maximum 32 cutscenes")
+    ids = set()
+    def key(v):
+        return isinstance(v, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,39}", v) is not None
+    def text(v, limit):
+        return isinstance(v, str) and bool(v.strip()) and len(v.encode("utf-16-le")) // 2 <= limit
+    for scene in scenes:
+        if not isinstance(scene, dict) or not key(scene.get("id")) or scene["id"] in ids or not text(scene.get("name"), 80):
+            raise ValueError("Invalid cutscene ID or name")
+        ids.add(scene["id"])
+        area = scene.get("area")
+        if not isinstance(area, str) or area not in AREA_SIZES or type(scene.get("enabled")) is not bool or type(scene.get("once")) is not bool:
+            raise ValueError("Invalid cutscene area or options")
+        width, height = AREA_SIZES[area]
+        def point(v):
+            return integer(v.get("x"), 0, width-1) and integer(v.get("z"), 0, height-1)
+        trigger, actions = scene.get("trigger"), scene.get("actions")
+        if not isinstance(trigger, dict) or not (trigger.get("kind") == "enter" or trigger.get("kind") in ("tile", "interact") and point(trigger)):
+            raise ValueError("Invalid cutscene trigger")
+        if not isinstance(actions, list) or not 1 <= len(actions) <= 16:
+            raise ValueError("Invalid cutscene action count")
+        for a in actions:
+            if not isinstance(a, dict):
+                raise ValueError("Invalid cutscene action")
+            kind = a.get("kind")
+            if kind == "text":
+                if not text(a.get("speaker"), 48) or not text(a.get("en"), 500) or not text(a.get("de"), 500):
+                    raise ValueError("Invalid localized cutscene text")
+                continue
+            if not integer(a.get("ms"), 0, 10000):
+                raise ValueError("Invalid cutscene duration")
+            if not (kind == "wait" or kind == "fade" and integer(a.get("opacity"), 0, 100) or kind == "camera" and point(a) or kind == "actor" and key(a.get("actor")) and point(a)):
+                raise ValueError("Invalid cutscene action")
+
+
 def validate(bundle):
     if not isinstance(bundle, dict) or bundle.get("schemaVersion") != 1:
         raise ValueError("Invalid schema")
+    validate_cutscenes(bundle.get("cutscenes", []))
     assets, placements = bundle["assets"], bundle["placements"]
     if not isinstance(assets, list) or not isinstance(placements, list) or len(assets) > 100 or len(placements) > 400:
         raise ValueError("Workspace limit")
@@ -90,7 +128,7 @@ def compile_batch(manifest):
             a["frames"] = [base64.b64encode(rgba.crop((x,y,x+w,y+h)).tobytes()).decode("ascii")
                            for y in range(0,sh,h) for x in range(0,sw,w)]
         assets.append(a)
-    return validate({"schemaVersion": 1, "assets": assets, "placements": data.get("placements", [])})
+    return validate({"schemaVersion": 1, "assets": assets, "placements": data.get("placements", []), **({"cutscenes": data["cutscenes"]} if "cutscenes" in data else {})})
 
 
 def main():

@@ -1,3 +1,4 @@
+import {validateCutscenes,sceneId,type Cutscene} from './valleyCutscenes';
 import {townDesign} from './valleyTownArt';
 import {dialogueArtIds} from './valleyDialogue';
 import {isArea,placementArea,tileInArea,sceneryIds,type AreaId} from './valleyMaps';
@@ -5,7 +6,7 @@ import {isArea,placementArea,tileInArea,sceneryIds,type AreaId} from './valleyMa
 export type CollisionRect={x:number;y:number;w:number;h:number};
 export type PixelAsset={id:string;w:number;h:number;ax:number;ay:number;fps:number;frames:string[];collision?:CollisionRect[]};
 export type Placement={id:string;x:number;y:number;area?:AreaId};
-export type Workspace={schemaVersion:1;assets:PixelAsset[];placements:Placement[]};
+export type Workspace={schemaVersion:1;assets:PixelAsset[];placements:Placement[];cutscenes?:Cutscene[]};
 export const STORAGE_KEY='midnight-valley.asset-lab.v1';
 export const MAX_WORKSPACE_BYTES=3_000_000;
 export const emptyWorkspace=():Workspace=>({schemaVersion:1,assets:[],placements:[]});
@@ -38,7 +39,9 @@ export function validateWorkspace(input:unknown):Workspace{
  });
  const placements=obj.placements.map(p=>{if(!p||!ids.has(p.id)||!p.id.startsWith('prop-')||(p.area!==undefined&&!isArea(p.area))||!tileInArea(placementArea(p),p.x,p.y))throw Error('Invalid placement');return {id:p.id,x:p.x,y:p.y,...(placementArea(p)==='farm'?{}:{area:p.area})};});
  if(new Set(placements.map(tileKey)).size!==placements.length)throw Error('Duplicate placement');
- return {schemaVersion:1,assets,placements};
+ const cutscenes=validateCutscenes(obj.cutscenes);
+ const result:Workspace={schemaVersion:1,assets,placements,...(cutscenes.length?{cutscenes}:{})};
+ if(JSON.stringify(result).length>MAX_WORKSPACE_BYTES)throw Error('Workspace too large');return result;
 }
 export function parseWorkspace(raw:string):Workspace{if(raw.length>MAX_WORKSPACE_BYTES)throw Error('Workspace too large');return validateWorkspace(JSON.parse(raw));}
 export function putAsset(w:Workspace,a:PixelAsset):Workspace{return {...w,assets:[...w.assets.filter(b=>b.id!==a.id),a].sort((a,b)=>a.id.localeCompare(b.id))};}
@@ -125,16 +128,20 @@ export function mergeWorkspaces(local:Workspace,incoming:Workspace,replace=false
  for(const a of incoming.assets)if(replace||!assets.has(a.id))assets.set(a.id,a);
  const placements=new Map(local.placements.map(p=>[tileKey(p),p]));
  for(const p of incoming.placements)if(replace||!placements.has(tileKey(p)))placements.set(tileKey(p),p);
- return validateWorkspace({schemaVersion:1,assets:[...assets.values()],placements:[...placements.values()]});
+ const scenes=new Map((local.cutscenes??[]).map(s=>[s.id,s]));
+ for(const s of incoming.cutscenes??[])if(replace||!scenes.has(s.id))scenes.set(s.id,s);
+ return validateWorkspace({schemaVersion:1,assets:[...assets.values()],placements:[...placements.values()],cutscenes:[...scenes.values()]});
 }
-export type DraftDelta={schemaVersion:1;assets:PixelAsset[];removedAssets:string[];placements:Placement[];removedPlacements:string[]};
+export type DraftDelta={schemaVersion:1;assets:PixelAsset[];removedAssets:string[];placements:Placement[];removedPlacements:string[];cutscenes?:Cutscene[];removedCutscenes?:string[]};
 export const DRAFT_KEY='midnight-valley.asset-lab.delta.v1';
 export function draftDelta(base:Workspace,local:Workspace):DraftDelta{
  const equal=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
  const sameAsset=(a:PixelAsset,b:PixelAsset|undefined)=>!!b&&a.id===b.id&&a.w===b.w&&a.h===b.h&&a.ax===b.ax&&a.ay===b.ay&&a.fps===b.fps&&equal(a.frames,b.frames)&&equal(a.collision,b.collision);
  const old=new Map(base.assets.map(a=>[a.id,a])),next=new Set(local.assets.map(a=>a.id));
  const oldP=new Map(base.placements.map(p=>[tileKey(p),p])),nextP=new Set(local.placements.map(tileKey));
- return {schemaVersion:1,assets:local.assets.filter(a=>!sameAsset(a,old.get(a.id))||local.placements.some(p=>p.id===a.id&&!equal(p,oldP.get(tileKey(p))))),removedAssets:base.assets.filter(a=>!next.has(a.id)).map(a=>a.id),placements:local.placements.filter(p=>!equal(p,oldP.get(tileKey(p)))),removedPlacements:base.placements.filter(p=>!nextP.has(tileKey(p))).map(tileKey)};
+ const oldScenes=new Map((base.cutscenes??[]).map(s=>[s.id,s])),nextScenes=new Set((local.cutscenes??[]).map(s=>s.id));
+ const cutscenes=(local.cutscenes??[]).filter(s=>!equal(s,oldScenes.get(s.id))),removedCutscenes=(base.cutscenes??[]).filter(s=>!nextScenes.has(s.id)).map(s=>s.id);
+ return {...(cutscenes.length?{cutscenes}:{}),...(removedCutscenes.length?{removedCutscenes}:{}),schemaVersion:1,assets:local.assets.filter(a=>!sameAsset(a,old.get(a.id))||local.placements.some(p=>p.id===a.id&&!equal(p,oldP.get(tileKey(p))))),removedAssets:base.assets.filter(a=>!next.has(a.id)).map(a=>a.id),placements:local.placements.filter(p=>!equal(p,oldP.get(tileKey(p)))),removedPlacements:base.placements.filter(p=>!nextP.has(tileKey(p))).map(tileKey)};
 }
 export function applyDraft(base:Workspace,d:DraftDelta):Workspace{
  if(!d||d.schemaVersion!==1||!Array.isArray(d.assets)||d.assets.length>100||!Array.isArray(d.placements)||d.placements.length>400||!Array.isArray(d.removedAssets)||d.removedAssets.length>100||!d.removedAssets.every(validId)||!Array.isArray(d.removedPlacements)||d.removedPlacements.length>400||!d.removedPlacements.every(validTileKey))throw Error('Invalid draft');
@@ -143,7 +150,11 @@ export function applyDraft(base:Workspace,d:DraftDelta):Workspace{
  for(const a of d.assets){if(!a||!validId(a.id))throw Error('Invalid draft asset');assets.set(a.id,a);}
  const placements=new Map(base.placements.filter(p=>!d.removedPlacements.includes(tileKey(p))&&assets.has(p.id)).map(p=>[tileKey(p),p]));
  for(const p of d.placements){if(!p||!assets.has(p.id)||!p.id.startsWith('prop-')||(p.area!==undefined&&!isArea(p.area))||!tileInArea(placementArea(p),p.x,p.y))throw Error('Invalid draft placement');placements.set(tileKey(p),p);}
- return validateWorkspace({schemaVersion:1,assets:[...assets.values()],placements:[...placements.values()]});
+ const removed=d.removedCutscenes??[];
+ if(!Array.isArray(removed)||removed.length>32||!removed.every(sceneId)||new Set(removed).size!==removed.length)throw Error('Invalid scene deletions');
+ const scenes=new Map((base.cutscenes??[]).filter(s=>!removed.includes(s.id)).map(s=>[s.id,s]));
+ for(const s of validateCutscenes(d.cutscenes))scenes.set(s.id,s);
+ return validateWorkspace({schemaVersion:1,assets:[...assets.values()],placements:[...placements.values()],cutscenes:[...scenes.values()]});
 }
 export function collisionFromDrag(from:PixelPoint,to:PixelPoint):CollisionRect{
  return {x:Math.min(from.x,to.x),y:Math.min(from.y,to.y),w:Math.abs(from.x-to.x)+1,h:Math.abs(from.y-to.y)+1};

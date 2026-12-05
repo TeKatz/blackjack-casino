@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "assets",
+    "general"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Asset Lab: cutscene editor",
+      "titleDe": "Asset Lab: Cutscene-Editor",
+      "description": "Create triggered visual sequences with text, waits, camera moves, fades and NPC poses. Preview directly in the current world and export scenes with the workspace.",
+      "descriptionDe": "Erstelle ausgelöste Szenen mit Text, Pausen, Kamerafahrten, Überblendungen und NPC-Posen. Teste sie direkt in der Welt und exportiere sie mit dem Arbeitsstand."
+    },
+    {
+      "category": "improvement",
+      "title": "Drag placement and Ctrl-wheel zoom",
+      "titleDe": "Drag-and-drop und Strg-Mausrad-Zoom",
+      "description": "Drag placeable sprites onto the world with accurate tile targeting and undo. Hold Ctrl and scroll on the drawing surface for fast pixel zoom.",
+      "descriptionDe": "Ziehe platzierbare Sprites mit genauer Feldmarkierung und Rückgängig in die Welt. Halte Strg und scrolle auf der Zeichenfläche für schnellen Pixelzoom."
+    }
+  ]
+}

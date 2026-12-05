@@ -732,6 +732,33 @@ internal static class NativeShellWebSmoke
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-collision-mode]')?.click()");
                 await RequireGambitAsync("Boolean(document.querySelector('.valley-collision-rect'))",
                     "Valley did not show the inherited tree collision.");
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const el=document.querySelector('.valley-lab-pixels'),r=el.getBoundingClientRect();
+                    el.dispatchEvent(new WheelEvent('wheel',{ctrlKey:true,deltaY:-120,clientX:r.left+20,clientY:r.top+20,bubbles:true,cancelable:true}));})()
+                    """);
+                await RequireGambitAsync("document.querySelector('[data-valley-pixel-zoom]')?.dataset.valleyPixelZoom==='16'",
+                    "Valley Ctrl-wheel pixel zoom did not increase.");
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const c=document.querySelector('.valley-viewport canvas'),r=c.getBoundingClientRect(),data=new DataTransfer();
+                    data.setData('application/x-midnight-valley-asset','prop-town-flowers');
+                    const root=document.querySelector('.valley-living');root.dataset.smokePreviousPlacements=root.dataset.valleyPlacements;
+                    c.dispatchEvent(new DragEvent('drop',{dataTransfer:data,clientX:r.left+r.width/2,clientY:r.top+r.height/2,bubbles:true,cancelable:true}));})()
+                    """);
+                await RequireGambitAsync("Number(document.querySelector('.valley-living')?.dataset.valleyPlacements)===Number(document.querySelector('.valley-living')?.dataset.smokePreviousPlacements)+1",
+                    "Valley drop did not place a world asset.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-undo]')?.click()");
+                await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyPlacements===document.querySelector('.valley-living')?.dataset.smokePreviousPlacements",
+                    "Valley drop did not undo as one workspace action.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-cutscenes-tab]')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-cutscene-editor]'))", "Valley cutscene editor did not open.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-new-scene]')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-preview-scene]:not(:disabled)'))", "Valley scene creation unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-preview-scene]')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-scene-playing] [data-valley-scene-next]'))", "Valley cutscene preview did not play.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-scene-next]')?.click()");
+                await RequireGambitAsync("!document.querySelector('[data-valley-scene-playing]')", "Valley cutscene did not restore gameplay after preview.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-undo]')?.click()");
+
                 await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
                 await RequireGambitAsync("!document.querySelector('.valley-panel')", "Valley developer mode did not close.");
                 await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");

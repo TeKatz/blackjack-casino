@@ -45,7 +45,7 @@ export function moveFrame(a:PixelAsset,from:number,to:number):PixelAsset{
  const frames=[...a.frames];frames.splice(to,0,frames.splice(from,1)[0]);return {...a,frames};
 }
 export function selectedWorkspace(w:Workspace,id:string):Workspace{
- return validateWorkspace({...w,assets:w.assets.filter(a=>a.id===id),placements:w.placements.filter(p=>p.id===id)});
+ return validateWorkspace({schemaVersion:1,assets:w.assets.filter(a=>a.id===id),placements:w.placements.filter(p=>p.id===id)});
 }
 export function workspaceUsage(w:Workspace){
  return {bytes:JSON.stringify(w).length,limit:MAX_WORKSPACE_BYTES,assets:w.assets.length,placements:w.placements.length};
@@ -55,5 +55,5 @@ export function importSummary(local:Workspace,incoming:Workspace){
  const tiles=new Map(local.placements.map(p=>[key(p),p]));
  const changed=incoming.assets.filter(a=>assets.has(a.id)&&JSON.stringify(assets.get(a.id))!==JSON.stringify(a));
  const placementConflicts=incoming.placements.filter(p=>tiles.has(key(p))&&tiles.get(key(p))?.id!==p.id);
- return {added:incoming.assets.filter(a=>!assets.has(a.id)).length,changed:changed.map(a=>a.id),unchanged:incoming.assets.length-changed.length-incoming.assets.filter(a=>!assets.has(a.id)).length,placements:incoming.placements.filter(p=>!tiles.has(key(p))).length,placementConflicts:placementConflicts.length};
+ return {scenes:(incoming.cutscenes??[]).length,sceneConflicts:(incoming.cutscenes??[]).filter(s=>(local.cutscenes??[]).some(l=>l.id===s.id&&JSON.stringify(l)!==JSON.stringify(s))).length,added:incoming.assets.filter(a=>!assets.has(a.id)).length,changed:changed.map(a=>a.id),unchanged:incoming.assets.length-changed.length-incoming.assets.filter(a=>!assets.has(a.id)).length,placements:incoming.placements.filter(p=>!tiles.has(key(p))).length,placementConflicts:placementConflicts.length};
 }

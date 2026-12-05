@@ -67,7 +67,7 @@ describe('Valley Asset Lab studio',()=>{
  it('previews ID and occupied-tile conflicts by area without mutating either package',()=>{
   const a=blankAsset('prop-a',2,2),b=blankAsset('prop-b',2,2),base=putAsset(putAsset(emptyWorkspace(),a),b);
   const local=place(base,'prop-a',3,4),incoming=place(place(putAsset(putAsset(base,paintPixel(a,0,0,0,'#123456')),blankAsset('prop-c',2,2)),'prop-b',3,4),'prop-a',3,4,'village');
-  const before=JSON.stringify([local,incoming]);expect(importSummary(local,incoming)).toEqual({added:1,changed:['prop-a'],unchanged:1,placements:1,placementConflicts:1});
+  const before=JSON.stringify([local,incoming]);expect(importSummary(local,incoming)).toEqual({added:1,changed:['prop-a'],unchanged:1,placements:1,placementConflicts:1,scenes:0,sceneConflicts:0});
   expect(JSON.stringify([local,incoming])).toBe(before);
   const history=recordWorkspace(workspaceHistory(local),mergeWorkspaces(local,incoming,true));
   expect(history.present.placements.find(p=>!p.area)?.id).toBe('prop-b');expect(stepWorkspace(history).present).toEqual(local);
