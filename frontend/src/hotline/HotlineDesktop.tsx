@@ -1,12 +1,14 @@
 import {useEffect,useReducer,useRef,useState} from 'react';
 import {HotlinePhone} from './HotlinePhone';
-import {initialStory,storyReducer,unreadMail,SUPERVISOR_MAIL_DELAY,CALL_CONNECT_MS} from './hotlineStory';
+import {initialStory,storyReducer,unreadMail,nextStoryDeadline} from './hotlineStory';
 import type {PointerEvent as ReactPointerEvent} from 'react';
 import type {LobbyMode} from '../lobby/lobbyBridge';
 import {CompanyWallpaper,Inbox,Calculator,Paint} from './HotlinePrograms';
 import {fitWindow,moveWindow,resizeWindow,windowSize,resizeEdges} from './windowGeometry';
 import type {WindowRect,Workspace,ResizeEdge} from './windowGeometry';
 import {appLaunchDelay,appLaunchText} from './hotlineTiming';
+import {IncidentCatalogue,CaseFiles,NewsBrowser} from './HotlineCaseApps';
+import {usePhoneRing} from './usePhoneRing';
 import './hotline.css';
 
 export const HOTLINE_MODE_ID='midnight-hotline';
@@ -19,6 +21,7 @@ const apps=[
  {id:'notes',de:'Notizen',en:'Notes',titleDe:'Notizblock',titleEn:'Notepad',bodyDe:'',bodyEn:''},
  {id:'calculator',de:'Rechner',en:'Calculator',titleDe:'ASTER Rechner',titleEn:'ASTER Calculator',bodyDe:'',bodyEn:''},
  {id:'paint',de:'Paint',en:'Paint',titleDe:'ASTER Paint',titleEn:'ASTER Paint',bodyDe:'',bodyEn:''},
+ {id:'news',de:'Nachrichten',en:'News',titleDe:'ASTER News',titleEn:'ASTER News',bodyDe:'',bodyEn:''},
  {id:'trash',de:'Papierkorb',en:'Recycle bin',titleDe:'Papierkorb',titleEn:'Recycle bin',bodyDe:'Der Papierkorb ist leer.',bodyEn:'The recycle bin is empty.'},
 ] as const;
 type AppId=typeof apps[number]['id'];
@@ -36,6 +39,7 @@ function AppIcon({id}:{id:AppId}){
  id==='notes'?<><path d="M7 4h29l5 6v34H7z" fill="#fff2b0"/><path d="M14 4v40M18 15h17M18 21h17M18 27h17M18 33h12" stroke="#9eaa8e"/><path d="m29 36 11-22 5 3-11 22-7 3z" fill="#e6a650"/></>:
  id==='calculator'?<><rect x="9" y="3" width="30" height="42" rx="4" fill="#a3afbf"/><rect x="13" y="7" width="22" height="11" fill="#d2e6b9"/>{Array.from({length:9},(_,i)=><rect key={i} x={13+i%3*8} y={22+Math.floor(i/3)*7} width="6" height="5" rx="1" fill={i===8?'#dca46c':'#f1f0e5'}/>)}</>:
  id==='paint'?<><path d="M25 5C9 5 2 17 5 29s16 16 24 11c5-3-3-8 1-12s14 1 14-9S35 5 25 5z" fill="#e1c294"/><circle cx="13" cy="17" r="4" fill="#cf6150"/><circle cx="22" cy="12" r="4" fill="#e7ce52"/><circle cx="33" cy="14" r="4" fill="#6ba775"/><circle cx="12" cy="29" r="4" fill="#729ec8"/><path d="m22 38 17-28 4 2-17 28-7 5z" fill="#835b46"/><path d="m39 10 5-6 2 3-3 5z" fill="#e2e8eb"/></>:
+ id==='news'?<><rect x="4" y="7" width="36" height="33" rx="3" fill="#dbe7ee"/><path d="M9 13h26v7H9z" fill="#6b9dc0"/><path d="M9 25h11v10H9z" fill="#91b5cc"/><path d="M24 25h11m-11 5h11m-11 5h11" stroke="#647b8d"/><path d="M40 14h5v24q0 4-5 2z" fill="#a5b7c1"/></>:
  <><path d="m9 13 4 30h22l4-30z" fill="#cedce2"/><ellipse cx="24" cy="13" rx="17" ry="5" fill="#ecf4f7"/><path d="M18 21l2 15m10-15-2 15" stroke="#7595a2"/><path d="m20 6 1-3h6l1 3" fill="#9fb4be"/></>}
  </svg>;
 }
@@ -46,17 +50,14 @@ export function HotlineDesktop({language,onBack,visible=true}:{language:Language
  const [active,setActive]=useState<AppId|null>(null),[start,setStart]=useState(false),[notes,setNotes]=useState('');
  const [story,dispatch]=useReducer(storyReducer,undefined,initialStory);
  const unread=unreadMail(story);
- // A successful login starts one story deadline, even when the app is closed.
+ const ringing=story.incoming.length>0;
+ const {unlockRing,soundEnabled,toggleSound}=usePhoneRing(ringing&&visible);
+ const deadline=nextStoryDeadline(story);
  useEffect(()=>{
-  if(story.loginAt===null||story.supervisorMail)return;
-  const timer=window.setTimeout(()=>dispatch({type:'tick',now:Date.now()}),Math.max(0,story.loginAt+SUPERVISOR_MAIL_DELAY-Date.now()));
+  if(deadline===null)return;
+  const timer=window.setTimeout(()=>dispatch({type:'tick',now:Date.now()}),Math.max(1,deadline-Date.now()+1));
   return ()=>window.clearTimeout(timer);
- },[story.loginAt,story.supervisorMail]);
- useEffect(()=>{
-  if(story.call?.status!=='dialing')return;
-  const timer=window.setTimeout(()=>dispatch({type:'tick',now:Date.now()}),Math.max(0,story.call.startedAt+CALL_CONNECT_MS-Date.now()));
-  return ()=>window.clearTimeout(timer);
- },[story.call]);
+ },[deadline]);
  const gesture=useRef<Gesture|null>(null);
  const launchTimers=useRef(new Map<AppId,number>());
  // Timers are tied to window lifetime, not focus or the current menu.
@@ -89,15 +90,15 @@ export function HotlineDesktop({language,onBack,visible=true}:{language:Language
  const move=(e:ReactPointerEvent<HTMLElement>)=>{const g=gesture.current;if(!g||g.pointerId!==e.pointerId)return;const dx=e.clientX-g.startX,dy=e.clientY-g.startY,bounds=workspace();const rect=g.edge==='move'?moveWindow(g.rect,dx,dy,bounds,g.id):resizeWindow(g.rect,g.edge,dx,dy,bounds,g.id);setWindows(old=>old.map(w=>w.id===g.id?{...w,...rect}:w));};
  const finish=(e:ReactPointerEvent<HTMLElement>)=>{if(gesture.current?.pointerId===e.pointerId)gesture.current=null;};
  const label=(a:typeof apps[number])=>de?a.de:a.en;
- return <main className="mh-desktop" ref={desktop} aria-label="Midnight Hotline" hidden={!visible}>
+ return <main className="mh-desktop" ref={desktop} aria-label="Midnight Hotline" hidden={!visible} onPointerDownCapture={unlockRing} onKeyDownCapture={unlockRing}>
   <CompanyWallpaper/>
-  <div className="mh-icons">{apps.map(a=><button key={a.id} className={"mh-shortcut"+(a.id==="mail"&&unread>0?" mh-shortcut-unread":"")} type="button" onClick={()=>open(a.id)}><AppIcon id={a.id}/>{a.id==="mail"&&unread>0&&<b className="mh-mail-badge" aria-label={unread+(de?" ungelesene Nachrichten":" unread messages")}>{unread}</b>}<span>{label(a)}</span></button>)}</div>
+  <div className="mh-icons">{apps.map(a=><button key={a.id} className={"mh-shortcut"+(a.id==="mail"&&unread>0?" mh-shortcut-unread":"")+(a.id==="phone"&&ringing?" mh-shortcut-ringing":"")} type="button" onClick={()=>open(a.id)}><AppIcon id={a.id}/>{a.id==="mail"&&unread>0&&<b className="mh-mail-badge" aria-label={unread+(de?" ungelesene Nachrichten":" unread messages")}>{unread}</b>}{a.id==="phone"&&ringing&&<b className="mh-ring-badge" aria-label={de?"Eingehender Anruf":"Incoming call"}>!</b>}<span>{label(a)}</span></button>)}</div>
   {apps.map(a=>{const w=windows.find(x=>x.id===a.id);if(!w)return null;const i=windows.indexOf(w);return <section key={w.id} hidden={w.min} aria-busy={w.loading} className={'mh-window mh-window-'+w.id+(w.loading?' mh-window-loading':'')+(w.max?' mh-max':'')+(active===w.id?' mh-focused':'')} style={w.max?{zIndex:10+i}:{left:w.x,top:w.y,width:w.width,height:w.height,zIndex:10+i}} onPointerDown={()=>focus(w.id)} aria-label={de?a.titleDe:a.titleEn}>
    <header className="mh-titlebar" onPointerDown={e=>begin(e,w,'move')} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} onDoubleClick={e=>{if(!(e.target as Element).closest('button'))toggle(w.id,'max');}}><AppIcon id={w.id}/><strong>{de?a.titleDe:a.titleEn}</strong><button type="button" aria-label={de?'Minimieren':'Minimize'} onClick={()=>toggle(w.id,'min')}>_</button><button type="button" aria-label={de?'Maximieren / Wiederherstellen':'Maximize / Restore'} onClick={()=>toggle(w.id,'max')}>{w.max?'❐':'□'}</button><button type="button" className="mh-close" aria-label={de?'Schließen':'Close'} onClick={()=>close(w.id)}>×</button></header>
-   <div className={'mh-window-content'+(['phone','mail','calculator','paint'].includes(w.id)?' mh-program-content':'')}>{w.loading?<div className="mh-app-launch" role="status"><AppIcon id={w.id}/><strong>{de?a.titleDe:a.titleEn}</strong><span>{appLaunchText(w.id,language)}</span><div className="mh-launch-track" aria-hidden="true"><i style={{animationDuration:appLaunchDelay(w.id)+'ms'}}/></div></div>:w.id==='phone'?<HotlinePhone language={language} story={story} dispatch={dispatch}/>:w.id==='mail'?<Inbox language={language} story={story} dispatch={dispatch}/>:w.id==='calculator'?<Calculator language={language}/>:w.id==='paint'?<Paint language={language}/>:w.id==='notes'?<textarea aria-label={de?'Notizen':'Notes'} value={notes} onChange={e=>setNotes(e.target.value)}/>:<><AppIcon id={w.id}/><p>{de?a.bodyDe:a.bodyEn}</p></>}</div><footer className="mh-window-status">{w.loading?(de?'Anwendung wird gestartet…':'Starting application…'):(de?'Bereit':'Ready')}</footer>
+   <div className={'mh-window-content'+(['phone','mail','calculator','paint','catalog','cases','news'].includes(w.id)?' mh-program-content':'')}>{w.loading?<div className="mh-app-launch" role="status"><AppIcon id={w.id}/><strong>{de?a.titleDe:a.titleEn}</strong><span>{appLaunchText(w.id,language)}</span><div className="mh-launch-track" aria-hidden="true"><i style={{animationDuration:appLaunchDelay(w.id)+'ms'}}/></div></div>:w.id==='phone'?<HotlinePhone language={language} story={story} dispatch={dispatch} onOpenCatalogue={()=>open('catalog')}/>:w.id==='catalog'?<IncidentCatalogue language={language} story={story} dispatch={dispatch} onSubmitted={()=>{close('catalog');open('phone');}}/>:w.id==='cases'?<CaseFiles language={language} story={story}/>:w.id==='news'?<NewsBrowser language={language} story={story}/>:w.id==='mail'?<Inbox language={language} story={story} dispatch={dispatch}/>:w.id==='calculator'?<Calculator language={language}/>:w.id==='paint'?<Paint language={language}/>:w.id==='notes'?<textarea aria-label={de?'Notizen':'Notes'} value={notes} onChange={e=>setNotes(e.target.value)}/>:<><AppIcon id={w.id}/><p>{de?a.bodyDe:a.bodyEn}</p></>}</div><footer className="mh-window-status">{w.loading?(de?'Anwendung wird gestartet…':'Starting application…'):(de?'Bereit':'Ready')}</footer>
    {!w.max&&resizeEdges.map(edge=><div key={edge} className={'mh-resize-handle mh-resize-'+edge} data-resize-edge={edge} aria-hidden="true" onPointerDown={e=>begin(e,w,edge)} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}/>)}
   </section>})}
   {start&&<aside className="mh-start-menu"><header>ASTER Workstation <small>ASTER Response Services · 2004</small></header>{apps.map(a=><button type="button" key={a.id} onClick={()=>open(a.id)}><AppIcon id={a.id}/>{label(a)}</button>)}<button type="button" className="mh-logoff" onClick={onBack}>{de?'Abmelden – zum Hauptmenü':'Log off – return to main menu'}</button></aside>}
-  <footer className="mh-taskbar"><button className="mh-start" type="button" aria-expanded={start} onClick={()=>setStart(x=>!x)}><span aria-hidden="true">✦</span> {de?'Start':'Start'}</button><div className="mh-tasks">{windows.map(w=><button type="button" key={w.id} className={active===w.id&&!w.min?'mh-task-active':''} onClick={()=>{if(active===w.id&&!w.min)toggle(w.id,'min');else open(w.id);}}><AppIcon id={w.id}/>{label(apps.find(a=>a.id===w.id)!)}{w.id==='mail'&&unread>0&&<span className="mh-task-unread">{unread}</span>}{w.loading&&<span className="mh-task-loading" aria-label={de?'Wird geladen':'Loading'}>⌛</span>}</button>)}</div><div className="mh-tray"><span title={de?'ASTER Intranet verbunden':'ASTER intranet connected'}>▣</span><button type="button" className={'mh-tray-mail'+(unread?' mh-tray-unread':'')} onClick={()=>open('mail')} aria-label={de?'Posteingang: '+unread+' ungelesen':'Inbox: '+unread+' unread'} title={de?'Posteingang':'Inbox'}>✉{unread>0&&<sup>{unread}</sup>}</button><time>23:48</time><button type="button" onClick={onBack} title={de?'Zum Hauptmenü':'Return to main menu'} aria-label={de?'Zum Hauptmenü':'Return to main menu'}>⏻</button></div></footer>
+  <footer className="mh-taskbar"><button className="mh-start" type="button" aria-expanded={start} onClick={()=>setStart(x=>!x)}><span aria-hidden="true">✦</span> {de?'Start':'Start'}</button><div className="mh-tasks">{windows.map(w=><button type="button" key={w.id} className={active===w.id&&!w.min?'mh-task-active':''} onClick={()=>{if(active===w.id&&!w.min)toggle(w.id,'min');else open(w.id);}}><AppIcon id={w.id}/>{label(apps.find(a=>a.id===w.id)!)}{w.id==='mail'&&unread>0&&<span className="mh-task-unread">{unread}</span>}{w.id==='phone'&&ringing&&<span className="mh-task-unread">!</span>}{w.loading&&<span className="mh-task-loading" aria-label={de?'Wird geladen':'Loading'}>⌛</span>}</button>)}</div><div className="mh-tray"><span title={de?'ASTER Intranet verbunden':'ASTER intranet connected'}>▣</span><button type="button" className={'mh-tray-mail'+(unread?' mh-tray-unread':'')} onClick={()=>open('mail')} aria-label={de?'Posteingang: '+unread+' ungelesen':'Inbox: '+unread+' unread'} title={de?'Posteingang':'Inbox'}>✉{unread>0&&<sup>{unread}</sup>}</button>{ringing&&<button type="button" className="mh-tray-ring" onClick={()=>open('phone')} aria-label={de?'Eingehender Anruf':'Incoming call'}>☎</button>}<button type="button" className="mh-sound-toggle" aria-pressed={soundEnabled} onClick={toggleSound} title={de?'Klingelton umschalten':'Toggle ringtone'} aria-label={de?'Klingelton umschalten':'Toggle ringtone'}>{soundEnabled?'♪':'×♪'}</button><time>23:48</time><button type="button" onClick={onBack} title={de?'Zum Hauptmenü':'Return to main menu'} aria-label={de?'Zum Hauptmenü':'Return to main menu'}>⏻</button></div></footer>
  </main>;
 }

@@ -22,7 +22,7 @@ export function HotlineGame({language,onBack}:{language:Language;onBack:()=>void
     <button type="button" onClick={onBack}><span>03</span>{de?'Zur Casino-Lobby':'Return to casino'}<b>›</b></button>
    </nav>
    <small className="mh-menu-note">{de?'Erste Nachtschicht · Einweisung':'First night shift · Orientation'}{session>0&&(de?' · Aktive Schicht im Speicher':' · Active shift in memory')}</small>
-  </div><footer><span>INTERNAL OPERATIONS / NIGHT DIVISION</span><span>PROTOTYPE 0.5</span></footer>
+  </div><footer><span>INTERNAL OPERATIONS / NIGHT DIVISION</span><span>PROTOTYPE 0.6</span></footer>
  </main>}
  </>;
 }

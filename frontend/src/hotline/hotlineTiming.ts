@@ -1,4 +1,4 @@
-export const appDelays={phone:1050,catalog:1450,cases:900,mail:1250,notes:240,calculator:180,paint:650,trash:320} as const;
+export const appDelays={phone:1050,catalog:1450,cases:900,mail:1250,notes:240,calculator:180,paint:650,news:1120,trash:320} as const;
 export type TimedApp=keyof typeof appDelays;
 export function appLaunchDelay(id:TimedApp):number{return appDelays[id];}
 const text={
@@ -9,6 +9,7 @@ const text={
  notes:['Notizblock wird gestartet…','Starting notepad…'],
  calculator:['Rechner wird gestartet…','Starting calculator…'],
  paint:['Zeichenwerkzeuge laden…','Loading drawing tools…'],
+ news:['Lokale Nachrichten laden…','Loading local news…'],
  trash:['Papierkorb wird eingelesen…','Reading recycle bin…'],
 } as const;
 export function appLaunchText(id:TimedApp,language:'de'|'en'){return text[id][language==='de'?0:1];}

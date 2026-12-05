@@ -1,9 +1,10 @@
 import {useEffect,useState} from 'react';
 import type {Dispatch} from 'react';
-import {AUTH_LOAD_MS,EMPLOYEE_NAME,HOTLINE_PASSWORD,SUPERVISOR_NUMBER} from './hotlineStory';
+import {AUTH_LOAD_MS,EMPLOYEE_NAME,HOTLINE_PASSWORD,SUPERVISOR_NUMBER,activeCase,isSupervisorCall} from './hotlineStory';
 import type {StoryState,StoryAction} from './hotlineStory';
-type Props={language:'de'|'en';story:StoryState;dispatch:Dispatch<StoryAction>};
-export function HotlinePhone({language,story,dispatch}:Props){
+import {briefing,local} from './hotlineContent';
+type Props={language:'de'|'en';story:StoryState;dispatch:Dispatch<StoryAction>;onOpenCatalogue?:()=>void};
+export function HotlinePhone({language,story,dispatch,onOpenCatalogue}:Props){
  const de=language==='de';
  const [password,setPassword]=useState(''),[error,setError]=useState(false),[number,setNumber]=useState('');
  const [ready,setReady]=useState(()=>story.loginAt!==null&&Date.now()>=story.loginAt+AUTH_LOAD_MS);
@@ -25,11 +26,11 @@ export function HotlinePhone({language,story,dispatch}:Props){
   </form><footer>ASTER INTRANET · {de?'Geschützter Zugang':'Restricted access'}</footer>
  </div>;
  if(!ready)return <div className="mh-app-launch" role="status"><span className="mh-phone-brand">A</span><strong>{de?'Anmeldung erfolgreich':'Authentication successful'}</strong><span>{de?'Telefonzentrale wird initialisiert…':'Initializing call management…'}</span><div className="mh-launch-track"><i style={{animationDuration:AUTH_LOAD_MS+'ms'}}/></div></div>;
- const call=story.call;
+ const call=story.call,customer=activeCase(story),supervisor=isSupervisorCall(story);
  const dial=()=>{if(number&&!call)dispatch({type:'dial',number,now:Date.now()});};
  return <div className="mh-phone-app">
   <div className="mh-app-menu">ASTER Hotline 3.2 <span>{EMPLOYEE_NAME} · ONLINE</span></div>
-  <div className="mh-phone-banner"><span className="mh-phone-led"/><div><strong>{de?'Interne Leitung verbunden':'Internal line connected'}</strong><small>{de?'Kundenleitung: Einweisung ausstehend':'Customer line: orientation pending'}</small></div><b>OP-017</b></div>
+  <div className="mh-phone-banner"><span className="mh-phone-led"/><div><strong>{de?'Interne Leitung verbunden':'Internal line connected'}</strong><small>{story.orientationDone?(de?'Kundenleitung: Verfügbar':'Customer line: Available'):(de?'Kundenleitung: Einweisung ausstehend':'Customer line: orientation pending')}</small></div><b>OP-017</b></div>
   <div className="mh-phone-workspace">
    <div className="mh-phone-queue"><h3>{de?'Eingehende Anrufe':'Incoming calls'} <span>{story.incoming.length}</span></h3>
     {story.incoming.length===0?<div className="mh-phone-empty">{de?'Keine Anrufe in der Warteschlange.':'No calls in the queue.'}</div>:story.incoming.map(c=><div key={c.id} className="mh-phone-queue-item"><strong>{c.caller}</strong><small>{c.number}</small><button type="button" disabled={!!call} onClick={()=>dispatch({type:'accept',id:c.id,now:Date.now()})}>{de?'Annehmen':'Accept'}</button></div>)}
@@ -37,12 +38,16 @@ export function HotlinePhone({language,story,dispatch}:Props){
     <div className="mh-phone-call" role="status">{!call?<p>{de?'Keine aktive Verbindung.':'No active connection.'}</p>:<>
       <strong>{call.direction==='outgoing'?(de?'Ausgehend':'Outgoing'):(de?'Eingehend':'Incoming')} · {call.number}</strong>
       <p>{call.status==='dialing'?(de?'Verbindung wird aufgebaut…':'Connecting…'):call.status==='unavailable'?(de?'Teilnehmer nicht erreichbar.':'Extension unavailable.'):call.direction==='outgoing'&&call.number===SUPERVISOR_NUMBER?(de?'Supervisor · Verbunden':'Supervisor · Connected'):(call.caller+' · '+(de?'Verbunden':'Connected'))}</p>
-      {call.status==='connected'&&call.direction==='outgoing'&&call.number===SUPERVISOR_NUMBER&&<div className="mh-phone-dialog"><small>{de?'Nachtschichtleitung':'Night Supervisor'}</small><p>{de?'Guten Abend, Morgan. Schön, dass Sie sich melden. Können Sie mich hören?':'Good evening, Morgan. Glad you called. Can you hear me?'}</p></div>}
+      {(supervisor||customer)&&<div className="mh-phone-dialog">
+       <div className="mh-conversation-heading"><small>{supervisor?(de?'Nachtschichtleitung':'Night Supervisor'):customer?.caller}</small><small>{customer?customer.address:''}</small></div>
+       <div className="mh-conversation-log">{(supervisor?briefing:customer?.lines??[]).slice(0,story.dialogStep+1).map((line,i)=><p key={i} className={i===story.dialogStep?'mh-current-line':''}>{local(line,language)}</p>)}</div>
+       {customer&&story.dialogStep>=customer.lines.length-1?<button type="button" className="mh-dialog-next" onClick={()=>{dispatch({type:'openCatalogue'});onOpenCatalogue?.();}}>{de?'Katalog öffnen':'Open Catalogue'}</button>:<button type="button" className="mh-dialog-next" onClick={()=>dispatch({type:'advance',now:Date.now()})}>{supervisor?(story.dialogStep===0?(de?'Ja, ich höre Sie.':'Yes, I can hear you.'):story.dialogStep===briefing.length-1?(de?'Verstanden.':'Understood.'):(de?'Weiter':'Continue')):(de?'Weiter zuhören':'Continue listening')}</button>}
+      </div>}
      </>}</div>
    </div>
    <div className="mh-phone-dialer"><h3>{de?'Nummer wählen':'Dial number'}</h3><div className="mh-phone-number"><input type="tel" inputMode="numeric" aria-label={de?'Telefonnummer':'Phone number'} value={number} maxLength={15} disabled={!!call} onChange={e=>setNumber(e.target.value.replace(/\D/g,''))} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();dial();}}}/><button type="button" disabled={!number||!!call} aria-label={de?'Letzte Ziffer löschen':'Delete last digit'} onClick={()=>setNumber(n=>n.slice(0,-1))}>⌫</button></div>
     <div className="mh-phone-pad">{['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(key=><button type="button" disabled={!!call} key={key} onClick={()=>setNumber(n=>key==='C'?'':key==='⌫'?n.slice(0,-1):(n+key).slice(0,15))}>{key}</button>)}</div>
-    <div className="mh-phone-actions"><button type="button" className="mh-phone-green" disabled={!number||!!call} onClick={dial}>☎ {de?'Anrufen':'Call'}</button><button type="button" className="mh-phone-red" disabled={!call} onClick={()=>dispatch({type:'hangup'})}>{de?'Auflegen':'Hang up'}</button></div>
+    <div className="mh-phone-actions"><button type="button" className="mh-phone-green" disabled={!number||!!call} onClick={dial}>☎ {de?'Anrufen':'Call'}</button><button type="button" className="mh-phone-red" disabled={!call||!!customer} onClick={()=>dispatch({type:'hangup'})}>{de?'Auflegen':'Hang up'}</button></div>
    </div>
   </div>
   <div className="mh-app-status">{de?'Interne Telefonanlage · Bereit':'Internal telephone exchange · Ready'}</div>
