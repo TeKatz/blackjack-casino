@@ -2,7 +2,7 @@ import {Assets, Container, Graphics, MeshPlane, Sprite, type Texture} from 'pixi
 import {createMicroDetails, type MotionDetails} from './LobbyMicroMotion';
 
 /**
- * The nine lobby key-art windows share ONE PixiJS stage and GPU context.
+ * The nine lobby key-art windows share one grid-local PixiJS stage and GPU context.
  * Every scene is textured from original local art, never CSS/DOM illustrations.
  * The C# host and React retain navigation and accessible text/controls.
  */
@@ -254,7 +254,7 @@ function placeArt(s:Scene,time:number,motion:boolean){
 }
 
 /** One clipped PixiJS scene per visible tile, one WebGL renderer total. */
-export function createModeScenes(stage:Container,root:HTMLElement,motion:()=>boolean){
+export function createModeScenes(stage:Container,root:HTMLElement,motion:()=>boolean,scrollLocal=false){
   const scenes=new Map<HTMLElement,Scene>();
   const resources=new Map<ModeSceneId,{back:Texture;front:Texture|null}>();
   let disposed=false,frame=0;
@@ -297,7 +297,7 @@ export function createModeScenes(stage:Container,root:HTMLElement,motion:()=>boo
       if(disposed)return;
       if(frame++%12===0)reconcile();
       const rootRect=root.getBoundingClientRect();
-      const viewport=root.querySelector<HTMLElement>('.dashboard-layout .lobby-main')?.getBoundingClientRect()??rootRect;
+      const viewport=scrollLocal?rootRect:root.querySelector<HTMLElement>('.dashboard-layout .lobby-main')?.getBoundingClientRect()??rootRect;
       for(const s of scenes.values()){
         const rect=s.art.getBoundingClientRect();
         const clip=lobbyClip(rect,viewport);
@@ -329,7 +329,7 @@ export function createModeScenes(stage:Container,root:HTMLElement,motion:()=>boo
         placeArt(s,time,motion());
         // Only switch off the CSS fallback when actual sprites have been
         // placed at the final card bounds, avoiding a double-crop morph.
-        if (s.back && s.art.dataset.pixiArtReady !== 'true')
+        if (s.back && s.reveal>=1 && s.art.dataset.pixiArtReady !== 'true')
           s.art.dataset.pixiArtReady='true';
       }
     },

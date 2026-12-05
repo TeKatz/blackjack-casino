@@ -1,6 +1,5 @@
 import {useEffect,useRef} from 'react';
 import {Application,Graphics} from 'pixi.js';
-import {createModeScenes} from './ModeScenes';
 import {createShopFx} from './ShopFxEngine';
 import {createLobbyHeroFx} from './LobbyHeroFx';
 
@@ -39,10 +38,9 @@ export function LobbyAmbient({motionEnabled}:{motionEnabled:boolean}){
         instance.canvas.setAttribute('aria-hidden','true');
         host.appendChild(instance.canvas);
         const root=host.parentElement??host;
-        const scene=createModeScenes(instance.stage,root,()=>motionRef.current);
         const shop=createShopFx(instance.stage,root);
         const heroFx=createLobbyHeroFx(instance.stage,root);
-        disposeScenes=()=>{heroFx.destroy();shop?.destroy();scene.destroy();};
+        disposeScenes=()=>{heroFx.destroy();shop?.destroy();};
         const dust=Array.from({length:16},(_,i)=>{
           const dot=new Graphics().circle(0,0,.85+(i%3)*.4)
             .fill({color:i%5===0?0x87d7b1:0xe1be82,alpha:.15});
@@ -59,7 +57,6 @@ export function LobbyAmbient({motionEnabled}:{motionEnabled:boolean}){
           const motion=motionRef.current;
           instance.ticker.maxFPS=motion?30:12;
           clock+=ticker.deltaTime/60;
-          scene.tick(clock);
           heroFx.tick(clock,motion);
           if(motion)shop.tick(clock,ticker.deltaTime);
           for(const {dot,phase,speed} of dust){
@@ -73,14 +70,11 @@ export function LobbyAmbient({motionEnabled}:{motionEnabled:boolean}){
         });
         syncVisibility=()=>{
           if(document.hidden||!hostVisible){
-            scene.invalidateVisibility();
             instance.ticker.stop();
           }else instance.ticker.start();
         };
         document.addEventListener('visibilitychange',syncVisibility);
         syncVisibility();
-        // Asset errors are isolated per game mode and never block navigation.
-        void scene.ready;
       }catch(error){
         console.warn('Lobby GPU presentation unavailable',error);
         try{instance.destroy(true);}catch{/* partial initialization cleanup */}

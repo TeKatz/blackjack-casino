@@ -179,10 +179,28 @@ internal static class NativeShellWebSmoke
                     + "const feature=document.querySelector('.dashboard-feature.feature-indian-ruby');"
                     + "return ruby.length===1&&!!ruby[0].querySelector('.dashboard-ruby-art')"
                     + "&&!!feature?.querySelector('button.lobby-gold-button')"
-                    + "&&!!document.querySelector('.dashboard-toggle');})()");
+                    + "&&!!document.querySelector('.dashboard-toggle')&&!Array.from(document.querySelectorAll('.lobby-nav-item')).some(n=>n.textContent?.trim()==='Sunset Ruby');})()");
                 if (dashboard != "true")
                     throw new InvalidOperationException("Lobby dashboard or its Sunset Ruby entry is missing.");
                 Console.WriteLine("PASS: Dashboard exposes a single Sunset Ruby tile and featured launcher.");
+                string gridScroll = await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const main=document.querySelector('.lobby-main'),grid=document.querySelector('.lobby-game-grid'),host=grid?.querySelector(':scope > .lobby-grid-pixi');
+                    const tile=grid?.querySelector('.game-blackjack .game-art-window');
+                    if(!main||!grid||!host||!tile)return false;
+                    const prev=main.scrollTop,previousHeight=main.style.maxHeight;
+                    try{
+                      main.style.maxHeight='220px';main.scrollTop=0;
+                      const first=host.getBoundingClientRect(),a=tile.getBoundingClientRect();
+                      main.scrollTop=140;
+                      const second=host.getBoundingClientRect(),b=tile.getBoundingClientRect();
+                      return main.scrollTop>0&&Math.abs((b.top-a.top)-(second.top-first.top))<1
+                        &&Math.abs((a.top-first.top)-(b.top-second.top))<1
+                        &&host.parentElement===grid&&getComputedStyle(host).pointerEvents==='none';
+                    }finally{main.style.maxHeight=previousHeight;main.scrollTop=prev;}
+                    })()
+                    """);
+                if(gridScroll!="true")throw new InvalidOperationException("Lobby parallax canvas does not share the tile scroll coordinate system.");
+                Console.WriteLine("PASS: Lobby art follows its scroll container without viewport-relative mask lag.");
 
                 // The real WebView2 document owns focus. Simulate its F11
                 // keyboard dispatch and require the native window to toggle
@@ -572,6 +590,24 @@ internal static class NativeShellWebSmoke
                     try { await RequireGambitAsync(condition, failure); }
                     finally { await form.BrowserCore.ExecuteScriptAsync($"window.dispatchEvent(new KeyboardEvent('keyup',{{key:'{key}',bubbles:true,cancelable:true}}))"); }
                 }
+
+                await RequireGambitAsync("Boolean(document.querySelector('.valley-access-modal[open] [data-valley-access-input]')) && !document.querySelector('[data-valley-main-menu]') && Boolean(document.querySelector('[data-valley-construction]'))", "Valley developer gate or construction label missing.");
+                async Task SubmitValleyAccessAsync(string pin)
+                {
+                    // Test input is deliberately not logged or included in test diagnostics.
+                    var encoded=JsonSerializer.Serialize(pin);
+                    await form.BrowserCore.ExecuteScriptAsync("""
+                        (()=>{const field=document.querySelector('[data-valley-access-input]');
+                        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,
+                        """+encoded+"""
+                        );field.dispatchEvent(new Event('input',{bubbles:true}));})()
+                        """);
+                    await RequireGambitAsync("document.querySelector('[data-valley-access-submit]')?.disabled===false","Valley password form did not accept input.");
+                    await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-access-submit]')?.click()");
+                }
+                await SubmitValleyAccessAsync("0000");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-access-error]')) && !document.querySelector('[data-valley-main-menu]')","Valley gate accepted an invalid password.");
+                await SubmitValleyAccessAsync(new string(new[]{(char)53,(char)52,(char)50,(char)55}));
                 await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]'))", "Valley main menu missing.");
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-new]')?.click()");
                 await RequireGambitAsync("document.querySelectorAll('[data-valley-profile]').length===5 && document.querySelector('[data-valley-profile=\"1\"]')?.disabled===false", "Valley profile unavailable.");
@@ -821,6 +857,11 @@ internal static class NativeShellWebSmoke
                 await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]'))", "Valley could not return to main menu.");
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-lobby]')?.click()");
                 await RequireGambitAsync("!document.querySelector('.valley-screen')", "Valley could not return to casino lobby.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('.valley-access-modal[open]')) && !document.querySelector('[data-valley-main-menu]')","Valley gate did not relock on return.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.valley-access-modal button[type=button]')?.click()");
+                await RequireGambitAsync("!document.querySelector('.valley-access-modal') && !document.querySelector('.valley-screen')","Cancelling Valley access launched the mode.");
+                Console.WriteLine("PASS: Valley development gate rejects invalid credentials, accepts valid credentials and relocks.");
                 Console.WriteLine("PASS: Valley native farm, persistence, inventory, docked asset editor and integer pixel zoom.");
                 Console.WriteLine("PASS: WPF-free native React casino lobby.");
                 result = 0;

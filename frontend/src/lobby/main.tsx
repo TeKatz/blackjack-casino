@@ -15,6 +15,8 @@ import './rouletteTile.css';
 import {ArcadeMenu} from './ArcadeMenu';
 import {ARCADE_MODE_ID,arcadeLobbyMode} from './arcadeCatalog';
 import { LobbyAmbient } from './LobbyAmbient';
+import {LobbyGridArt} from './LobbyGridArt';
+import {ValleyAccessPrompt} from './ValleyAccessPrompt';
 import {LobbyHero} from './LobbyHero';
 import {useLobbyFilterMotion} from './LobbyFilterMotion';
 import {BankrollCounter,DailyClaimFlight,isConfirmedDailyClaim} from './DailyClaimEffects';
@@ -49,7 +51,7 @@ import './lobby.css';
 import {DashboardRail,FeaturedGame,SunsetLobbyArt} from './LobbyDashboard';
 import './lobbyDashboard.css';
 
-type Filter = 'all'|'tables'|'slots'|'adventure'|'ruby'|'relax'|'empire'|'collections'|'scratchcards'|'shop'|'stats'|'season'|'challenges'|'vault'|'daily'|'profile';
+type Filter = 'all'|'tables'|'slots'|'adventure'|'relax'|'empire'|'collections'|'scratchcards'|'shop'|'stats'|'season'|'challenges'|'vault'|'daily'|'profile';
 const artOrder = ['blackjack','roulette','texas-holdem','kniffel','chill-lounge','casino-empire','midnight-reels',
   'neon-vault','nine-lives','midnight-manor','indian-ruby','midnight-merge','midnight-valley',ARCADE_MODE_ID,'midnight-gambit','midnight-descent'];
 const categoryById: Record<string, string> = {
@@ -63,7 +65,7 @@ const categoryById: Record<string, string> = {
 };
 const navigation: {id: Exclude<Filter,'adventure'>; en: string; de: string}[] = [
   {id:'all',en:'Lobby',de:'Lobby'}, {id:'tables',en:'Table Games',de:'Tischspiele'},
-  {id:'slots',en:'Slots',de:'Slots'}, {id:'ruby',en:'Sunset Ruby',de:'Sunset Ruby'},
+  {id:'slots',en:'Slots',de:'Slots'},
   {id:'relax',en:'Relaxed',de:'Entspannt'},
   {id:'empire',en:'Empire',de:'Empire'},
   {id:'collections',en:'Collections',de:'Sammlungen'},
@@ -108,6 +110,7 @@ function GameTile({ mode, hidden, language, motionEnabled, onOpen, onSecondary }
   };
   return <article hidden={hidden} data-lobby-id={mode.id} className={'lobby-game game-'+mode.id+
       (mode.enabled?'':' unavailable')} onPointerMove={move} onPointerLeave={leave}>
+    {mode.id==='midnight-valley'&&<div className="valley-construction-label" data-valley-construction>⚒ Under Construction</div>}
     <div className="game-art-window" data-mode-art={mode.id} aria-hidden="true">
       {mode.id==='midnight-gambit'&&<GambitTileArt/>}
       {mode.id==='midnight-valley'&&<ValleyTileArt/>}
@@ -244,6 +247,7 @@ function LobbyApp() {
   const [pokerOpen,setPokerOpen]=useState(false);
   const [gambitOpen,setGambitOpen]=useState(false);
   const [valleyOpen,setValleyOpen]=useState(false);
+  const [valleyAccessOpen,setValleyAccessOpen]=useState(false);
   const [gambitResume,setGambitResume]=useState(false);
   const [updates,setUpdates] = useState<LobbyUpdatesSnapshot>(fallbackUpdates);
   const [updatesOpen,setUpdatesOpen] = useState(false);
@@ -449,7 +453,7 @@ function LobbyApp() {
     setShopVisible(false);setShopNotice(null);setShopPending(null);
     lobbyCommand('lobby.shop.close');
   };
-  const openMode = (id:string,resume=false)=>{
+  const launchMode = (id:string,resume=false)=>{
     cancelFilterMotion();
     if(scratchcardsVisible)closeScratchcards();
     if(nativePreview&&id!==ARCADE_MODE_ID&&id!=='midnight-valley'&&!data.modes.some(mode=>mode.id===id&&mode.enabled)){
@@ -470,7 +474,12 @@ function LobbyApp() {
     if(id==='texas-holdem'){setDailyOpen(false);setPokerOpen(true);return;}
     lobbyCommand('lobby.open',id);
   };
+  const openMode=(id:string,resume=false)=>{
+    if(id==='midnight-valley'){setValleyAccessOpen(true);return;}
+    launchMode(id,resume);
+  };
   const openSecondary = (id:string)=>{
+    if(id==='midnight-valley'){setValleyAccessOpen(true);return;}
     if(nativePreview&&!data.modes.some(mode=>mode.id===id&&mode.secondary)){previewUnavailable();return;}
     if(data.modes.some(mode=>mode.id===id&&mode.enabled&&mode.secondary))rememberSelection(id);
     lobbyCommand('lobby.open-secondary',id);
@@ -491,7 +500,6 @@ function LobbyApp() {
     setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);
     if(id==='scratchcards'){openScratchcards();return;}
     if(scratchcardsVisible)closeScratchcards();
-    if(id==='ruby') {openMode('indian-ruby');return;}
     if(id==='collections') {openProgression("Collector's Album");return;}
     if(id==='shop') {openShop();return;}
     if(shopVisible)closeShop();
@@ -607,9 +615,9 @@ function LobbyApp() {
         <button className="lobby-nav-item" onClick={()=>setNewsOpen(true)}><NavIcon name="news"/><span>News</span></button>
         {navigation.map(n=><button type="button" key={n.id}
           aria-current={(scratchcardsVisible?n.id==='scratchcards':shopVisible?n.id==='shop':recordsVisible?n.id===(recordsVisible==='challenges'?'challenges':recordsVisible==='statistics'?'stats':recordsVisible==='history'?'profile':recordsVisible==='vault'?'vault':recordsVisible==='album'?'collections':recordsVisible==='season'?'season':'profile'):n.id===filter)?'page':undefined}
-          className={'lobby-nav-item '+((scratchcardsVisible?n.id==='scratchcards':shopVisible?n.id==='shop':recordsVisible?n.id===(recordsVisible==='challenges'?'challenges':recordsVisible==='statistics'?'stats':recordsVisible==='vault'?'vault':recordsVisible==='album'?'collections':recordsVisible==='season'?'season':'profile'):n.id===filter)?'selected':'')+(n.id==='daily'?' daily-nav':'')+(n.id==='ruby'?' ruby-submenu':'')+(n.id==='collections'?' nav-section-start':'')}
+          className={'lobby-nav-item '+((scratchcardsVisible?n.id==='scratchcards':shopVisible?n.id==='shop':recordsVisible?n.id===(recordsVisible==='challenges'?'challenges':recordsVisible==='statistics'?'stats':recordsVisible==='vault'?'vault':recordsVisible==='album'?'collections':recordsVisible==='season'?'season':'profile'):n.id===filter)?'selected':'')+(n.id==='daily'?' daily-nav':'')+(n.id==='collections'?' nav-section-start':'')}
           onClick={()=>chooseNav(n.id)}>
-          <NavIcon name={n.id==='ruby'?'slots':n.id}/>
+          <NavIcon name={n.id}/>
           <span className="lobby-nav-label">{de?n.de:n.en}</span>
           {((n.id==='challenges'&&data.challengesReady>0)||
             (n.id==='collections'&&data.albumPacksReady>0))&&
@@ -702,6 +710,7 @@ function LobbyApp() {
             hidden={!visible} language={data.language}
             motionEnabled={!lowMotion && data.animationsEnabled}
             onOpen={openMode} onSecondary={openSecondary}/>)}
+          <LobbyGridArt motionEnabled={!lowMotion&&data.animationsEnabled} active={lobbyContentVisible}/>
           {!hasVisibleModes&&<p className="empty-mode">{de?'Keine Spiele in dieser Kategorie.':'No games in this category.'}</p>}
         </section>
         {!embeddedLobby&&<small className="browser-note">Browser preview · navigation requires the Windows client.</small>}
@@ -767,6 +776,7 @@ function LobbyApp() {
       onClose={closeUpdates} onChannel={value=>lobbyCommand('lobby.updates.channel.set',value)}
       onCheck={()=>lobbyCommand('lobby.updates.check')}
       onInstall={()=>lobbyCommand('lobby.updates.install')}/>}
+    {valleyAccessOpen&&<ValleyAccessPrompt language={data.language} onCancel={()=>setValleyAccessOpen(false)} onUnlock={()=>{setValleyAccessOpen(false);launchMode('midnight-valley');}}/>}
     {exitOpen&&<ExitPrompt language={data.language} onStay={cancelExit} onExit={confirmExit}/>}
     {shopNotice&&<div role="status" className={'shop-notice '+(shopNotice.success?'success':'error')}>
       <span>{shopNotice.message}</span>
