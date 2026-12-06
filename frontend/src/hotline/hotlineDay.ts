@@ -1,5 +1,6 @@
 import {cases} from './hotlineContent';
 import {shiftTwoCases} from './hotlineShiftTwo';
+import {shiftThreeCases} from './hotlineShiftThree';
 import type {Localized} from './hotlineContent';
 export const FINAL_CALL_ID='006';
 export const CLOSING_CALL_ID='shift-close';
@@ -49,4 +50,22 @@ export function shiftTwoClosingLines(count:number):Localized[]{return [
  ['Für die ungewöhnlichen Vorgänge gelten die gleichen Dokumentationsregeln wie für alle anderen. Die weitere Bearbeitung liegt bei den zuständigen Abteilungen.','The same documentation rules apply to unusual incidents as to any other. Further handling is the responsibility of the appropriate departments.'],
  ['Ihre Sicherheitsfreigabe bleibt unverändert auf Stufe 02. Für heute sind keine weiteren Anrufe vorgesehen.','Your clearance remains at Level 02. No further calls are scheduled for tonight.'],
  ['Melden Sie sich wie gewohnt über das Startmenü ab, wenn Sie fertig sind. Einen schönen Feierabend, Morgan.','Sign out through the Start menu as usual when you are finished. Have a pleasant evening, Morgan.'],
+];}
+
+export const SHIFT_THREE_BRIEFING_ID='shift-three-briefing';
+export const shiftThreeCaller={id:SHIFT_THREE_BRIEFING_ID,caller:'Night Supervisor',number:'204'};
+export const shiftThreeBriefing:Localized[]=[
+ ['Guten Abend, Morgan. Bevor Sie die Kundenleitung übernehmen, habe ich eine kurze Einweisung für Sie.','Good evening, Morgan. Before you take over the customer line, I have a short briefing for you.'],
+ ['Einige Kunden übermitteln uns inzwischen Bilder und Tonaufnahmen über unser Serviceportal. Nicht immer stimmt deren Beschreibung mit dem Material überein.','Some customers now submit photographs and recordings through our service portal. Their descriptions do not always match the evidence.'],
+ ['Dafür erhalten Sie heute ASTER Evidence Analysis. Ich sende Ihnen unmittelbar nach diesem Gespräch einen internen Downloadlink. Laden Sie das Installationspaket herunter und führen Sie es auf Ihrem Arbeitsplatz aus.','Today you will receive ASTER Evidence Analysis. I will send you an internal download link immediately after this call. Download the setup package and run it on your workstation.'],
+ ['Bei einer Meldung mit Beweismaterial öffnen Sie die Dateien über die Hotline. Sie können Aufnahmen wiederholen, ihre Geschwindigkeit und Frequenzen verändern und Bilder miteinander vergleichen.','When a report includes evidence, open its files from the hotline. You can replay recordings, adjust their speed and frequency range, and compare images.'],
+ ['Die Diagnose erfolgt weiterhin über den Vorfallkatalog. Nicht jedes ungewöhnliche Geräusch ist ein ungewöhnlicher Vorfall. Vergewissern Sie sich, dass Sie alle verfügbaren Dateien geprüft haben.','Diagnosis still takes place in the incident catalogue. Not every unusual sound is an unusual incident. Make sure you have reviewed all available files.'],
+ ['Ihre Kundenleitung wird nach Abschluss der Installation freigeschaltet. Ihre Sicherheitsfreigabe bleibt unverändert. Vielen Dank.','Your customer line will be enabled once installation is complete. Your security clearance remains unchanged. Thank you.'],
+];
+export function shiftThreeScore(records:readonly {id:string;diagnosis:string}[]){return records.filter(r=>shiftThreeCases.some(c=>c.id===r.id&&c.answer===r.diagnosis)).length;}
+export function shiftThreeClosingLines(count:number):Localized[]{return [
+ ['Morgan. Damit ist die dritte Schicht abgeschlossen. Die übermittelten Vorgänge befinden sich bei den zuständigen Abteilungen.','Morgan. That concludes your third shift. The submitted cases are with the appropriate departments.'],
+ shiftTwoAssessment(count),
+ ['Verwenden Sie das Analyseprogramm auch in Zukunft, wenn Ihnen zusätzliches Material zur Verfügung steht. Die Dokumentation wird zentral gespeichert.','Continue using the analysis application whenever additional material is available. The documentation is stored centrally.'],
+ ['Für heute sind keine weiteren Kundenanrufe vorgesehen. Sie können den Arbeitsplatz wie gewohnt herunterfahren.','No further customer calls are scheduled tonight. You may shut down your workstation as usual.'],
 ];}

@@ -37,6 +37,7 @@ export function searchIncidents(query:string,category:Category|'all',language:La
  return incidents.filter(e=>(category==='all'||e.category===category)&&words.every(word=>[e.id,local(e.name,language),local(e.description,language),local(e.indicators,language),local(e.keywords,language)].join(' ').toLocaleLowerCase().includes(word)));
 }
 import {shiftTwoCases} from './hotlineShiftTwo';
+import {shiftThreeCases} from './hotlineShiftThree';
 export type Case={newsTitle?:Localized;id:string;caller:string;number:string;address:string;lines:Localized[];answer:string;channel:'mail'|'news';good:Localized;bad:Localized};
 export const briefing:Localized[]=[
  ['Guten Abend, Morgan. Schön, dass Sie sich melden. Können Sie mich hören?','Good evening, Morgan. Glad you called. Can you hear me?'],
@@ -89,6 +90,7 @@ export const cases:readonly Case[]=[
  good:['Juniper Avenue: Einsatzstelle hat den Vorgang übernommen. Der Anrufer befindet sich außerhalb des betroffenen Raumes. Weitere Informationen unterliegen interner Freigabe.','Juniper Avenue: response team has taken over. The caller is outside the affected room. Further information is restricted.'],
  bad:['Juniper Avenue: Kontakt zum Anrufer konnte nicht wiederhergestellt werden. Das Empfangsgerät zeigt nach Aussage des Einsatzteams weiterhin ein Bild. Bitte keine weiteren externen Empfehlungen abgeben.','Juniper Avenue: contact with the caller could not be re-established. The response team reports the receiver continues to display an image. Please do not issue further external recommendations.']},
  ...shiftTwoCases,
+ ...shiftThreeCases,
 ];
 export const getCase=(id:string|undefined)=>cases.find(c=>c.id===id);
 export const getIncident=(id:string|undefined)=>incidents.find(e=>e.id===id);

@@ -1,5 +1,6 @@
 import {useRef,useState} from 'react';
 import type {Dispatch,SetStateAction,PointerEvent as ReactPointerEvent} from 'react';
+import {INSTALLER_MAIL_ID,INSTALLER_NAME} from './hotlineEvidence';
 import {storyMail,unreadMail} from './hotlineStory';
 import type {Folder,StoryState,StoryAction} from './hotlineStory';
 type Language='de'|'en';
@@ -26,7 +27,7 @@ export function CompanyWallpaper(){
  </svg></div>;
 }
 
-export function Inbox({language,story,dispatch}:{language:Language;story:StoryState;dispatch:Dispatch<StoryAction>}){
+export function Inbox({language,story,dispatch,onDownload}:{language:Language;story:StoryState;dispatch:Dispatch<StoryAction>;onDownload?:()=>void}){
  const de=language==='de';
  const [folder,setFolder]=useState<Folder>('inbox'),[selected,setSelected]=useState<string|null>(null);
  const messages=storyMail(story),{read,locations}=story;
@@ -40,7 +41,7 @@ export function Inbox({language,story,dispatch}:{language:Language;story:StorySt
  <div className="mh-app-toolbar"><button type="button" disabled={!current||folder==='archive'} onClick={()=>move('archive')}>▤ {de?'Archivieren':'Archive'}</button><button type="button" disabled={!current||folder==='trash'} onClick={()=>move('trash')}>× {de?'Löschen':'Delete'}</button><button type="button" disabled={!current||folder==='inbox'} onClick={()=>move('inbox')}>↶ {de?'Wiederherstellen':'Restore'}</button></div>
  <div className="mh-mail-layout"><nav aria-label={de?'Ordner':'Folders'}><strong>ASTER Mail</strong>{folders.map(f=><button type="button" key={f.id} className={folder===f.id?'mh-folder-active':''} onClick={()=>{setFolder(f.id);setSelected(null);}}>{f.symbol} {de?f.de:f.en}{f.id==='inbox'&&unread>0?' ('+unread+')':''}</button>)}</nav>
  <div className="mh-mail-right"><div className="mh-mail-list"><div className="mh-mail-columns"><span>{de?'Von':'From'}</span><span>{de?'Betreff':'Subject'}</span><span>{de?'Datum':'Date'}</span></div>{items.map(m=><button type="button" key={m.id} className={(selected===m.id?'mh-mail-selected ':'')+(!read.includes(m.id)?'mh-mail-unread':'')} onClick={()=>choose(m.id)}><span>{!read.includes(m.id)?'✉ ':''}{m.from.split(' <')[0]}</span><span>{de?m.de:m.en}</span><span>{m.date}</span></button>)}{items.length===0&&<p>{de?'Dieser Ordner ist leer.':'This folder is empty.'}</p>}</div>
- <article className="mh-mail-message">{current?<><h3>{de?current.de:current.en}</h3><div className="mh-mail-meta">{de?'Von':'From'}: {current.from}<br/>{de?'Datum':'Date'}: {current.date}</div><p>{de?current.bodyDe:current.bodyEn}</p></>:<p>{de?'Wählen Sie eine Nachricht aus.':'Select a message to read.'}</p>}</article></div></div>
+ <article className="mh-mail-message">{current?<><h3>{de?current.de:current.en}</h3><div className="mh-mail-meta">{de?'Von':'From'}: {current.from}<br/>{de?'Datum':'Date'}: {current.date}</div><p>{de?current.bodyDe:current.bodyEn}</p>{current.id===INSTALLER_MAIL_ID&&<div className="mh-mail-download"><span>{de?'Interner Download':'Internal download'}</span><button type="button" onClick={onDownload} disabled={story.setup.stage==='installed'}>{story.setup.stage==='installed'?(de?'Bereits installiert':'Already installed'):'http://aster.internal/software/'+INSTALLER_NAME}</button></div>}</>:<p>{de?'Wählen Sie eine Nachricht aus.':'Select a message to read.'}</p>}</article></div></div>
  <div className="mh-app-status">{items.length} {de?'Nachrichten':'messages'} · {unread} {de?'ungelesen':'unread'}</div></div>;
 }
 type Operation='+'|'−'|'×'|'÷';

@@ -1,0 +1,41 @@
+import type {Localized} from './hotlineContent';
+export type EvidenceKind='audio'|'image'|'plan';
+export type EvidenceFile={id:string;caseId:string;name:string;kind:EvidenceKind;capture:string;description:Localized;source:'gate'|'knock-a'|'knock-b'|'saw'|'reflection-a'|'reflection-b'|'door-a'|'door-b'|'plan'};
+export const evidenceFiles:readonly EvidenceFile[]=[
+ {id:'016-a',caseId:'016',name:'REC_016.ogg',kind:'audio',capture:'06.10.2004 · 22:26',description:['Aufnahme am Hintereingang.','Recording by the rear entrance.'],source:'gate'},
+ {id:'018-a',caseId:'018',name:'REC_018_A.wav',kind:'audio',capture:'05.10.2004 · 23:11',description:['Erste Aufnahme, ohne Kontaktversuch.','First recording, without contact attempt.'],source:'knock-a'},
+ {id:'018-b',caseId:'018',name:'REC_018_B.wav',kind:'audio',capture:'05.10.2004 · 23:14',description:['Der einzelne Schlag zu Beginn stammt von der Anruferin.','The single knock at the start is from the caller.'],source:'knock-b'},
+ {id:'019-a',caseId:'019',name:'REC_019.ogg',kind:'audio',capture:'06.10.2004 · 21:55',description:['Aufnahme an der Schlafzimmerwand.','Recording against the bedroom wall.'],source:'saw'},
+ {id:'020-a',caseId:'020',name:'IMG_020_A.jpg',kind:'image',capture:'06.10.2004 · 20:10',description:['Lagerraum, erste Kameraposition.','Storage room, first camera position.'],source:'reflection-a'},
+ {id:'020-b',caseId:'020',name:'IMG_020_B.jpg',kind:'image',capture:'06.10.2004 · 20:11',description:['Lagerraum, zweite Kameraposition.','Storage room, second camera position.'],source:'reflection-b'},
+ {id:'023-a',caseId:'023',name:'IMG_023_A.bmp',kind:'image',capture:'05.10.2004 · 19:32',description:['Feste Kamera, Kontrollaufnahme vom Vortag.','Fixed camera, inspection image from previous day.'],source:'door-a'},
+ {id:'023-b',caseId:'023',name:'IMG_023_B.bmp',kind:'image',capture:'06.10.2004 · 19:33',description:['Feste Kamera, aktuelle Kontrollaufnahme.','Fixed camera, current inspection image.'],source:'door-b'},
+ {id:'023-p',caseId:'023',name:'PLAN_023.bmp',kind:'plan',capture:'12.08.1999 · 09:00',description:['Freigegebener Grundriss, Westwand.','Approved floor plan, west wall.'],source:'plan'},
+];
+export function caseEvidence(caseId:string|undefined){return evidenceFiles.filter(e=>e.caseId===caseId);}
+export function canAccessEvidence(file:EvidenceFile,received:readonly string[]){return received.includes(file.caseId);}
+export const INSTALLER_NAME='ASTER_Evidence_1_0.exe';
+export const INSTALLER_MAIL_ID='evidence-setup-03';
+export const DOWNLOAD_MS=4800,INSTALL_MS=6200;
+export type SetupStage='locked'|'available'|'downloading'|'downloaded'|'welcome'|'license'|'directory'|'installing'|'complete'|'installed';
+export const setupStages:readonly SetupStage[]=['locked','available','downloading','downloaded','welcome','license','directory','installing','complete','installed'];
+export type SetupState={stage:SetupStage;dueAt:number|null};
+export const initialSetup=():SetupState=>({stage:'locked',dueAt:null});
+export type SetupCommand='download'|'run'|'next'|'acceptLicense'|'back'|'cancel'|'install'|'finish';
+export function updateSetup(s:SetupState,command:SetupCommand,now:number):SetupState{
+ const to=(stage:SetupStage,dueAt:number|null=null)=>({stage,dueAt});
+ switch(command){
+ case 'download':return s.stage==='available'?to('downloading',now+DOWNLOAD_MS):s;
+ case 'run':return s.stage==='downloaded'?to('welcome'):s;
+ case 'next':return s.stage==='welcome'?to('license'):s;
+ case 'acceptLicense':return s.stage==='license'?to('directory'):s;
+ case 'back':return s.stage==='license'?to('welcome'):s.stage==='directory'?to('license'):s;
+ case 'cancel':return s.stage==='downloading'?to('available'):['welcome','license','directory','installing'].includes(s.stage)?to('downloaded'):s;
+ case 'install':return s.stage==='directory'?to('installing',now+INSTALL_MS):s;
+ case 'finish':return s.stage==='complete'?to('installed'):s;
+ }
+}
+export function tickSetup(s:SetupState,now:number):SetupState{
+ if(s.dueAt===null||now<s.dueAt)return s;
+ return {stage:s.stage==='downloading'?'downloaded':s.stage==='installing'?'complete':s.stage,dueAt:null};
+}

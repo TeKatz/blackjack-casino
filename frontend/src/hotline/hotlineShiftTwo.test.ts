@@ -75,7 +75,7 @@ describe('Second night shift',()=>{
   expect(s.read).toContain(m.id);expect(s.incoming).toHaveLength(0);expect(nextStoryDeadline(s)).toBeNull();
   expect(newsArticles(s).some(a=>a.id==='news-010')).toBe(true);
   expect(newsArticles(s).some(a=>a.id==='news-015')).toBe(true);
-  expect(storyReducer(s,{type:'nextDay'})).toBe(s);
+  const day3=storyReducer(s,{type:'nextDay'});expect(day3.day).toBe(3);expect(day3.mysteryMail).toBe(true);expect(day3.nextCaseIndex).toBe(0);expect(day3.setup.stage).toBe('locked');
   expect(new Set([0,3,6,8].map(n=>shiftTwoClosingLines(n)[1][1])).size).toBe(4);
  });
  it('migrates an old day-two save and preserves pending mystery mail timing',()=>{
