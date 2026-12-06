@@ -41,7 +41,11 @@ describe('Shift four',()=>{
  it('handles the optional scripted call without adding customer records, and retains the normal briefing queue',()=>{
  let s=storyReducer(start().story,{type:'login',password:HOTLINE_PASSWORD,now:1000});
  s=storyReducer(s,{type:'dial',number:SECRET_NUMBER,now:2000});expect(s.call?.status).toBe('dialing');
- s=tick(s,2000+SECRET_CONNECT_MS);expect(s.call?.status).toBe('connected');expect(s.incoming[0].id).toBe(SHIFT_FOUR_BRIEFING_ID);
+ const briefingAt=s.briefingAt!;
+ s=tick(s,2000+SECRET_CONNECT_MS);expect(s.call?.status).toBe('connected');
+ expect(s.incoming).toHaveLength(0);expect(nextStoryDeadline(s)).toBe(briefingAt);
+ s=tick(s,briefingAt-1);expect(s.incoming).toHaveLength(0);
+ s=tick(s,briefingAt);expect(s.incoming.map(c=>c.id)).toEqual([SHIFT_FOUR_BRIEFING_ID]);expect(s.call?.status).toBe('connected');
  for(let i=0;i<secretScript.length;i++)s=storyReducer(s,{type:'secretAnswer',choice:i%2,now:8000+i});
  const due=s.four.secretEndAt!;expect(due).toBe(8000+secretScript.length-1+SECRET_END_MS);expect(tick(s,due-1).call).not.toBeNull();
  s=tick(s,due);expect(s.call).toBeNull();expect(s.four.secretDone).toBe(true);expect(s.records).toHaveLength(0);expect(s.incoming).toHaveLength(1);
