@@ -44,8 +44,8 @@ export function HotlineGame({language,onBack}:{language:Language;onBack:()=>void
    {saves.map(({slot,save})=><button type="button" key={slot} className="mh-slot" disabled={panel==='load'&&!save} onClick={()=>panel==='load'?load(slot):save?setOverwrite(slot):start(slot)}><span className="mh-slot-number">0{slot}</span><span><strong>{de?'Speicherplatz':'Slot'} {slot} · {save?((de?'Nachtschicht 0':'Night shift 0')+save.desktop.story.day):(de?'Leer':'Empty')}</strong><small>{save?(de?'Fälle: ':'Cases: ')+save.desktop.story.records.length+' · '+(save.desktop.story.orientationDone?(save.desktop.story.day===3?(save.desktop.story.setup.stage==='installed'?(de?'Analyse verfügbar':'Analysis available'):(de?'Software-Einweisung':'Software briefing')):save.desktop.story.day===2?(de?'Erweiterte Freigabe':'Expanded clearance'):(de?'Kundenleitung aktiv':'Customer line active')):(de?'Einweisung':'Orientation')):(de?'Keine gespeicherte Schicht':'No saved shift')}</small>{save&&<small>{new Date(save.savedAt).toLocaleString(de?'de-DE':'en-GB')}</small>}</span><b>›</b></button>)}
    {overwrite!==null&&<div className="mh-slot-confirm" role="alert"><p>{de?'Speicherplatz '+overwrite+' überschreiben? Der bisherige Spielstand geht verloren.':'Overwrite slot '+overwrite+'? The existing save will be lost.'}</p><button type="button" onClick={()=>start(overwrite)}>{de?'Überschreiben':'Overwrite'}</button><button type="button" onClick={()=>setOverwrite(null)}>{de?'Abbrechen':'Cancel'}</button></div>}
    <button type="button" className="mh-slot-back" onClick={()=>{setOverwrite(null);setPanel('main');}}>← {de?'Zurück':'Back'}</button></div>}
-   <small className="mh-menu-note">{de?'Nachtschichten 01–03 · Automatische Speicherung':'Night shifts 01–03 · Autosave'}</small>
-  </div><footer><span>INTERNAL OPERATIONS / NIGHT DIVISION</span><span>PROTOTYPE 0.11</span></footer>
+   <small className="mh-menu-note">{de?'Nachtschichten 01–04 · Automatische Speicherung':'Night shifts 01–04 · Autosave'}</small>
+  </div><footer><span>INTERNAL OPERATIONS / NIGHT DIVISION</span><span>PROTOTYPE 0.12</span></footer>
  </main>}
  </>;
 }

@@ -177,3 +177,29 @@
 
 /* Photographic evidence uses continuous-tone interpolation, never pixel-art scaling. */
 .mh-evidence-image-surface,.mh-evidence-image-surface svg,.mh-evidence-image-surface image{image-rendering:auto}
+
+/* Shift 04: historical registry and caller verification, same ASTER 2004 visual language. */
+.mh-archive-app .mh-db-toolbar label{flex:1;min-width:0}
+.mh-archive-app .mh-db-list button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:7px 9px}
+.mh-archive-app .mh-db-list button small{font-size:10px;overflow-wrap:anywhere}
+.mh-archive-app .mh-db-list button.mh-classified{background:#e8d9d7;color:#863d3d;border-left:3px solid #a34a43}
+.mh-archive-app .mh-db-list button.mh-classified.mh-db-selected{background:#d9b8b2}
+.mh-classified-panel{padding:16px;border:1px solid #b99490;background:#f4e8e4;color:#753e38}
+.mh-classified-panel form{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+.mh-classified-panel label{display:flex;flex-direction:column;gap:4px}
+.mh-classified-panel input{background:#fff;border:1px solid #999;padding:6px;color:#2d3942}
+.mh-classified-panel button,.mh-investigation button,.mh-question-list button{border:1px solid #98aab6;background:linear-gradient(#fff,#e1e6e5);color:#30485b;border-radius:2px;padding:5px 8px;font:11px Tahoma,sans-serif}
+.mh-investigation{display:flex;flex-direction:column;gap:6px;padding:6px;border:1px solid #b9c9d2;background:#eff3f2}
+.mh-investigation-toolbar{display:flex;gap:5px;flex-wrap:wrap}
+.mh-investigation-toolbar button{flex:1}
+.mh-trace-result,.mh-trace-progress{display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid #a9bdac;background:#edf3e8}
+.mh-trace-result.mh-trace-mismatch{border-color:#b9a19c;background:#f4e8e4}
+.mh-trace-result.mh-trace-mismatch strong{color:#874840}
+.mh-question-list{display:flex;flex-direction:column;gap:4px;margin-top:3px}
+.mh-question-list button{text-align:left;line-height:1.35;min-height:25px}
+.mh-clue-thumbnail{display:grid;place-items:center;padding:2px!important}
+.mh-clue-thumbnail .mh-file-preview{width:75px;height:47px}
+.mh-clue-view{position:absolute;inset:30px 12px 30px;z-index:5;display:flex;flex-direction:column;min-height:0;background:#ece9d8;border:1px solid #8e9ba8;box-shadow:0 6px 24px #0005}
+.mh-recycle-app{position:relative}
+.mh-clue-view .mh-app-toolbar{display:flex;justify-content:space-between;align-items:center}
+.mh-clue-view>.mh-file-preview{width:100%;height:auto;min-height:0;flex:1;background:#fff}

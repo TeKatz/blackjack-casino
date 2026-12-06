@@ -1,8 +1,9 @@
 export type Language='de'|'en';
 export type Localized=readonly [string,string];
 export const local=(value:Localized,language:Language)=>value[language==='de'?0:1];
-export type Category='natural'|'presence'|'imitation'|'spatial'|'entity';
-export const categoryLabels:Record<Category,Localized>={natural:['Haushalt & Technik','Domestic & technical'],presence:['Präsenzphänomene','Presence phenomena'],imitation:['Imitationsphänomene','Imitation phenomena'],spatial:['Raum & Wahrnehmung','Space & perception'],entity:['Entitäten','Entities']};
+import {callerIncidents,shiftFourCases} from './hotlineShiftFour';
+export type Category='natural'|'presence'|'imitation'|'spatial'|'entity'|'caller';
+export const categoryLabels:Record<Category,Localized>={natural:['Haushalt & Technik','Domestic & technical'],presence:['Präsenzphänomene','Presence phenomena'],imitation:['Imitationsphänomene','Imitation phenomena'],spatial:['Raum & Wahrnehmung','Space & perception'],entity:['Entitäten','Entities'],caller:['Anruferanomalien','Caller anomalies']};
 export type Incident={id:string;category:Category;name:Localized;description:Localized;indicators:Localized;procedure:Localized;keywords:Localized;related:string[]};
 function entry(id:string,category:Category,name:Localized,description:Localized,indicators:Localized,procedure:Localized,keywords:Localized,related:string[]):Incident{return {id,category,name,description,indicators,procedure,keywords,related};}
 export const incidents:readonly Incident[]=[
@@ -31,6 +32,7 @@ export const incidents:readonly Incident[]=[
  entry('S-004','spatial',['Fehlende Minute','Missing minute'],['Mehrere unabhängige Zeitgeber verlieren dieselbe Zeitspanne.','Independent timekeepers lose the same interval.'],['Gleichzeitige Abweichung; Aufzeichnungslücke; Gegenstände verändert.','Simultaneous discrepancy; recording gap; objects changed.'],['ASTER-Protokoll S-004: Zeitpunkt und Zeugen dokumentieren; keine Wiederholung provozieren.','ASTER protocol S-004: record time and witnesses; do not provoke recurrence.'],['Zeit Uhr Minute Erinnerung','time clock minute memory'],['N-015']),
  entry('E-002','entity',['Deckenpräsenz','Ceiling presence'],['Schrittartige Aktivität oberhalb eines Raumes ohne zugänglichen Hohlraum.','Footstep-like activity above a room with no accessible void.'],['Massive Decke ohne Dachraum; folgt Bewohnern; stoppt direkt über ihnen.','Solid ceiling with no attic; follows residents; stops directly overhead.'],['ASTER-Protokoll E-002: Raum verlassen; Bereich intern prüfen lassen.','ASTER protocol E-002: leave room; arrange internal inspection.'],['Decke Dach Schritte Kratzen','ceiling roof footsteps scratching'],['N-004','P-001']),
  entry('E-003','entity',['Regungslose Präsenz','Stationary visitor'],['Eine ortsfeste Silhouette erscheint in Entfernung zu einem Wohngebäude.','A stationary silhouette appears at a distance from a home.'],['Position über Nacht näher; unabhängig von Licht; keine Bewegung bei Beobachtung.','Closer position each night; independent of lighting; no movement while observed.'],['ASTER-Protokoll E-003: nicht annähern; Aufenthalt dokumentieren; interne Einsatzstelle kontaktieren.','ASTER protocol E-003: do not approach; document presence; contact internal response team.'],['Gestalt Garten Fenster Nacht','figure garden window night'],['N-007','N-011','P-002']),
+ ...callerIncidents,
 ];
 export function searchIncidents(query:string,category:Category|'all',language:Language){
  const words=query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -91,6 +93,7 @@ export const cases:readonly Case[]=[
  bad:['Juniper Avenue: Kontakt zum Anrufer konnte nicht wiederhergestellt werden. Das Empfangsgerät zeigt nach Aussage des Einsatzteams weiterhin ein Bild. Bitte keine weiteren externen Empfehlungen abgeben.','Juniper Avenue: contact with the caller could not be re-established. The response team reports the receiver continues to display an image. Please do not issue further external recommendations.']},
  ...shiftTwoCases,
  ...shiftThreeCases,
+ ...shiftFourCases,
 ];
 export const getCase=(id:string|undefined)=>cases.find(c=>c.id===id);
 export const getIncident=(id:string|undefined)=>incidents.find(e=>e.id===id);

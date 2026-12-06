@@ -64,8 +64,8 @@ describe('Third shift and evidence analysis',()=>{
  it('runs eight independent cases, with real evidence access and review guards',()=>{
  expect(shiftThreeCases).toHaveLength(8);
  expect(shiftThreeCases.filter(c=>getIncident(c.answer)?.category==='natural')).toHaveLength(5);
- expect(evidenceFiles).toHaveLength(9);
- expect(new Set(evidenceFiles.map(e=>e.id)).size).toBe(9);
+ expect(evidenceFiles).toHaveLength(14);
+ expect(new Set(evidenceFiles.map(e=>e.id)).size).toBe(14);
  for(const e of evidenceFiles)expect(getCase(e.caseId)).toBeDefined();
  let s=install();
  expect(storyReducer(s,{type:'reviewEvidence',id:'023-p'})).toBe(s);
@@ -83,7 +83,7 @@ describe('Third shift and evidence analysis',()=>{
  const close=s.closingAt!;expect(close).toBe(s.records.at(-1)!.closedAt+CLOSING_DELAY);
  s=tick(s,close);s=storyReducer(s,{type:'accept',id:CLOSING_CALL_ID,now:close});expect(conversationClosing(s)).toEqual(shiftThreeClosingLines(8));
  for(let i=0;i<shiftThreeClosingLines(8).length;i++)s=storyReducer(s,{type:'advance',now:close+i});
- expect(s.shiftEnded).toBe(true);expect(s.day).toBe(3);expect(s.clearance).toBe(2);expect(storyReducer(s,{type:'nextDay'})).toBe(s);expect(s.mysteryMail).toBe(true);
+ expect(s.shiftEnded).toBe(true);expect(s.day).toBe(3);expect(s.clearance).toBe(2);expect(storyReducer(s,{type:'nextDay'}).day).toBe(4);expect(s.mysteryMail).toBe(true);
  });
  it('persists a paused download, old saves, and incoming supervisor call',()=>{
  const d=freshDesktop(),s=setup(afterBriefing(),'download',10000);

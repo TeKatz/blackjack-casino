@@ -11,6 +11,11 @@ export const evidenceFiles:readonly EvidenceFile[]=[
  {id:'023-a',caseId:'023',name:'IMG_023_A.bmp',kind:'image',capture:'06.10.2004 · 19:33',description:['Kontrollaufnahme des Korridors. Aufnahme vom markierten Kamerastandpunkt.','Corridor inspection photograph. Taken from the marked camera position.'],source:'door-a'},
  {id:'023-b',caseId:'023',name:'IMG_023_B.bmp',kind:'image',capture:'06.10.2004 · 19:33',description:['Detailausschnitt der linken Wand aus derselben Kontrollaufnahme.','Detail crop of the left wall from the same inspection photograph.'],source:'door-b'},
  {id:'023-p',caseId:'023',name:'PLAN_023.bmp',kind:'plan',capture:'12.08.1999 · 09:00',description:['Freigegebener Bestandsplan von 1999. Kamerastandpunkt und betroffene Wand W-01 markiert.','Approved 1999 floor plan. Camera position and affected wall W-01 marked.'],source:'plan'},
+ {id:'024-a',caseId:'024',name:'REC_016.ogg',kind:'audio',capture:'06.10.2004 · 22:26',description:['Erneut übermittelte Aufnahme aus Fall 016.','Resubmitted recording from case 016.'],source:'gate'},
+ {id:'026-a',caseId:'026',name:'IMG_020_A.jpg',kind:'image',capture:'06.10.2004 · 20:10',description:['Erneut übermittelte Gesamtaufnahme aus Fall 020.','Resubmitted full frame from case 020.'],source:'reflection-a'},
+ {id:'026-b',caseId:'026',name:'IMG_020_B.jpg',kind:'image',capture:'06.10.2004 · 20:10',description:['Erneut übermittelter Ausschnitt aus Fall 020.','Resubmitted detail crop from case 020.'],source:'reflection-b'},
+ {id:'032-a',caseId:'032',name:'IMG_023_A.bmp',kind:'image',capture:'06.10.2004 · 19:33',description:['Unveränderte Kontrollaufnahme aus Fall 023.','Unchanged inspection photograph from case 023.'],source:'door-a'},
+ {id:'032-p',caseId:'032',name:'PLAN_023.bmp',kind:'plan',capture:'12.08.1999 · 09:00',description:['Freigegebener Bestandsplan aus Fall 023.','Approved floor plan from case 023.'],source:'plan'},
 ];
 export function caseEvidence(caseId:string|undefined){return evidenceFiles.filter(e=>e.caseId===caseId);}
 export function canAccessEvidence(file:EvidenceFile,received:readonly string[]){return received.includes(file.caseId);}
