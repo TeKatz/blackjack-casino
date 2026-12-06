@@ -7,8 +7,8 @@
 - Floor plan: original fictional technical drawing in HotlineEvidenceApp.tsx.
 
 ## Bundled photographs
-- `storage-room.webp`: [Messy storage room with boxes.jpg](https://commons.wikimedia.org/wiki/File:Messy_storage_room_with_boxes.jpg), i ♥ happy!!, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Converted from the supplied image to a 480×360 compressed WebP. Shown as the full frame and an explicitly labelled detail crop. Fictional case assignment; original photographer is not associated with ASTER.
-- `abandoned-corridor.webp`: [Abandonded Vol 1 (166993195).jpeg](https://commons.wikimedia.org/wiki/File:Abandonded_Vol_1_(166993195).jpeg), Tim Zjagadsky, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Converted from the supplied image to a 640×428 compressed WebP. Shown as the full frame and an explicitly labelled detail crop. Fictional case assignment; original photographer is not associated with ASTER.
+- `storage-room.webp`: [Messy storage room with boxes.jpg](https://commons.wikimedia.org/wiki/File:Messy_storage_room_with_boxes.jpg), i ♥ happy!!, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Converted from the checksum-verified 1280×960 Wikimedia original to lossless WebP, without resizing. Shown as the full frame and an explicitly labelled detail crop. Fictional case assignment; original photographer is not associated with ASTER.
+- `abandoned-corridor.webp`: [Abandonded Vol 1 (166993195).jpeg](https://commons.wikimedia.org/wiki/File:Abandonded_Vol_1_(166993195).jpeg), Tim Zjagadsky, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Converted from the checksum-verified 2048×1371 Wikimedia original to lossless WebP, without resizing. Shown as the full frame and an explicitly labelled detail crop. Fictional case assignment; original photographer is not associated with ASTER.
 
 ## Reviewed external references, not bundled
 - [Abandoned house in Sjølund, Denmark (31795183537).jpg](https://commons.wikimedia.org/wiki/File:Abandoned_house_in_Sj%C3%B8lund,_Denmark_(31795183537).jpg), Thomas Woodtli, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/).
