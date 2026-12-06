@@ -1,7 +1,7 @@
 export type Language='de'|'en';
 export type Localized=readonly [string,string];
 export const local=(value:Localized,language:Language)=>value[language==='de'?0:1];
-import {callerIncidents,shiftFourCases} from './hotlineShiftFour';
+import {callerIncidents,allShiftFourCases} from './hotlineShiftFour';
 export type Category='natural'|'presence'|'imitation'|'spatial'|'entity'|'caller';
 export const categoryLabels:Record<Category,Localized>={natural:['Haushalt & Technik','Domestic & technical'],presence:['Präsenzphänomene','Presence phenomena'],imitation:['Imitationsphänomene','Imitation phenomena'],spatial:['Raum & Wahrnehmung','Space & perception'],entity:['Entitäten','Entities'],caller:['Anruferanomalien','Caller anomalies']};
 export type Incident={id:string;category:Category;name:Localized;description:Localized;indicators:Localized;procedure:Localized;keywords:Localized;related:string[]};
@@ -93,7 +93,7 @@ export const cases:readonly Case[]=[
  bad:['Juniper Avenue: Kontakt zum Anrufer konnte nicht wiederhergestellt werden. Das Empfangsgerät zeigt nach Aussage des Einsatzteams weiterhin ein Bild. Bitte keine weiteren externen Empfehlungen abgeben.','Juniper Avenue: contact with the caller could not be re-established. The response team reports the receiver continues to display an image. Please do not issue further external recommendations.']},
  ...shiftTwoCases,
  ...shiftThreeCases,
- ...shiftFourCases,
+ ...allShiftFourCases,
 ];
 export const getCase=(id:string|undefined)=>cases.find(c=>c.id===id);
 export const getIncident=(id:string|undefined)=>incidents.find(e=>e.id===id);

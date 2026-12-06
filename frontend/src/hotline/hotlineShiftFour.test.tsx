@@ -2,14 +2,15 @@ import {describe,it,expect} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {storyReducer,initialStory,HOTLINE_PASSWORD,AUTH_LOAD_MS,FIRST_CALL_DELAY,THANK_YOU_DELAY,GOODBYE_DELAY,storyMail,availableIncident,customerLines,canSelectDiagnosis,nextStoryDeadline} from './hotlineStory';
 import type {StoryState} from './hotlineStory';
-import {shiftFourCases,shiftFourBriefing,shiftFourClosing,shiftFourScore,SHIFT_FOUR_BRIEFING_ID,ARCHIVE_MAIL_ID,SECRET_NUMBER,SECRET_CONNECT_MS,SECRET_END_MS,TRACE_MS,secretScript,callerChecks,CLUE_ID} from './hotlineShiftFour';
+import {shiftFourCases,shiftFourLegacyCases,shiftFourLines,shiftFourBriefing,shiftFourClosing,shiftFourScore,SHIFT_FOUR_BRIEFING_ID,ARCHIVE_MAIL_ID,SECRET_NUMBER,SECRET_CONNECT_MS,SECRET_END_MS,TRACE_MS,secretScript,callerChecks,CLUE_ID} from './hotlineShiftFour';
 import {archiveRecords,searchArchive,classifiedPasswordMatches} from './hotlineArchive';
-import {caseEvidence,DOWNLOAD_MS,INSTALL_MS} from './hotlineEvidence';
+import {caseEvidence,evidenceFiles,DOWNLOAD_MS,INSTALL_MS} from './hotlineEvidence';
 import type {SetupCommand} from './hotlineEvidence';
 import {freshDesktop,prepareNextDay,parseSave,restoreDesktop} from './hotlineSave';
+import {EvidenceImage,makeRadioSamples} from './HotlineEvidenceApp';
 import {IncidentArchive} from './HotlineArchiveApp';
 import {RecycleBin} from './HotlineFiles';
-import {getIncident} from './hotlineContent';
+import {getIncident,getCase} from './hotlineContent';
 import {CLOSING_CALL_ID} from './hotlineDay';
 const tick=(s:StoryState,now:number)=>storyReducer(s,{type:'tick',now});
 const setup=(s:StoryState,command:SetupCommand,now=10000)=>storyReducer(s,{type:'archiveSetup',command,now});
@@ -73,9 +74,51 @@ describe('Shift four',()=>{
  const {four,...old}=initialStory();expect(parseSave(JSON.stringify({version:1,savedAt:0,desktop:{...freshDesktop(),story:old}}))?.desktop.story.four.archive.stage).toBe('locked');
  });
  it('searches ordinary and anomalous historical records and keeps exactly two classified records sealed',()=>{
- expect(archiveRecords.length).toBe(44);expect(new Set(archiveRecords.map(r=>r.id)).size).toBe(44);expect(archiveRecords.filter(r=>r.status==='Classified')).toHaveLength(2);
+ expect(archiveRecords.length).toBe(45);expect(new Set(archiveRecords.map(r=>r.id)).size).toBe(45);expect(archiveRecords.filter(r=>r.status==='Classified')).toHaveLength(2);
  expect(searchArchive('Richard Bennett','en')[0].status).toBe('Deceased');expect(searchArchive('18 Hollow Lane','de')[0].status).toBe('Disconnected');
  expect(searchArchive('Classified','en')).toHaveLength(2);for(const r of archiveRecords.filter(r=>r.status==='Classified'))expect(classifiedPasswordMatches(r.id,HOTLINE_PASSWORD)).toBe(false);
  expect(renderToStaticMarkup(<IncidentArchive language="en"/>)).toContain('PASSWORD REQUIRED');
+ });
+});
+
+describe('Revised shift four variety',()=>{
+ it('schedules new investigations instead of resending old evidence or repeating past diagnoses for returning callers',()=>{
+  expect(shiftFourCases.map(c=>c.id)).toEqual(['034','025','035','036','028','029','030','037','038','033']);
+  const oldSources=new Set(evidenceFiles.filter(e=>Number(e.caseId)<24).map(e=>e.source));
+  const freshEvidence=shiftFourCases.flatMap(c=>caseEvidence(c.id));
+  expect(freshEvidence).toHaveLength(7);
+  expect(freshEvidence.every(e=>!oldSources.has(e.source))).toBe(true);
+  for(const c of shiftFourLegacyCases)expect(getCase(c.id)).toEqual(c);
+  expect(shiftFourScore([{id:'024',diagnosis:'N-014'},{id:'034',diagnosis:'N-002'}])).toBe(1);
+  const c=getCase('036')!;expect(c.answer).not.toBe(getCase('001')?.answer);
+  expect(shiftFourLines(c,[{id:'001',diagnosis:'N-001'}])[1][1]).toContain('Your advice helped');
+  expect(shiftFourLines(c,[{id:'001',diagnosis:'N-007'}])[1][1]).toContain('did not help');
+  expect(searchArchive('24 Crown Road','en')[0].body[1]).toContain('1999');
+ });
+ it('keeps already completed and active legacy cases valid in saved games',()=>{
+  const base=installed(),legacy=getCase('026')!,at=base.nextCaseAt!;
+  const old={...base,nextCaseIndex:3,nextCaseAt:null,call:{id:legacy.id,number:legacy.number,caller:legacy.caller,direction:'incoming' as const,status:'connected' as const,startedAt:at},receivedEvidence:['026'],reviewedEvidence:['026-a'],four:{...base.four,investigation:{caseId:'026',traceAt:null,traced:true,asked:[]}}};
+  const save=parseSave(JSON.stringify({version:1,savedAt:at,desktop:{...freshDesktop(),story:old}}));
+  expect(save?.desktop.story.call?.id).toBe('026');expect(caseEvidence('026')).toHaveLength(2);
+  expect(shiftFourCases[old.nextCaseIndex].id).toBe('036');
+ });
+});
+
+describe('New evidence files',()=>{
+ it('renders actual legible document clues rather than recycled room images',()=>{
+  const doc=(id:string)=>renderToStaticMarkup(<EvidenceImage file={evidenceFiles.find(f=>f.id===id)!} language="en"/>);
+  expect(doc('034-a')).toContain('13.2');
+  expect(doc('035-a')).toContain('TH / W');
+  expect(doc('035-b')).toContain('recording repeats every week');
+  expect(doc('038-a')).toContain('18 March 1999');
+  expect(doc('038-b')).toContain('17.03.1999');
+  for(const id of ['034-a','035-a','035-b','038-a','038-b'])expect(doc(id)).not.toContain('data-photo-source');
+ });
+ it('creates distinct deterministic channel recordings with interference only on A',()=>{
+  const a=makeRadioSamples(true,8000),b=makeRadioSamples(false,8000);
+  expect(a.length).toBe(b.length);
+  const peak=(x:Float32Array)=>x.reduce((p,v)=>Math.max(p,Math.abs(v)),0);
+  expect(peak(a)).toBeGreaterThan(.1);expect(peak(b)).toBeLessThan(.03);
+  expect(makeRadioSamples(true,8000)).toEqual(a);
  });
 });

@@ -5,6 +5,7 @@ import type {StoryState,StoryAction} from './hotlineStory';
 import type {EvidenceFile,SetupCommand} from './hotlineEvidence';
 import {evidenceFiles,canAccessEvidence,INSTALLER_NAME,DOWNLOAD_MS,INSTALL_MS} from './hotlineEvidence';
 import {local,getCase} from './hotlineContent';
+import type {Localized} from './hotlineContent';
 import gateUrl from './assets/evidence/gate.ogg';
 import sawUrl from './assets/evidence/saw.ogg';
 import storagePhoto from './assets/evidence/storage-room.webp';
@@ -36,8 +37,13 @@ export function makeKnockSamples(response:boolean,rate=22050){
 export function waveform(samples:Float32Array,bins=240){
  return Array.from({length:bins},(_,i)=>{const a=Math.floor(i*samples.length/bins),b=Math.max(a+1,Math.floor((i+1)*samples.length/bins));let min=0,max=0;for(let j=a;j<b&&j<samples.length;j++){min=Math.min(min,samples[j]);max=Math.max(max,samples[j]);}return [min,max] as const;});
 }
+export function makeRadioSamples(interference:boolean,rate=22050){
+ const output=new Float32Array(8*rate);let seed=3291,previous=0,phase=0;
+ for(let i=0;i<output.length;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;const t=i/rate,n=seed/2147483648;previous=previous*.84+n*.16;const gate=Math.max(0,Math.sin((t-.8)*Math.PI*2.7))**1.5;const burst=interference&&((t>1.1&&t<2.8)||(t>4.1&&t<6.4));phase+=2*Math.PI*(116+14*Math.sin(t*7))/rate;const modulated=.18*Math.sin(phase)+.10*Math.sin(phase*3)+.055*Math.sin(phase*7);output[i]=.018*previous+(burst?gate*(modulated+.22*(n-previous))+.035*Math.sin(t*2*Math.PI*960):0);}
+ return output;
+}
 function synthesized(ctx:AudioContext,source:EvidenceFile['source']){
- const samples=makeKnockSamples(source==='knock-b'),buf=ctx.createBuffer(1,samples.length,22050);
+ const samples=source==='radio-a'||source==='radio-b'?makeRadioSamples(source==='radio-a'):makeKnockSamples(source==='knock-b'),buf=ctx.createBuffer(1,samples.length,22050);
  buf.getChannelData(0).set(samples);return buf;
 }
 function fallbackAudio(ctx:AudioContext,source:EvidenceFile['source']){
@@ -65,8 +71,59 @@ function AudioViewer({file,language,onReview,reviewed,visible}:{file:EvidenceFil
 }
 // The evidence photos are local, real photographs. Detail files are documented crops,
 // not fabricated second camera exposures. The SVG viewport only crops the raster image.
+// These are fictional in-world fax/document images, not substitutes for photographs.
+const documents:Partial<Record<EvidenceFile['source'],{title:Localized;subtitle:string;lines:Localized[];footer:Localized}>>={
+ 'temperature-log':{title:['HAUSBUCH – SPÄTDIENST','MAINTENANCE LOG – LATE SHIFT'],subtitle:'BRACKEN LIBRARY / 07.10.2004',lines:[
+ ['Uhrzeit      Dachraum       Beobachtung','TIME         ROOF SPACE     OBSERVATION'],
+ ['19:00        18.4 °C        –','19:00        18.4 °C        –'],
+ ['20:00        18.1 °C        –','20:00        18.1 °C        –'],
+ ['21:00        15.3 °C        3x Knacken','21:00        15.3 °C        3x cracks'],
+ ['21:30        13.2 °C        5x Knacken','21:30        13.2 °C        5x cracks'],
+ ['22:00        11.6 °C        4x Knacken','22:00        11.6 °C        4x cracks'],
+ ['22:30        11.5 °C        –','22:30        11.5 °C        –'],
+ ['22:50        11.5 °C        –','22:50        11.5 °C        –'],
+ ['Sichtprüfung: trocken, keine Schäden','Visual inspection: dry, no damage']],footer:['E. Watts / Dienstbuch 7-10','E. Watts / duty log 7-10']},
+ 'timer-display':{title:['TIMER – PROGRAMMSPEICHER','TIMER – PROGRAM MEMORY'],subtitle:'VCR / MODEL VR-204 / MENU 03',lines:[
+ ['PROGRAMM 01         EIN','PROGRAM 01          ON'],
+ ['START               23:30','START               23:30'],
+ ['ENDE                00:15','END                 00:15'],
+ ['KANAL               09','CHANNEL             09'],
+ ['WIEDERHOLUNG        DO / W','REPEAT              TH / W'],
+ ['PROGRAMM 02         AUS','PROGRAM 02          OFF'],
+ ['PROGRAMM 03         AUS','PROGRAM 03          OFF']],footer:['Anzeige vom 07.10.2004','Display recorded 07.10.2004']},
+ 'timer-manual':{title:['VR-204 – KURZANLEITUNG','VR-204 – QUICK REFERENCE'],subtitle:'SECTION 4 / TIMER RECORDING',lines:[
+ ['EIN / ON: Auftrag aktiv.','ON: recording schedule enabled.'],
+ ['AUS / OFF: Auftrag deaktiviert.','OFF: recording schedule disabled.'],
+ ['W: Aufnahme wird wöchentlich wiederholt.','W: recording repeats every week.'],
+ ['DO / TH: Donnerstag.','TH: Thursday.'],
+ ['Bei aktivem Timer startet das Gerät','With timer enabled, the device starts'],
+ ['auch aus dem Bereitschaftsmodus.','even from standby mode.'],
+ ['Timer löschen: Serviceanleitung S. 18.','Clear timer: service manual p. 18.']],footer:['VR Series / Ausgabe 2002','VR Series / 2002 edition']},
+ 'hotel-notice':{title:['CROWN HOTEL – AUSHANG','CROWN HOTEL – NOTICE'],subtitle:'24 CROWN ROAD / MANAGEMENT',lines:[
+ ['Sehr geehrte Gäste,','Dear guests,'],
+ ['am 18. März 1999 endet der reguläre Betrieb.','Regular service ends on 18 March 1999.'],
+ ['Renovierungsarbeiten beginnen am Folgetag.','Renovation is due to begin the following day.'],
+ ['Bitte räumen Sie Ihre Zimmer bis 10 Uhr.','Please vacate your rooms by 10 am.'],
+ ['Die Rezeption bleibt bis 12 Uhr besetzt.','Reception remains staffed until noon.'],
+ ['Aushang erstellt: 17.03.1999','Notice issued: 17.03.1999']],footer:['Crown Hotel / Direktion','Crown Hotel / Management']},
+ 'hotel-ledger':{title:['CROWN HOTEL – TAGESABSCHLUSS','CROWN HOTEL – DAILY CLOSE'],subtitle:'FRONT DESK / SHIFT B / 17.03.1999',lines:[
+ ['Datum               17.03.1999','Date                17.03.1999'],
+ ['Schicht             16:00 – 23:00','Shift               16:00 – 23:00'],
+ ['Belegte Zimmer      14','Occupied rooms      14'],
+ ['Abreisen            03','Departures          03'],
+ ['Anreisen            00','Arrivals            00'],
+ ['Kasse               128.50','Cash                128.50'],
+ ['Mitarbeiterin       M. Ellis','Operator            M. Ellis'],
+ ['Nächste Schicht     18.03.1999','Next shift          18.03.1999']],footer:['Ausdruck 17.03.1999 / 23:00','Printed 17.03.1999 / 23:00']},
+};
+export function EvidenceDocument({file,language}:{file:EvidenceFile;language:Language}){
+ const doc=documents[file.source];if(!doc)return null;
+ const timer=file.source==='timer-display',paper=timer?'#b9c9b0':'#edece1',ink=timer?'#253f2e':'#333932';
+ return <svg viewBox="0 0 760 520" role="img" aria-label={local(doc.title,language)} data-evidence-document={file.source}><rect width="760" height="520" fill={paper}/><rect x="15" y="15" width="730" height="490" rx={timer?8:0} fill="none" stroke="#828b78" strokeWidth="1.5"/><g fill={ink} fontFamily="monospace"><text x="35" y="58" fontSize="24" fontWeight="bold">{local(doc.title,language)}</text><text x="35" y="84" fontSize="13">{doc.subtitle}</text><path d="M35 104H725" stroke={ink} strokeWidth="1"/>{doc.lines.map((line,i)=><text key={i} x="35" y={140+i*34} fontSize="17" xmlSpace="preserve">{local(line,language)}</text>)}<path d="M35 458H725" stroke={ink} strokeWidth="1"/><text x="35" y="485" fontSize="13">{local(doc.footer,language)}</text></g></svg>;
+}
 export function EvidenceImage({file,language}:{file:EvidenceFile;language:Language}){
  const de=language==='de';
+ if(documents[file.source])return <EvidenceDocument file={file} language={language}/>;
  if(file.source==='plan')return <svg viewBox="0 0 640 430" role="img" aria-label={de?'Grundriss des Korridors; linke Wand ohne Türöffnung':'Corridor floor plan; left wall without a doorway'}><rect width="640" height="430" fill="#e0e0d5"/><g stroke="#c6c7bc" strokeWidth=".65">{Array.from({length:33},(_,i)=><path key={'x'+i} d={'M'+i*20+' 0V430'}/>)}{Array.from({length:22},(_,i)=><path key={'y'+i} d={'M0 '+i*20+'H640'}/>)}</g><g stroke="#343e43" strokeWidth="7" fill="none"><path d="M92 60H548V365H92Z"/><path d="M244 60V365M396 60V365M92 165H244M92 270H244M396 165H548M396 270H548"/></g><g stroke="#e0e0d5" strokeWidth="10"><path d="M292 365H347M396 88V128M396 197V237M396 303V343"/></g><g stroke="#75858b" strokeWidth="3" fill="none"><path d="M396 88h38v40M396 197h38v40M396 303h38v40"/></g><g fill="#4a5353" fontSize="12" fontFamily="monospace"><text x="20" y="24">ASTER / BLDG. 1999-023</text><text x="268" y="155">{de?'KORRIDOR':'CORRIDOR'}</text><text x="108" y="111">{de?'NEBENRAUM':'ANNEX'}</text><text x="108" y="217">{de?'MAUERWERK':'MASONRY'}</text><text x="411" y="111">{de?'RAUM 02':'ROOM 02'}</text><text x="411" y="220">{de?'RAUM 03':'ROOM 03'}</text><text x="20" y="414">SCALE 1:100 · REV. 1999</text><text x="270" y="391">{de?'KAMERA':'CAMERA'}</text></g><path d="M244 270V354" stroke="#985d50" strokeWidth="5" strokeDasharray="6 4"/><path d="M258 314H289" stroke="#985d50" strokeWidth="2"/><text x="293" y="309" fontSize="10" fill="#985d50">{de?'WAND W-01':'WALL W-01'}</text><text x="293" y="323" fontSize="10" fill="#985d50">{de?'KEINE ÖFFNUNG':'NO OPENING'}</text><path d="M319 351V331m-7 7 7-7 7 7" stroke="#456b75" strokeWidth="2" fill="none"/></svg>;
  const storage=file.source==='reflection-a'||file.source==='reflection-b';
  const detail=file.source==='reflection-b'||file.source==='door-b';
@@ -81,7 +138,7 @@ function ImageViewer({file,files,language,reviewed,onReview}:{file:EvidenceFile;
  useLayoutEffect(()=>{zoomRef.current=zoom;const a=anchor.current;anchor.current=null;if(a&&a.pane.isConnected){a.pane.scrollLeft=a.fx*a.pane.scrollWidth-a.x;a.pane.scrollTop=a.fy*a.pane.scrollHeight-a.y;}},[zoom]);
  useEffect(()=>{const root=viewer.current;if(!root)return;const wheel=(event:WheelEvent)=>{if(!event.ctrlKey||!(event.target instanceof Element))return;const pane=event.target.closest<HTMLElement>('.mh-evidence-image-scroll');if(!pane||!root.contains(pane))return;event.preventDefault();event.stopPropagation();const next=evidenceWheelZoom(zoomRef.current,event.deltaY);if(next===zoomRef.current)return;const rect=pane.getBoundingClientRect(),x=event.clientX-rect.left-pane.clientLeft,y=event.clientY-rect.top-pane.clientTop;anchor.current={pane,x,y,fx:(pane.scrollLeft+x)/Math.max(1,pane.scrollWidth),fy:(pane.scrollTop+y)/Math.max(1,pane.scrollHeight)};zoomRef.current=next;setZoom(next);};root.addEventListener('wheel',wheel,{passive:false});return()=>root.removeEventListener('wheel',wheel);},[]);
  const alternatives=files.filter(f=>f.id!==file.id&&f.caseId===file.caseId&&f.kind!=='audio'),other=alternatives.find(f=>f.id===comparison)??alternatives[0];
- const view=(f:EvidenceFile)=><div className="mh-image-pane" key={f.id}><div className="mh-evidence-caption"><strong>{f.name}</strong><small>{f.source==='plan'?(de?'Referenzplan':'Reference plan'):f.source.endsWith('-b')?(de?'Detailausschnitt':'Detail crop'):(de?'Gesamtaufnahme':'Full frame')} · {f.capture}</small></div><div className="mh-evidence-image-scroll"><div className="mh-evidence-image-surface" style={{width:zoom*100+'%',height:zoom*100+'%',filter:'brightness('+brightness+'%) contrast('+contrast+'%)'}}><EvidenceImage file={f} language={language}/></div></div><small>{local(f.description,language)}</small><button disabled={reviewed.includes(f.id)} onClick={()=>onReview(f.id)}>{reviewed.includes(f.id)?(de?'✓ Geprüft':'✓ Reviewed'):(de?'Als geprüft markieren':'Mark as reviewed')}</button></div>;
+ const view=(f:EvidenceFile)=><div className="mh-image-pane" key={f.id}><div className="mh-evidence-caption"><strong>{f.name}</strong><small>{documents[f.source]?(de?'Dokument':'Document'):f.source==='plan'?(de?'Referenzplan':'Reference plan'):f.source.endsWith('-b')?(de?'Detailausschnitt':'Detail crop'):(de?'Gesamtaufnahme':'Full frame')} · {f.capture}</small></div><div className="mh-evidence-image-scroll"><div className="mh-evidence-image-surface" style={{width:zoom*100+'%',height:zoom*100+'%',filter:'brightness('+brightness+'%) contrast('+contrast+'%)'}}><EvidenceImage file={f} language={language}/></div></div><small>{local(f.description,language)}</small><button disabled={reviewed.includes(f.id)} onClick={()=>onReview(f.id)}>{reviewed.includes(f.id)?(de?'✓ Geprüft':'✓ Reviewed'):(de?'Als geprüft markieren':'Mark as reviewed')}</button></div>;
  return <div ref={viewer} className="mh-evidence-viewer mh-image-viewer"><div className="mh-app-toolbar"><button aria-pressed={compare} disabled={!other} onClick={()=>setCompare(v=>!v)}>{de?'Vergleichen':'Compare'}</button>{compare&&other&&<select aria-label={de?'Vergleichsdatei':'Comparison file'} value={other.id} onChange={e=>setComparison(e.target.value)}>{alternatives.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>}<button onClick={()=>{setZoom(1);setBrightness(100);setContrast(100);}}>{de?'Zurücksetzen':'Reset'}</button></div><div className={'mh-image-views'+(compare&&other?' mh-image-compare':'')}>{view(file)}{compare&&other&&view(other)}</div><div className="mh-evidence-controls"><label title={de?'STRG + Mausrad in der Bildvorschau':'Ctrl + mouse wheel over the image'}>Zoom <span>{Math.round(zoom*100)}% · {de?'STRG + Mausrad':'Ctrl + wheel'}</span><input type="range" min="1" max="3" step=".1" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label><label>{de?'Helligkeit':'Brightness'} <span>{brightness}%</span><input type="range" min="50" max="220" value={brightness} onChange={e=>setBrightness(Number(e.target.value))}/></label><label>{de?'Kontrast':'Contrast'} <span>{contrast}%</span><input type="range" min="50" max="200" value={contrast} onChange={e=>setContrast(Number(e.target.value))}/></label></div></div>;
 }
 export function EvidenceAnalysis({language,story,dispatch,visible=true}:Props&{visible?:boolean}){

@@ -1,6 +1,6 @@
 import type {Localized} from './hotlineContent';
 export type EvidenceKind='audio'|'image'|'plan';
-export type EvidenceFile={id:string;caseId:string;name:string;kind:EvidenceKind;capture:string;description:Localized;source:'gate'|'knock-a'|'knock-b'|'saw'|'reflection-a'|'reflection-b'|'door-a'|'door-b'|'plan'};
+export type EvidenceFile={id:string;caseId:string;name:string;kind:EvidenceKind;capture:string;description:Localized;source:'gate'|'knock-a'|'knock-b'|'saw'|'reflection-a'|'reflection-b'|'door-a'|'door-b'|'plan'|'temperature-log'|'timer-display'|'timer-manual'|'radio-a'|'radio-b'|'hotel-notice'|'hotel-ledger'};
 export const evidenceFiles:readonly EvidenceFile[]=[
  {id:'016-a',caseId:'016',name:'REC_016.ogg',kind:'audio',capture:'06.10.2004 · 22:26',description:['Aufnahme am Hintereingang.','Recording by the rear entrance.'],source:'gate'},
  {id:'018-a',caseId:'018',name:'REC_018_A.wav',kind:'audio',capture:'05.10.2004 · 23:11',description:['Erste Aufnahme, ohne Kontaktversuch.','First recording, without contact attempt.'],source:'knock-a'},
@@ -16,6 +16,13 @@ export const evidenceFiles:readonly EvidenceFile[]=[
  {id:'026-b',caseId:'026',name:'IMG_020_B.jpg',kind:'image',capture:'06.10.2004 · 20:10',description:['Erneut übermittelter Ausschnitt aus Fall 020.','Resubmitted detail crop from case 020.'],source:'reflection-b'},
  {id:'032-a',caseId:'032',name:'IMG_023_A.bmp',kind:'image',capture:'06.10.2004 · 19:33',description:['Unveränderte Kontrollaufnahme aus Fall 023.','Unchanged inspection photograph from case 023.'],source:'door-a'},
  {id:'032-p',caseId:'032',name:'PLAN_023.bmp',kind:'plan',capture:'12.08.1999 · 09:00',description:['Freigegebener Bestandsplan aus Fall 023.','Approved floor plan from case 023.'],source:'plan'},
+ {id:'034-a',caseId:'034',name:'TEMP_LOG_0710.bmp',kind:'image',capture:'07.10.2004 · 22:54',description:['Scan des Hausbuchs mit Temperaturmessungen und protokollierten Geräuschen.','Scanned maintenance log with temperature readings and recorded noises.'],source:'temperature-log'},
+ {id:'035-a',caseId:'035',name:'VCR_TIMER.bmp',kind:'image',capture:'07.10.2004 · 21:14',description:['Fax des Bedienfelds im Timer-Menü.','Fax of the control panel in timer mode.'],source:'timer-display'},
+ {id:'035-b',caseId:'035',name:'VCR_MANUAL.bmp',kind:'image',capture:'07.10.2004 · 21:15',description:['Fax der relevanten Bedienungsanleitung.','Fax of the relevant instruction manual.'],source:'timer-manual'},
+ {id:'037-a',caseId:'037',name:'MONITOR_A.wav',kind:'audio',capture:'07.10.2004 · 22:01',description:['Aufnahme bei eingestelltem Empfangskanal A.','Recording with receiver channel A selected.'],source:'radio-a'},
+ {id:'037-b',caseId:'037',name:'MONITOR_B.wav',kind:'audio',capture:'07.10.2004 · 22:02',description:['Vergleichsaufnahme bei eingestelltem Empfangskanal B.','Comparison recording with receiver channel B selected.'],source:'radio-b'},
+ {id:'038-a',caseId:'038',name:'HOTEL_NOTICE.bmp',kind:'image',capture:'07.10.2004 · 23:21',description:['Übermittelte Renovierungsankündigung. Zeitpunkt des Eingangs, nicht der Erstellung.','Submitted renovation notice. Timestamp is receipt time, not creation time.'],source:'hotel-notice'},
+ {id:'038-b',caseId:'038',name:'HOTEL_LEDGER.bmp',kind:'image',capture:'07.10.2004 · 23:21',description:['Übermittelter Tagesabschluss der Rezeption.','Submitted reception closing statement.'],source:'hotel-ledger'},
 ];
 export function caseEvidence(caseId:string|undefined){return evidenceFiles.filter(e=>e.caseId===caseId);}
 export function canAccessEvidence(file:EvidenceFile,received:readonly string[]){return received.includes(file.caseId);}

@@ -15,3 +15,8 @@
 - [WOODCrek Winter Tree Branch Squeak — Dakenber](https://freesound.org/people/Dakenber/sounds/846045/), CC0. Reserved for later cases, not yet integrated.
 
 No third-party source with an unverified license is included. The software installer and intranet links are entirely fictional and cannot install software on the host computer.
+
+## Shift 4 revised evidence
+- Original fictional maintenance log, VCR timer display and manual, hotel notice and reception ledger: vector document scans authored in HotlineEvidenceApp.tsx. These are intended as in-world documentary evidence, not photographic reconstructions.
+- Two original synthesized baby-monitor receiver channel recordings (radio interference vs. quiet channel): makeRadioSamples in HotlineEvidenceApp.tsx.
+- Earlier evidence records remain available for existing saves; the revised case sequence does not resend them.
