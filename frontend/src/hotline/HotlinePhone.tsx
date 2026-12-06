@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import type {Dispatch} from 'react';
-import {AUTH_LOAD_MS,EMPLOYEE_NAME,HOTLINE_PASSWORD,SUPERVISOR_NUMBER,activeCase,isSupervisorCall,isFinalCall,isClosingCall,conversationClosing} from './hotlineStory';
+import {AUTH_LOAD_MS,EMPLOYEE_NAME,HOTLINE_PASSWORD,SUPERVISOR_NUMBER,activeCase,isSupervisorCall,isFinalCall,isClosingCall,conversationClosing,supervisorConversation} from './hotlineStory';
 import type {StoryState,StoryAction} from './hotlineStory';
-import {briefing,local,getIncident} from './hotlineContent';
+import {local,getIncident} from './hotlineContent';
 import {FINAL_LINES,LOST_LINE,finalCaller} from './hotlineDay';
 import {LaunchProgress} from './LaunchProgress';
 type Props={language:'de'|'en';story:StoryState;dispatch:Dispatch<StoryAction>;onOpenCatalogue?:()=>void};
@@ -40,12 +40,12 @@ export function HotlinePhone({language,story,dispatch,onOpenCatalogue}:Props){
  </div>;
  if(!ready)return <div className="mh-app-launch" role="status"><span className="mh-phone-brand">A</span><strong>{de?'Anmeldung erfolgreich':'Authentication successful'}</strong><span>{de?'Telefonzentrale wird initialisiert…':'Initializing call management…'}</span><LaunchProgress duration={AUTH_LOAD_MS}/></div>;
  const call=story.call,customer=activeCase(story),supervisor=isSupervisorCall(story),final=isFinalCall(story),closing=isClosingCall(story);
- const lines=final?FINAL_LINES:closing?conversationClosing(story):supervisor?briefing:customer?.lines??[];
+ const lines=final?FINAL_LINES:closing?conversationClosing(story):supervisor?supervisorConversation(story):customer?.lines??[];
  const pending=story.pendingDiagnosis,diagnosis=getIncident(pending?.id);
  const dial=()=>{if(number&&!call)dispatch({type:'dial',number,now:Date.now()});};
  return <div className="mh-phone-app mh-content-enter">
   <div className="mh-app-menu">ASTER Hotline 3.2 <span>{EMPLOYEE_NAME} · ONLINE</span></div>
-  <div className="mh-phone-banner"><span className="mh-phone-led"/><div><strong>{de?'Interne Leitung verbunden':'Internal line connected'}</strong><small>{story.shiftEnded||story.day===2?(de?'Kundenleitung: Schicht abgeschlossen / Standby':'Customer line: shift closed / standby'):story.orientationDone?(de?'Kundenleitung: Verfügbar':'Customer line: Available'):(de?'Kundenleitung: Einweisung ausstehend':'Customer line: orientation pending')}</small></div><b>OP-017</b></div>
+  <div className="mh-phone-banner"><span className="mh-phone-led"/><div><strong>{de?'Interne Leitung verbunden':'Internal line connected'}</strong><small>{story.shiftEnded?(de?'Kundenleitung: Schicht abgeschlossen / Standby':'Customer line: shift closed / standby'):story.orientationDone?(de?'Kundenleitung: Verfügbar':'Customer line: Available'):(de?'Kundenleitung: Einweisung ausstehend':'Customer line: orientation pending')}</small></div><b>OP-017</b></div>
   <div className="mh-phone-workspace">
    <div className="mh-phone-queue"><h3>{de?'Eingehende Anrufe':'Incoming calls'} <span>{story.incoming.length}</span></h3>
     {story.incoming.length===0?<div className="mh-phone-empty">{de?'Keine Anrufe in der Warteschlange.':'No calls in the queue.'}</div>:story.incoming.map(c=><div key={c.id} className="mh-phone-queue-item mh-content-enter"><strong>{c.caller}</strong><small>{c.number}</small><button type="button" disabled={!!call} onClick={()=>dispatch({type:'accept',id:c.id,now:Date.now()})}>{de?'Annehmen':'Accept'}</button></div>)}
@@ -56,7 +56,7 @@ export function HotlinePhone({language,story,dispatch,onOpenCatalogue}:Props){
       {(supervisor||customer||closing||final)&&<div className="mh-phone-dialog mh-content-enter" key={call.startedAt}>
        <div className="mh-conversation-heading"><small>{supervisor||closing?(de?'Nachtschichtleitung':'Night Supervisor'):final?finalCaller.caller:customer?.caller}</small><small>{final?finalCaller.address:customer?customer.address:''}</small></div>
        <div className="mh-conversation-log" ref={log}>{lines.slice(0,story.dialogStep+1).map((line,i)=><p key={i} className={i===story.dialogStep?'mh-current-line':''}>{local(line,language)}</p>)}{pending&&diagnosis&&<><p className="mh-operator-message mh-content-enter"><small>{EMPLOYEE_NAME}</small>{de?'Ich ordne Ihre Meldung folgendem Eintrag zu: ':'I am referring your report under: '}{diagnosis.id} · {local(diagnosis.name,language)}. {local(diagnosis.procedure,language)}</p>{pending.thanked&&<p className="mh-current-line"><small>{customer?.caller}</small>{de?'Vielen Dank für Ihre Hilfe. Auf Wiederhören.':'Thank you for your help. Goodbye.'}</p>}</>}</div>
-       {pending?<p className="mh-live-line"><span/> {de?'Gespräch wird beendet …':'Finishing call …'}</p>:final?<p className="mh-live-line"><span/> {de?'Leitung aktiv …':'Line active …'}</p>:customer&&story.dialogStep>=customer.lines.length-1?<button type="button" className="mh-dialog-next" disabled={!lineReady} onClick={()=>{dispatch({type:'openCatalogue'});onOpenCatalogue?.();}}>{de?'Katalog öffnen':'Open Catalogue'}</button>:<button type="button" className="mh-dialog-next" disabled={!lineReady} onClick={()=>dispatch({type:'advance',now:Date.now()})}>{closing?(story.dialogStep===lines.length-1?(de?'Verstanden. Auf Wiederhören.':'Understood. Goodbye.'):(de?'Weiter':'Continue')):supervisor?(story.dialogStep===0?(de?'Ja, ich höre Sie.':'Yes, I can hear you.'):story.dialogStep===briefing.length-1?(de?'Verstanden.':'Understood.'):(de?'Weiter':'Continue')):(de?'Weiter zuhören':'Continue listening')}</button>}
+       {pending?<p className="mh-live-line"><span/> {de?'Gespräch wird beendet …':'Finishing call …'}</p>:final?<p className="mh-live-line"><span/> {de?'Leitung aktiv …':'Line active …'}</p>:customer&&story.dialogStep>=customer.lines.length-1?<button type="button" className="mh-dialog-next" disabled={!lineReady} onClick={()=>{dispatch({type:'openCatalogue'});onOpenCatalogue?.();}}>{de?'Katalog öffnen':'Open Catalogue'}</button>:<button type="button" className="mh-dialog-next" disabled={!lineReady} onClick={()=>dispatch({type:'advance',now:Date.now()})}>{closing?(story.dialogStep===lines.length-1?(de?'Verstanden. Auf Wiederhören.':'Understood. Goodbye.'):(de?'Weiter':'Continue')):supervisor?(story.dialogStep===0?(de?'Ja, ich höre Sie.':'Yes, I can hear you.'):story.dialogStep===lines.length-1?(de?'Verstanden.':'Understood.'):(de?'Weiter':'Continue')):(de?'Weiter zuhören':'Continue listening')}</button>}
       </div>}
      </>}</div>
    </div>

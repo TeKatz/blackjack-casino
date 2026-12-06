@@ -1,4 +1,5 @@
 import {cases} from './hotlineContent';
+import {shiftTwoCases} from './hotlineShiftTwo';
 import type {Localized} from './hotlineContent';
 export const FINAL_CALL_ID='006';
 export const CLOSING_CALL_ID='shift-close';
@@ -28,4 +29,24 @@ export function closingLines(count:number):Localized[]{return [
  ['Was die zuletzt unterbrochene Verbindung betrifft: Die weitere Bearbeitung übernimmt eine andere Abteilung. Sie brauchen keine Diagnose einzureichen.','Regarding the last interrupted connection: another department will handle the matter. You do not need to submit a diagnosis.'],
  ['Ihre Sicherheitsfreigabe wird für morgen auf Stufe 02 angehoben. Die aktualisierten Unterlagen stehen Ihnen bei der nächsten Anmeldung zur Verfügung.','Your clearance will be raised to Level 02 tomorrow. The updated documents will be available when you next sign in.'],
  ['Beenden Sie Ihre Arbeit eigenständig: Öffnen Sie das Startmenü und wählen Sie Herunterfahren und abmelden. Erst dann ist Ihre Sitzung beendet. Wir sehen uns morgen Abend.','Finish your work yourself: open the Start menu and choose Shut down and sign out. Only then will your session end. We will see you tomorrow evening.'],
+];}
+
+export const SHIFT_TWO_MAIL_DELAY=5000;
+export const shiftTwoSupport:Localized[]=[
+ ['Nachtschichtleitung, Morgan. Die aktualisierten Verfahren stehen Ihnen im Katalog zur Verfügung.','Night Supervisor, Morgan. The updated procedures are available in your catalogue.'],
+ ['Bearbeiten Sie die Anrufe wie gestern. Bei ungewöhnlichen Meldungen gelten die hinterlegten Verfahren. Ich muss jetzt wieder an die Arbeit.','Handle the calls as you did yesterday. For unusual reports, follow the procedures in the catalogue. I need to get back to work now.'],
+];
+export function shiftTwoScore(records:readonly {id:string;diagnosis:string}[]){return records.filter(r=>shiftTwoCases.some(c=>c.id===r.id&&c.answer===r.diagnosis)).length;}
+export function shiftTwoAssessment(count:number):Localized{
+ if(count>=8)return ['Alle acht Weiterleitungen waren zielführend. Sie haben sich mit den neuen Unterlagen offenbar gründlich vertraut gemacht. Gute Arbeit.','All eight referrals were appropriate. You clearly familiarized yourself with the updated material. Good work.'];
+ if(count>=6)return ['Die meisten Ihrer Weiterleitungen waren zielführend. Es gab einzelne Abweichungen, die wir intern korrigiert haben. Insgesamt eine gute Schicht.','Most of your referrals were appropriate. There were a few discrepancies that we corrected internally. A good shift overall.'];
+ if(count>=3)return ['Mehrere Vorgänge mussten wir nachbearbeiten. Vergleichen Sie künftig die konkreten Merkmale, bevor Sie eine Weiterleitung bestätigen.','Several referrals required further review. Compare the specific indicators before confirming a referral in future.'];
+ return ['Ein erheblicher Teil Ihrer Vorgänge musste erneut bearbeitet werden. Ich erwarte, dass Sie die freigegebenen Verfahren vor Ihrer nächsten Schicht noch einmal durchgehen.','A substantial portion of your referrals required reprocessing. I expect you to review the approved procedures before your next shift.'];
+}
+export function shiftTwoClosingLines(count:number):Localized[]{return [
+ ['Morgan. Sie haben die heutigen Kundenanrufe abgeschlossen. Ich habe mir Ihre Weiterleitungen angesehen.','Morgan. You have completed tonight’s customer calls. I have reviewed your referrals.'],
+ shiftTwoAssessment(count),
+ ['Für die ungewöhnlichen Vorgänge gelten die gleichen Dokumentationsregeln wie für alle anderen. Die weitere Bearbeitung liegt bei den zuständigen Abteilungen.','The same documentation rules apply to unusual incidents as to any other. Further handling is the responsibility of the appropriate departments.'],
+ ['Ihre Sicherheitsfreigabe bleibt unverändert auf Stufe 02. Für heute sind keine weiteren Anrufe vorgesehen.','Your clearance remains at Level 02. No further calls are scheduled for tonight.'],
+ ['Melden Sie sich wie gewohnt über das Startmenü ab, wenn Sie fertig sind. Einen schönen Feierabend, Morgan.','Sign out through the Start menu as usual when you are finished. Have a pleasant evening, Morgan.'],
 ];}

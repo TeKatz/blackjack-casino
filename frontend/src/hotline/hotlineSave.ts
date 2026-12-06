@@ -1,6 +1,7 @@
-import {initialStory,storyReducer} from './hotlineStory';
+import {initialStory,storyReducer,FIRST_CALL_DELAY} from './hotlineStory';
 import type {StoryState} from './hotlineStory';
 import {cases,getCase,getIncident,briefing} from './hotlineContent';
+import {shiftTwoCases} from './hotlineShiftTwo';
 import {CLOSING_CALL_ID,FINAL_LINES} from './hotlineDay';
 import type {WindowRect} from './windowGeometry';
 export const slotIds=[1,2,3] as const;
@@ -22,8 +23,8 @@ const bool=(x:unknown):x is boolean=>typeof x==='boolean';
 const time=(x:unknown):x is number|null=>x===null||num(x);
 const isApp=(x:unknown):x is AppId=>str(x)&&(appIds as readonly string[]).includes(x);
 function validStory(x:unknown):x is StoryState{
- if(!obj(x)||(x.day!==1&&x.day!==2)||(x.clearance!==1&&x.clearance!==2)||!bool(x.shiftEnded)||!bool(x.finalLost)||!time(x.closingAt)||!bool(x.paintWarning))return false;
- if(!obj(x)||!time(x.loginAt)||!time(x.nextCaseAt)||!bool(x.orientationDone)||!bool(x.supervisorMail)||!bool(x.supervisorReached)||!num(x.dialogStep)||!Number.isInteger(x.dialogStep)||x.dialogStep<0||x.dialogStep>=Math.max(briefing.length,FINAL_LINES.length,...cases.map(c=>c.lines.length))||!num(x.nextCaseIndex)||!Number.isInteger(x.nextCaseIndex)||x.nextCaseIndex<0||x.nextCaseIndex>cases.length||!(x.selectingCase===null||str(x.selectingCase)&&!!getCase(x.selectingCase)))return false;
+ if(!obj(x)||(x.day!==1&&x.day!==2)||(x.clearance!==1&&x.clearance!==2)||!bool(x.shiftEnded)||!bool(x.finalLost)||!time(x.closingAt)||!bool(x.paintWarning)||!time(x.mysteryAt)||!bool(x.mysteryMail))return false;
+ if(!obj(x)||!time(x.loginAt)||!time(x.nextCaseAt)||!bool(x.orientationDone)||!bool(x.supervisorMail)||!bool(x.supervisorReached)||!num(x.dialogStep)||!Number.isInteger(x.dialogStep)||x.dialogStep<0||x.dialogStep>=Math.max(briefing.length,FINAL_LINES.length,...cases.map(c=>c.lines.length))||!num(x.nextCaseIndex)||!Number.isInteger(x.nextCaseIndex)||x.nextCaseIndex<0||x.nextCaseIndex>(x.day===2?shiftTwoCases.length:6)||!(x.selectingCase===null||str(x.selectingCase)&&!!getCase(x.selectingCase)))return false;
  if(!Array.isArray(x.read)||!x.read.every(str)||!obj(x.locations)||!Object.values(x.locations).every(v=>v==='inbox'||v==='archive'||v==='trash'))return false;
  if(!Array.isArray(x.records)||!x.records.every(r=>obj(r)&&str(r.id)&&!!getCase(r.id)&&str(r.diagnosis)&&!!getIncident(r.diagnosis)&&num(r.closedAt)&&num(r.reportAt)&&bool(r.reported))||new Set(x.records.map(r=>r.id)).size!==x.records.length)return false;
  if(!Array.isArray(x.incoming)||!x.incoming.every(c=>obj(c)&&str(c.id)&&(!!getCase(c.id)||c.id===CLOSING_CALL_ID)&&str(c.number)&&str(c.caller)))return false;
@@ -51,6 +52,13 @@ export function parseSave(raw:string|null):HotlineSave|null{
   // Migrate old single-shift slots without discarding notes, decisions or files.
   if(obj(d.story)&&d.story.day===undefined){const old=d.story;const late=Array.isArray(old.records)&&old.records.some(r=>obj(r)&&(r.id==='006'||r.id==='007'));d.story={...initialStory(),...old,...(late?{day:2,clearance:2,shiftEnded:false,finalLost:true,loginAt:null,call:null,incoming:[],nextCaseAt:null,dialogStep:0,selectingCase:null}: num(old.nextCaseIndex)&&old.nextCaseIndex===6?{dialogStep:0,selectingCase:null}: {})};}
   if(obj(d.story)&&d.story.pendingDiagnosis===undefined)d.story.pendingDiagnosis=null;
+  // Earlier builds ended on day two before any new calls existed.
+  if(obj(d.story)&&(d.story.mysteryAt===undefined||d.story.mysteryMail===undefined)){
+   if(d.story.day===2){d.story.nextCaseIndex=0;d.story.nextCaseAt=d.story.loginAt===null?null:v.savedAt+FIRST_CALL_DELAY;d.story.shiftEnded=false;}
+   d.story.mysteryAt=null;d.story.mysteryMail=false;
+  }
+  // Legacy saves migrated above may already have the new default fields.
+  if(obj(d.story)&&d.story.day===2&&num(d.story.nextCaseIndex)&&d.story.nextCaseIndex>=6&&Array.isArray(d.story.records)&&!d.story.records.some(r=>obj(r)&&typeof r.id==='string'&&shiftTwoCases.some(c=>c.id===r.id))&&d.story.call===null&&Array.isArray(d.story.incoming)&&!d.story.incoming.length){d.story.nextCaseIndex=0;d.story.nextCaseAt=d.story.loginAt===null?null:v.savedAt+FIRST_CALL_DELAY;}
   if(d.pictures===undefined)d.pictures=[];
   if(!Array.isArray(d.pictures)||!d.pictures.every(validPicture)||new Set(d.pictures.map(p=>p.id)).size!==d.pictures.length||!validStory(d.story)||!Array.isArray(d.windows)||!d.windows.every(validWindow)||new Set(d.windows.map(w=>w.id)).size!==d.windows.length||!(d.active===null||isApp(d.active))||!str(d.notes)||!bool(d.soundEnabled)||!Array.isArray(d.strokes)||!d.strokes.every(validStroke))return null;
   return {version:1,savedAt:v.savedAt,desktop:{pictures:d.pictures,story:d.story,windows:d.windows,active:d.active,notes:d.notes,strokes:d.strokes,soundEnabled:d.soundEnabled}};
@@ -67,5 +75,5 @@ export function listSaves(storage:StorageLike|null=localStore()){return slotIds.
 export function restoreDesktop(save:HotlineSave,now=Date.now()):DesktopSnapshot{
  const d=save.desktop,s=d.story,delta=now-save.savedAt;
  const shift=(t:number|null)=>t===null?null:t+delta;
- return {...d,story:{...s,loginAt:shift(s.loginAt),nextCaseAt:shift(s.nextCaseAt),closingAt:shift(s.closingAt),pendingDiagnosis:s.pendingDiagnosis?{...s.pendingDiagnosis,submittedAt:s.pendingDiagnosis.submittedAt+delta}:null,call:s.call?{...s.call,startedAt:s.call.startedAt+delta}:null,records:s.records.map(r=>({...r,closedAt:r.closedAt+delta,reportAt:r.reportAt+delta}))}};
+ return {...d,story:{...s,loginAt:shift(s.loginAt),nextCaseAt:shift(s.nextCaseAt),closingAt:shift(s.closingAt),mysteryAt:shift(s.mysteryAt),pendingDiagnosis:s.pendingDiagnosis?{...s.pendingDiagnosis,submittedAt:s.pendingDiagnosis.submittedAt+delta}:null,call:s.call?{...s.call,startedAt:s.call.startedAt+delta}:null,records:s.records.map(r=>({...r,closedAt:r.closedAt+delta,reportAt:r.reportAt+delta}))}};
 }

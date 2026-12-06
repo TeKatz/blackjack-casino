@@ -26,7 +26,7 @@ function finishDialogue(s:StoryState){
 describe('First shift cases',()=>{
  it('has 15 natural and 10 paranormal entries with valid references and answers',()=>{
  expect(incidents).toHaveLength(25);expect(incidents.filter(e=>e.category==='natural')).toHaveLength(15);
- expect(new Set(incidents.map(e=>e.id)).size).toBe(25);expect(cases).toHaveLength(7);
+ expect(new Set(incidents.map(e=>e.id)).size).toBe(25);expect(cases).toHaveLength(15);
  for(const e of incidents)for(const id of e.related)expect(getIncident(id)).toBeDefined();
  for(const c of cases)expect(getIncident(c.answer)).toBeDefined();
  expect(searchIncidents('Kratzen','all','de').length).toBeGreaterThan(1);
