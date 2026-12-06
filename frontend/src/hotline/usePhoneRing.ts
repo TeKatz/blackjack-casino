@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 // Only start audio after a user interaction; the tray toggle can silence it.
-export function usePhoneRing(ringing:boolean){
+export function usePhoneRing(ringing:boolean,initialEnabled=true){
  const context=useRef<AudioContext|null>(null);
- const [soundEnabled,setSoundEnabled]=useState(true);
+ const [soundEnabled,setSoundEnabled]=useState(initialEnabled);
  const [unlocked,setUnlocked]=useState(false);
  const unlockRing=()=>{
   if(unlocked)return;

@@ -1,5 +1,5 @@
 import {useRef,useState} from 'react';
-import type {Dispatch,PointerEvent as ReactPointerEvent} from 'react';
+import type {Dispatch,SetStateAction,PointerEvent as ReactPointerEvent} from 'react';
 import {storyMail,unreadMail} from './hotlineStory';
 import type {Folder,StoryState,StoryAction} from './hotlineStory';
 type Language='de'|'en';
@@ -75,11 +75,12 @@ export function Calculator({language}:{language:Language}){
 }
 
 type Point={x:number;y:number};
-type Stroke={points:Point[];color:string;width:number};
+import type {Stroke} from './hotlineSave';
 const palette=['#111111','#777777','#ffffff','#b43838','#ec843c','#efd85b','#4a9854','#3a87a8','#344eaa','#9b57a7','#865c3a','#f0a8c1'];
-export function Paint({language}:{language:Language}){
+export function Paint({language,strokes:externalStrokes,setStrokes:externalSetStrokes}:{language:Language;strokes?:Stroke[];setStrokes?:Dispatch<SetStateAction<Stroke[]>>}){
  const de=language==='de',svg=useRef<SVGSVGElement>(null),drawing=useRef<number|null>(null);
- const [strokes,setStrokes]=useState<Stroke[]>([]),[color,setColor]=useState('#111111'),[width,setWidth]=useState(3),[eraser,setEraser]=useState(false);
+ const [localStrokes,setLocalStrokes]=useState<Stroke[]>([]),[color,setColor]=useState('#111111'),[width,setWidth]=useState(3),[eraser,setEraser]=useState(false);
+ const strokes=externalStrokes??localStrokes,setStrokes=externalSetStrokes??setLocalStrokes;
  const position=(e:ReactPointerEvent<SVGSVGElement>):Point|null=>{const m=svg.current?.getScreenCTM();if(!m)return null;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return {x:Math.max(0,Math.min(640,p.x)),y:Math.max(0,Math.min(400,p.y))};};
  const begin=(e:ReactPointerEvent<SVGSVGElement>)=>{if(e.button!==0||drawing.current!==null)return;const p=position(e);if(!p)return;drawing.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);setStrokes(old=>[...old,{points:[p],color:eraser?'#ffffff':color,width:eraser?Math.max(width,14):width}]);};
  const move=(e:ReactPointerEvent<SVGSVGElement>)=>{if(drawing.current!==e.pointerId)return;const p=position(e);if(p)setStrokes(old=>old.map((s,i)=>i===old.length-1?{...s,points:[...s.points,p]}:s));};

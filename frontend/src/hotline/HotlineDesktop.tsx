@@ -1,4 +1,4 @@
-import {useEffect,useReducer,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useReducer,useRef,useState} from 'react';
 import {HotlinePhone} from './HotlinePhone';
 import {initialStory,storyReducer,unreadMail,nextStoryDeadline} from './hotlineStory';
 import type {PointerEvent as ReactPointerEvent} from 'react';
@@ -9,6 +9,8 @@ import type {WindowRect,Workspace,ResizeEdge} from './windowGeometry';
 import {appLaunchDelay,appLaunchText} from './hotlineTiming';
 import {IncidentCatalogue,CaseFiles,NewsBrowser} from './HotlineCaseApps';
 import {usePhoneRing} from './usePhoneRing';
+import {freshDesktop,writeSave} from './hotlineSave';
+import type {DesktopSnapshot,SavedWindow,SlotId,Stroke} from './hotlineSave';
 import './hotline.css';
 
 export const HOTLINE_MODE_ID='midnight-hotline';
@@ -25,7 +27,7 @@ const apps=[
  {id:'trash',de:'Papierkorb',en:'Recycle bin',titleDe:'Papierkorb',titleEn:'Recycle bin',bodyDe:'Der Papierkorb ist leer.',bodyEn:'The recycle bin is empty.'},
 ] as const;
 type AppId=typeof apps[number]['id'];
-type DeskWindow=WindowRect&{id:AppId;min:boolean;max:boolean;loading:boolean};
+type DeskWindow=SavedWindow&{loading:boolean};
 type Gesture={id:AppId;pointerId:number;edge:ResizeEdge|'move';rect:WindowRect;startX:number;startY:number};
 export function hotlineLobbyMode(language:Language):LobbyMode{
  return {id:HOTLINE_MODE_ID,title:'Midnight Hotline',category:language==='de'?'Mystery · Prototyp':'Mystery · Prototype',description:language==='de'?'Dein erster Arbeitstag an einer ungewöhnlichen Telefonzentrale.':'Your first day at an unusual call center.',enabled:true,secondary:false};
@@ -44,14 +46,31 @@ function AppIcon({id}:{id:AppId}){
  </svg>;
 }
 export function HotlineTileArt(){return <div className="mh-tile-art" aria-hidden="true"><div className="mh-tile-monitor"><div className="mh-tile-screen"><AppIcon id="phone"/><span>ASTER / 2004</span></div></div></div>}
-export function HotlineDesktop({language,onBack,visible=true}:{language:Language;onBack:()=>void;visible?:boolean}){
+export function HotlineDesktop({language,onBack,visible=true,initial,slot}:{language:Language;onBack:()=>void;visible?:boolean;initial?:DesktopSnapshot;slot?:SlotId}){
  const de=language==='de', desktop=useRef<HTMLDivElement>(null);
- const [windows,setWindows]=useState<DeskWindow[]>([]);
- const [active,setActive]=useState<AppId|null>(null),[start,setStart]=useState(false),[notes,setNotes]=useState('');
- const [story,dispatch]=useReducer(storyReducer,undefined,initialStory);
+ const [windows,setWindows]=useState<DeskWindow[]>(()=>initial?.windows.map(w=>({...w,loading:false}))??[]);
+ const [active,setActive]=useState<AppId|null>(initial?.active??null),[start,setStart]=useState(false),[notes,setNotes]=useState(initial?.notes??'');
+ const [strokes,setStrokes]=useState<Stroke[]>(initial?.strokes??[]);
+ const [story,dispatch]=useReducer(storyReducer,initial?.story??initialStory());
+ const [saveError,setSaveError]=useState(false);
+ const saveRef=useRef<DesktopSnapshot>(initial??freshDesktop());
+ const closeTimers=useRef(new Map<AppId,number>());
+ const [closing,setClosing]=useState<AppId[]>([]);
+ const [minimizing,setMinimizing]=useState<AppId[]>([]);
+ const [leaving,setLeaving]=useState(false);
+ const exitTimer=useRef<number|undefined>(undefined);
  const unread=unreadMail(story);
  const ringing=story.incoming.length>0;
- const {unlockRing,soundEnabled,toggleSound}=usePhoneRing(ringing&&visible);
+ const {unlockRing,soundEnabled,toggleSound}=usePhoneRing(ringing&&visible&&!leaving,initial?.soundEnabled??true);
+ // Keep a current committed snapshot for immediate menu/exit flushes and pagehide.
+ useLayoutEffect(()=>{saveRef.current={story,windows:windows.filter(w=>!closing.includes(w.id)).map(({loading,...w})=>({...w,min:w.min||minimizing.includes(w.id)})),active,notes,strokes,soundEnabled};},[story,windows,active,notes,strokes,soundEnabled,closing,minimizing]);
+ const persist=()=>{if(slot!==undefined)setSaveError(!writeSave(slot,saveRef.current));};
+ // Story events are saved immediately; high-frequency drawing/dragging is coalesced.
+ useEffect(()=>{persist();},[story,soundEnabled,slot]);
+ useEffect(()=>{if(slot===undefined)return;const timer=window.setTimeout(persist,250);return ()=>window.clearTimeout(timer);},[windows,active,notes,strokes,closing,minimizing,slot]);
+ useEffect(()=>{if(slot===undefined)return;const flush=()=>{writeSave(slot,saveRef.current);};const timer=window.setInterval(flush,4000);window.addEventListener('pagehide',flush);window.addEventListener('beforeunload',flush);return ()=>{window.clearInterval(timer);window.removeEventListener('pagehide',flush);window.removeEventListener('beforeunload',flush);flush();};},[slot]);
+ const leave=()=>{if(exitTimer.current!==undefined)return;setLeaving(true);const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;exitTimer.current=window.setTimeout(()=>{persist();onBack();},reduced?0:180);};
+ useEffect(()=>()=>{if(exitTimer.current!==undefined)window.clearTimeout(exitTimer.current);for(const timer of closeTimers.current.values())window.clearTimeout(timer);closeTimers.current.clear();},[]);
  const deadline=nextStoryDeadline(story);
  useEffect(()=>{
   if(deadline===null)return;
@@ -72,14 +91,26 @@ export function HotlineDesktop({language,onBack,visible=true}:{language:Language
  },[windows]);
  useEffect(()=>()=>{const timers=launchTimers.current;for(const timer of timers.values())window.clearTimeout(timer);timers.clear();},[]);
  const workspace=():Workspace=>{const el=desktop.current;return {width:Math.max(1,el?.clientWidth||window.innerWidth),height:Math.max(1,(el?.clientHeight||window.innerHeight)-34)};};
- const open=(id:AppId)=>{setStart(false);setActive(id);const bounds=workspace();setWindows(old=>{
+ const open=(id:AppId)=>{const pending=closeTimers.current.get(id);if(pending!==undefined){window.clearTimeout(pending);closeTimers.current.delete(id);}setClosing(old=>old.filter(x=>x!==id));setMinimizing(old=>old.filter(x=>x!==id));setStart(false);setActive(id);const bounds=workspace();setWindows(old=>{
   const found=old.find(w=>w.id===id);const size=windowSize(id);
   return [...old.filter(w=>w.id!==id),found?{...found,min:false}:{id,...fitWindow({x:140+old.length*22,y:42+old.length*22,...size},bounds,id),min:false,max:false,loading:true}];
  });};
  const focus=(id:AppId)=>{setActive(id);setWindows(old=>{const w=old.find(x=>x.id===id);return w&&old.at(-1)?.id!==id?[...old.filter(x=>x.id!==id),w]:old;});};
- const close=(id:AppId)=>{const timer=launchTimers.current.get(id);if(timer!==undefined){window.clearTimeout(timer);launchTimers.current.delete(id);}setWindows(old=>old.filter(w=>w.id!==id));setActive(old=>old===id?null:old);};
- const toggle=(id:AppId,key:'min'|'max')=>{setWindows(old=>old.map(w=>w.id===id?{...w,[key]:!w[key]}:w));if(key==='min')setActive(null);};
- useEffect(()=>{if(!visible)return;const handler=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(start)setStart(false);else onBack();}};window.addEventListener('keydown',handler,true);return ()=>window.removeEventListener('keydown',handler,true);},[start,onBack,visible]);
+ const animateOut=(id:AppId,kind:'close'|'min')=>{
+  if(closeTimers.current.has(id))return;
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(kind==='close')setClosing(old=>[...old,id]);else setMinimizing(old=>[...old,id]);
+  setActive(old=>old===id?null:old);
+  const timer=window.setTimeout(()=>{
+   closeTimers.current.delete(id);
+   if(kind==='close'){const launch=launchTimers.current.get(id);if(launch!==undefined){window.clearTimeout(launch);launchTimers.current.delete(id);}setWindows(old=>old.filter(w=>w.id!==id));setClosing(old=>old.filter(x=>x!==id));}
+   else{setWindows(old=>old.map(w=>w.id===id?{...w,min:true}:w));setMinimizing(old=>old.filter(x=>x!==id));}
+  },reduced?0:150);
+  closeTimers.current.set(id,timer);
+ };
+ const close=(id:AppId)=>animateOut(id,'close');
+ const toggle=(id:AppId,key:'min'|'max')=>{if(key==='min'){animateOut(id,'min');return;}setWindows(old=>old.map(w=>w.id===id?{...w,max:!w.max}:w));};
+ useEffect(()=>{if(!visible)return;const handler=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(start)setStart(false);else leave();}};window.addEventListener('keydown',handler,true);return ()=>window.removeEventListener('keydown',handler,true);},[start,onBack,visible]);
  useEffect(()=>{const el=desktop.current;if(!el||!visible)return;const fit=()=>{if(!el.clientWidth||!el.clientHeight)return;const bounds={width:el.clientWidth,height:Math.max(1,el.clientHeight-34)};setWindows(old=>old.map(w=>({...w,...fitWindow(w,bounds,w.id)})));};fit();const observer=new ResizeObserver(fit);observer.observe(el);return ()=>{observer.disconnect();gesture.current=null;};},[visible]);
  const begin=(e:ReactPointerEvent<HTMLElement>,w:DeskWindow,edge:ResizeEdge|'move')=>{
   if(w.max||e.button!==0||gesture.current||(edge==='move'&&(e.target as Element).closest('button')))return;
@@ -90,15 +121,15 @@ export function HotlineDesktop({language,onBack,visible=true}:{language:Language
  const move=(e:ReactPointerEvent<HTMLElement>)=>{const g=gesture.current;if(!g||g.pointerId!==e.pointerId)return;const dx=e.clientX-g.startX,dy=e.clientY-g.startY,bounds=workspace();const rect=g.edge==='move'?moveWindow(g.rect,dx,dy,bounds,g.id):resizeWindow(g.rect,g.edge,dx,dy,bounds,g.id);setWindows(old=>old.map(w=>w.id===g.id?{...w,...rect}:w));};
  const finish=(e:ReactPointerEvent<HTMLElement>)=>{if(gesture.current?.pointerId===e.pointerId)gesture.current=null;};
  const label=(a:typeof apps[number])=>de?a.de:a.en;
- return <main className="mh-desktop" ref={desktop} aria-label="Midnight Hotline" hidden={!visible} onPointerDownCapture={unlockRing} onKeyDownCapture={unlockRing}>
+ return <main className={"mh-desktop"+(leaving?" mh-desktop-leaving":"")} ref={desktop} aria-label="Midnight Hotline" hidden={!visible} onPointerDownCapture={unlockRing} onKeyDownCapture={unlockRing}>
   <CompanyWallpaper/>
   <div className="mh-icons">{apps.map(a=><button key={a.id} className={"mh-shortcut"+(a.id==="mail"&&unread>0?" mh-shortcut-unread":"")+(a.id==="phone"&&ringing?" mh-shortcut-ringing":"")} type="button" onClick={()=>open(a.id)}><AppIcon id={a.id}/>{a.id==="mail"&&unread>0&&<b className="mh-mail-badge" aria-label={unread+(de?" ungelesene Nachrichten":" unread messages")}>{unread}</b>}{a.id==="phone"&&ringing&&<b className="mh-ring-badge" aria-label={de?"Eingehender Anruf":"Incoming call"}>!</b>}<span>{label(a)}</span></button>)}</div>
-  {apps.map(a=>{const w=windows.find(x=>x.id===a.id);if(!w)return null;const i=windows.indexOf(w);return <section key={w.id} hidden={w.min} aria-busy={w.loading} className={'mh-window mh-window-'+w.id+(w.loading?' mh-window-loading':'')+(w.max?' mh-max':'')+(active===w.id?' mh-focused':'')} style={w.max?{zIndex:10+i}:{left:w.x,top:w.y,width:w.width,height:w.height,zIndex:10+i}} onPointerDown={()=>focus(w.id)} aria-label={de?a.titleDe:a.titleEn}>
+  {apps.map(a=>{const w=windows.find(x=>x.id===a.id);if(!w)return null;const i=windows.indexOf(w);return <section key={w.id} hidden={w.min} aria-busy={w.loading} className={'mh-window mh-window-'+w.id+(w.loading?' mh-window-loading':'')+(w.max?' mh-max':'')+(active===w.id?' mh-focused':'')+(closing.includes(w.id)||minimizing.includes(w.id)?' mh-window-exiting':'')} style={w.max?{zIndex:10+i}:{left:w.x,top:w.y,width:w.width,height:w.height,zIndex:10+i}} onPointerDown={()=>focus(w.id)} aria-label={de?a.titleDe:a.titleEn}>
    <header className="mh-titlebar" onPointerDown={e=>begin(e,w,'move')} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} onDoubleClick={e=>{if(!(e.target as Element).closest('button'))toggle(w.id,'max');}}><AppIcon id={w.id}/><strong>{de?a.titleDe:a.titleEn}</strong><button type="button" aria-label={de?'Minimieren':'Minimize'} onClick={()=>toggle(w.id,'min')}>_</button><button type="button" aria-label={de?'Maximieren / Wiederherstellen':'Maximize / Restore'} onClick={()=>toggle(w.id,'max')}>{w.max?'❐':'□'}</button><button type="button" className="mh-close" aria-label={de?'Schließen':'Close'} onClick={()=>close(w.id)}>×</button></header>
-   <div className={'mh-window-content'+(['phone','mail','calculator','paint','catalog','cases','news'].includes(w.id)?' mh-program-content':'')}>{w.loading?<div className="mh-app-launch" role="status"><AppIcon id={w.id}/><strong>{de?a.titleDe:a.titleEn}</strong><span>{appLaunchText(w.id,language)}</span><div className="mh-launch-track" aria-hidden="true"><i style={{animationDuration:appLaunchDelay(w.id)+'ms'}}/></div></div>:w.id==='phone'?<HotlinePhone language={language} story={story} dispatch={dispatch} onOpenCatalogue={()=>open('catalog')}/>:w.id==='catalog'?<IncidentCatalogue language={language} story={story} dispatch={dispatch} onSubmitted={()=>{close('catalog');open('phone');}}/>:w.id==='cases'?<CaseFiles language={language} story={story}/>:w.id==='news'?<NewsBrowser language={language} story={story}/>:w.id==='mail'?<Inbox language={language} story={story} dispatch={dispatch}/>:w.id==='calculator'?<Calculator language={language}/>:w.id==='paint'?<Paint language={language}/>:w.id==='notes'?<textarea aria-label={de?'Notizen':'Notes'} value={notes} onChange={e=>setNotes(e.target.value)}/>:<><AppIcon id={w.id}/><p>{de?a.bodyDe:a.bodyEn}</p></>}</div><footer className="mh-window-status">{w.loading?(de?'Anwendung wird gestartet…':'Starting application…'):(de?'Bereit':'Ready')}</footer>
+   <div className={'mh-window-content'+(['phone','mail','calculator','paint','catalog','cases','news'].includes(w.id)?' mh-program-content':'')}>{w.loading?<div className="mh-app-launch" role="status"><AppIcon id={w.id}/><strong>{de?a.titleDe:a.titleEn}</strong><span>{appLaunchText(w.id,language)}</span><div className="mh-launch-track" aria-hidden="true"><i style={{animationDuration:appLaunchDelay(w.id)+'ms'}}/></div></div>:w.id==='phone'?<HotlinePhone language={language} story={story} dispatch={dispatch} onOpenCatalogue={()=>open('catalog')}/>:w.id==='catalog'?<IncidentCatalogue language={language} story={story} dispatch={dispatch} onSubmitted={()=>{close('catalog');open('phone');}}/>:w.id==='cases'?<CaseFiles language={language} story={story}/>:w.id==='news'?<NewsBrowser language={language} story={story}/>:w.id==='mail'?<Inbox language={language} story={story} dispatch={dispatch}/>:w.id==='calculator'?<Calculator language={language}/>:w.id==='paint'?<Paint language={language} strokes={strokes} setStrokes={setStrokes}/>:w.id==='notes'?<textarea aria-label={de?'Notizen':'Notes'} value={notes} onChange={e=>setNotes(e.target.value)}/>:<><AppIcon id={w.id}/><p>{de?a.bodyDe:a.bodyEn}</p></>}</div><footer className="mh-window-status">{w.loading?(de?'Anwendung wird gestartet…':'Starting application…'):(de?'Bereit':'Ready')}</footer>
    {!w.max&&resizeEdges.map(edge=><div key={edge} className={'mh-resize-handle mh-resize-'+edge} data-resize-edge={edge} aria-hidden="true" onPointerDown={e=>begin(e,w,edge)} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}/>)}
   </section>})}
-  {start&&<aside className="mh-start-menu"><header>ASTER Workstation <small>ASTER Response Services · 2004</small></header>{apps.map(a=><button type="button" key={a.id} onClick={()=>open(a.id)}><AppIcon id={a.id}/>{label(a)}</button>)}<button type="button" className="mh-logoff" onClick={onBack}>{de?'Abmelden – zum Hauptmenü':'Log off – return to main menu'}</button></aside>}
-  <footer className="mh-taskbar"><button className="mh-start" type="button" aria-expanded={start} onClick={()=>setStart(x=>!x)}><span aria-hidden="true">✦</span> {de?'Start':'Start'}</button><div className="mh-tasks">{windows.map(w=><button type="button" key={w.id} className={active===w.id&&!w.min?'mh-task-active':''} onClick={()=>{if(active===w.id&&!w.min)toggle(w.id,'min');else open(w.id);}}><AppIcon id={w.id}/>{label(apps.find(a=>a.id===w.id)!)}{w.id==='mail'&&unread>0&&<span className="mh-task-unread">{unread}</span>}{w.id==='phone'&&ringing&&<span className="mh-task-unread">!</span>}{w.loading&&<span className="mh-task-loading" aria-label={de?'Wird geladen':'Loading'}>⌛</span>}</button>)}</div><div className="mh-tray"><span title={de?'ASTER Intranet verbunden':'ASTER intranet connected'}>▣</span><button type="button" className={'mh-tray-mail'+(unread?' mh-tray-unread':'')} onClick={()=>open('mail')} aria-label={de?'Posteingang: '+unread+' ungelesen':'Inbox: '+unread+' unread'} title={de?'Posteingang':'Inbox'}>✉{unread>0&&<sup>{unread}</sup>}</button>{ringing&&<button type="button" className="mh-tray-ring" onClick={()=>open('phone')} aria-label={de?'Eingehender Anruf':'Incoming call'}>☎</button>}<button type="button" className="mh-sound-toggle" aria-pressed={soundEnabled} onClick={toggleSound} title={de?'Klingelton umschalten':'Toggle ringtone'} aria-label={de?'Klingelton umschalten':'Toggle ringtone'}>{soundEnabled?'♪':'×♪'}</button><time>23:48</time><button type="button" onClick={onBack} title={de?'Zum Hauptmenü':'Return to main menu'} aria-label={de?'Zum Hauptmenü':'Return to main menu'}>⏻</button></div></footer>
+  {start&&<aside className="mh-start-menu"><header>ASTER Workstation <small>ASTER Response Services · 2004</small></header>{apps.map(a=><button type="button" key={a.id} onClick={()=>open(a.id)}><AppIcon id={a.id}/>{label(a)}</button>)}<button type="button" className="mh-logoff" onClick={leave}>{de?'Abmelden – zum Hauptmenü':'Log off – return to main menu'}</button></aside>}
+  <footer className="mh-taskbar"><button className="mh-start" type="button" aria-expanded={start} onClick={()=>setStart(x=>!x)}><span aria-hidden="true">✦</span> {de?'Start':'Start'}</button><div className="mh-tasks">{apps.map(a=>windows.find(w=>w.id===a.id)).filter((w):w is DeskWindow=>!!w).map(w=><button type="button" key={w.id} className={active===w.id&&!w.min?'mh-task-active':''} onClick={()=>{if(active===w.id&&!w.min)toggle(w.id,'min');else open(w.id);}}><AppIcon id={w.id}/>{label(apps.find(a=>a.id===w.id)!)}{w.id==='mail'&&unread>0&&<span className="mh-task-unread">{unread}</span>}{w.id==='phone'&&ringing&&<span className="mh-task-unread">!</span>}{w.loading&&<span className="mh-task-loading" aria-label={de?'Wird geladen':'Loading'}>⌛</span>}</button>)}</div><div className="mh-tray"><span title={de?'ASTER Intranet verbunden':'ASTER intranet connected'}>▣</span><button type="button" className={'mh-tray-mail'+(unread?' mh-tray-unread':'')} onClick={()=>open('mail')} aria-label={de?'Posteingang: '+unread+' ungelesen':'Inbox: '+unread+' unread'} title={de?'Posteingang':'Inbox'}>✉{unread>0&&<sup>{unread}</sup>}</button>{ringing&&<button type="button" className="mh-tray-ring" onClick={()=>open('phone')} aria-label={de?'Eingehender Anruf':'Incoming call'}>☎</button>}<button type="button" className="mh-sound-toggle" aria-pressed={soundEnabled} onClick={toggleSound} title={de?'Klingelton umschalten':'Toggle ringtone'} aria-label={de?'Klingelton umschalten':'Toggle ringtone'}>{soundEnabled?'♪':'×♪'}</button>{slot!==undefined&&<span className={'mh-save-indicator'+(saveError?' mh-save-error':'')} role="status" title={saveError?(de?'Speichern fehlgeschlagen':'Save failed'):(de?'Automatische Speicherung aktiv':'Autosave active')}>{saveError?'!':'▣'}</span>}<time>23:48</time><button type="button" onClick={leave} title={de?'Zum Hauptmenü':'Return to main menu'} aria-label={de?'Zum Hauptmenü':'Return to main menu'}>⏻</button></div></footer>
  </main>;
 }

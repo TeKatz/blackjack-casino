@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {Dispatch} from 'react';
 import {AUTH_LOAD_MS,EMPLOYEE_NAME,HOTLINE_PASSWORD,SUPERVISOR_NUMBER,activeCase,isSupervisorCall} from './hotlineStory';
 import type {StoryState,StoryAction} from './hotlineStory';
@@ -7,6 +7,17 @@ type Props={language:'de'|'en';story:StoryState;dispatch:Dispatch<StoryAction>;o
 export function HotlinePhone({language,story,dispatch,onOpenCatalogue}:Props){
  const de=language==='de';
  const [password,setPassword]=useState(''),[error,setError]=useState(false),[number,setNumber]=useState('');
+ const log=useRef<HTMLDivElement>(null);
+ const [revealed,setRevealed]=useState('');
+ const lineKey=(story.call?.status==='connected'?(story.call.id??story.call.number)+':'+story.call.startedAt+':'+story.dialogStep:'');
+ const lineReady=!lineKey||revealed===lineKey;
+ useEffect(()=>{
+  if(!lineKey)return;
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const timer=window.setTimeout(()=>setRevealed(lineKey),reduced?0:280);
+  const el=log.current;if(el)el.scrollTo({top:el.scrollHeight,behavior:reduced?'auto':'smooth'});
+  return ()=>window.clearTimeout(timer);
+ },[lineKey]);
  const [ready,setReady]=useState(()=>story.loginAt!==null&&Date.now()>=story.loginAt+AUTH_LOAD_MS);
  useEffect(()=>{
   if(story.loginAt===null)return;
@@ -15,7 +26,7 @@ export function HotlinePhone({language,story,dispatch,onOpenCatalogue}:Props){
   return ()=>window.clearTimeout(timer);
  },[story.loginAt]);
  const login=()=>{if(password!==HOTLINE_PASSWORD){setError(true);return;}setError(false);setPassword('');dispatch({type:'login',password,now:Date.now()});};
- if(story.loginAt===null)return <div className="mh-phone-login">
+ if(story.loginAt===null)return <div className="mh-phone-login mh-content-enter">
   <header><span className="mh-phone-brand">A</span><div><strong>ASTER Hotline</strong><small>Call Management System · 3.2</small></div></header>
   <form onSubmit={e=>{e.preventDefault();login();}}>
    <p>{de?'Bitte melden Sie sich mit Ihren persönlichen Zugangsdaten an.':'Sign in with your assigned credentials.'}</p>
@@ -28,20 +39,20 @@ export function HotlinePhone({language,story,dispatch,onOpenCatalogue}:Props){
  if(!ready)return <div className="mh-app-launch" role="status"><span className="mh-phone-brand">A</span><strong>{de?'Anmeldung erfolgreich':'Authentication successful'}</strong><span>{de?'Telefonzentrale wird initialisiert…':'Initializing call management…'}</span><div className="mh-launch-track"><i style={{animationDuration:AUTH_LOAD_MS+'ms'}}/></div></div>;
  const call=story.call,customer=activeCase(story),supervisor=isSupervisorCall(story);
  const dial=()=>{if(number&&!call)dispatch({type:'dial',number,now:Date.now()});};
- return <div className="mh-phone-app">
+ return <div className="mh-phone-app mh-content-enter">
   <div className="mh-app-menu">ASTER Hotline 3.2 <span>{EMPLOYEE_NAME} · ONLINE</span></div>
   <div className="mh-phone-banner"><span className="mh-phone-led"/><div><strong>{de?'Interne Leitung verbunden':'Internal line connected'}</strong><small>{story.orientationDone?(de?'Kundenleitung: Verfügbar':'Customer line: Available'):(de?'Kundenleitung: Einweisung ausstehend':'Customer line: orientation pending')}</small></div><b>OP-017</b></div>
   <div className="mh-phone-workspace">
    <div className="mh-phone-queue"><h3>{de?'Eingehende Anrufe':'Incoming calls'} <span>{story.incoming.length}</span></h3>
-    {story.incoming.length===0?<div className="mh-phone-empty">{de?'Keine Anrufe in der Warteschlange.':'No calls in the queue.'}</div>:story.incoming.map(c=><div key={c.id} className="mh-phone-queue-item"><strong>{c.caller}</strong><small>{c.number}</small><button type="button" disabled={!!call} onClick={()=>dispatch({type:'accept',id:c.id,now:Date.now()})}>{de?'Annehmen':'Accept'}</button></div>)}
+    {story.incoming.length===0?<div className="mh-phone-empty">{de?'Keine Anrufe in der Warteschlange.':'No calls in the queue.'}</div>:story.incoming.map(c=><div key={c.id} className="mh-phone-queue-item mh-content-enter"><strong>{c.caller}</strong><small>{c.number}</small><button type="button" disabled={!!call} onClick={()=>dispatch({type:'accept',id:c.id,now:Date.now()})}>{de?'Annehmen':'Accept'}</button></div>)}
     <h3>{de?'Aktive Verbindung':'Active connection'}</h3>
-    <div className="mh-phone-call" role="status">{!call?<p>{de?'Keine aktive Verbindung.':'No active connection.'}</p>:<>
+    <div className="mh-phone-call" aria-live="polite">{!call?<p>{de?'Keine aktive Verbindung.':'No active connection.'}</p>:<>
       <strong>{call.direction==='outgoing'?(de?'Ausgehend':'Outgoing'):(de?'Eingehend':'Incoming')} · {call.number}</strong>
-      <p>{call.status==='dialing'?(de?'Verbindung wird aufgebaut…':'Connecting…'):call.status==='unavailable'?(de?'Teilnehmer nicht erreichbar.':'Extension unavailable.'):call.direction==='outgoing'&&call.number===SUPERVISOR_NUMBER?(de?'Supervisor · Verbunden':'Supervisor · Connected'):(call.caller+' · '+(de?'Verbunden':'Connected'))}</p>
-      {(supervisor||customer)&&<div className="mh-phone-dialog">
+      <p key={call.status} className="mh-content-enter">{call.status==='dialing'?(de?'Verbindung wird aufgebaut…':'Connecting…'):call.status==='unavailable'?(de?'Teilnehmer nicht erreichbar.':'Extension unavailable.'):call.direction==='outgoing'&&call.number===SUPERVISOR_NUMBER?(de?'Supervisor · Verbunden':'Supervisor · Connected'):(call.caller+' · '+(de?'Verbunden':'Connected'))}</p>
+      {(supervisor||customer)&&<div className="mh-phone-dialog mh-content-enter" key={call.startedAt}>
        <div className="mh-conversation-heading"><small>{supervisor?(de?'Nachtschichtleitung':'Night Supervisor'):customer?.caller}</small><small>{customer?customer.address:''}</small></div>
-       <div className="mh-conversation-log">{(supervisor?briefing:customer?.lines??[]).slice(0,story.dialogStep+1).map((line,i)=><p key={i} className={i===story.dialogStep?'mh-current-line':''}>{local(line,language)}</p>)}</div>
-       {customer&&story.dialogStep>=customer.lines.length-1?<button type="button" className="mh-dialog-next" onClick={()=>{dispatch({type:'openCatalogue'});onOpenCatalogue?.();}}>{de?'Katalog öffnen':'Open Catalogue'}</button>:<button type="button" className="mh-dialog-next" onClick={()=>dispatch({type:'advance',now:Date.now()})}>{supervisor?(story.dialogStep===0?(de?'Ja, ich höre Sie.':'Yes, I can hear you.'):story.dialogStep===briefing.length-1?(de?'Verstanden.':'Understood.'):(de?'Weiter':'Continue')):(de?'Weiter zuhören':'Continue listening')}</button>}
+       <div className="mh-conversation-log" ref={log}>{(supervisor?briefing:customer?.lines??[]).slice(0,story.dialogStep+1).map((line,i)=><p key={i} className={i===story.dialogStep?'mh-current-line':''}>{local(line,language)}</p>)}</div>
+       {customer&&story.dialogStep>=customer.lines.length-1?<button type="button" className="mh-dialog-next" disabled={!lineReady} onClick={()=>{dispatch({type:'openCatalogue'});onOpenCatalogue?.();}}>{de?'Katalog öffnen':'Open Catalogue'}</button>:<button type="button" className="mh-dialog-next" disabled={!lineReady} onClick={()=>dispatch({type:'advance',now:Date.now()})}>{supervisor?(story.dialogStep===0?(de?'Ja, ich höre Sie.':'Yes, I can hear you.'):story.dialogStep===briefing.length-1?(de?'Verstanden.':'Understood.'):(de?'Weiter':'Continue')):(de?'Weiter zuhören':'Continue listening')}</button>}
       </div>}
      </>}</div>
    </div>
