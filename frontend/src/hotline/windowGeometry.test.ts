@@ -18,5 +18,8 @@ describe('Hotline window geometry',()=>{
   expect(fitWindow(rect,{width:200,height:100},'mail')).toEqual({x:0,y:0,width:200,height:100});
   expect(moveWindow(rect,999,999,bounds,'notes')).toEqual({...rect,x:440,y:350});
   expect(windowSize('calculator')).toEqual({width:300,height:350});
+  expect(windowSize('evidence')).toEqual({width:780,height:680});
+  expect(fitWindow({x:20,y:80,width:780,height:520},{width:1200,height:800},'evidence')).toMatchObject({width:780,height:560});
+  expect(fitWindow({x:0,y:0,width:780,height:680},{width:500,height:400},'evidence')).toEqual({x:0,y:0,width:500,height:400});
  });
 });

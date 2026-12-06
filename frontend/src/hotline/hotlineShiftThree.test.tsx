@@ -8,7 +8,7 @@ import type {SetupCommand} from './hotlineEvidence';
 import {initialStory,storyReducer,storyMail,HOTLINE_PASSWORD,AUTH_LOAD_MS,FIRST_CALL_DELAY,NEXT_CALL_DELAY,THANK_YOU_DELAY,GOODBYE_DELAY,canSelectDiagnosis,conversationClosing,nextStoryDeadline} from './hotlineStory';
 import type {StoryState} from './hotlineStory';
 import {freshDesktop,parseSave,restoreDesktop} from './hotlineSave';
-import {EvidenceSetup,EvidenceAnalysis,makeKnockSamples,waveform} from './HotlineEvidenceApp';
+import {EvidenceSetup,EvidenceAnalysis,EvidenceImage,makeKnockSamples,waveform} from './HotlineEvidenceApp';
 import {HotlineDesktop} from './HotlineDesktop';
 function begin():StoryState{
  const s={...initialStory(),day:2 as const,clearance:2 as const,shiftEnded:true,mysteryMail:true,orientationDone:true,supervisorMail:true,nextCaseIndex:8};
@@ -115,5 +115,22 @@ describe('Third shift and evidence analysis',()=>{
  expect(waveform(new Float32Array([-.5,.2,-.1,.7]),2)).toEqual([[-.5,expect.closeTo(.2,5)],[expect.closeTo(-.1,5),expect.closeTo(.7,5)]]);
  const peak=(x:Float32Array,at:number)=>Math.max(...x.slice(Math.floor(at*rate),Math.floor((at+.1)*rate)).map(Math.abs));
  expect(peak(a,1.1)).toBeGreaterThan(.1);expect(peak(a,3.3)).toBeLessThan(.05);expect(peak(b,3.3)).toBeGreaterThan(.1);
+ });
+});
+
+describe('Photo evidence replacements',()=>{
+ it('uses two real local photographic sources for the four image records and a separately drawn plan',()=>{
+  const storage=caseEvidence('020'),corridor=caseEvidence('023');
+  const render=(f:typeof evidenceFiles[number])=>renderToStaticMarkup(<EvidenceImage file={f} language="en"/>);
+  expect(render(storage[0])).toContain('data-photo-source="storage-room"');
+  expect(render(storage[1])).toContain('data-photo-detail="true"');
+  expect(render(corridor[0])).toContain('data-photo-source="abandoned-corridor"');
+  expect(render(corridor[1])).toContain('viewBox="48 8 225 408"');
+  for(const f of [...storage,...corridor.filter(f=>f.kind==='image')])expect(render(f)).toContain('<image');
+  expect(render(corridor[2])).toContain('NO OPENING');
+  expect(storage[0].capture).toBe(storage[1].capture);
+  expect(corridor[0].capture).toBe(corridor[1].capture);
+  expect(getCase('020')?.answer).toBe('N-007');
+  expect(getCase('023')?.answer).toBe('S-001');
  });
 });

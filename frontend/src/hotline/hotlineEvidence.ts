@@ -6,11 +6,11 @@ export const evidenceFiles:readonly EvidenceFile[]=[
  {id:'018-a',caseId:'018',name:'REC_018_A.wav',kind:'audio',capture:'05.10.2004 · 23:11',description:['Erste Aufnahme, ohne Kontaktversuch.','First recording, without contact attempt.'],source:'knock-a'},
  {id:'018-b',caseId:'018',name:'REC_018_B.wav',kind:'audio',capture:'05.10.2004 · 23:14',description:['Der einzelne Schlag zu Beginn stammt von der Anruferin.','The single knock at the start is from the caller.'],source:'knock-b'},
  {id:'019-a',caseId:'019',name:'REC_019.ogg',kind:'audio',capture:'06.10.2004 · 21:55',description:['Aufnahme an der Schlafzimmerwand.','Recording against the bedroom wall.'],source:'saw'},
- {id:'020-a',caseId:'020',name:'IMG_020_A.jpg',kind:'image',capture:'06.10.2004 · 20:10',description:['Lagerraum, erste Kameraposition.','Storage room, first camera position.'],source:'reflection-a'},
- {id:'020-b',caseId:'020',name:'IMG_020_B.jpg',kind:'image',capture:'06.10.2004 · 20:11',description:['Lagerraum, zweite Kameraposition.','Storage room, second camera position.'],source:'reflection-b'},
- {id:'023-a',caseId:'023',name:'IMG_023_A.bmp',kind:'image',capture:'05.10.2004 · 19:32',description:['Feste Kamera, Kontrollaufnahme vom Vortag.','Fixed camera, inspection image from previous day.'],source:'door-a'},
- {id:'023-b',caseId:'023',name:'IMG_023_B.bmp',kind:'image',capture:'06.10.2004 · 19:33',description:['Feste Kamera, aktuelle Kontrollaufnahme.','Fixed camera, current inspection image.'],source:'door-b'},
- {id:'023-p',caseId:'023',name:'PLAN_023.bmp',kind:'plan',capture:'12.08.1999 · 09:00',description:['Freigegebener Grundriss, Westwand.','Approved floor plan, west wall.'],source:'plan'},
+ {id:'020-a',caseId:'020',name:'IMG_020_A.jpg',kind:'image',capture:'06.10.2004 · 20:10',description:['Lagerraum, Gesamtaufnahme. Auffälliger heller Bereich oberhalb der Regale.','Storage room, full frame. Bright area above the shelves.'],source:'reflection-a'},
+ {id:'020-b',caseId:'020',name:'IMG_020_B.jpg',kind:'image',capture:'06.10.2004 · 20:10',description:['Detailausschnitt derselben Aufnahme: Deckenbeleuchtung und oberer Regalbereich.','Detail crop of the same photograph: ceiling lights and upper shelving.'],source:'reflection-b'},
+ {id:'023-a',caseId:'023',name:'IMG_023_A.bmp',kind:'image',capture:'06.10.2004 · 19:33',description:['Kontrollaufnahme des Korridors. Aufnahme vom markierten Kamerastandpunkt.','Corridor inspection photograph. Taken from the marked camera position.'],source:'door-a'},
+ {id:'023-b',caseId:'023',name:'IMG_023_B.bmp',kind:'image',capture:'06.10.2004 · 19:33',description:['Detailausschnitt der linken Wand aus derselben Kontrollaufnahme.','Detail crop of the left wall from the same inspection photograph.'],source:'door-b'},
+ {id:'023-p',caseId:'023',name:'PLAN_023.bmp',kind:'plan',capture:'12.08.1999 · 09:00',description:['Freigegebener Bestandsplan von 1999. Kamerastandpunkt und betroffene Wand W-01 markiert.','Approved 1999 floor plan. Camera position and affected wall W-01 marked.'],source:'plan'},
 ];
 export function caseEvidence(caseId:string|undefined){return evidenceFiles.filter(e=>e.caseId===caseId);}
 export function canAccessEvidence(file:EvidenceFile,received:readonly string[]){return received.includes(file.caseId);}
