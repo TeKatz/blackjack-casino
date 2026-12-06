@@ -19,6 +19,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: dev
+      - name: Install image conversion dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version
+          ffprobe -version
       - name: Fetch and verify exact licensed original photographs
         run: |
           command -v ffmpeg
