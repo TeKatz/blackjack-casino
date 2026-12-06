@@ -8,7 +8,7 @@ import type {SetupCommand} from './hotlineEvidence';
 import {initialStory,storyReducer,storyMail,HOTLINE_PASSWORD,AUTH_LOAD_MS,FIRST_CALL_DELAY,NEXT_CALL_DELAY,THANK_YOU_DELAY,GOODBYE_DELAY,canSelectDiagnosis,conversationClosing,nextStoryDeadline} from './hotlineStory';
 import type {StoryState} from './hotlineStory';
 import {freshDesktop,parseSave,restoreDesktop} from './hotlineSave';
-import {EvidenceSetup,EvidenceAnalysis,EvidenceImage,makeKnockSamples,waveform} from './HotlineEvidenceApp';
+import {EvidenceSetup,EvidenceAnalysis,EvidenceImage,makeKnockSamples,waveform,evidenceWheelZoom} from './HotlineEvidenceApp';
 import {HotlineDesktop} from './HotlineDesktop';
 function begin():StoryState{
  const s={...initialStory(),day:2 as const,clearance:2 as const,shiftEnded:true,mysteryMail:true,orientationDone:true,supervisorMail:true,nextCaseIndex:8};
@@ -134,3 +134,5 @@ describe('Photo evidence replacements',()=>{
   expect(getCase('023')?.answer).toBe('S-001');
  });
 });
+
+describe('Evidence wheel zoom',()=>{it('zooms in/out in tenths, stays in the slider range and ignores zero delta',()=>{expect(evidenceWheelZoom(1,-100)).toBe(1.1);expect(evidenceWheelZoom(1.1,100)).toBe(1);expect(evidenceWheelZoom(3,-100)).toBe(3);expect(evidenceWheelZoom(1,100)).toBe(1);expect(evidenceWheelZoom(2,0)).toBe(2);});});
