@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {freshDesktop,writeSave,readSave,parseSave,listSaves,restoreDesktop,saveKey} from './hotlineSave';
+import {freshDesktop,writeSave,readSave,parseSave,listSaves,restoreDesktop,saveKey,createPicture,movePicture,trashPicture,prepareNextDay} from './hotlineSave';
 import {storyReducer,HOTLINE_PASSWORD,SUPERVISOR_MAIL_DELAY,CALL_CONNECT_MS,SUPERVISOR_NUMBER} from './hotlineStory';
 function storage(){const map=new Map<string,string>();return {getItem:(k:string)=>map.get(k)??null,setItem:(k:string,v:string)=>{map.set(k,v);}};}
 describe('Hotline durable save slots',()=>{
@@ -38,5 +38,37 @@ describe('Hotline durable save slots',()=>{
   expect(s.dialogStep).toBe(1);expect(s.call?.id).toBe('002');expect(s.records[0].reportAt).toBe(135200);expect(s.read).toEqual(['it']);expect(s.locations.welcome).toBe('archive');
   expect(storyReducer(s,{type:'tick',now:135199}).records[0].reported).toBe(false);
   expect(storyReducer(s,{type:'tick',now:135200}).records[0].reported).toBe(true);
+ });
+});
+
+describe('Day checkpoints and desktop image files',()=>{
+ it('preserves independent image snapshots and trash state',()=>{
+  let d=freshDesktop();const strokes=[{points:[{x:2,y:3}],width:3,color:'#111111'}];
+  for(let i=0;i<3;i++)d.pictures=createPicture(d.pictures,'Drawing '+i,strokes,{width:800,height:600});
+  expect(d.pictures).toHaveLength(3);expect(new Set(d.pictures.map(p=>p.id)).size).toBe(3);
+  const id=d.pictures[0].id;strokes[0].points[0].x=500;expect(d.pictures[0].strokes[0].points[0].x).toBe(2);
+  d.pictures=movePicture(d.pictures,id,9000,-10,{width:800,height:600});expect(d.pictures[0].x).toBe(706);expect(d.pictures[0].y).toBe(0);
+  d.pictures=trashPicture(d.pictures,id);expect(d.pictures.filter(f=>!f.trashed)).toHaveLength(2);
+  const store=storage();expect(writeSave(1,d,1000,store)).toBe(true);expect(readSave(1,store)?.desktop.pictures).toEqual(d.pictures);
+  d.pictures=trashPicture(d.pictures,id,false);expect(d.pictures.filter(f=>!f.trashed)).toHaveLength(3);
+ });
+ it('keeps files and records while clearing login and windows for day two',()=>{
+  const d=freshDesktop();d.story={...d.story,shiftEnded:true,finalLost:true,paintWarning:true,loginAt:100};d.notes='Keep me';d.pictures=createPicture([],'Test',[{points:[{x:2,y:3}],width:3,color:'#111111'}],{width:800,height:600});
+  const next=prepareNextDay(d);expect(next.story.day).toBe(2);expect(next.story.clearance).toBe(2);expect(next.story.loginAt).toBeNull();expect(next.notes).toBe(d.notes);expect(next.pictures).toEqual(d.pictures);expect(next.story.paintWarning).toBe(true);
+ });
+ it('migrates existing version one snapshots',()=>{
+  const d=freshDesktop();const {day,clearance,shiftEnded,finalLost,closingAt,paintWarning,...legacyStory}=d.story;
+  const {pictures,...legacy}=d;
+  const old=JSON.stringify({version:1,savedAt:1000,desktop:{...legacy,story:legacyStory}});
+  expect(parseSave(old)?.desktop.story.day).toBe(1);expect(parseSave(old)?.desktop.pictures).toEqual([]);
+ });
+ it('pauses the final call and closing callback while the game is closed',()=>{
+  const d=freshDesktop();d.story={...d.story,loginAt:0,orientationDone:true,supervisorMail:true,nextCaseIndex:6,call:{direction:'incoming',status:'connected',startedAt:1000,caller:'Evelyn Shaw',number:'5501006',id:'006'},dialogStep:2};
+  const restored=restoreDesktop({version:1,savedAt:31000,desktop:d},131000).story;
+  expect(restored.call?.startedAt).toBe(101000);
+  expect(storyReducer(restored,{type:'tick',now:160999}).call?.id).toBe('006');
+  const end=storyReducer(restored,{type:'tick',now:161000});expect(end.finalLost).toBe(true);
+  const closing=restoreDesktop({version:1,savedAt:162000,desktop:{...d,story:end}},262000).story;
+  expect(closing.closingAt).toBe(266000);
  });
 });

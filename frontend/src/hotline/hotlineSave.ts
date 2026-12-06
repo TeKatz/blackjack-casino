@@ -1,6 +1,7 @@
-import {initialStory} from './hotlineStory';
+import {initialStory,storyReducer} from './hotlineStory';
 import type {StoryState} from './hotlineStory';
 import {cases,getCase,getIncident,briefing} from './hotlineContent';
+import {CLOSING_CALL_ID,FINAL_LINES} from './hotlineDay';
 import type {WindowRect} from './windowGeometry';
 export const slotIds=[1,2,3] as const;
 export type SlotId=typeof slotIds[number];
@@ -8,9 +9,10 @@ export const appIds=['phone','catalog','cases','mail','notes','calculator','pain
 export type AppId=typeof appIds[number];
 export type SavedWindow=WindowRect&{id:AppId;min:boolean;max:boolean};
 export type Stroke={points:{x:number;y:number}[];color:string;width:number};
-export type DesktopSnapshot={story:StoryState;windows:SavedWindow[];active:AppId|null;notes:string;strokes:Stroke[];soundEnabled:boolean};
+export type PaintFile={id:string;name:string;strokes:Stroke[];x:number;y:number;trashed:boolean};
+export type DesktopSnapshot={pictures:PaintFile[];story:StoryState;windows:SavedWindow[];active:AppId|null;notes:string;strokes:Stroke[];soundEnabled:boolean};
 export type HotlineSave={version:1;savedAt:number;desktop:DesktopSnapshot};
-export const freshDesktop=():DesktopSnapshot=>({story:initialStory(),windows:[],active:null,notes:'',strokes:[],soundEnabled:true});
+export const freshDesktop=():DesktopSnapshot=>({pictures:[],story:initialStory(),windows:[],active:null,notes:'',strokes:[],soundEnabled:true});
 export const saveKey=(slot:SlotId)=>'midnight-hotline.save.v1.'+slot;
 type StorageLike=Pick<Storage,'getItem'|'setItem'>;
 const obj=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -20,22 +22,35 @@ const bool=(x:unknown):x is boolean=>typeof x==='boolean';
 const time=(x:unknown):x is number|null=>x===null||num(x);
 const isApp=(x:unknown):x is AppId=>str(x)&&(appIds as readonly string[]).includes(x);
 function validStory(x:unknown):x is StoryState{
- if(!obj(x)||!time(x.loginAt)||!time(x.nextCaseAt)||!bool(x.orientationDone)||!bool(x.supervisorMail)||!bool(x.supervisorReached)||!num(x.dialogStep)||!Number.isInteger(x.dialogStep)||x.dialogStep<0||x.dialogStep>=Math.max(briefing.length,...cases.map(c=>c.lines.length))||!num(x.nextCaseIndex)||!Number.isInteger(x.nextCaseIndex)||x.nextCaseIndex<0||x.nextCaseIndex>cases.length||!(x.selectingCase===null||str(x.selectingCase)&&!!getCase(x.selectingCase)))return false;
+ if(!obj(x)||(x.day!==1&&x.day!==2)||(x.clearance!==1&&x.clearance!==2)||!bool(x.shiftEnded)||!bool(x.finalLost)||!time(x.closingAt)||!bool(x.paintWarning))return false;
+ if(!obj(x)||!time(x.loginAt)||!time(x.nextCaseAt)||!bool(x.orientationDone)||!bool(x.supervisorMail)||!bool(x.supervisorReached)||!num(x.dialogStep)||!Number.isInteger(x.dialogStep)||x.dialogStep<0||x.dialogStep>=Math.max(briefing.length,FINAL_LINES.length,...cases.map(c=>c.lines.length))||!num(x.nextCaseIndex)||!Number.isInteger(x.nextCaseIndex)||x.nextCaseIndex<0||x.nextCaseIndex>cases.length||!(x.selectingCase===null||str(x.selectingCase)&&!!getCase(x.selectingCase)))return false;
  if(!Array.isArray(x.read)||!x.read.every(str)||!obj(x.locations)||!Object.values(x.locations).every(v=>v==='inbox'||v==='archive'||v==='trash'))return false;
  if(!Array.isArray(x.records)||!x.records.every(r=>obj(r)&&str(r.id)&&!!getCase(r.id)&&str(r.diagnosis)&&!!getIncident(r.diagnosis)&&num(r.closedAt)&&num(r.reportAt)&&bool(r.reported))||new Set(x.records.map(r=>r.id)).size!==x.records.length)return false;
- if(!Array.isArray(x.incoming)||!x.incoming.every(c=>obj(c)&&str(c.id)&&!!getCase(c.id)&&str(c.number)&&str(c.caller)))return false;
+ if(!Array.isArray(x.incoming)||!x.incoming.every(c=>obj(c)&&str(c.id)&&(!!getCase(c.id)||c.id===CLOSING_CALL_ID)&&str(c.number)&&str(c.caller)))return false;
  const c=x.call;
- return c===null||obj(c)&&(c.direction==='outgoing'||c.direction==='incoming')&&(c.status==='dialing'||c.status==='connected'||c.status==='unavailable')&&str(c.number)&&str(c.caller)&&num(c.startedAt)&&(c.direction==='outgoing'||str(c.id)&&!!getCase(c.id));
+ return c===null||obj(c)&&(c.direction==='outgoing'||c.direction==='incoming')&&(c.status==='dialing'||c.status==='connected'||c.status==='unavailable')&&str(c.number)&&str(c.caller)&&num(c.startedAt)&&(c.direction==='outgoing'||str(c.id)&&(!!getCase(c.id)||c.id===CLOSING_CALL_ID));
 }
 function validWindow(x:unknown):x is SavedWindow{return obj(x)&&isApp(x.id)&&num(x.x)&&num(x.y)&&num(x.width)&&x.width>0&&num(x.height)&&x.height>0&&bool(x.min)&&bool(x.max);}
 function validStroke(x:unknown):x is Stroke{return obj(x)&&str(x.color)&&/^#[0-9a-f]{6}$/i.test(x.color)&&num(x.width)&&x.width>0&&x.width<=24&&Array.isArray(x.points)&&x.points.length>0&&x.points.every(p=>obj(p)&&num(p.x)&&num(p.y));}
+function validPicture(x:unknown):x is PaintFile{return obj(x)&&str(x.id)&&str(x.name)&&num(x.x)&&num(x.y)&&bool(x.trashed)&&Array.isArray(x.strokes)&&x.strokes.every(validStroke);}
+export function createPicture(pictures:PaintFile[],name:string,strokes:Stroke[],bounds:{width:number;height:number}):PaintFile[]{
+ const id='paint-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+ const n=pictures.filter(p=>!p.trashed).length;
+ return [...pictures,{id,name:name.trim().replace(/\.bmp$/i,'').slice(0,40)||'Drawing',strokes:strokes.map(s=>({...s,points:s.points.map(p=>({...p}))})),x:Math.max(0,Math.min(bounds.width-100,120+Math.floor(n/5)*100)),y:Math.max(0,Math.min(bounds.height-82,18+(n%5)*90)),trashed:false}];
+}
+export function movePicture(pictures:PaintFile[],id:string,x:number,y:number,bounds:{width:number;height:number}){return pictures.map(p=>p.id===id?{...p,x:Math.max(0,Math.min(bounds.width-94,x)),y:Math.max(0,Math.min(bounds.height-78,y))}:p);}
+export function trashPicture(pictures:PaintFile[],id:string,trashed=true){return pictures.map(p=>p.id===id?{...p,trashed}:p);}
+export function prepareNextDay(d:DesktopSnapshot):DesktopSnapshot{return {...d,story:storyReducer(d.story,{type:'nextDay'}),windows:[],active:null};}
 export function parseSave(raw:string|null):HotlineSave|null{
  try{
   if(!raw)return null;const v:unknown=JSON.parse(raw);
   if(!obj(v)||v.version!==1||!num(v.savedAt)||!obj(v.desktop))return null;
   const d=v.desktop;
-  if(!validStory(d.story)||!Array.isArray(d.windows)||!d.windows.every(validWindow)||new Set(d.windows.map(w=>w.id)).size!==d.windows.length||!(d.active===null||isApp(d.active))||!str(d.notes)||!bool(d.soundEnabled)||!Array.isArray(d.strokes)||!d.strokes.every(validStroke))return null;
-  return {version:1,savedAt:v.savedAt,desktop:{story:d.story,windows:d.windows,active:d.active,notes:d.notes,strokes:d.strokes,soundEnabled:d.soundEnabled}};
+  // Migrate old single-shift slots without discarding notes, decisions or files.
+  if(obj(d.story)&&d.story.day===undefined){const old=d.story;const late=Array.isArray(old.records)&&old.records.some(r=>obj(r)&&(r.id==='006'||r.id==='007'));d.story={...initialStory(),...old,...(late?{day:2,clearance:2,shiftEnded:false,finalLost:true,loginAt:null,call:null,incoming:[],nextCaseAt:null,dialogStep:0,selectingCase:null}: num(old.nextCaseIndex)&&old.nextCaseIndex===6?{dialogStep:0,selectingCase:null}: {})};}
+  if(d.pictures===undefined)d.pictures=[];
+  if(!Array.isArray(d.pictures)||!d.pictures.every(validPicture)||new Set(d.pictures.map(p=>p.id)).size!==d.pictures.length||!validStory(d.story)||!Array.isArray(d.windows)||!d.windows.every(validWindow)||new Set(d.windows.map(w=>w.id)).size!==d.windows.length||!(d.active===null||isApp(d.active))||!str(d.notes)||!bool(d.soundEnabled)||!Array.isArray(d.strokes)||!d.strokes.every(validStroke))return null;
+  return {version:1,savedAt:v.savedAt,desktop:{pictures:d.pictures,story:d.story,windows:d.windows,active:d.active,notes:d.notes,strokes:d.strokes,soundEnabled:d.soundEnabled}};
  }catch{return null;}
 }
 function localStore():StorageLike|null{try{return typeof window==='undefined'?null:window.localStorage;}catch{return null;}}
@@ -49,5 +64,5 @@ export function listSaves(storage:StorageLike|null=localStore()){return slotIds.
 export function restoreDesktop(save:HotlineSave,now=Date.now()):DesktopSnapshot{
  const d=save.desktop,s=d.story,delta=now-save.savedAt;
  const shift=(t:number|null)=>t===null?null:t+delta;
- return {...d,story:{...s,loginAt:shift(s.loginAt),nextCaseAt:shift(s.nextCaseAt),call:s.call?{...s.call,startedAt:s.call.startedAt+delta}:null,records:s.records.map(r=>({...r,closedAt:r.closedAt+delta,reportAt:r.reportAt+delta}))}};
+ return {...d,story:{...s,loginAt:shift(s.loginAt),nextCaseAt:shift(s.nextCaseAt),closingAt:shift(s.closingAt),call:s.call?{...s.call,startedAt:s.call.startedAt+delta}:null,records:s.records.map(r=>({...r,closedAt:r.closedAt+delta,reportAt:r.reportAt+delta}))}};
 }

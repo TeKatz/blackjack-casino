@@ -3,6 +3,8 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {briefing,cases,incidents,searchIncidents,getIncident} from './hotlineContent';
 import {initialStory,storyReducer,HOTLINE_PASSWORD,SUPERVISOR_NUMBER,SUPERVISOR_MAIL_DELAY,CALL_CONNECT_MS,FIRST_CALL_DELAY,NEXT_CALL_DELAY,MAIL_REPORT_DELAY,NEWS_REPORT_DELAY,nextStoryDeadline,storyMail} from './hotlineStory';
 import type {StoryState} from './hotlineStory';
+import {FINAL_DURATION,FINAL_LINE_OFFSETS,CLOSING_DELAY,CLOSING_CALL_ID,routineScore,closingLines} from './hotlineDay';
+import {availableIncident,conversationClosing,canSelectDiagnosis} from './hotlineStory';
 import {IncidentCatalogue,CaseFiles,NewsBrowser,newsArticles} from './HotlineCaseApps';
 function oriented():StoryState{
  let s=storyReducer(initialStory(),{type:'login',password:HOTLINE_PASSWORD,now:100});
@@ -54,15 +56,47 @@ describe('First shift cases',()=>{
  expect(storyMail(s).find(m=>m.id==='report-001')?.bodyDe).toContain('Nagetierbefall');
  expect(storyReducer(s,{type:'tick',now:100000}).records).toHaveLength(1);
  });
- it('plays all seven cases and delivers conditional news without an immediate score',()=>{
+ it('runs five ordinary cases, a timed interrupted call and a performance-dependent closing call',()=>{
  let s=oriented();let last=20000;
- for(const c of cases){s=finishDialogue(acceptNext(s));last=Math.max(last+20000,s.call!.startedAt+1000);
-  s=storyReducer(s,{type:'diagnose',id:c.id==='006'?'N-003':c.answer,caseId:c.id,now:last});
+ for(const c of cases.slice(0,5)){s=finishDialogue(acceptNext(s));last=Math.max(last+20000,s.call!.startedAt+1000);
+  expect(storyReducer(s,{type:'diagnose',id:'I-001',caseId:c.id,now:last})).toBe(s);
+  s=storyReducer(s,{type:'diagnose',id:c.id==='003'?'N-002':c.answer,caseId:c.id,now:last});
  }
- expect(s.records).toHaveLength(7);expect(s.nextCaseAt).toBeNull();
- s=storyReducer(s,{type:'tick',now:last+NEWS_REPORT_DELAY});
- expect(newsArticles(s).find(a=>a.id==='news-006')?.title[0]).toContain('vermisste');
- expect(storyMail(s).filter(m=>m.id.startsWith('report-'))).toHaveLength(5);
+ expect(s.records).toHaveLength(5);expect(routineScore(s.records)).toBe(4);
+ s=acceptNext(s);const at=s.call!.startedAt;expect(s.call?.id).toBe('006');
+ expect(canSelectDiagnosis(s)).toBe(false);expect(storyReducer(s,{type:'advance',now:at})).toBe(s);
+ expect(storyReducer(s,{type:'hangup'})).toBe(s);
+ for(let i=1;i<FINAL_LINE_OFFSETS.length;i++){
+  s=storyReducer(s,{type:'tick',now:at+FINAL_LINE_OFFSETS[i]});expect(s.dialogStep).toBe(i);
+ }
+ s=storyReducer(s,{type:'tick',now:at+FINAL_DURATION-1});expect(s.call?.id).toBe('006');
+ s=storyReducer(s,{type:'tick',now:at+FINAL_DURATION});expect(s.call).toBeNull();expect(s.finalLost).toBe(true);expect(s.records).toHaveLength(5);
+ expect(newsArticles(s).some(a=>a.id==='brook-lane')).toBe(false);
+ s=storyReducer(s,{type:'tick',now:at+FINAL_DURATION+CLOSING_DELAY});expect(s.incoming[0].id).toBe(CLOSING_CALL_ID);
+ s=storyReducer(s,{type:'accept',id:CLOSING_CALL_ID,now:at+FINAL_DURATION+CLOSING_DELAY});
+ expect(conversationClosing(s)).toEqual(closingLines(4));
+ for(let i=0;i<closingLines(4).length;i++)s=storyReducer(s,{type:'advance',now:at+70000+i});
+ expect(s.shiftEnded).toBe(true);expect(s.clearance).toBe(1);
+ s=storyReducer(s,{type:'nextDay'});expect(s.day).toBe(2);expect(s.clearance).toBe(2);expect(s.loginAt).toBeNull();
+ expect(storyMail(s).some(m=>m.id==='clearance-02')).toBe(true);expect(newsArticles(s).some(a=>a.id==='brook-lane')).toBe(true);
+ expect(s.records).toHaveLength(5);expect(s.nextCaseAt).toBeNull();
+ });
+ it('hides restricted entries and references on day one and unlocks all entries on day two',()=>{
+ const s=initialStory(),dispatch=()=>{};
+ expect(incidents.filter(e=>availableIncident(s,e.id))).toHaveLength(15);
+ const first=renderToStaticMarkup(<IncidentCatalogue language="en" story={s} dispatch={dispatch} onSubmitted={()=>{}}/>);
+ expect(first).toContain('15 approved entries');expect(first).not.toContain('Familiar voice');expect(first).not.toContain('Imitation phenomena');
+ const second=storyReducer({...s,shiftEnded:true},{type:'nextDay'});
+ const html=renderToStaticMarkup(<IncidentCatalogue language="en" story={second} dispatch={dispatch} onSubmitted={()=>{}}/>);
+ expect(html).toContain('25 approved entries');expect(html).toContain('Familiar voice');
+ });
+ it('delivers the paint warning once without changing the shift or results',()=>{
+ const s=initialStory(),w=storyReducer(s,{type:'paintWarning'});
+ expect(storyMail(w).filter(m=>m.id==='paint-warning')).toHaveLength(1);
+ expect(storyReducer(w,{type:'paintWarning'})).toBe(w);
+ expect({...w,paintWarning:false}).toEqual(s);
+ expect(newsArticles(s).some(a=>a.id==='yuki-sora'&&a.body[0].includes('Yuki')&&a.body[0].includes('Sora'))).toBe(true);
+ expect(new Set([0,2,4,5].map(n=>closingLines(n)[1][0])).size).toBe(4);
  });
  it('renders independent reference, files and news apps',()=>{
  const s=initialStory(),dispatch=()=>{};
