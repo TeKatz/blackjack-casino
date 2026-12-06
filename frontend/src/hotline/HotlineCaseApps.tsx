@@ -57,7 +57,7 @@ const everydayNews:Article[]=[
  ],date:'03.10.2004'},
 ];
 export function newsArticles(story:StoryState):Article[]{
- const reports=story.records.flatMap(r=>{
+ const reports=story.records.flatMap<Article>(r=>{
   const c=getCase(r.id);if(!r.reported||!c||c.channel!=='news'||c.id==='006')return [];
   const correct=r.diagnosis===c.answer;
   const title:Localized=c.id==='006'?(correct?['Wohnhaus vorübergehend geräumt','Home temporarily evacuated']:['Polizei sucht vermisste Bewohnerin','Police search for missing resident']):['Einsatz an der Orchard Road','Response at Orchard Road'];
