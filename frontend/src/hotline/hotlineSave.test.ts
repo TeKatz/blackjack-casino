@@ -72,3 +72,15 @@ describe('Day checkpoints and desktop image files',()=>{
   expect(closing.closingAt).toBe(266000);
  });
 });
+
+describe('Pending diagnosis persistence',()=>{
+ it('preserves the remaining farewell delay when resuming an existing call',()=>{
+ const d=freshDesktop();
+ d.story={...d.story,pendingDiagnosis:{caseId:'001',id:'N-001',submittedAt:1000,thanked:true},call:{id:'001',direction:'incoming',status:'connected',startedAt:100,caller:'Helen Ward',number:'5501001'}};
+ const store=storage();expect(writeSave(1,d,2000,store)).toBe(true);
+ const restored=restoreDesktop(readSave(1,store)!,102000).story;
+ expect(restored.pendingDiagnosis?.submittedAt).toBe(101000);
+ expect(storyReducer(restored,{type:'tick',now:104649}).call?.id).toBe('001');
+ expect(storyReducer(restored,{type:'tick',now:104650}).records[0].diagnosis).toBe('N-001');
+ });
+});

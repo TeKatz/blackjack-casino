@@ -13,11 +13,14 @@ export type IncomingCall={id:string;number:string;caller:string};
 export type Call={direction:'outgoing'|'incoming';number:string;caller:string;status:'dialing'|'connected'|'unavailable';startedAt:number;id?:string};
 export const FIRST_CALL_DELAY=5000;
 export const NEXT_CALL_DELAY=8000;
+export const THANK_YOU_DELAY=650;
+export const GOODBYE_DELAY=3000;
 export const MAIL_REPORT_DELAY=35000;
 export const NEWS_REPORT_DELAY=55000;
 export type CaseRecord={id:string;diagnosis:string;closedAt:number;reportAt:number;reported:boolean};
-export type StoryState={day:1|2;clearance:1|2;shiftEnded:boolean;finalLost:boolean;closingAt:number|null;paintWarning:boolean;orientationDone:boolean;dialogStep:number;selectingCase:string|null;nextCaseAt:number|null;nextCaseIndex:number;records:CaseRecord[];loginAt:number|null;supervisorMail:boolean;supervisorReached:boolean;read:string[];locations:Record<string,Folder>;incoming:IncomingCall[];call:Call|null};
-export const initialStory=():StoryState=>({day:1,clearance:1,shiftEnded:false,finalLost:false,closingAt:null,paintWarning:false,orientationDone:false,dialogStep:0,selectingCase:null,nextCaseAt:null,nextCaseIndex:0,records:[],loginAt:null,supervisorMail:false,supervisorReached:false,read:[],locations:{},incoming:[],call:null});
+export type PendingDiagnosis={caseId:string;id:string;submittedAt:number;thanked:boolean};
+export type StoryState={pendingDiagnosis:PendingDiagnosis|null;day:1|2;clearance:1|2;shiftEnded:boolean;finalLost:boolean;closingAt:number|null;paintWarning:boolean;paintWarningDay?:1|2;orientationDone:boolean;dialogStep:number;selectingCase:string|null;nextCaseAt:number|null;nextCaseIndex:number;records:CaseRecord[];loginAt:number|null;supervisorMail:boolean;supervisorReached:boolean;read:string[];locations:Record<string,Folder>;incoming:IncomingCall[];call:Call|null};
+export const initialStory=():StoryState=>({pendingDiagnosis:null,day:1,clearance:1,shiftEnded:false,finalLost:false,closingAt:null,paintWarning:false,orientationDone:false,dialogStep:0,selectingCase:null,nextCaseAt:null,nextCaseIndex:0,records:[],loginAt:null,supervisorMail:false,supervisorReached:false,read:[],locations:{},incoming:[],call:null});
 export const initialMail:readonly Mail[]=[
  {id:'welcome',from:'Personnel <hr@aster.internal>',date:'04.10.2004 · 18:04',de:'Willkommen bei ASTER',en:'Welcome to ASTER',
  bodyDe:'Guten Abend, '+EMPLOYEE_NAME+',\n\nwillkommen bei ASTER Response Services. Ihr Arbeitsplatz ist eingerichtet. Als Erstes müssen Sie sich in der ASTER Hotline anmelden. Ihre persönlichen Zugangsdaten finden Sie in der separaten Nachricht des IT-Service.\n\nBitte warten Sie nach der Anmeldung auf weitere Anweisungen.\n\nWir wünschen Ihnen eine ruhige erste Nachtschicht.\nPersonalabteilung',
@@ -36,12 +39,12 @@ export function reportMails(s:StoryState):Mail[]{
  return s.records.flatMap(record=>{
   const c=getCase(record.id);if(!record.reported||!c||c.channel!=='mail')return [];
   const outcome=record.diagnosis===c.answer?c.good:c.bad;
-  return [{id:'report-'+record.id,from:'Night Supervisor <supervisor@aster.internal>',date:'05.10.2004 · Nachtschicht',de:'Rückmeldung – '+c.address,en:'Follow-up – '+c.address,bodyDe:'Morgan,\n\n'+outcome[0]+'\n\nSchichtleitung',bodyEn:'Morgan,\n\n'+outcome[1]+'\n\nNight Supervisor'}];
+  return [{id:'report-'+record.id,from:'Night Supervisor <supervisor@aster.internal>',date:'05.10.2004 · 00:'+String(Number(record.id)*3).padStart(2,'0'),de:'Rückmeldung – '+c.address,en:'Follow-up – '+c.address,bodyDe:'Morgan,\n\n'+outcome[0]+'\n\nSchichtleitung',bodyEn:'Morgan,\n\n'+outcome[1]+'\n\nNight Supervisor'}];
  });
 }
 const clearanceMail:Mail={id:'clearance-02',from:'Internal Administration <admin@aster.internal>',date:'05.10.2004 · 22:41',de:'Änderung Ihrer Sicherheitsfreigabe',en:'Change to your security clearance',bodyDe:'Guten Abend, Morgan.\n\nIhre Sicherheitsfreigabe wurde auf Level 02 angehoben. Im Rahmen Ihrer erweiterten Zuständigkeit wurden zusätzliche Einträge im internen Vorfallkatalog freigeschaltet. Bitte machen Sie sich mit den aktualisierten Verfahren vertraut. Die enthaltenen Informationen unterliegen der betrieblichen Vertraulichkeit.\n\nASTER Response Services\nInternal Administration',bodyEn:'Good evening, Morgan.\n\nYour security clearance has been raised to Level 02. Additional entries have been released in the internal incident catalogue. Please familiarize yourself with the updated procedures. All information is subject to corporate confidentiality.\n\nASTER Response Services\nInternal Administration'};
-const paintMail:Mail={id:'paint-warning',from:'Night Supervisor <supervisor@aster.internal>',date:'Nachtschicht / Night shift',de:'Nutzung des Arbeitsplatzes',en:'Workstation usage',bodyDe:'Morgan,\n\nich habe festgestellt, dass sich inzwischen drei Zeichnungen auf Ihrem Desktop befinden. Die Zeichenanwendung ist zur gelegentlichen Nutzung vorgesehen, nicht zur Beschäftigung während Ihrer Schicht. Konzentrieren Sie sich bitte gefälligst auf Ihre Arbeit.\n\nSchichtleitung',bodyEn:'Morgan,\n\nI have noticed that three drawings are now on your desktop. The drawing application is intended for occasional use, not to occupy your entire shift. Kindly concentrate on your work.\n\nNight Supervisor'};
-export function storyMail(s:StoryState):readonly Mail[]{return [...(s.paintWarning?[paintMail]:[]),...(s.day===2?[clearanceMail]:[]),...reportMails(s).reverse(),...(s.supervisorMail?[supervisorMail]:[]),...initialMail];}
+const paintMail:Mail={id:'paint-warning',from:'Night Supervisor <supervisor@aster.internal>',date:'04.10.2004 · 23:59',de:'Nutzung des Arbeitsplatzes',en:'Workstation usage',bodyDe:'Morgan,\n\nich habe festgestellt, dass sich inzwischen drei Zeichnungen auf Ihrem Desktop befinden. Die Zeichenanwendung ist zur gelegentlichen Nutzung vorgesehen, nicht zur Beschäftigung während Ihrer Schicht. Konzentrieren Sie sich bitte gefälligst auf Ihre Arbeit.\n\nSchichtleitung',bodyEn:'Morgan,\n\nI have noticed that three drawings are now on your desktop. The drawing application is intended for occasional use, not to occupy your entire shift. Kindly concentrate on your work.\n\nNight Supervisor'};
+export function storyMail(s:StoryState):readonly Mail[]{return [...(s.paintWarning?[{...paintMail,date:s.paintWarningDay===2?'05.10.2004 · 23:05':paintMail.date}]:[]),...(s.day===2?[clearanceMail]:[]),...reportMails(s).reverse(),...(s.supervisorMail?[supervisorMail]:[]),...initialMail];}
 export function availableIncident(s:StoryState,id:string){const e=getIncident(id);return !!e&&(s.clearance>=2||e.category==='natural');}
 export function isFinalCall(s:StoryState){return s.day===1&&s.call?.id===FINAL_CALL_ID&&s.call.status==='connected';}
 export function isClosingCall(s:StoryState){return s.call?.id===CLOSING_CALL_ID&&s.call.status==='connected';}
@@ -53,13 +56,14 @@ export function nextStoryDeadline(s:StoryState):number|null{
  if(s.call?.status==='dialing')deadlines.push(s.call.startedAt+CALL_CONNECT_MS);
  if(s.nextCaseAt!==null)deadlines.push(s.nextCaseAt);
  if(s.closingAt!==null)deadlines.push(s.closingAt);
+ if(s.pendingDiagnosis)deadlines.push(s.pendingDiagnosis.submittedAt+THANK_YOU_DELAY+(s.pendingDiagnosis.thanked?GOODBYE_DELAY:0));
  if(isFinalCall(s)&&s.call){const next=FINAL_LINE_OFFSETS[s.dialogStep+1]??FINAL_DURATION;deadlines.push(s.call.startedAt+next);}
  for(const r of s.records)if(!r.reported)deadlines.push(r.reportAt);
  return deadlines.length?Math.min(...deadlines):null;
 }
 export function isSupervisorCall(s:StoryState){return s.call?.direction==='outgoing'&&s.call.status==='connected'&&s.call.number===SUPERVISOR_NUMBER;}
 export function activeCase(s:StoryState){return s.call?.direction==='incoming'&&s.call.status==='connected'?getCase(s.call.id):undefined;}
-export function canSelectDiagnosis(s:StoryState){const c=activeCase(s);return !!c&&!isFinalCall(s)&&!isClosingCall(s)&&s.dialogStep>=c.lines.length-1;}
+export function canSelectDiagnosis(s:StoryState){const c=activeCase(s);return !!c&&!s.pendingDiagnosis&&!isFinalCall(s)&&!isClosingCall(s)&&s.dialogStep>=c.lines.length-1;}
 
 export function unreadMail(s:StoryState){return storyMail(s).filter(m=>(s.locations[m.id]??'inbox')==='inbox'&&!s.read.includes(m.id)).length;}
 export type StoryAction=
@@ -78,8 +82,8 @@ export type StoryAction=
  |{type:'nextDay'};
 export function storyReducer(s:StoryState,a:StoryAction):StoryState{
  switch(a.type){
- case 'paintWarning':return s.paintWarning?s:{...s,paintWarning:true};
- case 'nextDay':return !s.shiftEnded||s.day!==1?s:{...s,day:2,clearance:2,shiftEnded:false,loginAt:null,call:null,incoming:[],nextCaseAt:null,closingAt:null,selectingCase:null,dialogStep:0};
+ case 'paintWarning':return s.paintWarning?s:{...s,paintWarning:true,paintWarningDay:s.day};
+ case 'nextDay':return !s.shiftEnded||s.day!==1?s:{...s,day:2,clearance:2,shiftEnded:false,pendingDiagnosis:null,loginAt:null,call:null,incoming:[],nextCaseAt:null,closingAt:null,selectingCase:null,dialogStep:0};
  case 'login':return s.loginAt===null&&a.password===HOTLINE_PASSWORD?{...s,loginAt:a.now}:s;
  case 'tick':{
   const mail=s.supervisorMail||(s.day===1&&s.loginAt!==null&&a.now>=s.loginAt+SUPERVISOR_MAIL_DELAY);
@@ -97,8 +101,16 @@ export function storyReducer(s:StoryState,a:StoryAction):StoryState{
    else{const step=FINAL_LINE_OFFSETS.filter(t=>elapsed>=t).length-1;if(step>next.dialogStep)next={...next,dialogStep:step};}
   }
   if(next.closingAt!==null&&a.now>=next.closingAt)next={...next,closingAt:null,incoming:[...next.incoming,closingCaller]};
+  const pending=next.pendingDiagnosis;
+  if(pending&&a.now>=pending.submittedAt+THANK_YOU_DELAY+GOODBYE_DELAY){
+   const c=getCase(pending.caseId);
+   if(c&&next.call?.id===c.id){
+    const closedAt=pending.submittedAt+THANK_YOU_DELAY+GOODBYE_DELAY;
+    next={...next,pendingDiagnosis:null,call:null,dialogStep:0,selectingCase:null,records:[...next.records,{id:c.id,diagnosis:pending.id,closedAt,reportAt:closedAt+(c.channel==='mail'?MAIL_REPORT_DELAY:NEWS_REPORT_DELAY),reported:false}],nextCaseAt:next.day===1&&next.nextCaseIndex<6?a.now+NEXT_CALL_DELAY:null};
+   }else next={...next,pendingDiagnosis:null};
+  }else if(pending&&!pending.thanked&&a.now>=pending.submittedAt+THANK_YOU_DELAY){next={...next,pendingDiagnosis:{...pending,thanked:true}};}
   if(next.records.some(r=>!r.reported&&a.now>=r.reportAt))next={...next,records:next.records.map(r=>!r.reported&&a.now>=r.reportAt?{...r,reported:true}:r)};
-  return next.supervisorMail===s.supervisorMail&&next.call===s.call&&next.supervisorReached===s.supervisorReached&&next.nextCaseAt===s.nextCaseAt&&next.records===s.records&&next.dialogStep===s.dialogStep&&next.finalLost===s.finalLost&&next.closingAt===s.closingAt&&next.incoming===s.incoming?s:next;
+  return next.supervisorMail===s.supervisorMail&&next.call===s.call&&next.supervisorReached===s.supervisorReached&&next.nextCaseAt===s.nextCaseAt&&next.records===s.records&&next.dialogStep===s.dialogStep&&next.finalLost===s.finalLost&&next.closingAt===s.closingAt&&next.incoming===s.incoming&&next.pendingDiagnosis===s.pendingDiagnosis?s:next;
  }
  case 'read':return s.read.includes(a.id)||!storyMail(s).some(m=>m.id===a.id)?s:{...s,read:[...s.read,a.id]};
  case 'move':return !storyMail(s).some(m=>m.id===a.id)?s:{...s,locations:{...s.locations,[a.id]:a.folder}};
@@ -118,7 +130,7 @@ export function storyReducer(s:StoryState,a:StoryAction):StoryState{
  case 'diagnose':{
   const c=activeCase(s);
   if(!c||!canSelectDiagnosis(s)||s.selectingCase!==c.id||a.caseId!==c.id||!availableIncident(s,a.id)||s.records.some(r=>r.id===c.id))return s;
-  return {...s,call:null,dialogStep:0,selectingCase:null,records:[...s.records,{id:c.id,diagnosis:a.id,closedAt:a.now,reportAt:a.now+(c.channel==='mail'?MAIL_REPORT_DELAY:NEWS_REPORT_DELAY),reported:false}],nextCaseAt:s.day===1&&s.nextCaseIndex<6?a.now+NEXT_CALL_DELAY:null};
+  return {...s,selectingCase:null,pendingDiagnosis:{caseId:c.id,id:a.id,submittedAt:a.now,thanked:false}};
  }
  case 'incoming':return s.incoming.some(c=>c.id===a.call.id)||s.call?.id===a.call.id||s.records.some(r=>r.id===a.call.id)?s:{...s,incoming:[...s.incoming,a.call]};
  case 'accept':{

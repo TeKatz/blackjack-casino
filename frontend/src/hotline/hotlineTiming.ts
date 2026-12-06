@@ -1,5 +1,6 @@
 export const appDelays={phone:1050,catalog:1450,cases:900,mail:1250,notes:240,calculator:180,paint:650,news:1120,trash:320} as const;
 export type TimedApp=keyof typeof appDelays;
+export function showsLaunchBar(id:TimedApp){return id!=='calculator'&&id!=='trash'&&id!=='notes'&&id!=='paint';}
 export function appLaunchDelay(id:TimedApp):number{return appDelays[id];}
 const text={
  phone:['Telefonmodul verbinden…','Connecting telephone module…'],

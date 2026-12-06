@@ -27,6 +27,8 @@ function validStory(x:unknown):x is StoryState{
  if(!Array.isArray(x.read)||!x.read.every(str)||!obj(x.locations)||!Object.values(x.locations).every(v=>v==='inbox'||v==='archive'||v==='trash'))return false;
  if(!Array.isArray(x.records)||!x.records.every(r=>obj(r)&&str(r.id)&&!!getCase(r.id)&&str(r.diagnosis)&&!!getIncident(r.diagnosis)&&num(r.closedAt)&&num(r.reportAt)&&bool(r.reported))||new Set(x.records.map(r=>r.id)).size!==x.records.length)return false;
  if(!Array.isArray(x.incoming)||!x.incoming.every(c=>obj(c)&&str(c.id)&&(!!getCase(c.id)||c.id===CLOSING_CALL_ID)&&str(c.number)&&str(c.caller)))return false;
+ const pending=x.pendingDiagnosis;
+ if(pending!==null&&(!obj(pending)||!str(pending.caseId)||!getCase(pending.caseId)||!str(pending.id)||!getIncident(pending.id)||!num(pending.submittedAt)||!bool(pending.thanked)||!obj(x.call)||x.call.id!==pending.caseId||x.call.status!=='connected'))return false;
  const c=x.call;
  return c===null||obj(c)&&(c.direction==='outgoing'||c.direction==='incoming')&&(c.status==='dialing'||c.status==='connected'||c.status==='unavailable')&&str(c.number)&&str(c.caller)&&num(c.startedAt)&&(c.direction==='outgoing'||str(c.id)&&(!!getCase(c.id)||c.id===CLOSING_CALL_ID));
 }
@@ -48,6 +50,7 @@ export function parseSave(raw:string|null):HotlineSave|null{
   const d=v.desktop;
   // Migrate old single-shift slots without discarding notes, decisions or files.
   if(obj(d.story)&&d.story.day===undefined){const old=d.story;const late=Array.isArray(old.records)&&old.records.some(r=>obj(r)&&(r.id==='006'||r.id==='007'));d.story={...initialStory(),...old,...(late?{day:2,clearance:2,shiftEnded:false,finalLost:true,loginAt:null,call:null,incoming:[],nextCaseAt:null,dialogStep:0,selectingCase:null}: num(old.nextCaseIndex)&&old.nextCaseIndex===6?{dialogStep:0,selectingCase:null}: {})};}
+  if(obj(d.story)&&d.story.pendingDiagnosis===undefined)d.story.pendingDiagnosis=null;
   if(d.pictures===undefined)d.pictures=[];
   if(!Array.isArray(d.pictures)||!d.pictures.every(validPicture)||new Set(d.pictures.map(p=>p.id)).size!==d.pictures.length||!validStory(d.story)||!Array.isArray(d.windows)||!d.windows.every(validWindow)||new Set(d.windows.map(w=>w.id)).size!==d.windows.length||!(d.active===null||isApp(d.active))||!str(d.notes)||!bool(d.soundEnabled)||!Array.isArray(d.strokes)||!d.strokes.every(validStroke))return null;
   return {version:1,savedAt:v.savedAt,desktop:{pictures:d.pictures,story:d.story,windows:d.windows,active:d.active,notes:d.notes,strokes:d.strokes,soundEnabled:d.soundEnabled}};
@@ -64,5 +67,5 @@ export function listSaves(storage:StorageLike|null=localStore()){return slotIds.
 export function restoreDesktop(save:HotlineSave,now=Date.now()):DesktopSnapshot{
  const d=save.desktop,s=d.story,delta=now-save.savedAt;
  const shift=(t:number|null)=>t===null?null:t+delta;
- return {...d,story:{...s,loginAt:shift(s.loginAt),nextCaseAt:shift(s.nextCaseAt),closingAt:shift(s.closingAt),call:s.call?{...s.call,startedAt:s.call.startedAt+delta}:null,records:s.records.map(r=>({...r,closedAt:r.closedAt+delta,reportAt:r.reportAt+delta}))}};
+ return {...d,story:{...s,loginAt:shift(s.loginAt),nextCaseAt:shift(s.nextCaseAt),closingAt:shift(s.closingAt),pendingDiagnosis:s.pendingDiagnosis?{...s.pendingDiagnosis,submittedAt:s.pendingDiagnosis.submittedAt+delta}:null,call:s.call?{...s.call,startedAt:s.call.startedAt+delta}:null,records:s.records.map(r=>({...r,closedAt:r.closedAt+delta,reportAt:r.reportAt+delta}))}};
 }

@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {briefing,cases,incidents,searchIncidents,getIncident} from './hotlineContent';
-import {initialStory,storyReducer,HOTLINE_PASSWORD,SUPERVISOR_NUMBER,SUPERVISOR_MAIL_DELAY,CALL_CONNECT_MS,FIRST_CALL_DELAY,NEXT_CALL_DELAY,MAIL_REPORT_DELAY,NEWS_REPORT_DELAY,nextStoryDeadline,storyMail} from './hotlineStory';
+import {initialStory,storyReducer,HOTLINE_PASSWORD,SUPERVISOR_NUMBER,SUPERVISOR_MAIL_DELAY,CALL_CONNECT_MS,FIRST_CALL_DELAY,NEXT_CALL_DELAY,THANK_YOU_DELAY,GOODBYE_DELAY,MAIL_REPORT_DELAY,NEWS_REPORT_DELAY,nextStoryDeadline,storyMail} from './hotlineStory';
 import type {StoryState} from './hotlineStory';
 import {FINAL_DURATION,FINAL_LINE_OFFSETS,CLOSING_DELAY,CLOSING_CALL_ID,routineScore,closingLines} from './hotlineDay';
 import {availableIncident,conversationClosing,canSelectDiagnosis} from './hotlineStory';
@@ -48,11 +48,16 @@ describe('First shift cases',()=>{
  expect(storyReducer(s,{type:'diagnose',id:'N-001',caseId:'002',now:25000})).toBe(s);
  expect(storyReducer(s,{type:'diagnose',id:'missing',caseId:'001',now:25000})).toBe(s);
  s=storyReducer(s,{type:'diagnose',id:'N-001',caseId:'001',now:25000});
- expect(s.call).toBeNull();expect(s.records[0].diagnosis).toBe('N-001');expect(s.nextCaseAt).toBe(25000+NEXT_CALL_DELAY);
+ expect(s.call?.id).toBe('001');expect(s.pendingDiagnosis?.id).toBe('N-001');expect(s.records).toHaveLength(0);
+ expect(storyReducer(s,{type:'diagnose',id:'N-003',caseId:'001',now:25001})).toBe(s);
+ s=storyReducer(s,{type:'tick',now:25000+THANK_YOU_DELAY});expect(s.pendingDiagnosis?.thanked).toBe(true);
+ const closedAt=25000+THANK_YOU_DELAY+GOODBYE_DELAY;
+ expect(storyReducer(s,{type:'tick',now:closedAt-1}).call?.id).toBe('001');
+ s=storyReducer(s,{type:'tick',now:closedAt});expect(s.call).toBeNull();expect(s.records[0].diagnosis).toBe('N-001');expect(s.nextCaseAt).toBe(closedAt+NEXT_CALL_DELAY);
  expect(storyMail(s).some(m=>m.id==='report-001')).toBe(false);
- s=storyReducer(s,{type:'tick',now:25000+MAIL_REPORT_DELAY-1});
+ s=storyReducer(s,{type:'tick',now:closedAt+MAIL_REPORT_DELAY-1});
  expect(storyMail(s).some(m=>m.id==='report-001')).toBe(false);
- s=storyReducer(s,{type:'tick',now:25000+MAIL_REPORT_DELAY});
+ s=storyReducer(s,{type:'tick',now:closedAt+MAIL_REPORT_DELAY});
  expect(storyMail(s).find(m=>m.id==='report-001')?.bodyDe).toContain('Nagetierbefall');
  expect(storyReducer(s,{type:'tick',now:100000}).records).toHaveLength(1);
  });
@@ -61,6 +66,7 @@ describe('First shift cases',()=>{
  for(const c of cases.slice(0,5)){s=finishDialogue(acceptNext(s));last=Math.max(last+20000,s.call!.startedAt+1000);
   expect(storyReducer(s,{type:'diagnose',id:'I-001',caseId:c.id,now:last})).toBe(s);
   s=storyReducer(s,{type:'diagnose',id:c.id==='003'?'N-002':c.answer,caseId:c.id,now:last});
+  s=storyReducer(s,{type:'tick',now:last+THANK_YOU_DELAY+GOODBYE_DELAY});
  }
  expect(s.records).toHaveLength(5);expect(routineScore(s.records)).toBe(4);
  s=acceptNext(s);const at=s.call!.startedAt;expect(s.call?.id).toBe('006');
@@ -94,7 +100,7 @@ describe('First shift cases',()=>{
  const s=initialStory(),w=storyReducer(s,{type:'paintWarning'});
  expect(storyMail(w).filter(m=>m.id==='paint-warning')).toHaveLength(1);
  expect(storyReducer(w,{type:'paintWarning'})).toBe(w);
- expect({...w,paintWarning:false}).toEqual(s);
+ const {paintWarningDay,...rest}=w;expect(paintWarningDay).toBe(1);expect({...rest,paintWarning:false}).toEqual(s);
  expect(newsArticles(s).some(a=>a.id==='yuki-sora'&&a.body[0].includes('Yuki')&&a.body[0].includes('Sora'))).toBe(true);
  expect(new Set([0,2,4,5].map(n=>closingLines(n)[1][0])).size).toBe(4);
  });

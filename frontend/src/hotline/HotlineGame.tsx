@@ -45,7 +45,7 @@ export function HotlineGame({language,onBack}:{language:Language;onBack:()=>void
    {overwrite!==null&&<div className="mh-slot-confirm" role="alert"><p>{de?'Speicherplatz '+overwrite+' überschreiben? Der bisherige Spielstand geht verloren.':'Overwrite slot '+overwrite+'? The existing save will be lost.'}</p><button type="button" onClick={()=>start(overwrite)}>{de?'Überschreiben':'Overwrite'}</button><button type="button" onClick={()=>setOverwrite(null)}>{de?'Abbrechen':'Cancel'}</button></div>}
    <button type="button" className="mh-slot-back" onClick={()=>{setOverwrite(null);setPanel('main');}}>← {de?'Zurück':'Back'}</button></div>}
    <small className="mh-menu-note">{de?'Erste Nachtschicht · Automatische Speicherung':'First night shift · Autosave'}</small>
-  </div><footer><span>INTERNAL OPERATIONS / NIGHT DIVISION</span><span>PROTOTYPE 0.8</span></footer>
+  </div><footer><span>INTERNAL OPERATIONS / NIGHT DIVISION</span><span>PROTOTYPE 0.9</span></footer>
  </main>}
  </>;
 }

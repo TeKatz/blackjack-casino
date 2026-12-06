@@ -27,5 +27,5 @@ export function closingLines(count:number):Localized[]{return [
  assessment(count),
  ['Was die zuletzt unterbrochene Verbindung betrifft: Die weitere Bearbeitung übernimmt eine andere Abteilung. Sie brauchen keine Diagnose einzureichen.','Regarding the last interrupted connection: another department will handle the matter. You do not need to submit a diagnosis.'],
  ['Ihre Sicherheitsfreigabe wird für morgen auf Stufe 02 angehoben. Die aktualisierten Unterlagen stehen Ihnen bei der nächsten Anmeldung zur Verfügung.','Your clearance will be raised to Level 02 tomorrow. The updated documents will be available when you next sign in.'],
- ['Melden Sie sich ab. Wir sehen uns morgen Abend.','Sign out. We will see you tomorrow evening.'],
+ ['Beenden Sie Ihre Arbeit eigenständig: Öffnen Sie das Startmenü und wählen Sie Herunterfahren und abmelden. Erst dann ist Ihre Sitzung beendet. Wir sehen uns morgen Abend.','Finish your work yourself: open the Start menu and choose Shut down and sign out. Only then will your session end. We will see you tomorrow evening.'],
 ];}
