@@ -47,3 +47,29 @@ it('keeps all four alibis locked until independently requested and corroborated'
 it('investigates the other plausible vehicle hits without falsely clearing their owners',()=>{let s=send(identified(),'doc:H05-13','vehicle:V-4703:plate','vehicle:V-4791:record');expect(s.flags).toContain('finch-checked');expect(s.flags).toContain('ward-checked');expect(s.flags).not.toContain('vehicle-lead');s=send(s,'doc:H05-62','doc:H05-63');expect(s.flags).toContain('finch-vehicle-excluded');expect(s.flags).toContain('ward-vehicle-excluded');expect(s.flags).not.toContain('finch-cleared');expect(s.flags).not.toContain('ward-cleared');expect(s.flags).not.toContain('scene-link');expect(solve(vehicle(motive(s))).flags).toContain('admission');});
 it('accepts old support correspondence as an independent alias route',()=>{let s=send(identified(),'person:P-1039:reference');s=send(s,'doc:H05-65');expect(s.flags).toContain('alias-established');expect(s.flags).not.toContain('history-open');});
 it('preserves submitted old alibis and already completed flags across the expanded case',()=>{const inv={...identified(),flags:['identity-confirmed','hale-checked','hale-cleared'],submissions:[{ids:['doc:H05-17'],at:10}]};const story:StoryState={...initialStory(),day:5,clearance:3,investigation:inv,receivedEvidence:['hollander-hale'],reviewedEvidence:['H05-17']};const restored=parseSave(JSON.stringify({version:1,savedAt:10,desktop:{...freshDesktop(),story}}))?.desktop.story;expect(restored?.investigation.flags).toContain('hale-cleared');expect(restored?.investigation.flags).toContain('hale-attendance');expect(restored?.receivedEvidence).toContain('hollander-hale-attendance');});
+
+it('runs every false lead through actual receipt, review, forwarding, and a mid-case save',()=>{
+ let s:StoryState={...initialStory(),day:5,clearance:3,loginAt:1,setup:{stage:'installed',dueAt:null},four:{...initialStory().four,archive:{stage:'installed',dueAt:null}},incoming:[{id:'investigator-cross',number:'306',caller:'Detective Nathan Cross'}]};
+ s=storyReducer(s,{type:'accept',id:'investigator-cross',now:2000});
+ const forward=(...ids:string[])=>{for(const id of ids.filter(i=>i.startsWith('doc:'))){s=storyReducer(s,{type:'reviewEvidence',id:id.slice(4)});expect(s.reviewedEvidence).toContain(id.slice(4));}const count=s.investigation.submissions.length;s=storyReducer(s,{type:'investigationSubmit',ids,now:3000+count});expect(s.investigation.submissions.length).toBe(count+1);};
+ forward('profile','reference','person:P-1028:record');
+ forward('person:P-1074:record','person:P-1036:record','person:P-1039:record','person:P-1061:record');
+ expect(storyReducer(s,{type:'reviewEvidence',id:'H05-58'})).toBe(s);
+ expect(storyReducer(s,{type:'investigationSubmit',ids:['doc:H05-58'],now:3000})).toBe(s);
+ forward('doc:H05-16','person:P-1074:employer','doc:H05-19','doc:H05-22','person:P-1039:workplace','doc:H05-27');
+ forward('doc:H05-17','doc:H05-20','doc:H05-23','doc:H05-25','doc:H05-36');
+ const saved=parseSave(JSON.stringify({version:1,savedAt:4000,desktop:{...freshDesktop(),story:s}}));
+ expect(saved).not.toBeNull();s=saved!.desktop.story;
+ forward('doc:H05-58','doc:H05-59','doc:H05-60','doc:H05-61');
+ for(const flag of ['hale','bennett','mercer','webb'])expect(s.investigation.flags).toContain(flag+'-cleared');
+ forward('doc:H05-13','vehicle:V-4703:plate','vehicle:V-4791:plate');
+ forward('doc:H05-62','doc:H05-63');
+ expect(s.investigation.flags).not.toContain('vehicle-lead');
+ const wrong=storyReducer(s,{type:'investigationFinish',suspect:'P-1074',now:5000});
+ expect(wrong.investigation.report?.outcome).toBe('wrong');expect(wrong.investigation.lines.some(l=>l.text[1].includes('contradicts your evidence'))).toBe(true);
+ expect(wrong.hollanderLegacy?.cleared).toEqual(expect.arrayContaining(['hale-cleared','bennett-cleared','mercer-cleared','webb-cleared']));
+ forward('case:CR-2001-0614');forward('doc:H05-28','doc:H05-29','doc:H05-30','person:P-1053:record');
+ forward('vehicle:V-4728:record');forward('doc:H05-09','doc:H05-10');forward('doc:H05-32','doc:H05-33');forward('doc:H05-34','doc:H05-38','doc:H05-35');
+ expect(s.investigation.flags).toContain('admission');s=storyReducer(s,{type:'investigationFinish',suspect:'P-1053',now:6000});expect(s.investigation.report?.outcome).toBe('solved');
+});
+it('keeps already reviewed but not forwarded old documents accessible after upgrading',()=>{let inv=send(identified(),'person:P-1036:record');const story:StoryState={...initialStory(),day:5,clearance:3,investigation:inv,receivedEvidence:['hollander-bennett'],reviewedEvidence:['H05-20']};const restored=parseSave(JSON.stringify({version:1,savedAt:10,desktop:{...freshDesktop(),story}}))?.desktop.story;expect(restored?.receivedEvidence).toContain('hollander-bennett-hospital');expect(restored?.investigation.flags).not.toContain('bennett-cleared');});
