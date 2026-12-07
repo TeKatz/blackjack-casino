@@ -26,6 +26,15 @@ export function recordObservation(s:InvestigationState,recordId:string,optionId:
  if(!d||!d.options.some(o=>o.id===optionId)||d.kind==='image'&&!s.layout?.marks[recordId])return s;
  const next:Observation={id,...(range?{range}:{})};if(!validObservation(next))return s;
  const prior=s.observations??[];
- if(prior.some(o=>o.id===id))return s;
- return {...s,observations:[...prior,next]};
+ if(prior.at(-1)?.id===id&&JSON.stringify(prior.at(-1))===JSON.stringify(next))return s;
+ return {...s,observations:[...prior.filter(o=>o.id!==id),next]};
 }
+
+// Keep older notes for the transcript and board, but use only the last unambiguous
+// submission per original recording for inference. A conflicting batch proves neither.
+export function currentObservationIds(submissions:readonly {ids:readonly string[]}[]):string[]{
+ const current=new Map<string,string>();
+ for(const entry of submissions){const groups=new Map<string,string[]>();for(const id of entry.ids){if(!id.startsWith('obs:'))continue;const recordId=id.split(':')[1];groups.set(recordId,[...(groups.get(recordId)??[]),id]);}for(const [recordId,ids] of groups){if(ids.length===1)current.set(recordId,ids[0]);else current.delete(recordId);}}
+ return [...current.values()];
+}
+export function hasConflictingObservations(ids:readonly string[]){const sources=ids.filter(id=>id.startsWith('obs:')).map(id=>id.split(':')[1]);return new Set(sources).size!==sources.length;}

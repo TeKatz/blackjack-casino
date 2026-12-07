@@ -4,7 +4,7 @@ import type {InvestigationLayout} from './investigationLayout';
 import {investigationReply} from './investigationDialogue';
 import {conversationBeats} from './crossConversation';
 import {closureMails,finalConversation} from './investigationEpilogue';
-import {observationClues,validObservation} from './investigationObservations';
+import {observationClues,validObservation,currentObservationIds,hasConflictingObservations} from './investigationObservations';
 import type {Observation} from './investigationObservations';
 import {archiveRecords} from './hotlineArchive';
 import {registryClues} from './investigationRegistry';
@@ -54,7 +54,7 @@ const replies:Record<string,Localized>={profile:['Die Beschreibung hilft. Haben 
 export function changeBoard(s:InvestigationState,id:string,add:boolean):InvestigationState{if(!availableClues(s).some(c=>c.id===id)||s.board.includes(id)===add)return s;const next={...s,board:add?[...s.board,id]:s.board.filter(x=>x!==id)};return add?next:removeBoardLayout(next,id);}
 export function submitInvestigation(s:InvestigationState,ids:readonly string[],at:number,ruleSet:readonly Rule[]=rules):InvestigationState{
  if(!s.connected||s.report||!Number.isFinite(at))return s;const unique=[...new Set(ids)],chosen=availableClues(s).filter(c=>unique.includes(c.id));if(!chosen.length||chosen.length!==unique.length)return s;
- const known=new Set(s.submissions.flatMap(x=>x.ids)),fresh=unique.filter(id=>!known.has(id)),all=new Set([...known,...unique]);
+ const known=new Set(s.submissions.flatMap(x=>x.ids)),fresh=unique.filter(id=>!known.has(id)),all=new Set([...known,...unique].filter(id=>!id.startsWith('obs:')));for(const id of currentObservationIds([...s.submissions,{ids:unique}]))all.add(id);
  const rule=ruleSet.find(x=>x.stage===s.stage&&!s.flags.includes(x.id)&&x.requires.every(id=>all.has(id))&&(!x.any||x.any.some(id=>all.has(id)))&&(!x.alternatives||x.alternatives.every(group=>group.some(id=>all.has(id)))));
  const line:Line={speaker:'morgan',text:[chosen.map(c=>c.label[0]+': '+c.value[0]).join('; '),chosen.map(c=>c.label[1]+': '+c.value[1]).join('; ')]};
  const flags=rule?[...s.flags,rule.id]:[...s.flags];const events:Line[]=[];let trust=s.trust+(rule?.trust??0),attention=s.attention;
@@ -64,7 +64,7 @@ export function submitInvestigation(s:InvestigationState,ids:readonly string[],a
  // Reviewing a plausible false lead is legitimate. Penalize only large unsupported batches, irrespective of the hidden role of a record.
  const unrelated=chosenFresh.filter(c=>(c.source==='person'||c.source==='vehicle')&&c.id.endsWith(':record'));
  if(unrelated.length>=4&&!rule&&!events.length){trust-=Math.min(8,unrelated.length);events.push(cross(['Morgan, diese Sammelübermittlung enthält mehrere Datensätze ohne nachvollziehbaren Fallbezug. Ich werde sie nicht als Verdachtsliste behandeln.','Morgan, this bulk submission contains several records with no established case connection. I will not treat them as a suspect list.']));}
- const response=chosenFresh.length&&chosenFresh.every(c=>c.id.startsWith('obs:'))?[['Ich nehme Ihre Beobachtung getrennt von der Originalaufnahme auf.','I will record your observation separately from the original recording.'] as Localized]:investigationReply(s,chosenFresh,chosen,specificReplies,replies);
+ const response=hasConflictingObservations(unique)?[['Hier stehen unterschiedliche Beobachtungen zur selben Aufnahme. Ich kann sie so nicht als eindeutigen Befund übernehmen.','These are conflicting observations of the same recording. I cannot treat them as one unambiguous finding.'] as Localized]:chosenFresh.length&&chosenFresh.every(c=>c.id.startsWith('obs:'))?[['Ich nehme Ihre Beobachtung getrennt von der Originalaufnahme auf.','I will record your observation separately from the original recording.'] as Localized]:investigationReply(s,chosenFresh,chosen,specificReplies,replies);
  const newLines=rule?[cross(rule.reply),...events]:events.length?events:response.map(cross);
  const ambient=conversationBeats(s,fresh.length,flags.filter(id=>!s.flags.includes(id)));
  return stampInvestigationMail({...s,stage:rule?.nextStage??s.stage,flags,trust:Math.min(100,Math.max(0,trust)),attention:Math.min(100,attention),submissions:[...s.submissions,{ids:unique,at}],lines:[...s.lines,line,...newLines,...ambient]},at);
