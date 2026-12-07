@@ -778,4 +778,4 @@ export const portraitTiles:Readonly<Record<string,PortraitMetadata>>={
     "glasses": false
   }
 };
-export const PORTRAIT_COLUMNS=7, PORTRAIT_ROWS=3, PORTRAIT_SIZE=112;
+export const PORTRAIT_COLUMNS=7, PORTRAIT_ROWS=3, PORTRAIT_SIZE=240;
