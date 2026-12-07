@@ -63,6 +63,17 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or !$raw) { throw "Cannot resolve the previous published Development commit." }
           $previous = [string](($raw | ConvertFrom-Json).targetCommitish)
           if ([string]::IsNullOrWhiteSpace($previous)) { throw "Missing previous Development commit." }
+          # Re-running the already published commit must not replace its original
+          # change history with an empty HEAD..HEAD comparison.
+          if ($previous -eq "${{ github.sha }}") {
+            $notesDir = Join-Path $env:RUNNER_TEMP 'previous-development-news'
+            New-Item -ItemType Directory -Force -Path $notesDir | Out-Null
+            gh release download development --dir $notesDir --pattern release-notes.json --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Cannot recover the existing Development changelog." }
+            $oldNotes = Get-Content (Join-Path $notesDir 'release-notes.json') -Raw | ConvertFrom-Json
+            if ($oldNotes.sourceCommit -ne $previous -or $oldNotes.channel -ne 'development') { throw "Previous Development changelog identity mismatch." }
+            $previous = [string]$oldNotes.previousCommit
+          }
           python tools/test_player_news.py
           if ($LASTEXITCODE -ne 0) { throw "Patchnote generator tests failed." }
           python tools/generate_release_notes.py --version $env:VERSION --channel development --previous-ref "$previous" --output-json artifacts/release-notes.json --output-markdown artifacts/release-notes.md

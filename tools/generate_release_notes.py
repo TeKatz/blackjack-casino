@@ -24,7 +24,6 @@ HEADINGS = {
 ACCENTS = dict(zip(CATEGORIES, ("#e7c486", "#9cc9b0", "#b8cfe2", "#a9d8bd", "#b1b8b2")))
 MAX_ENTRIES = 24
 FIELDS = ("category", "title", "titleDe", "description", "descriptionDe")
-TECHNICAL = {"docs", "test", "chore", "build", "ci"}
 
 def git(*args: str) -> str:
     return subprocess.check_output(["git", *args], cwd=ROOT, encoding="utf-8", errors="replace").strip()
@@ -93,6 +92,10 @@ AREAS = (
     ("album", "Collection album", "Sammelalbum", ("album", "collection"), ("frontend/src/lobby/album", "frontend/src/lobby/modernalbum")),
     ("scratchcards", "Scratchcards", "Rubbellose", ("scratchcards", "scratchcard"), ("frontend/src/lobby/scratchcards", "frontend/src/lobby/modernscratchcards")),
     ("arcade", "Arcade", "Arcade", ("arcade",), ("frontend/src/lobby/arcade",)),
+    ("hotline", "Midnight Hotline", "Midnight Hotline", ("hotline", "aster", "hollander"), ("frontend/src/hotline/", "nativecasinoruntime.hotline")),
+    ("gambit", "Midnight Gambit", "Midnight Gambit", ("gambit",), ("frontend/src/lobby/gambit", "nativecasinoruntime.gambit", "src/blackjackcasino.core/gambit/")),
+    ("valley", "Midnight Valley", "Midnight Valley", ("valley", "asset-lab"), ("frontend/src/lobby/valley", "frontend/src/lobby/usevalley", "nativecasinoruntime.valley", "src/blackjackcasino.core/valley/")),
+    ("audio", "Sound and music", "Sound und Musik", ("audio", "sound"), ("frontend/src/audio/", "nativeaudio", "src/blackjackcasino.assets/music/")),
     ("lobby", "Casino lobby", "Casino-Lobby", ("lobby",), ("frontend/src/lobby/",)),
     ("updates", "Updates", "Updates", ("updates", "updater"), ("src/blackjackcasino.update/", "src/blackjackcasino.updater/")),
 )
@@ -103,11 +106,9 @@ def inferred_notes(records: list[tuple[str, list[str]]], covered: set[str]) -> l
     for subject, paths in records:
         match = re.match(r"^(feat|fix|perf|refactor|style|docs|test|chore|build|ci)(?:\(([^)]*)\))?!?:", subject, re.I)
         kind, scope = (match.group(1).lower(), (match.group(2) or "").lower()) if match else ("", "")
-        if kind in TECHNICAL:
-            continue
         production = [p.casefold() for p in paths if
                       (p.startswith("frontend/src/") and not re.search(r"\.(test|spec)\.", p))
-                      or p.startswith(("src/", "games/"))]
+                      or p.startswith(("src/", "games/", "frontend/public/"))]
         if not production:
             continue
         candidates = []
@@ -115,25 +116,45 @@ def inferred_notes(records: list[tuple[str, list[str]]], covered: set[str]) -> l
             if scope in scopes or any(any(prefix in p for prefix in prefixes) for p in production):
                 candidates.append((area,en,de))
         # Prefer specific lobby subsections over a duplicate generic lobby note.
-        if any(a in ("news","album","scratchcards","arcade","roulette") for a,_,_ in candidates):
+        if any(a in ("news","album","scratchcards","arcade","roulette","gambit","valley") for a,_,_ in candidates):
             candidates = [c for c in candidates if c[0] != "lobby"]
         if not candidates:
             candidates = [("general","Casino","Casino")]
         for area,en,de in candidates:
             if area in covered or "general" in covered:
                 continue
-            category = "performance" if kind=="perf" else "fix" if kind=="fix" else "improvement"
-            # One concise, conservative entry per affected area.
+            category = {"feat":"feature", "perf":"performance", "fix":"fix"}.get(kind, "improvement")
+            # Describe verified changed file groups, not developer commit messages.
+            details = []
+            if area == "hotline":
+                groups = (
+                    (("registry", "personnel", "archive"), "registry and archive", "Register und Archiv"),
+                    (("investigation", "evidence", "hollandercase"), "investigation and evidence", "Ermittlungen und Beweise"),
+                    (("dialogue", "story", "documents"), "story and dialogue", "Handlung und Dialoge"),
+                    (("save",), "saved progress", "Spielstände"),
+                )
+                details = [(e,d) for needles,e,d in groups if any(
+                    "frontend/src/hotline/" in p and any(n in p for n in needles) for p in production)]
             if area not in found:
-                found[area] = validate_entry(dict(category=category,title=en,titleDe=de,
-                    description="This area has been revised in this update. No individual player-facing details were documented.",
-                    descriptionDe="Dieser Bereich wurde in diesem Update überarbeitet. Einzelne spielerrelevante Änderungen sind nicht näher dokumentiert."))
-    return list(found.values())
+                found[area] = (category,en,de,set())
+            found[area][3].update(details)
+    result = []
+    for category,en,de,details in found.values():
+        ordered = sorted(details)
+        if ordered:
+            description = "Updated areas: " + ", ".join(e for e,_ in ordered) + "."
+            description_de = "Überarbeitete Bereiche: " + ", ".join(d for _,d in ordered) + "."
+        else:
+            description = "Changes to this game's or area's implementation are included in this build."
+            description_de = "Diese Version enthält Änderungen an diesem Spiel oder Bereich."
+        result.append(validate_entry(dict(category=category,title=en,titleDe=de,
+            description=description,descriptionDe=description_de)))
+    return result
 
 def fallback() -> dict:
     return validate_entry(dict(category="maintenance",title="Maintenance update",titleDe="Wartungsupdate",
-        description="No individual player-facing changes are documented for this version.",
-        descriptionDe="Für diese Version sind keine einzelnen spielerrelevanten Änderungen dokumentiert."))
+        description="This build contains no separately documented gameplay or presentation changes. It may include build, test or maintenance work.",
+        descriptionDe="Für diesen Build sind keine separaten Spiel- oder Darstellungsänderungen ausgewiesen. Er kann Build-, Test- oder Wartungsarbeiten enthalten."))
 
 def collect(base: str, *, sort_categories: bool = True) -> list[dict]:
     # First published build has no known predecessor: don't claim its entire
@@ -157,6 +178,16 @@ def collect(base: str, *, sort_categories: bool = True) -> list[dict]:
     records = [(git("show", "-s", "--format=%s", commit),
                 git("diff-tree", "--root", "--no-commit-id", "--name-only", "-r", commit).splitlines())
                for commit in commits]
+    # Also inspect the actual release delta: merge-only changes and changes
+    # hidden behind technical commit prefixes must not become empty news.
+    if base:
+        changed = git("diff", "--name-only", base, "HEAD").splitlines()
+    else:
+        changed = git("diff-tree", "--root", "-m", "--no-commit-id", "--name-only", "-r", "HEAD").splitlines()
+    actual = set(changed)
+    records = [(subject, [p for p in paths if p in actual]) for subject, paths in records]
+    seen_paths = {p for _, paths in records for p in paths}
+    records.append(("", [p for p in changed if p not in seen_paths]))
     entries.extend(inferred_notes(records, covered))
     return order_notes(entries, sort_categories=sort_categories)
 

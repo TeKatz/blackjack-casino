@@ -52,6 +52,13 @@ export function ModernNews({entries,installedVersion,releaseSpecific,language,
       </header>
       <section className="news-editorial-body" aria-label={de?'Neuerungen':'What changed'}
         tabIndex={0}>
+        <aside className="news-editorial-milestone" aria-label={de?'Entwicklungsmeilenstein':'Development milestone'}>
+          <span className="news-milestone-number">{de?'3.143':'3,143'}</span>
+          <div><strong>{de?'Commits in 40 Tagen':'Commits in 40 days'}</strong>
+            <p>{de?'Entwicklungsmeilenstein · 28.10.–07.12.2026 · Beide Branches, ohne doppelte Commits.':
+              'Development milestone · Oct 28–Dec 7, 2026 · Both branches, without duplicate commits.'}</p>
+          </div>
+        </aside>
         {sections.length>0?sections.map(group=>
           <section className="news-editorial-group" key={group.id} data-category={group.id}>
             <h3 className="news-editorial-group-title"><span aria-hidden="true">{group.icon}</span>

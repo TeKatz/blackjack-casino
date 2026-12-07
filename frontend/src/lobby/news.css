@@ -91,3 +91,9 @@
 @media(max-height:520px){.casino-news.casino-news-editorial{height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)}
  .casino-news header.news-editorial-head{padding:10px 18px}.casino-news h2{font-size:25px;margin:3px 0}
  .casino-news .news-editorial-footer{padding:8px 18px}.casino-news .news-editorial-heading>p{margin:0 0 4px}}
+
+.casino-news .news-editorial-milestone{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:8px 0 18px;padding:13px 16px;border:1px solid #ab8b5470;border-radius:10px;background:linear-gradient(110deg,#3b3928,#183b30);color:#e7cc94}
+.casino-news .news-milestone-number{font:normal clamp(27px,4vw,36px)/1 Georgia,serif;font-variant-numeric:tabular-nums;color:#ffe9b2}
+.casino-news .news-editorial-milestone div{flex:1;min-width:170px}
+.casino-news .news-editorial-milestone strong{font:600 14px/1.35 'Segoe UI',sans-serif}
+.casino-news .news-editorial-milestone p{margin:4px 0 0;color:#c2d1bd;font:12px/1.4 'Segoe UI',sans-serif}

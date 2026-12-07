@@ -17,6 +17,30 @@ class PlayerNewsTests(unittest.TestCase):
         self.assertEqual("fix",notes[0]["category"])
         self.assertNotIn("internal",notes[0]["description"])
 
+    def test_new_modes_and_technical_prefixes_are_not_lost(self):
+        notes = inferred_notes([
+            ("Improve investigation", ["frontend/src/hotline/investigationRegistry.ts"]),
+            ("chore: ship gameplay", ["frontend/src/lobby/GambitArena.tsx", "frontend/src/lobby/ValleyScreen.tsx"]),
+            ("test: regression", ["frontend/src/hotline/hollanderCase.test.ts"]),
+        ], set())
+        by_title = {n["title"]: n for n in notes}
+        self.assertEqual({"Midnight Hotline", "Midnight Gambit", "Midnight Valley"}, set(by_title))
+        self.assertIn("Register und Archiv", by_title["Midnight Hotline"]["descriptionDe"])
+        self.assertNotIn("Casino lobby", by_title)
+        self.assertEqual([], inferred_notes([("test: coverage", ["frontend/src/hotline/hollanderCase.test.ts"])], set()))
+
+    @patch("generate_release_notes.git")
+    def test_merge_only_production_delta_is_not_maintenance(self, git):
+        def fake(*args):
+            if args[0] == "log": return ""
+            if args[0] == "diff":
+                return "" if args[-1] == "docs/patchnotes/" else "frontend/src/hotline/hotlineSave.ts"
+            raise AssertionError(args)
+        git.side_effect = fake
+        notes = collect("previous")
+        self.assertEqual("Midnight Hotline", notes[0]["title"])
+        self.assertIn("Spielstände", notes[0]["descriptionDe"])
+
     def test_explicit_fragments_replace_generic_copy_and_order_categories(self):
         notes = inferred_notes([("fix(dice): code",["frontend/src/dice/main.tsx"])], {"dice"})
         self.assertEqual([],notes)
@@ -67,7 +91,7 @@ class PlayerNewsTests(unittest.TestCase):
     def test_release_delta_and_package_identity(self, git):
         note = fallback()
         def fake(*args):
-            if args[0]=="diff": return "docs/patchnotes/new.json"
+            if args[0]=="diff": return "docs/patchnotes/new.json" if args[-1]=="docs/patchnotes/" else "frontend/src/dice/main.tsx"
             if args[0]=="show" and args[1].startswith("HEAD:"):
                 return json.dumps(dict(schemaVersion=1,areas=["general"],entries=[note]))
             if args[0]=="log": return "abc"
