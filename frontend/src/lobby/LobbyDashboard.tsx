@@ -15,7 +15,7 @@ export function featuredModes(modes:readonly LobbyMode[]){
 }
 export function continueModes(modes:readonly LobbyMode[],recent:readonly string[],gambitResume:boolean){
  const ids=[...new Set([...(gambitResume?['midnight-gambit']:[]),...recent])];
- return ids.flatMap(id=>modes.filter(m=>m.id===id&&m.enabled)).slice(0,2);
+ return ids.flatMap(id=>modes.filter(m=>m.id===id&&m.enabled&&m.id!=='chill-lounge')).slice(0,2);
 }
 export function FeaturedGame({modes,language,onOpen}:{modes:readonly LobbyMode[];language:'de'|'en';onOpen:(id:string)=>void}){
  const de=language==='de',items=featuredModes(modes),[index,setIndex]=useState(0);

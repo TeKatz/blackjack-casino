@@ -21,7 +21,8 @@ describe('lobby tile filter stability',()=>{
   it('only changes visibility; returning from Slots restores all original cards',()=>{
     expect(visibleIds('slots')).toEqual([
       'midnight-reels','neon-vault','nine-lives','midnight-manor','indian-ruby']);
-    expect(visibleIds('adventure')).toEqual(['arcade-games','midnight-gambit','midnight-descent']);
+    expect(visibleIds('adventure')).toEqual(['midnight-gambit','midnight-descent']);
+    expect(matchesLobbyFilter('arcade-games','adventure')).toBe(false);
     expect(visibleIds('tables')).toEqual(['blackjack','roulette','kniffel']);
     expect(visibleIds('relax')).toEqual(['chill-lounge']);
     expect(visibleIds('empire')).toEqual(['casino-empire','midnight-merge']);

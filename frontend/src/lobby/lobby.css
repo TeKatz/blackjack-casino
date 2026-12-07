@@ -835,3 +835,5 @@ button:focus-visible { outline:2px solid #f4d98d; outline-offset:3px; }
 @media(max-height:800px){.lobby-nav-item.ruby-submenu{height:30px;min-height:30px;margin-top:0;margin-bottom:0}}
 
 .lobby-asset-credits{padding:10px 12px;border:1px solid #bba06c55;border-radius:4px;color:#ded0ad;font-size:12px}.lobby-asset-credits summary{cursor:pointer;font-weight:600}.lobby-asset-credits p{margin:8px 0 0;line-height:1.5}
+
+.lobby-game.game-midnight-descent .game-art-window{background:#151e2b url('/lobby/keyart-formats/midnight-descent-tile.svg') center 30%/cover no-repeat}

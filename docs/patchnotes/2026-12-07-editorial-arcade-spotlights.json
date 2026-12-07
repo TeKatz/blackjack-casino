@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby",
+    "arcade",
+    "lounge",
+    "descent",
+    "roulette"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "A dedicated arcade spotlight",
+      "titleDe": "Ein eigener Arcade-Bereich",
+      "description": "Arcade has its own home card. Adventure lists its own games, and News remains available from the sidebar.",
+      "descriptionDe": "Arcade hat eine eigene Startseiten-Kachel. Adventure zeigt seine eigenen Spiele, News bleibt über die Seitenleiste erreichbar."
+    },
+    {
+      "category": "improvement",
+      "title": "Refined game illustrations",
+      "titleDe": "Überarbeitete Spielgrafiken",
+      "description": "Midnight Descent has new compact and wide dungeon scenes; Roulette has a new compact wheel illustration. Chill Lounge returns to its layered reactive artwork and no longer appears in Continue Playing.",
+      "descriptionDe": "Midnight Descent erhält neue kompakte und breite Dungeon-Szenen; Roulette eine neue kleine Kesselgrafik. Chill Lounge nutzt wieder sein reaktives Ebenenmotiv und entfällt unter Weiterspielen."
+    }
+  ]
+}

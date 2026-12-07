@@ -1,5 +1,7 @@
 import {useEffect,useState} from 'react';
-import type {ReactNode} from 'react';
+import type {ReactNode,PointerEvent as ReactPointerEvent} from 'react';
+import {arcadeLobbyMode,ARCADE_MODE_ID} from './arcadeCatalog';
+import {PremiumTileLayers} from './PremiumTileLayers';
 import type {LobbyMode,LobbySnapshot} from './lobbyBridge';
 import {LobbyHero} from './LobbyHero';
 import {LobbyModeArt,hasLobbyModeArt} from './LobbyModeArt';
@@ -11,20 +13,20 @@ import {NavIcon} from './NavIcon';
 type Destination='tables'|'slots'|'adventure'|'empire'|'relax';
 type Props={data:LobbySnapshot;modes:readonly LobbyMode[];recent:readonly string[];motionEnabled:boolean;
  library:ReactNode;onOpen:(id:string,resume?:boolean)=>void;onCategory:(id:Destination)=>void;
- onProfile:()=>void;onDaily:()=>void;onClaim:()=>void;onChallenges:()=>void;onNews:()=>void};
+ onProfile:()=>void;onDaily:()=>void;onClaim:()=>void;onChallenges:()=>void};
 
 export function selectEditorialModes(modes:readonly LobbyMode[],recent:readonly string[],gambitResume:boolean){
  const available=new Map(modes.filter(m=>m.enabled).map(m=>[m.id,m]));
  const byIds=(ids:readonly string[])=>[...new Set(ids)].flatMap(id=>{const mode=available.get(id);return mode?[mode]:[];});
  const featured=byIds(['midnight-descent','midnight-gambit','indian-ruby','midnight-hotline']);
- const resume=byIds([...(gambitResume?['midnight-gambit']:[]),...recent]).slice(0,3);
+ const resume=byIds([...(gambitResume?['midnight-gambit']:[]),...recent]).filter(mode=>mode.id!=='chill-lounge').slice(0,3);
  const relaxed=byIds(['chill-lounge','midnight-valley']);
  return {featured:featured.length?featured:[...available.values()].slice(0,1),resume,relaxed};
 }
 const destinations:{id:Destination;en:string;de:string;art:string;enSub:string;deSub:string}[]=[
  {id:'tables',en:'Table Games',de:'Tischspiele',art:'world-tables',enSub:'The classics',deSub:'Die Klassiker'},
  {id:'slots',en:'Slots',de:'Slots',art:'world-slots',enSub:'The reels',deSub:'Die Walzen'},
- {id:'adventure',en:'Adventure & Arcade',de:'Abenteuer & Arcade',art:'world-adventure',enSub:'Beyond the tables',deSub:'Abseits der Tische'},
+ {id:'adventure',en:'Adventure',de:'Abenteuer',art:'world-adventure',enSub:'Beyond the tables',deSub:'Abseits der Tische'},
  {id:'empire',en:'Empire',de:'Empire',art:'world-empire',enSub:'Build your legacy',deSub:'Dein Vermächtnis'},
 ];
 export const FEATURE_INTERVAL_MS=10_000;
@@ -34,10 +36,17 @@ function Art({id,format='tile'}:{id:string;format?:LobbyArtFormat}){
    {hasLobbyModeArt(id)&&<LobbyModeArt id={id} format={format}/>}
  </div>;
 }
+function loungeParallax(event:ReactPointerEvent<HTMLElement>,enabled:boolean){
+ if(!enabled||event.pointerType==='touch')return;
+ const card=event.currentTarget,r=card.getBoundingClientRect();
+ card.style.setProperty('--lounge-x',((event.clientX-r.left)/Math.max(1,r.width)*2-1).toFixed(3));
+ card.style.setProperty('--lounge-y',((event.clientY-r.top)/Math.max(1,r.height)*2-1).toFixed(3));
+}
+function resetLounge(event:ReactPointerEvent<HTMLElement>){event.currentTarget.style.setProperty('--lounge-x','0');event.currentTarget.style.setProperty('--lounge-y','0');}
 function SectionTitle({children,action}:{children:ReactNode;action?:ReactNode}){
  return <header className="editorial-section-title"><h2><i aria-hidden="true"/> {children}</h2><span className="editorial-title-rule" aria-hidden="true"/>{action}</header>;
 }
-export function EditorialHome({data,modes,recent,motionEnabled,library,onOpen,onCategory,onProfile,onDaily,onClaim,onChallenges,onNews}:Props){
+export function EditorialHome({data,modes,recent,motionEnabled,library,onOpen,onCategory,onProfile,onDaily,onClaim,onChallenges}:Props){
  const de=data.language==='de',daily=data.dailyLogin;
  const {featured,resume,relaxed}=selectEditorialModes(modes,recent,!!data.gambitResume);
  const [featureIndex,setFeatureIndex]=useState(0);
@@ -62,7 +71,7 @@ export function EditorialHome({data,modes,recent,motionEnabled,library,onOpen,on
   const timer=window.setTimeout(()=>setFeatureIndex(value=>(value+1)%featured.length),FEATURE_INTERVAL_MS);
   return ()=>window.clearTimeout(timer);
  },[motionEnabled,autoPaused,featureHovered,featureFocused,featureVisible,featured.length,featureIndex]);
- const news=data.news??[];
+ const arcade=modes.find(mode=>mode.id===ARCADE_MODE_ID&&mode.enabled)??arcadeLobbyMode(data.language);
  return <div className="editorial-home" data-testid="editorial-home">
   <div className="editorial-top">
    <LobbyHero de={de} motionEnabled={motionEnabled}>
@@ -113,11 +122,16 @@ export function EditorialHome({data,modes,recent,motionEnabled,library,onOpen,on
    </section>
    <section className="editorial-section editorial-relaxed">
     <SectionTitle action={<button type="button" className="editorial-text-link" onClick={()=>onCategory('relax')}>{de?'Alle':'All'} →</button>}>{de?'Lounge & Ruhe':'Lounge & Relaxed'}</SectionTitle>
-    {lounge?<article className="editorial-lounge-card"><Art id="lounge-spotlight"/><div className="editorial-lounge-copy"><small>{de?'ZEIT FÜR DICH':'AT YOUR OWN PACE'}</small><h3>{lounge.title}</h3><p>{lounge.description}</p><button type="button" className="lobby-gold-button" onClick={()=>onOpen(lounge.id)}>▶ {de?'Öffnen':'Open'}</button></div></article>:<div className="editorial-empty"><button type="button" className="editorial-outline" onClick={()=>onCategory('relax')}>{de?'Lounge entdecken':'Explore lounge'} →</button></div>}
+    {lounge?<article className="editorial-lounge-card" onPointerMove={event=>loungeParallax(event,motionEnabled)} onPointerLeave={resetLounge}>
+     {lounge.id==='chill-lounge'?<div className="editorial-art editorial-lounge-parallax" data-lounge-parallax data-motion={motionEnabled} aria-hidden="true"><div className="editorial-lounge-back"/><div className="editorial-lounge-front"/><PremiumTileLayers id="chill-lounge" enabled={motionEnabled}/></div>:<Art id={lounge.id} format="tile"/>}<div className="editorial-lounge-copy"><small>{de?'ZEIT FÜR DICH':'AT YOUR OWN PACE'}</small><h3>{lounge.title}</h3><p>{lounge.description}</p><button type="button" className="lobby-gold-button" onClick={()=>onOpen(lounge.id)}>▶ {de?'Öffnen':'Open'}</button></div></article>:<div className="editorial-empty"><button type="button" className="editorial-outline" onClick={()=>onCategory('relax')}>{de?'Lounge entdecken':'Explore lounge'} →</button></div>}
    </section>
-   <section className="editorial-section editorial-news">
-    <SectionTitle action={<button type="button" className="editorial-text-link" onClick={onNews}>{de?'Alle':'All'} →</button>}>{de?'Club-Neuigkeiten':'Club Updates'}</SectionTitle>
-    <div className="editorial-news-list">{news.length?news.slice(0,3).map((note,i)=><button type="button" key={i+'-'+note.title} className="editorial-news-item" onClick={onNews}><span className="editorial-news-icon" data-kind={note.category??'improvement'} style={{borderColor:note.accent,color:note.accent}}><NavIcon name="news"/></span><span><small>{data.newsReleaseSpecific?(data.installedVersion??'UPDATE'):'THE MIDNIGHT CLUB'}</small><strong>{de?(note.titleDe??note.title):note.title}</strong><span>{de?(note.descriptionDe??note.description):note.description}</span></span><span className="editorial-chevron" aria-hidden="true">›</span></button>):<div className="editorial-empty">{de?'Keine aktuellen Meldungen.':'No current news.'}</div>}</div>
+   <section className="editorial-section editorial-arcade">
+    <SectionTitle>{de?'Arcade':'Arcade'}</SectionTitle>
+    <article className="editorial-arcade-card" data-testid="editorial-arcade">
+     <Art id={arcade.id} format="tile"/>
+     <div className="editorial-arcade-sheen" aria-hidden="true"/>
+     <div className="editorial-lounge-copy"><small>{de?'DEINE NÄCHSTE BESTLEISTUNG':'CHASE YOUR NEXT HIGH SCORE'}</small><h3>{arcade.title}</h3><p>{arcade.description}</p><button type="button" className="lobby-gold-button" onClick={()=>onOpen(arcade.id)}>▶ {de?'Spielen':'Play'}</button></div>
+    </article>
    </section>
   </div>
  </div>;

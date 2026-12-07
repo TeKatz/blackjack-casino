@@ -20,6 +20,7 @@ import { LobbyAmbient } from './LobbyAmbient';
 import {LobbyGridArt} from './LobbyGridArt';
 import {ValleyAccessPrompt} from './ValleyAccessPrompt';
 import {EditorialHome} from './EditorialHome';
+import {LobbyModeArt} from './LobbyModeArt';
 import {useLobbyFilterMotion} from './LobbyFilterMotion';
 import {BankrollCounter,DailyClaimFlight,isConfirmedDailyClaim} from './DailyClaimEffects';
 import type {PendingDailyClaim,DailyClaimReceipt} from './DailyClaimEffects';
@@ -70,7 +71,7 @@ const navigation: {id: Filter; en: string; de: string}[] = [
   {id:'all',en:'Home',de:'Startseite'}, {id:'tables',en:'Table Games',de:'Tischspiele'},
   {id:'slots',en:'Slots',de:'Slots'},
   {id:'relax',en:'Relaxed',de:'Entspannt'},
-  {id:'adventure',en:'Adventure & Arcade',de:'Abenteuer & Arcade'},
+  {id:'adventure',en:'Adventure',de:'Abenteuer'},
   {id:'empire',en:'Empire',de:'Empire'},
   {id:'collections',en:'Collections',de:'Sammlungen'},
   {id:'scratchcards',en:'Scratchcards',de:'Rubbellose'},
@@ -121,7 +122,7 @@ function GameTile({ mode, hidden, language, motionEnabled, onOpen, onSecondary }
       {mode.id===HOTLINE_MODE_ID&&<HotlineTileArt/>}
       {mode.id==='indian-ruby'&&<SunsetLobbyArt/>}
       {mode.id==='texas-holdem'&&<div className="poker-tile-art"><span className="poker-card"><b>A</b>♠</span><span className="poker-card red"><b>K</b>♥</span><span className="poker-card"><b>Q</b>♣</span></div>}
-      {mode.id==='roulette'&&<div className="roulette-tile-art"><span>✦</span><i/></div>}
+      {mode.id==='roulette'&&<LobbyModeArt id={mode.id} format="tile"/>}
       {mode.id===ARCADE_MODE_ID&&<div className="arcade-tile-scene">
         <span className="arcade-tile-spark one"/><span className="arcade-tile-spark two"/>
         <span className="arcade-tile-spark three"/>
@@ -711,7 +712,7 @@ function LobbyApp() {
         {home&&lobbyContentVisible&&<EditorialHome data={data} modes={allModes} recent={libraryPreferences.recent}
           motionEnabled={!lowMotion&&data.animationsEnabled} library={library}
           onOpen={openMode} onCategory={chooseNav} onProfile={()=>openRecords('profile')}
-          onDaily={()=>chooseNav('daily')} onClaim={claimDaily} onChallenges={()=>openRecords('challenges')} onNews={()=>setNewsOpen(true)}/>}
+          onDaily={()=>chooseNav('daily')} onClaim={claimDaily} onChallenges={()=>openRecords('challenges')}/>}
         {dailyPage&&lobbyContentVisible&&<div className="editorial-daily-page">
           <header className="editorial-page-heading"><div><small>THE MIDNIGHT CLUB · REWARDS</small><h1>{de?'Täglicher Login':'Daily Login'}</h1></div>
           <button type="button" className="dashboard-link" onClick={()=>chooseNav('all')}>← {de?'Startseite':'Home'}</button></header>
