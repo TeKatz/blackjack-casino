@@ -1,4 +1,4 @@
-import {InvestigationBoard} from './HotlineInvestigation';
+import {InvestigationBoard} from './InvestigationWorkspace';
 import {IncidentArchive} from './HotlineArchiveApp';
 import {ARCHIVE_INSTALLER,CLUE_ID} from './hotlineShiftFour';
 import {useEffect,useLayoutEffect,useReducer,useRef,useState} from 'react';

@@ -1,4 +1,4 @@
-import {InvestigatorConnection} from './HotlineInvestigation';
+import {InvestigatorConnection} from './InvestigationWorkspace';
 import {callerChecks,secretOpening,secretScript,isSecretCall,SHIFT_FOUR_BRIEFING_ID,TRACE_MS} from './hotlineShiftFour';
 import {useEffect,useRef,useState} from 'react';
 import type {Dispatch} from 'react';

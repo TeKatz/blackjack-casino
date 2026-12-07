@@ -1,5 +1,5 @@
 import {ARCHIVE_MAIL_ID,ARCHIVE_INSTALLER} from './hotlineShiftFour';
-import {ClueActions} from './HotlineInvestigation';
+import {ClueActions} from './InvestigationWorkspace';
 import {availableClues} from './hotlineInvestigation';
 import {useEffect,useRef,useState} from 'react';
 import type {Dispatch,SetStateAction,PointerEvent as ReactPointerEvent} from 'react';
