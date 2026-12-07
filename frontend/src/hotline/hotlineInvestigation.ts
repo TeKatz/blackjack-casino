@@ -11,6 +11,8 @@ export type Clue={id:string;source:ClueSource;recordId:string;label:Localized;va
 export type Line={speaker:'cross'|'morgan';text:Localized};
 export type CaseOutcome='solved'|'insufficient'|'wrong'|'unresolved';
 export type InternalOutcome='none'|'partial'|'revealed';
+export type HollanderLegacy={caseOutcome:CaseOutcome;internalOutcome:InternalOutcome;crossRelationship:'trusted'|'professional'|'strained';asterScrutiny:'routine'|'observed'|'escalated';unresolvedSuspect:string|null;cleared:string[];assignmentDiscovered:boolean};
+export function investigationLegacy(s:InvestigationState):HollanderLegacy|undefined{if(!s.report)return undefined;return {caseOutcome:s.report.outcome,internalOutcome:s.report.internal,crossRelationship:s.trust>=75?'trusted':s.trust<35?'strained':'professional',asterScrutiny:s.attention>=45?'escalated':s.attention>0?'observed':'routine',unresolvedSuspect:s.report.outcome==='solved'?null:s.report.suspect,cleared:s.flags.filter(x=>x.endsWith('-cleared')),assignmentDiscovered:s.flags.includes('assignment-link')};}
 export type FinalReport={suspect:string|null;outcome:CaseOutcome;internal:InternalOutcome;at:number};
 export type InvestigationState={report?:FinalReport;connected:boolean;stage:string;board:string[];submissions:{ids:string[];at:number}[];lines:Line[];flags:string[];trust:number;attention:number;danger:number};
 export const initialInvestigation=():InvestigationState=>({connected:false,stage:'intake',board:[],submissions:[],lines:[],flags:[],trust:50,attention:0,danger:0});

@@ -132,7 +132,7 @@ export function HotlineDesktop({language,onBack,visible=true,initial,slot,onNext
  });};
  const openPerson=(id:string)=>{setPersonTarget({id,key:Date.now()});open('persons');};
  const openVehicle=(id:string)=>{setVehicleTarget({id,key:Date.now()});open('vehicles');};
- const searchRegister=(s:ClueSearch)=>{const target={id:'',key:Date.now(),query:s.query,plate:s.plate};if(s.kind==='person'){setPersonTarget(target);open('persons');}else{setVehicleTarget(target);open('vehicles');}};
+ const searchRegister=(s:ClueSearch)=>{const target={id:'',key:Date.now(),query:s.query,plate:s.plate,cases:s.cases};if(s.kind==='person'){setPersonTarget(target);open('persons');}else{setVehicleTarget(target);open('vehicles');}};
  const openEvidence=(id:string)=>{setEvidenceTarget({id,key:Date.now()});open('evidence');};
  const focus=(id:AppId)=>{setActive(id);setWindows(old=>{const w=old.find(x=>x.id===id);return w&&old.at(-1)?.id!==id?[...old.filter(x=>x.id!==id),w]:old;});};
  const animateOut=(id:AppId,kind:'close'|'min')=>{

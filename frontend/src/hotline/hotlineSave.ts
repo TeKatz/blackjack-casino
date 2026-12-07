@@ -1,4 +1,4 @@
-import {initialInvestigation,validInvestigation,INVESTIGATOR_ID,investigationMails} from './hotlineInvestigation';
+import {initialInvestigation,validInvestigation,INVESTIGATOR_ID,investigationMails,investigationLegacy} from './hotlineInvestigation';
 import {initialFour,shiftFourCases,shiftFourBriefing,SHIFT_FOUR_BRIEFING_ID,secretScript,CLUE_ID} from './hotlineShiftFour';
 import {initialStory,storyReducer,FIRST_CALL_DELAY} from './hotlineStory';
 import type {StoryState} from './hotlineStory';
@@ -65,6 +65,7 @@ export function parseSave(raw:string|null):HotlineSave|null{
   // Legacy saves migrated above may already have the new default fields.
   if(obj(d.story)&&d.story.day===2&&num(d.story.nextCaseIndex)&&d.story.nextCaseIndex>=6&&Array.isArray(d.story.records)&&!d.story.records.some(r=>obj(r)&&typeof r.id==='string'&&shiftTwoCases.some(c=>c.id===r.id))&&d.story.call===null&&Array.isArray(d.story.incoming)&&!d.story.incoming.length){d.story.nextCaseIndex=0;d.story.nextCaseAt=d.story.loginAt===null?null:v.savedAt+FIRST_CALL_DELAY;}
   if(obj(d.story)){if(d.story.investigation===undefined)d.story.investigation=initialInvestigation();if(d.story.four===undefined)d.story.four=initialFour();if(d.story.setup===undefined)d.story.setup=initialSetup();if(d.story.briefingAt===undefined)d.story.briefingAt=null;if(d.story.receivedEvidence===undefined)d.story.receivedEvidence=[];if(d.story.reviewedEvidence===undefined)d.story.reviewedEvidence=[];}
+  if(obj(d.story)&&validInvestigation(d.story.investigation)&&d.story.investigation.report)d.story.hollanderLegacy=investigationLegacy(d.story.investigation);
   // Existing phase-one slots receive newly added attachments without resetting investigation progress.
   if(obj(d.story)&&d.story.day===5&&validInvestigation(d.story.investigation)&&Array.isArray(d.story.receivedEvidence)){d.story.receivedEvidence=[...new Set([...d.story.receivedEvidence,...investigationMails(d.story.investigation).map(m=>m.id).filter(id=>evidenceFiles.some(e=>e.caseId===id))])];}
   if(d.pictures===undefined)d.pictures=[];
