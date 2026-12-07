@@ -1,3 +1,4 @@
+import {hollanderArchive} from './hollanderCase';
 import type {Localized} from './hotlineContent';
 export type ArchiveRecord={id:string;name:string;address:string;date:string;status:'Closed'|'Deceased'|'Disconnected'|'Internal review'|'Classified';title:Localized;body:Localized};
 const record=(id:string,name:string,address:string,date:string,title:Localized,body:Localized,status:ArchiveRecord['status']='Closed'):ArchiveRecord=>({id,name,address,date,title,body,status});
@@ -48,7 +49,7 @@ export const archiveRecords:readonly ArchiveRecord[]=[
  record('1997-X04','—','—','19.11.1997',['Classified','Classified'],['Dieser Datensatz ist verschlüsselt.','This record is sealed.'],'Classified'),
  record('2004-X17','—','—','01.10.2004',['Classified','Classified'],['Dieser Datensatz ist verschlüsselt.','This record is sealed.'],'Classified'),
 ];
-export function searchArchive(query:string,language:'de'|'en'){const words=query.toLowerCase().trim().split(/\s+/).filter(Boolean);return archiveRecords.filter(r=>words.every(w=>[r.id,r.name,r.address,r.date,r.status,r.title[language==='de'?0:1],r.status==='Classified'?'':r.body[language==='de'?0:1]].join(' ').toLowerCase().includes(w)));}
+export function searchArchive(query:string,language:'de'|'en',clearance=2){const words=query.toLowerCase().trim().split(/\s+/).filter(Boolean);return (clearance>=3?[...archiveRecords,hollanderArchive]:archiveRecords).filter(r=>words.every(w=>[r.id,r.name,r.address,r.date,r.status,r.title[language==='de'?0:1],r.status==='Classified'?'':r.body[language==='de'?0:1]].join(' ').toLowerCase().includes(w)));}
 export function classifiedPasswordMatches(id:string,password:string){
  // Fictional client-side gate, not security for real data. The future story passwords are not provided in this shift.
  let hash=2166136261;for(const char of password)hash=Math.imul(hash^char.charCodeAt(0),16777619)>>>0;
