@@ -139,4 +139,4 @@ const caseSpecs:readonly [number,number,number,Localized,Localized,Localized][]=
  [83,2003,823,L('Körperverletzung','Assault complaint'),L('Ausgang unbekannt','Disposition unknown'),L('Frühere Anzeige; Aufenthalt aktuell ungeklärt.','Earlier complaint; current whereabouts unconfirmed.')],
  [87,2003,307,L('Körperverletzung','Assault complaint'),L('Ausgang unbekannt','Disposition unknown'),L('Verfahrensausgang nicht übermittelt.','Disposition not supplied.')]
 ];
-export const supplementalCases:readonly HistoricalCase[]=caseSpecs.map(([i,year,seq,category,status,summary])=>({id:'CR-'+year+'-R'+String(seq).padStart(4,'0'),date:isoDate(year,Math.floor(seq/100),seq%100),subject:backgroundName(i),alias:'—',category,status,summary}));
+export const supplementalCases:readonly HistoricalCase[]=caseSpecs.map(([i,year,seq,category,status,summary])=>({id:'CR-'+year+'-R'+String(seq).padStart(4,'0'),date:isoDate(year,Math.floor(seq/100),seq%100).split('-').reverse().join('.'),subject:backgroundName(i),alias:'—',category,status,summary}));
