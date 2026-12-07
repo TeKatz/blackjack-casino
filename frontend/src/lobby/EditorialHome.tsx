@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import type {ReactNode} from 'react';
 import type {LobbyMode,LobbySnapshot} from './lobbyBridge';
 import {LobbyHero} from './LobbyHero';
@@ -22,11 +22,13 @@ export function selectEditorialModes(modes:readonly LobbyMode[],recent:readonly 
  return {featured:featured.length?featured:[...available.values()].slice(0,1),resume,relaxed};
 }
 const destinations:{id:Destination;en:string;de:string;art:string;enSub:string;deSub:string}[]=[
- {id:'tables',en:'Table Games',de:'Tischspiele',art:'blackjack',enSub:'The classics',deSub:'Die Klassiker'},
- {id:'slots',en:'Slots',de:'Slots',art:'midnight-manor',enSub:'The reels',deSub:'Die Walzen'},
- {id:'adventure',en:'Adventure & Arcade',de:'Abenteuer & Arcade',art:'midnight-descent',enSub:'Beyond the tables',deSub:'Abseits der Tische'},
- {id:'empire',en:'Empire',de:'Empire',art:'casino-empire',enSub:'Build your legacy',deSub:'Dein Vermächtnis'},
+ {id:'tables',en:'Table Games',de:'Tischspiele',art:'world-tables',enSub:'The classics',deSub:'Die Klassiker'},
+ {id:'slots',en:'Slots',de:'Slots',art:'world-slots',enSub:'The reels',deSub:'Die Walzen'},
+ {id:'adventure',en:'Adventure & Arcade',de:'Abenteuer & Arcade',art:'world-adventure',enSub:'Beyond the tables',deSub:'Abseits der Tische'},
+ {id:'empire',en:'Empire',de:'Empire',art:'world-empire',enSub:'Build your legacy',deSub:'Dein Vermächtnis'},
 ];
+export const FEATURE_INTERVAL_MS=10_000;
+
 function Art({id}:{id:string}){
  return <div className={'editorial-art editorial-art-'+id} aria-hidden="true">
    {id==='midnight-gambit'&&<GambitTileArt/>}
@@ -41,6 +43,26 @@ export function EditorialHome({data,modes,recent,motionEnabled,library,onOpen,on
  const {featured,resume,relaxed}=selectEditorialModes(modes,recent,!!data.gambitResume);
  const [featureIndex,setFeatureIndex]=useState(0);
  const index=featured.length?featureIndex%featured.length:0,spotlight=featured[index],lounge=relaxed[0];
+ const [featureHovered,setFeatureHovered]=useState(false);
+ const [featureFocused,setFeatureFocused]=useState(false);
+ const [featureVisible,setFeatureVisible]=useState(true);
+ const [autoPaused,setAutoPaused]=useState(false);
+ useEffect(()=>{
+  let nativeVisible=true;
+  const sync=()=>setFeatureVisible(nativeVisible&&!document.hidden);
+  const nativeVisibility=(event:MessageEvent)=>{
+   const message=event.data;
+   if(message?.type==='lobby.visibility'&&typeof message.data?.visible==='boolean'){nativeVisible=message.data.visible;sync();}
+  };
+  sync();document.addEventListener('visibilitychange',sync);
+  window.chrome?.webview?.addEventListener('message',nativeVisibility);
+  return ()=>{document.removeEventListener('visibilitychange',sync);window.chrome?.webview?.removeEventListener('message',nativeVisibility);};
+ },[]);
+ useEffect(()=>{
+  if(!motionEnabled||autoPaused||featureHovered||featureFocused||!featureVisible||featured.length<2)return;
+  const timer=window.setTimeout(()=>setFeatureIndex(value=>(value+1)%featured.length),FEATURE_INTERVAL_MS);
+  return ()=>window.clearTimeout(timer);
+ },[motionEnabled,autoPaused,featureHovered,featureFocused,featureVisible,featured.length,featureIndex]);
  const news=data.news??[];
  return <div className="editorial-home" data-testid="editorial-home">
   <div className="editorial-top">
@@ -67,9 +89,15 @@ export function EditorialHome({data,modes,recent,motionEnabled,library,onOpen,on
   <div className="editorial-middle">
    <section className="editorial-section editorial-feature-section">
     <SectionTitle>{de?'Heute im Rampenlicht':'Featured Tonight'}</SectionTitle>
-    {spotlight?<article className={'editorial-feature editorial-feature-'+spotlight.id}>
-      <Art id={spotlight.id}/><div className="editorial-feature-copy"><small>✦ {de?'EMPFOHLEN':'FEATURED'} · {spotlight.category}</small><h3>{spotlight.title}</h3><p>{spotlight.description}</p><button type="button" className="lobby-gold-button" onClick={()=>onOpen(spotlight.id)}>▶ {de?'Jetzt spielen':'Play now'}</button></div>
-      {featured.length>1&&<div className="editorial-feature-pager" aria-label={de?'Empfehlungen':'Featured games'}><button type="button" onClick={()=>setFeatureIndex((index+featured.length-1)%featured.length)} aria-label={de?'Vorheriges Spiel':'Previous game'}>‹</button>{featured.map((f,i)=><button type="button" key={f.id} className={i===index?'active':''} aria-pressed={i===index} aria-label={f.title} onClick={()=>setFeatureIndex(i)}>◆</button>)}<button type="button" onClick={()=>setFeatureIndex((index+1)%featured.length)} aria-label={de?'Nächstes Spiel':'Next game'}>›</button></div>}
+    {spotlight?<article className={'editorial-feature editorial-feature-'+spotlight.id}
+      onPointerEnter={()=>setFeatureHovered(true)} onPointerLeave={()=>setFeatureHovered(false)}
+      onFocus={()=>setFeatureFocused(true)} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setFeatureFocused(false);}}>
+      {featured.map((mode,i)=><div key={mode.id} className={'editorial-feature-slide '+(i===index?'is-active':'')} aria-hidden={i!==index}>
+        <Art id={mode.id}/><div className="editorial-feature-copy"><small>✦ {de?'EMPFOHLEN':'FEATURED'} · {mode.category}</small><h3>{mode.title}</h3><p>{mode.description}</p><button type="button" className="lobby-gold-button" disabled={i!==index} tabIndex={i===index?0:-1} onClick={()=>onOpen(mode.id)}>▶ {de?'Jetzt spielen':'Play now'}</button></div>
+      </div>)}
+      {featured.length>1&&<div className="editorial-feature-pager" aria-label={de?'Empfehlungen':'Featured games'}>
+       {motionEnabled&&<button type="button" className="editorial-feature-pause" aria-label={autoPaused?(de?'Automatischen Wechsel starten':'Resume autoplay'):(de?'Automatischen Wechsel pausieren':'Pause autoplay')} aria-pressed={autoPaused} onClick={()=>setAutoPaused(value=>!value)}>{autoPaused?'▶':'Ⅱ'}</button>}
+       <button type="button" onClick={()=>setFeatureIndex((index+featured.length-1)%featured.length)} aria-label={de?'Vorheriges Spiel':'Previous game'}>‹</button>{featured.map((f,i)=><button type="button" key={f.id} className={i===index?'active':''} aria-pressed={i===index} aria-label={f.title} onClick={()=>setFeatureIndex(i)}>◆</button>)}<button type="button" onClick={()=>setFeatureIndex((index+1)%featured.length)} aria-label={de?'Nächstes Spiel':'Next game'}>›</button></div>}
     </article>:<div className="editorial-empty">{de?'Keine Empfehlungen verfügbar.':'No featured games available.'}</div>}
    </section>
    <section className="editorial-section editorial-resume-section">
@@ -82,15 +110,15 @@ export function EditorialHome({data,modes,recent,motionEnabled,library,onOpen,on
   <div className="editorial-bottom">
    <section className="editorial-section editorial-worlds">
     <SectionTitle>{de?'Welten entdecken':'Explore Worlds'}</SectionTitle>
-    <div className="editorial-world-grid">{destinations.map(d=><button type="button" key={d.id} className="editorial-world-card" onClick={()=>onCategory(d.id)}><Art id={d.art}/><span className="editorial-world-copy"><small>{de?d.deSub:d.enSub}</small><strong>{de?d.de:d.en}</strong><span aria-hidden="true">→</span></span></button>)}</div>
+    <div className="editorial-world-grid">{destinations.map(d=><button type="button" key={d.id} className="editorial-world-card" data-world={d.id} onClick={()=>onCategory(d.id)}><div className="editorial-world-surface"><Art id={d.art}/><span className="editorial-world-copy"><small>{de?d.deSub:d.enSub}</small><strong>{de?d.de:d.en}</strong><span aria-hidden="true">→</span></span></div></button>)}</div>
    </section>
    <section className="editorial-section editorial-relaxed">
     <SectionTitle action={<button type="button" className="editorial-text-link" onClick={()=>onCategory('relax')}>{de?'Alle':'All'} →</button>}>{de?'Lounge & Ruhe':'Lounge & Relaxed'}</SectionTitle>
-    {lounge?<article className="editorial-lounge-card"><Art id={lounge.id}/><div className="editorial-lounge-copy"><small>{de?'ZEIT FÜR DICH':'AT YOUR OWN PACE'}</small><h3>{lounge.title}</h3><p>{lounge.description}</p><button type="button" className="lobby-gold-button" onClick={()=>onOpen(lounge.id)}>▶ {de?'Öffnen':'Open'}</button></div></article>:<div className="editorial-empty"><button type="button" className="editorial-outline" onClick={()=>onCategory('relax')}>{de?'Lounge entdecken':'Explore lounge'} →</button></div>}
+    {lounge?<article className="editorial-lounge-card"><Art id="lounge-spotlight"/><div className="editorial-lounge-copy"><small>{de?'ZEIT FÜR DICH':'AT YOUR OWN PACE'}</small><h3>{lounge.title}</h3><p>{lounge.description}</p><button type="button" className="lobby-gold-button" onClick={()=>onOpen(lounge.id)}>▶ {de?'Öffnen':'Open'}</button></div></article>:<div className="editorial-empty"><button type="button" className="editorial-outline" onClick={()=>onCategory('relax')}>{de?'Lounge entdecken':'Explore lounge'} →</button></div>}
    </section>
    <section className="editorial-section editorial-news">
     <SectionTitle action={<button type="button" className="editorial-text-link" onClick={onNews}>{de?'Alle':'All'} →</button>}>{de?'Club-Neuigkeiten':'Club Updates'}</SectionTitle>
-    <div className="editorial-news-list">{news.length?news.slice(0,3).map((note,i)=><button type="button" key={i+'-'+note.title} className="editorial-news-item" onClick={onNews}><span className="editorial-news-icon" style={{borderColor:note.accent,color:note.accent}}><NavIcon name="news"/></span><span><small>{data.newsReleaseSpecific?(data.installedVersion??'UPDATE'):'THE MIDNIGHT CLUB'}</small><strong>{de?(note.titleDe??note.title):note.title}</strong><span>{de?(note.descriptionDe??note.description):note.description}</span></span><span className="editorial-chevron" aria-hidden="true">›</span></button>):<div className="editorial-empty">{de?'Keine aktuellen Meldungen.':'No current news.'}</div>}</div>
+    <div className="editorial-news-list">{news.length?news.slice(0,3).map((note,i)=><button type="button" key={i+'-'+note.title} className="editorial-news-item" onClick={onNews}><span className="editorial-news-icon" data-kind={note.category??'improvement'} style={{borderColor:note.accent,color:note.accent}}><NavIcon name="news"/></span><span><small>{data.newsReleaseSpecific?(data.installedVersion??'UPDATE'):'THE MIDNIGHT CLUB'}</small><strong>{de?(note.titleDe??note.title):note.title}</strong><span>{de?(note.descriptionDe??note.description):note.description}</span></span><span className="editorial-chevron" aria-hidden="true">›</span></button>):<div className="editorial-empty">{de?'Keine aktuellen Meldungen.':'No current news.'}</div>}</div>
    </section>
   </div>
  </div>;

@@ -146,3 +146,46 @@
 @media(prefers-reduced-motion:reduce){.editorial-art{transition:none!important}.editorial-feature:hover .editorial-art,.editorial-resume-card:hover .editorial-art,.editorial-lounge-card:hover .editorial-art{transform:none!important}.editorial-world-card:hover .editorial-art{transform:skewX(4deg) scale(1.07)!important}}
 .casino-lobby-shell[data-reduced="true"] .editorial-feature:hover .editorial-art,.casino-lobby-shell[data-reduced="true"] .editorial-resume-card:hover .editorial-art,.casino-lobby-shell[data-reduced="true"] .editorial-lounge-card:hover .editorial-art{transform:none}
 .casino-lobby-shell[data-reduced="true"] .editorial-world-card:hover .editorial-art{transform:skewX(4deg) scale(1.07)}
+
+/* Editorial polish: original category illustrations, bounded slanted panels, layered carousel and news cards. */
+.editorial-art-world-tables{background:#122c26 url('/lobby/editorial/world-tables.svg') center/cover no-repeat}
+.editorial-art-world-slots{background:#241c31 url('/lobby/editorial/world-slots.svg') center/cover no-repeat}
+.editorial-art-world-adventure{background:#17243c url('/lobby/editorial/world-adventure.svg') center/cover no-repeat}
+.editorial-art-world-empire{background:#162e2c url('/lobby/editorial/world-empire.svg') center/cover no-repeat}
+.editorial-art-lounge-spotlight{background:#38252b url('/lobby/editorial/lounge.svg') center/cover no-repeat}
+.editorial-art-midnight-hotline{background:#14242a url('/lobby/editorial/hotline.svg') center 46%/cover no-repeat}
+.editorial-feature::after{display:none}
+.editorial-feature-slide{position:absolute;inset:0;display:flex;align-items:center;isolation:isolate;opacity:0;visibility:hidden;transform:translateX(12px);pointer-events:none;transition:opacity .72s ease,transform .72s cubic-bezier(.2,.75,.2,1),visibility 0s linear .72s}
+.editorial-feature-slide.is-active{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .72s ease,transform .72s cubic-bezier(.2,.75,.2,1),visibility 0s}
+.editorial-feature-slide::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#111223 0%,#111223ec 25%,#1513268c 56%,transparent 90%),linear-gradient(0deg,#101120b8,transparent 45%)}
+.editorial-feature-pager{z-index:4;padding:2px 4px;background:#0b15285c;border-radius:6px;backdrop-filter:blur(4px)}
+.editorial-feature-pager .editorial-feature-pause{font-size:12px}
+.editorial-feature-pager button:hover{color:#fff3cd;background:#49506b}
+.editorial-world-grid{--cut:clamp(10px,1.15vw,22px);gap:7px;isolation:isolate;padding:0}
+.editorial-world-card{--panel:polygon(var(--cut) 0,100% 0,calc(100% - var(--cut)) 100%,0 100%);position:relative;display:block;margin:0;padding:1px;transform:none;overflow:visible;border:0;border-radius:0;background:linear-gradient(150deg,#f1d89c,#7b643e 40%,#c9a466 80%,#6b573c);clip-path:var(--panel);box-shadow:none}
+.editorial-world-card:first-child{--panel:polygon(0 0,100% 0,calc(100% - var(--cut)) 100%,0 100%)}
+.editorial-world-card:last-child{--panel:polygon(var(--cut) 0,100% 0,100% 100%,0 100%)}
+.editorial-world-card::after{display:none}
+.editorial-world-surface{position:absolute;inset:1px;clip-path:var(--panel);isolation:isolate;display:flex;align-items:flex-end;overflow:hidden;background:#10251f}
+.editorial-world-surface::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#071813 0%,#071813d9 24%,#07181330 60%,transparent 83%);pointer-events:none}
+.editorial-world-card .editorial-art{inset:0;transform:none}
+.editorial-world-card:hover .editorial-art{transform:scale(1.07)}
+.editorial-world-copy{transform:none;padding:12px max(10px,calc(var(--cut) + 2px));gap:5px}
+.editorial-world-copy strong{font-size:clamp(16px,1.2vw,24px)}
+.editorial-world-copy>span{padding-right:1px}
+.editorial-world-card:first-child .editorial-world-copy{padding-left:12px}
+.editorial-world-card:last-child .editorial-world-copy{padding-right:12px}
+.editorial-world-card:focus-visible{background:#fff0b4;outline:none}
+.editorial-world-card:focus-visible .editorial-world-surface{inset:3px}
+.editorial-news-list{position:relative;isolation:isolate;padding:8px;gap:7px;border:1px solid #aa925765;border-radius:12px;background:radial-gradient(ellipse at 100% 0%,#b49a4b20,transparent 65%),linear-gradient(145deg,#17392f,#071c17 80%);box-shadow:0 10px 24px #0006,inset 0 1px 0 #f4d29625,inset 0 0 0 3px #8e754313}
+.editorial-news-list::before{content:"";position:absolute;inset:4px;border:1px solid #bb995020;border-radius:8px;pointer-events:none;z-index:-1}
+.editorial-news-item{position:relative;isolation:isolate;overflow:hidden;border:1px solid #a48d505e;border-radius:7px;padding:8px 10px;background:linear-gradient(115deg,#315243b3,#122e25 48%,#0a1f1b);box-shadow:inset 0 1px 0 #f1d6a11c,0 3px 8px #0004;transition:background .22s,border-color .22s,box-shadow .22s}
+.editorial-news-item::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 4% 5%,#d1ae6720,transparent 55%);pointer-events:none}
+.editorial-news-item:hover{background:linear-gradient(115deg,#3b624b,#102c24);border-color:#d6b775;box-shadow:inset 0 1px 0 #f5d89d4d,0 4px 12px #0006}
+.editorial-news-icon{width:clamp(35px,3.8vw,72px);height:auto;aspect-ratio:1.55;border-radius:5px;position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(135deg,#d8b57635,#122b2bc9),url('/lobby/editorial/news.svg') center/cover;box-shadow:inset 0 0 0 2px #e6ca8912,0 3px 9px #0006}
+.editorial-news-icon[data-kind="fix"]{background:linear-gradient(135deg,#83c6a035,#112825c9),url('/lobby/editorial/news.svg') center/cover}
+.editorial-news-icon[data-kind="feature"]{background:linear-gradient(135deg,#a897ff35,#18213fc9),url('/lobby/editorial/news.svg') center/cover}
+.editorial-news-icon .nav-icon{color:#f4d49a;filter:drop-shadow(0 2px 4px #000);width:20px;height:20px}
+@media(max-width:600px){.editorial-world-card{--panel:polygon(0 0,100% 0,100% 100%,0 100%)}.editorial-world-card:first-child,.editorial-world-card:last-child{--panel:polygon(0 0,100% 0,100% 100%,0 100%)}}
+@media(prefers-reduced-motion:reduce){.editorial-feature-slide,.editorial-feature-slide.is-active{transition:none!important;transform:none!important}.editorial-world-card:hover .editorial-art{transform:none!important}}
+.casino-lobby-shell[data-reduced="true"] .editorial-world-card:hover .editorial-art{transform:none!important}

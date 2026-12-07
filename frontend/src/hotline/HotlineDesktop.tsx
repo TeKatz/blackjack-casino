@@ -69,7 +69,7 @@ function AppIcon({id}:{id:AppId}){
  <><path d="m9 13 4 30h22l4-30z" fill="#cedce2"/><ellipse cx="24" cy="13" rx="17" ry="5" fill="#ecf4f7"/><path d="M18 21l2 15m10-15-2 15" stroke="#7595a2"/><path d="m20 6 1-3h6l1 3" fill="#9fb4be"/></>}
  </svg>;
 }
-export function HotlineTileArt(){return <div className="mh-tile-art" aria-hidden="true"><div className="mh-tile-monitor"><div className="mh-tile-screen"><AppIcon id="phone"/><span>ASTER / 2004</span></div></div></div>}
+export function HotlineTileArt(){return <div className="mh-tile-art mh-keyart" aria-hidden="true"/>}
 export function HotlineDesktop({language,onBack,visible=true,initial,slot,onNextDay}:{language:Language;onBack:()=>void;visible?:boolean;initial?:DesktopSnapshot;slot?:SlotId;onNextDay?:(snapshot:DesktopSnapshot)=>void}){
  const de=language==='de', desktop=useRef<HTMLDivElement>(null);
  const [windows,setWindows]=useState<DeskWindow[]>(()=>initial?.windows.map(w=>({...w,loading:false}))??[]);

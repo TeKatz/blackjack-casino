@@ -244,3 +244,9 @@
 .mh-board-guidance{flex-shrink:0;margin:0;padding:5px 9px;background:#fff2cd;color:#594b2e;font-size:11px;border-bottom:1px solid #c5b88a}.mh-case-review{background:#e8eded;padding:8px;margin:6px 0;border:1px solid #9faab2}.mh-case-review ul{padding-left:17px;margin:5px 0}.mh-case-review li{margin:4px 0;font-size:11px}
 
 .mh-clue-row>div:first-child{min-width:0;flex:1;overflow-wrap:anywhere}.mh-clue-buttons{display:flex;align-items:center;gap:4px;flex-shrink:0}.mh-clue-add{font-size:11px;white-space:nowrap}.mh-clue-add:disabled{opacity:.7}.mh-final-report-form{max-height:58%;overflow:auto;flex-shrink:0}
+
+/* Shared editorial key art: the ASTER desktop itself remains unchanged. */
+.mh-tile-art.mh-keyart{background:#101820 url('/lobby/editorial/hotline.svg') center 46%/cover no-repeat;transition:transform .65s cubic-bezier(.2,.8,.2,1),filter .3s}
+.lobby-game:hover .mh-keyart{transform:scale(1.055);filter:brightness(1.08)}
+.casino-lobby-shell[data-reduced="true"] .lobby-game:hover .mh-keyart{transform:none;filter:none}
+@media(prefers-reduced-motion:reduce){.lobby-game:hover .mh-keyart{transform:none;filter:none;transition:none}}

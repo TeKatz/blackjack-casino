@@ -34,9 +34,9 @@
 .feature-midnight-gambit .dashboard-feature-art{background:#211b35}
 .dashboard-ruby-art{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 65%,#ffb469 0%,#d95d46 27%,#7d264b 59%,#211635 100%)}
 .dashboard-ruby-sun{position:absolute;width:37%;aspect-ratio:1;border-radius:50%;left:31.5%;top:20%;background:linear-gradient(#fff0ac,#f6a05d);box-shadow:0 0 28px #ffbc7088;opacity:.65}
-.dashboard-ruby-land{position:absolute;inset:0;background:linear-gradient(0deg,#31142b 0%,#31142b 10%,transparent 42%),linear-gradient(155deg,transparent 65%,#3b1636 65%,#3b1636 69%,transparent 69%);clip-path:polygon(0 60%,15% 50%,26% 64%,39% 48%,55% 67%,78% 45%,100% 58%,100% 100%,0 100%)}
+.dashboard-ruby-land{position:absolute;inset:0;background:linear-gradient(180deg,#bd6050 0%,#a54a48 56%,#653048 83%,#44263c 100%);clip-path:polygon(0 72%,13% 64%,28% 73%,43% 62%,60% 75%,78% 64%,100% 71%,100% 100%,0 100%);opacity:.85}
 .dashboard-ruby-gem{position:absolute;inset:5% 0;display:grid;place-items:center;filter:drop-shadow(0 3px 12px #f7a16b88);transition:transform .35s ease,filter .35s ease}
-.dashboard-ruby-gem svg{height:100%;width:auto;max-width:90%;max-height:100%}
+.dashboard-ruby-gem svg{height:100%;width:auto;max-width:90%;max-height:100%;filter:none;box-shadow:none}
 .game-indian-ruby:hover .dashboard-ruby-gem,.dashboard-feature:hover .dashboard-ruby-gem{transform:translate(var(--motion-x,0),var(--motion-y,0)) scale(1.13);filter:drop-shadow(0 0 16px #ffb87c)}
 .dashboard-ruby-spark{position:absolute;top:15%;right:27%;color:#fff3c8;font-size:18px;text-shadow:0 0 10px #fff3a2;animation:dashboard-ruby-glint 3s ease-in-out infinite}
 @keyframes dashboard-ruby-glint{0%,100%{opacity:.3;transform:scale(.7)}50%{opacity:1;transform:scale(1.25)}}
