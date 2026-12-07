@@ -19,7 +19,8 @@ describe('editorial home',()=>{
   expect(html).toContain('Featured Tonight');expect(html).toContain('Explore Worlds');expect(html).toContain('Find games');
   expect(html).toContain('data-daily-reward-day="1"');expect(html).not.toContain('data-lobby-id');
   for(const id of ['tables','slots','adventure','empire'])expect(html).toContain('editorial-art-world-'+id);
-  expect(html).toContain('data-lounge-parallax');expect(html).toContain('data-testid="editorial-arcade"');expect(html).toContain('Arcade Games');expect(html).not.toContain('Adventure &amp; Arcade');expect(html).toContain('editorial-feature-slide is-active');
+  expect(html).toContain('data-lounge-parallax');expect(html).toContain('editorial-lounge-back');expect(html).toContain('editorial-lounge-front');
+  expect(html.match(/<canvas class="lobby-hero-layer lobby-hero-layer-/g)?.length).toBe(3);expect(html).toContain('data-testid="editorial-arcade"');expect(html).toContain('Arcade Games');expect(html).not.toContain('Adventure &amp; Arcade');expect(html).toContain('editorial-feature-slide is-active');
   expect(html).toContain('data-art-format="wide"');expect(html).toContain('data-art-format="tile"');
   expect(html).toContain('/lobby/keyart-formats/blackjack-tile.svg');
  });

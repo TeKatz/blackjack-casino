@@ -1,6 +1,6 @@
 import {useEffect,useRef} from 'react';
 import type {ReactNode} from 'react';
-// The native AVIF stays on a stable texture for the lifetime of the banner.
+// Decode the native AVIF once; paint each atlas strip into an isolated canvas.
 
 /**
  * The club banner uses three independently authored image plates, not three
@@ -60,22 +60,39 @@ export function LobbyHero({de,motionEnabled,children}:{de:boolean;motionEnabled:
   useEffect(()=>{
     const element=host.current;
     if(!element)return;
-    // Do not display the planes until their shared texture is decoded.
-    // The static banner beneath remains visible if the codec is unavailable.
+    // Sampling a scaled CSS atlas can bleed a neighboring strip into the
+    // bottom edge. Isolate each plane before displaying any of them.
+    // The static banner beneath remains visible if decoding fails.
     let live=true;
     const image=new Image();
     image.decoding='async';
     image.src='/lobby/art/hero-parallax.avif';
     void image.decode().then(()=>{
-      if(live)element.dataset.artReady='true';
+      if(!live)return;
+      const planes=element.querySelectorAll<HTMLCanvasElement>('.lobby-hero-layer');
+      if(planes.length!==3||!image.naturalWidth||image.naturalHeight%3!==0)return;
+      const stripHeight=image.naturalHeight/3;
+      if(stripHeight<8)return;
+      for(let i=0;i<planes.length;i++){
+        const canvas=planes[i];
+        canvas.width=image.naturalWidth;
+        canvas.height=stripHeight;
+        const ctx=canvas.getContext('2d');
+        if(!ctx)return;
+        // Discard the two boundary pixels on each side of the atlas seam.
+        // Every layer retains the same dimensions and alignment.
+        ctx.drawImage(image,0,i*stripHeight+2,image.naturalWidth,stripHeight-4,
+          0,0,canvas.width,canvas.height);
+      }
+      element.dataset.artReady='true';
     }).catch(()=>{/* Keep the static fallback without a black replacement frame. */});
     return ()=>{live=false;delete element.dataset.artReady;};
   },[]);
   return <div ref={host} className="lobby-hero">
     <div className="lobby-hero-art" aria-hidden="true">
-      <div className="lobby-hero-layer lobby-hero-layer-back"/>
-      <div className="lobby-hero-layer lobby-hero-layer-mid"/>
-      <div className="lobby-hero-layer lobby-hero-layer-front"/>
+      <canvas className="lobby-hero-layer lobby-hero-layer-back" width={896} height={299}/>
+      <canvas className="lobby-hero-layer lobby-hero-layer-mid" width={896} height={299}/>
+      <canvas className="lobby-hero-layer lobby-hero-layer-front" width={896} height={299}/>
       <div className="lobby-hero-light"/>
       <div className="lobby-hero-sheen"/>
     </div>

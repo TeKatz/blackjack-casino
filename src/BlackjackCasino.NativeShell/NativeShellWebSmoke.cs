@@ -185,6 +185,21 @@ internal static class NativeShellWebSmoke
                 if (dashboard != "true")
                     throw new InvalidOperationException("Editorial home, category catalog or pinned update entry is missing.");
                 Console.WriteLine("PASS: Editorial home keeps game catalog separate and Updates reachable.");
+                string spotlightGeometry = await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const card=document.querySelector('.editorial-lounge-card');
+                    const back=card?.querySelector('.editorial-lounge-back'),front=card?.querySelector('.editorial-lounge-front');
+                    const hero=document.querySelector('.lobby-hero'),planes=hero?.querySelectorAll('canvas.lobby-hero-layer');
+                    const arcade=document.querySelector('[data-testid=editorial-arcade] .keyart-plate');
+                    if(!card||!back||!front||!hero||planes?.length!==3||!arcade)return false;
+                    const b=back.getBoundingClientRect(),f=front.getBoundingClientRect(),c=card.getBoundingClientRect();
+                    return b.width>0&&Math.abs(b.width/b.height-960/440)<.04&&Math.abs(b.width-f.width)<1
+                      &&Math.abs(b.height-f.height)<1&&b.width<=c.width+1&&b.height<=c.height+1
+                      &&Array.from(planes).every(p=>p.width>0&&p.height>0)
+                      &&arcade.getAttribute('src')?.endsWith('/arcade-games-tile.svg');})()
+                    """);
+                if (spotlightGeometry != "true")
+                    throw new InvalidOperationException("Editorial lounge planes, hero strips or arcade artwork are not correctly configured.");
+                Console.WriteLine("PASS: Lounge layers preserve aspect ratio and hero has isolated image planes.");
                 await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('.lobby-nav [data-nav-icon=tables]')?.closest('button')?.click()");
                 await Task.Delay(250);

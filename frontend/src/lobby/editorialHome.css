@@ -200,10 +200,10 @@
 @media(max-width:900px){.editorial-feature-copy{width:68%}}
 
 /* Home spotlights: original layered Chill Lounge artwork, independent arcade destination. */
-.editorial-lounge-parallax{background:#121e23;transform:none!important;filter:none!important}
-.editorial-lounge-parallax .editorial-lounge-back,.editorial-lounge-parallax .editorial-lounge-front{position:absolute;inset:-5%;background-position:center 42%;background-repeat:no-repeat;background-size:cover;transition:transform .28s cubic-bezier(.2,.7,.2,1);will-change:transform}
-.editorial-lounge-back{background-image:url('/lobby/custom/chill-lounge-back.svg');transform:translate(calc(var(--lounge-x,0) * -5px),calc(var(--lounge-y,0) * -4px))}
-.editorial-lounge-front{background-image:url('/lobby/custom/chill-lounge-front.svg');transform:translate(calc(var(--lounge-x,0) * 10px),calc(var(--lounge-y,0) * 7px))}
+.editorial-lounge-parallax{background:linear-gradient(180deg,#211a24 0%,#211a24 48%,#251a1e 70%,#10231d 100%);transform:none!important;filter:none!important}
+.editorial-lounge-parallax .editorial-lounge-back,.editorial-lounge-parallax .editorial-lounge-front{position:absolute;inset:auto;left:2%;top:3%;width:96%;height:auto;aspect-ratio:960 / 440;background-position:center;background-repeat:no-repeat;background-size:100% 100%;transition:transform .28s cubic-bezier(.2,.7,.2,1);will-change:transform}
+.editorial-lounge-back{background-image:url('/lobby/custom/chill-lounge-back.svg');transform:translate(calc(var(--lounge-x,0) * -3px),calc(var(--lounge-y,0) * -2px))}
+.editorial-lounge-front{background-image:url('/lobby/custom/chill-lounge-front.svg');transform:translate(calc(var(--lounge-x,0) * 5px),calc(var(--lounge-y,0) * 3px))}
 .editorial-lounge-parallax[data-motion=false] .editorial-lounge-back,.editorial-lounge-parallax[data-motion=false] .editorial-lounge-front{transform:none;transition:none}
 .editorial-lounge-card::after{background:linear-gradient(0deg,#071813 0%,#071813d6 23%,#07181345 48%,transparent 72%)}
 .editorial-arcade-card{position:relative;isolation:isolate;overflow:hidden;border:1px solid #a48ad7a8;border-radius:11px;background:#1a2039;min-width:0;min-height:0;flex:1;display:flex;align-items:flex-end;box-shadow:0 6px 20px #0005,inset 0 0 0 1px #b4a0fa18;transition:border-color .22s,box-shadow .22s}
@@ -217,3 +217,11 @@
 @media(max-width:900px){.editorial-arcade-card{min-height:190px}}
 @media(prefers-reduced-motion:reduce){.editorial-lounge-parallax .editorial-lounge-back,.editorial-lounge-parallax .editorial-lounge-front,.editorial-arcade-card:hover .editorial-art{transform:none!important;transition:none!important}}
 .casino-lobby-shell[data-reduced=true] .editorial-arcade-card:hover .editorial-art{transform:none;filter:none}
+
+/* Warm Art Deco arcade room, with the same gold trim as the rest of the club. */
+.editorial-arcade-card{background:#152b29;border-color:#b99b657d;box-shadow:0 6px 20px #0005,inset 0 0 0 1px #e6ca8918}
+.editorial-arcade-card::after{background:linear-gradient(0deg,#081c19 0%,#081c19e8 21%,#0b211b47 49%,transparent 77%)}
+.editorial-arcade-card:hover{border-color:#e6c57f;box-shadow:0 7px 24px #d1af4c26}
+.editorial-arcade-card .keyart-plate{object-position:center 24%}
+.editorial-arcade-sheen{background:radial-gradient(ellipse at 70% 22%,#e0ad5d25,transparent 58%)}
+.editorial-arcade-card .editorial-lounge-copy small{color:#e8c98c}
