@@ -218,3 +218,5 @@
 .mh-register-filters{flex-wrap:wrap;align-items:end}.mh-register-filters label{min-width:80px}.mh-register-filters label>div{display:flex;gap:4px}.mh-register-filters input[type=number]{width:60px;min-width:0}.mh-register-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:5px;margin:12px 0}.mh-register-field{display:flex;flex-direction:column;gap:3px;padding:7px;border:1px solid #bec9cf;background:#f0f3f4}.mh-register-field strong{font-size:11px;color:#526b7a}.mh-register-app .mh-db-detail>button{margin:3px 4px 3px 0}.mh-mail-download button{white-space:normal;overflow-wrap:anywhere}
 
 .mh-investigation-report{padding:10px 12px;border-top:1px solid #8e9ba3;background:#e4e9ec;color:#233b4b}.mh-investigation-report label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mh-investigation-report select{min-width:170px}.mh-investigation-report p{font-size:12px;margin:6px 0}.mh-investigation-report button{margin:4px 6px 0 0}
+
+.mh-cross-wait{color:#607380;font-size:12px;font-style:italic;padding:0 6px}
