@@ -1,3 +1,5 @@
+import {moveBoardCard,toggleBoardLink,setImageMark} from './investigationLayout';
+import type {ImageMark} from './investigationLayout';
 import {initialInvestigation,connectInvestigator,investigatorCaller,INVESTIGATOR_ID,investigationMails,clues,changeBoard,submitInvestigation,finishInvestigation,investigationLegacy} from './hotlineInvestigation';
 import type {InvestigationState} from './hotlineInvestigation';
 import {initialFour,shiftFourCases,allShiftFourCases,shiftFourCaseSlot,shiftFourCaller,shiftFourBriefing,shiftFourClosing,shiftFourScore,shiftFourLines,callerChecks,SHIFT_FOUR_BRIEFING_ID,ARCHIVE_MAIL_ID,SECRET_NUMBER,SECRET_ID,SECRET_CONNECT_MS,SECRET_END_MS,TRACE_MS,secretScript,isSecretCall} from './hotlineShiftFour';
@@ -105,11 +107,15 @@ export type StoryAction=
  |{type:'reviewEvidence';id:string}
  |{type:'paintWarning'}
  |{type:'investigationBoard';id:string;add:boolean}
+ |{type:'investigationMove';id:string;x:number;y:number}
+ |{type:'investigationLink';a:string;b:string}
+ |{type:'investigationMark';id:string;mark:ImageMark|null}
  |{type:'investigationSubmit';ids:string[];now:number}
  |{type:'investigationFinish';suspect:string|null;now:number}
  |{type:'nextDay'};
 export function storyReducer(s:StoryState,a:StoryAction):StoryState{
  if(s.day===5){
+  if(a.type==='investigationMove'||a.type==='investigationLink'||a.type==='investigationMark'){if(a.type==='investigationMark'&&(!a.id.startsWith('H05-')||!s.receivedEvidence.some(id=>caseEvidence(id).some(e=>e.id===a.id&&e.kind==='image'))))return s;const investigation=a.type==='investigationMove'?moveBoardCard(s.investigation,a.id,a.x,a.y):a.type==='investigationLink'?toggleBoardLink(s.investigation,a.a,a.b):setImageMark(s.investigation,a.id,a.mark);return investigation===s.investigation?s:{...s,investigation};}
   if(a.type==='investigationFinish'){const investigation=finishInvestigation(s.investigation,a.suspect,a.now);return investigation===s.investigation?s:{...s,investigation,hollanderLegacy:investigationLegacy(investigation),shiftEnded:true,call:null,incoming:[]};}
   if(a.type==='investigationBoard'||a.type==='investigationSubmit'){const ids=a.type==='investigationBoard'?[a.id]:a.ids;if(!s.mysteryMail&&ids.includes('employee'))return s;if(ids.some(id=>{const c=clues.find(x=>x.id===id);return c?.source==='evidence'&&!s.reviewedEvidence.includes(c.recordId)||c?.source==='archive'&&s.four.archive.stage!=='installed';}))return s;const investigation=a.type==='investigationBoard'?changeBoard(s.investigation,a.id,a.add):submitInvestigation(s.investigation,a.ids,a.now);return investigation===s.investigation?s:{...s,investigation,receivedEvidence:[...new Set([...s.receivedEvidence,...investigationMails(investigation).map(m=>m.id).filter(id=>caseEvidence(id).length>0)])]};}
   if(a.type==='login')return s.loginAt===null&&a.password===HOTLINE_PASSWORD?{...s,loginAt:a.now,briefingAt:a.now+AUTH_LOAD_MS+FIRST_CALL_DELAY}:s;
@@ -118,7 +124,7 @@ export function storyReducer(s:StoryState,a:StoryAction):StoryState{
   if(!['tick','read','move','paintWarning','reviewEvidence'].includes(a.type))return s;
  }
  switch(a.type){
- case 'investigationBoard':case 'investigationSubmit':case 'investigationFinish':return s;
+ case 'investigationBoard':case 'investigationSubmit':case 'investigationFinish':case 'investigationMove':case 'investigationLink':case 'investigationMark':return s;
  case 'archiveSetup':{if(s.day!==4)return s;const archive=updateSetup(s.four.archive,a.command,a.now);if(archive===s.four.archive)return s;return {...s,four:{...s.four,archive},nextCaseAt:archive.stage==='installed'?a.now+FIRST_CALL_DELAY:s.nextCaseAt};}
  case 'trace':{const c=activeCase(s),i=s.four.investigation;if(s.day!==4||s.four.archive.stage!=='installed'||!c||!callerChecks[c.id]||!i||i.caseId!==c.id||i.traced||i.traceAt!==null||s.pendingDiagnosis)return s;return {...s,four:{...s.four,investigation:{...i,traceAt:a.now+TRACE_MS}}};}
  case 'ask':{const c=activeCase(s),i=s.four.investigation,check=c&&callerChecks[c.id];if(s.day!==4||s.four.archive.stage!=='installed'||!c||!check||!i||i.caseId!==c.id||s.pendingDiagnosis||i.asked.includes(a.id))return s;const valid=a.id==='location'?i.traced&&check.address!==c.address&&!!check.clarification:check.questions.some(q=>q.id===a.id);return valid?{...s,four:{...s.four,investigation:{...i,asked:[...i.asked,a.id]}}}:s;}
