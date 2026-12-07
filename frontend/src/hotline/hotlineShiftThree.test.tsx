@@ -64,9 +64,9 @@ describe('Third shift and evidence analysis',()=>{
  it('runs eight independent cases, with real evidence access and review guards',()=>{
  expect(shiftThreeCases).toHaveLength(8);
  expect(shiftThreeCases.filter(c=>getIncident(c.answer)?.category==='natural')).toHaveLength(5);
- expect(evidenceFiles).toHaveLength(21);
- expect(new Set(evidenceFiles.map(e=>e.id)).size).toBe(21);
- for(const e of evidenceFiles)expect(getCase(e.caseId)).toBeDefined();
+ expect(evidenceFiles.filter(e=>e.source!=='investigation-scan')).toHaveLength(21);
+ expect(new Set(evidenceFiles.map(e=>e.id)).size).toBe(evidenceFiles.length);
+ for(const e of evidenceFiles.filter(e=>e.source!=='investigation-scan'))expect(getCase(e.caseId)).toBeDefined();
  let s=install();
  expect(storyReducer(s,{type:'reviewEvidence',id:'023-p'})).toBe(s);
  for(const c of shiftThreeCases){

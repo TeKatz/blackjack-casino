@@ -1,3 +1,4 @@
+import {archiveRecords} from './hotlineArchive';
 import {registryClues} from './investigationRegistry';
 import {documentClues,documentMails,unlockedDocuments} from './investigationDocuments';
 import type {Localized} from './hotlineContent';
@@ -16,7 +17,8 @@ const property=mail('investigation-property','08.10.2004 · 23:05','Persönliche
 const confirmed=mail('investigation-confirmation','08.10.2004 · 23:12','Identität bestätigt','Identity confirmed','Die Kollegen haben die Geschäftsreferenz überprüft und die Identität unabhängig bestätigt: Richard Mulligan, 36, IT-Techniker. Weitere Unterlagen folgen.','Colleagues independently confirmed the identity through the business reference: Richard Mulligan, 36, IT technician. Further documents will follow.');
 export function investigationMails(s:InvestigationState):Mail[]{return [promotion,...(s.connected?[intake,property,...(s.flags.includes('identity-confirmed')?[confirmed,...documentMails.slice(0,2),...(s.flags.includes('vehicle-lead')?[documentMails[2]]:[])]:[])]:[])];}
 const clue=(id:string,recordId:string,label:Localized,value:Localized):Clue=>({id,source:'mail',recordId,label,value});
-export const clues:readonly Clue[]=[...registryClues,...documentClues,
+export const archiveClues:readonly Clue[]=archiveRecords.filter(a=>a.status!=='Classified').map(a=>({id:'archive:'+a.id,source:'archive',recordId:a.id,label:a.title,value:[a.name+' · '+a.address+' · '+a.body[0],a.name+' · '+a.address+' · '+a.body[1]]}));
+export const clues:readonly Clue[]=[...registryClues,...documentClues,...archiveClues,
  clue('profile',intake.id,['Personenbeschreibung','Physical description'],['Männlich, 30–40, 180–183 cm, hellbraun, Narbe rechts','Male, 30–40, 180–183 cm, light brown hair, right eyebrow scar']),
  clue('discovery',intake.id,['Fundmeldung','Discovery'],['18:12 Uhr','18:12']),
  clue('reference',property.id,['Geschäftsreferenz','Business reference'],['IT-2048','IT-2048']),
@@ -25,7 +27,7 @@ export const clues:readonly Clue[]=[...registryClues,...documentClues,
  clue('promotion',promotion.id,['Versetzungsantrag','Assignment request'],['17.09.2004','17.09.2004']),
  clue('employee','internal-unknown-02',['Unbekannter Absender','Unknown sender'],['Signatur: Mitarbeiter','Signature: Employee'])
 ];
-export function availableClues(s:InvestigationState){const ids=investigationMails(s).map(m=>m.id);const docs=unlockedDocuments(ids).map(d=>d.id);return clues.filter(c=>ids.includes(c.recordId)||c.id==='employee'||c.source==='person'||c.source==='vehicle'||c.source==='evidence'&&docs.includes(c.recordId));}
+export function availableClues(s:InvestigationState){const ids=investigationMails(s).map(m=>m.id);const docs=unlockedDocuments(ids).map(d=>d.id);return clues.filter(c=>ids.includes(c.recordId)||c.id==='employee'||c.source==='person'||c.source==='vehicle'||c.source==='archive'||c.source==='evidence'&&docs.includes(c.recordId));}
 const cross=(text:Localized):Line=>({speaker:'cross',text});
 export function connectInvestigator(s:InvestigationState):InvestigationState{return s.connected?s:{...s,connected:true,lines:[cross(['Guten Abend. Cross, Kriminalermittlung. Sie sind Morgan?','Good evening. Cross, criminal investigations. You are Morgan?']),cross(['Wir haben einen unbekannten Toten im Wald. Ich schicke Ihnen die ersten Unterlagen. Prüfen Sie die Personenbeschreibung und persönlichen Gegenstände.','We have an unidentified deceased man in the woods. I am sending the initial documents. Check the physical description and personal effects.']),cross(['Die Leitung bleibt offen. Senden Sie Erkenntnisse direkt aus den Unterlagen oder gesammelt über das Investigation Board.','Keep the line open. Forward findings directly from the records or together through the Investigation Board.'])]};}
 export type Rule={id:string;stage:string;requires:readonly string[];nextStage:string;reply:Localized;trust?:number};

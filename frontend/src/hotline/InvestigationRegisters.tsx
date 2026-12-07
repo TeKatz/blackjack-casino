@@ -4,7 +4,7 @@ import {local} from './hotlineContent';
 import type {Language} from './hotlineContent';
 import type {StoryAction,StoryState} from './hotlineStory';
 import {ClueActions} from './InvestigationWorkspace';
-import {people,vehicles,personById,personVehicles,vehicleById,searchPeople,searchVehicles,registryClues} from './investigationRegistry';
+import {people,vehicles,personById,personVehicles,searchPeople,searchVehicles,registryClues} from './investigationRegistry';
 export type RegisterTarget={id:string;key:number};
 type Props={language:Language;story:StoryState;dispatch:Dispatch<StoryAction>;target?:RegisterTarget;onPerson:(id:string)=>void;onVehicle:(id:string)=>void};
 export function InvestigationRegisters({language,story,dispatch,target,onPerson,onVehicle,kind}:Props&{kind:'person'|'vehicle'}){
