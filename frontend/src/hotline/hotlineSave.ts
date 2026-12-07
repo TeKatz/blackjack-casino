@@ -10,7 +10,7 @@ import {CLOSING_CALL_ID,FINAL_LINES,SHIFT_THREE_BRIEFING_ID,shiftThreeBriefing} 
 import type {WindowRect} from './windowGeometry';
 export const slotIds=[1,2,3] as const;
 export type SlotId=typeof slotIds[number];
-export const appIds=['phone','catalog','cases','mail','notes','calculator','paint','news','trash','setup','evidence','archiveSetup','archive','investigation'] as const;
+export const appIds=['phone','catalog','cases','mail','notes','calculator','paint','news','trash','setup','evidence','archiveSetup','archive','investigation','persons','vehicles'] as const;
 export type AppId=typeof appIds[number];
 export type SavedWindow=WindowRect&{id:AppId;min:boolean;max:boolean};
 export type Stroke={points:{x:number;y:number}[];color:string;width:number};

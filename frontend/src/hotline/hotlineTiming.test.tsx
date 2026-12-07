@@ -11,7 +11,7 @@ describe('ASTER simulated startup',()=>{
   expect(BOOT_DURATION).toBeGreaterThan(bootStages.at(-1)!.at);
  });
  it('assigns short utility and longer network application delays',()=>{
-  expect(new Set(Object.values(appDelays)).size).toBe(14);
+  expect(new Set(Object.values(appDelays)).size).toBe(16);
   expect(appLaunchDelay('calculator')).toBeLessThan(appLaunchDelay('paint'));
   expect(appLaunchDelay('paint')).toBeLessThan(appLaunchDelay('catalog'));
   expect(appLaunchDelay('notes')).toBeLessThan(appLaunchDelay('mail'));

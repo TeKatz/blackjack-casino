@@ -1,0 +1,9 @@
+import {describe,it,expect} from 'vitest';
+import {people,vehicles,personById,searchPeople,searchVehicles,registryClues} from './investigationRegistry';
+import {documents,documentsForMail} from './investigationDocuments';
+import {initialInvestigation,connectInvestigator,submitInvestigation,availableClues} from './hotlineInvestigation';
+describe('Investigation registers',()=>{
+ it('has stable unique IDs and real cross-references',()=>{expect(people).toHaveLength(100);expect(vehicles).toHaveLength(120);expect(new Set(people.map(p=>p.id)).size).toBe(100);expect(new Set(vehicles.map(v=>v.plate)).size).toBe(120);expect(vehicles.every(v=>!!personById(v.owner))).toBe(true);expect(people.every(p=>p.contacts.every(id=>!!personById(id)))).toBe(true);expect(new Set(registryClues.map(c=>c.id)).size).toBe(registryClues.length);});
+ it('requires combining filters and supports partial plates',()=>{expect(searchPeople('light brown','M',30,40,180,183,'en').length).toBeGreaterThan(1);expect(searchPeople('IT-2048','M',30,40,180,183,'en').map(p=>p.name)).toEqual(['Richard Mulligan']);expect(searchVehicles('','KJ 47','en')).toHaveLength(4);expect(searchVehicles('dark green','KJ 47','en')).toHaveLength(2);});
+ it('unlocks only delivered evidence and requires an actual registry match',()=>{let s=connectInvestigator(initialInvestigation());expect(availableClues(s).some(c=>c.id==='doc:H05-05')).toBe(false);s=submitInvestigation(s,['profile','reference','person:P-1047:record'],1);expect(s.stage).toBe('intake');s=submitInvestigation(s,['person:P-1028:record'],2);expect(s.stage).toBe('identity');expect(availableClues(s).some(c=>c.id==='doc:H05-05')).toBe(true);s=submitInvestigation(s,['doc:H05-05','doc:H05-06','vehicle:V-4728:record'],3);expect(s.stage).toBe('vehicle');expect(availableClues(s).some(c=>c.id==='doc:H05-09')).toBe(true);expect(documentsForMail('investigation-intake')).toHaveLength(2);expect(documents).toHaveLength(10);});
+});

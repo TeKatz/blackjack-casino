@@ -109,9 +109,9 @@ export type StoryAction=
  |{type:'nextDay'};
 export function storyReducer(s:StoryState,a:StoryAction):StoryState{
  if(s.day===5){
-  if(a.type==='investigationBoard'||a.type==='investigationSubmit'){const ids=a.type==='investigationBoard'?[a.id]:a.ids;if(!s.mysteryMail&&ids.includes('employee'))return s;const investigation=a.type==='investigationBoard'?changeBoard(s.investigation,a.id,a.add):submitInvestigation(s.investigation,a.ids,a.now);return investigation===s.investigation?s:{...s,investigation};}
+  if(a.type==='investigationBoard'||a.type==='investigationSubmit'){const ids=a.type==='investigationBoard'?[a.id]:a.ids;if(!s.mysteryMail&&ids.includes('employee'))return s;const investigation=a.type==='investigationBoard'?changeBoard(s.investigation,a.id,a.add):submitInvestigation(s.investigation,a.ids,a.now);return investigation===s.investigation?s:{...s,investigation,receivedEvidence:[...new Set([...s.receivedEvidence,...investigationMails(investigation).map(m=>m.id).filter(id=>caseEvidence(id).length>0)])]};}
   if(a.type==='login')return s.loginAt===null&&a.password===HOTLINE_PASSWORD?{...s,loginAt:a.now,briefingAt:a.now+AUTH_LOAD_MS+FIRST_CALL_DELAY}:s;
-  if(a.type==='accept'){if(a.id!==INVESTIGATOR_ID||s.call||s.loginAt===null||a.now<s.loginAt+AUTH_LOAD_MS||!s.incoming.some(c=>c.id===a.id))return s;return {...s,incoming:[],call:{...investigatorCaller,direction:'incoming',status:'connected',startedAt:a.now},investigation:connectInvestigator(s.investigation)};}
+  if(a.type==='accept'){if(a.id!==INVESTIGATOR_ID||s.call||s.loginAt===null||a.now<s.loginAt+AUTH_LOAD_MS||!s.incoming.some(c=>c.id===a.id))return s;return {...s,incoming:[],call:{...investigatorCaller,direction:'incoming',status:'connected',startedAt:a.now},investigation:connectInvestigator(s.investigation),receivedEvidence:[...new Set([...s.receivedEvidence,...investigationMails(connectInvestigator(s.investigation)).map(m=>m.id).filter(id=>caseEvidence(id).length>0)])]};}
   if(a.type==='tick'&&s.briefingAt!==null&&a.now>=s.briefingAt)return {...s,briefingAt:null,incoming:[investigatorCaller],records:s.records.map(r=>!r.reported&&a.now>=r.reportAt?{...r,reported:true}:r)};
   if(!['tick','read','move','paintWarning','reviewEvidence'].includes(a.type))return s;
  }

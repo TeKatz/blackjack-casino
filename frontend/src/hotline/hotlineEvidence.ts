@@ -1,7 +1,8 @@
+import {documents as investigationDocuments} from './investigationDocuments';
 import type {Localized} from './hotlineContent';
 export type EvidenceKind='audio'|'image'|'plan';
-export type EvidenceFile={id:string;caseId:string;name:string;kind:EvidenceKind;capture:string;description:Localized;source:'gate'|'knock-a'|'knock-b'|'saw'|'reflection-a'|'reflection-b'|'door-a'|'door-b'|'plan'|'temperature-log'|'timer-display'|'timer-manual'|'radio-a'|'radio-b'|'hotel-notice'|'hotel-ledger'};
-export const evidenceFiles:readonly EvidenceFile[]=[
+export type EvidenceFile={id:string;caseId:string;name:string;kind:EvidenceKind;capture:string;description:Localized;source:'investigation-scan'|'gate'|'knock-a'|'knock-b'|'saw'|'reflection-a'|'reflection-b'|'door-a'|'door-b'|'plan'|'temperature-log'|'timer-display'|'timer-manual'|'radio-a'|'radio-b'|'hotel-notice'|'hotel-ledger'};
+export const evidenceFiles:readonly EvidenceFile[]=[...investigationDocuments.map((d):EvidenceFile=>({id:d.id,caseId:d.mailId,name:d.name,kind:'image',capture:'08.10.2004',description:d.title,source:'investigation-scan'})),
  {id:'016-a',caseId:'016',name:'REC_016.ogg',kind:'audio',capture:'06.10.2004 · 22:26',description:['Aufnahme am Hintereingang.','Recording by the rear entrance.'],source:'gate'},
  {id:'018-a',caseId:'018',name:'REC_018_A.wav',kind:'audio',capture:'05.10.2004 · 23:11',description:['Erste Aufnahme, ohne Kontaktversuch.','First recording, without contact attempt.'],source:'knock-a'},
  {id:'018-b',caseId:'018',name:'REC_018_B.wav',kind:'audio',capture:'05.10.2004 · 23:14',description:['Der einzelne Schlag zu Beginn stammt von der Anruferin.','The single knock at the start is from the caller.'],source:'knock-b'},
