@@ -1,4 +1,5 @@
 import type {ClueSearch} from './investigationRegistry';
+import {investigationAppAvailable} from './investigationBriefing';
 import {InvestigationRegisters} from './InvestigationRegisters';
 import type {RegisterTarget} from './InvestigationRegisters';
 import {InvestigationBoard} from './InvestigationWorkspace';
@@ -84,7 +85,7 @@ export function HotlineDesktop({language,onBack,visible=true,initial,slot,onNext
  const [minimizing,setMinimizing]=useState<AppId[]>([]);
  const [leaving,setLeaving]=useState(false);
  const exitTimer=useRef<number|undefined>(undefined);
- const visibleApps=apps.filter(a=>(['investigation','persons','vehicles'].includes(a.id))?story.day===5:a.id==='archive'?story.day>=4&&story.four.archive.stage==='installed':a.id==='archiveSetup'?story.day===4&&['downloaded','welcome','license','directory','installing','complete'].includes(story.four.archive.stage):a.id==='evidence'?story.setup.stage==='installed':a.id==='setup'?['downloaded','welcome','license','directory','installing','complete'].includes(story.setup.stage):true);
+ const visibleApps=apps.filter(a=>(['investigation','persons','vehicles'].includes(a.id))?story.day===5&&investigationAppAvailable(story.investigation,a.id):a.id==='archive'?story.day>=4&&story.four.archive.stage==='installed':a.id==='archiveSetup'?story.day===4&&['downloaded','welcome','license','directory','installing','complete'].includes(story.four.archive.stage):a.id==='evidence'?story.setup.stage==='installed':a.id==='setup'?['downloaded','welcome','license','directory','installing','complete'].includes(story.setup.stage):true);
  const unread=unreadMail(story);
  const ringing=story.incoming.length>0;
  const {unlockRing,soundEnabled,toggleSound}=usePhoneRing(ringing&&visible&&!leaving,initial?.soundEnabled??true,story.finalLost&&story.day===1,story.day===5&&story.investigation.connected&&!story.investigation.report&&visible&&!leaving,story.day===5&&visible&&!leaving?unread:0);
@@ -126,7 +127,7 @@ export function HotlineDesktop({language,onBack,visible=true,initial,slot,onNext
  },[windows]);
  useEffect(()=>()=>{const timers=launchTimers.current;for(const timer of timers.values())window.clearTimeout(timer);timers.clear();},[]);
  const workspace=():Workspace=>{const el=desktop.current;return {width:Math.max(1,el?.clientWidth||window.innerWidth),height:Math.max(1,(el?.clientHeight||window.innerHeight)-34)};};
- const open=(id:AppId)=>{if(['investigation','persons','vehicles'].includes(id)&&story.day!==5)return;if(id==='archive'&&(story.day<4||story.four.archive.stage!=='installed'))return;if(id==='archiveSetup'&&(story.day!==4||story.four.archive.stage==='locked'||story.four.archive.stage==='installed'))return;if(id==='evidence'&&story.setup.stage!=='installed')return;if(id==='setup'&&story.setup.stage==='locked')return;const pending=closeTimers.current.get(id);if(pending!==undefined){window.clearTimeout(pending);closeTimers.current.delete(id);}setClosing(old=>old.filter(x=>x!==id));setMinimizing(old=>old.filter(x=>x!==id));setStart(false);setActive(id);const bounds=workspace();setWindows(old=>{
+ const open=(id:AppId)=>{if(['investigation','persons','vehicles'].includes(id)&&(story.day!==5||!investigationAppAvailable(story.investigation,id)))return;if(id==='archive'&&(story.day<4||story.four.archive.stage!=='installed'))return;if(id==='archiveSetup'&&(story.day!==4||story.four.archive.stage==='locked'||story.four.archive.stage==='installed'))return;if(id==='evidence'&&story.setup.stage!=='installed')return;if(id==='setup'&&story.setup.stage==='locked')return;const pending=closeTimers.current.get(id);if(pending!==undefined){window.clearTimeout(pending);closeTimers.current.delete(id);}setClosing(old=>old.filter(x=>x!==id));setMinimizing(old=>old.filter(x=>x!==id));setStart(false);setActive(id);const bounds=workspace();setWindows(old=>{
   const found=old.find(w=>w.id===id);const size=windowSize(id);
   return [...old.filter(w=>w.id!==id),found?{...found,min:false}:{id,...fitWindow({x:140+old.length*22,y:42+old.length*22,...size},bounds,id),min:false,max:false,loading:showsLaunchBar(id)}];
  });};
