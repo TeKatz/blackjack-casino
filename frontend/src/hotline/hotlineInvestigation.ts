@@ -52,8 +52,8 @@ export function submitInvestigation(s:InvestigationState,ids:readonly string[],a
  // A fixed-point pass allows independent strands to converge without a linear dialogue tree.
  let changed=true;while(changed){changed=false;for(const m of milestones){if(flags.includes(m.id)||!m.after.every(id=>flags.includes(id)))continue;const match=(id:string)=>id.startsWith('@')?flags.includes(id.slice(1)):all.has(id);if(m.all&&!m.all.every(match)||m.any&&!m.any.some(match))continue;flags.push(m.id);events.push(...m.reply.map(cross));trust+=m.trust??0;attention+=m.attention??0;changed=true;}}
  const chosenFresh=chosen.filter(c=>fresh.includes(c.id));
- // Reviewing a plausible false lead is legitimate. Only indiscriminate batches incur a penalty.
- const unrelated=chosenFresh.filter(c=>(c.source==='person'&&c.recordId.startsWith('P-2')||c.source==='vehicle'&&c.recordId.startsWith('V-6'))&&c.id.endsWith(':record'));
+ // Reviewing a plausible false lead is legitimate. Penalize only large unsupported batches, irrespective of the hidden role of a record.
+ const unrelated=chosenFresh.filter(c=>(c.source==='person'||c.source==='vehicle')&&c.id.endsWith(':record'));
  if(unrelated.length>=4&&!rule&&!events.length){trust-=Math.min(8,unrelated.length);events.push(cross(['Morgan, diese Sammelübermittlung enthält mehrere Datensätze ohne nachvollziehbaren Fallbezug. Ich werde sie nicht als Verdachtsliste behandeln.','Morgan, this bulk submission contains several records with no established case connection. I will not treat them as a suspect list.']));}
  const response=investigationReply(s,chosenFresh,chosen,specificReplies,replies);
  const newLines=rule?[cross(rule.reply),...events]:events.length?events:response.map(cross);
