@@ -101,14 +101,14 @@ const trustHigh=[
 ];
 const person=[
  L('Die Personalakte ist angekommen. Ein Name allein beweist keine Beteiligung.','The personnel record arrived. A name alone establishes no involvement.'),
- L('Ich habe die Angaben zur Person erfasst.','I recorded the personal details.'),
+ L('In Ordnung. Ich habe die Person vor mir. Die Akte allein sagt noch nicht viel über diesen Abend.','All right. I have the person in front of me. The file alone tells us little about this evening.'),
  L('Die Registerdaten sind eine Momentaufnahme. Ich behandle sie nicht als Aussage eines Zeugen.','Registry data are a snapshot. I do not treat them as witness testimony.'),
- L('Der Datensatz wird als Rechercheergebnis dokumentiert.','The record will be documented as a research result.'),
+ L('Behalten wir die Angaben erst einmal in der Arbeitskopie. Ich möchte niemandem etwas unterstellen.','Let us keep those details in the working copy for now. I do not want to make assumptions about anyone.'),
  L('Der registrierte Wohnort ist kein Nachweis des aktuellen Aufenthalts.','The registered address does not establish current whereabouts.'),
  L('Ich kann aus diesen Angaben allein keinen begründeten Tatverdacht ableiten.','I cannot establish reasonable suspicion from these details alone.')
 ];
 const vehicle=[
- L('Ich habe den Fahrzeugdatensatz erhalten.','I received the vehicle record.'),
+ L('Ja, ich sehe den Wagen im Register. Das ist zunächst ein Ausgangspunkt.','Yes, I see the car in the registry. That is a starting point for now.'),
  L('Zulassung und tatsächliche Nutzung sind unterschiedliche Dinge.','Registration and actual use are different things.'),
  L('Das Register ist eine Quelle neben den Aussagen.','The registry is one source alongside the statements.'),
  L('Ich notiere die Fahrzeugmerkmale ohne eine Person vorschnell zuzuordnen.','I am noting the vehicle features without prematurely attributing them to a person.'),
@@ -127,7 +127,7 @@ function choose(pool:readonly Localized[],seed:number):Localized{return pool[Mat
 export function investigationReply(s:InvestigationState,fresh:readonly Clue[],chosen:readonly Clue[],specific:Readonly<Record<string,Localized[]>>,basic:Readonly<Record<string,Localized>>):Localized[]{
  const count=s.submissions.length;
  if(!fresh.length)return [choose(repeats,s.submissions.filter(x=>x.ids.some(id=>chosen.some(c=>c.id===id))).length)];
- if(fresh.length>1){const response=[choose(batches,count)];if(s.trust<35)response.push(choose(trustLow,count));return response;}
+ if(fresh.length>1){const response=[choose(batches,count)];const seen=new Set<string>();for(const c of fresh){if(seen.has(c.recordId))continue;seen.add(c.recordId);const options=c.source==='evidence'?exhibitDialogue[c.recordId]:undefined;if(options?.length)response.push(choose(options,count+seen.size));if(response.length>=3)break;}if(s.trust<35)response.push(choose(trustLow,count));return response;}
  const c=fresh[0],pool=c.source==='evidence'?exhibitDialogue[c.recordId]:undefined;
  const options=[...(basic[c.id]?[basic[c.id]]:[]),...(specific[c.id]??[]),...(pool??[])];
  const result=[choose(options.length?options:c.source==='vehicle'?vehicle:c.source==='person'?person:other,count)];
