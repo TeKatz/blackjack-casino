@@ -2,7 +2,7 @@ import {useState} from 'react';
 import type {ReactNode} from 'react';
 import type {LobbyMode,LobbySnapshot} from './lobbyBridge';
 import {RubySymbolArt} from '../indianRuby/SymbolArt';
-import {GambitTileArt} from './GambitArt';
+import {LobbyModeArt} from './LobbyModeArt';
 import {NavIcon} from './NavIcon';
 
 export function SunsetLobbyArt(){
@@ -22,7 +22,7 @@ export function FeaturedGame({modes,language,onOpen}:{modes:readonly LobbyMode[]
  if(!items.length)return null;
  const current=index%items.length,mode=items[current];
  return <section className={'dashboard-feature feature-'+mode.id} aria-label={de?'Empfohlenes Spiel':'Featured game'}>
-  <div className="dashboard-feature-art" aria-hidden="true">{mode.id==='indian-ruby'?<SunsetLobbyArt/>:mode.id==='midnight-gambit'?<GambitTileArt/>:<div className="dashboard-feature-fallback"/>}</div>
+  <div className="dashboard-feature-art" aria-hidden="true"><LobbyModeArt id={mode.id} format="wide"/></div>
   <div className="dashboard-feature-copy"><small>✦ {de?'EMPFOHLEN':'FEATURED'} · {mode.category}</small><h2>{mode.title}</h2><p>{mode.description}</p></div>
   <div className="dashboard-feature-controls"><button type="button" className="lobby-gold-button" onClick={()=>onOpen(mode.id)}>▶ {de?'Jetzt spielen':'Play now'}</button>{items.length>1&&<div className="dashboard-pager" aria-label={de?'Empfehlungen':'Featured games'}><button type="button" className="dashboard-link" aria-label={de?'Vorheriges Spiel':'Previous game'} onClick={()=>setIndex((current+items.length-1)%items.length)}>‹</button><span>{current+1}/{items.length}</span><button type="button" className="dashboard-link" aria-label={de?'Nächstes Spiel':'Next game'} onClick={()=>setIndex((current+1)%items.length)}>›</button></div>}</div>
  </section>;
@@ -35,7 +35,7 @@ export function DashboardRail({data,modes,recent,onOpen,onClose,onChallenges,onN
   <div className="dashboard-rail-heading"><span>THE MIDNIGHT CLUB</span><button type="button" className="dashboard-link" onClick={onClose} aria-label={de?'Dashboard ausblenden':'Hide dashboard'}>« {de?'Ausblenden':'Hide'}</button></div>
   {children}
   <section className="dashboard-widget dashboard-continue"><header><NavIcon name="all"/><h2>{de?'Weiterspielen':'Continue playing'}</h2></header>
-   {resume.length?resume.map(m=>{const active=m.id==='midnight-gambit'&&data.gambitResume===true;return <div key={m.id} className="dashboard-resume-row"><div className={'dashboard-resume-art resume-'+m.id} aria-hidden="true">{m.id==='indian-ruby'?<SunsetLobbyArt/>:m.id==='midnight-gambit'?<GambitTileArt/>:<span>◆</span>}</div><div><strong>{m.title}</strong><small>{active?(de?'Kampagne aktiv':'Campaign in progress'):(de?'Zuletzt ausgewählt':'Recently selected')}</small></div><button type="button" className="lobby-gold-button" onClick={()=>onOpen(m.id,active)}>▶ {active?(de?'Fortsetzen':'Continue'):(de?'Öffnen':'Open')}</button></div>;}):<p>{de?'Deine zuletzt gewählten Spiele erscheinen hier.':'Your recent games will appear here.'}</p>}
+   {resume.length?resume.map(m=>{const active=m.id==='midnight-gambit'&&data.gambitResume===true;return <div key={m.id} className="dashboard-resume-row"><div className={'dashboard-resume-art resume-'+m.id} aria-hidden="true"><LobbyModeArt id={m.id} format="tile"/></div><div><strong>{m.title}</strong><small>{active?(de?'Kampagne aktiv':'Campaign in progress'):(de?'Zuletzt ausgewählt':'Recently selected')}</small></div><button type="button" className="lobby-gold-button" onClick={()=>onOpen(m.id,active)}>▶ {active?(de?'Fortsetzen':'Continue'):(de?'Öffnen':'Open')}</button></div>;}):<p>{de?'Deine zuletzt gewählten Spiele erscheinen hier.':'Your recent games will appear here.'}</p>}
   </section>
   <section className="dashboard-widget dashboard-challenges"><header><NavIcon name="challenges"/><h2>{de?'Aufgaben':'Challenges'}</h2><small>{data.challengeCompleted}/{data.challengeTotal}</small></header>
    <div className="dashboard-progress" role="progressbar" aria-label={de?'Gesamtfortschritt':'Overall progress'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(data.challengeOverallFraction*100)}><span style={{width:data.challengeOverallFraction*100+'%'}}/></div>

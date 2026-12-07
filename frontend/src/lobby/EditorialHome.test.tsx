@@ -20,5 +20,7 @@ describe('editorial home',()=>{
   expect(html).toContain('data-daily-reward-day="1"');expect(html).not.toContain('data-lobby-id');
   for(const id of ['tables','slots','adventure','empire'])expect(html).toContain('editorial-art-world-'+id);
   expect(html).toContain('editorial-art-lounge-spotlight');expect(html).toContain('editorial-feature-slide is-active');
+  expect(html).toContain('data-art-format="wide"');expect(html).toContain('data-art-format="tile"');
+  expect(html).toContain('/lobby/keyart-formats/blackjack-tile.svg');
  });
 });

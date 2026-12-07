@@ -2,8 +2,8 @@ import {useEffect,useState} from 'react';
 import type {ReactNode} from 'react';
 import type {LobbyMode,LobbySnapshot} from './lobbyBridge';
 import {LobbyHero} from './LobbyHero';
-import {GambitTileArt} from './GambitArt';
-import {SunsetLobbyArt} from './LobbyDashboard';
+import {LobbyModeArt,hasLobbyModeArt} from './LobbyModeArt';
+import type {LobbyArtFormat} from './LobbyModeArt';
 import {PlayerPortrait} from './Cosmetics';
 import {PrestigeMark} from './ModernAccount';
 import {NavIcon} from './NavIcon';
@@ -29,10 +29,9 @@ const destinations:{id:Destination;en:string;de:string;art:string;enSub:string;d
 ];
 export const FEATURE_INTERVAL_MS=10_000;
 
-function Art({id}:{id:string}){
+function Art({id,format='tile'}:{id:string;format?:LobbyArtFormat}){
  return <div className={'editorial-art editorial-art-'+id} aria-hidden="true">
-   {id==='midnight-gambit'&&<GambitTileArt/>}
-   {id==='indian-ruby'&&<SunsetLobbyArt/>}
+   {hasLobbyModeArt(id)&&<LobbyModeArt id={id} format={format}/>}
  </div>;
 }
 function SectionTitle({children,action}:{children:ReactNode;action?:ReactNode}){
@@ -93,7 +92,7 @@ export function EditorialHome({data,modes,recent,motionEnabled,library,onOpen,on
       onPointerEnter={()=>setFeatureHovered(true)} onPointerLeave={()=>setFeatureHovered(false)}
       onFocus={()=>setFeatureFocused(true)} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setFeatureFocused(false);}}>
       {featured.map((mode,i)=><div key={mode.id} className={'editorial-feature-slide '+(i===index?'is-active':'')} aria-hidden={i!==index}>
-        <Art id={mode.id}/><div className="editorial-feature-copy"><small>✦ {de?'EMPFOHLEN':'FEATURED'} · {mode.category}</small><h3>{mode.title}</h3><p>{mode.description}</p><button type="button" className="lobby-gold-button" disabled={i!==index} tabIndex={i===index?0:-1} onClick={()=>onOpen(mode.id)}>▶ {de?'Jetzt spielen':'Play now'}</button></div>
+        <Art id={mode.id} format="wide"/><div className="editorial-feature-copy"><small>✦ {de?'EMPFOHLEN':'FEATURED'} · {mode.category}</small><h3>{mode.title}</h3><p>{mode.description}</p><button type="button" className="lobby-gold-button" disabled={i!==index} tabIndex={i===index?0:-1} onClick={()=>onOpen(mode.id)}>▶ {de?'Jetzt spielen':'Play now'}</button></div>
       </div>)}
       {featured.length>1&&<div className="editorial-feature-pager" aria-label={de?'Empfehlungen':'Featured games'}>
        {motionEnabled&&<button type="button" className="editorial-feature-pause" aria-label={autoPaused?(de?'Automatischen Wechsel starten':'Resume autoplay'):(de?'Automatischen Wechsel pausieren':'Pause autoplay')} aria-pressed={autoPaused} onClick={()=>setAutoPaused(value=>!value)}>{autoPaused?'▶':'Ⅱ'}</button>}
@@ -103,7 +102,7 @@ export function EditorialHome({data,modes,recent,motionEnabled,library,onOpen,on
    <section className="editorial-section editorial-resume-section">
     <SectionTitle>{de?'Weitermachen, wo du aufgehört hast':'Pick up where you left off'}</SectionTitle>
     <div className="editorial-resume-grid" style={{gridTemplateColumns:'repeat('+Math.max(1,resume.length)+',minmax(0,1fr))'}}>
-     {resume.length?resume.map(mode=>{const active=mode.id==='midnight-gambit'&&!!data.gambitResume;return <article key={mode.id} className="editorial-resume-card"><Art id={mode.id}/><div className="editorial-resume-copy"><h3>{mode.title}</h3><p>{active?(de?'Kampagne aktiv':'Campaign in progress'):(de?'Zuletzt ausgewählt':'Recently selected')}</p><button type="button" className="lobby-gold-button" onClick={()=>onOpen(mode.id,active)}>▶ {active?(de?'Fortsetzen':'Continue'):(de?'Öffnen':'Open')}</button></div></article>;}):<div className="editorial-empty"><NavIcon name="all"/><strong>{de?'Deine nächste Nacht beginnt hier.':'Your next night starts here.'}</strong><p>{de?'Zuletzt ausgewählte Spiele erscheinen hier.':'Your recent selections will appear here.'}</p><button type="button" className="editorial-outline" onClick={()=>onCategory('tables')}>{de?'Spiele entdecken':'Explore games'} →</button></div>}
+     {resume.length?resume.map(mode=>{const active=mode.id==='midnight-gambit'&&!!data.gambitResume;return <article key={mode.id} className="editorial-resume-card"><Art id={mode.id} format="tile"/><div className="editorial-resume-copy"><h3>{mode.title}</h3><p>{active?(de?'Kampagne aktiv':'Campaign in progress'):(de?'Zuletzt ausgewählt':'Recently selected')}</p><button type="button" className="lobby-gold-button" onClick={()=>onOpen(mode.id,active)}>▶ {active?(de?'Fortsetzen':'Continue'):(de?'Öffnen':'Open')}</button></div></article>;}):<div className="editorial-empty"><NavIcon name="all"/><strong>{de?'Deine nächste Nacht beginnt hier.':'Your next night starts here.'}</strong><p>{de?'Zuletzt ausgewählte Spiele erscheinen hier.':'Your recent selections will appear here.'}</p><button type="button" className="editorial-outline" onClick={()=>onCategory('tables')}>{de?'Spiele entdecken':'Explore games'} →</button></div>}
     </div>
    </section>
   </div>

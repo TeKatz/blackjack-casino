@@ -189,3 +189,12 @@
 @media(max-width:600px){.editorial-world-card{--panel:polygon(0 0,100% 0,100% 100%,0 100%)}.editorial-world-card:first-child,.editorial-world-card:last-child{--panel:polygon(0 0,100% 0,100% 100%,0 100%)}}
 @media(prefers-reduced-motion:reduce){.editorial-feature-slide,.editorial-feature-slide.is-active{transition:none!important;transform:none!important}.editorial-world-card:hover .editorial-art{transform:none!important}}
 .casino-lobby-shell[data-reduced="true"] .editorial-world-card:hover .editorial-art{transform:none!important}
+
+/* Dedicated wide composition spans the complete feature, including its text-safe area. */
+.editorial-art:has(>.lobby-mode-keyart){background-image:none}
+.editorial-feature .editorial-art:has(>.keyart-wide){left:0;inset:0}
+.editorial-feature-slide:has(.keyart-wide)::after{background:linear-gradient(90deg,#0b1318f0 0%,#0b1318d0 24%,#10172283 46%,#10172205 67%,transparent 100%),linear-gradient(0deg,#10112085,transparent 30%)}
+.editorial-feature-copy{width:60%;z-index:1}
+.editorial-feature-copy h3{overflow-wrap:anywhere}
+.editorial-resume-card:has(.keyart-tile)::after{background:linear-gradient(0deg,#071813 0%,#071813ee 22%,#07181360 47%,transparent 70%)}
+@media(max-width:900px){.editorial-feature-copy{width:68%}}

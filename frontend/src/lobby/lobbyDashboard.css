@@ -106,3 +106,5 @@
 .valley-access-panel input{background:#081b15;border:1px solid #9a8050;border-radius:6px;color:#ffe4a8;padding:10px;font-size:20px;letter-spacing:.35em;min-width:0}
 .valley-access-panel [role=alert]{color:#ffb5a7}
 .valley-access-actions{display:flex;justify-content:flex-end;gap:8px}
+
+.dashboard-feature-art .lobby-mode-keyart,.dashboard-resume-art .lobby-mode-keyart{inset:0}
