@@ -55,3 +55,21 @@ test('materializes exact browser bytes, is idempotent and fails closed on stale 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// File-level checks run in Node, not the browser-only TypeScript project.
+test('all registered lobby modes ship distinct compact and wide SVG plates', () => {
+  const frontend = fileURLToPath(new URL('../', import.meta.url));
+  const registry = readFileSync(join(frontend, 'src/lobby/LobbyModeArt.tsx'), 'utf8');
+  const declared = registry.match(/export const LOBBY_ART_IDS\s*=\s*(\[[^\n]+\])\s*as const/);
+  assert.ok(declared, 'Artwork registry must declare its mode IDs');
+  const ids = JSON.parse(declared[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(ids.length, 17);
+  for (const id of ids) {
+    const tile = readFileSync(join(frontend, 'public/lobby/keyart-formats', id + '-tile.svg'), 'utf8');
+    const wide = readFileSync(join(frontend, 'public/lobby/keyart-formats', id + '-wide.svg'), 'utf8');
+    assert.match(tile, /viewBox="0 0 640 480"/, id + ' compact dimensions');
+    assert.match(wide, /viewBox="0 0 1440 440"/, id + ' wide dimensions');
+    assert.notEqual(tile, wide, id + ' must have distinct artwork');
+  }
+});
