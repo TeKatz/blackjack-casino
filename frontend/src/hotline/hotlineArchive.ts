@@ -49,7 +49,7 @@ export const archiveRecords:readonly ArchiveRecord[]=[
  record('1997-X04','—','—','19.11.1997',['Classified','Classified'],['Dieser Datensatz ist verschlüsselt.','This record is sealed.'],'Classified'),
  record('2004-X17','—','—','01.10.2004',['Classified','Classified'],['Dieser Datensatz ist verschlüsselt.','This record is sealed.'],'Classified'),
 ];
-export function searchArchive(query:string,language:'de'|'en',clearance=2){const words=query.toLowerCase().trim().split(/\s+/).filter(Boolean);return (clearance>=3?[...archiveRecords,hollanderArchive]:archiveRecords).filter(r=>words.every(w=>[r.id,r.name,r.address,r.date,r.status,r.title[language==='de'?0:1],r.status==='Classified'?'':r.body[language==='de'?0:1]].join(' ').toLowerCase().includes(w)));}
+export function searchArchive(query:string,language:'de'|'en',clearance=2){const words=query.toLowerCase().trim().split(/\s+/).filter(Boolean);const results=archiveRecords.filter(r=>words.every(w=>[r.id,r.name,r.address,r.date,r.status,r.title[language==='de'?0:1],r.status==='Classified'?'':r.body[language==='de'?0:1]].join(' ').toLowerCase().includes(w)));const ref=query.toLowerCase().trim().replace(/\.pdf$/,'').replace(/[^a-z0-9]/g,'');return clearance>=3&&(ref==='2001174'||ref==='internalrecord2001174')?[...results,hollanderArchive]:results;}
 export function classifiedPasswordMatches(id:string,password:string){
  // Fictional client-side gate, not security for real data. The future story passwords are not provided in this shift.
  let hash=2166136261;for(const char of password)hash=Math.imul(hash^char.charCodeAt(0),16777619)>>>0;
