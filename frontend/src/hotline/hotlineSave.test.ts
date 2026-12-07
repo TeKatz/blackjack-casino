@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {freshDesktop,writeSave,readSave,parseSave,listSaves,restoreDesktop,saveKey,createPicture,movePicture,trashPicture,prepareNextDay} from './hotlineSave';
+import {freshDesktop,writeSave,readSave,parseSave,listSaves,restoreDesktop,saveKey,createPicture,movePicture,trashPicture,prepareNextDay,restartShiftFive} from './hotlineSave';
 import {storyReducer,HOTLINE_PASSWORD,SUPERVISOR_MAIL_DELAY,CALL_CONNECT_MS,SUPERVISOR_NUMBER} from './hotlineStory';
 function storage(){const map=new Map<string,string>();return {getItem:(k:string)=>map.get(k)??null,setItem:(k:string,v:string)=>{map.set(k,v);}};}
 describe('Hotline durable save slots',()=>{
@@ -84,3 +84,7 @@ describe('Pending diagnosis persistence',()=>{
  expect(storyReducer(restored,{type:'tick',now:104650}).records[0].diagnosis).toBe('N-001');
  });
 });
+
+import {connectInvestigator,answerInvestigator} from './hotlineInvestigation';
+import {evidenceFiles} from './hotlineEvidence';
+it('restarts only shift five after confirmation, keeping earlier evidence and desktop data',()=>{const d=freshDesktop();expect(restartShiftFive(d)).toBe(d);const old=evidenceFiles.find(e=>!e.id.startsWith('H05-'))!;let inv=connectInvestigator(d.story.investigation,1000);for(const id of ['confirm','situation','tools','effects','scene'])inv=answerInvestigator(inv,id,1000);d.notes='Keep my notes';d.soundEnabled=false;d.story={...d.story,day:5,clearance:3,loginAt:1,setup:{stage:'installed',dueAt:null},four:{...d.story.four,archive:{stage:'installed',dueAt:null}},mysteryMail:true,investigation:inv,receivedEvidence:[old.caseId,'investigation-intake','investigation-property','investigation-scene-material'],reviewedEvidence:[old.id,'H05-01','H05-53'],read:['welcome','internal-unknown-02','clearance-03','investigation-intake'],locations:{welcome:'archive','investigation-intake':'archive'}};const reset=restartShiftFive(d);expect(reset.story.day).toBe(5);expect(reset.story.clearance).toBe(3);expect(reset.story.investigation.connected).toBe(false);expect(reset.story.loginAt).toBeNull();expect(reset.story.receivedEvidence).toEqual([old.caseId]);expect(reset.story.reviewedEvidence).toEqual([old.id]);expect(reset.story.read).toEqual(['welcome','internal-unknown-02']);expect(reset.story.locations).toEqual({welcome:'archive'});expect(reset.story.setup).toEqual(d.story.setup);expect(reset.story.four).toEqual(d.story.four);expect(reset.story.mysteryMail).toBe(true);expect(reset.notes).toBe(d.notes);expect(reset.soundEnabled).toBe(false);expect(d.story.investigation.connected).toBe(true);expect(parseSave(JSON.stringify({version:1,savedAt:2000,desktop:reset}))).not.toBeNull();});

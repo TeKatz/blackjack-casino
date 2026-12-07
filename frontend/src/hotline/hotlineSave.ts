@@ -48,6 +48,9 @@ export function createPicture(pictures:PaintFile[],name:string,strokes:Stroke[],
 }
 export function movePicture(pictures:PaintFile[],id:string,x:number,y:number,bounds:{width:number;height:number}){return pictures.map(p=>p.id===id?{...p,x:Math.max(0,Math.min(bounds.width-94,x)),y:Math.max(0,Math.min(bounds.height-78,y))}:p);}
 export function trashPicture(pictures:PaintFile[],id:string,trashed=true){return pictures.map(p=>p.id===id?{...p,trashed}:p);}
+const shiftFiveMail=(id:string)=>id==='clearance-03'||id.startsWith('investigation-')||id.startsWith('hollander-');
+/** Explicit replay: retain shifts 1–4, desktop files, notes and installed software. */
+export function restartShiftFive(d:DesktopSnapshot):DesktopSnapshot{if(d.story.day!==5)return d;const s=d.story;const story:StoryState={...s,investigation:initialInvestigation(),hollanderLegacy:undefined,shiftEnded:false,briefingAt:null,loginAt:null,call:null,incoming:[],pendingDiagnosis:null,nextCaseIndex:0,nextCaseAt:null,closingAt:null,selectingCase:null,dialogStep:0,mysteryAt:null,read:s.read.filter(id=>!shiftFiveMail(id)),locations:Object.fromEntries(Object.entries(s.locations).filter(([id])=>!shiftFiveMail(id))),receivedEvidence:s.receivedEvidence.filter(id=>!shiftFiveMail(id)),reviewedEvidence:s.reviewedEvidence.filter(id=>!id.startsWith('H05-'))};return {...d,story,windows:[],active:null};}
 export function prepareNextDay(d:DesktopSnapshot):DesktopSnapshot{const story=storyReducer(d.story,{type:'nextDay'});return {...d,story,pictures:story.day===4&&d.story.day!==4?[...d.pictures,{id:CLUE_ID,name:'image_001',strokes:[],x:120,y:20,trashed:true}]:d.pictures,windows:[],active:null};}
 export function parseSave(raw:string|null):HotlineSave|null{
  try{
