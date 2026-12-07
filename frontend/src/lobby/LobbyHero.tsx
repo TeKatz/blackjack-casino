@@ -1,4 +1,5 @@
 import {useEffect,useRef} from 'react';
+import type {ReactNode} from 'react';
 // The native AVIF stays on a stable texture for the lifetime of the banner.
 
 /**
@@ -6,7 +7,7 @@ import {useEffect,useRef} from 'react';
  * copies of one photograph. The plates share one coordinate system so their
  * subject boundaries stay aligned even when the banner is cropped.
  */
-export function LobbyHero({de,motionEnabled}:{de:boolean;motionEnabled:boolean}) {
+export function LobbyHero({de,motionEnabled,children}:{de:boolean;motionEnabled:boolean;children?:ReactNode}) {
   const host=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     const element=host.current;
@@ -83,6 +84,7 @@ export function LobbyHero({de,motionEnabled}:{de:boolean;motionEnabled:boolean})
       <h1>{de?'Eine Nacht wie keine andere.':'A different kind of night.'}</h1>
       <p>{de?'Wähle deinen Tisch. Finde deinen Rhythmus. Fühl dich zu Hause.':
         'Choose your table. Find your rhythm. Make yourself at home.'}</p>
+      {children&&<div className="editorial-hero-actions">{children}</div>}
     </div>
   </div>;
 }

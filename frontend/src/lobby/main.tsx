@@ -19,7 +19,7 @@ import {ARCADE_MODE_ID,arcadeLobbyMode} from './arcadeCatalog';
 import { LobbyAmbient } from './LobbyAmbient';
 import {LobbyGridArt} from './LobbyGridArt';
 import {ValleyAccessPrompt} from './ValleyAccessPrompt';
-import {LobbyHero} from './LobbyHero';
+import {EditorialHome} from './EditorialHome';
 import {useLobbyFilterMotion} from './LobbyFilterMotion';
 import {BankrollCounter,DailyClaimFlight,isConfirmedDailyClaim} from './DailyClaimEffects';
 import type {PendingDailyClaim,DailyClaimReceipt} from './DailyClaimEffects';
@@ -50,8 +50,9 @@ import type { ShopSnapshot } from './shopBridge';
 import { embeddedLobby, fallbackLobby, lobbyCommand, onLobbyEmpireCredits, onLobbySnapshot, renamePlayer } from './lobbyBridge';
 import type { LobbyMode, LobbySnapshot } from './lobbyBridge';
 import './lobby.css';
-import {DashboardRail,FeaturedGame,SunsetLobbyArt} from './LobbyDashboard';
+import {SunsetLobbyArt} from './LobbyDashboard';
 import './lobbyDashboard.css';
+import './editorialHome.css';
 
 type Filter = 'all'|'tables'|'slots'|'adventure'|'relax'|'empire'|'collections'|'scratchcards'|'shop'|'stats'|'season'|'challenges'|'vault'|'daily'|'profile';
 const artOrder = ['blackjack','roulette','texas-holdem','kniffel','chill-lounge','casino-empire','midnight-reels',
@@ -65,10 +66,11 @@ const categoryById: Record<string, string> = {
   'midnight-gambit':'DECKBUILDING ROGUELITE',
   'midnight-descent':'ACTION ROGUELITE',
 };
-const navigation: {id: Exclude<Filter,'adventure'>; en: string; de: string}[] = [
-  {id:'all',en:'Lobby',de:'Lobby'}, {id:'tables',en:'Table Games',de:'Tischspiele'},
+const navigation: {id: Filter; en: string; de: string}[] = [
+  {id:'all',en:'Home',de:'Startseite'}, {id:'tables',en:'Table Games',de:'Tischspiele'},
   {id:'slots',en:'Slots',de:'Slots'},
   {id:'relax',en:'Relaxed',de:'Entspannt'},
+  {id:'adventure',en:'Adventure & Arcade',de:'Abenteuer & Arcade'},
   {id:'empire',en:'Empire',de:'Empire'},
   {id:'collections',en:'Collections',de:'Sammlungen'},
   {id:'scratchcards',en:'Scratchcards',de:'Rubbellose'},
@@ -260,7 +262,6 @@ function LobbyApp() {
   const [newsShown,setNewsShown]=useState(false);
   const [settingsOpen,setSettingsOpen] = useState(false);
   const [dailyOpen,setDailyOpen] = useState(false);
-  const [dashboardCollapsed,setDashboardCollapsed]=useState(()=>window.innerWidth<1100);
   const [lowMotion,setLowMotion] = useState(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const {gridRef,requestFilter,cancelFilterMotion}=useLobbyFilterMotion(
     filter,setFilter,!lowMotion && data.animationsEnabled);
@@ -513,11 +514,11 @@ function LobbyApp() {
     if(id==='season') {openProgression('Season Pass');return;}
     if(id==='challenges') {openProgression('Challenges');return;}
     if(id==='vault') {openRecords('vault');return;}
-    if(id==='daily') {setDashboardCollapsed(false);setDailyOpen(true);return;}
+    if(id==='daily') {setDailyOpen(true);setFilter('daily');return;}
     if(id==='profile') {openRecords('profile');return;}
     setDailyOpen(false);
-    if(window.innerWidth<900)setDashboardCollapsed(true);
-    requestFilter(id);
+    if(id==='all'||filter==='all'||filter==='daily')setFilter(id);
+    else requestFilter(id);
   };
   const openUpdates = () => {
     setSettingsOpen(false);
@@ -562,7 +563,12 @@ function LobbyApp() {
     allModes,
     filter,artOrder);
   const hasVisibleModes=modes.some(({visible})=>visible);
-  const dashboardFilters:{id:Filter;en:string;de:string}[]=[{id:'all',en:'All games',de:'Alle Spiele'},{id:'tables',en:'Table games',de:'Tischspiele'},{id:'slots',en:'Slots',de:'Slots'},{id:'relax',en:'Relaxed',de:'Entspannt'},{id:'empire',en:'Empire',de:'Empire'},{id:'adventure',en:'Adventure',de:'Abenteuer'}];
+  const home=filter==='all';
+  const dailyPage=filter==='daily';
+  const catalogVisible=lobbyContentVisible&&!home&&!dailyPage;
+  const category= navigation.find(n=>n.id===filter);
+  const library=<GameLibrary modes={allModes} language={data.language} preferences={libraryPreferences}
+    onChange={changeLibrary} onOpen={openMode} active={lobbyContentVisible&&!dailyPage}/>;
   if(embeddedLobby&&!nativeSnapshotReceived){
     return <div className="casino-lobby-shell native-lobby-boot" role="status" aria-live="polite">
       <div className="native-lobby-loading">THE MIDNIGHT CLUB · {data.language==='de'?'Lade Spielerdaten…':'Loading player data…'}</div>
@@ -580,7 +586,7 @@ function LobbyApp() {
     <header className="lobby-topbar">
       <button className="lobby-brand" type="button"
         onPointerDown={event=>{if(event.pointerType!=='touch')event.preventDefault();}}
-        onClick={event=>{cancelFilterMotion();if(event.detail>0)event.currentTarget.blur();if(shopVisible)closeShop();if(recordsVisible)closeRecords();if(scratchcardsVisible)closeScratchcards();setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);if(window.innerWidth<900)setDashboardCollapsed(true);setFilter('all');}}>
+        onClick={event=>{cancelFilterMotion();if(event.detail>0)event.currentTarget.blur();if(shopVisible)closeShop();if(recordsVisible)closeRecords();if(scratchcardsVisible)closeScratchcards();setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);setDailyOpen(false);setFilter('all');}}>
         <span className="brand-spade" aria-hidden="true">♠</span>
         <span><b>BLACKJACK CASINO</b><i>THE MIDNIGHT CLUB</i></span>
       </button>
@@ -613,17 +619,16 @@ function LobbyApp() {
         ↪ <span>{de?'Beenden':'Exit'}</span>
       </button>
     </header>
-    <div className={'lobby-body '+(lobbyContentVisible?('dashboard-layout'+(dashboardCollapsed?' dashboard-collapsed':'')+' '):'')+(scratchcardsVisible?'scratch-active':shopVisible?'shop-active':recordsVisible||pokerOpen||gambitOpen?'records-active':arcadeOpen?'arcade-active':'')}>
-      <nav className="lobby-nav" aria-label={de?'Casino-Navigation':'Casino navigation'}>
+    <div className={'lobby-body '+(lobbyContentVisible?'dashboard-layout dashboard-collapsed editorial-layout '+(home?'editorial-home-layout ':dailyPage?'editorial-daily-layout ':'editorial-category-layout '):'')+(scratchcardsVisible?'scratch-active':shopVisible?'shop-active':recordsVisible||pokerOpen||gambitOpen?'records-active':arcadeOpen?'arcade-active':'')}>
+      <nav className="lobby-nav editorial-nav" aria-label={de?'Casino-Navigation':'Casino navigation'}>
         <div className="lobby-nav-scroll" ref={navScroll}>
         <div ref={navMarker} className="lobby-nav-selection-track" aria-hidden="true"/>
-        <button className="lobby-nav-item" onClick={()=>setNewsOpen(true)}><NavIcon name="news"/><span>News</span></button>
         {navigation.map(n=><button type="button" key={n.id}
           aria-current={(scratchcardsVisible?n.id==='scratchcards':shopVisible?n.id==='shop':recordsVisible?n.id===(recordsVisible==='challenges'?'challenges':recordsVisible==='statistics'?'stats':recordsVisible==='history'?'profile':recordsVisible==='vault'?'vault':recordsVisible==='album'?'collections':recordsVisible==='season'?'season':'profile'):n.id===filter)?'page':undefined}
           className={'lobby-nav-item '+((scratchcardsVisible?n.id==='scratchcards':shopVisible?n.id==='shop':recordsVisible?n.id===(recordsVisible==='challenges'?'challenges':recordsVisible==='statistics'?'stats':recordsVisible==='vault'?'vault':recordsVisible==='album'?'collections':recordsVisible==='season'?'season':'profile'):n.id===filter)?'selected':'')+(n.id==='daily'?' daily-nav':'')+(n.id==='collections'?' nav-section-start':'')}
           onClick={()=>chooseNav(n.id)}>
           <NavIcon name={n.id}/>
-          <span className="lobby-nav-label">{de?n.de:n.en}</span>
+          <span className="lobby-nav-label" title={de?n.de:n.en}>{de?n.de:n.en}</span>
           {((n.id==='challenges'&&data.challengesReady>0)||
             (n.id==='collections'&&data.albumPacksReady>0))&&
             <span className="nav-ready" aria-label={
@@ -634,7 +639,8 @@ function LobbyApp() {
               +{Math.min(99,n.id==='collections'?data.albumPacksReady:data.challengesReady)}
             </span>}
         </button>)}
-        <div className="lobby-nav-decoration" aria-hidden="true">♣</div>
+        <button className="lobby-nav-item editorial-news-nav" type="button" onClick={()=>setNewsOpen(true)}><NavIcon name="news"/><span className="lobby-nav-label">News</span></button>
+        <div className="editorial-nav-ornament" aria-hidden="true"><i/><span>◆</span><i/></div>
         </div>
         <button type="button" className="lobby-updates-entry lobby-settings-entry" data-testid="lobby-settings-entry"
           aria-haspopup="dialog" aria-expanded={settingsOpen}
@@ -701,30 +707,32 @@ function LobbyApp() {
 
       pokerOpen?<PokerScreen language={data.language} onBack={()=>setPokerOpen(false)}/>:
       arcadeOpen?<ArcadeMenu language={data.language} onBack={()=>setArcadeOpen(false)}/>:null}
-      <main className="lobby-main" style={{display:lobbyContentVisible?undefined:'none'}}>
-        <LobbyHero de={de} motionEnabled={!lowMotion && data.animationsEnabled}/>
-        {filter==='all'&&<FeaturedGame modes={data.modes} language={data.language} onOpen={openMode}/>}
-        <div className="dashboard-grid-toolbar"><h2>{de?'Spiele entdecken':'Explore games'}</h2><div className="dashboard-toolbar-actions">
-          <GameLibrary modes={allModes} language={data.language} preferences={libraryPreferences}
-            onChange={changeLibrary} onOpen={openMode} active={lobbyContentVisible}/>
-          <button type="button" className="dashboard-link dashboard-toggle" aria-expanded={!dashboardCollapsed} onClick={()=>setDashboardCollapsed(x=>!x)}>{dashboardCollapsed?(de?'Dashboard öffnen':'Show dashboard'):(de?'Dashboard ausblenden':'Hide dashboard')} {dashboardCollapsed?'»':'«'}</button>
-        </div><div className="dashboard-filter-tabs" role="group" aria-label={de?'Spielkategorien':'Game categories'}>{dashboardFilters.map(x=><button key={x.id} type="button" aria-pressed={filter===x.id} onClick={()=>chooseNav(x.id)}>{de?x.de:x.en}</button>)}</div></div>
-        <section ref={gridRef} className={'lobby-game-grid '+(filter!=='all'?'filtered':'')}
-          aria-label={de?'Spiele und Aktivitäten':'Games and activities'}>
+      <main className={'lobby-main editorial-main '+(home?'editorial-home-main':dailyPage?'editorial-daily-main':'editorial-category-main')} style={{display:lobbyContentVisible?undefined:'none'}}>
+        {home&&lobbyContentVisible&&<EditorialHome data={data} modes={allModes} recent={libraryPreferences.recent}
+          motionEnabled={!lowMotion&&data.animationsEnabled} library={library}
+          onOpen={openMode} onCategory={chooseNav} onProfile={()=>openRecords('profile')}
+          onDaily={()=>chooseNav('daily')} onClaim={claimDaily} onChallenges={()=>openRecords('challenges')} onNews={()=>setNewsOpen(true)}/>}
+        {dailyPage&&lobbyContentVisible&&<div className="editorial-daily-page">
+          <header className="editorial-page-heading"><div><small>THE MIDNIGHT CLUB · REWARDS</small><h1>{de?'Täglicher Login':'Daily Login'}</h1></div>
+          <button type="button" className="dashboard-link" onClick={()=>chooseNav('all')}>← {de?'Startseite':'Home'}</button></header>
+          <DailyLogin data={data} onClaim={claimDaily} expanded={dailyOpen} onToggle={()=>setDailyOpen(x=>!x)}/>
+        </div>}
+        {!home&&!dailyPage&&<header className="editorial-page-heading">
+          <div><small>THE MIDNIGHT CLUB · COLLECTION</small><h1>{de?category?.de:category?.en}</h1>
+          <p>{de?'Wähle dein nächstes Spiel.':'Choose your next experience.'}</p></div>
+          {library}<button type="button" className="dashboard-link" onClick={()=>chooseNav('all')}>← {de?'Startseite':'Home'}</button>
+        </header>}
+        <section ref={gridRef} className={'lobby-game-grid filtered editorial-catalog '+(!catalogVisible?'editorial-catalog-hidden':'')}
+          aria-label={de?'Spiele und Aktivitäten':'Games and activities'} aria-hidden={!catalogVisible}>
           {modes.map(({mode,visible})=><GameTile key={mode.id} mode={mode}
-            hidden={!visible} language={data.language}
+            hidden={home||dailyPage||!visible} language={data.language}
             motionEnabled={!lowMotion && data.animationsEnabled}
             onOpen={openMode} onSecondary={openSecondary}/>)}
-          <LobbyGridArt motionEnabled={!lowMotion&&data.animationsEnabled} active={lobbyContentVisible}/>
+          <LobbyGridArt motionEnabled={!lowMotion&&data.animationsEnabled} active={catalogVisible}/>
           {!hasVisibleModes&&<p className="empty-mode">{de?'Keine Spiele in dieser Kategorie.':'No games in this category.'}</p>}
         </section>
-        {!embeddedLobby&&<small className="browser-note">Browser preview · navigation requires the Windows client.</small>}
+        {!embeddedLobby&&!home&&<small className="browser-note">Browser preview · navigation requires the Windows client.</small>}
       </main>
-      {lobbyContentVisible&&!dashboardCollapsed&&<DashboardRail data={data} recent={libraryPreferences.recent}
-        modes={modes.map(x=>x.mode)} onOpen={openMode} onClose={()=>setDashboardCollapsed(true)}
-        onChallenges={()=>openRecords('challenges')} onNews={()=>setNewsOpen(true)}>
-        <DailyLogin data={data} onClaim={claimDaily} expanded={dailyOpen} onToggle={()=>setDailyOpen(x=>!x)}/>
-      </DashboardRail>}
     </div>
     {newsOpen&&<ModernNews entries={data.news?.length?data.news:(fallbackLobby.news??[])}
       installedVersion={data.installedVersion??updates.installedVersion}

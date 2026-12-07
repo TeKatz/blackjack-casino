@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react';
 
 /** Gold-etched pictograms are tied to destination IDs, never menu position. */
-export type NavIconName='news'|'all'|'tables'|'slots'|'relax'|'empire'|'collections'|
+export type NavIconName='news'|'all'|'tables'|'slots'|'relax'|'adventure'|'empire'|'collections'|
   'scratchcards'|'shop'|'stats'|'season'|'challenges'|'vault'|'daily'|'profile'|'settings'|'updates';
 
 const shapes:Record<NavIconName,ReactNode>={
@@ -10,6 +10,7 @@ const shapes:Record<NavIconName,ReactNode>={
  tables:<><rect x="4" y="5" width="12" height="16" rx="2"/><path d="M8 9c-1 2 0 3 2 4 2-1 3-2 2-4l-2-2-2 2zM9 15h2M18 5h2v12h-2"/></>,
  slots:<><rect x="3" y="6" width="17" height="14" rx="2"/><path d="M6 9h11v7H6zM10 9v7M14 9v7M7.8 12.5h.1M11.8 12.5h.1M15.8 12.5h.1M20 10h2V7M9 20v2M17 20v2"/></>,
  relax:<><path d="M4 9h13v5a6 6 0 0 1-12 0V9zM17 10h2a2 2 0 0 1 0 4h-2M4 20h15M8 3c-2 2 2 3 0 5M13 3c-2 2 2 3 0 5"/></>,
+ adventure:<><path d="m4 3 6 2 10 12-3 3L5 10 4 3zM14 5l6-2-2 7-3 3M5 19l4-4M3 17l4 4M16 16l5 5"/></>,
  empire:<><path d="M3 21h18M5 21V9l4 2V5l4-2 3 3v15M16 10h3v11M9 15h2M9 18h2M13 9v2M13 15v2M19 13h2v8"/></>,
  collections:<><rect x="6" y="4" width="14" height="16" rx="2"/><path d="M4 7H3v14h14v-1M13 8l1.2 2.5 2.8.5-2 2 0.5 2.7L13 14.3l-2.5 1.4.5-2.7-2-2 2.8-.5z"/></>,
  scratchcards:<><rect x="4.5" y="3.5" width="15" height="18" rx="2.5"/><path d="M8 7.5h8M8.5 11.5l3.5 3.5 3.5-3.5M9 18h6M16.7 5.8l2.7-2.7"/></>,
