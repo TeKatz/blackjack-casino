@@ -23,4 +23,4 @@
 <path d="M112 92 L116 53 L98 78 L103 102Z" fill="url(#ice)" stroke="#d4ffff" stroke-width="2"/>
 <path d="M62 111 Q80 121 99 111" fill="none" stroke="#9ae7fb" stroke-width="4"/>
 <circle cx="81" cy="56" r="30" fill="url(#glow)" opacity=".6"/>
-<g fill="#dcffff"><circle cx="27" cy="76" r="3"/><circle cx="132" cy="91" r="3"/><circle cx="120" cy="38" r="2"/><circle cx="53" cy="29" r="2"/></g></svg>
+<g fill="#dcffff"><circle cx="27" cy="76" r="3"/><circle cx="132" cy="91" r="3"/><circle cx="120" cy="38" r="2"/><circle cx="53" cy="29" r="2"/></g><path d="M80 31L74 57 81 70 89 51M43 95L48 76 58 98M104 98L115 73" fill="none" stroke="#e8ffff" stroke-width="2"/><ellipse cx="80" cy="110" rx="30" ry="12" fill="none" stroke="#c6faff" stroke-width="2" opacity=".7"/></svg>

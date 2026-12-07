@@ -1,5 +1,5 @@
-export type TowerKind='archer'|'frost'|'cannon'|'ballista'|'flame';
-export type EnemyKind='grunt'|'runner'|'brute'|'shield';
+export type TowerKind='archer'|'frost'|'cannon'|'ballista'|'flame'|'storm'|'venom';
+export type EnemyKind='grunt'|'runner'|'brute'|'shield'|'boss';
 export type TdPoint={x:number;y:number};
 export type TdTower={pad:number;kind:TowerKind;level:number;cooldown:number;spent?:number};
 export type TdEnemy={id:number;kind:EnemyKind;distance:number;hp:number;slow:number};
@@ -7,18 +7,18 @@ export type TdEffect={fromX:number;fromY:number;toX:number;toY:number;kind:Tower
 export type BastionProgress={level:number;experience:number;skills:Record<string,number>;
   completedStages:string[];bestWaves:Record<string,number>;enemiesDefeated:number;enemiesEscaped:number;
   wavesCleared:number;victories:number;defeats:number;runsStarted:number;pointsAvailable:number};
-export type TowerDefenceData={stage?:'forest'|'frost';endless?:boolean;progress?:BastionProgress;
+export type TowerDefenceData={stage?:'forest'|'frost'|'ruins'|'citadel';endless?:boolean;progress?:BastionProgress;
   screen?:'menu'|'skills'|'game';stageRuns?:Record<string,unknown>;
   version:1;wave:number;coins:number;lives:number;
   phase:'planning'|'running'|'won'|'lost';paused:boolean;speed:1|2;
   nextEnemyId:number;spawned:number;spawnTotal:number;waveKills:number;waveEscapes:number;spawnClock:number;ticks:number;
   towers:TdTower[];enemies:TdEnemy[];effects:TdEffect[];
 };
-export type TowerDefenseState={screen:'menu'|'skills'|'game';mapPath:TdPoint[];pads:TdPoint[];maxWaves:15|20;state:TowerDefenceData};
+export type TowerDefenseState={screen:'menu'|'skills'|'game';mapPath:TdPoint[];pads:TdPoint[];maxWaves:15|20|25|30;state:TowerDefenceData};
 export type TowerIntent=
   |{action:'tower.build';pad:number;kind:TowerKind}
   |{action:'tower.upgrade'|'tower.sell';pad:number}
-  |{action:'tower.play';kind:'forest'|'frost'}
+  |{action:'tower.play';kind:'forest'|'frost'|'ruins'|'citadel'}
   |{action:'tower.skill.buy';kind:string}
   |{action:'tower.start'|'tower.pause'|'tower.speed'|'tower.restart'|'tower.exit'|'tower.menu'|'tower.skills'|'tower.endless'|'tower.skill.reset'};
 export type TowerReply={requestId:string;success:boolean;message:string;revision:number};
@@ -28,8 +28,8 @@ const int=(v:unknown,max=Number.MAX_SAFE_INTEGER):v is number=>
 const finite=(v:unknown,max:number):v is number=>
   typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max;
 const point=(v:unknown):v is TdPoint=>record(v)&&finite(v.x,960)&&finite(v.y,600);
-const towerKinds=['archer','frost','cannon','ballista','flame'] as const;
-const enemyKinds=['grunt','runner','brute','shield'] as const;
+const towerKinds=['archer','frost','cannon','ballista','flame','storm','venom'] as const;
+const enemyKinds=['grunt','runner','brute','shield','boss'] as const;
 const kind=(v:unknown):v is TowerKind=>towerKinds.some(k=>k===v);
 const enemyKind=(v:unknown):v is EnemyKind=>enemyKinds.some(k=>k===v);
 const guid=(v:unknown)=>typeof v==='string'&&/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(v);
@@ -42,18 +42,18 @@ const effect=(v:unknown):v is TdEffect=>record(v)&&finite(v.fromX,960)&&finite(v
   &&finite(v.toX,960)&&finite(v.toY,600)&&kind(v.kind)&&int(v.ticks,3);
 function validProgress(p:unknown):p is BastionProgress{
  return record(p)&&int(p.level,100)&&p.level>=1&&int(p.experience,100000000)&&
-  record(p.skills)&&Object.entries(p.skills).every(([k,v])=>['capital','refund','fortify','engineer','scouting','focus','last-stand'].includes(k)&&int(v,5))&&
-  Array.isArray(p.completedStages)&&p.completedStages.length<=2&&p.completedStages.every(x=>x==='forest'||x==='frost')&&
-  record(p.bestWaves)&&Object.entries(p.bestWaves).every(([k,v])=>['forest','frost'].includes(k)&&int(v,250))&&
+  record(p.skills)&&Object.entries(p.skills).every(([k,v])=>['capital','refund','fortify','engineer','scouting','focus','last-stand','reach','haste','bounty','stipend'].includes(k)&&int(v,k==='scouting'||k==='last-stand'?1:5))&&
+  Array.isArray(p.completedStages)&&p.completedStages.length<=4&&p.completedStages.every(x=>['forest','frost','ruins','citadel'].includes(x))&&
+  record(p.bestWaves)&&Object.entries(p.bestWaves).every(([k,v])=>['forest','frost','ruins','citadel'].includes(k)&&int(v,250))&&
   int(p.enemiesDefeated)&&int(p.enemiesEscaped)&&int(p.wavesCleared)&&int(p.victories)&&int(p.defeats)&&int(p.runsStarted)&&int(p.pointsAvailable,100);
 }
 export function isTowerDefenseState(v:unknown):v is TowerDefenseState{
- if(!record(v)||!['game','menu','skills'].includes(String(v.screen))||(v.maxWaves!==15&&v.maxWaves!==20)||
+ if(!record(v)||!['game','menu','skills'].includes(String(v.screen))||![15,20,25,30].includes(Number(v.maxWaves))||
   !Array.isArray(v.mapPath)||v.mapPath.length!==10||!v.mapPath.every(point)||
   !Array.isArray(v.pads)||v.pads.length!==10||!v.pads.every(point))return false;
  const s=v.state;
  if(!record(s)||s.version!==1||!int(s.wave,250)||!int(s.coins,1000000)||
-  (s.stage!==undefined&&s.stage!=='forest'&&s.stage!=='frost')||
+  (s.stage!==undefined&&!['forest','frost','ruins','citadel'].includes(String(s.stage)))||
   (s.endless!==undefined&&typeof s.endless!=='boolean')||
   (s.progress!==undefined&&!validProgress(s.progress))||
   !int(s.lives,30)||!['planning','running','won','lost'].includes(String(s.phase))||

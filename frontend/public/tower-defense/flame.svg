@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 128 128">
 <defs><linearGradient id="stone" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5b6260"/><stop offset="1" stop-color="#242c32"/></linearGradient>
 <radialGradient id="fire"><stop stop-color="#fff2a4"/><stop offset=".45" stop-color="#ff9b46"/><stop offset="1" stop-color="#a7443e"/></radialGradient></defs>
 <ellipse cx="64" cy="110" rx="48" ry="12" fill="#081923" opacity=".48"/>
@@ -9,4 +9,4 @@
 <path d="M59 49Q53 35 66 23Q67 35 76 32Q85 52 70 55Q62 57 59 49Z" fill="#ffe7a2"/>
 <path d="M37 56L29 43M91 56L100 43" stroke="#ffae58" stroke-width="5" stroke-linecap="round"/>
 <path d="M53 95L64 84L75 95L64 104Z" fill="#d68b55" stroke="#f6c38a" stroke-width="2"/>
-</svg>
+<path d="M35 72L64 82 93 72M35 105L64 117 93 105" fill="none" stroke="#f5bc80" stroke-width="2"/><path d="M46 89V104M82 89V104" stroke="#ec9a52" stroke-width="3"/><g fill="#ffdc8a"><circle cx="44" cy="30" r="2.5"/><circle cx="85" cy="12" r="2"/><circle cx="94" cy="30" r="3"/></g></svg>

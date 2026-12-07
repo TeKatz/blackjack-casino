@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 128 128">
 <defs><linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b79462"/><stop offset="1" stop-color="#533b33"/></linearGradient>
 <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9e6bc"/><stop offset="1" stop-color="#7c8690"/></linearGradient></defs>
 <ellipse cx="66" cy="111" rx="49" ry="11" fill="#09191c" opacity=".55"/>
@@ -11,4 +11,4 @@
 <rect x="58" y="62" width="13" height="20" rx="3" fill="#b18d58" stroke="#e4c88f"/>
 <path d="M43 86L64 92L85 86" fill="none" stroke="#91c8b9" stroke-width="3"/>
 <circle cx="64" cy="91" r="6" fill="#d2b478"/>
-</svg>
+<path d="M29 52L22 107 64 122 106 107 99 52" fill="none" stroke="#e1c797" stroke-width="2"/><path d="M40 68L64 82 88 68M40 94L64 105 88 94" fill="none" stroke="#a9c5b6" stroke-width="2"/><path d="M64 19L64 4" stroke="#e9e6d2" stroke-width="3"/><path d="M59 12L64 3 69 12" fill="#e9e6d2"/></svg>

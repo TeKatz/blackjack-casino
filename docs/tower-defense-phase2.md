@@ -62,3 +62,7 @@ For standard desktop viewports (at least 1100 × 630 CSS pixels), the battlefiel
 - Shared challenge and player statistics backends receive Bastion's cumulative completed waves, defeated enemies, map victories, best waves and mastery levels. Challenges live in the normal global challenge catalog and claim using the established reward path.
 - The old forest road striping and rotated triangle-tree SVGs are removed; snow-covered Frostpass has a distinct board/terrain.
 - Data remains offline, credit-free, and native-owned. `TdState.Version` remains 1 so legacy save data loads with the new optional fields and default progress. A saved active wave reloads paused.
+
+## Expanded campaign — Ember Ruins & Astral Citadel
+
+Two independent maps unlock at Bastion levels 6 and 10 (25 and 30 waves). Every fifth wave on these fronts opens with a heavily armored boss; the new maps have increased health and tighter spawn intervals. Storm Conduit (level 6, 195 coins) chains diminishing lightning to nearby enemies; Venom Altar (level 8, 165 coins) ignores armor and briefly slows. Four mastery skills add range, reload speed, bounty and wave income. Native rules, snapshot validation, stage checkpoints, artwork, attack cues and UI share the new IDs; save version remains 1. Workshop drag feedback uses the actual tower artwork and highlights empty pads.
