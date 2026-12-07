@@ -1,10 +1,11 @@
+import {supplementalCases} from './personnelProfiles';
 import type {Localized,Language} from './hotlineContent';
 import type {Clue} from './hotlineInvestigation';
 export type HistoricalCase={id:string;date:string;subject:string;alias:string;category:Localized;status:Localized;summary:Localized};
 const L=(de:string,en:string):Localized=>[de,en];
 const closed=L('Eingestellt','Closed'),pending=L('Nicht geklärt','Unresolved'),archived=L('Archiviert','Archived');
 const c=(id:string,date:string,subject:string,alias:string,category:Localized,status:Localized,summary:Localized):HistoricalCase=>({id,date,subject,alias,category,status,summary});
-export const historicalCases:readonly HistoricalCase[]=[
+export const historicalCases:readonly HistoricalCase[]=[...supplementalCases,
  c('CR-2001-0614','19.11.2001','Emily Hollander','GreySocket',L('Online-Erpressung','Online extortion'),closed,L('Anzeige vom 18.05.2001. Geschädigte am 14.06.2001 verstorben. Identität des Beschuldigten ungeklärt. Angehörigenbefragung in der Papierakte.','Complaint of 18 May 2001. Complainant deceased 14 Jun 2001. Identity of accused unresolved. Family interview retained in paper file.')),
  c('CR-2002-0817','04.12.2002','Sarah Bennett','GreySocket',L('Online-Erpressung','Online extortion'),archived,L('Beschwerde über Nachrichten in einem Diskussionsforum. Keine verwertbare Zuordnung der Identität. Geschädigte erreichbar.','Complaint about messages on a discussion forum. No reliable identity attribution. Complainant reachable.')),
  c('CR-2000-0318','26.03.2000','Peter Ashton','GreySocket',L('Kontostreit','Account dispute'),closed,L('Beschwerde über falsch zugeordnete Zahlung; später durch Anbieter korrigiert. Alias durch Zeugen genannt, nicht verifiziert.','Complaint about misallocated payment; later corrected by provider. Alias named by witness, not verified.')),
