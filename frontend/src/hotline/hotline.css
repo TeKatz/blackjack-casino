@@ -240,3 +240,5 @@
 .mh-briefing-options{display:grid;gap:6px;padding:9px 10px;border-top:1px solid #aeb8bf;background:#e9e9de;flex-shrink:0}.mh-briefing-options small{color:#596a77;font-size:11px}.mh-briefing-options button{text-align:left;padding:7px 10px;white-space:normal;color:#263c4f;border:1px solid #9faab2;border-radius:2px;background:linear-gradient(#fff,#e2e5df);cursor:pointer}.mh-briefing-options button:hover{background:#fff0c7;border-color:#c49a52}
 
 .mh-restart-confirm{margin:4px;padding:8px;border:1px solid #bca565;background:#fff2cd;color:#263c4f}.mh-restart-confirm p{font-size:11px;line-height:1.4;margin:0 0 6px}.mh-restart-confirm button{font-size:11px;min-height:26px}
+
+.mh-board-guidance{flex-shrink:0;margin:0;padding:5px 9px;background:#fff2cd;color:#594b2e;font-size:11px;border-bottom:1px solid #c5b88a}.mh-case-review{background:#e8eded;padding:8px;margin:6px 0;border:1px solid #9faab2}.mh-case-review ul{padding-left:17px;margin:5px 0}.mh-case-review li{margin:4px 0;font-size:11px}

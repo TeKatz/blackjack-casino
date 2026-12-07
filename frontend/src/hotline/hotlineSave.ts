@@ -1,4 +1,4 @@
-import {initialInvestigation,validInvestigation,INVESTIGATOR_ID,investigationMails,investigationLegacy,restoreInvestigationMail} from './hotlineInvestigation';
+import {initialInvestigation,validInvestigation,INVESTIGATOR_ID,investigationMails,investigationLegacy,restoreInvestigationMail,migrateConsolidatedEvidence} from './hotlineInvestigation';
 import {initialFour,shiftFourCases,shiftFourBriefing,SHIFT_FOUR_BRIEFING_ID,secretScript,CLUE_ID} from './hotlineShiftFour';
 import {initialStory,storyReducer,FIRST_CALL_DELAY} from './hotlineStory';
 import type {StoryState} from './hotlineStory';
@@ -68,6 +68,7 @@ export function parseSave(raw:string|null):HotlineSave|null{
   // Legacy saves migrated above may already have the new default fields.
   if(obj(d.story)&&d.story.day===2&&num(d.story.nextCaseIndex)&&d.story.nextCaseIndex>=6&&Array.isArray(d.story.records)&&!d.story.records.some(r=>obj(r)&&typeof r.id==='string'&&shiftTwoCases.some(c=>c.id===r.id))&&d.story.call===null&&Array.isArray(d.story.incoming)&&!d.story.incoming.length){d.story.nextCaseIndex=0;d.story.nextCaseAt=d.story.loginAt===null?null:v.savedAt+FIRST_CALL_DELAY;}
   if(obj(d.story)){if(d.story.investigation===undefined)d.story.investigation=initialInvestigation();if(d.story.four===undefined)d.story.four=initialFour();if(d.story.setup===undefined)d.story.setup=initialSetup();if(d.story.briefingAt===undefined)d.story.briefingAt=null;if(d.story.receivedEvidence===undefined)d.story.receivedEvidence=[];if(d.story.reviewedEvidence===undefined)d.story.reviewedEvidence=[];}
+  if(obj(d.story)&&d.story.day===5&&validInvestigation(d.story.investigation)){d.story.investigation=migrateConsolidatedEvidence(d.story.investigation);if(Array.isArray(d.story.reviewedEvidence)){const map:Record<string,string>={'H05-02':'H05-53','H05-11':'H05-03','H05-12':'H05-53','H05-14':'H05-07'};d.story.reviewedEvidence=[...new Set(d.story.reviewedEvidence.map(id=>typeof id==='string'?map[id]??id:id))];}}
   if(obj(d.story)&&validInvestigation(d.story.investigation)&&d.story.investigation.report)d.story.hollanderLegacy=investigationLegacy(d.story.investigation);
   if(obj(d.story)&&d.story.day===5&&validInvestigation(d.story.investigation))d.story.investigation=restoreInvestigationMail(d.story.investigation,v.savedAt,Array.isArray(d.story.reviewedEvidence)?d.story.reviewedEvidence.filter((id):id is string=>typeof id==='string'):[]);
   // Existing phase-one slots receive newly added attachments without resetting investigation progress.
