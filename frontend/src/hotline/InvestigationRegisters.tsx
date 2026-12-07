@@ -5,12 +5,12 @@ import type {Language} from './hotlineContent';
 import type {StoryAction,StoryState} from './hotlineStory';
 import {ClueActions} from './InvestigationWorkspace';
 import {people,vehicles,personById,personVehicles,searchPeople,searchVehicles,registryClues} from './investigationRegistry';
-export type RegisterTarget={id:string;key:number};
+export type RegisterTarget={id:string;key:number;query?:string;plate?:string};
 type Props={language:Language;story:StoryState;dispatch:Dispatch<StoryAction>;target?:RegisterTarget;onPerson:(id:string)=>void;onVehicle:(id:string)=>void};
 export function InvestigationRegisters({language,story,dispatch,target,onPerson,onVehicle,kind}:Props&{kind:'person'|'vehicle'}){
  const de=language==='de',[query,setQuery]=useState(''),[plate,setPlate]=useState(''),[sex,setSex]=useState(''),[minAge,setMinAge]=useState(''),[maxAge,setMaxAge]=useState(''),[minHeight,setMinHeight]=useState(''),[maxHeight,setMaxHeight]=useState(''),[selected,setSelected]=useState('');
  const reset=()=>{setQuery('');setPlate('');setSex('');setMinAge('');setMaxAge('');setMinHeight('');setMaxHeight('');setSelected('');};
- useEffect(()=>{if(target){reset();setSelected(target.id);}},[target]);
+ useEffect(()=>{if(target){reset();setSelected(target.id);setQuery(target.query??'');setPlate(target.plate??'');}},[target]);
  const pp=searchPeople(query,sex,Number(minAge)||0,Number(maxAge)||120,Number(minHeight)||0,Number(maxHeight)||250,language),vv=searchVehicles(query,plate,language),person=kind==='person'?pp.find(x=>x.id===selected):undefined,vehicle=kind==='vehicle'?vv.find(x=>x.id===selected):undefined;
  const row=(name:string,value:string)=><div className="mh-register-field"><strong>{name}</strong><span>{value}</span></div>;
  const actions=(id:string)=>registryClues.filter(c=>c.recordId===id).map(c=><ClueActions key={c.id} clue={c} language={language} story={story} dispatch={dispatch}/>);

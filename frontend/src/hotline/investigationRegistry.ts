@@ -46,3 +46,11 @@ export function searchPeople(query:string,sex:string,minAge:number,maxAge:number
 export function searchVehicles(query:string,plate:string,language:Language){const l=language==='de'?0:1,terms=query.toLowerCase().trim().split(/\s+/).filter(Boolean),part=plate.toUpperCase().replace(/[^A-Z0-9]/g,'');return vehicles.filter(x=>x.plate.replace('-','').includes(part)&&terms.every(t=>[x.make,x.model,x.color[l],x.kind[l],x.marks[l],x.status[l],x.year,personById(x.owner)?.name,x.id].join(' ').toLowerCase().includes(t)));}
 const field=(source:'person'|'vehicle',recordId:string,key:string,label:Localized,value:Localized):Clue=>({id:source+':'+recordId+':'+key,source,recordId,label,value});
 export const registryClues:readonly Clue[]=[...people.flatMap(x=>[field('person',x.id,'record',L('Personenakte','Person record'),L(x.name+' · '+x.age+' J. · '+x.height+' cm · '+x.reference,x.name+' · '+x.age+' yrs · '+x.height+' cm · '+x.reference)),field('person',x.id,'marks',L('Körpermerkmale','Physical marks'),x.marks),field('person',x.id,'reference',L('Geschäftsreferenz','Business reference'),L(x.reference,x.reference))]),...vehicles.flatMap(x=>[field('vehicle',x.id,'record',L('Fahrzeugakte','Vehicle record'),L(x.plate+' · '+x.make+' '+x.model+' · '+x.color[0]+' · '+personById(x.owner)?.name,x.plate+' · '+x.make+' '+x.model+' · '+x.color[1]+' · '+personById(x.owner)?.name)),field('vehicle',x.id,'plate',L('Kennzeichen','Registration'),L(x.plate,x.plate)),field('vehicle',x.id,'marks',L('Fahrzeugmerkmale','Vehicle features'),x.marks)])];
+
+export type ClueSearch={kind:'person'|'vehicle';query?:string;plate?:string};
+export function searchForClue(clue:Clue):ClueSearch|undefined{
+ if(clue.id==='reference'||clue.id==='doc:H05-12')return {kind:'person',query:clue.value[1]};
+ if(clue.id==='doc:H05-05'||clue.source==='vehicle'&&clue.id.endsWith(':plate'))return {kind:'vehicle',plate:clue.value[1]};
+ if(clue.source==='person'&&clue.id.endsWith(':reference')&&clue.value[1]!=='—')return {kind:'person',query:clue.value[1]};
+ return undefined;
+}
