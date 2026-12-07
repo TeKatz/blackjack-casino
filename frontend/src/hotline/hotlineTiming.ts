@@ -1,4 +1,4 @@
-export const appDelays={phone:1050,catalog:1450,cases:900,mail:1250,notes:240,calculator:180,paint:650,news:1120,trash:320,setup:420,evidence:1580,archiveSetup:440,archive:1720} as const;
+export const appDelays={phone:1050,catalog:1450,cases:900,mail:1250,notes:240,calculator:180,paint:650,news:1120,trash:320,setup:420,evidence:1580,archiveSetup:440,archive:1720,investigation:1850} as const;
 export type TimedApp=keyof typeof appDelays;
 export function showsLaunchBar(id:TimedApp){return id!=='calculator'&&id!=='trash'&&id!=='notes'&&id!=='paint'&&id!=='setup'&&id!=='archiveSetup';}
 export function appLaunchDelay(id:TimedApp):number{return appDelays[id];}
@@ -15,6 +15,7 @@ const text={
  setup:['Installationsprogramm wird geöffnet…','Opening setup…'],
  evidence:['Beweismittelverzeichnis laden…','Loading evidence registry…'],
  archiveSetup:['Installationsprogramm wird geöffnet…','Opening setup…'],
+ investigation:['Ermittlungsarbeitsplatz laden…','Loading investigation workspace…'],
  archive:['Historischen Aktenindex laden…','Loading historical record index…'],
 } as const;
 export function appLaunchText(id:TimedApp,language:'de'|'en'){return text[id][language==='de'?0:1];}

@@ -1,0 +1,45 @@
+import type {Localized} from './hotlineContent';
+import type {Mail} from './hotlineStory';
+export const INVESTIGATOR_ID='investigator-cross';
+export const investigatorCaller={id:INVESTIGATOR_ID,number:'306',caller:'Detective Nathan Cross'};
+export type ClueSource='mail'|'person'|'vehicle'|'archive'|'evidence'|'transcript';
+export type Clue={id:string;source:ClueSource;recordId:string;label:Localized;value:Localized};
+export type Line={speaker:'cross'|'morgan';text:Localized};
+export type InvestigationState={connected:boolean;stage:string;board:string[];submissions:{ids:string[];at:number}[];lines:Line[];flags:string[];trust:number;attention:number;danger:number};
+export const initialInvestigation=():InvestigationState=>({connected:false,stage:'intake',board:[],submissions:[],lines:[],flags:[],trust:50,attention:0,danger:0});
+const mail=(id:string,date:string,de:string,en:string,bodyDe:string,bodyEn:string,from='Detective N. Cross <cross@investigation.internal>'):Mail=>({id,date,de,en,bodyDe,bodyEn,from});
+const promotion=mail('clearance-03','08.10.2004 · 22:41','Neue Sicherheitsfreigabe','New security clearance','Morgan, Ihre Sicherheitsfreigabe wurde auf Level 03 angehoben. Die Kundenleitung ist heute einer anderen Abteilung zugeteilt. Melden Sie sich an der Hotline an und nehmen Sie die Verbindung mit Detective Cross entgegen.\n\nASSIGNMENT: CR-2004-1008\nAUTHORIZATION: AUTOMATED\nREQUEST CREATED: 17.09.2004','Morgan, your clearance has been raised to Level 03. The customer line is reassigned tonight. Sign in to Hotline and accept Detective Cross.\n\nASSIGNMENT: CR-2004-1008\nAUTHORIZATION: AUTOMATED\nREQUEST CREATED: 17.09.2004','Internal Administration <admin@aster.internal>');
+const intake=mail('investigation-intake','08.10.2004 · 23:04','Erster Tatortbericht','Initial scene report','Ein Spaziergänger meldete um 18:12 Uhr einen Toten in einem abgelegenen Waldstück. Männlich, 30–40 Jahre, etwa 180–183 cm, hellbraunes Haar, rechteckige Metallbrille, kleine Narbe über der rechten Augenbraue. Identität unbestätigt.','A walker reported a deceased person in remote woodland at 18:12. Male, 30–40, approximately 180–183 cm, light brown hair, rectangular metal glasses, small scar above the right eyebrow. Identity unconfirmed.');
+const property=mail('investigation-property','08.10.2004 · 23:05','Persönliche Gegenstände','Personal property','Brille, Armbanduhr, Schlüsselbund. Anhänger eines IT-Reparaturbetriebs: Referenz IT-2048. Keine Ausweispapiere.','Glasses, wristwatch, keys. Tag from an IT repair business: reference IT-2048. No identification.');
+const confirmed=mail('investigation-confirmation','08.10.2004 · 23:12','Identität bestätigt','Identity confirmed','Die Kollegen haben die Geschäftsreferenz überprüft und die Identität unabhängig bestätigt: Richard Mulligan, 36, IT-Techniker. Weitere Unterlagen folgen.','Colleagues independently confirmed the identity through the business reference: Richard Mulligan, 36, IT technician. Further documents will follow.');
+export function investigationMails(s:InvestigationState):Mail[]{return [promotion,...(s.connected?[intake,property,...(s.flags.includes('identity-confirmed')?[confirmed]:[])]:[])];}
+const clue=(id:string,recordId:string,label:Localized,value:Localized):Clue=>({id,source:'mail',recordId,label,value});
+export const clues:readonly Clue[]=[
+ clue('profile',intake.id,['Personenbeschreibung','Physical description'],['Männlich, 30–40, 180–183 cm, hellbraun, Narbe rechts','Male, 30–40, 180–183 cm, light brown hair, right eyebrow scar']),
+ clue('discovery',intake.id,['Fundmeldung','Discovery'],['18:12 Uhr','18:12']),
+ clue('reference',property.id,['Geschäftsreferenz','Business reference'],['IT-2048','IT-2048']),
+ clue('glasses',property.id,['Brille','Glasses'],['Rechteckiger Metallrahmen','Rectangular metal frame']),
+ clue('identity',confirmed.id,['Bestätigte Identität','Confirmed identity'],['Richard Mulligan, 36','Richard Mulligan, 36']),
+ clue('promotion',promotion.id,['Versetzungsantrag','Assignment request'],['17.09.2004','17.09.2004']),
+ clue('employee','internal-unknown-02',['Unbekannter Absender','Unknown sender'],['Signatur: Mitarbeiter','Signature: Employee'])
+];
+export function availableClues(s:InvestigationState){const ids=investigationMails(s).map(m=>m.id);return clues.filter(c=>ids.includes(c.recordId)||c.id==='employee');}
+const cross=(text:Localized):Line=>({speaker:'cross',text});
+export function connectInvestigator(s:InvestigationState):InvestigationState{return s.connected?s:{...s,connected:true,lines:[cross(['Guten Abend. Cross, Kriminalermittlung. Sie sind Morgan?','Good evening. Cross, criminal investigations. You are Morgan?']),cross(['Wir haben einen unbekannten Toten im Wald. Ich schicke Ihnen die ersten Unterlagen. Prüfen Sie die Personenbeschreibung und persönlichen Gegenstände.','We have an unidentified deceased man in the woods. I am sending the initial documents. Check the physical description and personal effects.']),cross(['Die Leitung bleibt offen. Senden Sie Erkenntnisse direkt aus den Unterlagen oder gesammelt über das Investigation Board.','Keep the line open. Forward findings directly from the records or together through the Investigation Board.'])]};}
+export type Rule={id:string;stage:string;requires:readonly string[];nextStage:string;reply:Localized;trust?:number};
+export const rules:readonly Rule[]=[{id:'identity-confirmed',stage:'intake',requires:['profile','reference'],nextStage:'identity',trust:8,reply:['Die Beschreibung und die Geschäftsreferenz geben uns einen Ansatz. Meine Kollegen haben den Abgleich bestätigt: Richard Mulligan. Ich sende die Bestätigung.','The description and business reference give us a lead. My colleagues confirmed the match: Richard Mulligan. I am sending the confirmation.']}];
+const replies:Record<string,Localized>={profile:['Die Beschreibung hilft. Haben Sie einen konkreteren Anhaltspunkt?','The description helps. Any more specific lead?'],reference:['Gleichen Sie die Referenz mit der Beschreibung ab.','Cross-check the reference with the description.'],discovery:['Die Fundzeit ist nicht notwendigerweise die Tatzeit.','The discovery time is not necessarily the time of death.'],glasses:['Ein brauchbares Merkmal, aber keine eindeutige Identifikation.','Useful, but not a positive identification.'],promotion:['Das betrifft Ihre Versetzung. Behalten Sie die Unterlage.','That concerns your assignment. Keep the document.'],employee:['Merkwürdig. Noch sehe ich keinen gesicherten Bezug.','Odd. No confirmed connection yet.'],identity:['Die Identität ist bestätigt. Weitere Unterlagen stehen noch aus.','Identity confirmed. Further documents are pending.']};
+export function changeBoard(s:InvestigationState,id:string,add:boolean):InvestigationState{if(!availableClues(s).some(c=>c.id===id)||s.board.includes(id)===add)return s;return {...s,board:add?[...s.board,id]:s.board.filter(x=>x!==id)};}
+export function submitInvestigation(s:InvestigationState,ids:readonly string[],at:number,ruleSet:readonly Rule[]=rules):InvestigationState{
+ if(!s.connected||!Number.isFinite(at))return s;const unique=[...new Set(ids)],chosen=availableClues(s).filter(c=>unique.includes(c.id));if(!chosen.length||chosen.length!==unique.length)return s;
+ const known=new Set(s.submissions.flatMap(x=>x.ids)),fresh=unique.filter(id=>!known.has(id)),all=new Set([...known,...unique]);
+ const rule=ruleSet.find(x=>x.stage===s.stage&&!s.flags.includes(x.id)&&x.requires.every(id=>all.has(id)));
+ const line:Line={speaker:'morgan',text:[chosen.map(c=>c.label[0]+': '+c.value[0]).join('; '),chosen.map(c=>c.label[1]+': '+c.value[1]).join('; ')]};
+ const reply:Localized=rule?.reply??(!fresh.length?['Das liegt mir bereits vor. Haben Sie Neues?','I already have that. Any new findings?']:fresh.length===1?replies[fresh[0]]??['Ich nehme das auf.','I will note that.']:['Ich habe die Unterlagen erhalten. Prüfen Sie den Zusammenhang.','I received the documents. Check their connection.']);
+ return {...s,stage:rule?.nextStage??s.stage,flags:rule?[...s.flags,rule.id]:s.flags,trust:Math.min(100,Math.max(0,s.trust+(rule?.trust??0))),submissions:[...s.submissions,{ids:unique,at}],lines:[...s.lines,line,cross(reply)]};
+}
+export function validInvestigation(value:unknown):value is InvestigationState{
+ if(!value||typeof value!=='object')return false;const s=value as InvestigationState;
+ const validIds=(ids:unknown):ids is string[]=>Array.isArray(ids)&&ids.every(id=>clues.some(c=>c.id===id))&&new Set(ids).size===ids.length;
+ return typeof s.connected==='boolean'&&['intake','identity'].includes(s.stage)&&validIds(s.board)&&Array.isArray(s.submissions)&&s.submissions.every(x=>x&&validIds(x.ids)&&x.ids.length>0&&Number.isFinite(x.at))&&Array.isArray(s.lines)&&s.lines.every(x=>x&&['cross','morgan'].includes(x.speaker)&&Array.isArray(x.text)&&x.text.length===2&&x.text.every(t=>typeof t==='string'))&&Array.isArray(s.flags)&&s.flags.every(x=>typeof x==='string')&&[s.trust,s.attention,s.danger].every(x=>Number.isFinite(x)&&x>=0&&x<=100);
+}

@@ -66,7 +66,7 @@ describe('Shift four',()=>{
  expect(canSelectDiagnosis(s)).toBe(true);s=storyReducer(s,{type:'openCatalogue'});s=storyReducer(s,{type:'diagnose',id:c.answer,caseId:c.id,now:at+TRACE_MS+1000});expect(s.pendingDiagnosis?.id).toBe(c.answer);
  s=tick(s,at+TRACE_MS+1000+THANK_YOU_DELAY+GOODBYE_DELAY);expect(s.records.at(-1)?.investigation?.address).toBe(check.address);expect(s.call).toBeNull();
  }
- expect(shiftFourScore(s.records)).toBe(10);const end=s.closingAt!;s=tick(s,end);s=storyReducer(s,{type:'accept',id:CLOSING_CALL_ID,now:end});for(let i=0;i<shiftFourClosing(10).length;i++)s=storyReducer(s,{type:'advance',now:end+i});expect(s.shiftEnded).toBe(true);expect(storyReducer(s,{type:'nextDay'})).toBe(s);
+ expect(shiftFourScore(s.records)).toBe(10);const end=s.closingAt!;s=tick(s,end);s=storyReducer(s,{type:'accept',id:CLOSING_CALL_ID,now:end});for(let i=0;i<shiftFourClosing(10).length;i++)s=storyReducer(s,{type:'advance',now:end+i});expect(s.shiftEnded).toBe(true);expect(storyReducer(s,{type:'nextDay'}).day).toBe(5);
  });
  it('preserves timer deadlines and migrates older saves',()=>{
  const d=start(),s=setup(briefing(),'download',10000),save=parseSave(JSON.stringify({version:1,savedAt:11000,desktop:{...d,story:s}}))!;

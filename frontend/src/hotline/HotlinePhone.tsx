@@ -1,3 +1,4 @@
+import {InvestigatorConnection} from './HotlineInvestigation';
 import {callerChecks,secretOpening,secretScript,isSecretCall,SHIFT_FOUR_BRIEFING_ID,TRACE_MS} from './hotlineShiftFour';
 import {useEffect,useRef,useState} from 'react';
 import type {Dispatch} from 'react';
@@ -7,8 +8,8 @@ import {local,getIncident} from './hotlineContent';
 import {FINAL_LINES,LOST_LINE,finalCaller} from './hotlineDay';
 import {caseEvidence} from './hotlineEvidence';
 import {LaunchProgress} from './LaunchProgress';
-type Props={language:'de'|'en';story:StoryState;dispatch:Dispatch<StoryAction>;onOpenCatalogue?:()=>void;onOpenEvidence?:()=>void;onOpenArchive?:()=>void};
-export function HotlinePhone({language,story,dispatch,onOpenCatalogue,onOpenEvidence,onOpenArchive}:Props){
+type Props={language:'de'|'en';story:StoryState;dispatch:Dispatch<StoryAction>;onOpenCatalogue?:()=>void;onOpenEvidence?:()=>void;onOpenArchive?:()=>void;onOpenBoard?:()=>void;onOpenMail?:()=>void};
+export function HotlinePhone({language,story,dispatch,onOpenCatalogue,onOpenEvidence,onOpenArchive,onOpenBoard,onOpenMail}:Props){
  const de=language==='de';
  const [password,setPassword]=useState(''),[error,setError]=useState(false),[number,setNumber]=useState('');
  const log=useRef<HTMLDivElement>(null);
@@ -41,6 +42,7 @@ export function HotlinePhone({language,story,dispatch,onOpenCatalogue,onOpenEvid
   </form><footer>ASTER INTRANET · {de?'Geschützter Zugang':'Restricted access'}</footer>
  </div>;
  if(!ready)return <div className="mh-app-launch" role="status"><span className="mh-phone-brand">A</span><strong>{de?'Anmeldung erfolgreich':'Authentication successful'}</strong><span>{de?'Telefonzentrale wird initialisiert…':'Initializing call management…'}</span><LaunchProgress duration={AUTH_LOAD_MS}/></div>;
+ if(story.day===5)return <InvestigatorConnection language={language} story={story} dispatch={dispatch} onOpenBoard={onOpenBoard} onOpenMail={onOpenMail}/>;
  const call=story.call,customer=activeCase(story),supervisor=isSupervisorCall(story),final=isFinalCall(story),closing=isClosingCall(story);
  const secret=isSecretCall(story),check=customer&&story.day===4&&story.four.archive.stage==='installed'?callerChecks[customer.id]:undefined,investigation=story.four.investigation;
  const lines=final?FINAL_LINES:closing?conversationClosing(story):supervisor?supervisorConversation(story):customerLines(story);
