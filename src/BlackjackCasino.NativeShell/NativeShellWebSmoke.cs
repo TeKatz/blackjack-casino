@@ -136,7 +136,7 @@ internal static class NativeShellWebSmoke
                     "(()=>{const tiles=[...document.querySelectorAll('.lobby-game')];"
                     + "const buttons=[...document.querySelectorAll('.lobby-nav-item')];"
                     + "const slots=buttons.find(x=>x.textContent?.trim()==='Slots');"
-                    + "const lobby=buttons.find(x=>x.textContent?.trim()==='Lobby');"
+                    + "const lobby=buttons.find(x=>x.querySelector('[data-nav-icon=all]'));"
                     + "if(tiles.length<8||!slots||!lobby)return false;"
                     + "window.__nativeTileIdentitySmoke={tiles,ready:tiles.filter(x=>"
                     + "x.querySelector('.game-art-window')?.getAttribute('data-pixi-art-ready')==='true').length};"
@@ -158,31 +158,36 @@ internal static class NativeShellWebSmoke
                         "Lobby Slots tab remounted tiles or did not show exactly the five slots including Sunset Ruby.");
                 await form.BrowserCore.ExecuteScriptAsync(
                     "([...document.querySelectorAll('.lobby-nav-item')]"
-                    + ".find(x=>x.textContent?.trim()==='Lobby'))?.click()");
+                    + " .find(x=>x.querySelector('[data-nav-icon=all]')))?.click()");
                 await Task.Delay(250);
                 string restoredTiles = await form.BrowserCore.ExecuteScriptAsync(
                     "(()=>{const state=window.__nativeTileIdentitySmoke;"
                     + "if(!state)return false;const now=[...document.querySelectorAll('.lobby-game')];"
                     + "const same=now.length===state.tiles.length&&"
-                    + "now.every((tile,i)=>tile===state.tiles[i]&&getComputedStyle(tile).display!=='none');"
+                    + "now.every((tile,i)=>tile===state.tiles[i]&&getComputedStyle(tile).display==='none');"
                     + "const ready=now.filter(x=>x.querySelector('.game-art-window')"
                     + "?.getAttribute('data-pixi-art-ready')==='true').length;"
-                    + "delete window.__nativeTileIdentitySmoke;return same&&ready>=state.ready;})()");
+                    + "delete window.__nativeTileIdentitySmoke;return same&&ready>=state.ready&&!!document.querySelector('[data-testid=editorial-home]');})()");
                 if (restoredTiles != "true")
                     throw new InvalidOperationException(
                         "Lobby filter re-entry recreated DOM-keyed Pixi tiles or lost ready artwork.");
                 Console.WriteLine("PASS: NativeShell Pixi lobby tile DOM identity survives Slots/Lobby filtering.");
-                // Dashboard launchers must expose the same existing game route, not a
-                // second synthetic tile that would break the keyed Pixi registry.
+                // The editorial hub keeps the complete game catalog on category pages.
+                // Updates remain pinned and actionable independently of catalog navigation.
                 string dashboard = await form.BrowserCore.ExecuteScriptAsync(
-                    "(()=>{const ruby=document.querySelectorAll('.lobby-game[data-lobby-id=indian-ruby]');"
-                    + "const feature=document.querySelector('.dashboard-feature.feature-indian-ruby');"
-                    + "return ruby.length===1&&!!ruby[0].querySelector('.dashboard-ruby-art')"
-                    + "&&!!feature?.querySelector('button.lobby-gold-button')"
-                    + "&&!!document.querySelector('.dashboard-toggle')&&!Array.from(document.querySelectorAll('.lobby-nav-item')).some(n=>n.textContent?.trim()==='Sunset Ruby');})()");
+                    "(()=>{const hub=document.querySelector('[data-testid=editorial-home]');"
+                    + "const ruby=document.querySelectorAll('.lobby-game[data-lobby-id=indian-ruby]');"
+                    + "const update=document.querySelector('[data-testid=lobby-updates-entry]');"
+                    + "return !!hub&&!!hub.querySelector('.editorial-feature')&&!!hub.querySelector('.editorial-world-grid')"
+                    + "&&ruby.length===1&&!!ruby[0].querySelector('.dashboard-ruby-art')"
+                    + "&&getComputedStyle(ruby[0]).display==='none'&&!!update&&!update.disabled&&update.getBoundingClientRect().height>0"
+                    + "&&!!document.querySelector('.lobby-nav [data-nav-icon=adventure]');})()");
                 if (dashboard != "true")
-                    throw new InvalidOperationException("Lobby dashboard or its Sunset Ruby entry is missing.");
-                Console.WriteLine("PASS: Dashboard exposes a single Sunset Ruby tile and featured launcher.");
+                    throw new InvalidOperationException("Editorial home, category catalog or pinned update entry is missing.");
+                Console.WriteLine("PASS: Editorial home keeps game catalog separate and Updates reachable.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.lobby-nav [data-nav-icon=tables]')?.closest('button')?.click()");
+                await Task.Delay(250);
                 string gridScroll = await form.BrowserCore.ExecuteScriptAsync("""
                     (()=>{const main=document.querySelector('.lobby-main'),grid=document.querySelector('.lobby-game-grid'),host=grid?.querySelector(':scope > .lobby-grid-pixi');
                     const tile=grid?.querySelector('.game-blackjack .game-art-window');
@@ -201,6 +206,8 @@ internal static class NativeShellWebSmoke
                     """);
                 if(gridScroll!="true")throw new InvalidOperationException("Lobby parallax canvas does not share the tile scroll coordinate system.");
                 Console.WriteLine("PASS: Lobby art follows its scroll container without viewport-relative mask lag.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.lobby-nav [data-nav-icon=all]')?.closest('button')?.click()");
 
                 // The real WebView2 document owns focus. Simulate its F11
                 // keyboard dispatch and require the native window to toggle
@@ -456,6 +463,9 @@ internal static class NativeShellWebSmoke
                 // Gambit is an in-lobby React surface, not a separate native route.
                 // Inspect real DOM geometry after all global and game skins have cascaded.
                 await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.lobby-nav [data-nav-icon=adventure]')?.closest('button')?.click()");
+                await Task.Delay(250);
+                await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('[data-lobby-id=midnight-gambit] .lobby-gold-button')?.click()");
                 async Task RequireGambitAsync(string script, string failure)
                 {
@@ -582,6 +592,9 @@ internal static class NativeShellWebSmoke
                 await ClickStoryAsync(".gambit-back");
                 await RequireGambitAsync("!document.querySelector('.gambit-fullscreen')", "Gambit did not return to the lobby.");
                 Console.WriteLine("PASS: Gambit native arrow geometry and mastery portrait bounds.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.lobby-nav [data-nav-icon=relax]')?.closest('button')?.click()");
+                await Task.Delay(250);
                 await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
                 async Task MoveValleyAsync(string key, string condition, string failure)
@@ -857,6 +870,9 @@ internal static class NativeShellWebSmoke
                 await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]'))", "Valley could not return to main menu.");
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-lobby]')?.click()");
                 await RequireGambitAsync("!document.querySelector('.valley-screen')", "Valley could not return to casino lobby.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.lobby-nav [data-nav-icon=relax]')?.closest('button')?.click()");
+                await Task.Delay(250);
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
                 await RequireGambitAsync("Boolean(document.querySelector('.valley-access-modal[open]')) && !document.querySelector('[data-valley-main-menu]')","Valley gate did not relock on return.");
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.valley-access-modal button[type=button]')?.click()");
