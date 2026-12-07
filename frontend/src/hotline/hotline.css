@@ -220,3 +220,5 @@
 .mh-investigation-report{padding:10px 12px;border-top:1px solid #8e9ba3;background:#e4e9ec;color:#233b4b}.mh-investigation-report label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mh-investigation-report select{min-width:170px}.mh-investigation-report p{font-size:12px;margin:6px 0}.mh-investigation-report button{margin:4px 6px 0 0}
 
 .mh-cross-wait{color:#607380;font-size:12px;font-style:italic;padding:0 6px}
+
+.mh-register-identity{display:flex;align-items:flex-start;gap:12px;padding:8px 0}.mh-record-portrait{width:112px;aspect-ratio:1;flex:none;border:2px solid #87939a;background:#cbd2d5;box-shadow:inset 1px 1px #fff;padding:2px}.mh-portrait-tile{width:100%;height:100%;background-size:400% 200%;background-repeat:no-repeat}.mh-portrait-missing{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#50636d}.mh-portrait-missing svg{width:64%;height:auto}.mh-portrait-missing small{font-size:9px;letter-spacing:1px}.mh-investigator-banner .mh-record-portrait{width:50px;border-width:1px}.mh-evidence-review .mh-clue-row{font-size:11px}

@@ -53,7 +53,7 @@ export const registryClues:readonly Clue[]=[...historicalClues,...people.flatMap
 export type ClueSearch={kind:'person'|'vehicle';cases?:boolean;query?:string;plate?:string};
 export function searchForClue(clue:Clue):ClueSearch|undefined{
  if(['doc:H05-19','doc:H05-21','doc:H05-22','doc:H05-31'].includes(clue.id))return {kind:'person',cases:true,query:'GreySocket'};
- if(clue.id==='reference'||clue.id==='doc:H05-12')return {kind:'person',query:clue.value[1]};
+ if(clue.id==='reference'||clue.id==='doc:H05-12'||clue.id==='doc:H05-53')return {kind:'person',query:clue.value[1]};
  if(clue.id==='doc:H05-05'||clue.source==='vehicle'&&clue.id.endsWith(':plate'))return {kind:'vehicle',plate:clue.value[1]};
  if(clue.source==='person'&&clue.id.endsWith(':reference')&&clue.value[1]!=='—')return {kind:'person',query:clue.value[1]};
  return undefined;

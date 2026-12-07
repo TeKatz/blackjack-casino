@@ -1,0 +1,3 @@
+# Shift 5: Hollander assets
+
+Both AVIF atlases are original AI-generated fictional game artwork, made for this project. They depict no intended real individual or real investigation. No third-party photos or remote URLs are required. The portraits sheet (512 × 256) contains eight 128 × 128 tiles in row-major order: Tina, Richard, Victor, Sarah, Daniel, Adrian, Emily, Cross. The photo sheet (1024 × 256) contains four 256 × 256 tiles: woodland overview, personal effects, service tag, vehicle inspection. The last is a later inspection image, not a contemporaneous scene image. Procedural audio is generated locally by original code; it contains no speech or real recordings.
