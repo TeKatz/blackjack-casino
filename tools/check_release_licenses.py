@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from zipfile import ZipFile
+from native_license_notices import verify_zip
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {
@@ -24,6 +25,7 @@ def main():
     parser.add_argument("package", type=Path)
     args = parser.parse_args()
     with ZipFile(args.package) as archive:
+        verify_zip(archive)
         names = {name.replace(chr(92), "/"): name for name in archive.namelist()}
         for target, source in FILES.items():
             if target not in names or archive.read(names[target]) != (ROOT / source).read_bytes():
@@ -36,7 +38,7 @@ def main():
         for path, meta in lock["packages"].items():
             if path and not meta.get("dev") and f"{path} @ {meta['version']} " not in content:
                 raise SystemExit("Missing dependency notice: " + path)
-    print("PASS: release ZIP contains required media, font, Godot and frontend notices.")
+    print("PASS: release ZIP contains required media, font, Godot, frontend and native runtime notices.")
 
 if __name__ == "__main__":
     main()

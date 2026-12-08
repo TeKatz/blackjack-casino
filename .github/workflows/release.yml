@@ -149,6 +149,12 @@ jobs:
           $javascript = Get-ChildItem $assets -Filter "*.js" -File
           if (!$javascript) { throw "Modern Manor JavaScript bundle missing." }
 
+      - name: Collect exact native runtime and SDK notices
+        run: |
+          python tools/test_native_license_notices.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/native_license_notices.py artifacts/app
+
       - name: Verify packaged native artwork and licensed soundtracks
         shell: pwsh
         run: ./tools/verify_published_artwork.ps1 -AppDirectory artifacts/app -OutputDirectory artifacts/published-artwork-smoke

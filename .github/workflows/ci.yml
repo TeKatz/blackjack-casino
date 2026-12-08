@@ -221,6 +221,12 @@ jobs:
           $process = Start-Process -FilePath $app -ArgumentList '--web-smoke' -Wait -PassThru -NoNewWindow
           if ($process.ExitCode -ne 0) { throw "Packaged WebView2 smoke failed ($($process.ExitCode))." }
 
+      - name: Collect exact native runtime and SDK notices
+        run: |
+          python tools/test_native_license_notices.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/native_license_notices.py artifacts/preview-app
+
       - name: Verify native browser artwork and game asset packaging
         shell: pwsh
         run: ./tools/verify_published_artwork.ps1 -AppDirectory artifacts/preview-app -OutputDirectory artifacts/published-artwork-smoke
@@ -262,6 +268,9 @@ jobs:
         run: |
           dotnet publish src/BlackjackCasino.CompatLauncher/BlackjackCasino.CompatLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -o artifacts/compat-shim
           Copy-Item artifacts/compat-shim/BlackjackCasino.Desktop.exe artifacts/single-file-app/BlackjackCasino.Desktop.exe
+      - name: Collect native notices for artwork-only publish
+        run: python tools/native_license_notices.py artifacts/single-file-app --without-updater
+
       - name: Decode and hash packaged React artwork
         shell: pwsh
         run: ./tools/verify_published_artwork.ps1 -AppDirectory artifacts/single-file-app -OutputDirectory artifacts/single-file-artwork-smoke

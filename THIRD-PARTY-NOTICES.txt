@@ -152,7 +152,9 @@ Godot: MIT and bundled third-party notices, ModernFrontend/manor3d/GODOT-LICENSE
 Fonts: Licenses/OFL-AlegreyaSans.txt and Licenses/OFL-Cinzel.txt (also next to Midnight Descent).
 SoundFont: Licenses/GeneralUser-GS-license.txt.
 Frontend: ModernFrontend/licenses/frontend-dependencies.txt contains the actual installed production package notices.
-Native runtime: preserve .NET runtime and Microsoft WebView2 redistribution notices; review the final Windows package and applicable Microsoft terms before commercial distribution.
+Native runtime: Licenses/Native/manifest.json records the actual resolved Windows .NET runtime, Windows Desktop runtime, apphost and WebView2 SDK package versions for NativeShell, compatibility launcher and updater. Original license and third-party notice files are preserved under Licenses/Native/<package>/<version>/. Microsoft .NET Library License terms may apply to Windows binary distributions. The WebView2 SDK and the system-installed Evergreen browser runtime are separate products. No browser runtime installer is bundled by this patch.
+https://dotnet.microsoft.com/en-us/dotnet_library_license.htm
+https://privacy.microsoft.com/privacystatement
 https://github.com/dotnet/runtime/blob/main/LICENSE.TXT
 https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT
 https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution

@@ -11,6 +11,6 @@ export function AssetCredits({de}:{de:boolean}) {
       {a.licenseUrl&&<p>{de?'Lizenz':'License'}: <span className="lobby-license-url">{a.licenseUrl}</span></p>}
       {a.changes&&<p>{de?'Änderungen / Hinweise':'Changes / notes'}: {a.changes}</p>}
     </div>)}</section>)}
-    <section><h3>{de?'Software und vollständige Lizenztexte':'Software and full license texts'}</h3><p>Godot · MIT; React / React DOM / PixiJS · MIT; .NET; Microsoft WebView2.</p><p>{de?'Vollständige Hinweise: THIRD-PARTY-NOTICES.txt im Spielordner und ModernFrontend/licenses/frontend-dependencies.txt.':'Full notices: THIRD-PARTY-NOTICES.txt in the game directory and ModernFrontend/licenses/frontend-dependencies.txt.'}</p></section>
+    <section><h3>{de?'Software und vollständige Lizenztexte':'Software and full license texts'}</h3><p>Godot · MIT; React / React DOM / PixiJS · MIT; .NET / Windows Desktop Runtime; Microsoft WebView2 SDK.</p><p>{de?'Vollständige Hinweise: THIRD-PARTY-NOTICES.txt im Spielordner sowie Licenses/Native/ und ModernFrontend/licenses/frontend-dependencies.txt.':'Full notices: THIRD-PARTY-NOTICES.txt in the game directory plus Licenses/Native/ and ModernFrontend/licenses/frontend-dependencies.txt.'}</p></section>
   </details>;
 }
