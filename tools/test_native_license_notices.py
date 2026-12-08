@@ -5,7 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 from native_license_notices import (collect, verify, verify_zip, PROJECTS, RUNTIME_IDS,
-                                    HOST_ID, WEBVIEW_ID, INDEX, official_host_notices, package_notices)
+                                    HOST_ID, WEBVIEW_ID, INDEX, official_host_notices, package_notices,
+                                    desktop_component_notices, DESKTOP_ID, original_notices)
 from zipfile import ZipFile
 from unittest.mock import patch
 
@@ -13,7 +14,7 @@ from unittest.mock import patch
 class NativeLicenseTests(unittest.TestCase):
     def test_sdk_host_without_notice_uses_exact_official_package(self):
         with tempfile.TemporaryDirectory() as tmp:
-            host = Path(tmp)
+            host = Path(tmp).resolve()
             version = "10.0.16"
             def fixture(package_version):
                 stream = BytesIO()
@@ -33,6 +34,33 @@ class NativeLicenseTests(unittest.TestCase):
                 fallback.assert_called_once_with(host, version)
                 with self.assertRaises(ValueError):
                     package_notices(host, WEBVIEW_ID, version)
+
+    def test_desktop_missing_package_notices(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp).resolve()
+            (package / "LICENSE.TXT").write_bytes(b"Actual Windows distribution license")
+            # Exercise the actual shipped fallback for the runner's version.
+            extra, urls = desktop_component_notices("10.0.16", fetch=lambda _: self.fail("Vendored notices must be used"))
+            self.assertEqual(len(extra), 2)
+            self.assertTrue(all("/v10.0.16/" in url for url in urls))
+            data, source = package_notices(package, DESKTOP_ID, "10.0.16")
+            self.assertEqual(data["LICENSE.TXT"], b"Actual Windows distribution license")
+            self.assertEqual(data["winforms-THIRD-PARTY-NOTICES.TXT"], extra["winforms-THIRD-PARTY-NOTICES.TXT"])
+            self.assertEqual(data["wpf-THIRD-PARTY-NOTICES.TXT"], extra["wpf-THIRD-PARTY-NOTICES.TXT"])
+            self.assertIn("dotnet/winforms/v10.0.16", source)
+            with self.assertRaises(ValueError):
+                desktop_component_notices("10.0.99", fetch=lambda _: b"not a notice")
+            with self.assertRaises(ValueError):
+                package_notices(package, "microsoft.netcore.app.runtime.win-x64", "10.0.16")
+
+    def test_declared_license_with_noncanonical_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            canonical = Path(tmp).resolve()
+            (canonical / "nested").mkdir()
+            (canonical / "LICENSE.TXT").write_bytes(b"Original license")
+            (canonical / "package.nuspec").write_text("<package><metadata><license type='file'>LICENSE.TXT</license></metadata></package>", encoding="utf-8")
+            alias = canonical / "nested" / ".."
+            self.assertEqual(original_notices(alias), [canonical / "LICENSE.TXT"])
 
     def test_selected_pack_and_package_notices(self):
         with tempfile.TemporaryDirectory() as tmp:

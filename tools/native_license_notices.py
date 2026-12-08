@@ -19,6 +19,7 @@ PROJECTS = ("BlackjackCasino.NativeShell", "BlackjackCasino.Updater",
 RUNTIME_IDS = {"microsoft.netcore.app.runtime.win-x64",
                "microsoft.windowsdesktop.app.runtime.win-x64"}
 HOST_ID = "microsoft.netcore.app.host.win-x64"
+DESKTOP_ID = "microsoft.windowsdesktop.app.runtime.win-x64"
 WEBVIEW_ID = "microsoft.web.webview2"
 NOTICE = re.compile(r"^(?:licen[cs]e|copying|notice|copyright|third[-_ ]?party[-_ ]?notices?)(?:[._ -].*)?$", re.I)
 LICENSE = re.compile(r"^(?:licen[cs]e|copying)(?:[._ -].*)?$", re.I)
@@ -48,7 +49,7 @@ def package_root(assets, relative):
     for folder in assets["packageFolders"]:
         candidate = Path(folder) / relative
         if candidate.is_dir():
-            return candidate
+            return candidate.resolve(strict=True)
     raise ValueError(f"Restored package directory not found: {relative}")
 
 
@@ -100,6 +101,9 @@ class MissingLicenseError(ValueError):
 
 
 def original_notices(package):
+    # Windows TEMP can use an 8.3 alias while resolve() expands it. Normalize
+    # the package root before enumerating or resolving declared notice paths.
+    package = package.resolve(strict=True)
     files = {path for path in package.iterdir() if path.is_file() and NOTICE.match(path.name)}
     for directory in package.iterdir():
         if directory.is_dir() and directory.name.lower() in {"license", "licenses", "notices"}:
@@ -138,7 +142,7 @@ def official_host_notices(package, version, fetch=None):
         if fields.get("id", "").lower() != HOST_ID or fields.get("version", "").lower() != version.lower():
             raise ValueError("Official host package identity mismatch")
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve(strict=True)
             for entry in archive.infolist():
                 relative = PurePosixPath(entry.filename)
                 if entry.is_dir() or relative.is_absolute() or ".." in relative.parts or chr(92) in entry.filename:
@@ -161,18 +165,50 @@ def official_host_notices(package, version, fetch=None):
             return result, url
 
 
+def desktop_component_notices(version, fetch=None, source_root=None):
+    """Desktop packs may omit the component notices; use matching release tags."""
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise ValueError(f"Unreviewed Windows Desktop version: {version}")
+    if fetch is None:
+        def fetch(address):
+            with urlopen(address, timeout=60) as response:
+                return response.read()
+    source_root = source_root or ROOT / "tools/license-sources/windowsdesktop"
+    files = {}
+    urls = []
+    for component in ("winforms", "wpf"):
+        name = f"{component}-THIRD-PARTY-NOTICES.TXT"
+        url = f"https://raw.githubusercontent.com/dotnet/{component}/v{version}/THIRD-PARTY-NOTICES.TXT"
+        vendored = source_root / version / name
+        data = vendored.read_bytes() if vendored.is_file() else fetch(url)
+        if b"License notice" not in data or b"microsoft.com" not in data:
+            raise ValueError(f"Invalid original {component} notice for {version}")
+        files[name] = data
+        urls.append(url)
+    return files, urls
+
+
 def package_notices(package, name, version):
+    package = package.resolve(strict=True)
     try:
         originals = original_notices(package)
     except MissingLicenseError:
         if name != HOST_ID:
             raise
         return official_host_notices(package, version)
-    if name in RUNTIME_IDS and not any(THIRD_PARTY.match(p.name) for p in originals):
-        raise ValueError(f"Runtime pack has no third-party notice: {package}")
-    if name == HOST_ID and not any(THIRD_PARTY.match(p.name) for p in originals):
+    has_third_party = any(THIRD_PARTY.match(p.name) for p in originals)
+    if name == HOST_ID and not has_third_party:
         return official_host_notices(package, version)
-    return {p.relative_to(package).as_posix(): p.read_bytes() for p in originals}, "resolved local pack"
+    data = {p.relative_to(package).as_posix(): p.read_bytes() for p in originals}
+    if name == DESKTOP_ID and not has_third_party:
+        # Keep the actual Windows binary package license; source-repository MIT
+        # licenses must not replace it. Supplement only the absent notices.
+        extra, urls = desktop_component_notices(version)
+        data.update(extra)
+        return data, "resolved local pack; component notices: " + "; ".join(urls)
+    if name in RUNTIME_IDS and not has_third_party:
+        raise ValueError(f"Runtime pack has no third-party notice: {package}")
+    return data, "resolved local pack"
 
 
 def collect(root, app, projects):
