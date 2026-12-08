@@ -369,6 +369,39 @@ internal static class NativeShellWebSmoke
                             }
                             if (!responsive)
                                 throw new InvalidOperationException($"{mode}: missing responsive CSS at {target.Width} × {target.Height}.");
+                            // A bigger viewport must not make a slot cabinet occupy a
+                            // smaller share of the screen or leave its title at FHD size.
+                            (string Layout, string Title)? slot = mode switch
+                            {
+                                "reels" => (".reels-body", ".reels-brand h2"),
+                                "nine-lives" => (".nine-layout", ".nine-machine-heading h2"),
+                                "neon-vault" => (".vault-layout", ".vault-brand h1"),
+                                "indian-ruby" => (".ruby-main", ".sunset-title"),
+                                "midnight-manor" => (".content-grid", ".topbar .brand h1"),
+                                _ => null
+                            };
+                            if (slot is { } selectors)
+                            {
+                                string measure = "(()=>{const l=document.querySelector('" + selectors.Layout
+                                    + "'),t=document.querySelector('" + selectors.Title + "');"
+                                    + "if(!l||!t)return false;const r=l.getBoundingClientRect(),"
+                                    + "font=parseFloat(getComputedStyle(t).fontSize);"
+                                    + "if(!font||r.width<=0)return false;";
+                                string probe = qhd
+                                    ? measure + "const b=window.__slotFhd;return !!b&&r.width/innerWidth>=.94"
+                                        + "&&r.width/innerWidth>=b.width-.035&&font>=b.font*1.18"
+                                        + "&&r.left>=-2&&r.right<=innerWidth+2;})()"
+                                    : measure + "window.__slotFhd={width:r.width/innerWidth,font};return true;})()";
+                                bool slotOk = false;
+                                for (int attempt = 0; attempt < 30; attempt++)
+                                {
+                                    if (await form.BrowserCore!.ExecuteScriptAsync(probe) == "true")
+                                    { slotOk = true; break; }
+                                    await Task.Delay(100);
+                                }
+                                if (!slotOk)
+                                    throw new InvalidOperationException(mode + " slot width/title scaling failed at " + target.Width);
+                            }
                             if (qhd)
                             {
                                 string? geometryProbe = mode switch
@@ -449,7 +482,7 @@ internal static class NativeShellWebSmoke
                             + " const c=subtitle.getBoundingClientRect();"
                             + " const d=wallet.getBoundingClientRect();"
                             + " return a.bottom<=b.top+2 && b.bottom<=c.top+2"
-                            + " && d.width>=150 && d.width<=260"
+                            + " && d.width>=150 && d.width<=(getComputedStyle(document.documentElement).getPropertyValue(\'--casino-qhd-active\').trim()===\'1\'?320:260)"
                             + " && wager.querySelectorAll('.sunset-bet-ticks span').length===9"
                             + " && Boolean(wager.querySelector('[data-testid=ruby-bet-value]'));"
                             + " })()");
