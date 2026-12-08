@@ -1,5 +1,8 @@
 """Collect exact Windows publish package notices and verify their integrity."""
 import argparse
+import tempfile
+from urllib.request import urlopen
+from io import BytesIO
 import hashlib
 import json
 import re
@@ -92,6 +95,10 @@ def project_inputs(root, project):
     yield from selected_packages(assets[0])
 
 
+class MissingLicenseError(ValueError):
+    pass
+
+
 def original_notices(package):
     files = {path for path in package.iterdir() if path.is_file() and NOTICE.match(path.name)}
     for directory in package.iterdir():
@@ -108,8 +115,64 @@ def original_notices(package):
                 declared.add(path)
     files.update(declared)
     if not declared and not any(LICENSE.match(path.name) for path in files):
-        raise ValueError(f"No original license file in {package}")
+        raise MissingLicenseError(f"No original license file in {package}")
     return sorted(files, key=lambda path: path.relative_to(package).as_posix().lower())
+
+
+def official_host_notices(package, version, fetch=None):
+    """The SDK installer may omit notices that the exact NuGet host pack carries."""
+    url = (f"https://api.nuget.org/v3-flatcontainer/{HOST_ID}/{version.lower()}/"
+           f"{HOST_ID}.{version.lower()}.nupkg")
+    if fetch is None:
+        def fetch(address):
+            with urlopen(address, timeout=60) as response:
+                return response.read()
+    with ZipFile(BytesIO(fetch(url))) as archive:
+        # Validate identity before reading any notices; do not extract executable code.
+        nuspecs = [n for n in archive.namelist() if "/" not in n and n.lower().endswith(".nuspec")]
+        if len(nuspecs) != 1:
+            raise ValueError("Unexpected official host package metadata")
+        metadata = ET.fromstring(archive.read(nuspecs[0]))
+        fields = {e.tag.split("}")[-1]: e.text for e in metadata.iter()
+                  if e.tag.split("}")[-1] in {"id", "version"}}
+        if fields.get("id", "").lower() != HOST_ID or fields.get("version", "").lower() != version.lower():
+            raise ValueError("Official host package identity mismatch")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for entry in archive.infolist():
+                relative = PurePosixPath(entry.filename)
+                if entry.is_dir() or relative.is_absolute() or ".." in relative.parts or chr(92) in entry.filename:
+                    continue
+                if len(relative.parts) == 1 or relative.parts[0].lower() in {"license", "licenses", "notices"}:
+                    # Only materialize metadata and notice candidates, never binaries.
+                    if relative.suffix.lower() not in {".dll", ".exe", ".so", ".a", ".lib", ".pdb"}:
+                        target = root.joinpath(*relative.parts)
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_bytes(archive.read(entry))
+            notices = original_notices(root)
+            if not any(THIRD_PARTY.match(p.name) for p in notices):
+                raise ValueError("Official host package lacks third-party notices")
+            # Preserve any notices available in the installed SDK as well.
+            result = {p.relative_to(root).as_posix(): p.read_bytes() for p in notices}
+            for p in package.iterdir():
+                if p.is_file() and NOTICE.match(p.name):
+                    if p.name not in result:
+                        result[p.name] = p.read_bytes()
+            return result, url
+
+
+def package_notices(package, name, version):
+    try:
+        originals = original_notices(package)
+    except MissingLicenseError:
+        if name != HOST_ID:
+            raise
+        return official_host_notices(package, version)
+    if name in RUNTIME_IDS and not any(THIRD_PARTY.match(p.name) for p in originals):
+        raise ValueError(f"Runtime pack has no third-party notice: {package}")
+    if name == HOST_ID and not any(THIRD_PARTY.match(p.name) for p in originals):
+        return official_host_notices(package, version)
+    return {p.relative_to(package).as_posix(): p.read_bytes() for p in originals}, "resolved local pack"
 
 
 def collect(root, app, projects):
@@ -130,22 +193,18 @@ def collect(root, app, projects):
     destination.mkdir(parents=True)
     records = []
     for (name, version), (package, consumers) in sorted(packages.items()):
-        originals = original_notices(package)
-        if name in RUNTIME_IDS and not any(THIRD_PARTY.match(p.name) for p in originals):
-            raise ValueError(f"Runtime pack has no third-party notice: {package}")
+        originals, source = package_notices(package, name, version)
         files = []
-        for original in originals:
-            relative = original.relative_to(package).as_posix()
+        for relative, data in sorted(originals.items()):
             target = f"{PREFIX}{name}/{version}/{relative}"
-            data = original.read_bytes()
             if not data.strip():
-                raise ValueError(f"Empty original notice: {original}")
+                raise ValueError(f"Empty original notice: {name}/{relative}")
             output = app / target
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_bytes(data)
             files.append({"path": target, "sha256": sha(data)})
         records.append({"id": name, "version": version,
-                        "projects": sorted(consumers), "files": files})
+                        "projects": sorted(consumers), "source": source, "files": files})
     inventory = sorted(path.relative_to(app).as_posix() for path in app.rglob("*")
                        if path.is_file() and path.suffix.lower() in {".dll", ".exe", ".wasm", ".pck"})
     (app / INDEX).write_text(json.dumps({"schemaVersion": 1, "rid": "win-x64",

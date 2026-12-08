@@ -1,14 +1,39 @@
 """Regression tests for exact selected native licenses and verification."""
 import json
+from io import BytesIO
 import tempfile
 import unittest
 from pathlib import Path
 from native_license_notices import (collect, verify, verify_zip, PROJECTS, RUNTIME_IDS,
-                                    HOST_ID, WEBVIEW_ID, INDEX)
+                                    HOST_ID, WEBVIEW_ID, INDEX, official_host_notices, package_notices)
 from zipfile import ZipFile
+from unittest.mock import patch
 
 
 class NativeLicenseTests(unittest.TestCase):
+    def test_sdk_host_without_notice_uses_exact_official_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            host = Path(tmp)
+            version = "10.0.16"
+            def fixture(package_version):
+                stream = BytesIO()
+                with ZipFile(stream, "w") as archive:
+                    archive.writestr("host.nuspec", f"<package><metadata><id>{HOST_ID}</id><version>{package_version}</version><license type='file'>LICENSE.TXT</license></metadata></package>")
+                    archive.writestr("LICENSE.TXT", "Original Microsoft license")
+                    archive.writestr("ThirdPartyNotices.txt", "Original third party notices")
+                return stream.getvalue()
+            data, source = official_host_notices(host, version, lambda url: fixture(version))
+            self.assertIn(f"/{version}/", source)
+            self.assertEqual(data["LICENSE.TXT"], b"Original Microsoft license")
+            self.assertIn("ThirdPartyNotices.txt", data)
+            with self.assertRaisesRegex(ValueError, "identity mismatch"):
+                official_host_notices(host, version, lambda url: fixture("10.0.99"))
+            with patch("native_license_notices.official_host_notices", return_value=(data, source)) as fallback:
+                self.assertEqual(package_notices(host, HOST_ID, version), (data, source))
+                fallback.assert_called_once_with(host, version)
+                with self.assertRaises(ValueError):
+                    package_notices(host, WEBVIEW_ID, version)
+
     def test_selected_pack_and_package_notices(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
