@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "b2c15d91ec57d7fc4705ce1cbbf467ebde64670e",
+  "method": "SHA-256 or full-length 16-window waveform identity, optional corroborating Chromaprint",
+  "tracks": [
+    {
+      "file": "midnight-manor.mp3",
+      "title": "Creepy Forest (F)",
+      "licensePage": "https://opengameart.org/content/creepy-forest-f",
+      "packagedSha256": "fd41dece51b27fa8bb6ea270a9a5ed4d7c83485c1610d3067aaf4644d7989e40",
+      "status": "verified",
+      "attempts": [
+        {
+          "sourcePage": "https://opengameart.org/content/creepy-forest-f",
+          "referenceUrl": "https://opengameart.org/sites/default/files/forest.ogg",
+          "referenceSha256": "84e01136955db71b33f144a80384e23dfeb6b31bec02a0abb5d17fc34ea2c3d6",
+          "durationSeconds": [
+            216.0,
+            216.0
+          ],
+          "durationDifferenceSeconds": 0.0,
+          "windows": 16,
+          "medianCorrelation": 0.99994,
+          "minimumCorrelation": 0.99765,
+          "offsetSpreadSeconds": 0.0,
+          "signalMatch": true,
+          "chromaprintBitAgreement": 0.99799,
+          "method": "decoded-full-recording-waveform-and-chromaprint"
+        }
+      ],
+      "match": {
+        "sourcePage": "https://opengameart.org/content/creepy-forest-f",
+        "referenceUrl": "https://opengameart.org/sites/default/files/forest.ogg",
+        "referenceSha256": "84e01136955db71b33f144a80384e23dfeb6b31bec02a0abb5d17fc34ea2c3d6",
+        "durationSeconds": [
+          216.0,
+          216.0
+        ],
+        "durationDifferenceSeconds": 0.0,
+        "windows": 16,
+        "medianCorrelation": 0.99994,
+        "minimumCorrelation": 0.99765,
+        "offsetSpreadSeconds": 0.0,
+        "signalMatch": true,
+        "chromaprintBitAgreement": 0.99799,
+        "method": "decoded-full-recording-waveform-and-chromaprint"
+      }
+    },
+    {
+      "file": "lobby.mp3",
+      "title": "Pretty Little Lies",
+      "licensePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/pretty-little-lies-1/",
+      "packagedSha256": "54c93ff8236fc19d4060cddb5d21a6f4a9cb6113aaa9f97200c2ca0730175aff",
+      "status": "verified",
+      "attempts": [
+        {
+          "sourcePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/pretty-little-lies-1/",
+          "referenceUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/Djej42Pty0GrF6VFUNzYPDxsuhCwgWzF9ZHWFsZY.mp3",
+          "referenceSha256": "54c93ff8236fc19d4060cddb5d21a6f4a9cb6113aaa9f97200c2ca0730175aff",
+          "method": "sha256-identical"
+        }
+      ],
+      "match": {
+        "sourcePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/pretty-little-lies-1/",
+        "referenceUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/Djej42Pty0GrF6VFUNzYPDxsuhCwgWzF9ZHWFsZY.mp3",
+        "referenceSha256": "54c93ff8236fc19d4060cddb5d21a6f4a9cb6113aaa9f97200c2ca0730175aff",
+        "method": "sha256-identical"
+      }
+    },
+    {
+      "file": "chill-lounge.mp3",
+      "title": "Glad To Be Stuck Inside",
+      "licensePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/glad-to-be-stuck-insidemp3/",
+      "packagedSha256": "5127413a51b16e7c308c7189af88c33a7f5a1d50eff5675269202ccd00f0f0d5",
+      "status": "verified",
+      "attempts": [
+        {
+          "sourcePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/glad-to-be-stuck-insidemp3/",
+          "referenceUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/2vMps2c9OEHdkncSObxKRhBtrY5tPKRxROyIM3Kw.mp3",
+          "referenceSha256": "22eff9485adec756ca44ee5171f9abda70d3bda7983da355a82ae7f3347dd88a",
+          "durationSeconds": [
+            160.8723,
+            160.897
+          ],
+          "durationDifferenceSeconds": 0.0248,
+          "windows": 16,
+          "medianCorrelation": 0.97398,
+          "minimumCorrelation": 0.96322,
+          "offsetSpreadSeconds": 0.00013,
+          "signalMatch": true,
+          "chromaprintBitAgreement": 0.97071,
+          "method": "decoded-full-recording-waveform-and-chromaprint"
+        }
+      ],
+      "match": {
+        "sourcePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/glad-to-be-stuck-insidemp3/",
+        "referenceUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/2vMps2c9OEHdkncSObxKRhBtrY5tPKRxROyIM3Kw.mp3",
+        "referenceSha256": "22eff9485adec756ca44ee5171f9abda70d3bda7983da355a82ae7f3347dd88a",
+        "durationSeconds": [
+          160.8723,
+          160.897
+        ],
+        "durationDifferenceSeconds": 0.0248,
+        "windows": 16,
+        "medianCorrelation": 0.97398,
+        "minimumCorrelation": 0.96322,
+        "offsetSpreadSeconds": 0.00013,
+        "signalMatch": true,
+        "chromaprintBitAgreement": 0.97071,
+        "method": "decoded-full-recording-waveform-and-chromaprint"
+      }
+    },
+    {
+      "file": "midnight-dice.mp3",
+      "title": "Everything You Ever Dreamed",
+      "licensePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/everything-you-ever-dreamed/",
+      "packagedSha256": "c5a2e0aa16cd92df54bb76322ab49e83b0bff5c30e751fe74d3a603e3ddb030f",
+      "status": "verified",
+      "attempts": [
+        {
+          "sourcePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/everything-you-ever-dreamed/",
+          "referenceUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/yFLu7P69mDjxhW2aF5MS16GVCqpw4oCqSKw4eSVN.mp3",
+          "referenceSha256": "c5a2e0aa16cd92df54bb76322ab49e83b0bff5c30e751fe74d3a603e3ddb030f",
+          "method": "sha256-identical"
+        }
+      ],
+      "match": {
+        "sourcePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/everything-you-ever-dreamed/",
+        "referenceUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/yFLu7P69mDjxhW2aF5MS16GVCqpw4oCqSKw4eSVN.mp3",
+        "referenceSha256": "c5a2e0aa16cd92df54bb76322ab49e83b0bff5c30e751fe74d3a603e3ddb030f",
+        "method": "sha256-identical"
+      }
+    }
+  ]
+}
