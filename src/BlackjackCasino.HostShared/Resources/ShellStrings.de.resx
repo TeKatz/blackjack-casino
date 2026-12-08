@@ -9,7 +9,7 @@
   <data name="Shell.Window.Close" xml:space="preserve"><value>Schließen</value></data>
   <data name="Shell.Shell.EmpireCreditHelp" xml:space="preserve"><value>Bauguthaben des Casino Empire. Dein Casino verdient weiter, während du spielst.</value></data>
   <data name="Shell.Shell.ExitGame" xml:space="preserve"><value>SPIEL BEENDEN</value></data>
-  <data name="Shell.Shell.ExitHelp" xml:space="preserve"><value>Blackjack Casino schließen</value></data>
+  <data name="Shell.Shell.ExitHelp" xml:space="preserve"><value>The Midnight Club schließen</value></data>
   <data name="Shell.Welcome.WindowTitle" xml:space="preserve"><value>Willkommen im Midnight Club</value></data>
   <data name="Shell.Welcome.TopBar" xml:space="preserve"><value>THE MIDNIGHT CLUB   ·   WILLKOMMEN</value></data>
   <data name="Shell.Welcome.Version" xml:space="preserve"><value>VERSION {0}</value></data>
@@ -31,9 +31,9 @@
   <data name="Shell.Welcome.Ready" xml:space="preserve"><value>Dein Fortschritt wurde lokal geladen und ist bereit.</value></data>
   <data name="Shell.Welcome.NotesMissingTitle" xml:space="preserve"><value>Versionshinweise nicht verfügbar</value></data>
   <data name="Shell.Welcome.NotesMissingBody" xml:space="preserve"><value>Für Version {0} wurde kein passendes Änderungsprotokoll mitgeliefert.</value></data>
-  <data name="Shell.Profile.WindowTitle" xml:space="preserve"><value>Spielerprofil · Blackjack Casino</value></data>
+  <data name="Shell.Profile.WindowTitle" xml:space="preserve"><value>Spielerprofil · The Midnight Club</value></data>
   <data name="Shell.Profile.Back" xml:space="preserve"><value>← Zurück</value></data>
-  <data name="Shell.Profile.Header" xml:space="preserve"><value>BLACKJACK CASINO / SPIELERPROFIL</value></data>
+  <data name="Shell.Profile.Header" xml:space="preserve"><value>THE MIDNIGHT CLUB / SPIELERPROFIL</value></data>
   <data name="Shell.Profile.Identity" xml:space="preserve"><value>Deine Casino-Identität</value></data>
   <data name="Shell.Profile.DisplayName" xml:space="preserve"><value>ANZEIGENAME</value></data>
   <data name="Shell.Profile.NameHelp" xml:space="preserve"><value>Profilname mit bis zu 24 Zeichen</value></data>

@@ -27,7 +27,7 @@ Wähle ein Feld auf dem Punkteblatt und bestätige deine Wertung.</value></data>
   <data name="Phase2.KniffelView.020" xml:space="preserve"><value>Dadurch wird deine aktuelle Partie ersetzt. Du kannst jederzeit zum Casino zurückkehren und später weiterspielen.</value></data>
   <data name="Phase2.KniffelView.021" xml:space="preserve"><value>Neues Spiel beginnen</value></data>
   <data name="Phase2.KniffelView.022" xml:space="preserve"><value>Partie fortsetzen</value></data>
-  <data name="Phase2.SlotMachine.001" xml:space="preserve"><value>Midnight Reels · Blackjack Casino</value></data>
+  <data name="Phase2.SlotMachine.001" xml:space="preserve"><value>Midnight Reels · The Midnight Club</value></data>
   <data name="Phase2.SlotMachine.002" xml:space="preserve"><value>CASINO / SPIELAUTOMATEN</value></data>
   <data name="Phase2.SlotMachine.003" xml:space="preserve"><value>MIDNIGHT REELS</value></data>
   <data name="Phase2.SlotMachine.004" xml:space="preserve"><value>← Casino-Lobby  [Esc]</value></data>
@@ -48,8 +48,8 @@ Die Einsatzhöhe verändert die XP nicht.</value></data>
   <data name="Phase2.SlotMachine.017" xml:space="preserve"><value>Automatengeräusche</value></data>
   <data name="Phase2.SlotMachine.018" xml:space="preserve"><value>Walzen- und Lichtanimationen</value></data>
   <data name="Phase2.SlotMachine.019" xml:space="preserve"><value>Nur kostenloses Offline-Spielgeld.</value></data>
-  <data name="Phase2.Manor.001" xml:space="preserve"><value>Midnight Manor · Blackjack Casino</value></data>
-  <data name="Phase2.Manor.002" xml:space="preserve"><value>BLACKJACK CASINO  /  EINE ANDERE ART VON NACHT</value></data>
+  <data name="Phase2.Manor.001" xml:space="preserve"><value>Midnight Manor · The Midnight Club</value></data>
+  <data name="Phase2.Manor.002" xml:space="preserve"><value>THE MIDNIGHT CLUB  /  EINE ANDERE ART VON NACHT</value></data>
   <data name="Phase2.Manor.003" xml:space="preserve"><value>MIDNIGHT MANOR</value></data>
   <data name="Phase2.Manor.004" xml:space="preserve"><value>GEMEINSAMES SPIELGELDGUTHABEN</value></data>
   <data name="Phase2.Manor.006" xml:space="preserve"><value>DAS HAUS ERINNERT SICH</value></data>
