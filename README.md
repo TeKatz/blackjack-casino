@@ -16,11 +16,6 @@
   <img alt="Offline single player" src="https://img.shields.io/badge/Play-offline-245347" />
   <img alt="English and German" src="https://img.shields.io/badge/Languages-EN%20%2F%20DE-245347" />
   <img alt="Proprietary license" src="https://img.shields.io/badge/License-proprietary-c9a45b" />
-  <a href="https://github.com/TeKatz/blackjack-casino/actions/workflows/ci.yml"><img alt="Development CI" src="https://github.com/TeKatz/blackjack-casino/actions/workflows/ci.yml/badge.svg?branch=dev" /></a>
-</p>
-
-<p align="center">
-  <img src="https://github.com/TeKatz/blackjack-casino/blob/dev/src/BlackjackCasino.Assets/LobbyHero/hero-room.png?raw=true" alt="Original casino lobby artwork" width="960" />
 </p>
 
 **Welcome to The Midnight Club.** Settle into a classic casino, challenge AI opponents, discover original slot machines, unwind with puzzles, or venture into a growing collection of standalone games. A shared player profile ties the club together, with long-term progression, collectibles and rewards.
@@ -81,6 +76,8 @@ Player data is stored in `%LOCALAPPDATA%\BlackjackCasino`. Existing profiles and
 > **Development status:** The Midnight Club is actively in development. Full HD (1920 × 1080) and QHD (2560 × 1440) are the current display targets, not a guarantee of final acceptance for every mode. Development builds may contain regressions. A commercial launch date, storefront, price and final distribution method have not been announced. Stable releases remain separately reviewed and explicitly tagged.
 
 ## Technology
+
+<a href="https://github.com/TeKatz/blackjack-casino/actions/workflows/ci.yml"><img alt="Development CI" src="https://github.com/TeKatz/blackjack-casino/actions/workflows/ci.yml/badge.svg?branch=dev" /></a>
 
 | Layer | Technology |
 | --- | --- |
