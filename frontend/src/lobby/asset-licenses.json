@@ -136,11 +136,35 @@
     },
     {
       "area": "Midnight Gambit",
-      "title": "Gothicvania Town, Church and Patreon Collection",
+      "title": "Gothicvania Town",
       "author": "Luis Zuno / Ansimuz",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://ansimuz.itch.io/",
+      "source": "https://opengameart.org/content/gothicvania-town",
+      "asset": "Gambit/story-art/",
+      "changes": "Selected town sprites and layers; demo music excluded.",
+      "required": false,
+      "identity": "documented"
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Gothicvania Church Pack",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/gothicvania-church-pack",
+      "asset": "Gambit/story-art/",
+      "changes": "Composited window, altar and columns; demo music excluded.",
+      "required": false,
+      "identity": "documented"
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Gothicvania Patreons Collection",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/gothicvania-patreons-collection",
       "asset": "Gambit/story-art/",
       "changes": "Crops, compositing and color grading; see story-art/credits.json.",
       "required": false,
@@ -152,7 +176,7 @@
       "author": "Atari Boy",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://opengameart.org/",
+      "source": "https://atari-boy.itch.io/merchant",
       "asset": "Gambit/story-art/merchant.png",
       "changes": "Cropped sprite frames; detailed archive evidence in story-art/credits.json.",
       "required": false,
@@ -164,7 +188,7 @@
       "author": "kiddolink",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://opengameart.org/",
+      "source": "https://kiddolink.itch.io/fantasy-npc-non-playable-characters-pack",
       "asset": "Gambit/story-art/",
       "changes": "Selected sprites; detailed archive evidence in story-art/credits.json.",
       "required": false,
@@ -381,14 +405,24 @@
         "games/manor-bonus-3d/art/",
         "games/midnight-descent/art/"
       ],
-      "status": "complete origin records pending; no blanket third-party clearance"
+      "status": "Project-generated graphics: AI origin confirmed by project owner",
+      "generator": "ChatGPT (OpenAI)",
+      "confirmationDate": "2026-12-08",
+      "evidence": "Project owner confirmed that the previously unresolved project graphics in the listed areas were generated using ChatGPT / OpenAI AI. Declaration applies to project-generated graphics, not separately documented third-party assets, fonts, software, audio or imported files.",
+      "snapshotCommit": "428e434a5d181a58125d84fcd0cc4d89da24ac08",
+      "rightsNote": "Provenance declaration, not a CC0 grant or guarantee of copyright exclusivity. Review platform AI disclosure and any third-party rights before distribution."
     },
     {
       "paths": [
         "frontend/src/hotline/assets/yuki.webp",
         "frontend/src/hotline/assets/sora.webp"
       ],
-      "status": "privately supplied photographs; photographer rights confirmation pending"
+      "status": "Photographer and commercial-use permission confirmed by project owner",
+      "photographer": "Project owner",
+      "confirmationDate": "2026-12-08",
+      "evidence": "The project owner confirms taking both photographs with their own phone and grants permission to use them commercially in The Midnight Club.",
+      "permissionScope": "Commercial use and distribution of these photographs as part of The Midnight Club; no standalone public-domain or open-license grant.",
+      "snapshotCommit": "428e434a5d181a58125d84fcd0cc4d89da24ac08"
     }
   ]
 }

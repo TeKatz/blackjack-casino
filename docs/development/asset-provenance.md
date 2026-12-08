@@ -16,9 +16,17 @@ The repository is publicly readable, but does not contain a root source-code lic
 
 ## Central release notices
 
-- [Asset registry](../../frontend/src/lobby/asset-licenses.json): known external media, attribution, source and modification records, plus outstanding project-art provenance checks.
+- [Asset registry](../../frontend/src/lobby/asset-licenses.json): known external media, attribution, source and modification records, plus project-owner provenance and permission declarations.
 - [Third-party notices](../../THIRD-PARTY-NOTICES.txt): shipped at package root; the registry and full font/SoundFont licenses are shipped under Licenses/.
 - Lobby Settings > Credits & licenses displays the same media registry offline. Existing per-mode credits and source manifests remain intact.
 - The frontend build generates ModernFrontend/licenses/frontend-dependencies.txt from installed lockfile production dependencies and original license files, failing if a license is missing. Native package verification checks notice presence and source hashes.
 
-The four imported soundtrack source pages and CC0 offers are identified; independent audio matching remains pending. The archive and source evidence of Gambit, Hotline and Valley remain authoritative for individual source files. Native Windows runtime and WebView2 SDK notices are now collected from the actual publish inputs; see [native runtime licensing](native-runtime-licensing.md). Final release review still needs to address Microsoft distribution terms, platform disclosure requirements, privately supplied photo rights and any remaining original-art provenance gaps. No license for the game itself is granted or changed here.
+The four imported soundtrack source pages and CC0 offers are identified; independent audio matching remains pending. The archive and source evidence of Gambit, Hotline and Valley remain authoritative for individual source files. Native Windows runtime and WebView2 SDK notices are now collected from the actual publish inputs; see [native runtime licensing](native-runtime-licensing.md). Final release review still needs to address Microsoft distribution terms, platform disclosure requirements and any independently identified third-party rights or provenance exceptions. No license for the game itself is granted or changed here.
+
+## Project-owner provenance declaration — 2026-12-08
+
+The project owner confirmed that the previously unresolved project-generated graphics in Collection / album, Jigsaw Puzzle, Chill Lounge, older lobby artwork, Tower Defense, Midnight Manor 3D and Midnight Descent were generated using ChatGPT (OpenAI). The declaration applies to the project's own generated graphics at snapshot `428e434a5d181a58125d84fcd0cc4d89da24ac08`. It does not override documented external assets or imply that imported files, fonts, software, music or third-party components were AI-generated. The asset registry records this as an owner declaration, not independently verified per-file generation metadata. Review applicable AI disclosure requirements and third-party rights before commercial release. No claim of copyright exclusivity or new public license is made.
+
+The owner also confirmed personally taking the two ASTER Hotline photographs `frontend/src/hotline/assets/yuki.webp` and `frontend/src/hotline/assets/sora.webp` using their own phone, and explicitly authorized commercial use in The Midnight Club. No separate redistribution license for the original photos is granted. Personal identifying metadata is not added to the register.
+
+The Gambit story-art archive records supply exact original source URLs for the three Ansimuz collections, Atari Boy's Gipsy merchant sprites and kiddolink's NPC pack; these are now mirrored in the central register. The existing per-file archive and transformation evidence remains authoritative.

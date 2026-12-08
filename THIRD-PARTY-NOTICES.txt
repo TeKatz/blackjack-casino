@@ -60,19 +60,29 @@ License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
 Source: https://opengameart.org/content/sideview-fantasy-patreon-collection
 Changes / notes: Selected environments.
 
-Midnight Gambit: Gothicvania Town, Church and Patreon Collection — Luis Zuno / Ansimuz
+Midnight Gambit: Gothicvania Town — Luis Zuno / Ansimuz
 License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
-Source: https://ansimuz.itch.io/
+Source: https://opengameart.org/content/gothicvania-town
+Changes / notes: Selected town sprites and layers; demo music excluded.
+
+Midnight Gambit: Gothicvania Church Pack — Luis Zuno / Ansimuz
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://opengameart.org/content/gothicvania-church-pack
+Changes / notes: Composited window, altar and columns; demo music excluded.
+
+Midnight Gambit: Gothicvania Patreons Collection — Luis Zuno / Ansimuz
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://opengameart.org/content/gothicvania-patreons-collection
 Changes / notes: Crops, compositing and color grading; see story-art/credits.json.
 
 Midnight Gambit: Gipsy character sprites — Atari Boy
 License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
-Source: https://opengameart.org/
+Source: https://atari-boy.itch.io/merchant
 Changes / notes: Cropped sprite frames; detailed archive evidence in story-art/credits.json.
 
 Midnight Gambit: Fantasy NPC sprites — kiddolink
 License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
-Source: https://opengameart.org/
+Source: https://kiddolink.itch.io/fantasy-npc-non-playable-characters-pack
 Changes / notes: Selected sprites; detailed archive evidence in story-art/credits.json.
 
 Midnight Gambit: 80 CC0 RPG SFX — rubberduck
@@ -145,6 +155,12 @@ Casino Music: GeneralUser GS 2.0.3 — S. Christian Collins
 License: GeneralUser GS License 2.0
 Source: https://github.com/mrbumpy409/GeneralUser-GS/tree/684543d5e5efaef08d02be50dcda8d552478fa60
 Changes / notes: Only finished original recordings shipped; sample provenance caveat in full license.
+
+PROJECT-ORIGINAL MATERIAL / PROJEKTEIGENE INHALTE
+
+Project owner declaration, 2026-12-08: previously undocumented project-generated graphics in Collection, Jigsaw, Chill Lounge, older lobby art, Tower Defense, Midnight Manor 3D and Midnight Descent were generated using ChatGPT (OpenAI). Existing third-party licenses and source records are unaffected. See Licenses/ASSET-LICENSES.json. This is a provenance statement, not an open license or a claim of exclusive copyright.
+
+ASTER Hotline: Yuki and Sora photographs were taken by the project owner, who confirmed commercial use in The Midnight Club on 2026-12-08. This permission does not grant a standalone open license to the photos.
 
 SOFTWARE AND FULL LICENSES
 
