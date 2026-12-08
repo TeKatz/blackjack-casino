@@ -25,15 +25,15 @@ internal static class Program
             {
                 WorkingDirectory = directory,
                 UseShellExecute = false,
-            }) ?? throw new InvalidOperationException("Could not start Blackjack Casino.");
+            }) ?? throw new InvalidOperationException("Could not start The Midnight Club.");
             return 0;
         }
         catch (Exception error) when (error is ArgumentException or IOException
             or UnauthorizedAccessException or InvalidOperationException
             or System.ComponentModel.Win32Exception)
         {
-            MessageBox.Show("Blackjack Casino could not start. Your saves have not been changed.\n\n"
-                + error.Message, "Blackjack Casino", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("The Midnight Club could not start. Your saves have not been changed.\n\n"
+                + error.Message, "The Midnight Club", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
     }

@@ -259,7 +259,7 @@ def main() -> None:
         changes=changes,playerNews=highlights)
     args.output_json.parent.mkdir(parents=True, exist_ok=True)
     args.output_json.write_text(json.dumps(document,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
-    lines = [f"# Blackjack Casino {args.version}", "", f"Channel: **{args.channel.capitalize()}**", ""]
+    lines = [f"# The Midnight Club {args.version}", "", f"Channel: **{args.channel.capitalize()}**", ""]
     for language, suffix, index in (("Deutsch","De",1),("English","",0)):
         lines.extend([f"## {language}",""])
         for category in CATEGORIES:

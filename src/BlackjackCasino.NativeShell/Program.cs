@@ -72,7 +72,7 @@ internal static class Program
                 or ArgumentException or System.ComponentModel.Win32Exception)
             {
                 System.Windows.Forms.MessageBox.Show(
-                    "Blackjack Casino could not safely open your existing save.\n\n"
+                    "The Midnight Club could not safely open your existing save.\n\n"
                     + error.Message + "\n\nNo existing files were overwritten. "
                     + "Close other casino instances and use the verified migration "
                     + "recovery tools before retrying.",

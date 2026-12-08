@@ -142,10 +142,10 @@ internal sealed partial class NativeShellForm : Form
 
         Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Text = managedRelease
-            ? "Blackjack Casino"
+            ? "The Midnight Club"
             : migrationCandidate
-                ? "Blackjack Casino — Isolated Host Migration Candidate"
-                : "Blackjack Casino — Isolated NativeShell diagnostics";
+                ? "The Midnight Club — Isolated Host Migration Candidate"
+                : "The Midnight Club — Isolated NativeShell diagnostics";
         if (managedRelease)
             updateStatus = "NativeShell active. Verified updates are available through the bundled updater.";
         StartPosition = FormStartPosition.CenterScreen;

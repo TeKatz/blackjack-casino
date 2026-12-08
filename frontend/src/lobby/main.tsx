@@ -387,7 +387,7 @@ function LobbyApp() {
   },[nativeSnapshotReceived]);
   useEffect(()=>{
     document.documentElement.lang=data.language;
-    document.title='Blackjack Casino · Lobby';
+    document.title='The Midnight Club · Lobby';
   },[data.language]);
   useEffect(()=>{
     // NativePreview describes capabilities, not whether the editorial News is
@@ -591,7 +591,7 @@ function LobbyApp() {
         onPointerDown={event=>{if(event.pointerType!=='touch')event.preventDefault();}}
         onClick={event=>{cancelFilterMotion();if(event.detail>0)event.currentTarget.blur();if(shopVisible)closeShop();if(recordsVisible)closeRecords();if(scratchcardsVisible)closeScratchcards();setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);setDailyOpen(false);setFilter('all');}}>
         <span className="brand-spade" aria-hidden="true">♠</span>
-        <span><b>BLACKJACK CASINO</b><i>THE MIDNIGHT CLUB</i></span>
+        <span><b>THE MIDNIGHT CLUB</b><i>CASINO &amp; GAMES</i></span>
       </button>
       <div className="lobby-top-status">
         <button className="header-widget header-compact" onClick={()=>openProgression('Challenges')}>

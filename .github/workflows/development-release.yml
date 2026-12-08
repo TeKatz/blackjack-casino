@@ -275,7 +275,7 @@ jobs:
           gh release create development `
             --target "${{ github.sha }}" `
             --prerelease `
-            --title "Blackjack Casino Development $env:VERSION" `
+            --title "The Midnight Club Development $env:VERSION" `
             --notes-file "artifacts/release-notes.md" `
             "artifacts/blackjack-casino-win-x64.zip" `
             "artifacts/blackjack-casino-win-x64.zip.sha256" `

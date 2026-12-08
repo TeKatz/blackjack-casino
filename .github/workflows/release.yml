@@ -223,5 +223,5 @@ jobs:
             "artifacts/blackjack-casino-win-x64.zip.sha256" `
             "artifacts/update-manifest.json" `
             "artifacts/release-notes.json" `
-            --title "Blackjack Casino ${{ github.ref_name }}" `
+            --title "The Midnight Club ${{ github.ref_name }}" `
             --notes-file "artifacts/release-notes.md"
