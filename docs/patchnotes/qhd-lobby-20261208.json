@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "Readable QHD lobby",
+      "titleDe": "Besser lesbare QHD-Lobby",
+      "description": "The lobby now has a taller header, wider navigation, a larger member portrait and proportionate labels, buttons and cards on QHD displays.",
+      "descriptionDe": "Die Lobby bietet auf QHD einen höheren Header, eine breitere Navigation, ein größeres Club-Profilbild sowie proportionale Beschriftungen, Buttons und Karten."
+    }
+  ]
+}

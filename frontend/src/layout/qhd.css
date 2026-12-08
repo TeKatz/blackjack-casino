@@ -94,12 +94,6 @@
   :root .bj-sidebar section { padding:calc(15 * var(--casino-desktop-unit)); }
   :root .bj-sidebar label { font-size:calc(12 * var(--casino-desktop-unit)); }
   :root .bj-sidebar button.bj-deal { min-height:calc(46 * var(--casino-desktop-unit)); }
-  :root .lobby-body.editorial-layout.dashboard-layout { grid-template-columns:calc(192 * var(--casino-desktop-unit)) minmax(0,1fr); }
-  :root .editorial-nav .lobby-nav-item { height:calc(43 * var(--casino-desktop-unit));font-size:calc(12 * var(--casino-desktop-unit));gap:calc(9 * var(--casino-desktop-unit)); }
-  :root .editorial-nav .lobby-nav-item.nav-section-start { height:calc(46 * var(--casino-desktop-unit)); }
-  :root .editorial-nav .lobby-nav-item .nav-icon { width:calc(21 * var(--casino-desktop-unit));height:calc(21 * var(--casino-desktop-unit));flex-basis:calc(21 * var(--casino-desktop-unit)); }
-  :root .editorial-home .hero-copy h1 { font-size:calc(66 * var(--casino-desktop-unit)); }
-  :root .editorial-home .hero-copy p { font-size:calc(16 * var(--casino-desktop-unit)); }
   :root .mh-menu-copy { width:min(90%,calc(560 * var(--casino-desktop-unit))); }
   :root .mh-slot-panel { width:min(100%,calc(440 * var(--casino-desktop-unit))); }
   /* Slot cabinets keep their full-width FHD composition. Scale text and controls
@@ -220,4 +214,89 @@
   :root .content-grid:has(.machine) .sidebar .money-stat { font-size:calc(11 * var(--casino-desktop-unit)); }
   :root .content-grid:has(.machine) .sidebar .money-stat strong { font-size:calc(14 * var(--casino-desktop-unit)); }
   :root .content-grid:has(.machine) .sidebar .feature-card p { font-size:calc(11 * var(--casino-desktop-unit)); }
+  /* Lobby chrome and editorial home: keep artwork composition, enlarge readable UI. */
+  :root .casino-lobby-shell { grid-template-rows:calc(70 * var(--casino-desktop-unit)) minmax(0,1fr); }
+  :root .casino-lobby-shell .lobby-topbar { padding-inline:calc(18 * var(--casino-desktop-unit));gap:calc(12 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .lobby-brand { flex:0 1 calc(360 * var(--casino-desktop-unit));gap:calc(14 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .brand-spade { width:calc(52 * var(--casino-desktop-unit));height:calc(52 * var(--casino-desktop-unit));flex-basis:calc(52 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .lobby-brand b { font-size:calc(25 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .lobby-brand i { font-size:calc(9 * var(--casino-desktop-unit));margin-top:calc(5 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .lobby-top-status { gap:calc(7 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .header-widget { min-height:calc(53 * var(--casino-desktop-unit));padding:calc(6 * var(--casino-desktop-unit)) calc(10 * var(--casino-desktop-unit));gap:calc(8 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .header-compact { min-width:calc(110 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .profile-widget { min-width:calc(170 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .vault-widget { min-width:calc(185 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .header-widget small, :root .lobby-topbar .lobby-finances small { font-size:calc(9 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .header-widget b { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .vault-widget b, :root .lobby-topbar .profile-widget em { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .header-emoji { width:calc(28 * var(--casino-desktop-unit));height:calc(28 * var(--casino-desktop-unit));flex-basis:calc(28 * var(--casino-desktop-unit));background-size:calc(140 * var(--casino-desktop-unit)) calc(112 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .header-compact:first-child .header-emoji { background-position:calc(-112 * var(--casino-desktop-unit)) calc(-56 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .header-compact:nth-child(2) .header-emoji { background-position:0 calc(-84 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .premium-vault-icon { width:calc(42 * var(--casino-desktop-unit));height:calc(42 * var(--casino-desktop-unit));flex-basis:calc(42 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .profile-widget .cosmetic-frame { width:calc(48 * var(--casino-desktop-unit));height:calc(48 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .profile-widget .secret-guest-profile { flex-shrink:0; }
+  :root .lobby-topbar .profile-widget .prestige-seal--compact, :root .editorial-member .prestige-seal--compact { width:calc(48 * var(--casino-desktop-unit));height:calc(49 * var(--casino-desktop-unit));min-width:calc(48 * var(--casino-desktop-unit))!important;flex:0 0 calc(48 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .prestige-seal--compact .prestige-seal__plate b, :root .editorial-member .prestige-seal--compact .prestige-seal__plate b { font-size:calc(17 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .prestige-seal--compact .prestige-seal__crown, :root .editorial-member .prestige-seal--compact .prestige-seal__crown { font-size:calc(17 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .lobby-finances { gap:calc(10 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .lobby-finances > span { padding:calc(2 * var(--casino-desktop-unit)) calc(8 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .lobby-finances strong { font-size:calc(17 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .lobby-finances .empire-wallet { padding:calc(8 * var(--casino-desktop-unit)) calc(12 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .empire-wallet strong { font-size:calc(14 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .lobby-exit { min-height:calc(40 * var(--casino-desktop-unit));font-size:calc(13 * var(--casino-desktop-unit));padding:calc(7 * var(--casino-desktop-unit)) calc(14 * var(--casino-desktop-unit)) calc(7 * var(--casino-desktop-unit)) calc(44 * var(--casino-desktop-unit)); }
+  :root .lobby-topbar .lobby-exit::before { width:calc(30 * var(--casino-desktop-unit));height:calc(30 * var(--casino-desktop-unit));left:calc(8 * var(--casino-desktop-unit));background-size:calc(150 * var(--casino-desktop-unit)) calc(120 * var(--casino-desktop-unit));background-position:calc(-120 * var(--casino-desktop-unit)) calc(-90 * var(--casino-desktop-unit)); }
+  :root .lobby-body.editorial-layout.dashboard-layout { grid-template-columns:calc(218 * var(--casino-desktop-unit)) minmax(0,1fr);gap:calc(26 * var(--casino-desktop-unit));padding:calc(12 * var(--casino-desktop-unit)) calc(29 * var(--casino-desktop-unit)) calc(18 * var(--casino-desktop-unit)) 0; }
+  :root .lobby-nav.editorial-nav { padding:calc(10 * var(--casino-desktop-unit)) calc(8 * var(--casino-desktop-unit));gap:calc(7 * var(--casino-desktop-unit)); }
+  :root .editorial-nav .lobby-nav-scroll { gap:calc(4 * var(--casino-desktop-unit));padding-bottom:calc(4 * var(--casino-desktop-unit)); }
+  :root .editorial-nav .lobby-nav-item { height:calc(43 * var(--casino-desktop-unit));font-size:calc(13 * var(--casino-desktop-unit));gap:calc(9 * var(--casino-desktop-unit));padding-inline:calc(9 * var(--casino-desktop-unit)); }
+  :root .editorial-nav .lobby-nav-item .lobby-nav-label { font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .editorial-nav .lobby-nav-item:has(.nav-ready) { gap:calc(8 * var(--casino-desktop-unit));padding-inline:calc(8 * var(--casino-desktop-unit)); }
+  :root .editorial-nav .lobby-nav-item .nav-ready { min-width:calc(22 * var(--casino-desktop-unit));max-width:calc(31 * var(--casino-desktop-unit));height:calc(21 * var(--casino-desktop-unit));font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .editorial-nav .lobby-nav-item.nav-section-start { height:calc(46 * var(--casino-desktop-unit));margin-top:calc(8 * var(--casino-desktop-unit));padding-top:calc(5 * var(--casino-desktop-unit)); }
+  :root .editorial-nav .lobby-nav-item .nav-icon { width:calc(21 * var(--casino-desktop-unit));height:calc(21 * var(--casino-desktop-unit));flex-basis:calc(21 * var(--casino-desktop-unit)); }
+  :root .editorial-nav .lobby-nav-item.ruby-submenu { height:calc(34 * var(--casino-desktop-unit));min-height:calc(34 * var(--casino-desktop-unit));margin-left:calc(23 * var(--casino-desktop-unit)); }
+  :root .editorial-nav .lobby-updates-entry { min-height:calc(40 * var(--casino-desktop-unit));font-size:calc(12 * var(--casino-desktop-unit));padding:calc(8 * var(--casino-desktop-unit)) calc(10 * var(--casino-desktop-unit));gap:calc(9 * var(--casino-desktop-unit)); }
+  :root .editorial-nav .lobby-updates-entry .nav-icon { width:calc(22 * var(--casino-desktop-unit));height:calc(22 * var(--casino-desktop-unit));flex-basis:calc(22 * var(--casino-desktop-unit)); }
+  :root .editorial-home { gap:calc(22 * var(--casino-desktop-unit)); }
+  :root .editorial-top, :root .editorial-middle, :root .editorial-bottom { gap:calc(25 * var(--casino-desktop-unit)); }
+  :root .editorial-home .hero-copy { padding:calc(46 * var(--casino-desktop-unit)); }
+  :root .editorial-home .lobby-eyebrow { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .editorial-home .hero-copy h1 { font-size:calc(66 * var(--casino-desktop-unit)); }
+  :root .editorial-home .hero-copy p { font-size:calc(16 * var(--casino-desktop-unit)); }
+  :root .editorial-hero-actions { gap:calc(9 * var(--casino-desktop-unit));margin-top:calc(23 * var(--casino-desktop-unit)); }
+  :root .editorial-home .editorial-outline, :root .editorial-home .game-library-trigger { font-size:calc(12 * var(--casino-desktop-unit));min-height:calc(34 * var(--casino-desktop-unit));padding:calc(8 * var(--casino-desktop-unit)) calc(13 * var(--casino-desktop-unit)); }
+  :root .editorial-member { gap:calc(8 * var(--casino-desktop-unit));padding:calc(11 * var(--casino-desktop-unit)); }
+  :root .editorial-member .editorial-profile, :root .editorial-member .editorial-challenge-summary { gap:calc(17 * var(--casino-desktop-unit));padding:calc(7 * var(--casino-desktop-unit)) calc(12 * var(--casino-desktop-unit)); }
+  :root .editorial-member .editorial-profile .cosmetic-frame { width:calc(60 * var(--casino-desktop-unit));height:calc(60 * var(--casino-desktop-unit));font-size:calc(27 * var(--casino-desktop-unit)); }
+  :root .editorial-member .editorial-profile .secret-guest-profile { flex-shrink:0; }
+  :root .editorial-member .editorial-profile strong, :root .editorial-member strong { font-size:calc(26 * var(--casino-desktop-unit)); }
+  :root .editorial-member .editorial-profile > span:nth-child(2) > span, :root .editorial-member small { font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .editorial-member .editorial-profile > span:nth-child(2), :root .editorial-member .editorial-challenge-summary > span:nth-child(2), :root .editorial-member .editorial-member-label > span:nth-child(2) { gap:calc(3 * var(--casino-desktop-unit)); }
+  :root .editorial-member .nav-icon { width:calc(29 * var(--casino-desktop-unit));height:calc(29 * var(--casino-desktop-unit));flex-basis:calc(29 * var(--casino-desktop-unit)); }
+  :root .editorial-member .editorial-chevron { font-size:calc(24 * var(--casino-desktop-unit)); }
+  :root .editorial-member .editorial-daily-summary { padding:calc(6 * var(--casino-desktop-unit)) calc(12 * var(--casino-desktop-unit));gap:calc(6 * var(--casino-desktop-unit)); }
+  :root .editorial-member .editorial-member-label { gap:calc(12 * var(--casino-desktop-unit)); }
+  :root .editorial-member .editorial-days { gap:calc(8 * var(--casino-desktop-unit)); }
+  :root .editorial-member .editorial-days > span { width:calc(31 * var(--casino-desktop-unit));font-size:calc(11 * var(--casino-desktop-unit));flex-shrink:0; }
+  :root .editorial-member .editorial-claimed { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .editorial-member .editorial-claim { min-height:calc(28 * var(--casino-desktop-unit))!important;padding:calc(4 * var(--casino-desktop-unit)) calc(10 * var(--casino-desktop-unit))!important; }
+  :root .editorial-member .editorial-mini-progress { height:calc(7 * var(--casino-desktop-unit)); }
+  :root .editorial-section { gap:calc(9 * var(--casino-desktop-unit)); }
+  :root .editorial-section-title { min-height:calc(22 * var(--casino-desktop-unit));gap:calc(10 * var(--casino-desktop-unit)); }
+  :root .editorial-section-title h2 { font-size:calc(19 * var(--casino-desktop-unit)); }
+  :root .editorial-text-link { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .editorial-feature-copy { padding:calc(31 * var(--casino-desktop-unit)); }
+  :root .editorial-feature-copy h3 { font-size:calc(47 * var(--casino-desktop-unit));margin:calc(8 * var(--casino-desktop-unit)) 0; }
+  :root .editorial-feature-copy small, :root .editorial-lounge-copy small { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .editorial-feature-copy p, :root .editorial-lounge-copy p { font-size:calc(14 * var(--casino-desktop-unit));margin:calc(6 * var(--casino-desktop-unit)) 0 calc(11 * var(--casino-desktop-unit)); }
+  :root .editorial-home .lobby-gold-button { font-size:calc(13 * var(--casino-desktop-unit));min-height:calc(30 * var(--casino-desktop-unit));padding:calc(5 * var(--casino-desktop-unit)) calc(13 * var(--casino-desktop-unit)); }
+  :root .editorial-resume-copy, :root .editorial-lounge-copy { padding:calc(11 * var(--casino-desktop-unit)) calc(12 * var(--casino-desktop-unit)); }
+  :root .editorial-resume-copy h3, :root .editorial-lounge-copy h3 { font-size:calc(27 * var(--casino-desktop-unit)); }
+  :root .editorial-resume-copy p { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .editorial-world-copy small { font-size:calc(9 * var(--casino-desktop-unit)); }
+  :root .editorial-world-copy strong { font-size:calc(24 * var(--casino-desktop-unit)); }
+  :root .editorial-feature-pager button { min-width:calc(22 * var(--casino-desktop-unit));min-height:calc(24 * var(--casino-desktop-unit));font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .editorial-feature-pager button:first-child, :root .editorial-feature-pager button:last-child { font-size:calc(18 * var(--casino-desktop-unit)); }
+  :root .editorial-page-heading h1 { font-size:calc(46 * var(--casino-desktop-unit)); }
+  :root .editorial-page-heading p { font-size:calc(13 * var(--casino-desktop-unit)); }
 }

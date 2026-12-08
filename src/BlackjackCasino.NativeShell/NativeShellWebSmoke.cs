@@ -117,7 +117,7 @@ internal static class NativeShellWebSmoke
                 // viewport metrics, even on a runner without a 4K monitor.
                 const string viewportMetrics = "JSON.stringify([window.innerWidth,window.innerHeight,window.devicePixelRatio])";
                 string originalMetrics = await form.BrowserCore!.ExecuteScriptAsync(viewportMetrics);
-                foreach (var target in new[] { new System.Drawing.Size(2560, 1440), new System.Drawing.Size(3840, 2160) })
+                foreach (var target in new[] { new Size(1920, 1080), new Size(2560, 1440), new Size(3840, 2160) })
                 {
                     await form.SetResolutionPreviewAsync(target);
                     bool matched = false;
@@ -130,6 +130,36 @@ internal static class NativeShellWebSmoke
                     }
                     if (!matched)
                         throw new InvalidOperationException($"Resolution preview did not expose {target.Width} × {target.Height} CSS pixels.");
+                    if (target.Width is 1920 or 2560)
+                    {
+                        const string measure = """
+                            (()=>{const header=document.querySelector('.lobby-topbar'),
+                              rail=document.querySelector('.editorial-nav'),
+                              avatar=document.querySelector('.editorial-profile .cosmetic-frame'),
+                              label=document.querySelector('.editorial-nav .lobby-nav-label'),
+                              member=document.querySelector('.editorial-profile strong'),
+                              action=document.querySelector('.editorial-home .lobby-gold-button');
+                              if(!header||!rail||!avatar||!label||!member||!action)return false;
+                              const box=e=>e.getBoundingClientRect(),font=e=>parseFloat(getComputedStyle(e).fontSize);
+                              const h=box(header),n=box(rail),p=box(avatar);
+                              const m={header:h.height,rail:n.width,avatar:p.width,label:font(label),member:font(member),action:font(action)};
+                              if(innerWidth===1920){window.__lobbyFhd=m;return true;}
+                              const b=window.__lobbyFhd;
+                              return !!b&&Object.keys(m).every(k=>m[k]>=b[k]*1.18)
+                                &&p.width>=72&&h.right<=innerWidth+2&&n.bottom<=innerHeight+2
+                                &&[...header.children].every(e=>box(e).right<=innerWidth+2);
+                            })()
+                            """;
+                        bool lobbyScaled = false;
+                        for (int attempt = 0; attempt < 30; attempt++)
+                        {
+                            if (await form.BrowserCore!.ExecuteScriptAsync(measure) == "true")
+                            { lobbyScaled = true; break; }
+                            await Task.Delay(100);
+                        }
+                        if (!lobbyScaled)
+                            throw new InvalidOperationException("Lobby chrome, member portrait or typography did not scale at " + target.Width);
+                    }
                 }
                 await form.SetResolutionPreviewAsync(null);
                 string nativeMetrics = "";
