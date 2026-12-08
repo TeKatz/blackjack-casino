@@ -113,6 +113,32 @@ internal static class NativeShellWebSmoke
                 if (newsClosed != "true")
                     throw new InvalidOperationException("News could not be dismissed.");
 
+                // The same native preview used by F8 must produce real responsive
+                // viewport metrics, even on a runner without a 4K monitor.
+                foreach (var target in new[] { new System.Drawing.Size(2560, 1440), new System.Drawing.Size(3840, 2160) })
+                {
+                    await form.SetResolutionPreviewAsync(target);
+                    bool matched = false;
+                    for (int attempt = 0; attempt < 30; attempt++)
+                    {
+                        string metrics = await form.BrowserCore!.ExecuteScriptAsync(
+                            $"window.innerWidth==={target.Width} && window.innerHeight==={target.Height} && window.devicePixelRatio===1");
+                        if (metrics == "true") { matched = true; break; }
+                        await Task.Delay(100);
+                    }
+                    if (!matched)
+                        throw new InvalidOperationException($"Resolution preview did not expose {target.Width} × {target.Height} CSS pixels.");
+                }
+                await form.SetResolutionPreviewAsync(null);
+                await Task.Delay(150);
+                string nativeMetrics = await form.BrowserCore!.ExecuteScriptAsync("window.innerWidth<3840 && window.innerHeight<2160");
+                if (nativeMetrics != "true")
+                    throw new InvalidOperationException("Resolution preview did not restore native metrics.");
+                var fit = NativeShellForm.FitResolutionPreview(new System.Drawing.Size(1920, 1080), new System.Drawing.Size(3840, 2160));
+                if (fit != new System.Drawing.Rectangle(0, 0, 1920, 1080))
+                    throw new InvalidOperationException("4K fit geometry is incorrect.");
+                Console.WriteLine("PASS: QHD and UHD preview metrics and native reset.");
+                
                 // The history screen must be populated from the isolated
                 // imported hand-history file, not the live WPF user profile.
                 await form.BrowserCore!.ExecuteScriptAsync(

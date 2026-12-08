@@ -32,8 +32,13 @@ internal sealed partial class NativeShellForm : Form
         {
             // WM_KEYDOWN for WebView2's child HWND is handled before native
             // accelerators consume the key. Only affect our own focused form.
-            if (message.Msg != 0x0100 || message.WParam != (IntPtr)(int)Keys.F11
-                || !host.ContainsFocus || host.closing) return false;
+            if (message.Msg != 0x0100 || !host.ContainsFocus || host.closing) return false;
+            if (message.WParam == (IntPtr)(int)Keys.F8 && host.ResolutionToolsEnabled)
+            {
+                if ((message.LParam.ToInt64() & (1L << 30)) == 0) host.ShowResolutionMenu();
+                return true;
+            }
+            if (message.WParam != (IntPtr)(int)Keys.F11) return false;
             host.ToggleNativeFullscreen();
             return true;
         }
@@ -154,6 +159,7 @@ internal sealed partial class NativeShellForm : Form
         // casino layout. The former navigation strip and preview footer were
         // temporary migration scaffolding and must not be reinstated.
         Controls.Add(content);
+        InitializeResolutionPreview();
         CasinoWinCursor.Install(this);
         routeTransition = new NativeRouteTransitionOverlay(this, content);
         loungeRefresh.Tick += (_, _) =>
@@ -272,6 +278,7 @@ internal sealed partial class NativeShellForm : Form
             if (answer != DialogResult.Yes) { e.Cancel = true; return; }
         }
         closing = true;
+        DisposeResolutionPreview();
         lobbyEmpireRefresh.Stop();
         if (descentProcess is { HasExited: false } process)
         {

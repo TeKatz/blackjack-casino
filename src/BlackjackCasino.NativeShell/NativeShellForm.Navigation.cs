@@ -250,7 +250,9 @@ internal sealed partial class NativeShellForm
                 + "if(e.key==='F11'&&!e.repeat){e.preventDefault();"
                 + "e.stopImmediatePropagation();"
                 + "window.chrome.webview.postMessage({type:'host.fullscreen.toggle'});"
-                + "}},true);");
+                + "}"
+                + (ResolutionToolsEnabled ? "else if(e.key==='F8'&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();window.chrome.webview.postMessage({type:'host.resolution.menu'});}" : "")
+                + "},true);");
             if (closing || browser != web || activeMode is not null) return;
             core.SetVirtualHostNameToFolderMapping(
                 VirtualHost, frontendFolder, CoreWebView2HostResourceAccessKind.DenyCors);
@@ -269,6 +271,8 @@ internal sealed partial class NativeShellForm
             initializationWatchdog.Stop();
             browserStartupPhase = "awaiting lobby React UI-ready";
             watchdog.Start();
+            await ApplyResolutionPreviewAsync(web);
+            if (closing || browser != web) return;
             web.Source = new Uri("https://" + VirtualHost + "/lobby.html");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
@@ -419,7 +423,9 @@ internal sealed partial class NativeShellForm
                 + "if(e.key==='F11'&&!e.repeat){e.preventDefault();"
                 + "e.stopImmediatePropagation();"
                 + "window.chrome.webview.postMessage({type:'host.fullscreen.toggle'});"
-                + "}},true);");
+                + "}"
+                + (ResolutionToolsEnabled ? "else if(e.key==='F8'&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();window.chrome.webview.postMessage({type:'host.resolution.menu'});}" : "")
+                + "},true);");
             if (closing || browser != web) return;
             core.SetVirtualHostNameToFolderMapping(
                 VirtualHost, frontendFolder, CoreWebView2HostResourceAccessKind.DenyCors);
@@ -439,6 +445,8 @@ internal sealed partial class NativeShellForm
             initializationWatchdog.Stop();
             browserStartupPhase = "awaiting " + mode + " React UI-ready";
             watchdog.Start();
+            await ApplyResolutionPreviewAsync(web);
+            if (closing || browser != web) return;
             web.Source = new Uri("https://" + VirtualHost + "/" + document);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException

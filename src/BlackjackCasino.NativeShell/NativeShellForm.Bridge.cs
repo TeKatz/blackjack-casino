@@ -19,6 +19,19 @@ internal sealed partial class NativeShellForm
                 activeMode == "chill-lounge" ? 2048 : 4096)) return;
         try
         {
+            // Fixed native action only; the web page cannot choose arbitrary CDP commands.
+            if (ResolutionToolsEnabled && args.WebMessageAsJson.Length <= 128)
+            {
+                using JsonDocument shortcut = JsonDocument.Parse(args.WebMessageAsJson);
+                if (shortcut.RootElement.ValueKind == JsonValueKind.Object
+                    && shortcut.RootElement.TryGetProperty("type", out JsonElement shortcutType)
+                    && shortcutType.ValueKind == JsonValueKind.String
+                    && shortcutType.GetString() == "host.resolution.menu")
+                {
+                    ShowResolutionMenu();
+                    return;
+                }
+            }
             if (activeMode == "midnight-manor")
             {
                 HandleManorMessage(args);
