@@ -15,7 +15,7 @@ const state = {version:1,language:'en',
   animationsEnabled:true,games};
 
 describe('Chill Lounge native navigation snapshot',()=>{
-  it('accepts the eight supported routes and their read-only statuses',()=>{
+  it('accepts the ten supported routes and their read-only statuses',()=>{
     expect(isLoungeSnapshot(state)).toBe(true);
     expect(isLoungeSnapshot({...state,language:'de',games:games.map(g=>({...g,status:'Saved'}))})).toBe(true);
     expect(readLoungeSnapshot({type:'lounge.snapshot',data:state})).toEqual(state);

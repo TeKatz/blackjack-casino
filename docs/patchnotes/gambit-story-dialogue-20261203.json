@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Midnight Gambit: cinematic story dialogue",
+      "titleDe": "Midnight Gambit: Filmische Storydialoge",
+      "description": "Full-screen pixel-art scenes feature the selected champion, foreground the current speaker and anchor dialogue and choices in a classic RPG window. Chapter transitions and atmospheric effects respect motion preferences.",
+      "descriptionDe": "Bildschirmfüllende Pixel-Art-Szenen zeigen den gewählten Helden, heben den Sprecher hervor und verankern Dialoge und Entscheidungen in einem klassischen RPG-Fenster. Kapitelübergänge und Effekte beachten die Bewegungseinstellungen."
+    }
+  ]
+}

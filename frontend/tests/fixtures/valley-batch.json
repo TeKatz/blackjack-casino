@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "prop-batch-crate",
+      "w": 2,
+      "h": 2,
+      "ax": 1,
+      "ay": 2,
+      "fps": 4,
+      "frames": [
+        "/////wAAAP8AAP//AAAAAA==",
+        "AAAAAP//AAD/AAAA/////w=="
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 1,
+          "w": 2,
+          "h": 1
+        }
+      ]
+    }
+  ],
+  "placements": [
+    {
+      "id": "prop-batch-crate",
+      "x": 4,
+      "y": 10
+    },
+    {
+      "id": "prop-batch-crate",
+      "x": 31,
+      "y": 25,
+      "area": "woods"
+    },
+    {
+      "id": "prop-batch-crate",
+      "x": 4,
+      "y": 10,
+      "area": "home"
+    }
+  ]
+}

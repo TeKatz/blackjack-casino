@@ -8,7 +8,12 @@ public static class ProfileNormalization
     public static void Normalize(PlayerProfileState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        state.ExpandedChallenges ??= new();
+        if (!Gambit.GambitStory.ValidCareer(state.GambitStoryRecords)) state.GambitStoryRecords = new();
+        if (!Gambit.GambitLegacy.Valid(state.GambitRecords)) state.GambitRecords = new();
         state.Kniffel ??= new();
+        state.Kniffel.MultipleKniffelGames = Math.Clamp(state.Kniffel.MultipleKniffelGames, 0, Math.Max(0, state.Kniffel.CompletedGames));
+        state.Kniffel.NoScratchGames = Math.Clamp(state.Kniffel.NoScratchGames, 0, Math.Max(0, state.Kniffel.CompletedGames));
         state.Kniffel.RewardedGameIds ??= [];
         state.Kniffel.RewardedGameIds.Remove(Guid.Empty);
         state.Kniffel.EnteredTableIds ??= [];
@@ -38,6 +43,7 @@ public static class ProfileNormalization
         state.Slots ??= new();
         state.NeonVault ??= new();
         state.NineLives ??= new();
+        state.IndianRuby ??= new();
         state.LegacyPooledSlots ??= new();
         state.Adventure = AdventureMetaProgressState.Normalize(state.Adventure);
 

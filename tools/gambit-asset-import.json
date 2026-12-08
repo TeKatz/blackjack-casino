@@ -1,0 +1,101 @@
+[
+  {
+    "file": "actions-and-items-icons.zip",
+    "sha256": "ea167bdeae9a415fea6bd73abbd2ce2cfa06d0ab03cbd1a5f884d324fa3d9ed0",
+    "page": "https://opengameart.org/content/fantasy-action-icons-and-card-design",
+    "author": "zonked & Wolfo",
+    "license": "CC0-1.0",
+    "folder": "icons"
+  },
+  {
+    "file": "card-design-elements.zip",
+    "sha256": "fd0548a985144e57235e2b01b9a3b3b7a1b8e6be86d26a1370ba4b40419cf5a4",
+    "page": "https://opengameart.org/content/fantasy-action-icons-and-card-design",
+    "author": "zonked & Wolfo",
+    "license": "CC0-1.0",
+    "folder": "card-design"
+  },
+  {
+    "file": "Card.zip",
+    "sha256": "5833aae57e16d677575a4f716831244a9672070caa93a74b0199067dec3d98a2",
+    "page": "https://opengameart.org/content/card-template-0",
+    "author": "Cethiel",
+    "license": "CC0-1.0",
+    "folder": "card-frame"
+  },
+  {
+    "file": "Update.zip",
+    "sha256": "50107124ed964b3a8d63cffd79010d77ed61f32cc2b61909f67579a1e4f08b18",
+    "page": "https://opengameart.org/content/card-template-0",
+    "author": "Cethiel",
+    "license": "CC0-1.0",
+    "folder": "card-update"
+  },
+  {
+    "file": "Everything.zip",
+    "sha256": "163eb4e4d41385f3b888e7176c6da077d0e7fa7c101da96bbaa4645a2ec9d673",
+    "page": "https://opengameart.org/content/weapon-slash-effect",
+    "author": "Cethiel",
+    "license": "CC0-1.0",
+    "folder": "slash"
+  },
+  {
+    "file": "spell_animations.zip",
+    "sha256": "a41abd0f6bf3727b084c68f6bb4685c8b946b3d1d9def38a3b43eb28e6dc684f",
+    "page": "https://opengameart.org/content/spell-animation-spritesheets",
+    "author": "Viktor Hahn",
+    "license": "CC-BY-4.0",
+    "folder": "spells"
+  },
+  {
+    "file": "80-CC0-RPG-SFX.zip",
+    "sha256": "1c2f06ff4e8563b5b8b745b23cf213c1474142a69bb82bd8f5e10d9b3f7a7bbd",
+    "page": "https://opengameart.org/content/80-cc0-rpg-sfx",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "folder": "rpg-sfx"
+  },
+  {
+    "file": "kenney_rpg-audio.zip",
+    "sha256": "6dbeaf8544da958d8f2adcb4a4a4b76c1ade34a05f8ab9edccd327da7375f38b",
+    "page": "https://kenney.nl/assets/rpg-audio",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "folder": "kenney-rpg",
+    "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip"
+  },
+  {
+    "file": "kenney_impact-sounds.zip",
+    "sha256": "029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8",
+    "page": "https://kenney.nl/assets/impact-sounds",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "folder": "kenney-impact",
+    "url": "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip"
+  },
+  {
+    "file": "dark_cavern_ambient_001.ogg",
+    "sha256": "3e364b94dc1fceff13d8d067af9f034f297cfa5d15ff9cecfbe02fd857801dce",
+    "page": "https://opengameart.org/content/dark-cavern-ambient",
+    "author": "Paul Wortmann",
+    "license": "CC0-1.0",
+    "folder": "music"
+  },
+  {
+    "file": "dungeon002.ogg",
+    "sha256": "18da6d6c4492d744f5ebde5bb128a636770df4197d2d4a0b5e8d65df6e27f57b",
+    "page": "https://opengameart.org/content/dungeon-ambience",
+    "author": "yd",
+    "license": "CC0-1.0",
+    "folder": "music"
+  },
+  {
+    "file": "great_labyrinth_bpm160.ogg",
+    "sha256": "0ff2f4830a23bd0075cd4d5d124e6a79f1a547dddc0faf6fb660c98c95545a3e",
+    "page": "https://opengameart.org/content/great-labyrinthorchestral-dungeon-music",
+    "author": "MintoDog",
+    "license": "CC0-1.0",
+    "folder": "music"
+  }
+]
+

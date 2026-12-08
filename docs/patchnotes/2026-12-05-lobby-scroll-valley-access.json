@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "Smooth scrolling game previews",
+      "titleDe": "Flüssiges Scrollen der Spielvorschauen",
+      "description": "Parallax game art now scrolls with the actual game grid rather than a separate viewport overlay. Existing key art and hover effects are retained.",
+      "descriptionDe": "Parallax-Vorschauen scrollen gemeinsam mit dem Kartenraster statt in einer separaten Fenster-Ebene. Originalgrafiken und Hover-Effekte bleiben erhalten."
+    },
+    {
+      "category": "improvement",
+      "title": "Lobby navigation and development access",
+      "titleDe": "Lobby-Navigation und Entwicklungszugang",
+      "description": "Sunset Ruby remains available in the game grid and Slots category without its extra sidebar shortcut. Midnight Valley is marked Under Construction and requires developer access before launch.",
+      "descriptionDe": "Sunset Ruby bleibt im Raster und unter Slots erreichbar, ohne zusätzlichen Seitenleisten-Eintrag. Midnight Valley ist als Under Construction markiert und vor dem Start geschützt."
+    }
+  ]
+}

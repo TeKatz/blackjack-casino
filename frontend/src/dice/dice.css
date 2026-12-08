@@ -23,7 +23,7 @@ button:disabled{cursor:default;opacity:.48}
 .md-header-stat strong{color:#f0d29b;font-size:19px;white-space:nowrap}
 .md-outline{border:1px solid #927c56;border-radius:9px;background:#1c3435;color:#f1dcb4;
  padding:10px 15px;font-size:12px;font-weight:700;white-space:nowrap;min-height:42px}
-.md-outline:hover:not(:disabled){background:#34534a;border-color:#f1d49a}
+.md-outline:hover:not(:disabled):not([aria-disabled=true]){background:#34534a;border-color:#f1d49a}
 .md-content{width:min(1560px,100%);margin:0 auto;padding:12px clamp(12px,1.8vw,28px) 6px;
  flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow-y:auto;overflow-x:hidden;
  scrollbar-color:#627d6d #152627;scrollbar-width:thin}
@@ -59,16 +59,10 @@ button:disabled{cursor:default;opacity:.48}
 .md-dice{width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(5px,.9vw,16px)}
 .md-die{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;
  width:min(18%,110px);flex:0 1 110px;min-width:0;border:none;background:transparent;
- padding:4px 2px 0;transition:transform .25s}
-.md-die:hover:not(:disabled){transform:translateY(-6px)}.md-die.held{transform:translateY(-10px)}
-.md-die.held:before{content:"";position:absolute;top:-4px;left:0;right:0;height:calc(100% - 12px);
- border:2px solid #afedca;box-shadow:0 0 16px #91dfb77a;border-radius:20px;pointer-events:none}
+ padding:4px 2px 0;gap:8px;outline:none}
 .md-die:disabled{opacity:1}.md-die-image{width:100%;max-height:122px;filter:drop-shadow(5px 9px 5px #00171295)}
-.md-die.held .md-die-image{filter:drop-shadow(1px 1px 9px #86eab17c)}
-.md-die-status{color:#d9d9b6;font-size:10px;font-weight:900;letter-spacing:.13em;white-space:nowrap}
-.md-die.held .md-die-status{color:#a5efc2}
-.md-die-number{position:absolute;top:7px;left:7px;font-size:9px;color:#e2dbbe;opacity:.75}
-.md-die.rolling .md-die-image{animation:md-throw .45s ease-in-out infinite alternate}
+.md-die-status{color:#d9d9b6;font-size:10px;font-weight:900;letter-spacing:.13em;white-space:nowrap;line-height:1.4}
+.md-die.held .md-die-status{color:#b0f3cb}
 .md-felt-hint{font-size:10px;letter-spacing:.05em;color:#c6d6b5}
 .md-roll-actions{display:flex;align-items:center;gap:18px;min-height:60px}
 .md-roll-button{display:flex;justify-content:center;align-items:center;gap:14px;flex:0 0 55%;
@@ -91,7 +85,7 @@ button:disabled{cursor:default;opacity:.48}
 .md-status{margin-top:auto;border:1px solid #4f766d;border-radius:11px;padding:10px 14px;
  display:flex;flex-direction:column;gap:4px;background:linear-gradient(110deg,#1a3b37,#10262d)}
 .md-status small{font-size:9px;letter-spacing:.15em;color:#88bdab}
-.md-status strong{color:#f3dfb7;font-weight:600;font-size:12px}
+.md-status strong{color:#f3dfb7;font-weight:600;font-size:12px;min-height:2.76em}
 .md-status p{margin:2px 0 0;color:#8aa995;font-size:10px}
 .md-xp-reward{color:#c7e9b8;font-weight:700}
 .md-scorecard{min-height:0;display:flex;flex-direction:column;gap:7px;padding:13px;
@@ -110,16 +104,26 @@ button:disabled{cursor:default;opacity:.48}
 .md-category-list{display:grid;gap:1px;min-height:0;flex:1;overflow-y:auto;scrollbar-width:thin;
  scrollbar-color:#79917e transparent}
 .md-category{width:100%;min-height:28px;display:flex;align-items:center;justify-content:space-between;gap:10px;
- border:1px solid #c9c6af;border-radius:4px;background:#f4efd9;color:#345647;padding:3px 10px;font-size:12px;text-align:left}
-.md-category:hover:not(:disabled){border-color:#73ac8a;background:#e3f1db}
+ border:1px solid #c9c6af;border-radius:5px;background:#f4efd9;color:#345647;padding:3px 10px;font-size:12px;text-align:left}
 .md-category:disabled{opacity:1;cursor:default}
 .md-category-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.md-category strong{font-size:14px;min-width:45px;text-align:right;color:#325745}
-.md-category.positive{background:#e3eedb;border-color:#91b39d}
-.md-category.positive strong.candidate{color:#19845c}
+.md-category strong{font-size:14px;min-width:50px;text-align:center;color:#325745;line-height:1.2;
+ padding:0 6px;border:1px solid transparent;border-radius:4px;font-variant-numeric:tabular-nums}
+.md-category.positive{background:#dcefdc;border-color:#76a98a;box-shadow:inset 3px 0 #33855d;color:#164e38;font-weight:700}
+.md-category.positive strong.candidate{background:#236747;color:#fff4d5;border-color:#205e43}
+.md-category.scratch{background:#efe8d5;border-color:#d1b995;box-shadow:inset 3px 0 #b89a6b;color:#77654d}
+.md-category.scratch strong{color:#896d48;border-color:#d8c3a2;background:#f7efdc}
 .md-category.filled{background:#d9ddc4;color:#51665c}
 .md-category.filled strong{color:#34564d}
-.md-category.selected{border:2px solid #12836c;background:#b9e2c6;box-shadow:inset 0 0 0 1px #5ead87}
+.md-category.unavailable{background:#ece8d1;color:#778477}
+.md-category:enabled:hover{border-color:#327e61;box-shadow:inset 3px 0 #327e61,inset 0 0 0 1px #327e61}
+.md-category.selected{border-color:#106a50;background:#b9e2c6;box-shadow:inset 0 0 0 1px #106a50,inset 4px 0 #106a50}
+.md-category.selected strong.candidate{background:#124d38}
+.md-category:focus-visible{outline:2px solid #1b7259;outline-offset:-2px}
+.md-score-legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:10px;font-weight:700;color:#365847;line-height:1.3}
+.md-score-legend span{display:inline-flex;align-items:center;gap:5px}
+.md-score-legend i{width:8px;height:8px;border-radius:2px;background:#33855d}
+.md-score-legend .scratch-key i{background:#b89a6b}
 .md-lower-break .md-scorecard-heading{margin-top:7px;margin-bottom:5px}
 .md-bonus-totals{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;
  border-top:1px solid #b9b8a0;padding:7px 3px 5px;font-size:11px}
@@ -226,7 +230,6 @@ button:disabled{cursor:default;opacity:.48}
 .md-five-dice{display:flex;gap:7px}.md-five-dice>div{display:grid;place-items:center;width:60px;height:60px}
 .md-five-dice .md-die-image{width:100%}.md-five-dice>div>span{font-size:36px;color:#e6d09b}
 .md-celebration p{font-size:15px;color:#f4ddbb}
-@keyframes md-throw{from{transform:translateY(-15px) rotate(-19deg)}to{transform:translateY(12px) rotate(22deg)}}
 @keyframes md-entrance{from{opacity:0;transform:scale(.85) translateY(25px)}to{opacity:1;transform:scale(1)}}
 @keyframes md-twinkle{from{opacity:.35;transform:rotate(-8deg)}to{opacity:1;transform:rotate(10deg)}}
 @media(max-height:910px){
@@ -296,254 +299,108 @@ button:disabled{cursor:default;opacity:.48}
 }
 
 
-/*
- * Midnight Dice presentation contract:
- *  - At rest: exactly ONE orthographic SVG die face; NO 3D cuboid.
- *  - During a native roll: overlay a real six-faced 3D cube.
- *  - After landing: fade from the face-on cube into the flat result, with no
- *    3D side visible in the final frame or while held.
- * The existing .md-die button keeps hover, keyboard focus, held highlights,
- * and accessibility labels. Only the cosmetic content changes.
- */
+/* One visible die surface at a time. Stable button/score geometry throughout. */
 .md-app[data-motion=false] *,
 .md-app[data-motion=false] *::before,
 .md-app[data-motion=false] *::after{
  animation:none!important;transition:none!important;
 }
-
 .md-die .md-die-stage{
- display:block;
- position:relative;
- flex-shrink:0;
- width:min(100%,96px);
- aspect-ratio:1;
- isolation:isolate;
- --die-half:50cqw;
- container-type:inline-size;
+ display:block;position:relative;flex-shrink:0;width:min(100%,96px);aspect-ratio:1;
+ container-type:inline-size;--die-half:50cqw;
 }
-
-/* The idle face has no perspective, rotation or neighbouring faces. */
+.md-die .md-die-stage::after{
+ content:"";position:absolute;inset:-4px;z-index:5;pointer-events:none;
+ border:2px solid transparent;border-radius:calc(17% + 4px);
+ transition:border-color .12s,box-shadow .12s;
+}
+.md-die:not(:disabled):hover .md-die-stage::after{border-color:#d4bd86a0}
+.md-die.held .md-die-stage::after{
+ border-color:#aef4cc;box-shadow:0 0 0 2px #1d614b,0 0 13px #86eab17a;
+}
+.md-die.held:not(:disabled):hover .md-die-stage::after{border-color:#e1ffe9}
+.md-die:focus-visible{outline:none}
+.md-die:focus-visible .md-die-stage::after{
+ border-color:#f7d59a;box-shadow:0 0 0 2px #46371e,0 0 0 4px #f7d59a88;
+}
 .md-die .md-die-flat-face{
- display:block;
- position:absolute;
- inset:0;
- z-index:2;
- border-radius:17%;
+ display:block;position:absolute;inset:0;z-index:2;border-radius:17%;
  filter:drop-shadow(3px 8px 5px #00171291);
 }
-.md-die .md-die-flat-face .md-die-image{
- display:block;
- width:100%;
- height:100%;
- max-height:none;
- filter:none;
- animation:none!important;
+.md-die .md-die-flat-face .md-die-image,.md-die .md-cube-face .md-die-image{
+ display:block;width:100%;height:100%;max-height:none;filter:none;
 }
-.md-die.held .md-die-flat-face{
- filter:drop-shadow(0 0 10px #7be6b58c);
-}
-
-/* This whole subtree is mounted only when the game reports an active throw. */
+.md-die.held .md-die-flat-face{filter:drop-shadow(0 0 8px #7be6b58c)}
+/* No animated opacity/filter on a preserve-3d ancestor: those flatten a cube. */
 .md-die .md-die-roll-3d{
- position:absolute;
- inset:0;
- z-index:3;
- opacity:0;
- pointer-events:none;
- perspective:640px;
- transform-style:preserve-3d;
+ position:absolute;inset:0;z-index:3;visibility:hidden;pointer-events:none;perspective:700px;
 }
-.md-die .md-die-rotor{
- position:absolute;
- inset:0;
- display:block;
- transform-style:preserve-3d;
- will-change:transform;
+.md-die .md-die-flight,.md-die .md-die-rotor{
+ position:absolute;inset:0;transform-style:preserve-3d;
 }
 .md-die .md-cube-face{
- position:absolute;
- inset:0;
- border-radius:16%;
- overflow:visible;
- backface-visibility:hidden;
- transform-style:preserve-3d;
- background:linear-gradient(135deg,var(--die-front-color),var(--die-side-color));
- border:1px solid var(--die-edge-color);
- box-shadow:inset 2px 3px 5px #fff5,inset -4px -5px 7px #0007;
-}
-.md-die .md-cube-face-material{
- position:absolute;
- inset:0;
- overflow:hidden;
- border-radius:16%;
- background:var(--die-side-color);
-}
-.md-die .md-cube-face-material .md-die-image{
- display:block;
- width:100%;
- height:100%;
- max-height:none;
- filter:none;
- animation:none!important;
-}
-.md-die .md-cube-bevel-light{
- position:absolute;
- inset:1px;
- border-radius:15%;
- border:1px solid #fff4;
- box-shadow:inset 3px 3px 4px #ffffff3d,inset -3px -5px 7px #07171b4b;
- pointer-events:none;
+ position:absolute;inset:0;border-radius:17%;backface-visibility:hidden;
 }
 .md-die .md-face-front{transform:rotateY(0deg) translateZ(var(--die-half))}
-.md-die .md-face-right{transform:rotateY(90deg) translateZ(var(--die-half));filter:brightness(.76)}
-.md-die .md-face-back{transform:rotateY(180deg) translateZ(var(--die-half));filter:brightness(.80)}
-.md-die .md-face-left{transform:rotateY(-90deg) translateZ(var(--die-half));filter:brightness(.84)}
-.md-die .md-face-top{transform:rotateX(90deg) translateZ(var(--die-half));filter:brightness(1.08)}
-.md-die .md-face-bottom{transform:rotateX(-90deg) translateZ(var(--die-half));filter:brightness(.66)}
+.md-die .md-face-right{transform:rotateY(90deg) translateZ(var(--die-half))}
+.md-die .md-face-back{transform:rotateY(180deg) translateZ(var(--die-half))}
+.md-die .md-face-left{transform:rotateY(-90deg) translateZ(var(--die-half))}
+.md-die .md-face-top{transform:rotateX(90deg) translateZ(var(--die-half))}
+.md-die .md-face-bottom{transform:rotateX(-90deg) translateZ(var(--die-half))}
 .md-die .md-die-shadow{
- position:absolute;
- width:85%;
- height:19%;
- left:8%;
- bottom:-20%;
- background:#03151bc7;
- border-radius:50%;
- filter:blur(6px);
- transform:scale(.9);
- opacity:.65;
+ position:absolute;left:8%;width:84%;height:18%;bottom:-10%;
+ background:radial-gradient(ellipse,#041513bb,transparent 72%);
+ transform:scale(.9);opacity:.65;
 }
-.md-die .md-die-landing{
- position:absolute;
- inset:-8px;
- border:2px solid #e9d4a7;
- border-radius:50%;
- opacity:0;
- pointer-events:none;
-}
-.md-die .md-die-scatter{
- position:absolute;
- inset:0;
- z-index:4;
- pointer-events:none;
-}
-.md-die .md-die-scatter i{
- position:absolute;
- display:block;
- left:50%;
- top:82%;
- width:5px;
- height:5px;
- border-radius:50%;
- opacity:0;
- background:#f8dda7;
- box-shadow:0 0 9px #f8dda7;
-}
-
-/* The BUTTON itself stays steady; only its temporary cube tumbles. */
-.md-die.rolling,
-.md-die.rolling:hover:not(:disabled){
- animation:none;
- transform:none;
-}
-.md-die.rolling .md-die-image{animation:none!important}
-.md-die .md-die-stage.is-rolling .md-die-flat-face{
- animation:md-face-during-throw 1.34s linear var(--die-delay) both;
-}
-.md-die .md-die-stage.is-rolling .md-die-roll-3d{
- animation:md-cube-appear 1.34s linear var(--die-delay) both;
+.md-die .md-die-stage.is-rolling .md-die-flight{
+ animation:md-cube-flight var(--die-duration) linear both;will-change:transform;
 }
 .md-die .md-die-stage.is-rolling .md-die-rotor{
- animation:md-temporary-cube-throw 1.34s cubic-bezier(.20,.68,.20,1) var(--die-delay) both;
+ animation:md-cube-rotation var(--die-duration) linear both;will-change:transform;
 }
 .md-die .md-die-stage.is-rolling .md-die-shadow{
- animation:md-roll-shadow 1.34s ease-in-out var(--die-delay) both;
+ animation:md-roll-shadow var(--die-duration) linear both;
 }
-.md-die .md-die-stage.is-rolling .md-die-landing{
- animation:md-land-pulse .40s ease-out calc(1.04s + var(--die-delay)) both;
+/* Contacts at ~85/170/290/430 ms; diminishing hops and a quiet final settle.
+   Percentage timing is shared with the 620 ms native dice cue. */
+@keyframes md-cube-flight{
+ 0%{transform:translate3d(0,0,0);animation-timing-function:cubic-bezier(.15,.55,.42,1)}
+ 7%{transform:translate3d(calc(var(--die-travel)*var(--die-sideways)),-16px,0);animation-timing-function:cubic-bezier(.58,0,.85,.58)}
+ 14%{transform:translate3d(calc(var(--die-travel)*var(--die-sideways)),0,0);animation-timing-function:cubic-bezier(.15,.55,.42,1)}
+ 21%{transform:translate3d(calc(var(--die-travel)*var(--die-sideways)*.3),-12px,0);animation-timing-function:cubic-bezier(.58,0,.85,.58)}
+ 27%{transform:translate3d(0,0,0);animation-timing-function:cubic-bezier(.15,.55,.42,1)}
+ 37%{transform:translate3d(calc(var(--die-travel)*var(--die-sideways)*-.5),-9px,0);animation-timing-function:cubic-bezier(.58,0,.85,.58)}
+ 47%{transform:translate3d(0,0,0);animation-timing-function:cubic-bezier(.15,.55,.42,1)}
+ 57%{transform:translate3d(0,-5px,0);animation-timing-function:cubic-bezier(.58,0,.85,.58)}
+ 69%,100%{transform:translate3d(0,0,0)}
 }
-.md-die .md-die-stage.is-rolling .md-die-scatter i{
- animation:md-land-spark .46s ease-out calc(1.04s + var(--die-delay) + var(--spark-delay)) both;
-}
-
-@keyframes md-face-during-throw{
- 0%,3%{opacity:1}
- 10%,84%{opacity:0}
- 95%,100%{opacity:1}
-}
-@keyframes md-cube-appear{
- 0%,3%{opacity:0}
- 10%,84%{opacity:1}
- 95%,100%{opacity:0}
-}
-@keyframes md-temporary-cube-throw{
- 0%{
-  transform:translate3d(0,0,0)
-    rotateX(var(--die-final-x)) rotateY(var(--die-final-y));
- }
- 13%{
-  transform:translate3d(calc(10px * var(--die-sideways)),-26px,35px)
-    rotateX(calc(var(--die-final-x) + 135deg))
-    rotateY(calc(var(--die-final-y) + 155deg)) rotateZ(-11deg);
- }
- 33%{
-  transform:translate3d(calc(-15px * var(--die-sideways)),-58px,72px)
-    rotateX(calc(var(--die-final-x) + 490deg))
-    rotateY(calc(var(--die-final-y) + 500deg)) rotateZ(16deg);
- }
- 57%{
-  transform:translate3d(calc(11px * var(--die-sideways)),-30px,40px)
-    rotateX(calc(var(--die-final-x) + 850deg))
-    rotateY(calc(var(--die-final-y) + 900deg)) rotateZ(-8deg);
- }
- 76%{
-  transform:translate3d(calc(-5px * var(--die-sideways)),5px,7px)
-    rotateX(calc(var(--die-final-x) + 1055deg))
-    rotateY(calc(var(--die-final-y) + 1060deg)) rotateZ(4deg);
- }
- 86%{
-  transform:translate3d(0,-9px,14px)
-    rotateX(calc(var(--die-final-x) + 1080deg))
-    rotateY(calc(var(--die-final-y) + 1080deg));
- }
- 93%,100%{
-  transform:translate3d(0,0,0)
-    rotateX(calc(var(--die-final-x) + 1080deg))
-    rotateY(calc(var(--die-final-y) + 1080deg));
- }
+@keyframes md-cube-rotation{
+ 0%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(var(--die-start-x)) rotateY(var(--die-start-y)) rotateZ(0deg)}
+ 14%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-start-x) + var(--die-spin-x)*.26)) rotateY(calc(var(--die-start-y) + var(--die-spin-y)*.26)) rotateZ(var(--die-tilt))}
+ 27%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-start-x) + var(--die-spin-x)*.54)) rotateY(calc(var(--die-start-y) + var(--die-spin-y)*.54)) rotateZ(calc(-1 * var(--die-tilt)))}
+ 47%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-start-x) + var(--die-spin-x)*.83)) rotateY(calc(var(--die-start-y) + var(--die-spin-y)*.83)) rotateZ(var(--die-tilt));animation-timing-function:cubic-bezier(.15,.55,.35,1)}
+ 69%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-start-x) + var(--die-spin-x))) rotateY(calc(var(--die-start-y) + var(--die-spin-y))) rotateZ(0deg)}
+ 100%{transform:translateZ(calc(-1 * var(--die-half))) rotateX(calc(var(--die-start-x) + var(--die-spin-x))) rotateY(calc(var(--die-start-y) + var(--die-spin-y))) rotateZ(0deg)}
 }
 @keyframes md-roll-shadow{
- 0%,100%{transform:scale(.85);opacity:.65}
- 32%{transform:scale(.4);opacity:.17}
- 57%{transform:scale(.55);opacity:.25}
- 78%{transform:scale(1.18);opacity:.8}
- 90%{transform:scale(.86);opacity:.6}
+ 0%,14%,27%,47%,69%,100%{transform:scale(.95);opacity:.65}
+ 7%{transform:scale(.65);opacity:.25}
+ 21%{transform:scale(.72);opacity:.34}
+ 37%{transform:scale(.8);opacity:.43}
+ 57%{transform:scale(.88);opacity:.54}
 }
-@keyframes md-land-pulse{
- 0%{opacity:0;transform:scale(.6)}
- 22%{opacity:.7}
- 100%{opacity:0;transform:scale(1.65)}
+.md-roll-button[data-rolling=true]:disabled{
+ opacity:1;background:linear-gradient(155deg,#ffe1a0,#bc9260);color:#35473d;
+ border-color:#f1cb76;box-shadow:inset 0 1px 0 #fff9dc,0 4px 0 #665039,0 9px 14px #0014169c;
 }
-@keyframes md-land-spark{
- 0%{opacity:0;transform:translate(-50%,-50%)}
- 23%{opacity:.85}
- 100%{opacity:0;transform:rotate(var(--spark-angle)) translateY(-40px) scale(.4)}
-}
-
 @media(prefers-reduced-motion:reduce){
- .md-die .md-die-stage .md-die-flat-face,
- .md-die .md-die-stage .md-die-roll-3d,
- .md-die .md-die-stage .md-die-rotor,
- .md-die .md-die-stage .md-die-shadow,
- .md-die .md-die-stage .md-die-landing,
- .md-die .md-die-stage .md-die-scatter i{
-  animation:none!important;
- }
- .md-die .md-die-flat-face{opacity:1!important}
- .md-die .md-die-roll-3d{opacity:0!important}
+ .md-die .md-die-stage .md-die-flight,.md-die .md-die-stage .md-die-rotor,
+ .md-die .md-die-stage .md-die-shadow{animation:none!important}
+ .md-die .md-die-stage.is-rolling .md-die-flat-face{visibility:visible!important}
+ .md-die .md-die-stage.is-rolling .md-die-roll-3d{visibility:hidden!important}
 }
-.md-app[data-motion=false] .md-die-flat-face{opacity:1!important}
-.md-app[data-motion=false] .md-die-roll-3d{opacity:0!important}
-
+.md-app[data-motion=false] .md-die-stage.is-rolling .md-die-flat-face{visibility:visible!important}
+.md-app[data-motion=false] .md-die-stage.is-rolling .md-die-roll-3d{visibility:hidden!important}
 
 /* Authoritative equipped dice identity and material-specific rendering. */
 .md-equipped-dice{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-left:auto;

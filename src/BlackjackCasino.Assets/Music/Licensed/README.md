@@ -1,4 +1,4 @@
-# Optional OpenGameArt music
+# Imported CC0 music
 
 These four imported audio tracks are normalized MP3s in the source asset folder:
 
@@ -18,8 +18,13 @@ to open, the original synthesized soundtrack remains available. The existing
 music toggle, per-area volume and area exit cleanup apply to these tracks.
 The music is not downloaded at runtime.
 
-**Attribution:** The exact OpenGameArt source pages and licenses have not
-yet been supplied, and file names do not prove a license. Verify each track's
-license before public distribution and record the source page and attribution
-requirements. Three filenames identify HoliznaCC0; `forest.ogg` has no artist
-metadata in the uploaded file.
+## Source and license inventory (2026-12-08)
+
+| Packaged track | Work / artist | Source | Selected license |
+| --- | --- | --- | --- |
+| midnight-manor.mp3 | Creepy Forest (F) — Augmentality (Brandon Morris) | https://opengameart.org/content/creepy-forest-f | CC0-1.0 (also offered under OGA-BY 3.0) |
+| chill-lounge.mp3 | Glad To Be Stuck Inside — HoliznaCC0 | https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/glad-to-be-stuck-insidemp3/ | CC0-1.0 |
+| lobby.mp3 | Pretty Little Lies — HoliznaCC0 | https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/pretty-little-lies-1/ | CC0-1.0 |
+| midnight-dice.mp3 | Everything You Ever Dreamed. — HoliznaCC0 | https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/everything-you-ever-dreamed/ | CC0-1.0 |
+
+Artist album: https://holiznacc0.bandcamp.com/album/lofi-and-chill . CC0 legal text: https://creativecommons.org/publicdomain/zero/1.0/ . All four source recordings were independently matched to the shipped MP3s in the [audio comparison report](../../../../docs/legal/audio-comparison.json). Lobby and Midnight Dice are byte-identical to their source MP3s. Midnight Manor and Chill Lounge match across the full duration, with 0.99994 and 0.97398 median waveform correlation and corroborating Chromaprint fingerprints, respectively. No audio bytes were changed by this audit. Preserve voluntary attribution in the central credits.

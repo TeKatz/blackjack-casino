@@ -1,7 +1,7 @@
 # Casino Empire room atlas
 
 `rooms-atlas.png` is original generated art for the offline desktop client. It is
-kept as a source asset and copied into the local `ModernFrontend/empire-art/` package by the NativeShell build. The current React/WebView2 client uses packaged images; no network requests or image generation happen at runtime.
+kept as a source asset and copied into the local `ModernFrontend/empire-art/` package through the shared frontend asset pipeline. The current React/WebView2 client uses packaged images; no network requests or image generation happen at runtime.
 The six equally sized tiles are Slot Gallery, Card Salon, Midnight Bar, Roulette
 Room, VIP Lounge and treasury/lobby cover (left to right, top to bottom).
 
@@ -16,4 +16,4 @@ Use case: stylized-concept. Asset type: production 2D game background atlas for 
 Ten original square images now give every Upper Floor and Resort Floor room its
 own illustration. `room-prompts.json` records the built-in imagegen prompt set.
 The established Main Floor atlas and its treasury illustration stay in use.
-Room IDs select their own assets; no new room reuses an atlas tile. The native release copies all eleven Empire PNG source assets to the offline frontend package. React presents the selected room and management status; decorative effects and image caching are handled by the current browser presentation.
+Room IDs select their own assets; no new room reuses an atlas tile. The native release copies all eleven Empire PNG source assets to the offline frontend package. The lobby now references these canonical URLs directly rather than shipping redundant copies. React presents the selected room and management status; decorative effects and image caching are handled by the current browser presentation.

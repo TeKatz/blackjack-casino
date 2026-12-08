@@ -24,19 +24,51 @@ internal static class NativeShellContractSmoke
                     name.Name is "PresentationFramework" or "PresentationCore" or "WindowsBase"))
                 throw new InvalidOperationException("Native shell still references WPF assemblies.");
 
+            if (!CasinoWinCursor.HasNativeArtwork)
+                throw new InvalidOperationException(
+                    "Native casino pointer fell back to a Windows system cursor.");
+            // Real GDI reproduction of both hardware cursor shapes. The old
+            // separately authored native DIB sometimes appeared completely
+            // black even though the React vector looked gold.
+            foreach (bool pressed in new[] { false, true })
+            {
+                using var rendered = new System.Drawing.Bitmap(32, 32);
+                using (System.Drawing.Graphics canvas =
+                    System.Drawing.Graphics.FromImage(rendered))
+                {
+                    canvas.Clear(System.Drawing.Color.FromArgb(18, 30, 26));
+                    CasinoWinCursor.ForState(pressed).Draw(canvas,
+                        new System.Drawing.Rectangle(0, 0, 32, 32));
+                }
+                System.Drawing.Color gold = rendered.GetPixel(4, 10);
+                if (gold.R < 140 || gold.G < 90 || gold.B < 30 ||
+                    gold.R <= gold.G || gold.G <= gold.B)
+                    throw new InvalidOperationException(
+                        "Native casino cursor is missing its gold/emerald color at "
+                        + (pressed ? "pressed" : "normal") + " state.");
+            }
+            if (NativeRouteTransitionOverlay.VisibleOpacity(0) <= 0
+                || NativeRouteTransitionOverlay.VisibleOpacity(-5) <= 0
+                || NativeRouteTransitionOverlay.VisibleOpacity(.5) != .5
+                || NativeRouteTransitionOverlay.VisibleOpacity(1.8) != 1)
+                throw new InvalidOperationException(
+                    "Native route fades can become transparent to pointer hit-testing.");
+
             if (NativeHostAudio.TrackFor(null) != Soundtrack.Lobby
                 || NativeHostAudio.TrackFor("midnight-dice") != Soundtrack.DiceLounge
                 || NativeHostAudio.TrackFor("chill-lounge") != Soundtrack.ChillLounge
                 || NativeHostAudio.TrackFor("midnight-manor") != Soundtrack.Manor)
                 throw new InvalidOperationException("WPF-free native music routes are incomplete.");
 
-            if (NativeRouteCatalog.WebRoutes.Count != 10
+            if (NativeRouteCatalog.WebRoutes.Count != 11
                 || !NativeRouteCatalog.IsWebRoute("midnight-manor")
                 || !NativeRouteCatalog.IsWebRoute("roulette")
                 || !NativeRouteCatalog.IsWebRoute("casino-empire")
                 || !NativeRouteCatalog.IsWebRoute("chill-lounge")
+                || !NativeRouteCatalog.IsWebRoute("indian-ruby")
 
-                || NativeRouteCatalog.WebPageFor("reels") != "reels.html")
+                || NativeRouteCatalog.WebPageFor("reels") != "reels.html"
+                || NativeRouteCatalog.WebPageFor("indian-ruby") != "indian-ruby.html")
                 throw new InvalidOperationException("Host parity manifest is inconsistent.");
             string descentFixture = Path.Combine(directory, "descent-fixture");
             string descentPath = NativeDescentLaunch.Executable(descentFixture);
@@ -78,6 +110,8 @@ internal static class NativeShellContractSmoke
                 || BlackjackModernProtocol.Trusted("https://midnight-manor.local/reels.html")
                 || !ModernReelsProtocol.Trusted("https://midnight-manor.local/reels.html")
                 || ModernReelsProtocol.Trusted("https://example.com/reels.html")
+                || !ModernIndianRubyProtocol.Trusted("https://midnight-manor.local/indian-ruby.html")
+                || ModernIndianRubyProtocol.Trusted("https://example.com/indian-ruby.html")
                 || !ModernNeonVaultProtocol.Trusted("https://midnight-manor.local/neon-vault.html")
                 || ModernNeonVaultProtocol.Trusted("https://midnight-manor.local/nine-lives.html")
                 || !ModernNineLivesProtocol.Trusted("https://midnight-manor.local/nine-lives.html")
@@ -98,9 +132,13 @@ internal static class NativeShellContractSmoke
                 {
                     var root = lobby.RootElement;
                     if (!root.GetProperty("nativePreview").GetBoolean()
-                        || root.GetProperty("modes").GetArrayLength() != 11
+                        || root.GetProperty("modes").GetArrayLength() != NativeRouteCatalog.CasinoRoutes.Count + 2
                         || root.GetProperty("bankrollValue").GetDecimal() != session.Bankroll
-                        || !root.GetProperty("dailyLogin").GetProperty("canClaim").GetBoolean())
+                        || !root.GetProperty("dailyLogin").GetProperty("canClaim").GetBoolean()
+                        || root.GetProperty("showStartupNews").GetBoolean()
+                        || root.GetProperty("news").GetArrayLength() == 0
+                        || string.IsNullOrWhiteSpace(root.GetProperty("news")[0].GetProperty("titleDe").GetString())
+                        || string.IsNullOrWhiteSpace(root.GetProperty("installedVersion").GetString()))
                         throw new InvalidOperationException("Native lobby emitted demo or invalid state.");
                 }
 
@@ -189,6 +227,10 @@ internal static class NativeShellContractSmoke
                         Session: "towerDefenseSession", Revision: "towerDefenseRevision", Action: "tower.exit"),
                     (Id: "minesweeper", Type: "lounge.minesweeper.command", Prefix: "minesweeper",
                         Session: "minesweeperSession", Revision: "minesweeperRevision", Action: "mine.exit"),
+                    (Id: "nonograms", Type: "lounge.puzzle-studio.command", Prefix: "studio",
+                        Session: "studioSession", Revision: "studioRevision", Action: "studio.exit"),
+                    (Id: "mahjong", Type: "lounge.puzzle-studio.command", Prefix: "studio",
+                        Session: "studioSession", Revision: "studioRevision", Action: "studio.exit"),
                 })
                 {
                     session.OpenLoungeGame(game.Id);
@@ -234,19 +276,17 @@ internal static class NativeShellContractSmoke
                     requestId = empireId,
                     session = empireEpoch.Id,
                     expectedRevision = 0,
-                    action = "upgrade",
-                    id = "slots",
-                    levels = 1,
+                    action = "tap",
+                    count = 2,
                 });
                 EmpireModernCommand? empireCommand = EmpireModernProtocol.Parse(empireCommandJson);
                 if (empireCommand is null)
                     throw new InvalidOperationException("Native Empire command parsing failed.");
                 EmpireModernReply empireReceipt = empireEpoch.Execute(empireCommand,
-                    session.CommitEmpire, session.EmpirePreview);
+                    session.CommitEmpire);
                 if (!empireReceipt.Success || empireReceipt.Revision != 1
                     || empireEpoch.Execute(empireCommand,
-                        _ => throw new Exception("Empire action replayed."),
-                        _ => throw new Exception("Empire preview replayed.")) != empireReceipt)
+                        _ => throw new Exception("Empire action replayed.")) != empireReceipt)
                     throw new InvalidOperationException("Native Empire duplicate purchase or missing checkpoint.");
                 session.CloseEmpire();
 
@@ -265,6 +305,15 @@ internal static class NativeShellContractSmoke
                 if (spinEpoch.Execute(spin, _ => throw new Exception("Replayed spin!")) != receipt)
                     throw new InvalidOperationException("Reels spin executed twice.");
                 session.CloseReels();
+                session.OpenIndianRuby();
+                var rubyEpoch = new ModernIndianRubySession();
+                var rubyCommand = new ModernIndianRubyCommand(Guid.NewGuid().ToString("D"),
+                    rubyEpoch.Id, 0, "spin", null);
+                ModernIndianRubyReply rubyReceipt = rubyEpoch.Execute(rubyCommand, session.ApplyIndianRuby);
+                if (!rubyReceipt.Success || rubyEpoch.Execute(rubyCommand,
+                    _ => throw new Exception("Duplicate Indian Ruby spin!")) != rubyReceipt)
+                    throw new InvalidOperationException("Indian Ruby receipt was not idempotent.");
+                session.CloseIndianRuby();
                 session.OpenNeonVault();
                 var neonEpoch = new ModernNeonVaultSession();
                 var neonCommand = new ModernNeonVaultCommand(Guid.NewGuid().ToString("D"),
@@ -356,6 +405,32 @@ internal static class NativeShellContractSmoke
                 if (PlayerStateStore.Load(faultDirectory).Bankroll != result.Bankroll)
                     throw new InvalidOperationException("Roulette recovery lost the paid settlement.");
             }
+            // The player-facing prestige button must commit once and survive restart.
+            // Tests use an isolated temporary native profile, never real player data.
+            string prestigeDirectory = Path.Combine(directory, "prestige-test");
+            using (var prestigeSession = new NativeCasinoRuntime(prestigeDirectory))
+            {
+                prestigeSession.Profile.Level = ProgressionCurve.MaximumLevel;
+                prestigeSession.Profile.Prestige = 3;
+                prestigeSession.Profile.Coins = 100;
+                var prestigeLobby = new NativeLobbyController(prestigeSession);
+                NativeLobbyOutcome ascended = prestigeLobby.AscendPrestige();
+                if (!ascended.Success || prestigeSession.Profile.Prestige != 4
+                    || prestigeSession.Profile.Level != 0 || prestigeSession.Profile.Coins != 600
+                    || !prestigeSession.Profile.Collection.Packs.Any(p => p.Value > 0)
+                    || prestigeLobby.AscendPrestige().Success)
+                    throw new InvalidOperationException("Native Prestige IV was missing or paid twice.");
+                using var exported = JsonDocument.Parse(prestigeSession.CreateProfileExport());
+                if (exported.RootElement.GetProperty("Prestige").GetInt32() != 4)
+                    throw new InvalidOperationException("Native profile export did not contain the earned prestige.");
+            }
+            using (var resumedPrestige = new NativeCasinoRuntime(prestigeDirectory))
+            {
+                if (resumedPrestige.Profile.Prestige != 4 || resumedPrestige.Profile.Level != 0
+                    || new NativeLobbyController(resumedPrestige).AscendPrestige().Success)
+                    throw new InvalidOperationException("Prestige IV transaction was not durable.");
+            }
+
             AppPreferences saved = PlayerStateStore.Load(directory);
             if (saved.Bankroll < 0 || !File.Exists(Path.Combine(directory, "profile.json")))
                 throw new InvalidOperationException("Isolated native-shell checkpoint was not stored.");
@@ -364,7 +439,7 @@ internal static class NativeShellContractSmoke
             if (english != "Midnight Merge" || !german.Contains("RESTAURIERUNG", StringComparison.Ordinal))
                 throw new InvalidOperationException("Original English/German Merge resources were not loaded.");
 
-            Console.WriteLine("PASS: WPF-free WinForms host; Blackjack, Reels, Neon Vault, "
+            Console.WriteLine("PASS: WPF-free WinForms host; Blackjack, Reels, Indian Ruby, Neon Vault, "
                 + "Nine Lives, Merge and Dice; original C# commands, replay protection and isolated saves.");
             return 0;
         }

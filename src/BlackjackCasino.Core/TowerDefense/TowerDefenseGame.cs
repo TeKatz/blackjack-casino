@@ -18,6 +18,8 @@ public sealed record TdProgress
     public long EnemiesEscaped { get; set; }
     public long WavesCleared { get; set; }
     public long Victories { get; set; }
+    public long PerfectVictories { get; set; }
+    public long MinimalVictories { get; set; }
     public long Defeats { get; set; }
     public long RunsStarted { get; set; }
     public int PointsAvailable => Math.Max(0, Level - 1 - Skills.Values.Sum());
@@ -30,7 +32,7 @@ public sealed record TdProgress
         BestWaves = new(BestWaves, StringComparer.Ordinal),
         EnemiesDefeated = EnemiesDefeated, EnemiesEscaped = EnemiesEscaped,
         WavesCleared = WavesCleared, Victories = Victories, Defeats = Defeats,
-        RunsStarted = RunsStarted,
+        RunsStarted = RunsStarted, PerfectVictories = PerfectVictories, MinimalVictories = MinimalVictories,
     };
 }
 public static class TdMastery
@@ -39,15 +41,15 @@ public static class TdMastery
     {
         ["capital"] = 5, ["refund"] = 5, ["fortify"] = 5,
         ["engineer"] = 5, ["scouting"] = 1, ["focus"] = 5,
-        ["last-stand"] = 1,
+        ["last-stand"] = 1, ["reach"] = 5, ["haste"] = 5, ["bounty"] = 5, ["stipend"] = 5,
     };
     public static int NextLevelCost(int level) => 110 + level * 70;
     public static int RequiredLevel(string kind) => kind switch
     {
-        "ballista" => 2, "flame" => 4, _ => 1,
+        "ballista" => 2, "flame" => 4, "storm" => 6, "venom" => 8, _ => 1,
     };
-    public static int StageWaves(string stage) => stage == "frost" ? 20 : 15;
-    public static int StageLevel(string stage) => stage == "frost" ? 3 : 1;
+    public static int StageWaves(string stage) => stage switch { "frost" => 20, "ruins" => 25, "citadel" => 30, _ => 15 };
+    public static int StageLevel(string stage) => stage switch { "frost" => 3, "ruins" => 6, "citadel" => 10, _ => 1 };
 }
 
 /// <summary>Battle-only checkpoint; one preserved run per map.</summary>
@@ -60,6 +62,9 @@ public sealed record TdStageRun
     public bool Paused { get; set; }
     public bool Endless { get; set; }
     public bool LastStandUsed { get; set; }
+    // Zero means an older run predates exact challenge tracking.
+    public int ChallengeStartingLives { get; set; }
+    public int ChallengePeakTowers { get; set; }
     public int Speed { get; set; } = 1;
     public int NextEnemyId { get; set; } = 1;
     public int Spawned { get; set; }
@@ -75,6 +80,7 @@ public sealed record TdStageRun
     {
         Wave = s.Wave, Coins = s.Coins, Lives = s.Lives, Phase = s.Phase,
         Paused = s.Paused, Endless = s.Endless, LastStandUsed = s.LastStandUsed, Speed = s.Speed,
+        ChallengeStartingLives = s.ChallengeStartingLives, ChallengePeakTowers = s.ChallengePeakTowers,
         NextEnemyId = s.NextEnemyId, Spawned = s.Spawned, SpawnTotal = s.SpawnTotal,
         WaveKills = s.WaveKills, WaveEscapes = s.WaveEscapes, SpawnClock = s.SpawnClock,
         Ticks = s.Ticks, Towers = s.Towers.ToList(), Enemies = s.Enemies.ToList(),
@@ -83,6 +89,7 @@ public sealed record TdStageRun
     {
         s.Wave = Wave; s.Coins = Coins; s.Lives = Lives; s.Phase = Phase;
         s.Paused = Paused || Phase == "running"; s.Endless = Endless; s.LastStandUsed = LastStandUsed; s.Speed = Speed;
+        s.ChallengeStartingLives = ChallengeStartingLives; s.ChallengePeakTowers = ChallengePeakTowers;
         s.NextEnemyId = NextEnemyId; s.Spawned = Spawned; s.SpawnTotal = SpawnTotal;
         s.WaveKills = WaveKills; s.WaveEscapes = WaveEscapes;
         s.SpawnClock = Math.Max(0, SpawnClock); s.Ticks = Ticks;
@@ -96,6 +103,9 @@ public sealed record TdState
     public string Stage { get; set; } = "forest";
     public bool Endless { get; set; }
     public bool LastStandUsed { get; set; }
+    // Zero means an older run predates exact challenge tracking.
+    public int ChallengeStartingLives { get; set; }
+    public int ChallengePeakTowers { get; set; }
     public TdProgress Progress { get; set; } = new();
     public Dictionary<string, TdStageRun> StageRuns { get; set; } = new(StringComparer.Ordinal);
     public int Wave { get; set; }
@@ -117,6 +127,7 @@ public sealed record TdState
     public TdState Copy() => new()
     {
         Version = Version, Screen = Screen, Stage = Stage, Endless = Endless, LastStandUsed = LastStandUsed,
+        ChallengeStartingLives = ChallengeStartingLives, ChallengePeakTowers = ChallengePeakTowers,
         Progress = Progress.Copy(), StageRuns = StageRuns.ToDictionary(kv => kv.Key, kv => kv.Value.Copy(), StringComparer.Ordinal),
         Wave = Wave, Coins = Coins, Lives = Lives, Phase = Phase,
         Paused = Paused, Speed = Speed, NextEnemyId = NextEnemyId, Spawned = Spawned,
@@ -152,8 +163,12 @@ public static class TdMap
         new(445, 245), new(455, 530), new(632, 245), new(633, 460),
         new(850, 125), new(840, 365),
     ];
-    public static IReadOnlyList<TdPoint> PathFor(string stage) => stage == "frost" ? FrostPath : Path;
-    public static IReadOnlyList<TdPoint> PadsFor(string stage) => stage == "frost" ? FrostPads : Pads;
+    public static IReadOnlyList<TdPoint> ruinsPath { get; } = [new(0, 180), new(160, 180), new(160, 420), new(315, 420), new(315, 100), new(510, 100), new(510, 460), new(745, 460), new(745, 300), new(960, 300)];
+    public static IReadOnlyList<TdPoint> ruinsPads { get; } = [new(75, 90), new(75, 315), new(238, 295), new(233, 500), new(410, 220), new(410, 520), new(625, 180), new(625, 375), new(850, 195), new(860, 420)];
+    public static IReadOnlyList<TdPoint> citadelPath { get; } = [new(0, 430), new(145, 430), new(145, 155), new(345, 155), new(345, 340), new(565, 340), new(565, 100), new(760, 100), new(760, 410), new(960, 410)];
+    public static IReadOnlyList<TdPoint> citadelPads { get; } = [new(60, 330), new(65, 520), new(240, 260), new(245, 70), new(440, 235), new(440, 465), new(665, 205), new(665, 430), new(850, 280), new(865, 515)];
+    public static IReadOnlyList<TdPoint> PathFor(string stage) => stage switch { "frost" => FrostPath, "ruins" => ruinsPath, "citadel" => citadelPath, _ => Path };
+    public static IReadOnlyList<TdPoint> PadsFor(string stage) => stage switch { "frost" => FrostPads, "ruins" => ruinsPads, "citadel" => citadelPads, _ => Pads };
     public static double Distance(double dx, double dy) => Math.Sqrt(dx * dx + dy * dy);
     public static double PathLength { get; } = Length(Path);
     public static double Length(IReadOnlyList<TdPoint> path) => Enumerable.Range(1, path.Count - 1)
@@ -178,11 +193,11 @@ public sealed class TowerDefenseGame
 {
     public const int MaxWaves = 15;
     public const int MaxEndlessWave = 250;
-    public static readonly string[] TowerKinds = ["archer", "frost", "cannon", "ballista", "flame"];
-    public static readonly string[] Stages = ["forest", "frost"];
+    public static readonly string[] TowerKinds = ["archer", "frost", "cannon", "ballista", "flame", "storm", "venom"];
+    public static readonly string[] Stages = ["forest", "frost", "ruins", "citadel"];
     private IReadOnlyList<TdPoint> Path => TdMap.PathFor(State.Stage);
     private IReadOnlyList<TdPoint> Pads => TdMap.PadsFor(State.Stage);
-    public static readonly string[] EnemyKinds = ["grunt", "runner", "brute", "shield"];
+    public static readonly string[] EnemyKinds = ["grunt", "runner", "brute", "shield", "boss"];
     public TdState State { get; private set; }
 
     public TowerDefenseGame(TdState? saved = null)
@@ -221,15 +236,15 @@ public sealed class TowerDefenseGame
 
     private static bool Valid(TdState? s) =>
         s is { Version: 1 } && s.Wave is >= 0 and <= MaxEndlessWave
-        && s.Stage is "forest" or "frost" && s.Screen is "menu" or "skills" or "game"
+        && Stages.Contains(s.Stage) && s.Screen is "menu" or "skills" or "game"
         && s.Progress is { Level: >= 1 and <= 100, Experience: >= 0 and <= 100_000_000 }
-        && s.Progress.Skills is { Count: <= 8 }
+        && s.Progress.Skills is { Count: <= 11 }
         && s.Progress.Skills.All(kv => TdMastery.SkillCaps.TryGetValue(kv.Key, out int cap) && kv.Value >= 0 && kv.Value <= cap)
         && s.Progress.Skills.Values.Sum() <= s.Progress.Level - 1
-        && s.Progress.CompletedStages is { Count: <= 2 }
+        && s.Progress.CompletedStages is { Count: <= 4 }
         && s.Progress.CompletedStages.All(Stages.Contains)
-        && s.Progress.BestWaves is { Count: <= 2 } && s.Progress.BestWaves.All(kv => Stages.Contains(kv.Key) && kv.Value is >= 0 and <= MaxEndlessWave)
-        && s.StageRuns is { Count: <= 2 } && s.StageRuns.All(kv => Stages.Contains(kv.Key) && ValidRun(kv.Value, kv.Key))
+        && s.Progress.BestWaves is { Count: <= 4 } && s.Progress.BestWaves.All(kv => Stages.Contains(kv.Key) && kv.Value is >= 0 and <= MaxEndlessWave)
+        && s.StageRuns is { Count: <= 4 } && s.StageRuns.All(kv => Stages.Contains(kv.Key) && ValidRun(kv.Value, kv.Key))
         && s.Coins is >= 0 and <= 1_000_000 && s.Lives is >= 0 and <= 30
         && s.Phase is "planning" or "running" or "won" or "lost"
         && s.Speed is 1 or 2 && s.NextEnemyId is > 0 and < 100_000
@@ -240,7 +255,7 @@ public sealed class TowerDefenseGame
         && s.SpawnClock is > -1_000_000 and < 10
         && s.Towers is { Count: <= 10 } && s.Enemies is { Count: <= 100 }
         && s.Effects is { Count: <= 100 }
-        && s.Towers.All(t => t.Pad >= 0 && t.Pad < TdMap.Pads.Count
+        && s.Towers.All(t => t.Pad >= 0 && t.Pad < TdMap.PadsFor(s.Stage).Count
             && TowerKinds.Contains(t.Kind) && t.Level is >= 1 and <= 3
             && double.IsFinite(t.Cooldown) && t.Cooldown >= 0 && t.Cooldown <= 10 && t.Spent is >= 0 and <= 100_000)
         && s.Towers.Select(t => t.Pad).Distinct().Count() == s.Towers.Count
@@ -277,7 +292,7 @@ public sealed class TowerDefenseGame
     public static int BuildCost(string kind) => kind switch
     {
         "archer" => 70, "frost" => 105, "cannon" => 135,
-        "ballista" => 170, "flame" => 150, _ => int.MaxValue,
+        "ballista" => 170, "flame" => 150, "storm" => 195, "venom" => 165, _ => int.MaxValue,
     };
     private static int TotalListPrice(TdTower tower)
     {
@@ -301,8 +316,9 @@ public sealed class TowerDefenseGame
     private void ResetBattle(string stage)
     {
         TdState s = State;
-        s.Stage = stage; s.Endless = false; s.LastStandUsed = false; s.Wave = 0; s.Coins = 320 + 16 * s.Progress.Rank("capital");
+        s.Stage = stage; s.Endless = false; s.LastStandUsed = false; s.Wave = 0; s.Coins = 320 + (stage == "ruins" ? 50 : stage == "citadel" ? 80 : 0) + 16 * s.Progress.Rank("capital");
         s.Lives = 20 + 2 * s.Progress.Rank("fortify"); s.Phase = "planning";
+        s.ChallengeStartingLives = s.Lives; s.ChallengePeakTowers = 0;
         s.Paused = false; s.Speed = 1; s.NextEnemyId = 1; s.Spawned = 0;
         s.SpawnTotal = 0; s.WaveKills = 0; s.WaveEscapes = 0; s.SpawnClock = 0;
         s.Ticks = 0; s.Towers.Clear(); s.Enemies.Clear(); s.Effects.Clear();
@@ -396,6 +412,7 @@ public sealed class TowerDefenseGame
                 || s.Progress.Level < TdMastery.RequiredLevel(kind ?? ""))
                 return (false, "Occupied pad, unknown tower or insufficient coins.");
             s.Coins -= cost; s.Towers.Add(new(pad.Value, kind!, 1, 0, cost));
+            s.ChallengePeakTowers = Math.Max(s.ChallengePeakTowers, s.Towers.Count);
             return (true, "Tower built.");
         }
         if (current is null) return (false, "No tower at this position.");
@@ -422,6 +439,7 @@ public sealed class TowerDefenseGame
         "frost" => 152 + tower.Level * 9,
         "ballista" => 205 + tower.Level * 11,
         "flame" => 128 + tower.Level * 9,
+        "storm" => 165 + tower.Level * 10, "venom" => 142 + tower.Level * 12,
         _ => 162 + tower.Level * 12,
     };
     private static double Damage(TdTower tower) => tower.Kind switch
@@ -430,33 +448,35 @@ public sealed class TowerDefenseGame
         "frost" => 9 + tower.Level * 7,
         "ballista" => 49 + tower.Level * 24,
         "flame" => 16 + tower.Level * 11,
+        "storm" => 24 + tower.Level * 12, "venom" => 20 + tower.Level * 13,
         _ => 12 + tower.Level * 10,
     };
     private static double Interval(TdTower tower) => tower.Kind switch
     {
-        "cannon" => 1.55, "frost" => 0.9, "ballista" => 1.95, "flame" => 0.45, _ => 0.7,
+        "cannon" => 1.55, "frost" => 0.9, "ballista" => 1.95, "flame" => 0.45, "storm" => 1.15, "venom" => 0.85, _ => 0.7,
     };
     private static double MoveSpeed(string kind) => kind switch
     {
-        "runner" => 96, "brute" => 32, "shield" => 43, _ => 56,
+        "runner" => 96, "brute" => 32, "shield" => 43, "boss" => 28, _ => 56,
     };
     private static double MaxHealth(int wave, string kind) => kind switch
     {
         "runner" => 18 + wave * 6, "brute" => 72 + wave * 20,
-        "shield" => 40 + wave * 12, _ => 27 + wave * 10,
+        "shield" => 40 + wave * 12, "boss" => 160 + wave * 38, _ => 27 + wave * 10,
     };
     private static int Bounty(string kind) => kind switch
     {
-        "brute" => 21, "shield" => 15, "runner" => 10, _ => 12,
+        "brute" => 21, "shield" => 15, "runner" => 10, "boss" => 65, _ => 12,
     };
     private void Spawn()
     {
         TdState s = State;
         int n = s.Spawned++;
-        string kind = s.Wave >= 5 && n % 7 == 0 ? "shield"
+        string kind = (s.Stage is "ruins" or "citadel") && s.Wave % 5 == 0 && n == 0 ? "boss"
+            : s.Wave >= 5 && n % 7 == 0 ? "shield"
             : s.Wave >= 3 && n % 6 == 0 ? "brute"
             : n % 4 == 0 ? "runner" : "grunt";
-        s.Enemies.Add(new(s.NextEnemyId++, kind, 0, MaxHealth(s.Wave, kind) * (s.Stage == "frost" ? 1.14 : 1), 0));
+        s.Enemies.Add(new(s.NextEnemyId++, kind, 0, MaxHealth(s.Wave, kind) * (s.Stage switch { "frost" => 1.14, "ruins" => 1.22, "citadel" => 1.35, _ => 1 }), 0));
     }
 
     public bool Tick()
@@ -478,7 +498,7 @@ public sealed class TowerDefenseGame
                 if (s.SpawnClock <= 0)
                 {
                     Spawn();
-                    s.SpawnClock = s.Spawned < s.SpawnTotal ? 0.73 : 0;
+                    s.SpawnClock = s.Spawned < s.SpawnTotal ? (s.Stage == "citadel" ? 0.60 : s.Stage == "ruins" ? 0.67 : 0.73) : 0;
                 }
             }
             for (int i = s.Enemies.Count - 1; i >= 0; i--)
@@ -489,7 +509,7 @@ public sealed class TowerDefenseGame
                     Slow = Math.Max(0, enemy.Slow - delta) };
                 if (enemy.Distance >= TdMap.Length(Path))
                 {
-                    s.Lives = Math.Max(0, s.Lives - (enemy.Kind == "brute" ? 2 : 1));
+                    s.Lives = Math.Max(0, s.Lives - (enemy.Kind == "boss" ? 3 : enemy.Kind == "brute" ? 2 : 1));
                     s.WaveEscapes++;
                     s.Enemies.RemoveAt(i);
                 }
@@ -519,10 +539,10 @@ public sealed class TowerDefenseGame
                 TdEnemy? target = s.Enemies.Where(e =>
                 {
                     TdPoint point = TdMap.Position(Path, e.Distance);
-                    return TdMap.Distance(source.X - point.X, source.Y - point.Y) <= Radius(tower);
+                    return TdMap.Distance(source.X - point.X, source.Y - point.Y) <= Radius(tower) * (1 + .03 * s.Progress.Rank("reach"));
                 }).OrderByDescending(e => e.Distance).FirstOrDefault();
                 if (target is null) { s.Towers[i] = tower with { Cooldown = 0 }; continue; }
-                s.Towers[i] = tower with { Cooldown = Interval(tower) / (1 + (tower.Level - 1) * .12) };
+                s.Towers[i] = tower with { Cooldown = Interval(tower) / (1 + (tower.Level - 1) * .12 + .04 * s.Progress.Rank("haste")) };
                 TdPoint hit = TdMap.Position(Path, target.Distance);
                 s.Effects.Add(new(source.X, source.Y, hit.X, hit.Y, tower.Kind, 3));
                 double damage = Damage(tower) * (1 + .02 * s.Progress.Rank("focus"));
@@ -535,11 +555,30 @@ public sealed class TowerDefenseGame
                             Hit(enemy.Id, damage, false);
                     }
                 }
-                else Hit(target.Id, damage, tower.Kind == "frost");
+                else if (tower.Kind == "storm")
+                {
+                    // Chain from the first target to nearby enemies, losing damage per jump.
+                    var chain = s.Enemies.Where(e => e.Id != target.Id)
+                        .Select(e => (Enemy: e, Point: TdMap.Position(Path, e.Distance)))
+                        .Where(e => TdMap.Distance(e.Point.X - hit.X, e.Point.Y - hit.Y) <= 95)
+                        .OrderBy(e => TdMap.Distance(e.Point.X - hit.X, e.Point.Y - hit.Y))
+                        .Take(tower.Level + 1).ToArray();
+                    Hit(target.Id, damage, false);
+                    TdPoint previous = hit;
+                    double jumpDamage = damage;
+                    foreach (var next in chain)
+                    {
+                        jumpDamage *= .72;
+                        s.Effects.Add(new(previous.X, previous.Y, next.Point.X, next.Point.Y, "storm", 3));
+                        Hit(next.Enemy.Id, jumpDamage, false);
+                        previous = next.Point;
+                    }
+                }
+                else Hit(target.Id, damage, tower.Kind == "frost" || tower.Kind == "venom", tower.Kind == "venom");
             }
             if (s.Spawned >= s.SpawnTotal && s.Enemies.Count == 0)
             {
-                s.Coins += 35 + s.Wave * 9;
+                s.Coins += 35 + s.Wave * 9 + 6 * s.Progress.Rank("stipend");
                 s.Progress.WavesCleared++;
                 s.Progress.EnemiesDefeated += s.WaveKills;
                 s.Progress.EnemiesEscaped += s.WaveEscapes;
@@ -549,6 +588,11 @@ public sealed class TowerDefenseGame
                 if (victory)
                 {
                     s.Progress.Victories++;
+                    if (s.ChallengeStartingLives > 0)
+                    {
+                        if (!s.LastStandUsed && s.Lives == s.ChallengeStartingLives) s.Progress.PerfectVictories++;
+                        if (s.ChallengePeakTowers is > 0 and <= 3) s.Progress.MinimalVictories++;
+                    }
                     if (s.Progress.CompletedStages.Add(s.Stage)) GrantExperience(200);
                 }
                 s.Phase = victory ? "won" : "planning";
@@ -559,18 +603,18 @@ public sealed class TowerDefenseGame
         return true;
     }
 
-    private void Hit(int id, double amount, bool frost)
+    private void Hit(int id, double amount, bool frost, bool pierce = false)
     {
         TdState s = State;
         int index = s.Enemies.FindIndex(e => e.Id == id);
         if (index < 0) return;
         TdEnemy e = s.Enemies[index];
-        double armor = e.Kind == "shield" ? 5 : e.Kind == "brute" ? 2 : 0;
+        double armor = pierce ? 0 : e.Kind == "boss" ? 9 : e.Kind == "shield" ? 5 : e.Kind == "brute" ? 2 : 0;
         double hp = e.Hp - Math.Max(1, amount - armor);
         if (hp <= 0)
         {
-            s.Coins += Bounty(e.Kind); s.WaveKills++; s.Enemies.RemoveAt(index);
+            s.Coins += Bounty(e.Kind) + s.Progress.Rank("bounty"); s.WaveKills++; s.Enemies.RemoveAt(index);
         }
-        else s.Enemies[index] = e with { Hp = hp, Slow = frost ? 1.6 : e.Slow };
+        else s.Enemies[index] = e with { Hp = hp, Slow = frost ? Math.Max(e.Slow, pierce ? 0.8 : 1.6) : e.Slow };
     }
 }

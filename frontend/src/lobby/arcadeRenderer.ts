@@ -1,3 +1,4 @@
+import {drawNeonBlocks} from './neonBlocksRenderer';
 import {isExpansionRun} from './arcadeExpansionOneEngine';
 import {isExpansionTwoRun} from './arcadeExpansionTwoEngine';
 import {drawExpansionTwoRun} from './arcadeExpansionTwoRenderer';
@@ -20,6 +21,7 @@ function background(ctx:Context,state:ArcadeRunState){
   'meteor-miner':['#061525','#192949','#203348'],
   'circuit-rush':['#091a2b','#19303b','#12394a'],
   'shadow-heist':['#081827','#222b39','#193444'],
+  'neon-blocks':['#101d34','#22163e','#102435'],
   'pulse-perfect':['#0c1730','#302044','#172b39'],
   'midnight-wings':['#061b25','#16283a','#244541'],
   'cave-escape':['#071b23','#13272b','#0b151d'],
@@ -703,6 +705,7 @@ function endlessAscent(ctx:Context,state:AscentRun){
 }
 
 export function drawArcadeRun(ctx:Context,state:ArcadeRunState){
+ if(state.kind==='neon-blocks'){drawNeonBlocks(ctx,state,W,H);return;}
  if(isExpansionRun(state)){drawExpansionRun(ctx,state);return;}
  if(isExpansionTwoRun(state)){drawExpansionTwoRun(ctx,state);return;}
  ctx.save();

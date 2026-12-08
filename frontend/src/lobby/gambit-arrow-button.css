@@ -1,0 +1,26 @@
+/* All icon-only pagination uses this control, not the ornate text-button skin.
+   The repeated class gives the invariant precedence over local game/dialog button skins. */
+:is(.gambit-page,.gambit-dialog) button.gambit-arrow-button.gambit-arrow-button:is(:enabled,:disabled){
+ --arrow-width:36px;--arrow-height:34px;--arrow-icon:20px;
+ position:relative!important;display:inline-grid!important;place-items:center!important;
+ flex:0 0 var(--arrow-width)!important;box-sizing:border-box!important;
+ width:var(--arrow-width)!important;min-width:var(--arrow-width)!important;max-width:var(--arrow-width)!important;
+ height:var(--arrow-height)!important;min-height:var(--arrow-height)!important;max-height:var(--arrow-height)!important;
+ padding:0!important;margin:0!important;border:1px solid #9b8261!important;border-image:none!important;
+ border-radius:5px!important;background:linear-gradient(145deg,#312639,#1c1725)!important;
+ color:#f1d8ae!important;box-shadow:none!important;overflow:hidden!important;
+ line-height:1!important;transform:none!important;vertical-align:middle;align-self:center;cursor:pointer;
+}
+:is(.gambit-page,.gambit-dialog) button.gambit-arrow-button.gambit-arrow-button.arrow-compact:is(:enabled,:disabled){--arrow-width:28px;--arrow-height:24px;--arrow-icon:16px}
+:is(.gambit-page,.gambit-dialog) button.gambit-arrow-button.gambit-arrow-button::before,
+:is(.gambit-page,.gambit-dialog) button.gambit-arrow-button.gambit-arrow-button::after{content:none!important;display:none!important}
+:is(.gambit-page,.gambit-dialog) button.gambit-arrow-button.gambit-arrow-button>svg.gambit-arrow-icon{
+ position:absolute!important;inset:0!important;margin:auto!important;padding:0!important;
+ display:block!important;width:var(--arrow-icon)!important;height:var(--arrow-icon)!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ transform:none!important;pointer-events:none;overflow:visible;
+}
+:is(.gambit-page,.gambit-dialog) button.gambit-arrow-button.gambit-arrow-button:hover:enabled{border-color:#f0d19b!important;border-image:none!important;background:#49364b!important;box-shadow:0 0 10px #d5af6c44!important}
+:is(.gambit-page,.gambit-dialog) button.gambit-arrow-button.gambit-arrow-button:active:enabled{background:#251b2c!important;border-image:none!important}
+:is(.gambit-page,.gambit-dialog) button.gambit-arrow-button.gambit-arrow-button:disabled{opacity:.42;cursor:default;border-image:none!important}
+:is(.gambit-page,.gambit-dialog) button.gambit-arrow-button.gambit-arrow-button:focus-visible{outline:2px solid #f4d18c!important;outline-offset:2px}

@@ -1,3 +1,5 @@
+import { isRecord as obj } from '../bridge/guards';
+import { sendVersionedIntent } from '../bridge/transport';
 export const difficulties = ['Relaxed','Easy','Medium','Hard','Expert','Master'] as const;
 export type Difficulty = typeof difficulties[number];
 export type SudokuEntry = {id:Difficulty;canResume:boolean;elapsedSeconds:number;completed:number};
@@ -31,7 +33,8 @@ export type SudokuIntent =
  | {action:'sudoku.variant.erase'|'sudoku.variant.hint';index:number};
 export type SudokuReply = {requestId:string;success:boolean;message:string;revision:number};
 
-const obj=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+
+
 const integer=(v:unknown,limit=2_000_000_000):v is number=>
  typeof v==='number'&&Number.isSafeInteger(v)&&v>=0&&v<=limit;
 const name=(v:unknown):v is Difficulty=>typeof v==='string'&&
@@ -120,10 +123,7 @@ export function isSudokuReply(v:unknown):v is SudokuReply{
  typeof v.success==='boolean'&&typeof v.message==='string'&&v.message.length<=8192&&integer(v.revision);
 }
 export function issueSudokuIntent(session:string,revision:number,intent:SudokuIntent):string {
- const requestId=crypto.randomUUID();
- window.chrome?.webview?.postMessage({type:'lounge.sudoku.command',version:1,requestId,
-   session,expectedRevision:revision,...intent});
- return requestId;
+ return sendVersionedIntent('lounge.sudoku.command',session,revision,intent);
 }
 
 export function sudokuEditIntent(action:'sudoku.erase'|'sudoku.hint',selected:number):SudokuIntent|null {

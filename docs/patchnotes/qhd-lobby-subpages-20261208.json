@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "QHD lobby secondary pages",
+      "titleDe": "QHD-Untermenüs der Lobby",
+      "description": "Collections, Scratchcards, Shop, Statistics, Season Pass, Challenges, Vault, Daily Login, Player Profile and News now scale their layouts, typography and controls with the QHD viewport.",
+      "descriptionDe": "Sammlungen, Rubbellose, Shop, Statistik, Saisonpass, Aufgaben, Tresor, täglicher Login, Spielerprofil und News skalieren ihre Layouts, Schrift und Bedienelemente passend zur QHD-Auflösung."
+    }
+  ]
+}

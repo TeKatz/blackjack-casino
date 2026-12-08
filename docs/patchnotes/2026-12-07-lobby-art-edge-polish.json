@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby",
+    "arcade"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "A warmer arcade illustration",
+      "titleDe": "Ein stimmigeres Arcade-Motiv",
+      "description": "The arcade artwork now uses warm brass, wood and softer lighting to match the Midnight Club.",
+      "descriptionDe": "Das Arcade-Motiv nutzt jetzt warmes Messing, Holz und weichere Beleuchtung passend zum Midnight Club."
+    },
+    {
+      "category": "fix",
+      "title": "Cleaner lobby artwork edges",
+      "titleDe": "Saubere Lobby-Grafik",
+      "description": "The original Chill Lounge layers retain their proportions, and the hero's separate image planes no longer sample neighboring atlas strips.",
+      "descriptionDe": "Die ursprünglichen Chill-Lounge-Ebenen behalten ihre Proportionen. Die getrennten Hero-Bildebenen greifen nicht mehr auf benachbarte Atlasstreifen zu."
+    }
+  ]
+}

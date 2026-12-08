@@ -1,0 +1,59 @@
+/* Compact, full-viewport Valley presentation. Menus are overlays, not reserved layout rows. */
+.valley-main-menu{align-items:center;justify-content:center;isolation:isolate;padding:16px}
+.valley-menu-landscape{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;z-index:-3;pointer-events:none}
+.valley-menu-vignette{position:absolute;inset:0;background:linear-gradient(90deg,#17291fe8,#233b2760 55%,#17291f99);z-index:-2}
+.valley-visual .valley-menu-card,.valley-visual .valley-map-full-card,.valley-visual .valley-status-hud,.valley-visual .valley-toast{background:#3c2a1c;border:16px solid transparent;border-image:var(--valley-panel) 8 fill stretch;color:var(--valley-text);box-shadow:0 6px 24px #17231c55}
+.valley-menu-card{width:min(440px,100%);display:flex;flex-direction:column;gap:8px;padding:12px;max-height:calc(100vh - 32px);overflow:auto}
+.valley-main-card{width:min(500px,100%)}
+.valley-menu-title{text-align:center;padding:8px 0 12px}
+.valley-menu-title small{font-size:10px;letter-spacing:3px;color:#d7bc86}
+.valley-menu-title h1{font:600 clamp(28px,4vw,48px) Georgia,serif;color:#f5d6a0;margin:6px 0}
+.valley-menu-title p,.valley-menu-card p{color:#e0cba6;font-size:12px;line-height:1.5;margin:3px 0}
+.valley-menu-card h2{font:600 23px Georgia,serif;color:#f5d6a0;margin:4px 0}
+.valley-menu-card small{color:#dfc8a4;font-size:11px}
+.valley-main-buttons,.valley-profile-list{display:grid;gap:5px}
+.valley-visual .valley-menu-card button{min-height:39px;font-size:13px}
+.valley-visual .valley-profile-list button{display:flex;align-items:center;gap:9px;text-align:left;min-height:52px;padding:2px 6px}
+.valley-profile-number{display:grid;place-items:center;flex:none;width:29px;height:29px;background:#423124;color:#f8dfac;border:2px solid #97754d;font-weight:700}
+.valley-profile-list button>span:nth-child(2){flex:1;min-width:0}
+.valley-profile-list small{display:block;white-space:normal;line-height:1.2}
+.valley-profile-coins{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:11px}
+.valley-settings-fields{display:grid;gap:10px;padding:4px}
+.valley-settings-fields label{font-size:12px;display:grid;gap:5px}
+.valley-settings-fields label strong{justify-self:end}
+.valley-settings-fields .valley-settings-motion{display:flex;align-items:center;gap:6px}
+.valley-key-guide{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px;color:#dec6a0}
+.valley-key-guide b{grid-column:1/-1;color:#f4d8a1}
+.valley-visual .valley-map-routes{width:138px;border-width:8px;top:10px;left:10px;gap:3px}
+.valley-visual .valley-map-routes strong{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.valley-visual .valley-mini-map{height:88px;border-width:4px}
+.valley-visual .valley-map-expand{min-height:24px;padding:0 3px;border-width:4px;font-size:10px}
+.valley-visual .valley-status-hud{position:absolute;right:10px;top:10px;z-index:3;width:174px;border-width:8px;padding:5px;display:grid;gap:5px;pointer-events:none}
+.valley-status-row{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:12px;min-height:21px}
+.valley-status-row strong{display:flex;align-items:center;gap:3px;white-space:nowrap;min-width:0}
+.valley-status-row .valley-ui-icon{width:20px;height:20px}
+.valley-status-hud .valley-escape-key{pointer-events:auto;font-size:10px;min-height:24px;border-width:4px;padding:0 3px}
+.valley-status-hud .valley-energy{font-size:10px;gap:2px}
+.valley-status-hud .valley-energy span{display:flex;justify-content:space-between}
+.valley-status-hud .valley-energy [role=meter]{height:17px;border-width:5px}
+.valley-status-hud .valley-health [role=meter]{background:#432721}
+.valley-status-hud .valley-health i{background:linear-gradient(#ecad9c 0 25%,#bd6658 25% 80%,#914c44 80%)}
+.valley-visual .valley-game-hud{width:min(550px,calc(100% - 20px));bottom:12px}
+.valley-visual .valley-hotbar{border-width:8px}
+.valley-visual .valley-action-feedback{top:160px;right:10px}
+.valley-visual .valley-toast{position:absolute;z-index:6;left:50%;bottom:88px;transform:translateX(-50%);border-width:8px;padding:4px 8px;max-width:min(440px,90%);font-size:12px;pointer-events:none}
+.valley-modal-shade{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:#14251eb3;padding:16px}
+.valley-pause-card{width:min(350px,100%);padding:8px}
+.valley-map-full-card{width:min(980px,100%);height:min(740px,100%);min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:8px}
+.valley-map-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.valley-map-heading h2{font:600 22px Georgia,serif;margin:0;color:#f4d8a1}
+.valley-visual .valley-map-full-card .valley-mini-map{width:100%;height:100%;min-height:0;border-width:8px;padding:5px}
+.valley-map-full-card small{color:#dfc8a4}
+@media(max-width:700px){.valley-visual .valley-status-hud{width:146px;right:5px;top:5px;border-width:6px;padding:2px}.valley-visual .valley-map-routes{width:114px;left:5px;top:5px}.valley-visual .valley-mini-map{height:66px}.valley-visual .valley-menu-card{border-width:8px;padding:6px}.valley-profile-coins{display:none}}
+
+.valley-visual .valley-map-full{padding:10px}
+.valley-visual .valley-map-full-card{width:100%;height:100%;max-width:none;max-height:none;box-shadow:none}
+.valley-living .valley-play{width:100%;height:100%}
+.valley-visual .valley-status-hud .valley-health i[data-low=true]{background:linear-gradient(#f1a190 0 25%,#c05c4c 25% 80%,#9d4038 80%)}
+
+.valley-landmark-legend{display:grid;gap:4px;min-width:0}.valley-landmark-legend>div{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#e3c18f}.valley-landmark-legend span{white-space:normal}

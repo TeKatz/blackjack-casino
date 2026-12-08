@@ -6,6 +6,7 @@ import {rarityOrder} from './albumBridge';
 import type {AlbumCard,AlbumDraw,AlbumOpening,AlbumRarity,AlbumResult,AlbumSnapshot,AlbumTheme} from './albumBridge';
 import './album.css';
 import './albumPolish.css';
+import './grandCareer.css';
 import {playAlbumCue} from './albumAudio';
 import {albumRevealDelay,albumRevealSound,packRuptureTime} from './albumCinema';
 
@@ -74,6 +75,11 @@ export function ModernAlbum({data,loaded,language,animate,soundEnabled,result,on
  const [themeId,setThemeId]=useState('velvet-table');
  const [filter,setFilter]=useState<'all'|'owned'|'missing'>('all');
  const [query,setQuery]=useState('');
+ const [allThemes,setAllThemes]=useState(false);
+ const [favoriteOnly,setFavoriteOnly]=useState(false);
+ const [cardRarity,setCardRarity]=useState<AlbumRarity|'all'>('all');
+ const [favorites,setFavorites]=useState<string[]>(()=>{try{const raw:unknown=JSON.parse(localStorage.getItem('midnight.album.favorites.v1')||'[]');return Array.isArray(raw)?raw.filter((x):x is string=>typeof x==='string'&&x.length<=100).slice(0,136):[];}catch{return [];}});
+ const toggleFavorite=(id:string)=>setFavorites(prev=>{const next=prev.includes(id)?prev.filter(x=>x!==id):[...prev,id].slice(0,136);try{localStorage.setItem('midnight.album.favorites.v1',JSON.stringify(next));}catch{}return next;});
  const [rarity,setRarity]=useState<AlbumRarity>('Common');
  const [phase,setPhase]=useState<Phase>('browse');
  const [revealed,setRevealed]=useState(0);
@@ -97,9 +103,10 @@ export function ModernAlbum({data,loaded,language,animate,soundEnabled,result,on
  const openActive=phase!=='browse';
  const fullTitle=theme?.ultraRare?'ULTRA RARE COLLECTION':'THE COLLECTOR ARCHIVE';
  const activeCard=inspectorId?themes.flatMap(t=>t.cards.map(c=>({card:c,theme:t}))).find(x=>x.card.id===inspectorId):undefined;
- const visibleCards=useMemo(()=>theme?.cards.filter(c=>(filter==='all'||(filter==='owned'?c.owned:!c.owned))
- &&(!query.trim()||(c.name+' '+theme.name+' '+c.rarity).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())))??[],
- [theme,filter,query]);
+ const visibleCards=useMemo(()=>(allThemes||favoriteOnly?themes:theme?[theme]:[]).flatMap(t=>t.cards.map(card=>({card,theme:t}))).filter(({card:c,theme:t})=>
+ (filter==='all'||(filter==='owned'?c.owned:!c.owned))&&(!favoriteOnly||(c.owned&&favorites.includes(c.id)))&&
+ (cardRarity==='all'||c.rarity===cardRarity)&&(!query.trim()||(c.name+' '+t.name+' '+c.rarity).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))),
+ [theme,themes,filter,query,allThemes,favoriteOnly,favorites,cardRarity]);
  const selectedPackCount=data.pending?0:(currentPack?.owned??0);
  // Completion only clears the committed native receipt; it does not credit
  // any rewards a second time.
@@ -299,18 +306,19 @@ export function ModernAlbum({data,loaded,language,animate,soundEnabled,result,on
     <h2>{de?'Kollektionen':'Collections'}</h2>
     {themes.map(t=><button type="button" key={t.id} data-theme-id={t.id} aria-current={t.id===theme?.id?'true':undefined}
     className={'album-theme-item '+(t.id===theme?.id?'selected ':'')+(t.ultraRare?'ultra ':'')+(t.owned===t.total?'completed':'')}
-    style={{'--theme-accent':t.accent} as CSSProperties} onClick={()=>{setThemeId(t.id);setFilter('all');setQuery('');}}>
+    style={{'--theme-accent':t.accent} as CSSProperties} onClick={()=>{setThemeId(t.id);setAllThemes(false);setFavoriteOnly(false);setFilter('all');setCardRarity('all');setQuery('');}}>
     <span className="album-theme-symbol">{t.symbol}</span><span className="album-theme-name">{t.name}
      <small>{t.owned===t.total?(de?'✓ VOLLSTÄNDIG':'✓ COMPLETE'):t.ultraRare?'ULTRA RARE':'COLLECTION'}</small></span><strong>{t.owned}/{t.total}</strong></button>)}
    </aside>
    <div className="album-gallery">
    {theme&&<><header className="album-gallery-header" style={{'--theme-accent':theme.accent} as CSSProperties}>
     <div><span className="shop-eyebrow">{fullTitle}</span>
-    <h2><span aria-hidden="true">{theme.symbol}</span> {theme.name}</h2>
+    <h2><span aria-hidden="true">{theme.symbol}</span> {favoriteOnly?(de?'Meine Lieblingskarten':'My favorite cards'):allThemes?(de?'Alle Kollektionen':'All collections'):theme.name}</h2>
     <p>{theme.owned}/{theme.total} {de?'Karten entdeckt':'cards discovered'}</p></div>
     <div className="album-theme-progress" role="progressbar" aria-valuemin={0} aria-valuemax={theme.total}
      aria-valuenow={theme.owned}><span style={{width:(theme.owned/theme.total)*100+'%'}}/></div>
    </header>
+   <div className="album-extra-filters"><label><input type="checkbox" checked={allThemes} onChange={e=>setAllThemes(e.target.checked)}/> {de?'Alle Kollektionen':'All collections'}</label><label><input type="checkbox" checked={favoriteOnly} onChange={e=>{setFavoriteOnly(e.target.checked);setFilter('all');}}/> ★ {de?'Lieblingskarten':'Favorites'}</label><label>{de?'Seltenheit':'Rarity'} <select value={cardRarity} onChange={e=>setCardRarity(e.target.value as AlbumRarity|'all')}><option value="all">{de?'Alle':'All'}</option>{rarityOrder.map(r=><option key={r} value={r}>{rarityTitle(r,de)}</option>)}</select></label></div>
    <div className="album-gallery-tools"><div className="record-category-list">
    {(['all','owned','missing'] as const).map(k=><button className={'record-category '+(filter===k?'active':'')}
     key={k} onClick={()=>setFilter(k)} type="button">{k==='all'?(de?'Alle':'All'):k==='owned'?(de?'Gefunden':'Owned'):(de?'Fehlend':'Missing')}</button>)}</div>
@@ -318,8 +326,8 @@ export function ModernAlbum({data,loaded,language,animate,soundEnabled,result,on
      <span aria-hidden="true">⌕</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)}
       placeholder={de?'Motiv suchen…':'Search card titles…'}/></label></div>
    <div className={'album-card-grid '+(theme.ultraRare?'ultra':'')} data-album-theme={theme.id}>
-    {visibleCards.map(card=><CollectionCard key={card.id} de={de} index={card.number}
-      card={{...card,theme:theme.name,ultraRare:theme.ultraRare}}
+    {visibleCards.map(({card,theme:source})=><CollectionCard key={card.id} de={de} index={card.number}
+      card={{...card,theme:source.name,ultraRare:source.ultraRare,badge:card.owned&&favorites.includes(card.id)?'★':undefined}}
       onInspect={()=>card.owned&&setInspectorId(card.id)}/>)}
    </div>
    {visibleCards.length===0&&<p className="record-empty">{de?'Keine passenden Karten.':'No cards match the filter.'}</p>}
@@ -439,6 +447,7 @@ export function ModernAlbum({data,loaded,language,animate,soundEnabled,result,on
     </div>
     <div className="album-inspector-lore"><span className="shop-eyebrow">THE MIDNIGHT CLUB · ARCHIVE ENTRY</span>
      <h2>{activeCard.card.name}</h2><strong>{activeCard.theme.name} · {activeCard.card.rarity}</strong>
+     <button type="button" className="record-category" aria-pressed={favorites.includes(activeCard.card.id)} onClick={()=>toggleFavorite(activeCard.card.id)}>{favorites.includes(activeCard.card.id)?(de?'★ Favorit entfernen':'★ Remove favorite'):(de?'☆ Als Favorit speichern':'☆ Save favorite')}</button>
      <p>{activeCard.card.lore|| (de?'Dieser Eintrag ist noch versiegelt.':'This archive entry remains sealed.')}</p>
      <button type="button" className="record-reset" onClick={()=>setInspectorId(null)}>
       {de?'Zurück zum Album':'Return to album'}</button>

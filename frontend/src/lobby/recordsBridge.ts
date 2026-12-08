@@ -5,8 +5,9 @@ export type ChallengeEntry={
   id:string;name:string;description:string;category:string;isAdventure:boolean;isEndgame:boolean;
   progress:number;goal:number;progressLabel:string;goalLabel:string;fraction:number;
   complete:boolean;claimed:boolean;canClaim:boolean;automaticallyAwarded:boolean;
-  coinReward:number;pack:string|null;empireBoost:string|null;
+  coinReward:number;pack:string|null;
   cosmeticReward?:string|null;cosmeticRewardVariant?:string|null;
+  cosmeticRewardKind?:'Title'|'Frame'|'Portrait'|'CardSet'|'DiceSet'|null;
 };
 export type ChallengesSnapshot={
   total:number;complete:number;claimed:number;ready:number;readyCoins:number;
@@ -14,7 +15,7 @@ export type ChallengesSnapshot={
 };
 export type StatMetric={label:string;value:string};
 export type GameStatistics={
-  id:string;title:string;category:'tables'|'slots'|'relaxed';net:string|null;positive:boolean;
+  id:string;title:string;category:'tables'|'slots'|'relaxed'|'arcade';net:string|null;positive:boolean;
   metrics:StatMetric[];
 };
 export type StatisticsSnapshot={
@@ -24,6 +25,8 @@ export type StatisticsSnapshot={
   tables:{name:string;hands:string;net:string;positive:boolean;rounds:string;winRate:string}[];
 };
 export type CosmeticIdentityOption={id:string;name:string;description:string;visualVariant:string};
+export type PrestigeOutcome={success:boolean;message:string;prestige:number;level:number;
+ reward:{prestige:number;coinsEarned:number}|null;};
 export type AccountSnapshot={
  displayName:string;level:number;prestige:number;coins:string;title:string;portraitId:string;
  titleVariant?:string;portraitVariant?:string;frameVariant?:string;
@@ -55,6 +58,7 @@ export type RecordsMessage=
   {type:'lobby.records.snapshot';data:{page:'challenges';snapshot:ChallengesSnapshot}|{page:'statistics';snapshot:StatisticsSnapshot}|{page:'profile';snapshot:AccountSnapshot}|{page:'history';snapshot:HistorySnapshot}|{page:'season';snapshot:SeasonsSnapshot}|{page:'vault';snapshot:VaultSnapshot}|{page:'album';snapshot:AlbumSnapshot}}|
   {type:'lobby.records.result';data:{success:boolean;message:string;id:string}}|
   {type:'lobby.records.vault.result';data:{success:boolean;message:string;reward:VaultReward|null}}|
+  {type:'lobby.profile.prestige.result';data:PrestigeOutcome}|
   {type:'lobby.album.result';data:AlbumResult};
 export type ChallengeStatus='all'|'ready'|'progress'|'claimed'|'unclaimed';
 const obj=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -71,8 +75,9 @@ export function isChallenges(x:unknown):x is ChallengesSnapshot{
     &&['name','description','category','progressLabel','goalLabel'].every(k=>str(e[k]))
     &&['isAdventure','isEndgame','complete','claimed','canClaim','automaticallyAwarded'].every(k=>typeof e[k]==='boolean')
     &&num(e.progress)&&num(e.goal)&&pct(e.fraction)&&count(e.coinReward)
-    &&(e.pack===null||str(e.pack))&&(e.empireBoost===null||str(e.empireBoost))
+    &&(e.pack===null||str(e.pack))
     &&(e.cosmeticReward===undefined||e.cosmeticReward===null||str(e.cosmeticReward))
+    &&(e.cosmeticRewardKind===undefined||e.cosmeticRewardKind===null||['Title','Frame','Portrait','CardSet','DiceSet'].includes(String(e.cosmeticRewardKind)))
     &&(e.cosmeticRewardVariant===undefined||e.cosmeticRewardVariant===null
        ||str(e.cosmeticRewardVariant)&&/^[a-z0-9-]{1,100}$/.test(e.cosmeticRewardVariant)));
 }
@@ -86,7 +91,7 @@ export function isStatistics(x:unknown):x is StatisticsSnapshot{
   if(!['rounds','hands','playtime','won','lost','pushes','wagered','net','blackjacks','bestStreak']
     .every(k=>str(session[k])))return false;
   return x.games.every((g:unknown)=>obj(g)&&str(g.id)&&str(g.title)
-    &&['tables','slots','relaxed'].includes(String(g.category))
+    &&['tables','slots','relaxed','arcade'].includes(String(g.category))
     &&(g.net===null||str(g.net))&&typeof g.positive==='boolean'
     &&Array.isArray(g.metrics)&&g.metrics.length<=40&&g.metrics.every((m:unknown)=>
       obj(m)&&str(m.label)&&str(m.value)))
@@ -115,6 +120,12 @@ export function isAccount(x:unknown):x is AccountSnapshot{
     ||!['level','prestige','ownedCosmetics','ownedCards','totalCards'].every(k=>count(x[k])))return false;
  return ['portraits','titles'].every(k=>Array.isArray(x[k])&&(x[k] as unknown[]).length<=500
     &&(x[k] as unknown[]).every(v=>obj(v)&&str(v.id)&&str(v.name)&&str(v.description)&&str(v.visualVariant)));
+}
+export function isPrestigeOutcome(x:unknown):x is PrestigeOutcome{
+ return obj(x)&&typeof x.success==='boolean'&&str(x.message)&&x.message.length<800
+   &&count(x.prestige)&&count(x.level)&&x.level<=100
+   &&(x.reward===null||(obj(x.reward)&&count(x.reward.prestige)&&count(x.reward.coinsEarned)
+     &&x.reward.coinsEarned<=500&&x.reward.prestige===x.prestige));
 }
 export function isHistory(x:unknown):x is HistorySnapshot{
  return obj(x)&&count(x.total)&&Array.isArray(x.entries)&&x.entries.length<=250
@@ -162,6 +173,8 @@ export function onRecordsMessage(handle:(message:RecordsMessage)=>void):()=>void
     if(m.type==='lobby.records.result'
       &&typeof m.data.success==='boolean'&&str(m.data.message)&&m.data.message.length<800&&str(m.data.id))
       handle({type:m.type,data:{success:m.data.success,message:m.data.message,id:m.data.id}});
+    if(m.type==='lobby.profile.prestige.result'&&isPrestigeOutcome(m.data))
+      handle({type:m.type,data:m.data});
   };
   host.addEventListener('message',listener);
   return()=>host.removeEventListener('message',listener);
@@ -181,13 +194,13 @@ export const previewChallenges:ChallengesSnapshot={
   entries:[
     {id:'bj-50',name:'A Seat at the Table',description:'Play 50 Blackjack rounds.',category:'Blackjack',
       isAdventure:false,isEndgame:false,progress:50,goal:50,progressLabel:'50',goalLabel:'50',
-      fraction:1,complete:true,claimed:false,canClaim:true,automaticallyAwarded:false,coinReward:250,pack:'Common',empireBoost:null},
+      fraction:1,complete:true,claimed:false,canClaim:true,automaticallyAwarded:false,coinReward:250,pack:'Common'},
     {id:'manor-500',name:'After Dark',description:'Play 500 paid spins in Midnight Manor.',category:'Midnight Manor',
       isAdventure:false,isEndgame:false,progress:180,goal:500,progressLabel:'180',goalLabel:'500',
-      fraction:.36,complete:false,claimed:false,canClaim:false,automaticallyAwarded:false,coinReward:500,pack:null,empireBoost:null},
+      fraction:.36,complete:false,claimed:false,canClaim:false,automaticallyAwarded:false,coinReward:500,pack:null},
     {id:'bj-1000',name:'Master Dealer',description:'Play 1000 rounds.',category:'Blackjack',
       isAdventure:false,isEndgame:true,progress:50,goal:1000,progressLabel:'50',goalLabel:'1,000',
-      fraction:.05,complete:false,claimed:false,canClaim:false,automaticallyAwarded:false,coinReward:1200,pack:null,empireBoost:null},
+      fraction:.05,complete:false,claimed:false,canClaim:false,automaticallyAwarded:false,coinReward:1200,pack:null},
   ],
 };
 export const previewAccount:AccountSnapshot={

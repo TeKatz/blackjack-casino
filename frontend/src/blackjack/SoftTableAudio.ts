@@ -1,3 +1,4 @@
+import { resumeOptionalAudio, closeOptionalAudio } from '../audio/contextLifecycle';
 /**
  * Soft, original table Foley: felt/card movement, muted chips, and a bespoke
  * four-note win flourish. All oscillators/noise are synthesised locally.
@@ -12,7 +13,7 @@ export class SoftTableAudio{
     if(!enabled||this.disposed||typeof AudioContext==='undefined')return;
     try{
       if(!this.context)this.context=new AudioContext();
-      if(this.context.state==='suspended')void this.context.resume().catch(()=>{});
+      resumeOptionalAudio(this.context);
     }catch{/* Missing/unavailable audio devices must never interrupt a hand. */}
   }
   private ready(enabled:boolean):AudioContext|null{
@@ -80,6 +81,6 @@ export class SoftTableAudio{
     this.disposed=true;
     const ctx=this.context;
     this.context=null;this.noise=null;
-    if(ctx)void ctx.close().catch(()=>{});
+    closeOptionalAudio(ctx);
   }
 }

@@ -29,6 +29,15 @@ function Require-PackageFile([string]$relative, [string]$expectedSha = '') {
 try {
     Require-PackageFile 'BlackjackCasino.NativeShell.exe'
     Require-PackageFile 'BlackjackCasino.Desktop.exe'
+    Require-PackageFile 'LICENSE.txt' (Get-FileHash (Join-Path $PSScriptRoot '../LICENSE') -Algorithm SHA256).Hash
+    Require-PackageFile 'COMMUNITY-CONTENT.md' (Get-FileHash (Join-Path $PSScriptRoot '../docs/legal/COMMUNITY-CONTENT.md') -Algorithm SHA256).Hash
+    Require-PackageFile 'THIRD-PARTY-NOTICES.txt' (Get-FileHash (Join-Path $PSScriptRoot '../docs/legal/THIRD-PARTY-NOTICES.txt') -Algorithm SHA256).Hash
+    Require-PackageFile 'Licenses/ASSET-LICENSES.json' (Get-FileHash (Join-Path $PSScriptRoot '../frontend/src/lobby/asset-licenses.json') -Algorithm SHA256).Hash
+    Require-PackageFile 'Licenses/GeneralUser-GS-license.txt' (Get-FileHash (Join-Path $source 'Music/GeneralUser-GS-license.txt') -Algorithm SHA256).Hash
+    foreach ($font in @('OFL-AlegreyaSans.txt','OFL-Cinzel.txt')) {
+        Require-PackageFile "Licenses/$font" (Get-FileHash (Join-Path $PSScriptRoot "../games/midnight-descent/fonts/$font") -Algorithm SHA256).Hash
+    }
+    Require-PackageFile 'ModernFrontend/licenses/frontend-dependencies.txt'
     Require-PackageFile 'ModernFrontend/lobby.html'
     Require-PackageFile 'ModernFrontend/index.html'
     Require-PackageFile 'ModernFrontend/empire.html'
@@ -41,11 +50,24 @@ try {
     foreach ($atlas in $manifest.Atlases) {
         Require-PackageFile "ModernFrontend/album/atlas/$($atlas.File)" $atlas.Sha256
     }
-    $empireImages = @(Get-ChildItem (Join-Path $source 'Empire') -Filter '*.png' -File)
-    if ($empireImages.Count -ne 11) { throw 'Expected eleven original Empire images.' }
-    foreach ($art in $empireImages) {
-        $relative = "ModernFrontend/empire-art/$($art.Name)"
-        Require-PackageFile $relative (Get-FileHash $art.FullName -Algorithm SHA256).Hash
+    $aliases = Get-Content (Join-Path $PSScriptRoot '../frontend/shared-assets.json') -Raw | ConvertFrom-Json
+    foreach ($alias in $aliases) {
+        if (!$alias.target.StartsWith('frontend/public/')) { continue }
+        $relative = $alias.target.Substring('frontend/public/'.Length)
+        $original = Join-Path (Join-Path $PSScriptRoot '..') $alias.source
+        Require-PackageFile "ModernFrontend/$relative" (Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash
+    }
+    $retired = Get-Content (Join-Path $PSScriptRoot '../frontend/retired-artwork.json') -Raw | ConvertFrom-Json
+    foreach ($alias in $retired) {
+        $relative = $alias.target.Substring('frontend/public/'.Length)
+        if (Test-Path -LiteralPath (Join-Path $app "ModernFrontend/$relative")) {
+            throw "Duplicate retired artwork still packaged: $relative"
+        }
+    }
+    $empireArt = @(Get-ChildItem (Join-Path $source 'Empire') -Filter '*.png' -File)
+    if ($empireArt.Count -ne 11) { throw 'Empire room artwork set is incomplete.' }
+    foreach ($art in $empireArt) {
+        Require-PackageFile "ModernFrontend/empire-art/$($art.Name)" (Get-FileHash $art.FullName -Algorithm SHA256).Hash
     }
     $nineLives = @(Get-ChildItem (Join-Path $source 'NineLives') -Filter '*.jpg' -File)
     if ($nineLives.Count -ne 8) { throw 'Expected eight original Nine Lives images.' }
@@ -61,7 +83,7 @@ try {
         Success = $true
         Host = 'NativeShell'
         AtlasCount = @($manifest.Atlases).Count
-        EmpireCount = $empireImages.Count
+        EmpireCount = $empireArt.Count
         NineLivesCount = $nineLives.Count
         LicensedSoundtracks = $soundtracks.Count
         Files = $checked.ToArray()

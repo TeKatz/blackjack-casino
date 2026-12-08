@@ -12,6 +12,13 @@ namespace BlackjackCasino.NativeShell;
 /// </summary>
 internal static class NativeShellWebSmoke
 {
+    // WebView2's cold environment/controller initialization can be substantially
+    // slower on a clean GitHub Actions Windows runner than on a developer PC.
+    // The UI acknowledgement has a separate bounded deadline in NativeShellForm.
+    private const int StartupPollAttempts =
+        (NativeShellForm.BrowserInitializationTimeoutMs +
+         NativeShellForm.BrowserUiReadyTimeoutMs + 5000) / 100;
+
     internal static int Run()
     {
         string root = Path.Combine(Path.GetTempPath(),
@@ -39,7 +46,7 @@ internal static class NativeShellWebSmoke
         // occupy the entire native window, without the migration tab strip or
         // preview diagnostic footer.
         using var form = new NativeShellForm(candidate,
-            migrationCandidate: true, managedRelease: true);
+            migrationCandidate: true, managedRelease: true, unattendedSmoke: true);
         if (form.Controls.Count != 1 || form.Controls[0] is not Panel host
             || host.Dock != DockStyle.Fill)
             throw new InvalidOperationException(
@@ -52,7 +59,7 @@ internal static class NativeShellWebSmoke
                 // Exercise the actual startup path and avoid racing a second
                 // WebView2 initialization against the initial React lobby.
                 bool startupLobbyReady = false;
-                for (int attempt = 0; attempt < 180; attempt++)
+                for (int attempt = 0; attempt < StartupPollAttempts; attempt++)
                 {
                     if (form.BrowserMode is null && form.BrowserReady
                         && form.BrowserCore is not null)
@@ -60,11 +67,14 @@ internal static class NativeShellWebSmoke
                         startupLobbyReady = true;
                         break;
                     }
+                    if (form.BrowserStartupDiagnostic.Contains("phase=failed:", StringComparison.Ordinal))
+                        break;
                     await Task.Delay(100);
                 }
                 if (!startupLobbyReady)
                     throw new InvalidOperationException(
-                        "Native React startup lobby did not acknowledge its UI within the watchdog.");
+                        "Native React startup lobby did not acknowledge its UI. " +
+                        form.BrowserStartupDiagnostic);
                 string imported = await form.BrowserCore!.ExecuteScriptAsync(
                     "(()=>{const p=document.querySelector('.profile-widget');"
                     + "const b=document.querySelector('.lobby-finances');"
@@ -73,6 +83,135 @@ internal static class NativeShellWebSmoke
                 if (imported != "true")
                     throw new InvalidOperationException(
                         "The imported profile/wallet was not restored in the real React lobby.");
+                // News is a one-time startup dialog, not a preview-only mock.
+                // It must contain editorial copy from the installed offline feed.
+                string newsOpened = await form.BrowserCore.ExecuteScriptAsync(
+                    "(()=>{const dialog=document.querySelector('dialog.casino-news-editorial');"
+                    + "return !!dialog?.open&&dialog.querySelectorAll('.news-editorial-item').length>0"
+                    + "&&!!dialog.querySelector('.news-editorial-enter')"
+                    + "&&dialog.querySelector('.news-editorial-body').getBoundingClientRect().height>0"
+                    + "&&dialog.querySelector('.news-editorial-item').getBoundingClientRect().height>0;})()");
+                if (newsOpened != "true")
+                    throw new InvalidOperationException(
+                        "NativeShell first launch did not open its editorial News dialog.");
+                if (Environment.GetEnvironmentVariable("CASINO_EXPECT_RELEASE_NEWS") == "1")
+                {
+                    if (!NativePlayerNews.Current.ReleaseSpecific)
+                        throw new InvalidOperationException("The generated local patchnotes were not loaded for this release.");
+                    string actualNews = await form.BrowserCore.ExecuteScriptAsync(
+                        "document.querySelector('.news-editorial-shell')?.dataset.releaseSpecific==='true'"
+                        + " && document.querySelectorAll('.news-editorial-item').length=== "
+                        + NativePlayerNews.Current.Entries.Length);
+                    if (actualNews != "true")
+                        throw new InvalidOperationException("Release-specific patchnotes did not reach the lobby.");
+                }
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('dialog.casino-news-editorial .news-editorial-enter')?.click()");
+                await Task.Delay(100);
+                string newsClosed = await form.BrowserCore.ExecuteScriptAsync(
+                    "!document.querySelector('dialog.casino-news-editorial')");
+                if (newsClosed != "true")
+                    throw new InvalidOperationException("News could not be dismissed.");
+
+                // The same native preview used by F8 must produce real responsive
+                // viewport metrics, even on a runner without a 4K monitor.
+                const string viewportMetrics = "JSON.stringify([window.innerWidth,window.innerHeight,window.devicePixelRatio])";
+                string originalMetrics = await form.BrowserCore!.ExecuteScriptAsync(viewportMetrics);
+                foreach (var target in new[] { new Size(1920, 1080), new Size(2560, 1440), new Size(3840, 2160) })
+                {
+                    await form.SetResolutionPreviewAsync(target);
+                    bool matched = false;
+                    for (int attempt = 0; attempt < 30; attempt++)
+                    {
+                        string metrics = await form.BrowserCore!.ExecuteScriptAsync(
+                            $"window.innerWidth==={target.Width} && window.innerHeight==={target.Height} && window.devicePixelRatio===1");
+                        if (metrics == "true") { matched = true; break; }
+                        await Task.Delay(100);
+                    }
+                    if (!matched)
+                        throw new InvalidOperationException($"Resolution preview did not expose {target.Width} × {target.Height} CSS pixels.");
+                    if (target.Width is 1920 or 2560)
+                    {
+                        const string measure = """
+                            (()=>{const header=document.querySelector('.lobby-topbar'),
+                              rail=document.querySelector('.editorial-nav'),
+                              avatar=document.querySelector('.editorial-profile .cosmetic-frame'),
+                              label=document.querySelector('.editorial-nav .lobby-nav-label'),
+                              member=document.querySelector('.editorial-profile strong'),
+                              action=document.querySelector('.editorial-home .lobby-gold-button');
+                              if(!header||!rail||!avatar||!label||!member||!action)return false;
+                              const box=e=>e.getBoundingClientRect(),font=e=>parseFloat(getComputedStyle(e).fontSize);
+                              const h=box(header),n=box(rail),p=box(avatar);
+                              const m={header:h.height,rail:n.width,avatar:p.width,label:font(label),member:font(member),action:font(action)};
+                              if(innerWidth===1920){window.__lobbyFhd=m;return true;}
+                              const b=window.__lobbyFhd;
+                              return !!b&&Object.keys(m).every(k=>m[k]>=b[k]*1.18)
+                                &&p.width>=72&&h.right<=innerWidth+2&&n.bottom<=innerHeight+2
+                                &&[...header.children].every(e=>box(e).right<=innerWidth+2);
+                            })()
+                            """;
+                        bool lobbyScaled = false;
+                        for (int attempt = 0; attempt < 30; attempt++)
+                        {
+                            if (await form.BrowserCore!.ExecuteScriptAsync(measure) == "true")
+                            { lobbyScaled = true; break; }
+                            await Task.Delay(100);
+                        }
+                        if (!lobbyScaled)
+                            throw new InvalidOperationException("Lobby chrome, member portrait or typography did not scale at " + target.Width);
+                        // Move the real banner to both pointer extremes and verify the
+                        // independent decoded image rectangles still cover every edge.
+                        bool heroReady = false;
+                        const string heroBounds = """
+                            (()=>{const h=document.querySelector('.lobby-hero'),a=h?.querySelector('.lobby-hero-art');
+                              if(!h||!a||h.dataset.artReady!=='true')return false;
+                              const r=a.getBoundingClientRect(),planes=[...a.querySelectorAll('img.lobby-hero-layer')];
+                              return planes.length===4&&new Set(planes.map(p=>p.src)).size===4&&planes.every(p=>{
+                                const b=p.getBoundingClientRect();
+                                return p.naturalWidth===2172&&p.naturalHeight===724
+                                  &&b.left<=r.left&&b.top<=r.top&&b.right>=r.right&&b.bottom>=r.bottom;
+                              });
+                            })()
+                            """;
+                        for (int attempt = 0; attempt < 50; attempt++)
+                        {
+                            if (await form.BrowserCore.ExecuteScriptAsync(heroBounds) == "true")
+                            { heroReady = true; break; }
+                            await Task.Delay(100);
+                        }
+                        if (!heroReady)
+                            throw new InvalidOperationException("Lobby hero failed to decode or cover its frame at " + target.Width);
+                        foreach (bool end in new[] { false, true })
+                        {
+                            await form.BrowserCore.ExecuteScriptAsync(
+                                "(()=>{const h=document.querySelector('.lobby-hero'),r=h.getBoundingClientRect();"
+                                + "h.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',clientX:"
+                                + (end ? "r.right" : "r.left") + ",clientY:" + (end ? "r.bottom" : "r.top") + "}));})()");
+                            await Task.Delay(400);
+                            if (await form.BrowserCore.ExecuteScriptAsync(heroBounds) != "true")
+                                throw new InvalidOperationException("Lobby parallax exposed an edge at " + target.Width);
+                        }
+                        await form.BrowserCore.ExecuteScriptAsync(
+                            "document.querySelector('.lobby-hero').dispatchEvent(new PointerEvent('pointerleave'))");
+
+                    }
+                }
+                await form.SetResolutionPreviewAsync(null);
+                string nativeMetrics = "";
+                for (int attempt = 0; attempt < 50; attempt++)
+                {
+                    nativeMetrics = await form.BrowserCore!.ExecuteScriptAsync(viewportMetrics);
+                    if (nativeMetrics == originalMetrics) break;
+                    await Task.Delay(100);
+                }
+                if (nativeMetrics != originalMetrics)
+                    throw new InvalidOperationException(
+                        $"Resolution preview did not restore native metrics. Expected {originalMetrics}, actual {nativeMetrics}.");
+                var fit = NativeShellForm.FitResolutionPreview(new System.Drawing.Size(1920, 1080), new System.Drawing.Size(3840, 2160));
+                if (fit != new System.Drawing.Rectangle(0, 0, 1920, 1080))
+                    throw new InvalidOperationException("4K fit geometry is incorrect.");
+                Console.WriteLine("PASS: QHD and UHD preview metrics and native reset.");
+                
                 // The history screen must be populated from the isolated
                 // imported hand-history file, not the live WPF user profile.
                 await form.BrowserCore!.ExecuteScriptAsync(
@@ -96,7 +235,7 @@ internal static class NativeShellWebSmoke
                     "(()=>{const tiles=[...document.querySelectorAll('.lobby-game')];"
                     + "const buttons=[...document.querySelectorAll('.lobby-nav-item')];"
                     + "const slots=buttons.find(x=>x.textContent?.trim()==='Slots');"
-                    + "const lobby=buttons.find(x=>x.textContent?.trim()==='Lobby');"
+                    + "const lobby=buttons.find(x=>x.querySelector('[data-nav-icon=all]'));"
                     + "if(tiles.length<8||!slots||!lobby)return false;"
                     + "window.__nativeTileIdentitySmoke={tiles,ready:tiles.filter(x=>"
                     + "x.querySelector('.game-art-window')?.getAttribute('data-pixi-art-ready')==='true').length};"
@@ -108,27 +247,184 @@ internal static class NativeShellWebSmoke
                 string filtered = await form.BrowserCore.ExecuteScriptAsync(
                     "(()=>{const state=window.__nativeTileIdentitySmoke;"
                     + "if(!state||state.tiles.length!==document.querySelectorAll('.lobby-game').length)return false;"
+                    + "const visible=state.tiles.filter(x=>getComputedStyle(x).display!=='none')"
+                    + ".map(x=>x.dataset.lobbyId).sort();"
+                    + "const expected=['indian-ruby','midnight-manor','midnight-reels','neon-vault','nine-lives'].sort();"
                     + "return state.tiles.every(x=>x.isConnected)&&"
-                    + "state.tiles.filter(x=>getComputedStyle(x).display!=='none').length===4;})()");
+                    + "JSON.stringify(visible)===JSON.stringify(expected);})()");
                 if (filtered != "true")
                     throw new InvalidOperationException(
-                        "Lobby Slots tab remounted tiles or did not hide non-slot modes.");
+                        "Lobby Slots tab remounted tiles or did not show exactly the five slots including Sunset Ruby.");
                 await form.BrowserCore.ExecuteScriptAsync(
                     "([...document.querySelectorAll('.lobby-nav-item')]"
-                    + ".find(x=>x.textContent?.trim()==='Lobby'))?.click()");
+                    + " .find(x=>x.querySelector('[data-nav-icon=all]')))?.click()");
                 await Task.Delay(250);
                 string restoredTiles = await form.BrowserCore.ExecuteScriptAsync(
                     "(()=>{const state=window.__nativeTileIdentitySmoke;"
                     + "if(!state)return false;const now=[...document.querySelectorAll('.lobby-game')];"
                     + "const same=now.length===state.tiles.length&&"
-                    + "now.every((tile,i)=>tile===state.tiles[i]&&getComputedStyle(tile).display!=='none');"
+                    + "now.every((tile,i)=>tile===state.tiles[i]&&getComputedStyle(tile).display==='none');"
                     + "const ready=now.filter(x=>x.querySelector('.game-art-window')"
                     + "?.getAttribute('data-pixi-art-ready')==='true').length;"
-                    + "delete window.__nativeTileIdentitySmoke;return same&&ready>=state.ready;})()");
+                    + "delete window.__nativeTileIdentitySmoke;return same&&ready>=state.ready&&!!document.querySelector('[data-testid=editorial-home]');})()");
                 if (restoredTiles != "true")
                     throw new InvalidOperationException(
                         "Lobby filter re-entry recreated DOM-keyed Pixi tiles or lost ready artwork.");
                 Console.WriteLine("PASS: NativeShell Pixi lobby tile DOM identity survives Slots/Lobby filtering.");
+                // Visit the actual secondary pages at both target resolutions.
+                // Compare font sizes and rail width without clicking reward/purchase controls.
+                var secondaryPages = new (string Nav, string Page, string Heading)[]
+                {
+                    ("collections", ".album-page", ".record-hero h1"),
+                    ("scratchcards", ".scratch-page", ".scratch-hero h1"),
+                    ("shop", ".modern-shop", ".shop-hero h1"),
+                    ("stats", ".statistics-page", ".record-hero h1"),
+                    ("season", ".season-page", ".record-hero h1"),
+                    ("challenges", ".record-page:has(.challenge-hero)", ".record-hero h1"),
+                    ("vault", ".vault-page", ".record-hero h1"),
+                    ("daily", ".editorial-daily-page", ".editorial-page-heading h1"),
+                    ("profile", ".account-page", ".account-cinematic-header h1"),
+                    ("news", "dialog.casino-news-editorial", "h2")
+                };
+                try
+                {
+                    foreach (var target in new[] { new Size(1920, 1080), new Size(2560, 1440) })
+                    {
+                        await form.SetResolutionPreviewAsync(target);
+                        foreach (var page in secondaryPages)
+                        {
+                            await form.BrowserCore.ExecuteScriptAsync(
+                                "document.querySelector('.lobby-nav-item:has([data-nav-icon=" + page.Nav + "])')?.click()");
+                            string measure = "(()=>{const p=document.querySelector('" + page.Page
+                                + "'),t=p?.querySelector('" + page.Heading + "'),n=document.querySelector('.editorial-nav');"
+                                + "if(innerWidth!==" + target.Width + "||!p||!t||!n||!p.getBoundingClientRect().width)return false;"
+                                + "const r=p.getBoundingClientRect(),m={font:parseFloat(getComputedStyle(t).fontSize),rail:n.getBoundingClientRect().width};"
+                                + "const k='" + page.Nav + "';window.__secondaryFhd??={};"
+                                + "if(innerWidth===1920){window.__secondaryFhd[k]=m;return m.font>0;}"
+                                + "const b=window.__secondaryFhd[k];return !!b&&m.font>=b.font*1.17&&m.rail>=b.rail*1.18"
+                                + "&&r.left>=-2&&r.right<=innerWidth+2;})()";
+                            bool measured = false;
+                            for (int attempt = 0; attempt < 50; attempt++)
+                            {
+                                if (await form.BrowserCore.ExecuteScriptAsync(measure) == "true")
+                                { measured = true; break; }
+                                await Task.Delay(100);
+                            }
+                            if (!measured)
+                                throw new InvalidOperationException("Lobby secondary page QHD geometry: " + page.Nav + " at " + target.Width);
+                            if (page.Nav == "vault")
+                            {
+                                // Check the actual engraved text bounds, not only the page heading.
+                                // A broad .vault-door span rule previously enlarged the engraving
+                                // to the wheel's font size and let it paint across the progress panel.
+                                const string facadeProbe = """
+                                    (()=>{const safe=document.querySelector('.vault-safe-body'),
+                                      door=document.querySelector('.vault-door'),
+                                      engraving=document.querySelector('.vault-door-engraving'),
+                                      wheel=document.querySelector('.vault-safe-wheel'),
+                                      details=document.querySelector('.vault-chamber-details');
+                                      if(!safe||!door||!engraving||!wheel||!details)return false;
+                                      const box=e=>e.getBoundingClientRect(),s=box(safe),d=box(door),w=box(wheel),p=box(details);
+                                      const range=document.createRange();range.selectNodeContents(engraving);
+                                      const e=range.getBoundingClientRect();
+                                      const font=parseFloat(getComputedStyle(engraving).fontSize);
+                                      const inside=(a,b)=>a.left>=b.left-2&&a.right<=b.right+2&&a.top>=b.top-2&&a.bottom<=b.bottom+2;
+                                      if(innerWidth===1920){window.__vaultFhd={width:safe.offsetWidth,font};}
+                                      const b=window.__vaultFhd;
+                                      return font<=16&&inside(e,d)&&inside(w,d)&&inside(d,s)
+                                        &&s.right<=p.left&&e.right<=p.left
+                                        &&(innerWidth===1920||!!b&&safe.offsetWidth>=b.width*1.18&&font>=b.font*1.18);
+                                    })()
+                                    """;
+                                bool facadeOk = false;
+                                for (int attempt = 0; attempt < 50; attempt++)
+                                {
+                                    if (await form.BrowserCore.ExecuteScriptAsync(facadeProbe) == "true")
+                                    { facadeOk = true; break; }
+                                    await Task.Delay(100);
+                                }
+                                if (!facadeOk)
+                                    throw new InvalidOperationException("Vault engraving or wheel escaped the inset door at " + target.Width
+                                        + ": " + await form.BrowserCore.ExecuteScriptAsync(
+                                            "JSON.stringify(Object.fromEntries(['.vault-safe-body','.vault-door','.vault-door-engraving','.vault-safe-wheel','.vault-chamber-details'].map(s=>{const e=document.querySelector('.vault-page '+s);return [s,e?{rect:e.getBoundingClientRect().toJSON(),font:getComputedStyle(e).fontSize,aspect:getComputedStyle(e).aspectRatio}:null]})))"));
+                            }
+                            if (page.Nav == "news")
+                                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.news-editorial-close')?.click()");
+                            await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.lobby-nav-item:has([data-nav-icon=all])')?.click()");
+                            await Task.Delay(150);
+                        }
+                    }
+                }
+                finally
+                {
+                    await form.SetResolutionPreviewAsync(null);
+                }
+                for (int attempt = 0; attempt < 50; attempt++)
+                {
+                    if (await form.BrowserCore.ExecuteScriptAsync(viewportMetrics) == originalMetrics) break;
+                    await Task.Delay(100);
+                }
+                if (await form.BrowserCore.ExecuteScriptAsync(viewportMetrics) != originalMetrics)
+                    throw new InvalidOperationException("Secondary lobby page tests did not restore native metrics.");
+                Console.WriteLine("PASS: Ten lobby secondary pages retain QHD title and navigation proportions.");
+
+                // The editorial hub keeps the complete game catalog on category pages.
+                // Updates remain pinned and actionable independently of catalog navigation.
+                string dashboard = await form.BrowserCore.ExecuteScriptAsync(
+                    "(()=>{const hub=document.querySelector('[data-testid=editorial-home]');"
+                    + "const ruby=document.querySelectorAll('.lobby-game[data-lobby-id=indian-ruby]');"
+                    + "const update=document.querySelector('[data-testid=lobby-updates-entry]');"
+                    + "return !!hub&&!!hub.querySelector('.editorial-feature')&&!!hub.querySelector('.editorial-world-grid')"
+                    + "&&ruby.length===1&&!!ruby[0].querySelector('.dashboard-ruby-art')"
+                    + "&&getComputedStyle(ruby[0]).display==='none'&&!!update&&!update.disabled&&update.getBoundingClientRect().height>0"
+                    + "&&!!document.querySelector('.lobby-nav [data-nav-icon=adventure]');})()");
+                if (dashboard != "true")
+                    throw new InvalidOperationException("Editorial home, category catalog or pinned update entry is missing.");
+                Console.WriteLine("PASS: Editorial home keeps game catalog separate and Updates reachable.");
+                string spotlightGeometry = "";
+                for (int attempt = 0; attempt < 50; attempt++)
+                {
+                    spotlightGeometry = await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const card=document.querySelector('.editorial-lounge-card');
+                    const back=card?.querySelector('.editorial-lounge-back'),front=card?.querySelector('.editorial-lounge-front');
+                    const hero=document.querySelector('.lobby-hero'),planes=hero?.querySelectorAll('img.lobby-hero-layer');
+                    const arcade=document.querySelector('[data-testid=editorial-arcade] .keyart-plate');
+                    if(!card||!back||!front||!hero||planes?.length!==4||!arcade)return false;
+                    const b=back.getBoundingClientRect(),f=front.getBoundingClientRect(),c=card.getBoundingClientRect();
+                    return b.width>0&&Math.abs(b.width/b.height-960/440)<.04&&Math.abs(b.width-f.width)<1
+                      &&Math.abs(b.height-f.height)<1&&b.width<=c.width+1&&b.height<=c.height+1
+                      &&Array.from(planes).every(p=>p.naturalWidth===2172&&p.naturalHeight===724)
+                      &&arcade.getAttribute('src')?.endsWith('/arcade-games-tile.svg');})()
+                    """);
+                    if (spotlightGeometry == "true") break;
+                    await Task.Delay(100);
+                }
+                if (spotlightGeometry != "true")
+                    throw new InvalidOperationException("Editorial lounge planes, native hero images or arcade artwork are not correctly configured.");
+                Console.WriteLine("PASS: Lounge layers preserve aspect ratio and hero has isolated image planes.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.lobby-nav [data-nav-icon=tables]')?.closest('button')?.click()");
+                await Task.Delay(250);
+                string gridScroll = await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const main=document.querySelector('.lobby-main'),grid=document.querySelector('.lobby-game-grid'),host=grid?.querySelector(':scope > .lobby-grid-pixi');
+                    const tile=grid?.querySelector('.game-blackjack .game-art-window');
+                    if(!main||!grid||!host||!tile)return false;
+                    const prev=main.scrollTop,previousHeight=main.style.maxHeight;
+                    try{
+                      main.style.maxHeight='220px';main.scrollTop=0;
+                      const first=host.getBoundingClientRect(),a=tile.getBoundingClientRect();
+                      main.scrollTop=140;
+                      const second=host.getBoundingClientRect(),b=tile.getBoundingClientRect();
+                      return main.scrollTop>0&&Math.abs((b.top-a.top)-(second.top-first.top))<1
+                        &&Math.abs((a.top-first.top)-(b.top-second.top))<1
+                        &&host.parentElement===grid&&getComputedStyle(host).pointerEvents==='none';
+                    }finally{main.style.maxHeight=previousHeight;main.scrollTop=prev;}
+                    })()
+                    """);
+                if(gridScroll!="true")throw new InvalidOperationException("Lobby parallax canvas does not share the tile scroll coordinate system.");
+                Console.WriteLine("PASS: Lobby art follows its scroll container without viewport-relative mask lag.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.lobby-nav [data-nav-icon=all]')?.closest('button')?.click()");
 
                 // The real WebView2 document owns focus. Simulate its F11
                 // keyboard dispatch and require the native window to toggle
@@ -171,12 +467,34 @@ internal static class NativeShellWebSmoke
                 Console.WriteLine("PASS: WPF-free native startup lobby restored imported state.");
 
                 foreach (string mode in new[]
-                    { "blackjack", "roulette", "reels", "neon-vault", "nine-lives", "casino-empire", "chill-lounge", "midnight-merge",
+                    { "blackjack", "roulette", "reels", "indian-ruby", "neon-vault", "nine-lives", "casino-empire", "chill-lounge", "midnight-merge",
                         "midnight-dice", "midnight-manor" })
                 {
-                    await form.OpenForAcceptanceAsync(mode);
+                    // Move the real Windows pointer inside the transitioning
+                    // viewport. Without this probe earlier tests stayed green
+                    // even when the default OS cursor flashed during loading.
+                    Point cursorBefore = System.Windows.Forms.Cursor.Position;
+                    Point cursorProbe = form.PointToScreen(
+                        new Point(form.ClientSize.Width / 2, form.ClientSize.Height / 2));
+                    bool canProbe = SystemInformation.UserInteractive;
+                    try
+                    {
+                        if (canProbe) System.Windows.Forms.Cursor.Position = cursorProbe;
+                        await form.OpenForAcceptanceAsync(mode);
+                        if (canProbe && System.Windows.Forms.Cursor.Position == cursorProbe
+                            && !form.TransitionOwnsPointerAt(cursorProbe))
+                            throw new InvalidOperationException(mode +
+                                " transition window lost native pointer hit-testing.");
+                    }
+                    finally
+                    {
+                        if (canProbe) System.Windows.Forms.Cursor.Position = cursorBefore;
+                    }
+                    if (!form.TransitionVisible)
+                        throw new InvalidOperationException(mode
+                            + " detached its WebView without the native transition veil.");
                     bool ready = false;
-                    for (int attempt = 0; attempt < 180; attempt++)
+                    for (int attempt = 0; attempt < StartupPollAttempts; attempt++)
                     {
                         if (form.BrowserMode == mode && form.BrowserReady
                             && form.BrowserCore is not null)
@@ -184,26 +502,269 @@ internal static class NativeShellWebSmoke
                             ready = true;
                             break;
                         }
+                        if (form.BrowserStartupDiagnostic.Contains("phase=failed:", StringComparison.Ordinal))
+                            break;
                         await Task.Delay(100);
                     }
                     if (!ready)
                         throw new InvalidOperationException(
-                            $"{mode} did not acknowledge its React UI within the startup watchdog.");
+                            $"{mode} did not acknowledge its React UI. " +
+                            form.BrowserStartupDiagnostic);
 
                     string domReady = await form.BrowserCore!.ExecuteScriptAsync(
                         "Boolean(document.readyState==='complete' && document.body"
                         + " && document.body.children.length>0)");
                     if (domReady != "true")
                         throw new InvalidOperationException(mode + " did not render its React document.");
+                    // Exercise the real mode document at both release viewport sizes.
+                    // Restore native metrics before the original interaction checks.
+                    string beforePreview = await form.BrowserCore!.ExecuteScriptAsync(viewportMetrics);
+                    try
+                    {
+                        foreach (var target in new[] { new Size(1920, 1080), new Size(2560, 1440) })
+                        {
+                            await form.SetResolutionPreviewAsync(target);
+                            bool qhd = target.Width == 2560;
+                            string expected = qhd ? "1" : "0";
+                            bool responsive = false;
+                            for (int attempt = 0; attempt < 30; attempt++)
+                            {
+                                string result = await form.BrowserCore!.ExecuteScriptAsync(
+                                    $"window.innerWidth==={target.Width} && window.innerHeight==={target.Height} && "
+                                    + $"getComputedStyle(document.documentElement).getPropertyValue('--casino-qhd-active').trim()==='{expected}'");
+                                if (result == "true") { responsive = true; break; }
+                                await Task.Delay(100);
+                            }
+                            if (!responsive)
+                                throw new InvalidOperationException($"{mode}: missing responsive CSS at {target.Width} × {target.Height}.");
+                            if (mode == "chill-lounge")
+                            {
+                                const string loungeProbe = """
+                                    (()=>{const h=document.querySelector('.chill-header'),g=document.querySelector('.chill-grid'),
+                                      t=document.querySelector('.chill-card-body strong');
+                                      if(!h||!g||!t)return false;
+                                      const cards=[...g.querySelectorAll('.chill-card')];
+                                      if(cards.length!==10)return false;
+                                      const box=e=>e.getBoundingClientRect(),m={header:box(h).height,font:parseFloat(getComputedStyle(t).fontSize)};
+                                      if(innerWidth===1920){window.__loungeFhd=m;return true;}
+                                      const b=window.__loungeFhd,r=box(g);
+                                      return !!b&&m.header>=b.header*1.18&&m.font>=b.font*1.18
+                                        &&r.width>=innerWidth*.94&&cards.every(e=>{const c=box(e);
+                                          return c.width>0&&c.height>0&&c.left>=0&&c.right<=innerWidth+2&&c.bottom<=innerHeight+2;});
+                                    })()
+                                    """;
+                                bool loungeOk = false;
+                                for (int attempt = 0; attempt < 40; attempt++)
+                                {
+                                    if (await form.BrowserCore!.ExecuteScriptAsync(loungeProbe) == "true")
+                                    { loungeOk = true; break; }
+                                    await Task.Delay(100);
+                                }
+                                if (!loungeOk)
+                                    throw new InvalidOperationException("Chill Lounge header, catalog or QHD card bounds failed at " + target.Width);
+                            }
+                            // A bigger viewport must not make a slot cabinet occupy a
+                            // smaller share of the screen or leave its title at FHD size.
+                            (string Layout, string Title)? slot = mode switch
+                            {
+                                "reels" => (".reels-body", ".reels-brand h2"),
+                                "nine-lives" => (".nine-layout", ".nine-machine-heading h2"),
+                                "neon-vault" => (".vault-layout", ".vault-brand h1"),
+                                "indian-ruby" => (".ruby-main", ".sunset-title"),
+                                "midnight-manor" => (".content-grid", ".topbar .brand h1"),
+                                _ => null
+                            };
+                            if (slot is { } selectors)
+                            {
+                                string measure = "(()=>{const l=document.querySelector('" + selectors.Layout
+                                    + "'),t=document.querySelector('" + selectors.Title + "');"
+                                    + "if(!l||!t)return false;const r=l.getBoundingClientRect(),"
+                                    + "font=parseFloat(getComputedStyle(t).fontSize);"
+                                    + "if(!font||r.width<=0)return false;";
+                                string probe = qhd
+                                    ? measure + "const b=window.__slotFhd;return !!b&&r.width/innerWidth>=.94"
+                                        + "&&r.width/innerWidth>=b.width-.035&&font>=b.font*1.18"
+                                        + "&&r.left>=-2&&r.right<=innerWidth+2;})()"
+                                    : measure + "window.__slotFhd={width:r.width/innerWidth,font};return true;})()";
+                                bool slotOk = false;
+                                for (int attempt = 0; attempt < 30; attempt++)
+                                {
+                                    if (await form.BrowserCore!.ExecuteScriptAsync(probe) == "true")
+                                    { slotOk = true; break; }
+                                    await Task.Delay(100);
+                                }
+                                if (!slotOk)
+                                    throw new InvalidOperationException(mode + " slot width/title scaling failed at " + target.Width);
+                            }
+                            if (qhd)
+                            {
+                                string? geometryProbe = mode switch
+                                {
+                                    "roulette" => "(()=>{const room=document.querySelector('.roulette-room'),stage=document.querySelector('.roulette-stage');"
+                                        + "if(!room||!stage)return false;const r=room.getBoundingClientRect(),s=stage.getBoundingClientRect();"
+                                        + "return r.width>2100&&r.right<=innerWidth+2&&s.left>=r.left-2&&s.right<=r.right+2;})()",
+                                    "blackjack" => "(()=>{const bar=document.querySelector('.bj-sidebar');"
+                                        + "if(!bar)return false;const r=bar.getBoundingClientRect();return r.width>360&&r.right<=innerWidth+2;})()",
+                                    "midnight-dice" => "(()=>{const content=document.querySelector('.md-content');"
+                                        + "if(!content)return false;const r=content.getBoundingClientRect();return r.width>1900&&r.right<=innerWidth+2;})()",
+                                    _ => null
+                                };
+                                if (geometryProbe is not null)
+                                {
+                                    bool geometryOk = false;
+                                    for (int attempt = 0; attempt < 30; attempt++)
+                                    {
+                                        if (await form.BrowserCore!.ExecuteScriptAsync(geometryProbe) == "true")
+                                        { geometryOk = true; break; }
+                                        await Task.Delay(100);
+                                    }
+                                    if (!geometryOk)
+                                        throw new InvalidOperationException(mode + " QHD geometry did not use the wider viewport.");
+                                }
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        await form.SetResolutionPreviewAsync(null);
+                    }
+                    bool restoredPreview = false;
+                    for (int attempt = 0; attempt < 50; attempt++)
+                    {
+                        if (await form.BrowserCore!.ExecuteScriptAsync(viewportMetrics) == beforePreview)
+                        { restoredPreview = true; break; }
+                        await Task.Delay(100);
+                    }
+                    if (!restoredPreview)
+                        throw new InvalidOperationException(mode + " did not restore native viewport after QHD checks.");
+                    Console.WriteLine("PASS: Full HD and QHD responsive CSS: " + mode);
+                    if (mode is "blackjack" or "roulette")
+                    {
+                        // The native veil must remain until WebView2 is ready
+                        // and then disappear; otherwise it can hide gameplay.
+                        await Task.Delay(750);
+                        if (form.TransitionVisible)
+                            throw new InvalidOperationException(mode
+                                + " left the native transition covering the ready game.");
+                        string htmlMask = await form.BrowserCore!.ExecuteScriptAsync(
+                            "document.getElementById('mode-boot')===null");
+                        if (htmlMask != "true")
+                            throw new InvalidOperationException(mode
+                                + " did not dismiss the unified in-document loading mask.");
+                    }
+                    if (mode == "indian-ruby")
+                    {
+                        // The first-ever spin used to skip motion because the initial empty
+                        // native snapshot did not trigger the first-result effect.
+                        string headline = await form.BrowserCore!.ExecuteScriptAsync(
+                            "Boolean(document.querySelector('.sunset-title')"
+                            + "?.textContent?.includes('SUNSET RUBY')"
+                            + " && !document.querySelector('.ruby-machine-top')"
+                            + "?.textContent?.includes('SUNSET RUBY'))");
+                        if (headline != "true")
+                            throw new InvalidOperationException(
+                                "Sunset Ruby lost its single premium title.");
+                        string balancedLayout = await form.BrowserCore.ExecuteScriptAsync(
+                            "(() => { const strap=document.querySelector('.sunset-title-strap');"
+                            + " const title=document.querySelector('.sunset-title');"
+                            + " const subtitle=document.querySelector('.sunset-title-subtitle');"
+                            + " const wallet=document.querySelector('.sunset-balance');"
+                            + " const wager=document.querySelector('.sunset-bet-console');"
+                            + " if(!strap||!title||!subtitle||!wallet||!wager)return false;"
+                            + " const a=strap.getBoundingClientRect();"
+                            + " const b=title.getBoundingClientRect();"
+                            + " const c=subtitle.getBoundingClientRect();"
+                            + " const d=wallet.getBoundingClientRect();"
+                            + " return a.bottom<=b.top+2 && b.bottom<=c.top+2"
+                            + " && d.width>=150 && d.width<=(getComputedStyle(document.documentElement).getPropertyValue(\'--casino-qhd-active\').trim()===\'1\'?320:260)"
+                            + " && wager.querySelectorAll('.sunset-bet-ticks span').length===9"
+                            + " && Boolean(wager.querySelector('[data-testid=ruby-bet-value]'));"
+                            + " })()");
+                        if (balancedLayout != "true")
+                            throw new InvalidOperationException(
+                                "Sunset Ruby header overlaps, wallet is too wide or bet console is incomplete.");
+                        string canPlay = await form.BrowserCore.ExecuteScriptAsync(
+                            "Boolean(document.querySelector('.ruby-spin')"
+                            + " && !document.querySelector('.ruby-spin').disabled)");
+                        if (canPlay == "true")
+                        {
+                            await form.BrowserCore.ExecuteScriptAsync(
+                                "document.querySelector('.ruby-spin').click(); true");
+                            bool firstSpinAnimated = false;
+                            for (int frame = 0; frame < 28; frame++)
+                            {
+                                await Task.Delay(90);
+                                string isRolling = await form.BrowserCore.ExecuteScriptAsync(
+                                    "Boolean(document.querySelector('.ruby-reel-column.rolling'"
+                                    + " + '[data-tape-ready=\"true\"]'))");
+                                if (isRolling == "true")
+                                {
+                                    firstSpinAnimated = true;
+                                    break;
+                                }
+                            }
+                            // GitHub Windows runners may enable system reduced-motion.
+                            // In that case the C# spin must settle without a tape by design.
+                            string reducedMode = await form.BrowserCore.ExecuteScriptAsync(
+                                "window.matchMedia('(prefers-reduced-motion: reduce)').matches");
+                            if (!firstSpinAnimated && reducedMode == "true")
+                            {
+                                string settled = await form.BrowserCore.ExecuteScriptAsync(
+                                    "document.querySelector('.ruby-premium-shell')"
+                                    + "?.getAttribute('data-phase')==='result'");
+                                if (settled == "true")
+                                {
+                                    firstSpinAnimated = true;
+                                    Console.WriteLine("PASS: Sunset Ruby first spin settles under reduced motion.");
+                                }
+                            }
+                            if (!firstSpinAnimated)
+                            {
+                                string diagnostic = await form.BrowserCore.ExecuteScriptAsync(
+                                    "JSON.stringify({phase:document.querySelector('.ruby-premium-shell')"
+                                    + "?.getAttribute('data-phase'),reduced:window.matchMedia("
+                                    + "'(prefers-reduced-motion: reduce)').matches,"
+                                    + "rolling:document.querySelectorAll('.ruby-reel-column.rolling').length,"
+                                    + "tapes:document.querySelectorAll('[data-tape-ready]').length,"
+                                    + "notice:document.querySelector('.ruby-bridge-notice')?.textContent,"
+                                    + "spinDisabled:document.querySelector('.ruby-spin')?.disabled})");
+                                throw new InvalidOperationException(
+                                    "Sunset Ruby first affordable spin skipped its reel animation. "
+                                    + diagnostic);
+                            }
+                        }
+                    }
+                    if (mode == "midnight-dice")
+                        await DicePresentationSmoke.VerifyAsync(form.BrowserCore!);
                     Console.WriteLine("PASS: WPF-free WebView2 React UI-ready: " + mode);
                     form.ReturnForAcceptance();
                     if (form.BrowserMode is not null)
                         throw new InvalidOperationException(mode + " could not return to the native lobby.");
+                    // Route switching is serialized. Wait for the React lobby
+                    // before attempting the next game rather than racing its
+                    // initializing WebView2 controller.
+                    bool returnedToLobby = false;
+                    for (int attempt = 0; attempt < StartupPollAttempts; attempt++)
+                    {
+                        if (form.BrowserMode is null && form.BrowserReady
+                            && form.BrowserCore is not null)
+                        {
+                            returnedToLobby = true;
+                            break;
+                        }
+                        if (form.BrowserStartupDiagnostic.Contains("phase=failed:", StringComparison.Ordinal))
+                            break;
+                        await Task.Delay(100);
+                    }
+                    if (!returnedToLobby)
+                        throw new InvalidOperationException(mode
+                            + " could not restore the ready React lobby. " +
+                            form.BrowserStartupDiagnostic);
                 }
                 // Returning from a real game must show the real React lobby,
                 // not a dead WinForms test menu or an untrusted document.
                 bool lobbyReady = false;
-                for (int attempt = 0; attempt < 180; attempt++)
+                for (int attempt = 0; attempt < StartupPollAttempts; attempt++)
                 {
                     if (form.BrowserMode is null && form.BrowserReady
                         && form.BrowserCore is not null)
@@ -219,6 +780,444 @@ internal static class NativeShellWebSmoke
                     "Boolean(document.querySelector('.casino-lobby-shell'))");
                 if (lobbyDom != "true")
                     throw new InvalidOperationException("Native lobby did not render React.");
+                // The same process may recreate the lobby many times while
+                // switching games. None of those returns may reopen News.
+                string repeatedNews = await form.BrowserCore.ExecuteScriptAsync(
+                    "Boolean(document.querySelector('dialog.casino-news-editorial'))");
+                if (repeatedNews != "false")
+                    throw new InvalidOperationException(
+                        "News reopened after returning from a casino game.");
+                // The sidebar still opens News on demand even after auto-open was consumed.
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "([...document.querySelectorAll('.lobby-nav-item')]"
+                    + ".find(b=>b.textContent?.trim()==='News'))?.click()");
+                await Task.Delay(100);
+                string manualNews = await form.BrowserCore.ExecuteScriptAsync(
+                    "Boolean(document.querySelector('dialog.casino-news-editorial')?.open)");
+                if (manualNews != "true")
+                    throw new InvalidOperationException("Manual sidebar News entry did not open.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('dialog.casino-news-editorial .news-editorial-enter')?.click()");
+                Console.WriteLine("PASS: one-time native startup News and manual reopen.");
+                // Gambit is an in-lobby React surface, not a separate native route.
+                // Inspect real DOM geometry after all global and game skins have cascaded.
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.lobby-nav [data-nav-icon=adventure]')?.closest('button')?.click()");
+                await Task.Delay(250);
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('[data-lobby-id=midnight-gambit] .lobby-gold-button')?.click()");
+                async Task RequireGambitAsync(string script, string failure)
+                {
+                    for (int attempt = 0; attempt < StartupPollAttempts; attempt++)
+                    {
+                        if (await form.BrowserCore!.ExecuteScriptAsync(script) == "true") return;
+                        await Task.Delay(100);
+                    }
+                    throw new InvalidOperationException(failure);
+                }
+                const string arrowGeometry = """
+                    (() => {
+                      const container = document.querySelector('dialog[open]') ||
+                        document.querySelector('.gambit-menu-overhaul');
+                      const buttons = container?.querySelectorAll('button.gambit-arrow-button');
+                      if (!buttons || buttons.length !== 2) return false;
+                      return [...buttons].every(button => {
+                        const svg = button.querySelector('svg.gambit-arrow-icon');
+                        if (!svg) return false;
+                        const b = button.getBoundingClientRect(), s = svg.getBoundingClientRect();
+                        const style = getComputedStyle(button);
+                        return b.width >= 28 && b.height >= 24 && s.width >= 16 && s.height >= 16 &&
+                          Math.abs((b.left+b.right-s.left-s.right)/2) <= 1.5 &&
+                          Math.abs((b.top+b.bottom-s.top-s.bottom)/2) <= 1.5 &&
+                          s.left >= b.left && s.right <= b.right && s.top >= b.top && s.bottom <= b.bottom &&
+                          style.borderImageSource === 'none' && style.paddingTop === '0px';
+                      });
+                    })()
+                    """;
+                await RequireGambitAsync("Boolean(document.querySelector('.gambit-menu-overhaul'))",
+                    "Midnight Gambit menu did not open.");
+                await RequireGambitAsync(arrowGeometry, "Gambit menu navigation arrows are clipped or off-center.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.gambit-menu-carousel [data-direction=next]')?.click()");
+                await RequireGambitAsync(arrowGeometry, "Gambit menu navigation arrows changed geometry after paging.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('[data-gambit-menu-page=mastery]')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('dialog.gambit-dialog-mastery[open]'))",
+                    "Gambit class mastery did not open.");
+                await RequireGambitAsync(arrowGeometry, "Gambit mastery arrows are clipped or off-center.");
+                const string portraitGeometry = """
+                    (() => {
+                      const art=document.querySelector('.gambit-mastery-hero-art');
+                      const sprite=art?.querySelector('.gambit-pixel-portrait.ready canvas');
+                      const nav=document.querySelector('.gambit-showcase-step');
+                      if(!art||!sprite||!nav)return false;
+                      const a=art.getBoundingClientRect(),s=sprite.getBoundingClientRect(),n=nav.getBoundingClientRect();
+                      return s.width>0 && s.height>0 && s.top>=a.top-1 && s.bottom<=a.bottom+1 &&
+                        s.left>=a.left-1 && s.right<=a.right+1 && s.bottom<=n.top+1;
+                    })()
+                    """;
+                await RequireGambitAsync(portraitGeometry, "Gambit mastery portrait overlaps its navigation or XP.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.gambit-showcase-step [data-direction=next]')?.click()");
+                await RequireGambitAsync(portraitGeometry, "Gambit mastery portrait escaped its frame after class change.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('dialog.gambit-dialog-mastery .gambit-dialog-head button')?.click()");
+                await RequireGambitAsync("!document.querySelector('dialog[open]')", "Gambit mastery did not close.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('[data-gambit-menu-page=achievements]')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('dialog.gambit-dialog-achievements[open]'))",
+                    "Gambit achievements did not open.");
+                await RequireGambitAsync(arrowGeometry, "Gambit achievement arrows are clipped or off-center.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.gambit-achievement-pagination [data-direction=next]')?.click()");
+                await RequireGambitAsync(arrowGeometry, "Gambit achievement arrows changed geometry after paging.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('dialog.gambit-dialog-achievements .gambit-dialog-head button')?.click()");
+                await RequireGambitAsync("!document.querySelector('dialog[open]')", "Gambit achievements did not close.");
+                async Task ClickStoryAsync(string selector)
+                {
+                    string query = JsonSerializer.Serialize(selector);
+                    await RequireGambitAsync($"(() => {{ const b=document.querySelector({query}); if(!b||b.disabled||b.closest('[inert]'))return false; b.click(); return true; }})()",
+                        "Story control unavailable: " + selector);
+                }
+                await ClickStoryAsync("[data-gambit-story-entry]");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-gambit-story-catalog] [data-gambit-story-campaign=last-hand-ledger]')) && !document.querySelector('[data-ledger-start]')",
+                    "Story catalog did not list the actual campaign.");
+                await ClickStoryAsync("[data-gambit-story-campaign=last-hand-ledger]");
+                await ClickStoryAsync(".gambit-back");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-gambit-story-catalog]'))", "Story campaign did not return to the catalog.");
+                await ClickStoryAsync("[data-gambit-story-campaign=last-hand-ledger]");
+                await ClickStoryAsync("[data-ledger-new]");
+                await ClickStoryAsync("[data-ledger-hero-choice='2']");
+                await ClickStoryAsync("[data-ledger-start]");
+                await ClickStoryAsync("[data-ledger-skip]");
+                await ClickStoryAsync("[data-ledger-page='S00.note'] .ledger-actions button");
+                await RequireGambitAsync("""
+                    (()=>{const a=[...document.querySelectorAll("[data-ledger-page='S00.choice'] .ledger-actions button")];
+                      return a.length===2&&a.every(b=>{const r=b.getBoundingClientRect();return r.width>40&&r.height>=40&&r.left>=0&&r.right<=innerWidth+1})})()
+                    """, "Story intro skipped its choice or clipped a response.");
+                await RequireGambitAsync("""
+                    (()=>{const panel=document.querySelector('[data-ledger-page="S00.choice"]');
+                      const stage=panel?.querySelector('.ledger-stage'),box=panel?.querySelector('.ledger-dialogue');
+                      const actor=stage?.querySelector('[data-ledger-unit="f2_mage4winds"][data-speaking="true"]');
+                      const sprite=actor?.querySelector('.gambit-pixel-portrait.ready canvas');
+                      if(!panel||!stage||!box||!actor||!sprite||panel.dataset.ledgerHero!=='2')return false;
+                      const p=panel.getBoundingClientRect(),s=stage.getBoundingClientRect(),b=box.getBoundingClientRect(),c=sprite.getBoundingClientRect();
+                      return p.height>innerHeight*.55&&b.width>p.width*.55&&b.top>=s.bottom-2&&
+                        c.width>0&&c.height>0&&c.left>=s.left-2&&c.right<=s.right+2&&c.bottom<=s.bottom+2&&
+                        getComputedStyle(panel.querySelector('.ledger-background')).backgroundImage.includes('club-room.png')&&
+                        Boolean(panel.querySelector('[data-ledger-scene=club-night][data-ledger-scene-ready=true]'))&&
+                        Boolean(panel.querySelector('[data-ledger-unit=story-mara][data-speaking=false] [data-ledger-npc-ready=true]'));
+                    })()
+                    """, "Story dialogue is not anchored below the selected champion or its sprite escapes the stage.");
+                await ClickStoryAsync(".gambit-back");
+                await ClickStoryAsync("[data-ledger-resume]");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-ledger-page=\"S00.choice\"][data-ledger-hero=\"2\"] [data-ledger-unit=\"f2_mage4winds\"][data-speaking=\"true\"]'))",
+                    "Resumed story did not retain the selected champion.");
+                await ClickStoryAsync("[data-ledger-page='S00.choice'] .ledger-actions button");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-ledger-page=\"S00.sleeve\"] [data-ledger-unit=\"story-mara\"][data-speaking=\"true\"] [data-ledger-npc-ready=\"true\"]'))",
+                    "Story dialogue did not foreground Mara after the player response.");
+                foreach (var page in new[] { "S00.sleeve", "S00.roll", "S01.chapter", "S01.stair", "S01.bell" })
+                    await ClickStoryAsync($"[data-ledger-page='{page}'] .ledger-actions button");
+                await RequireGambitAsync("Boolean(document.querySelector('.gambit-battle .gambit-arena'))",
+                    "The first story duel did not open.");
+                await ClickStoryAsync(".gambit-back");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-ledger-resume]'))", "Story checkpoint missing.");
+                await ClickStoryAsync(".gambit-back");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-gambit-story-catalog] [data-campaign-status=active]'))", "Story catalog did not preserve the active campaign.");
+                await ClickStoryAsync(".gambit-back");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-gambit-story-entry]'))", "Gambit menu missing after story return.");
+                Console.WriteLine("PASS: story menu, skip, choice bounds, resume and native first duel.");
+                await ClickStoryAsync(".gambit-back");
+                await RequireGambitAsync("!document.querySelector('.gambit-fullscreen')", "Gambit did not return to the lobby.");
+                Console.WriteLine("PASS: Gambit native arrow geometry and mastery portrait bounds.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.lobby-nav [data-nav-icon=relax]')?.closest('button')?.click()");
+                await Task.Delay(250);
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
+                async Task MoveValleyAsync(string key, string condition, string failure)
+                {
+                    await form.BrowserCore.ExecuteScriptAsync($"window.dispatchEvent(new KeyboardEvent('keydown',{{key:'{key}',bubbles:true,cancelable:true}}))");
+                    try { await RequireGambitAsync(condition, failure); }
+                    finally { await form.BrowserCore.ExecuteScriptAsync($"window.dispatchEvent(new KeyboardEvent('keyup',{{key:'{key}',bubbles:true,cancelable:true}}))"); }
+                }
+
+                await RequireGambitAsync("Boolean(document.querySelector('.valley-access-modal[open] [data-valley-access-input]')) && !document.querySelector('[data-valley-main-menu]') && Boolean(document.querySelector('[data-valley-construction]'))", "Valley developer gate or construction label missing.");
+                async Task SubmitValleyAccessAsync(string pin)
+                {
+                    // Test input is deliberately not logged or included in test diagnostics.
+                    var encoded=JsonSerializer.Serialize(pin);
+                    await form.BrowserCore.ExecuteScriptAsync("""
+                        (()=>{const field=document.querySelector('[data-valley-access-input]');
+                        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,
+                        """+encoded+"""
+                        );field.dispatchEvent(new Event('input',{bubbles:true}));})()
+                        """);
+                    await RequireGambitAsync("document.querySelector('[data-valley-access-submit]')?.disabled===false","Valley password form did not accept input.");
+                    await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-access-submit]')?.click()");
+                }
+                await SubmitValleyAccessAsync("0000");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-access-error]')) && !document.querySelector('[data-valley-main-menu]')","Valley gate accepted an invalid password.");
+                await SubmitValleyAccessAsync(new string(new[]{(char)53,(char)52,(char)50,(char)55}));
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]'))", "Valley main menu missing.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-new]')?.click()");
+                await RequireGambitAsync("document.querySelectorAll('[data-valley-profile]').length===5 && document.querySelector('[data-valley-profile=\"1\"]')?.disabled===false", "Valley profile unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-profile=\"1\"]')?.click()");
+                await RequireGambitAsync("document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10 && !document.querySelector('.valley-game-message')",
+                    "Valley did not load the native farm and hotbar.");
+                await RequireGambitAsync("!document.querySelector('.valley-header,.valley-footer,.valley-hud-info,.valley-hud-selection,.valley-map-routes [data-valley-talk],.valley-map-routes [data-valley-commerce]') && document.querySelectorAll('.valley-status-hud [role=meter]').length===2", "Valley compact HUD is not active.");
+                await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyFront==='6:9'",
+                    "Valley facing field is not initialized in front of the farmer.");
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const c=document.querySelector('.valley-viewport canvas');
+                    c.dispatchEvent(new WheelEvent('wheel',{deltaY:120,bubbles:true,cancelable:true}));})()
+                    """);
+                await RequireGambitAsync("document.querySelector('.valley-hotbar [data-valley-slot=\"2\"]')?.getAttribute('aria-pressed')==='true'",
+                    "Valley wheel did not select the next slot.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('.valley-inventory-overlay'))",
+                    "Valley Tab did not open the backpack.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("!document.querySelector('.valley-inventory-overlay')",
+                    "Valley Tab did not close the backpack.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'2',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("document.querySelector('.valley-hotbar [data-valley-slot=\"1\"]')?.getAttribute('aria-pressed')==='true'", "Valley hoe selection unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.valley-viewport canvas').dispatchEvent(new PointerEvent('pointerdown',{button:0,clientX:1,clientY:1,bubbles:true}))");
+                await RequireGambitAsync("document.querySelector('.valley-energy [role=meter]')?.getAttribute('aria-valuenow')==='98' && document.querySelector('.valley-living')?.dataset.valleyFront==='6:9'",
+                    "Valley mouse interaction did not use the facing field independently of the pointer.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyLastAction==='cleared' && document.querySelector('.valley-living')?.dataset.valleyFront==='6:9'",
+                    "Valley E interaction did not use the same facing tile.");
+
+
+                await MoveValleyAsync("w", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='6.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='7.5'", "Valley could not move onto the farm path.");
+                await MoveValleyAsync("d", "document.querySelector('.valley-living')?.dataset.valleyFront==='7:7'", "Valley could not face Mara.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-dialogue=mara-introduction][data-valley-dialogue-node=hello]'))",
+                    "Valley dialogue introduction did not load.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-dialogue-next]');if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Valley dialogue text cannot be revealed.");
+                await RequireGambitAsync("(() => {const panel=document.querySelector('[data-valley-dialogue-node=hello]');if(!panel)return true;const b=panel.querySelector('[data-valley-dialogue-next]');if(!b||b.disabled)return false;b.click();return false;})()",
+                    "Valley dialogue could not advance to the choice.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-dialogue-node=answer]'))",
+                    "Valley dialogue choices did not load.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-choice=farm]');if(b&&!b.disabled){b.click();return true;}document.querySelector('[data-valley-dialogue-next]:not(:disabled)')?.click();return false;})()",
+                    "Valley choice could not be selected.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-dialogue-node=farm-answer]'))",
+                    "Valley did not follow the selected dialogue branch.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-dialogue-save]');if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Valley could not save during an active conversation.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]'))", "Valley main menu missing.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-load]')?.click()");
+                await RequireGambitAsync("document.querySelector('[data-valley-profile=\"1\"]')?.disabled===false", "Valley profile unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-profile=\"1\"]')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-dialogue=mara-introduction][data-valley-dialogue-node=farm-answer]'))",
+                    "Valley did not restore the exact conversation node.");
+
+                await RequireGambitAsync("(() => {const p=document.querySelector('[data-valley-dialogue-node=farm-answer]');if(!p)return true;const b=p.querySelector('[data-valley-dialogue-next]');if(b&&!b.disabled&&b.getAttribute('aria-disabled')!=='true')b.click();return false;})()",
+                    "Valley could not advance its resumed dialogue.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-dialogue-node=farewell]'))",
+                    "Valley farewell was not reached.");
+                await RequireGambitAsync("(() => {const p=document.querySelector('[data-valley-dialogue-node=farewell]');if(!p)return true;const b=p.querySelector('[data-valley-dialogue-next]');if(b&&!b.disabled&&b.getAttribute('aria-disabled')!=='true')b.click();return false;})()",
+                    "Valley could not finish the introduction.");
+                await RequireGambitAsync("document.querySelector('[data-valley-actor=mara]')?.dataset.valleyQuestAvailable==='true' && document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10",
+                    "Valley quest signal did not persist after unlocking.");
+                await MoveValleyAsync("d", "document.querySelector('.valley-living')?.dataset.valleyFront==='7:7'", "Valley could not face the quest giver.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-quest-offer=first-harvest-request]')) && document.querySelector('[data-valley-actor=mara]')?.dataset.valleyQuestAvailable==='false'",
+                    "Valley did not clear the quest signal when the offer was opened.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-dialogue-leave]');if(!b||b.disabled||b.getAttribute('aria-disabled')==='true')return false;b.click();return true;})()",
+                    "Valley quest conversation could not be left.");
+                await RequireGambitAsync("!document.querySelector('[data-valley-dialogue]') && document.querySelectorAll('.valley-hotbar .valley-inventory-slot').length===10",
+                    "Valley controls did not restore after the quest conversation.");
+
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'m',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-full-map]'))", "Valley fullscreen map unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'m',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("!document.querySelector('[data-valley-full-map]')", "Valley fullscreen map did not close.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-pause]'))", "Valley pause menu unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("!document.querySelector('[data-valley-pause]')", "Valley pause menu did not close.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("document.querySelectorAll('.valley-inventory-overlay .valley-inventory-grid .valley-inventory-slot').length===12",
+                    "Valley starter backpack does not contain twelve slots.");
+                await RequireGambitAsync("""
+                    (()=>{const panel=document.querySelector('.valley-inventory-overlay'),icons=[...document.querySelectorAll('.valley-ui-icon')];
+                    return Boolean(panel&&getComputedStyle(panel).borderImageSource.includes('wood-panel.png')&&icons.length>=2&&icons.every(i=>i.complete&&i.naturalWidth===16));})()
+                    """, "Valley Pixemith skin or weather/currency icons did not load.");
+                await RequireGambitAsync("""
+                    (()=>{const b=document.querySelector('.valley-inventory-overlay [data-valley-slot="1"]');
+                    if(!b||b.disabled||b.dataset.valleyItem!=='hoe')return false;
+                    b.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',altKey:true,bubbles:true}));return true;})()
+                    """, "Valley native slot rearrangement unavailable.");
+                await RequireGambitAsync("""
+                    document.querySelector('.valley-inventory-overlay [data-valley-slot="7"]')?.dataset.valleyItem==='hoe'
+                    """, "Valley slot rearrangement was not committed.");
+
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-inventory-close]')?.click()");
+                await RequireGambitAsync("Number(document.querySelector('[data-valley-coins]')?.dataset.valleyCoins)===250",
+                    "Valley starter wallet did not load.");
+                await MoveValleyAsync("s", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='6.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='10.5'", "Valley could not approach the shipping bin.");
+                await MoveValleyAsync("a", "document.querySelector('.valley-living')?.dataset.valleyFront==='5:10'", "Valley could not face the shipping bin.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('.valley-commerce [data-valley-trade-item=apple]'))",
+                    "Shipping bin did not display sellable apples.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-trade-confirm]');if(!b||b.disabled)return false;b.click();return true;})()",
+                    "Valley shipment action unavailable.");
+                await RequireGambitAsync("Number(document.querySelector('[data-valley-pending-shipment]')?.dataset.valleyPendingShipment)===8",
+                    "Valley did not queue the apple without paying early.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-commerce-close]')?.click()");
+                await RequireGambitAsync("document.querySelector('[data-valley-area=farm]') && document.querySelectorAll('[data-valley-portal]').length===3",
+                    "Valley did not receive the linked farm map.");
+                await MoveValleyAsync("w", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='6.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='7.5'", "Valley could not approach the farmhouse.");
+                await MoveValleyAsync("a", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='5.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='7.5'", "Valley could not walk to the farmhouse approach.");
+                await MoveValleyAsync("w", "document.querySelector('.valley-living')?.dataset.valleyFront==='5:6'", "Valley could not face the farmhouse door.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-area=home]'))",
+                    "Valley did not enter the farmhouse.");
+                await MoveValleyAsync("w", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='6.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='4.5'", "Valley could not walk toward the bed.");
+                await MoveValleyAsync("a", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='3.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='4.5'", "Valley could not reach the bed.");
+                await MoveValleyAsync("w", "document.querySelector('.valley-living')?.dataset.valleyFrontKind==='bed'", "Valley bed interaction unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-sleep]'))", "Valley sleep confirmation unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-sleep-confirm]')?.click()");
+                await RequireGambitAsync("Number(document.querySelector('[data-valley-day]')?.dataset.valleyDay)>=2 && !document.querySelector('[data-valley-sleep]')", "Valley sleeping did not advance to morning.");
+                await MoveValleyAsync("s", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='3.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='9.5'", "Valley could not walk away from bed.");
+                await MoveValleyAsync("d", "document.querySelector('[data-valley-position]')?.getAttribute('cx')==='6.5' && document.querySelector('[data-valley-position]')?.getAttribute('cy')==='9.5'", "Valley could not approach the exit.");
+                await MoveValleyAsync("s", "document.querySelector('.valley-living')?.dataset.valleyFront==='6:11'", "Valley could not face farmhouse exit.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-area=farm]'))",
+                    "Valley did not return from the farmhouse.");
+
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'g',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-edit-original]'))",
+                    "Valley docked editor did not open.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-edit-original]')?.click()");
+                await RequireGambitAsync("""
+                    (()=>{const c=document.querySelector('.valley-pixel-stage canvas'),v=document.querySelector('.valley-lab-pixels');
+                    return Boolean(c&&v&&c.width===32&&c.getBoundingClientRect().width>=384&&v.clientHeight>=300&&getComputedStyle(c).imageRendering==='pixelated')})()
+                    """, "Valley pixel canvas is too small or blurred.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-zoom-in]')?.click()");
+                await RequireGambitAsync("document.querySelector('.valley-pixel-stage canvas')?.getBoundingClientRect().width>=448",
+                    "Valley pixel zoom did not enlarge the editable canvas.");
+                await RequireGambitAsync("""
+                    (()=>{const b=document.querySelector('[data-valley-asset=tree]'),c=b?.querySelector('canvas');
+                    if(!b||!c)return false;const r=b.getBoundingClientRect(),t=c.getBoundingClientRect();
+                    return b.getAttribute('aria-pressed')==='true'&&c.width===32&&t.width>0&&t.height>0&&t.left>=r.left&&t.right<=r.right&&t.top>=r.top&&t.bottom<=r.bottom&&getComputedStyle(c).imageRendering==='pixelated'})()
+                    """, "Valley library thumbnail is missing, blurry or outside its button.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-frame-duplicate]')?.click()");
+                await RequireGambitAsync("document.querySelectorAll('[data-valley-frame]').length===2 && document.querySelector('[data-valley-frame=\"1\"]')?.getAttribute('aria-pressed')==='true'",
+                    "Valley animation timeline did not select the duplicated frame.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-undo]')?.click()");
+                await RequireGambitAsync("document.querySelectorAll('[data-valley-frame]').length===1 && document.querySelector('[data-valley-redo]')?.disabled===false",
+                    "Valley workspace undo did not restore the previous animation.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-redo]')?.click()");
+                await RequireGambitAsync("document.querySelectorAll('[data-valley-frame]').length===2 && document.querySelector('.valley-onion-skin')?.width===32",
+                    "Valley workspace redo or previous-frame overlay is unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-undo]')?.click()");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-collision-mode]')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('.valley-collision-rect'))",
+                    "Valley did not show the inherited tree collision.");
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const el=document.querySelector('.valley-lab-pixels'),r=el.getBoundingClientRect();
+                    el.dispatchEvent(new WheelEvent('wheel',{ctrlKey:true,deltaY:-120,clientX:r.left+20,clientY:r.top+20,bubbles:true,cancelable:true}));})()
+                    """);
+                await RequireGambitAsync("document.querySelector('[data-valley-pixel-zoom]')?.dataset.valleyPixelZoom==='16'",
+                    "Valley Ctrl-wheel pixel zoom did not increase.");
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const c=document.querySelector('.valley-viewport canvas'),r=c.getBoundingClientRect(),data=new DataTransfer();
+                    data.setData('application/x-midnight-valley-asset','prop-town-flowers');
+                    const root=document.querySelector('.valley-living');root.dataset.smokePreviousPlacements=root.dataset.valleyPlacements;
+                    const [ox,oy]=c.dataset.valleyOrigin.split(':').map(Number);root.dataset.smokeDropX=String(Math.floor((ox+c.width/2)/16));root.dataset.smokeDropZ=String(Math.floor((oy+c.height/2)/16));
+                    c.dispatchEvent(new DragEvent('drop',{dataTransfer:data,clientX:r.left+r.width/2,clientY:r.top+r.height/2,bubbles:true,cancelable:true}));})()
+                    """);
+                await RequireGambitAsync("Number(document.querySelector('.valley-living')?.dataset.valleyPlacements)===Number(document.querySelector('.valley-living')?.dataset.smokePreviousPlacements)+1",
+                    "Valley drop did not place a world asset.");
+                await RequireGambitAsync("""
+                    (()=>{const c=document.querySelector('.valley-viewport canvas'),root=document.querySelector('.valley-living');
+                    return c.dataset.valleyMarkerMode==='play'&&c.dataset.valleyMarker===root.dataset.valleyFront&&root.dataset.valleyEditMode==='play'&&document.activeElement===c;})()
+                    ""","Valley drop left the marker or focus stuck in editing mode.");
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const c=document.querySelector('.valley-viewport canvas'),root=document.querySelector('.valley-living');
+                    root.dataset.smokePriorFront=root.dataset.valleyFront;
+                    c.dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true,cancelable:true}));})()
+                    """);
+                try{
+                    await RequireGambitAsync("""
+                        (()=>{const c=document.querySelector('.valley-viewport canvas'),root=document.querySelector('.valley-living');
+                        return root.dataset.valleyFront!==root.dataset.smokePriorFront&&c.dataset.valleyMarker===root.dataset.valleyFront&&root.dataset.valleyFrontKind==='field';})()
+                        ""","Valley marker did not follow movement after drop.");
+                }finally{
+                    await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.valley-viewport canvas').dispatchEvent(new KeyboardEvent('keyup',{key:'a',bubbles:true}))");
+                }
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const c=document.querySelector('.valley-viewport canvas'),root=document.querySelector('.valley-living');
+                    root.dataset.smokePreviousActions=root.dataset.valleyActionCount;
+                    c.dispatchEvent(new KeyboardEvent('keydown',{key:'1',bubbles:true,cancelable:true}));})()
+                    """);
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.valley-viewport canvas').dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Number(document.querySelector('.valley-living')?.dataset.valleyActionCount)>Number(document.querySelector('.valley-living')?.dataset.smokePreviousActions)",
+                    "Valley native interaction stayed locked after drop.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-world-delete]')?.click()");
+                await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyEditMode==='delete'","Valley world delete mode unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    (()=>{const c=document.querySelector('.valley-viewport canvas'),r=c.getBoundingClientRect(),root=document.querySelector('.valley-living');const [ox,oy]=c.dataset.valleyOrigin.split(':').map(Number);
+                    const x=(Number(root.dataset.smokeDropX)*16+8-ox)*r.width/c.width,z=(Number(root.dataset.smokeDropZ)*16+8-oy)*r.height/c.height;
+                    c.dispatchEvent(new PointerEvent('pointerdown',{button:0,clientX:r.left+x,clientY:r.top+z,bubbles:true,cancelable:true}));})()
+                    """);
+                await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyPlacements===document.querySelector('.valley-living')?.dataset.smokePreviousPlacements && Boolean(document.querySelector('[data-valley-asset=prop-town-flowers]'))",
+                    "Valley delete did not remove the placement while preserving its sprite.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-undo]')?.click()");
+                await RequireGambitAsync("Number(document.querySelector('.valley-living')?.dataset.valleyPlacements)===Number(document.querySelector('.valley-living')?.dataset.smokePreviousPlacements)+1",
+                    "Valley world deletion could not be undone.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-undo]')?.click()");
+                await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyPlacements===document.querySelector('.valley-living')?.dataset.smokePreviousPlacements",
+                    "Valley drop did not undo as one workspace action.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-cutscenes-tab]')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-cutscene-editor]'))", "Valley cutscene editor did not open.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-new-scene]')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-preview-scene]:not(:disabled)'))", "Valley scene creation unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-preview-scene]')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-scene-playing] [data-valley-scene-next]'))", "Valley cutscene preview did not play.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-scene-next]')?.click()");
+                await RequireGambitAsync("!document.querySelector('[data-valley-scene-playing]')", "Valley cutscene did not restore gameplay after preview.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-undo]')?.click()");
+
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("!document.querySelector('.valley-panel')", "Valley developer mode did not close.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-pause]'))", "Valley pause unavailable before save.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-back]'); if(!b||b.disabled)return false;b.click();return true;})()", "Valley could not save to main menu.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]'))", "Valley main menu missing.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-new]')?.click()");
+                await RequireGambitAsync("document.querySelector('[data-valley-profile=\"2\"]')?.disabled===false", "Valley profile unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-profile=\"2\"]')?.click()");
+                await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyProfileActive==='2' && document.querySelector('.valley-hotbar [data-valley-slot=\"1\"]')?.dataset.valleyItem==='hoe' && Number(document.querySelector('[data-valley-day]')?.dataset.valleyDay)===1 && document.querySelector('.valley-health [role=meter]')?.getAttribute('aria-valuenow')==='100'", "Valley second profile inherited the first profile.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-pause]'))", "Valley pause unavailable before save.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-back]'); if(!b||b.disabled)return false;b.click();return true;})()", "Valley could not save to main menu.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]'))", "Valley main menu missing.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-load]')?.click()");
+                await RequireGambitAsync("document.querySelector('[data-valley-profile=\"1\"]')?.disabled===false", "Valley profile unavailable.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-profile=\"1\"]')?.click()");
+                await RequireGambitAsync("document.querySelector('.valley-living')?.dataset.valleyProfileActive==='1' && Number(document.querySelector('[data-valley-day]')?.dataset.valleyDay)>=2 && document.querySelector('.valley-hotbar [data-valley-slot=\"7\"]')?.dataset.valleyItem==='hoe'", "Valley did not retain the first profile independently.");
+                await form.BrowserCore.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-pause]'))", "Valley pause unavailable before save.");
+                await RequireGambitAsync("(() => {const b=document.querySelector('[data-valley-back]'); if(!b||b.disabled)return false;b.click();return true;})()", "Valley could not save to main menu.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]'))", "Valley could not return to main menu.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-lobby]')?.click()");
+                await RequireGambitAsync("!document.querySelector('.valley-screen')", "Valley could not return to casino lobby.");
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.lobby-nav [data-nav-icon=relax]')?.closest('button')?.click()");
+                await Task.Delay(250);
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
+                await RequireGambitAsync("Boolean(document.querySelector('.valley-access-modal[open]')) && !document.querySelector('[data-valley-main-menu]')","Valley gate did not relock on return.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.valley-access-modal button[type=button]')?.click()");
+                await RequireGambitAsync("!document.querySelector('.valley-access-modal') && !document.querySelector('.valley-screen')","Cancelling Valley access launched the mode.");
+                Console.WriteLine("PASS: Valley development gate rejects invalid credentials, accepts valid credentials and relocks.");
+                Console.WriteLine("PASS: Valley native farm, persistence, inventory, docked asset editor and integer pixel zoom.");
                 Console.WriteLine("PASS: WPF-free native React casino lobby.");
                 result = 0;
             }

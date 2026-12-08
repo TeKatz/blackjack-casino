@@ -1,7 +1,9 @@
 using System.Globalization;
 using BlackjackCasino.Core;
+using BlackjackCasino.Core.Adventure;
 using BlackjackCasino.Core.Collections;
 using BlackjackCasino.Core.Hosting;
+using BlackjackCasino.Core.Gambit;
 using BlackjackCasino.HostShared;
 
 namespace BlackjackCasino.NativeShell;
@@ -13,15 +15,16 @@ namespace BlackjackCasino.NativeShell;
 /// </summary>
 internal static class NativeLobbySnapshot
 {
-    internal static object Create(NativeCasinoRuntime session)
+    internal static object Create(NativeCasinoRuntime session, bool showStartupNews = false)
     {
+        NativePlayerNewsFeed playerNews = NativePlayerNews.Current;
         PlayerProfileState player = session.Profile;
         AppPreferences preferences = session.Preferences;
         LobbyProgressSnapshot progress = LobbyProgressSnapshot.From(player);
         CasinoVaultSnapshot vault = CasinoVaultService.Snapshot(player);
-        int challenges = ChallengeCatalog.All.Count;
-        int complete = ChallengeCatalog.All.Count(challenge =>
-            ChallengeCatalog.Progress(player, challenge) >= challenge.Goal);
+        int challenges = ChallengeRegistry.All.Count;
+        int complete = ChallengeRegistry.All.Count(challenge =>
+            ChallengeRegistry.Complete(player, challenge));
         DailyLoginStatus daily = DailyLoginProgress.GetStatus(
             preferences.LastDailyLoginClaimDate,
             preferences.DailyLoginClaims,
@@ -43,6 +46,10 @@ internal static class NativeLobbySnapshot
         return new
         {
             NativePreview = true,
+            ShowStartupNews = showStartupNews,
+            News = playerNews.Entries,
+            NewsReleaseSpecific = playerNews.ReleaseSpecific,
+            InstalledVersion = playerNews.InstalledVersion,
             DailyLogin = new
             {
                 // The daily claim now commits coins, packs and cash atomically.
@@ -60,14 +67,13 @@ internal static class NativeLobbySnapshot
             Level = player.Level,
             Coins = player.Coins.ToString("N0", CultureInfo.InvariantCulture),
             Prestige = player.Prestige,
-            Title = CosmeticCatalog.Get(player.EquippedTitleId).Name,
+            Title = CosmeticCatalog.DisplayName(player.EquippedTitleId, preferences.Language == UiLanguagePreference.German),
             TitleVariant = CosmeticCatalog.Get(player.EquippedTitleId).VisualVariant ?? "title-default",
             PortraitVariant = CosmeticCatalog.Get(player.EquippedPortraitId).VisualVariant ?? "portrait-house-guest",
             FrameVariant = CosmeticCatalog.Get(player.EquippedFrameId).VisualVariant ?? "classic",
             Bankroll = Cash(session.Bankroll),
             BankrollValue = session.Bankroll,
-            EmpireCredits = session.EmpireStarted
-                ? session.EmpireCredits.ToString("N0", CultureInfo.InvariantCulture) + " cr" : "—",
+            EmpireCredits = EmpireCreditsLabel(session),
             AlbumOwned = player.Collection.OwnedCardIds.Count,
             AlbumTotal = CollectionCatalog.Cards.Count,
             AlbumPacksReady = CollectionService.UnopenedPackCount(player),
@@ -77,8 +83,15 @@ internal static class NativeLobbySnapshot
             SeasonRequired = progress.SeasonRequired,
             SeasonFraction = progress.SeasonFraction,
             SeasonComplete = progress.SeasonComplete,
-            ChallengeName = progress.ChallengeName,
+            ChallengeName = progress.ChallengeId is string challengeId && ChallengeRegistry.TryGet(challengeId) is { } nextChallenge
+                ? ExpandedChallengeCatalog.Localize(nextChallenge, preferences.Language == UiLanguagePreference.German).Name
+                : progress.ChallengeName,
             ChallengeFraction = progress.ChallengeFraction,
+            GambitResume = Gambit.Valid(preferences.Gambit) && preferences.Gambit.Run is { Phase: not ("won" or "lost") },
+            DashboardChallenges = ChallengeRegistry.All.Where(challenge => !ChallengeRegistry.Complete(player, challenge))
+                .Select(challenge => new { Challenge = challenge, Fraction = (double)Math.Clamp(challenge.Goal == 0 ? 1m : ChallengeRegistry.Progress(player, challenge) / challenge.Goal, 0m, 1m) })
+                .OrderByDescending(entry => entry.Fraction).Take(3)
+                .Select(entry => new { entry.Challenge.Id, Name = ExpandedChallengeCatalog.Localize(entry.Challenge, preferences.Language == UiLanguagePreference.German).Name, entry.Fraction }).ToArray(),
             ChallengeTotal = challenges,
             ChallengeCompleted = complete,
             ChallengeOverallFraction = challenges == 0 ? 1d : (double)complete / challenges,
@@ -99,11 +112,28 @@ internal static class NativeLobbySnapshot
                 Title = mode.DisplayName,
                 Category = Category(mode.DesktopModeId),
                 Description = Description(mode.DesktopModeId),
-                Enabled = mode.HasWebPage || (mode.HasNativeProcess && NativeDescentLaunch.IsPackaged(AppContext.BaseDirectory)),
+                Enabled = mode.HasWebPage
+                    || (mode.DesktopModeId == "midnight-descent" && NativeDescentLaunch.IsPackaged(AppContext.BaseDirectory)),
                 Secondary = mode.HasSecondaryWindow && mode.HasWebPage,
-            }).ToArray(),
+            }).Concat(new[] { new {
+                Id = "texas-holdem", Title = "Texas Hold'em", Category = "Table games",
+                Description = preferences.Language == UiLanguagePreference.German
+                    ? "No-Limit Poker gegen KI. Cash Game, Sit & Go und Turbo-Turniere."
+                    : "No-limit poker against AI. Cash games, Sit & Go and turbo tournaments.",
+                Enabled = true, Secondary = false
+            }, new {
+                Id = "midnight-gambit", Title = "Midnight Gambit", Category = "Deckbuilding Roguelite",
+                Description = preferences.Language == UiLanguagePreference.German
+                    ? "Baue dein Deck, entdecke Relikte und bezwinge drei Akte."
+                    : "Build your deck, discover relics and conquer three acts.",
+                Enabled = true, Secondary = false
+            }}).ToArray(),
         };
     }
+
+    internal static string EmpireCreditsLabel(NativeCasinoRuntime session) =>
+        session.EmpireStarted
+            ? session.EmpireCredits.ToString("N0", CultureInfo.InvariantCulture) + " cr" : "—";
 
     private static string Cash(decimal money) =>
         money.ToString("C2", CultureInfo.GetCultureInfo("en-US"));
@@ -112,8 +142,8 @@ internal static class NativeLobbySnapshot
     {
         "blackjack" or "roulette" or "kniffel" => "Table games",
         "midnight-reels" => "Classic slots",
-        "neon-vault" or "nine-lives" or "midnight-manor" => "Video slots",
-        "casino-empire" => "Idle casino",
+        "neon-vault" or "nine-lives" or "midnight-manor" or "indian-ruby" => "Video slots",
+        "casino-empire" => "Incremental clicker",
         "midnight-merge" => "Casino restoration",
         "chill-lounge" => "Relaxed games",
         _ => "Action Roguelite",
@@ -124,13 +154,14 @@ internal static class NativeLobbySnapshot
         "blackjack" => "Classic blackjack. Play your hand at the table.",
         "roulette" => "European roulette. Place your bets and spin.",
         "midnight-reels" => "Three reels, timeless symbols and classic wins.",
+        "indian-ruby" => "Sunset Ruby: five reels, ruby wilds and the Elephant Bonus.",
         "neon-vault" => "Five reels, wilds and electrifying vault bonuses.",
         "nine-lives" => "Find lucky cats and unlock free spins.",
         "midnight-manor" => "Haunted reels, hidden rooms and free spins.",
         "midnight-merge" => "Restore the Midnight Club one room at a time.",
         "kniffel" => "Roll the dice, fill your sheet and beat the house.",
-        "casino-empire" => "Build and expand your own casino empire.",
-        "chill-lounge" => "Eight relaxing games and a mystery to solve.",
+        "casino-empire" => "Stack chips and grow your casino, one upgrade at a time.",
+        "chill-lounge" => "Ten relaxing games and a mystery to solve.",
         "midnight-descent" => "Descend into a dangerous roguelite adventure.",
         _ => "Not yet available in the independent native host.",
     };

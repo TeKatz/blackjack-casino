@@ -74,7 +74,7 @@ internal static class Program
                   + "a lingering WebView2 process, Windows Explorer or antivirus software may "
                   + "still be using it; folder permissions can also cause this."
                   + Environment.NewLine
-                  + "Close all Blackjack Casino windows and any Explorer windows displaying the "
+                  + "Close all The Midnight Club windows and any Explorer windows displaying the "
                   + "installation folder, then retry. If the folder stays locked, restart Windows "
                   + "before trying again. Do not delete the installation or your save data."
                 : string.Empty;
@@ -198,7 +198,7 @@ internal static class Program
     {
         try
         {
-            System.Windows.Forms.MessageBox.Show(message, "Blackjack Casino update failed",
+            System.Windows.Forms.MessageBox.Show(message, "The Midnight Club update failed",
                 System.Windows.Forms.MessageBoxButtons.OK,
                 System.Windows.Forms.MessageBoxIcon.Error);
         }

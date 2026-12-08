@@ -30,6 +30,35 @@ public sealed class KniffelProgressionTests
     }
 
     [Fact]
+    public void FullSheetAndMultipleKniffelChallengesUseCompletedGamesOnlyOnce()
+    {
+        var service = new ProgressionService(new PlayerProfileState());
+        var rewards = new KniffelProgression(service);
+        rewards.Process(CompletedGame());
+        Assert.Equal(0, service.State.Kniffel.NoScratchGames);
+        Assert.Equal(0, service.State.Kniffel.MultipleKniffelGames);
+
+        // A deterministic five-of-a-kind source exercises the actual scoring
+        // engine, including its additional-Kniffel joker rule.
+        var game = new KniffelGame(() => 6);
+        game.Roll();
+        game.Commit(KniffelCategory.Kniffel);
+        foreach (KniffelCategory category in KniffelScoring.Categories.Where(c => c != KniffelCategory.Kniffel))
+        {
+            game.Roll();
+            game.Commit(category);
+        }
+
+        Assert.True(game.IsComplete);
+        rewards.Process(game.Snapshot);
+        Assert.Equal(1, service.State.Kniffel.NoScratchGames);
+        Assert.Equal(1, service.State.Kniffel.MultipleKniffelGames);
+        Assert.Equal(ProgressionAward.None, rewards.Process(game.Snapshot));
+        Assert.Equal(1, service.State.Kniffel.NoScratchGames);
+        Assert.Equal(1, service.State.Kniffel.MultipleKniffelGames);
+    }
+
+    [Fact]
     public void ReceiptSurvivesProfileReloadAndPreventsRepeatAwards()
     {
         KniffelState game = CompletedGame();

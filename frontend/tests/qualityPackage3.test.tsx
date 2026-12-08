@@ -12,14 +12,15 @@ import {createExpansionTwoRun,rotateCircuit} from '../src/lobby/arcadeExpansionT
 const palette={top:'#e0b38b',bottom:'#87503b',pips:'#302a29',
  edge:'#f2ce9e',glow:null,engraved:true};
 describe('Quality package 3 visual contracts',()=>{
- it('gives each of the eight Lounge games its own vector illustration',()=>{
+ it('gives each of the ten Lounge games its own vector illustration',()=>{
   const paths=loungeIds.map(id=>{
    const html=renderToStaticMarkup(<LoungePreview id={id}/>);
-   expect(html).toContain('src="/lounge/art/'+id+'.svg"');
+   if(id==='nonograms'||id==='mahjong'){expect(html).toContain('<svg');expect(html).toContain('<rect');}
+   else expect(html).toContain('src="/lounge/art/'+id+'.svg"');
    expect(html).toContain('aria-hidden="true"');
    return html;
   });
-  expect(new Set(paths).size).toBe(8);
+  expect(new Set(paths).size).toBe(10);
   expect(paths.find(x=>x.includes('tower-defense'))).toContain('lounge-bastion-preview');
   expect(paths.find(x=>x.includes('minesweeper'))).toContain('lounge-sweep-preview');
  });
@@ -39,12 +40,15 @@ describe('Quality package 3 visual contracts',()=>{
  it('links all thirteen cosmetic D6 sets to recognizable material styling',()=>{
   expect(Object.keys(DICE_SET_SKINS)).toHaveLength(13);
   const htmls=Object.keys(DICE_SET_SKINS).map(variant=>{
-   const html=renderToStaticMarkup(<DiceCube value={6} palette={palette}
-    rolling={false} index={0} token={1} variant={variant}/>);
+   const html=renderToStaticMarkup(<DiceCube value={6} previousValue={6} palette={palette}
+    rolling={false} index={0} variant={variant}/>);
    expect(html).toContain('data-skin="'+variant+'"');
    expect(html).toContain('data-material="'+diceSkin(variant).surface+'"');
    expect(html).toContain('md-die-flat-face');
-   expect(html).not.toContain('md-die-roll-3d');
+   expect(html).toContain('class="md-die-roll-3d" style="visibility:hidden"');
+   expect(html).toContain('class="md-die-flat-face" style="visibility:visible"');
+   expect(html).not.toContain('data-testid="dice-rolling-3d"');
+   expect((html.match(/data-material="/g)??[])).toHaveLength(8);
    return html;
   });
   expect(new Set(htmls).size).toBe(13);

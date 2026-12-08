@@ -1,4 +1,4 @@
-import {useEffect,useRef} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {DragEvent} from 'react';
 import {Application,Assets,Container,Graphics,Sprite,Texture} from 'pixi.js';
 import type {TdEnemy,TdPoint,TdTower,TowerDefenseState,TowerKind} from './towerDefenseBridge';
@@ -15,13 +15,13 @@ type EnemyVisual={sprite:Sprite;hp:number;kind:TdEnemy['kind'];flashUntil:number
 type Flight={kind:TowerKind;from:TdPoint;to:TdPoint;age:number;life:number};
 type Burst={x:number;y:number;kind:'build'|'upgrade'|'kill'|'gate'|'impact';age:number;life:number;seed:number};
 const art='/tower-defense/';
-const assets=['battlefield','frostpass','archer','frost','cannon','ballista','flame','grunt','runner','brute','shield'] as const;
-const color:{[K in TowerKind]:number}={archer:0xf0ca83,frost:0xa9eafd,cannon:0xfbb18b,ballista:0xe3cd9e,flame:0xff9958};
+const assets=['battlefield','frostpass','ruins','citadel','archer','frost','cannon','ballista','flame','storm','venom','grunt','runner','brute','shield','boss'] as const;
+const color:{[K in TowerKind]:number}={archer:0xf0ca83,frost:0xa9eafd,cannon:0xfbb18b,ballista:0xe3cd9e,flame:0xff9958,storm:0xc2b0ff,venom:0xb5e873};
 const mkGraphics=()=>new Graphics();
 const phaseReady=(s:TowerDefenseState)=>s.state.phase==='running'&&!s.state.paused;
-const dimFor=(kind:TdEnemy['kind'])=>kind==='brute'?74:kind==='runner'?51:kind==='shield'?64:58;
+const dimFor=(kind:TdEnemy['kind'])=>kind==='boss'?94:kind==='brute'?74:kind==='runner'?51:kind==='shield'?64:58;
 const maxHp=(kind:TdEnemy['kind'],wave:number)=>kind==='runner'?18+wave*6:
- kind==='brute'?72+wave*20:kind==='shield'?40+wave*12:27+wave*10;
+ kind==='boss'?160+wave*38:kind==='brute'?72+wave*20:kind==='shield'?40+wave*12:27+wave*10;
 const seedBurst=(x:number,y:number,kind:Burst['kind'],seed:number):Burst=>
  ({x,y,kind,age:0,life:kind==='gate'?.65:kind==='upgrade'?.75:.47,seed});
 const bColor=(kind:Burst['kind'])=>kind==='gate'?0xf2a07c:kind==='kill'?0xb8e4aa:
@@ -118,10 +118,10 @@ export function BastionBattlefield({model,selected,onSelect,onDropTower,animatio
    // Native snapshots can repeat at the same tick (language/settings/host refresh).
    if(prior && !reset){
     if(game.wave>prior.wave){cue('wave');emit(478,255,'upgrade',game.wave+17);}
-    if(game.lives<prior.lives){cue('gate');emit(926,325,'gate',game.ticks);}
+    if(game.lives<prior.lives){const gate=next.mapPath[next.mapPath.length-1];cue('gate');emit(gate.x-25,gate.y,'gate',game.ticks);}
     if(game.phase!==prior.phase){
-     if(game.phase==='won'){cue('victory');emit(939,326,'upgrade',55);}
-     if(game.phase==='lost'){cue('defeat');emit(939,326,'gate',56);}
+     if(game.phase==='won'){cue('victory');emit(939,next.mapPath[next.mapPath.length-1].y,'upgrade',55);}
+     if(game.phase==='lost'){cue('defeat');emit(939,next.mapPath[next.mapPath.length-1].y,'gate',56);}
     }
     const oldTowers=new Map(prior.towers.map(t=>[t.pad,t]));
     for(const t of game.towers){
@@ -136,7 +136,7 @@ export function BastionBattlefield({model,selected,onSelect,onDropTower,animatio
     for(const e of prior.enemies)if(!remaining.has(e.id)){
      // Enemies at the gate have escaped; show a gate flash instead of a reward burst.
      const p=position(next.mapPath,e.distance);
-     if(p.x<920 || Math.abs(p.y-325)>48){kills++;emit(p.x,p.y,'kill',e.id);}
+     if(p.x<920 || Math.abs(p.y-next.mapPath[next.mapPath.length-1].y)>48){kills++;emit(p.x,p.y,'kill',e.id);}
     }
     if(kills>0)cue('kill');
    }
@@ -169,7 +169,7 @@ export function BastionBattlefield({model,selected,onSelect,onDropTower,animatio
     if(!last.current.animations||reducedMotion)continue;
     if(flights.length>=90)flights.shift();
     const flight:Flight={kind:fx.kind,from:{x:fx.fromX,y:fx.fromY},
-     to:{x:fx.toX,y:fx.toY},age:0,life:fx.kind==='cannon'?.32:fx.kind==='frost'?.27:.19};
+     to:{x:fx.toX,y:fx.toY},age:0,life:fx.kind==='cannon'?.32:fx.kind==='frost'?.27:fx.kind==='storm'?.24:fx.kind==='venom'?.34:.19};
     flights.push(flight);
     const matching=next.pads.findIndex(p=>p.x===fx.fromX&&p.y===fx.fromY);
     if(matching>=0){
@@ -200,7 +200,7 @@ export function BastionBattlefield({model,selected,onSelect,onDropTower,animatio
    for(let i=0;i<current.model.pads.length;i++){
     const p=current.model.pads[i],tower=game.towers.find(t=>t.pad===i),chosen=current.selected===i;
     if(chosen){
-     const radius=tower?previewRange(tower.kind,tower.level):54;
+     const radius=tower?previewRange(tower.kind,tower.level)*(1+.03*(game.progress?.skills.reach??0)):54;
      overlay.circle(p.x,p.y,radius).fill({color:0xe4d097,alpha:.028});
      overlay.circle(p.x,p.y,radius).stroke({color:0xf2d69c,width:1.6,alpha:.23});
      overlay.circle(p.x,p.y,35+(motion?2*Math.sin(sceneTime*3):0))
@@ -220,9 +220,9 @@ export function BastionBattlefield({model,selected,onSelect,onDropTower,animatio
     sprite.rotation=wobble;
     sprite.alpha=enemyVisuals.get(e.id)!.flashUntil>sceneTime? .77:1;
     sprite.zIndex=p.y;
-    const r=e.kind==='brute'?27:e.kind==='runner'?18:21;
+    const r=e.kind==='boss'?35:e.kind==='brute'?27:e.kind==='runner'?18:21;
     hud.roundRect(p.x-23,p.y-r-17,46,6,3).fill({color:0x091c20,alpha:.96});
-    const percentage=Math.min(1,Math.max(0,e.hp/(maxHp(e.kind,game.wave)*(game.stage==='frost'?1.14:1))));
+    const percentage=Math.min(1,Math.max(0,e.hp/(maxHp(e.kind,game.wave)*(game.stage==='frost'?1.14:game.stage==='ruins'?1.22:game.stage==='citadel'?1.35:1))));
     hud.roundRect(p.x-22,p.y-r-16,44*percentage,4,2)
      .fill({color:percentage<.34?0xf2917f:e.slow>0?0x85d9ee:0x99e0ae});
     if(e.slow>0){
@@ -278,6 +278,16 @@ export function BastionBattlefield({model,selected,onSelect,onDropTower,animatio
       shots.circle(x+Math.cos(a)*13,y+Math.sin(a)*13,2.2)
        .fill({color:0xd2f9ff,alpha:.82});
      }
+    }else if(f.kind==='storm'){
+     const dx=f.to.x-f.from.x,dy=f.to.y-f.from.y;
+     for(let j=0;j<2;j++){
+      shots.moveTo(f.from.x,f.from.y-9);
+      for(let k=1;k<=7;k++){const q=k/7,off=k===7?0:Math.sin(k*12.7+sceneTime*28+j)*12;shots.lineTo(f.from.x+dx*q+off,f.from.y+dy*q+off);}
+      shots.stroke({color:j?0xf7f0ff:0x9b85ff,width:j?1.8:7,alpha:(1-t)*(j?.96:.32)});
+     }
+    }else if(f.kind==='venom'){
+     for(let j=0;j<6;j++){const q=Math.max(0,p-j*.075);shots.circle(f.from.x+(f.to.x-f.from.x)*q,f.from.y+(f.to.y-f.from.y)*q,Math.max(2,9-j)).fill({color:j%2?0xa9d65c:0x4ab66f,alpha:(1-j/7)*.55});}
+     shots.circle(x,y,5).fill({color:0xe9ffb4});
     }else{
      shots.circle(x,y,13).fill({color:0xfb854b,alpha:.20});
      shots.circle(x,y,8).fill({color:0x563c33});
@@ -352,7 +362,8 @@ export function BastionBattlefield({model,selected,onSelect,onDropTower,animatio
    results.forEach((result,i)=>{
     if(result.status==='fulfilled')textures[assets[i]]=result.value;
    });
-   const background=last.current.model.state.stage==='frost'?textures.frostpass:textures.battlefield;
+   const stage=last.current.model.state.stage;
+   const background=stage==='frost'?textures.frostpass:stage==='ruins'?textures.ruins:stage==='citadel'?textures.citadel:textures.battlefield;
    if(background){
     bg=new Sprite(background);bg.width=960;bg.height=600;
    }else{
@@ -360,7 +371,7 @@ export function BastionBattlefield({model,selected,onSelect,onDropTower,animatio
    }
    app.stage.addChild(bg);
    const terrain=mkGraphics();
-   drawTerrainDetails(terrain,last.current.model.mapPath,last.current.model.pads);
+   if(stage==='forest'||stage==='frost'||!stage)drawTerrainDetails(terrain,last.current.model.mapPath,last.current.model.pads);
    app.stage.addChild(terrain);
    pads=mkGraphics();
    drawPads();
@@ -392,10 +403,12 @@ export function BastionBattlefield({model,selected,onSelect,onDropTower,animatio
    if(ready)app.destroy(true);
   };
  },[]);
+ const [hoverPad,setHoverPad]=useState<number|null>(null);
  const drop=(event:DragEvent<HTMLDivElement>)=>{
+  setHoverPad(null);
   event.preventDefault();
   const kind=event.dataTransfer.getData('text/plain') as TowerKind;
-  if(!['archer','frost','cannon','ballista','flame'].includes(kind))return;
+  if(!['archer','frost','cannon','ballista','flame','storm','venom'].includes(kind))return;
   const canvas=mount.current?.querySelector('canvas');if(!canvas)return;
   const rect=canvas.getBoundingClientRect();
   const x=(event.clientX-rect.left)/rect.width*960,y=(event.clientY-rect.top)/rect.height*600;
@@ -404,9 +417,19 @@ export function BastionBattlefield({model,selected,onSelect,onDropTower,animatio
    const p=model.pads[i],d=Math.hypot(p.x-x,p.y-y);
    if(d<minimum){chosen=i;minimum=d;}
   }
-  if(chosen>=0){onSelect(chosen);onDropTower(chosen,kind);}
+  if(chosen>=0&&!model.state.towers.some(t=>t.pad===chosen)){onSelect(chosen);onDropTower(chosen,kind);}
  };
  return <div ref={mount} className="td-map td-illustrated" data-testid="tower-defense-map"
-  onDragOver={event=>{if(Array.from(event.dataTransfer.types).includes('text/plain'))event.preventDefault();}}
-  onDrop={drop} role="img" aria-label="Illustrated battlefield with ten buildable tower sites"/>;
+  onDragOver={event=>{
+   if(!Array.from(event.dataTransfer.types).includes('text/plain'))return;
+   event.preventDefault();
+   const rect=mount.current?.querySelector('canvas')?.getBoundingClientRect();if(!rect)return;
+   const x=(event.clientX-rect.left)/rect.width*960,y=(event.clientY-rect.top)/rect.height*600;
+   let chosen=-1,min=49;for(let i=0;i<model.pads.length;i++){const p=model.pads[i],d=Math.hypot(x-p.x,y-p.y);if(d<min){min=d;chosen=i;}}
+   const valid=chosen>=0&&!model.state.towers.some(t=>t.pad===chosen);event.dataTransfer.dropEffect=valid?'copy':'none';setHoverPad(valid?chosen:null);
+  }}
+  onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setHoverPad(null);}}
+  onDrop={drop} role="img" aria-label="Illustrated battlefield with ten buildable tower sites">
+  {hoverPad!==null&&<span className="td-drop-indicator" style={{left:model.pads[hoverPad].x/960*100+'%',top:model.pads[hoverPad].y/600*100+'%'}}/>}
+ </div>;
 }

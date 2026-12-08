@@ -9,7 +9,7 @@
   <data name="Shell.Window.Close" xml:space="preserve"><value>Close</value></data>
   <data name="Shell.Shell.EmpireCreditHelp" xml:space="preserve"><value>Casino Empire construction credits. Your casino keeps earning while you play.</value></data>
   <data name="Shell.Shell.ExitGame" xml:space="preserve"><value>EXIT GAME</value></data>
-  <data name="Shell.Shell.ExitHelp" xml:space="preserve"><value>Close Blackjack Casino</value></data>
+  <data name="Shell.Shell.ExitHelp" xml:space="preserve"><value>Close The Midnight Club</value></data>
   <data name="Shell.Welcome.WindowTitle" xml:space="preserve"><value>Welcome to The Midnight Club</value></data>
   <data name="Shell.Welcome.TopBar" xml:space="preserve"><value>THE MIDNIGHT CLUB   ·   WELCOME</value></data>
   <data name="Shell.Welcome.Version" xml:space="preserve"><value>VERSION {0}</value></data>
@@ -31,9 +31,9 @@
   <data name="Shell.Welcome.Ready" xml:space="preserve"><value>Your progress is loaded locally and ready.</value></data>
   <data name="Shell.Welcome.NotesMissingTitle" xml:space="preserve"><value>Release notes unavailable</value></data>
   <data name="Shell.Welcome.NotesMissingBody" xml:space="preserve"><value>No version-matched changelog was bundled with {0}.</value></data>
-  <data name="Shell.Profile.WindowTitle" xml:space="preserve"><value>Player profile · Blackjack Casino</value></data>
+  <data name="Shell.Profile.WindowTitle" xml:space="preserve"><value>Player profile · The Midnight Club</value></data>
   <data name="Shell.Profile.Back" xml:space="preserve"><value>← Back</value></data>
-  <data name="Shell.Profile.Header" xml:space="preserve"><value>BLACKJACK CASINO / PLAYER PROFILE</value></data>
+  <data name="Shell.Profile.Header" xml:space="preserve"><value>THE MIDNIGHT CLUB / PLAYER PROFILE</value></data>
   <data name="Shell.Profile.Identity" xml:space="preserve"><value>Your casino identity</value></data>
   <data name="Shell.Profile.DisplayName" xml:space="preserve"><value>DISPLAY NAME</value></data>
   <data name="Shell.Profile.NameHelp" xml:space="preserve"><value>Profile name, up to 24 characters</value></data>

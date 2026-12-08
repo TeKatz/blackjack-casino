@@ -60,6 +60,22 @@ public static class Roulette
         }
         return Array.Empty<int>();
     }
+    // Called only for a successfully settled round. Count winning bet families,
+    // not stakes or payout ratios inferred from historical receipts.
+    public static string[] WinningFamilies(IReadOnlyList<RouletteBet> bets, int number) =>
+        bets.Select(bet => (bet.Key, Values: Numbers(bet.Key)))
+            .Where(bet => bet.Values.Contains(number))
+            .Select(bet => bet.Key switch
+            {
+                "red" or "black" => "color",
+                "even" or "odd" => "parity",
+                "low" or "high" => "half",
+                _ when bet.Key.StartsWith("d", StringComparison.Ordinal) => "dozen",
+                _ when bet.Key.StartsWith("c", StringComparison.Ordinal) => "column",
+                _ when bet.Values.Length == 1 => "straight",
+                _ => "inside",
+            }).Distinct(StringComparer.Ordinal).ToArray();
+
     public static RouletteResult Settle(IReadOnlyList<RouletteBet> bets, decimal bankroll, int number)
     {
         if(number<0||number>36||bets.Count<1||bets.Count>100)throw new ArgumentException("Invalid roulette round.");

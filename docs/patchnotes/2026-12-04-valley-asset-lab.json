@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "assets"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Valley Asset Lab",
+      "titleDe": "Midnight Valley Asset Lab",
+      "description": "Create, import and animate pixel artwork directly on the farm, save local drafts and export a complete artwork package.",
+      "descriptionDe": "Pixelgrafiken direkt auf der Farm erstellen, importieren und animieren, lokale Entwürfe speichern und ein vollständiges Grafikpaket exportieren."
+    }
+  ]
+}

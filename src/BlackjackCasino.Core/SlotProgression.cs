@@ -70,6 +70,23 @@ public sealed class SlotProgression(ProgressionService progression)
         return award;
     }
 
+    public ProgressionAward Process(IndianRubySpinResult spin)
+    {
+        ArgumentNullException.ThrowIfNull(spin);
+        ProgressionAward award = ProcessCore(progression.State.IndianRuby, spin.SpinId, spin.CompletedAt,
+            spin.Stake, spin.Payout, spin.Net);
+        if (award != ProgressionAward.None)
+        {
+            ExpandedChallengeProgress facts = progression.State.ExpandedChallenges;
+            progression.State.ExpandedChallenges = facts with
+            {
+                RubyBonuses = facts.RubyBonuses + (spin.ElephantBonus ? 1 : 0),
+                RubyBestMultiplier = Math.Max(facts.RubyBestMultiplier, spin.Stake > 0 ? spin.Payout / spin.Stake : 0m),
+            };
+        }
+        return award;
+    }
+
     public ProgressionAward Process(NineLivesSpinResult spin)
     {
         ArgumentNullException.ThrowIfNull(spin);

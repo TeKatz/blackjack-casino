@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {isAlbum,isAlbumResult,previewAlbum} from './albumBridge';
-import {filterChallenges,isChallenges,isStatistics,isAccount,isHistory,isVault,previewChallenges,previewStatistics,previewAccount,previewHistory,previewVault} from './recordsBridge';
+import {filterChallenges,isChallenges,isStatistics,isAccount,isPrestigeOutcome,isHistory,isVault,previewChallenges,previewStatistics,previewAccount,previewHistory,previewVault} from './recordsBridge';
 describe('Album bridge',()=>{
  it('rejects incomplete catalogues and forged pack receipts',()=>{
    expect(isAlbum(previewAlbum)).toBe(false);
@@ -14,6 +14,11 @@ describe('Challenges and Statistics bridge',()=>{
     expect(isChallenges(previewChallenges)).toBe(true);
     expect(isStatistics(previewStatistics)).toBe(true);
     expect(isAccount(previewAccount)).toBe(true);
+    expect(isPrestigeOutcome({success:true,message:'Prestige reached',prestige:4,level:0,
+      reward:{prestige:4,coinsEarned:500}})).toBe(true);
+    expect(isPrestigeOutcome({success:true,message:'Forged payout',prestige:4,level:0,
+      reward:{prestige:4,coinsEarned:500000}})).toBe(false);
+    expect(isPrestigeOutcome({success:'yes',message:'x',prestige:4,level:0,reward:null})).toBe(false);
     expect(isHistory(previewHistory)).toBe(true);
     expect(isVault(previewVault)).toBe(true);
     expect(isVault({...previewVault,progress:1.8})).toBe(false);
@@ -22,6 +27,11 @@ describe('Challenges and Statistics bridge',()=>{
     expect(isChallenges({...previewChallenges,entries:[{...previewChallenges.entries[0],coinReward:-100}]})).toBe(false);
     expect(isChallenges({...previewChallenges,entries:[{...previewChallenges.entries[0],id:'../../escape'}]})).toBe(false);
     expect(isStatistics({...previewStatistics,games:[{...previewStatistics.games[0],metrics:[{label:'A',value:3}]}]})).toBe(false);
+  });
+  it('accepts typed exclusive title rewards without treating them as portraits',()=>{
+    const entries=previewChallenges.entries.map((entry,i)=>i===0?{...entry,cosmeticReward:'Dice Virtuoso',cosmeticRewardVariant:'title-gold',cosmeticRewardKind:'Title'}:entry);
+    expect(isChallenges({...previewChallenges,entries})).toBe(true);
+    expect(isChallenges({...previewChallenges,entries:entries.map((entry,i)=>i===0?{...entry,cosmeticRewardKind:'invalid'}:entry)})).toBe(false);
   });
   it('respects category, claim state and search together',()=>{
     expect(filterChallenges(previewChallenges.entries,'Blackjack','ready','seat').map(e=>e.id)).toEqual(['bj-50']);

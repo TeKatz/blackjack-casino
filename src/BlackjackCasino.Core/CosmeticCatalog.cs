@@ -19,6 +19,23 @@ public static class CosmeticCatalog
 
         new(DefaultDiceSetId, "House Ivory", CosmeticKind.DiceSet, 0, false, "The original Midnight Dice. Appearance only.", "dice-ivory"),
 
+        new("title-mastery-roulette", "Wheel Virtuoso", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-gold"),
+        new("title-mastery-ruby", "Ruby Sovereign", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-rose"),
+        new("title-mastery-empire", "Empire Architect", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-gold"),
+        new("title-mastery-scratch", "Ticket Connoisseur", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-teal"),
+        new("title-gambit-beyond", "Beyond Midnight", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit gauntlet reward.", "title-violet"),
+        new("title-gambit-four-crowns", "Four Crowns", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit gauntlet reward.", "title-dynasty-gold"),
+        new("title-gambit-last-hand", "Last Hand", CosmeticKind.Title, 0, false, "Complete The Last Hand Ledger.", "title-gold"),
+        new("title-gambit-midnight", "Midnight Survivor", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit challenge reward.", "title-violet"),
+        new("title-gambit-master", "Master of All", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit challenge reward.", "title-gold"),
+        new("title-gambit-trials", "Keeper of Trials", CosmeticKind.Title, 0, false, "Exclusive permanent Gambit challenge reward.", "title-dynasty-gold"),
+        new("title-mastery-descent", "Crown of the Depths", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-violet"),
+        new("title-mastery-album", "Grand Curator", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-ice"),
+        new("title-mastery-dice", "Dice Virtuoso", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-amber"),
+        new("title-mastery-lounge", "Lounge Maestro", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-teal"),
+        new("title-mastery-arcade", "Arcade Royalty", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-neon-cyan"),
+        new("title-mastery-club", "Midnight Completionist", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-dynasty-gold"),
+
         // Premium colour titles and quiet, unanimated standard frames.
         new("title-velvet-sovereign", "Velvet Sovereign", CosmeticKind.Title, 6500, true, "A royal violet signature.", "title-violet"),
         new("title-golden-hour", "Golden Hour", CosmeticKind.Title, 7200, true, "A warm gold signature.", "title-gold"),
@@ -159,6 +176,9 @@ public static class CosmeticCatalog
     public static IReadOnlyList<CosmeticDefinition> All => Cosmetics;
 
     public static IReadOnlyList<CosmeticDefinition> ShopItems => Cosmetics.Where(x => x.ShopAvailable).ToArray();
+
+    public static string DisplayName(string id, bool german) =>
+        id == "title-gambit-last-hand" && german ? "Letzte Hand" : Get(id).Name;
 
     public static CosmeticDefinition Get(string id) => Cosmetics.First(x => string.Equals(x.Id, id, StringComparison.Ordinal));
 

@@ -2,8 +2,8 @@ using System.Globalization;
 using BlackjackCasino.Core;
 using BlackjackCasino.Core.Adventure;
 using BlackjackCasino.Core.Collections;
-using BlackjackCasino.Core.Empire;
 using BlackjackCasino.Core.Jigsaw;
+using BlackjackCasino.Core.Hosting;
 using BlackjackCasino.Core.Manor;
 using BlackjackCasino.Core.Sudoku;
 using BlackjackCasino.HostShared;
@@ -57,11 +57,14 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         ChallengeCategory.TowerDefense => "Midnight Bastion",
         ChallengeCategory.Minesweeper => "Midnight Sweep",
         ChallengeCategory.Arcade => "Arcade Games",
+        ChallengeCategory.SunsetRuby => "Sunset Ruby",
+        ChallengeCategory.CasinoEmpire => "Casino Empire",
+        ChallengeCategory.MidnightDescent => "Midnight Descent",
+        ChallengeCategory.MidnightGambit => "Midnight Gambit",
+        ChallengeCategory.Collection => "Collection Album",
+        ChallengeCategory.Scratchcards => "Scratchcards",
         _ => category.ToString(),
     };
-
-    private static string RecordChallengeName(ChallengeDefinition challenge) => challenge.Name;
-    private static string RecordChallengeDescription(ChallengeDefinition challenge) => challenge.Description;
 
     private static string RecordChallengeValue(ChallengeDefinition challenge, decimal value)
     {
@@ -75,25 +78,27 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
             || metric.EndsWith("BiggestPayout", StringComparison.Ordinal)
             || metric.EndsWith("HighestBankroll", StringComparison.Ordinal))
             return "$" + RecordNumber(value);
-        return RecordNumber(value) + (metric.EndsWith("Multiplier", StringComparison.Ordinal) ? "×" : "");
+        return RecordNumber(value) + (metric.EndsWith("Multiplier", StringComparison.Ordinal) || challenge.Id.StartsWith("ruby-multiplier-", StringComparison.Ordinal) ? "×" : "");
     }
 
     private object GetModernChallengesSnapshot()
     {
+        runtime.SyncEmpireChallenges();
+        runtime.SyncGambitChallenges();
         PlayerProfileState profile = progressionController!.Profile;
+        bool german = runtime.Preferences.Language == UiLanguagePreference.German;
         var entries = ChallengeRegistry.All.Select(challenge =>
         {
             decimal progress = ChallengeRegistry.Progress(profile, challenge);
             bool complete = progress >= challenge.Goal;
             bool claimed = ChallengeRegistry.IsClaimed(profile, challenge);
-            EmpireAchievementBoost? empire = EmpireAchievementBoostCatalog.All
-                .FirstOrDefault(boost => boost.ChallengeId == challenge.Id);
+            var localized = ExpandedChallengeCatalog.Localize(challenge, german);
             return new
             {
                 challenge.Id,
-                Name = RecordChallengeName(challenge),
-                Description = RecordChallengeDescription(challenge),
-                Category = RecordCategory(challenge.Category),
+                Name = localized.Name,
+                Description = localized.Description,
+                Category = AdventureChallengeCatalog.IsAdventure(challenge) ? "Adventure" : RecordCategory(challenge.Category),
                 IsAdventure = AdventureChallengeCatalog.IsAdventure(challenge),
                 challenge.IsEndgame,
                 Progress = (double)Math.Max(0m, progress),
@@ -107,15 +112,13 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 AutomaticallyAwarded = challenge.Category == ChallengeCategory.Jigsaw,
                 challenge.CoinReward,
                 CosmeticReward = challenge.CosmeticRewardId is string cosmeticId
-                    ? CosmeticCatalog.Get(cosmeticId).Name : null,
+                    ? CosmeticCatalog.DisplayName(cosmeticId, german) : null,
                 CosmeticRewardVariant = challenge.CosmeticRewardId is string variantId
                     ? CosmeticCatalog.Get(variantId).VisualVariant : null,
+                CosmeticRewardKind = challenge.CosmeticRewardId is string kindId
+                    ? CosmeticCatalog.Get(kindId).Kind.ToString() : null,
                 Pack = challenge.Category == ChallengeCategory.Jigsaw ? null
                     : ProgressionService.ChallengePack(challenge)?.ToString(),
-                EmpireBoost = empire is null ? null
-                    : $"+{empire.Percent:P1} · "
-                      + (empire.RoomId is null ? "All rooms"
-                          : EmpireCatalog.Find(empire.RoomId)?.Name ?? empire.RoomId),
             };
         }).ToArray();
         var ready = entries.Where(x => x.CanClaim).ToArray();
@@ -154,7 +157,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         var sweep = profile.Minesweeper;
         long loungeCompletions = sudoku.CompletedPuzzles + variants.CompletedPuzzles + solitaire.Wins
             + wordSearch.CompletedPuzzles + memory.CompletedGames + jigsaw.CompletedGames + bastion.Victories
-            + sweep.Wins + sweep.Losses;
+            + sweep.Wins + sweep.Losses + runtime.Preferences.LoungePuzzles.Completed.Count;
         decimal wagered = blackjack.TotalWagered + reels.TotalWagered + legacy.TotalWagered
             + vault.TotalWagered + nine.TotalWagered + manor.TotalWagered + dice.TotalWagered;
         decimal net = blackjack.NetProfit + reels.NetProfit + legacy.NetProfit
@@ -353,6 +356,105 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
             RecordMetric("Pounce Wilds", RecordNumber(nine.PounceWilds)),
             RecordMetric("Full Grid Frenzies", RecordNumber(nine.FullGridFrenzies)),
             RecordMetric("Best payout multiplier", $"{nine.BestPayoutMultiplier:N0.##}×")));
+        var poker = runtime.Preferences.Poker;
+        if (BlackjackCasino.Core.Poker.Holdem.Valid(poker))
+        {
+            games.Add(new
+            {
+                Id = "texas-holdem", Title = "Texas Hold'em Poker", Category = "tables",
+                Net = (string?)null, Positive = true,
+                Metrics = new[] {
+                    RecordMetric("Hands", RecordNumber(poker.Hands)),
+                    RecordMetric("Hands won", RecordNumber(poker.Wins)),
+                    RecordMetric("Tournaments completed", RecordNumber(poker.Tournaments)),
+                    RecordMetric("Tournament wins", RecordNumber(poker.TournamentWins)),
+                    RecordMetric("Largest pot share", RecordNumber(poker.BestPot)),
+                    RecordMetric("Net wallet transfers", RecordNet(poker.Net)),
+                    RecordMetric("Chips at current table", RecordNumber(poker.Table?.Seats[0].Stack ?? 0)),
+                }
+            });
+        }
+        foreach (var (id, name, total) in new[] {
+            ("nonograms", "Midnight Nonograms", BlackjackCasino.Core.LoungePuzzles.PuzzleStudio.NonogramCount),
+            ("mahjong", "Midnight Mahjong", BlackjackCasino.Core.LoungePuzzles.PuzzleStudio.MahjongCount) })
+        {
+            var progress = runtime.Preferences.LoungePuzzles;
+            var runs = progress.Runs.Where(x => x.Key.StartsWith(id + ":", StringComparison.Ordinal)).ToArray();
+            games.Add(Activity(id, name,
+                RecordMetric("Completed puzzles", RecordNumber(progress.Completed.Count(x => x.StartsWith(id + ":", StringComparison.Ordinal)))),
+                RecordMetric("Puzzle library size", RecordNumber(total)),
+                RecordMetric("Saved puzzles", RecordNumber(runs.Length)),
+                RecordMetric("Moves in saved puzzles", RecordNumber(runs.Sum(x => (long)x.Value.Moves))),
+                RecordMetric("Hints in saved puzzles", RecordNumber(runs.Sum(x => (long)x.Value.Hints)))));
+        }
+        if (BlackjackCasino.Core.Gambit.GambitStory.Valid(runtime.Preferences.GambitStory))
+        {
+            var story = runtime.Preferences.GambitStory.Career;
+            bool de = runtime.Preferences.Language == UiLanguagePreference.German;
+            games.Add(Activity("midnight-gambit-story", de ? "Midnight Gambit · Geschichte" : "Midnight Gambit · Story",
+                RecordMetric(de ? "Begonnene Geschichten" : "Stories started", RecordNumber(story.Starts)),
+                RecordMetric(de ? "Abschlüsse" : "Completions", RecordNumber(story.Opened + story.Recorded)),
+                RecordMetric(de ? "Buch geöffnet" : "Ledger opened", RecordNumber(story.Opened)),
+                RecordMetric(de ? "Namen ausgetragen" : "Names released on record", RecordNumber(story.Recorded)),
+                RecordMetric(de ? "Kampf-Wiederholungen" : "Battle retries", RecordNumber(story.Retries)),
+                RecordMetric(de ? "Aktive Kampfzeit (Minuten)" : "Active battle time (minutes)", RecordNumber(story.ActiveSeconds / 60)),
+                RecordMetric(de ? "Meiste Siege · Wächter" : "Most victories · Warden", RecordNumber(story.BestVictories[0])),
+                RecordMetric(de ? "Meiste Siege · Schurke" : "Most victories · Rogue", RecordNumber(story.BestVictories[1])),
+                RecordMetric(de ? "Meiste Siege · Arkanist" : "Most victories · Arcanist", RecordNumber(story.BestVictories[2])),
+                RecordMetric(de ? "Meiste Siege · Alchemist" : "Most victories · Alchemist", RecordNumber(story.BestVictories[3]))));
+        }
+        var gambit = runtime.Preferences.Gambit;
+        if (BlackjackCasino.Core.Gambit.Gambit.Valid(gambit))
+        {
+            var g=BlackjackCasino.Core.Gambit.GambitLegacy.Snapshot(gambit);
+            games.Add(Activity("midnight-gambit", "Midnight Gambit",
+                RecordMetric("Campaigns started", RecordNumber(g.Runs)),
+                RecordMetric("Finished runs", RecordNumber(g.Finished)),
+                RecordMetric("Wins", RecordNumber(g.Wins)),
+                RecordMetric("Defeats", RecordNumber(g.Defeats)),
+                RecordMetric("Abandoned games", RecordNumber(g.Abandoned)),
+                RecordMetric("Battles won", RecordNumber(g.Battles)),
+                RecordMetric("Elite encounters won", RecordNumber(g.Elites)),
+                RecordMetric("Guardians defeated", RecordNumber(g.Guardians)),
+                RecordMetric("Flawless guardians", RecordNumber(g.FlawlessGuardians)),
+                RecordMetric("Acts completed", RecordNumber(g.Acts)),
+                RecordMetric("Cards played", RecordNumber(g.Cards)),
+                RecordMetric("Cards upgraded", RecordNumber(g.Upgrades)),
+                RecordMetric("Potions used", RecordNumber(g.Potions)),
+                RecordMetric("Gold spent", RecordNumber(g.GoldSpent)),
+                RecordMetric("Peak gold", RecordNumber(g.PeakGold)),
+                RecordMetric("Discovered relics", RecordNumber(g.SeenRelics.Length)),
+                RecordMetric("Winning archetypes", RecordNumber(g.WinningArchetypes)),
+                RecordMetric("Challenges won", RecordNumber(g.ChallengeWins)),
+                RecordMetric("Mastery XP", RecordNumber(g.TotalXp)),
+                RecordMetric("Active playtime (minutes)", RecordNumber(g.ActiveSeconds/60)),
+                RecordMetric("Best difficulty", g.BestDifficulty < 0 ? "—" : RecordNumber(g.BestDifficulty+1)),
+                RecordMetric("Gauntlets entered", RecordNumber(g.Gauntlets)),
+                RecordMetric("Gauntlet victories", RecordNumber(g.GauntletWins)),
+                RecordMetric("Gauntlet battles won", RecordNumber(g.GauntletBattles)),
+                RecordMetric("Best gauntlet stage", RecordNumber(g.BestGauntlet)),
+                RecordMetric("Best Ascension", g.BestAscension < 0 ? "—" : RecordNumber(g.BestAscension+1)),
+                RecordMetric("Warden wins / runs", $"{g.Mastery.Take(3).Sum(m=>m.Wins)} / {g.Mastery.Take(3).Sum(m=>m.Runs)}"),
+                RecordMetric("Rogue wins / runs", $"{g.Mastery.Skip(3).Take(3).Sum(m=>m.Wins)} / {g.Mastery.Skip(3).Take(3).Sum(m=>m.Runs)}"),
+                RecordMetric("Arcanist wins / runs", $"{g.Mastery.Skip(6).Take(3).Sum(m=>m.Wins)} / {g.Mastery.Skip(6).Take(3).Sum(m=>m.Runs)}"),
+                RecordMetric("Alchemist wins / runs", $"{g.Mastery.Skip(9).Take(3).Sum(m=>m.Wins)} / {g.Mastery.Skip(9).Take(3).Sum(m=>m.Runs)}")));
+        }
+        foreach (var definition in ArcadeChallengeCatalog.All.Where(x => x.Id.EndsWith("-first", StringComparison.Ordinal)))
+        {
+            string id = definition.Id["arcade-".Length..^"-first".Length];
+            var stats = profile.Arcade.Games.GetValueOrDefault(id) ?? new ArcadeGameStatistics();
+            games.Add(new
+            {
+                Id = id, Title = definition.Name.Split(':')[0], Category = "arcade",
+                Net = (string?)null, Positive = true,
+                Metrics = new[] {
+                    RecordMetric("Finished runs", RecordNumber(stats.Runs)),
+                    RecordMetric("Personal best", RecordNumber(stats.BestScore)),
+                    RecordMetric("Total score", RecordNumber(stats.TotalScore)),
+                    RecordMetric("Longest run (seconds)", RecordNumber(stats.LongestSeconds)),
+                }
+            });
+        }
         if (legacy.Spins != 0 || legacy.Wins != 0 || legacy.Pushes != 0
             || legacy.TotalWagered != 0 || legacy.TotalReturned != 0 || legacy.BiggestPayout != 0)
             games.Add(Slot("legacy-slots", "Earlier slot history · game split unavailable", legacy));
@@ -408,7 +510,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
             profile.Level,
             profile.Prestige,
             Coins = RecordNumber(profile.Coins),
-            Title = CosmeticCatalog.Get(profile.EquippedTitleId).Name,
+            Title = CosmeticCatalog.DisplayName(profile.EquippedTitleId, runtime.Preferences.Language == UiLanguagePreference.German),
             TitleVariant = CosmeticCatalog.Get(profile.EquippedTitleId).VisualVariant ?? "title-default",
             PortraitVariant = CosmeticCatalog.Get(profile.EquippedPortraitId).VisualVariant ?? "portrait-house-guest",
             FrameVariant = CosmeticCatalog.Get(profile.EquippedFrameId).VisualVariant ?? "classic",
@@ -420,7 +522,8 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 .Select(item => new { item.Id, item.Name, item.Description, VisualVariant = item.VisualVariant ?? "" }).ToArray(),
             Titles = CosmeticCatalog.All.Where(item => item.Kind == CosmeticKind.Title
                 && profile.OwnedCosmeticIds.Contains(item.Id, StringComparer.Ordinal))
-                .Select(item => new { item.Id, item.Name, item.Description, VisualVariant = item.VisualVariant ?? "" }).ToArray(),
+                .Select(item => new { item.Id, Name = CosmeticCatalog.DisplayName(item.Id, runtime.Preferences.Language == UiLanguagePreference.German),
+                    Description = item.Id == "title-gambit-last-hand" && runtime.Preferences.Language == UiLanguagePreference.German ? "Schließe Das Buch der letzten Hand ab." : item.Description, VisualVariant = item.VisualVariant ?? "" }).ToArray(),
             ProfileExperience = RecordNumber(profile.LifetimeExperience),
             Playtime = RecordDuration(progressionController.TotalPlaytime),
             OwnedCosmetics = profile.OwnedCosmeticIds.Count,

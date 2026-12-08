@@ -168,6 +168,7 @@ public sealed class MemoryStatistics
     public long CardsFlipped { get; set; }
     public long WrongMatches { get; set; }
     public long PerfectGames { get; set; }
+    public long PerfectMasterGames { get; set; }
     public long ExpertCompleted { get; set; }
     public long MasterCompleted { get; set; }
     public int BestStreak { get; set; }
@@ -183,6 +184,7 @@ public sealed class MemoryStatistics
         CardsFlipped = Math.Max(0, CardsFlipped);
         WrongMatches = Math.Max(0, WrongMatches);
         PerfectGames = Math.Max(0, PerfectGames);
+        PerfectMasterGames = Math.Clamp(PerfectMasterGames, 0, PerfectGames);
         ExpertCompleted = Math.Max(0, ExpertCompleted);
         MasterCompleted = Math.Max(0, MasterCompleted);
         BestStreak = Math.Max(0, BestStreak);
@@ -202,7 +204,11 @@ public sealed class MemoryStatistics
         WrongMatches = checked(WrongMatches + Math.Max(0, completion.WrongMatches));
         if (completion.Perfect) PerfectGames = checked(PerfectGames + 1);
         if (completion.Difficulty == MemoryDifficulty.Expert) ExpertCompleted = checked(ExpertCompleted + 1);
-        if (completion.Difficulty == MemoryDifficulty.Master) MasterCompleted = checked(MasterCompleted + 1);
+        if (completion.Difficulty == MemoryDifficulty.Master)
+        {
+            MasterCompleted = checked(MasterCompleted + 1);
+            if (completion.Perfect) PerfectMasterGames = checked(PerfectMasterGames + 1);
+        }
         BestStreak = Math.Max(BestStreak, completion.BestStreak);
         BestAccuracy = Math.Max(BestAccuracy, completion.Accuracy);
         string key = completion.Difficulty.ToString();

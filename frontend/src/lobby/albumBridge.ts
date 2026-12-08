@@ -1,3 +1,4 @@
+import { isRecord as obj, isNonnegativeSafeInteger as integer } from '../bridge/guards';
 /** The album is presentation-only. C# commits every draw and reward first. */
 export const rarityOrder=['Common','Uncommon','Rare','Epic','Legendary'] as const;
 export type AlbumRarity=typeof rarityOrder[number];
@@ -19,9 +20,11 @@ export type AlbumOperation='open'|'complete'|'claim';
 export type AlbumResult={operation:AlbumOperation;id:string;success:boolean;message:string;
  pending?:AlbumOpening|null};
 
-const obj=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+
+
 const text=(x:unknown):x is string=>typeof x==='string'&&x.length<=3000;
-const integer=(x:unknown)=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0;
+
+
 const fraction=(x:unknown)=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1;
 const rarity=(x:unknown):x is AlbumRarity=>rarityOrder.some(r=>r===x);
 const card=(v:unknown):v is AlbumCard=>obj(v)&&text(v.id)&&text(v.name)&&integer(v.number)

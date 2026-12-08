@@ -1,3 +1,5 @@
+import { isRecord as record, isHyphenatedGuid as guid } from '../bridge/guards';
+import { sendVersionedIntent } from '../bridge/transport';
 export const variants = ['Klondike','FreeCell','Spider','Pyramid','Golf','TriPeaks'] as const;
 export const suits = ['Clubs','Diamonds','Hearts','Spades'] as const;
 export type SolitaireVariant = typeof variants[number];
@@ -19,10 +21,11 @@ export type SolitaireIntent =
  | {action:'solitaire.move';source:string;index:number;target:string}
  | {action:'solitaire.activate'|'solitaire.auto';source:string;index:number};
 export type SolitaireReply = {requestId:string;success:boolean;message:string;revision:number};
-const record=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+
+
 const integer=(v:unknown,limit=Number.MAX_SAFE_INTEGER):v is number=>
  typeof v==='number'&&Number.isSafeInteger(v)&&v>=0&&v<=limit;
-const guid=(v:unknown)=>typeof v==='string'&&/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(v);
+
 const variant=(v:unknown):v is SolitaireVariant=>typeof v==='string'&&variants.some(x=>x===v);
 const suit=(v:unknown):v is CardSuit=>typeof v==='string'&&suits.some(x=>x===v);
 const validPile=(id:string)=>/^(Stock|Waste|F-(Clubs|Diamonds|Hearts|Spades)|Cell[0-3]|[TCGP](?:[0-9]|1[0-9]|2[0-7]))$/.test(id);
@@ -68,8 +71,5 @@ export function isSolitaireReply(v:unknown):v is SolitaireReply{
  typeof v.message==='string'&&v.message.length<=8192&&integer(v.revision);
 }
 export function issueSolitaireIntent(session:string,revision:number,intent:SolitaireIntent):string{
- const requestId=crypto.randomUUID();
- window.chrome?.webview?.postMessage({type:'lounge.solitaire.command',version:1,
-  requestId,session,expectedRevision:revision,...intent});
- return requestId;
+ return sendVersionedIntent('lounge.solitaire.command',session,revision,intent);
 }

@@ -8,9 +8,9 @@ import './towerDefense.css';
 
 type Props={state:TowerDefenseState;language:'en'|'de';pending:boolean;error:string;
   animations:boolean;soundEnabled:boolean;command:(intent:TowerIntent)=>void};
-const costs:Record<TowerKind,number>={archer:70,frost:105,cannon:135,ballista:170,flame:150};
-const locks:Record<TowerKind,number>={archer:1,frost:1,cannon:1,ballista:2,flame:4};
-type SkillId='capital'|'refund'|'fortify'|'engineer'|'scouting'|'focus'|'last-stand';
+const costs:Record<TowerKind,number>={archer:70,frost:105,cannon:135,ballista:170,flame:150,storm:195,venom:165};
+const locks:Record<TowerKind,number>={archer:1,frost:1,cannon:1,ballista:2,flame:4,storm:6,venom:8};
+type SkillId='capital'|'refund'|'fortify'|'engineer'|'scouting'|'focus'|'last-stand'|'reach'|'haste'|'bounty'|'stipend';
 const skills:{id:SkillId;max:number;icon:string;group:string;en:[string,string];de:[string,string]}[]=[
  {id:'capital',max:5,icon:'◆',group:'Economy',
   en:['Starting treasury','Start each run with 16 more coins per rank.'],de:['Startkapital','Jede Stufe bringt 16 zusätzliche Startmünzen.']},
@@ -29,6 +29,10 @@ const skills:{id:SkillId;max:number;icon:string;group:string;en:[string,string];
  {id:'focus',max:5,icon:'⌖',group:'Warfare',
   en:['Tower discipline','All towers deal 2% more damage per rank.'],
   de:['Turmdisziplin','Alle Türme verursachen 2 % mehr Schaden je Stufe.']},
+ {id:'reach',max:5,icon:'◎',group:'Warfare',en:['Extended range','All towers gain 3% range per rank.'],de:['Weitblick','Alle Türme erhalten 3 % mehr Reichweite pro Stufe.']},
+ {id:'haste',max:5,icon:'»',group:'Warfare',en:['Rapid reload','Gain 4% reload speed per rank.'],de:['Schnelles Nachladen','4 % höheres Nachladetempo pro Stufe.']},
+ {id:'bounty',max:5,icon:'✦',group:'Economy',en:['Bounty hunter','Earn one extra coin per defeated enemy per rank.'],de:['Kopfgeldjäger','Eine zusätzliche Münze je besiegtem Gegner und Stufe.']},
+ {id:'stipend',max:5,icon:'▣',group:'Economy',en:['Supply lines','Earn 6 extra coins per cleared wave per rank.'],de:['Nachschub','6 zusätzliche Münzen pro abgeschlossener Welle und Stufe.']},
  {id:'scouting',max:1,icon:'◇',group:'Warfare',
   en:['Scouting','See the next wave’s enemy composition before starting.'],
   de:['Aufklärung','Sieh vor dem Start die Zusammensetzung der nächsten Welle.']},
@@ -36,20 +40,22 @@ const skills:{id:SkillId;max:number;icon:string;group:string;en:[string,string];
 const stages=[
  {id:'forest' as const,en:'Forest Border',de:'Waldgrenze',level:1,waves:15,number:'01',img:'battlefield'},
  {id:'frost' as const,en:'Frostpass',de:'Frostpass',level:3,waves:20,number:'02',img:'frostpass'},
+ {id:'ruins' as const,en:'Ember Ruins',de:'Glutruinen',level:6,waves:25,number:'03',img:'ruins'},
+ {id:'citadel' as const,en:'Astral Citadel',de:'Astralzitadelle',level:10,waves:30,number:'04',img:'citadel'},
 ];
-const towerNames={en:{archer:'Archer',frost:'Frost',cannon:'Cannon',ballista:'Ballista',flame:'Flame Spire'},
-  de:{archer:'Bogenturm',frost:'Frostturm',cannon:'Kanone',ballista:'Balliste',flame:'Flammenturm'}};
+const towerNames={en:{archer:'Archer',frost:'Frost',cannon:'Cannon',ballista:'Ballista',flame:'Flame Spire',storm:'Storm Conduit',venom:'Venom Altar'},
+  de:{archer:'Bogenturm',frost:'Frostturm',cannon:'Kanone',ballista:'Balliste',flame:'Flammenturm',storm:'Sturmleiter',venom:'Giftaltar'}};
 const towerDescription={
  en:{archer:'Fast precision fire. Excellent against runners.',
   frost:'Ice magic that slows enemies in its range.',
   cannon:'Heavy shells and splash damage against groups.',
   ballista:'Long-range siege bolts with devastating single-target damage.',
-  flame:'Rapid bursts that scorch clustered enemies.'},
+  flame:'Rapid bursts that scorch clustered enemies.',storm:'Lightning jumps to nearby enemies, with diminishing damage.',venom:'Corrosive bolts ignore armor and briefly slow their target.'},
  de:{archer:'Schnelle Präzisionsschüsse gegen flinke Feinde.',
   frost:'Eismagie, die getroffene Gegner verlangsamt.',
   cannon:'Schwere Geschosse mit Flächenschaden gegen Gruppen.',
   ballista:'Langsame, gewaltige Bolzen mit besonders hoher Reichweite.',
-  flame:'Schnelle Flammenstöße gegen Gruppen von Feinden.'},
+  flame:'Schnelle Flammenstöße gegen Gruppen von Feinden.',storm:'Blitze springen mit abnehmendem Schaden auf nahe Gegner über.',venom:'Ätzende Geschosse ignorieren Rüstung und verlangsamen kurz.'},
 };
 const copy={
  en:{sub:'A quiet defence of the midnight keep',wave:'WAVE',lives:'HEARTS',coins:'COINS',active:'IN THE FIELD',
@@ -86,6 +92,7 @@ export function TowerDefenseScreen({state,language,pending,error,animations,soun
  const rank=(skill:SkillId)=>progress.skills[skill]??0;
  const price=(base:number)=>Math.max(1,Math.floor(base*(100-rank('engineer')*2)/100));
  const stage=game.stage??'forest';
+ const chapter=stages.find(item=>item.id===stage)??stages[0];
  const [selected,setSelected]=useState<number|null>(0);
  const tower=selected===null?undefined:game.towers.find(x=>x.pad===selected);
  const canAct=game.phase!=='won'&&game.phase!=='lost';
@@ -135,7 +142,7 @@ export function TowerDefenseScreen({state,language,pending,error,animations,soun
   {(game.phase==='won'||game.phase==='lost')&&<div className="td-end-screen" role="dialog"
    aria-label={game.phase==='won'?t.victory:t.defeat}>
     <div className="td-end-content">
-     <p className="td-eyebrow">THE MIDNIGHT CLUB · {stage==='frost'?'FROSTPASS':'FOREST BORDER'}</p>
+     <p className="td-eyebrow">THE MIDNIGHT CLUB · {chapter[language].toUpperCase()}</p>
      <div className="td-end-emblem">{game.phase==='won'?'♜':'⚑'}</div>
      <h2>{game.phase==='won'?t.victory:t.defeat}</h2>
      <p>{game.phase==='won'?(language==='de'?'Alle '+state.maxWaves+' Wellen überstanden.':'All '+state.maxWaves+' waves cleared.'):t.lost}</p>
@@ -182,7 +189,7 @@ export function TowerDefenseScreen({state,language,pending,error,animations,soun
  return <section className="td-shell td-phase2" data-testid="midnight-bastion">
   <div className="td-atmosphere" aria-hidden="true"/>
   <div className="td-heading">
-   <div><p className="td-eyebrow">THE MIDNIGHT CLUB · DEFENCE WING <span className="td-edition">CHAPTER {stage==='frost'?'II':'I'}</span></p>
+   <div><p className="td-eyebrow">THE MIDNIGHT CLUB · DEFENCE WING <span className="td-edition">CHAPTER {chapter.number}</span></p>
     <h1>Midnight <span>Bastion</span></h1><p>{t.sub}</p></div>
    <div className="td-stats">
     <div><small>{t.wave}</small><strong>{game.wave}<span> / {state.maxWaves}</span></strong></div>
@@ -198,18 +205,18 @@ export function TowerDefenseScreen({state,language,pending,error,animations,soun
    <span>{game.phase==='running'
     ?game.waveKills+' / '+game.spawnTotal+' '+(language==='de'?'besiegt':'defeated')+
       (game.waveEscapes>0?' · '+game.waveEscapes+' '+(language==='de'?'entkommen':'escaped'):'')
-    :game.phase==='won'?t.won:game.phase==='lost'?t.lost:t.intro}</span>
+    :game.phase==='won'?(language==='de'?'Alle '+state.maxWaves+' Wellen besiegt.':'All '+state.maxWaves+' waves cleared.'):game.phase==='lost'?t.lost:t.intro}</span>
   </div>
   <div className="td-layout">
    <div className="td-main">
     <div className="td-board-frame">
-      <div className="td-board-top"><span>✦ &nbsp; {stage==='frost'?'THE FROZEN PASS':'THE NORTHERN APPROACH'}</span><span className="td-stage">{game.phase==='running'?'● LIVE':'◇ READY'}</span></div>
-      <BastionBattlefield model={state} selected={selected} onSelect={setSelected}
+      <div className="td-board-top"><span>✦ &nbsp; {chapter[language].toUpperCase()}</span><span className="td-stage">{game.phase==='running'?'● LIVE':'◇ READY'}</span></div>
+      <BastionBattlefield key={stage} model={state} selected={selected} onSelect={setSelected}
        onDropTower={(pad,kind)=>{if(canAct&&!pending&&!game.towers.some(t=>t.pad===pad)
         &&progress.level>=locks[kind]&&game.coins>=price(costs[kind]))
         issue({action:'tower.build',pad,kind});}}
        animations={animations} onCue={playCue}/>
-      <div className="td-board-bottom"><span>✦ &nbsp; MIDNIGHT BASTION</span><span>{stage==='frost'?'02 / FROSTPASS':'01 / NORTH GATE'}</span></div>
+      <div className="td-board-bottom"><span>✦ &nbsp; MIDNIGHT BASTION</span><span>{chapter.number+' / '+chapter[language].toUpperCase()}</span></div>
     </div>
     {game.phase==='running'&&<div className="td-wave-progress" aria-label={killPct+'% defeated'}>
       <span>{language==='de'?'GEGNER BESIEGT':'ENEMIES DEFEATED'}</span>
@@ -222,7 +229,8 @@ export function TowerDefenseScreen({state,language,pending,error,animations,soun
      ◈ {language==='de'?'AUFKLÄRUNG':'SCOUTING'} · {language==='de'?'Nächste Welle:':'Next wave:'}
      {' '+Math.min(96,7+(game.wave+1)*2)+' '+(language==='de'?'Gegner':'enemies')}
      {game.wave+1>=3?' · '+(language==='de'?'schwere Einheiten':'heavy units'):''}
-     {game.wave+1>=5?' · '+(language==='de'?'Schilde':'shields'):''}</p>}
+     {game.wave+1>=5?' · '+(language==='de'?'Schilde':'shields'):''}
+     {(stage==='ruins'||stage==='citadel')&&(game.wave+1)%5===0?' · '+(language==='de'?'BOSSWELLE':'BOSS WAVE'):''}</p>}
     <div className="td-actions">
      {game.phase==='planning'&&<button className="td-primary" disabled={pending}
       onClick={()=>issue({action:'tower.start'})}>{t.start}</button>}
@@ -235,7 +243,7 @@ export function TowerDefenseScreen({state,language,pending,error,animations,soun
     </div>
     {false&&(game.phase==='won'||game.phase==='lost')&&<div className="td-conclusion">
      <h2>{game.phase==='won'?t.victory:t.defeat}</h2>
-     <p>{game.phase==='won'?t.won:t.lost}</p>
+     <p>{game.phase==='won'?(language==='de'?'Alle '+state.maxWaves+' Wellen besiegt.':'All '+state.maxWaves+' waves cleared.'):t.lost}</p>
     </div>}
    </div>
    <aside className="td-sidebar">
@@ -255,8 +263,8 @@ export function TowerDefenseScreen({state,language,pending,error,animations,soun
      <p>{t.level} {tower.level} / 3</p>
      <p className="td-tower-description">{towerDescription[language][tower.kind]}</p>
      <div className="td-readouts">
-       <span><small>{language==='de'?'SCHADEN':'DAMAGE'}</small><strong>{previewDamage(tower.kind,tower.level)}</strong></span>
-       <span><small>{language==='de'?'REICHWEITE':'RANGE'}</small><strong>{previewRange(tower.kind,tower.level)}</strong></span>
+       <span><small>{language==='de'?'SCHADEN':'DAMAGE'}</small><strong>{Math.round(previewDamage(tower.kind,tower.level)*(1+.02*rank('focus'))*10)/10}</strong></span>
+       <span><small>{language==='de'?'REICHWEITE':'RANGE'}</small><strong>{Math.round(previewRange(tower.kind,tower.level)*(1+.03*rank('reach')))}</strong></span>
      </div>
      <button className="td-primary" disabled={!canAct||pending||levelCost===null||game.coins<levelCost}
       onClick={()=>{if(selected!==null)issue({action:'tower.upgrade',pad:selected});}}>
@@ -270,10 +278,14 @@ export function TowerDefenseScreen({state,language,pending,error,animations,soun
      <div className="td-builds">
       {(Object.keys(costs) as TowerKind[]).map(kind=><button key={kind}
         draggable={canAct&&!pending&&progress.level>=locks[kind]&&game.coins>=price(costs[kind])}
-        onDragStart={event=>{event.dataTransfer.effectAllowed='copy';event.dataTransfer.setData('text/plain',kind);}}
+        onDragStart={event=>{
+         event.dataTransfer.effectAllowed='copy';event.dataTransfer.setData('text/plain',kind);
+         const art=event.currentTarget.querySelector('img');
+         if(art){const ghost=art.cloneNode(true) as HTMLImageElement;ghost.style.cssText='position:fixed;left:-200px;top:0;width:94px;height:94px;pointer-events:none;';document.body.appendChild(ghost);event.dataTransfer.setDragImage(ghost,47,47);requestAnimationFrame(()=>ghost.remove());}
+        }}
         disabled={selected===null||!canAct||pending||progress.level<locks[kind]||game.coins<price(costs[kind])}
         onClick={()=>{if(selected!==null)issue({action:'tower.build',pad:selected,kind});}} data-tower-kind={kind}>
-        <span className={'td-tower-icon '+kind}><img src={'/tower-defense/'+kind+'.svg'} alt=""/></span>
+        <span className={'td-tower-icon '+kind}><img src={'/tower-defense/'+kind+'.svg'} alt="" draggable={false}/></span>
         <span><strong>{towerNames[language][kind]}</strong><small>{progress.level<locks[kind]?'LV '+locks[kind]+' · '+(language==='de'?'GESPERRT':'LOCKED'):t.build+' · '+price(costs[kind])}</small></span>
        </button>)}
      </div>

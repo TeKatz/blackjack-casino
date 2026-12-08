@@ -1,0 +1,4 @@
+Icons made by Lorc (https://lorcblog.blogspot.com/), distributed by Game-Icons.net.
+Creative Commons Attribution 3.0 Unported: https://creativecommons.org/licenses/by/3.0/
+Original source: https://github.com/game-icons/icons/tree/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc
+The SVG files are unmodified; class colors and composition are applied by the game interface.

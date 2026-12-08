@@ -1,14 +1,18 @@
-name: Modern Manor frontend
+name: Modern casino frontend
 
 on:
   push:
     branches: [main, dev, "feature/**", "fix/**"]
     paths:
       - "frontend/**"
+      - "src/BlackjackCasino.Assets/**"
+      - ".github/actions/frontend-build/**"
       - ".github/workflows/modern-frontend.yml"
   pull_request:
     paths:
       - "frontend/**"
+      - "src/BlackjackCasino.Assets/**"
+      - ".github/actions/frontend-build/**"
       - ".github/workflows/modern-frontend.yml"
   workflow_dispatch:
 
@@ -25,18 +29,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install exact top-level dependencies
-        working-directory: frontend
-        run: npm ci --no-audit --no-fund
-      - name: Frontend bridge tests
-        working-directory: frontend
-        run: npm test
-      - name: Type-check and build PixiJS/React
-        working-directory: frontend
-        run: npm run build
+      - name: Build and test casino frontend
+        uses: ./.github/actions/frontend-build
       - uses: actions/upload-artifact@v7
         with:
           name: modern-manor-frontend

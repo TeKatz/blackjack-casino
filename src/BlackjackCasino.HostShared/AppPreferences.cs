@@ -40,10 +40,15 @@ internal sealed record AppPreferences
     public BlackjackCasino.Core.Adventure.AdventureProgressState Adventure { get; init; } = new();
     public BlackjackCasino.Core.TowerDefense.TdState TowerDefense { get; init; } = new();
     public BlackjackCasino.Core.Minesweeper.SweepProgress Minesweeper { get; init; } = new();
+    public BlackjackCasino.Core.LoungePuzzles.PuzzleStudioProgress LoungePuzzles { get; init; } = new();
 
     public BlackjackCasino.Core.Empire.EmpireState Empire { get; init; } = new();
 
     public BlackjackCasino.Core.MidnightMerge.MergeGameState MidnightMerge { get; init; } = new();
+
+    public BlackjackCasino.Core.Poker.PokerProgress Poker { get; init; } = new();
+    public BlackjackCasino.Core.Gambit.GambitStorySave GambitStory { get; init; } = new();
+    public BlackjackCasino.Core.Gambit.GambitProgress Gambit { get; init; } = new();
 
     public decimal Bankroll { get; init; } = 1_000m;
     public Guid LastAppliedVaultPayoutId { get; init; }

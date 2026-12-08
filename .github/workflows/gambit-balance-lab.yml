@@ -1,0 +1,69 @@
+name: Gambit Balance Lab
+
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - 'src/BlackjackCasino.Core/Gambit/**'
+      - 'tools/GambitBalanceLab/**'
+      - '.github/workflows/gambit-balance-lab.yml'
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: Seeds per hero, starter and difficulty
+        type: number
+        required: false
+        default: 10
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gambit-balance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulate:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        policy: [balanced, aggressive, defensive]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Run real-engine simulations
+        shell: pwsh
+        env:
+          POLICY: ${{ matrix.policy }}
+          SEEDS: ${{ inputs.seeds || 10 }}
+        run: |
+          New-Item -ItemType Directory -Force artifacts/gambit-balance | Out-Null
+          dotnet build tools/GambitBalanceLab/GambitBalanceLab.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw "Balance Lab build failed." }
+          dotnet run --project tools/GambitBalanceLab/GambitBalanceLab.csproj -c Release --no-build -- $env:SEEDS $env:POLICY |
+            Tee-Object -FilePath "artifacts/gambit-balance/$env:POLICY.csv"
+          if ($LASTEXITCODE -ne 0) { throw "Balance Lab detected native rule errors." }
+          $rows = @(Import-Csv "artifacts/gambit-balance/$env:POLICY.csv")
+          if ($rows.Count -ne 96) { throw "Expected 96 class, starter and difficulty combinations." }
+          if (($rows | Measure-Object -Property errors -Sum).Sum -ne 0) { throw "Simulation errors detected." }
+          if (($rows | Measure-Object -Property capped -Sum).Sum -ne 0) { throw "Campaign simulations capped." }
+          $rows | Format-Table -AutoSize | Out-String | Add-Content $env:GITHUB_STEP_SUMMARY
+          foreach ($mode in @('gauntlet','trials')) {
+            dotnet run --project tools/GambitBalanceLab/GambitBalanceLab.csproj -c Release --no-build -- 3 $env:POLICY $mode |
+              Tee-Object -FilePath "artifacts/gambit-balance/$env:POLICY-$mode.csv"
+            if ($LASTEXITCODE -ne 0) { throw "Simulation errors: $mode" }
+            $extra = @(Import-Csv "artifacts/gambit-balance/$env:POLICY-$mode.csv")
+            if ($extra.Count -ne $(if ($mode -eq 'trials') { 72 } else { 36 })) { throw "Missing $mode simulations." }
+            $extra | Format-Table -AutoSize | Out-String | Add-Content $env:GITHUB_STEP_SUMMARY
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gambit-balance-${{ matrix.policy }}
+          path: artifacts/gambit-balance
+          if-no-files-found: warn
+          retention-days: 14

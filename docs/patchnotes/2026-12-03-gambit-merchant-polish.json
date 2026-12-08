@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Gambit · Merchant layout and potion art",
+      "titleDe": "Gambit · Händlerlayout und Trankgrafiken",
+      "description": "Eight dedicated potion sprites, a compact merchant layout with stable stock slots and fixed actions, and centralized asset credits. Reduced HUD layout shifts.",
+      "descriptionDe": "Acht eigene Trank-Sprites, ein kompaktes Händlerlayout mit stabilen Warenplätzen und festen Aktionen sowie zentrale Asset-Credits. Weniger Layoutsprünge im HUD."
+    }
+  ]
+}

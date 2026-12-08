@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "assets",
+    "general"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Valley: Living Farm",
+      "titleDe": "Midnight Valley: Living Farm",
+      "description": "Build a persistent farm with free tilling, an inventory and expandable backpack, gathering, storage chests and an independent 24-hour day. Rest or eat to recover energy; midnight never forces sleep.",
+      "descriptionDe": "Baue eine dauerhafte Farm mit freier Bodenbearbeitung, erweiterbarem Rucksack, Sammeln, Truhen und 24-Stunden-Tageszyklus auf. Essen oder Ausruhen füllt Energie auf; nachts gibt es keinen Schlafzwang."
+    },
+    {
+      "category": "improvement",
+      "title": "New editable farm artwork",
+      "titleDe": "Neue editierbare Farmgrafiken",
+      "description": "New tool icons, chests and gathering sprites use the existing Asset Lab. Developer atmosphere previews no longer change the saved day.",
+      "descriptionDe": "Neue Werkzeugicons, Truhen und Sammelsprites nutzen das bestehende Asset Lab. Atmosphärenvorschauen im Editor verändern den Spieltag nicht."
+    }
+  ]
+}

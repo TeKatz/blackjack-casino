@@ -97,6 +97,10 @@ export const arcadeGames:readonly ArcadeGame[]=[
   description:{en:'Strike precisely when two rings align.',de:'Drücke genau dann, wenn sich zwei Ringe überlagern.'},
   detail:{en:'Watch the pulse ring collapse onto the target. Hit the timing window for points, or earn a Perfect hit and build a multiplier. Three missed beats end the run, and the pulses accelerate.',
    de:'Beobachte den schrumpfenden Ring und drücke im richtigen Moment. Perfekte Treffer bauen deinen Multiplikator auf. Nach drei Fehlschlägen endet die Runde; die Ringe werden immer schneller.'}},
+ {id:'neon-blocks',name:'Neon Blocks',category:'puzzle',symbol:'▦',accent:'#61ddff',difficulty:3,seconds:[60,180],
+  controls:{en:'Arrows / Z / X / C / Space',de:'Pfeile / Z / X / C / Leertaste'},
+  description:{en:'Stack falling blocks and clear full rows.',de:'Staple fallende Blöcke und lösche vollständige Reihen.'},
+  detail:{en:'Seven-piece bags, hold, ghost preview, combos and three modes: Marathon, 40-line Sprint and two-minute Ultra.',de:'Siebener-Beutel, Halten, Fallvorschau, Combos und drei Modi: Marathon, 40-Reihen-Sprint und Zwei-Minuten-Ultra.'}},
 ];
 export const arcadeCategoryNames={
  all:{en:'All games',de:'Alle Spiele'},
@@ -110,7 +114,7 @@ export const arcadeCategoryNames={
 } as const;
 export function arcadeLobbyMode(language:'en'|'de'){
  return {id:ARCADE_MODE_ID,title:'Arcade Games',category:language==='de'?'Arcade':'Arcade',
-  description:language==='de'?'Zwanzig kurze Herausforderungen. Jeder Versuch zählt.':
-   'Twenty quick-fire challenges. Every attempt counts.',
+  description:language==='de'?'21 kurze Herausforderungen. Jeder Versuch zählt.':
+   '21 quick-fire challenges. Every attempt counts.',
   enabled:true,secondary:false};
 }

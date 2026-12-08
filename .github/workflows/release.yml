@@ -19,30 +19,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node for modern Manor frontend
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Install modern frontend dependencies
-        working-directory: frontend
-        run: npm ci --no-audit --no-fund
-
-      - name: Test modern frontend
-        working-directory: frontend
-        run: npm test
-
-      - name: Build modern frontend
-        working-directory: frontend
-        run: npm run build
+      - name: Build and test casino frontend
+        uses: ./.github/actions/frontend-build
 
       # The production NativeShell package must include the actual Godot Web
       # Manor bonus, not just Vite's HTML/TypeScript frontend.
-      - name: Cache single-threaded Godot Web export templates
-        uses: actions/cache@v4
-        with:
-          path: ~/AppData/Roaming/Godot/export_templates/4.5.1.stable
-          key: manor-godot-4.5.1-web-nothreads-windows-v1
+      - name: Cache pinned Godot Windows toolchain
+        uses: ./.github/actions/godot-toolchain-cache
 
       - name: Import and export the bundled Manor 3D Web bonus
         shell: pwsh
@@ -61,6 +44,24 @@ jobs:
             throw "Tag does not contain a supported semantic version: $version"
           }
           "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Generate player patchnotes from previous Stable tag
+        shell: pwsh
+        run: |
+          python tools/test_player_news.py
+          if ($LASTEXITCODE -ne 0) { throw "Patchnote generator tests failed." }
+          python tools/generate_release_notes.py --version $env:VERSION --channel stable --output-json artifacts/release-notes.json --output-markdown artifacts/release-notes.md
+          if ($LASTEXITCODE -ne 0) { throw "Patchnote generation failed." }
+          "PlayerNewsFile=$(Join-Path $PWD 'artifacts/release-notes.json')" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Repository documentation and release guard
+        run: python tools/check_repo_contract.py
+
+      - name: Shared asset integrity
+        run: python tools/check_asset_layout.py --generated
+
+      - name: Collection artwork coverage
+        run: python -X warn_default_encoding -W error::EncodingWarning tools/check_collection_art.py --check-generated
 
       - name: Restore
         run: dotnet restore BlackjackCasino.sln
@@ -81,6 +82,8 @@ jobs:
         run: dotnet run --project tools/NativeMigrationDiagnostics/BlackjackCasino.MigrationDiagnostics.csproj --configuration Release --no-build -- --rehearsal-smoke
 
       - name: Verify native WebView2 interaction
+        env:
+          CASINO_EXPECT_RELEASE_NEWS: '1'
         run: dotnet run --project src/BlackjackCasino.NativeShell/BlackjackCasino.NativeShell.csproj --configuration Release --no-build -- --web-smoke
 
       - name: Publish updater
@@ -118,12 +121,6 @@ jobs:
           New-Item -ItemType Directory -Path artifacts/app/tools/updater -Force | Out-Null
           Copy-Item artifacts/updater/BlackjackCasino.Updater.exe artifacts/app/tools/updater/BlackjackCasino.Updater.exe
 
-      - name: Cache Godot Windows export template
-        uses: actions/cache@v4
-        with:
-          path: ~/AppData/Roaming/Godot/export_templates/4.5.1.stable
-          key: godot-4.5.1-windows-x86_64-release-template-v1
-
       - name: Export and smoke-test Godot Midnight Descent
         shell: pwsh
         run: ./tools/build_midnight_descent.ps1 -OutputDirectory artifacts/app/MidnightDescent
@@ -131,9 +128,12 @@ jobs:
       - name: Verify native casino and Midnight Manor frontend assets
         shell: pwsh
         run: |
-          foreach ($executable in @("BlackjackCasino.NativeShell.exe", "BlackjackCasino.Desktop.exe", "tools/updater/BlackjackCasino.Updater.exe")) {
+          foreach ($executable in @("BlackjackCasino.NativeShell.exe", "BlackjackCasino.Desktop.exe",
+            "tools/updater/BlackjackCasino.Updater.exe", "MidnightDescent/MidnightDescent.exe",
+            "MidnightDescent/MidnightDescent.pck")) {
             if (!(Test-Path "artifacts/app/$executable")) { throw "Native package lacks: $executable" }
           }
+          if (Test-Path artifacts/app/MidnightIndustries) { throw "Retired game must not be packaged" }
           if (Test-Path artifacts/app/BlackjackCasino.MigrationDiagnostics.exe) {
             throw "The offline migration diagnostic executable must not be packaged."
           }
@@ -149,6 +149,12 @@ jobs:
           $javascript = Get-ChildItem $assets -Filter "*.js" -File
           if (!$javascript) { throw "Modern Manor JavaScript bundle missing." }
 
+      - name: Collect exact native runtime and SDK notices
+        run: |
+          python tools/test_native_license_notices.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/native_license_notices.py artifacts/app
+
       - name: Verify packaged native artwork and licensed soundtracks
         shell: pwsh
         run: ./tools/verify_published_artwork.ps1 -AppDirectory artifacts/app -OutputDirectory artifacts/published-artwork-smoke
@@ -161,12 +167,6 @@ jobs:
           path: artifacts/published-artwork-smoke
           if-no-files-found: ignore
           retention-days: 14
-
-      - name: Generate installed release notes
-        shell: pwsh
-        run: |
-          python tools/generate_release_notes.py --version $env:VERSION --channel stable --output-json artifacts/release-notes.json --output-markdown artifacts/release-notes.md
-          Copy-Item artifacts/release-notes.json artifacts/app/release-notes.json
 
       - name: Package and create update manifest
         shell: pwsh
@@ -196,6 +196,23 @@ jobs:
           $manifest | ConvertTo-Json -Depth 5 | Set-Content -Path "artifacts/update-manifest.json" -Encoding utf8NoBOM
           "$hash  blackjack-casino-win-x64.zip" | Set-Content -Path "artifacts/blackjack-casino-win-x64.zip.sha256" -Encoding ascii
 
+      - name: Verify installed and published player patchnotes
+        run: python tools/generate_release_notes.py --version $env:VERSION --channel stable --output-json artifacts/release-notes.json --verify-package artifacts/blackjack-casino-win-x64.zip
+
+      - name: Verify release license notices
+        run: python tools/check_release_licenses.py artifacts/blackjack-casino-win-x64.zip
+
+      - name: Measure release package contents
+        run: python tools/report_package.py artifacts/blackjack-casino-win-x64.zip --output artifacts/package-size-report.json --verify-artwork
+
+      - name: Upload package size evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-size-report
+          path: artifacts/package-size-report.json
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Create GitHub release
         shell: pwsh
         env:
@@ -206,5 +223,5 @@ jobs:
             "artifacts/blackjack-casino-win-x64.zip.sha256" `
             "artifacts/update-manifest.json" `
             "artifacts/release-notes.json" `
-            --title "Blackjack Casino ${{ github.ref_name }}" `
+            --title "The Midnight Club ${{ github.ref_name }}" `
             --notes-file "artifacts/release-notes.md"

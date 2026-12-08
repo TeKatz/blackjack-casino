@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "assets"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Midnight Valley artwork update",
+      "titleDe": "Midnight Valley Grafikupdate",
+      "description": "Import the first reviewed in-game Asset Lab artwork export, including farmer animations, scenery and farmhouse collision geometry.",
+      "descriptionDe": "Erster gesammelter Grafikimport aus dem Ingame Asset Lab mit Farmer-Animationen, Umgebungsgrafiken und Hauskollisionen."
+    }
+  ]
+}

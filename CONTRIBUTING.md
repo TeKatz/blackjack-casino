@@ -1,20 +1,18 @@
-# Contributing and development workflow
+# Contributing to The Midnight Club
 
-The Midnight Club is an offline-first, play-money Windows casino. Gameplay and visual direction come from the game director; engineers and coding agents handle technical implementation, verification and release delivery.
+The project is publicly readable, proprietary software. See [LICENSE](LICENSE) and [license and credits](docs/legal/index.md). Contributions require verified rights and recorded permission suitable for commercial distribution; no automatic copyright transfer is implied.
 
-## Before starting
+## Workflow
 
-1. Inspect recent branches and open pull requests. The Development publisher is pinned to `dev`; `main` is the tested integration baseline. Verify both workflow guards before changing release routing.
-2. Start from the most recent validated `dev` baseline. Never overwrite another active workstream.
-3. Create a focused `feature/*` or `fix/*` branch for independent changes. Create focused feature/fix PRs from `dev` and merge them back into `dev` after checks. Keep PRs reviewable and avoid changing release pins as a side effect.
-4. Read the [documentation index](docs/index.md), [AGENTS.md](AGENTS.md), [branch policy](docs/branching-and-release-policy.md), [architecture](docs/architecture.md), [Development delivery](docs/development-update-delivery.md), and the relevant game-specific documentation.
+Read [AGENTS.md](AGENTS.md) and [current docs](docs/index.md). Verify active branches and release state. Use focused reversible commits on `dev`; `main` is the reviewed integration baseline. Preserve game rules, save compatibility and license notices. Branch/PR creation requires explicit approval.
 
-## Local validation (Windows)
+## Windows validation
 
-Requires .NET 10 SDK matching [global.json](global.json). The current casino Windows host is WPF-free WinForms/WebView2.
+Use .NET 10 SDK from [global.json](global.json), the pinned Godot toolchain and Node.js matching the frontend package requirements. WebView2 Runtime is needed for native UI tests.
 
 ```powershell
 python tools/check_repo_contract.py
+python tools/check_asset_layout.py
 python tools/check_native_cutover.py
 python tools/check_localization.py
 python tools/check_localization_coverage.py --strict-shell
@@ -23,7 +21,10 @@ cd frontend
 npm ci --no-audit --no-fund
 npm test
 npm run build
+npm run assets:check
 cd ..
+python tools/check_asset_layout.py --generated
+python tools/check_collection_art.py --check-generated
 dotnet restore BlackjackCasino.sln
 dotnet build BlackjackCasino.sln -c Release
 dotnet test BlackjackCasino.sln -c Release --no-build
@@ -32,25 +33,10 @@ dotnet run --project src/BlackjackCasino.NativeShell -- --web-smoke
 dotnet run --project tools/NativeMigrationDiagnostics -- --rehearsal-smoke
 ```
 
-For affected visual surfaces, run the NativeShell real-Windows WebView2, receipt and game-specific regression tests. Automated tests and local review are complementary: test window sizes, DPI, animation-disabled mode, sound transitions, navigation, save/reopen, and German/English content where relevant.
+Run affected Godot and packaging gates using [Godot maintenance](docs/development/godot-maintenance.md) and [release policy](docs/development/branching-and-release-policy.md). Use synthetic data for migration rehearsal. Manual Windows layout, audio, resize/DPI, navigation, save/reopen and both languages remain separate from automated acceptance.
 
-## Definition of done
+## Documentation and release
 
-- Requirements and user-facing behavior are described, and the change remains compatible with existing saves.
-- Gameplay logic and payouts have deterministic regression tests; completion rewards and financial transactions are idempotent.
-- UI work has layout and animation-state coverage. Performance assertions have measured before/after evidence.
-- Localization and documentation are updated. No outdated or falsely completed features are claimed.
-- CI passes, or blockers are explicitly reported and fixed before a Development release is repointed.
-- The final report distinguishes implemented functionality, tests actually run, and remaining work.
-
-## Documentation
-
-Write release notes, README sections and feature guides as project documentation rather than a transcript. Describe functionality, constraints, verified outcomes and remaining work without attributing decisions to conversations or specific participants. The repository contract checks this convention across project Markdown files.
-
-## Pull requests and releases
-
-Use `dev` for ongoing work, with reviewable feature/fix PRs. Integrate to `main` at validated milestones rather than merely to publish Development updates. Use the PR template and link supporting screenshots/benchmarks when relevant. A preview is not automatically a Development release. Development switches require an explicit source-branch update in **both** workflow guards, a valid increasing SemVer and successful package/updater verification. Do not merge, delete branches, repoint Development or release during another ongoing game change without coordinating it.
-
-## Modernization
-
-**Midnight Manor** was the first modernized game and remains the only player-facing Manor selection. React/PixiJS renders the game via WebView2 while the C# engine, persistent journal and player wallet remain authoritative. The legacy WPF Manor source has been removed; native receipts and rollback-compatible saves remain. The retired host's history is preserved in the [migration archive](docs/archive/native-shell-migration-phases.md). The [current roadmap](docs/modernization-roadmap.md) focuses on quality verification and further maintenance.
+- Describe current behavior in the appropriate guide, not new dated Markdown worklogs. [Patchnotes](docs/patchnotes/README.md) are bilingual JSON fragments for player-visible changes.
+- Preserve [asset pipeline](docs/development/asset-pipeline.md) and [licensing](docs/legal/index.md); never commit generated browser copies.
+- Review exact CI logs, fix root causes, verify package and release target, document checks and limitations. No unreviewed Stable tags.

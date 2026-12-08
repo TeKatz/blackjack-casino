@@ -19,6 +19,7 @@ import type { ManorMoment } from './graphics/manorMoments';
 import type { ReelSpeed } from './graphics/reelTiming';
 import { BET_PRESETS, AUTO_PRESETS, canAffordBet, validManorBet, shouldContinueAuto } from './graphics/manorAutoplay';
 import './styles.css';
+import './layout/qhd.css';
 
 const embedded = Boolean(window.chrome?.webview);
 const defaultBet = (formatted: string): string =>

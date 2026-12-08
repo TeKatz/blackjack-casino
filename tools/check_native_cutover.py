@@ -2,12 +2,18 @@
 """Fail closed when WPF code, release targets, or unsafe host restart contracts reappear."""
 from pathlib import Path
 import re
+from check_hostshared_sources import check as check_hostshared_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 def read(relative):
     return (ROOT / relative).read_text(encoding="utf-8-sig")
 
 def main():
+    check_hostshared_sources()
+    from sync_godot_cursor import sync as sync_godot_cursor
+    sync_godot_cursor(check=True)
+    from check_retired_game import check as check_retired_game
+    check_retired_game()
     problems = []
     def require(condition, message):
         if not condition: problems.append(message)

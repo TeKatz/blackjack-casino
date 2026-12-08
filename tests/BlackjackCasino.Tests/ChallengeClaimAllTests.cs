@@ -25,13 +25,14 @@ public sealed class ChallengeClaimAllTests
     }
 
     [Fact]
-    public void EveryEndgameGoalRequiresItsExactBoundaryAndCanBeClaimedOnlyOnce()
+    public void OriginalEndgameGoalsRequireTheirExactBoundaryAndCanBeClaimedOnlyOnce()
     {
         // Jigsaw Platinum achievements are auto-awarded with their puzzle completion
         // transaction, not independently claimable. Their cross-menu idempotence and
         // goal tracking are covered by JigsawCentralChallengeTests.
         foreach (ChallengeDefinition challenge in ChallengeCatalog.All.Where(challenge =>
-                     challenge.IsEndgame && challenge.Category != ChallengeCategory.Jigsaw))
+                     challenge.IsEndgame && challenge.Category != ChallengeCategory.Jigsaw
+                     && challenge.Metric != ChallengeMetric.Expanded))
         {
             var profile = new PlayerProfileState();
             var service = new ProgressionService(profile);

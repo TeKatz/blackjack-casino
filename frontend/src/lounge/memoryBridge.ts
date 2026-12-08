@@ -1,3 +1,5 @@
+import { isRecord as record, isHyphenatedGuid as guid } from '../bridge/guards';
+import { sendVersionedIntent } from '../bridge/transport';
 export const difficulties=['Easy','Normal','Hard','Expert','Master'] as const;
 export type MemoryDifficulty=typeof difficulties[number];
 export const deckIds=['casino-icons','card-suits','animals','fruits'] as const;
@@ -23,11 +25,12 @@ export type MemoryIntent=
  | {action:'memory.flip';index:number}
  | {action:'memory.resume'|'memory.again'|'memory.back'|'memory.exit'};
 export type MemoryReply={requestId:string;success:boolean;message:string;revision:number};
-const record=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+
+
 const int=(v:unknown,max=Number.MAX_SAFE_INTEGER):v is number=>
  typeof v==='number'&&Number.isSafeInteger(v)&&v>=0&&v<=max;
 const numberBetween=(v:unknown,max:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max;
-const guid=(v:unknown)=>typeof v==='string'&&/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(v);
+
 const difficulty=(v:unknown):v is MemoryDifficulty=>typeof v==='string'&&difficulties.some(x=>x===v);
 const deck=(v:unknown):v is MemoryDeckId=>typeof v==='string'&&deckIds.some(x=>x===v);
 const label=(v:unknown,max=100)=>typeof v==='string'&&v.length<=max;
@@ -90,8 +93,5 @@ export function isMemoryReply(v:unknown):v is MemoryReply{
  &&label(v.message,8192)&&int(v.revision);
 }
 export function issueMemoryIntent(session:string,revision:number,intent:MemoryIntent):string{
- const requestId=crypto.randomUUID();
- window.chrome?.webview?.postMessage({type:'lounge.memory.command',version:1,
-  requestId,session,expectedRevision:revision,...intent});
- return requestId;
+ return sendVersionedIntent('lounge.memory.command',session,revision,intent);
 }

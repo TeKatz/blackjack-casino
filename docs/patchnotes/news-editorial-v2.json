@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "news",
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Patchnotes in the casino",
+      "titleDe": "Patchnotes direkt im Casino",
+      "description": "The News panel now groups the changes in your installed update into clear categories. Notes are available offline in German and English.",
+      "descriptionDe": "Die News zeigen die Änderungen deiner installierten Version jetzt übersichtlich nach Kategorien sortiert. Die Patchnotes sind auf Deutsch und Englisch auch offline verfügbar."
+    },
+    {
+      "category": "improvement",
+      "title": "Clearer update summaries",
+      "titleDe": "Verständliche Update-Übersicht",
+      "description": "Technical commit messages are replaced with player-focused descriptions. Maintenance-only builds are identified as such.",
+      "descriptionDe": "Technische Commit-Nachrichten werden durch verständliche Beschreibungen ersetzt. Reine Wartungsupdates werden entsprechend gekennzeichnet."
+    }
+  ]
+}

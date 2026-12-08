@@ -1,0 +1,278 @@
+<Project>
+  <!-- Shared source membership only: keep resources, assemblies and consumer-specific files local. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell' Or '$(MSBuildProjectName)' == 'BlackjackCasino.Tests' Or '$(MSBuildProjectName)' == 'AudioRender'">
+    <Compile Include="$(MSBuildThisFileDirectory)AdventureSynthesis.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/AdventureSynthesis.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Audio/AdventureSynthesis.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'AudioRender'">AdventureSynthesis.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)AudioClip.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/AudioClip.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Audio/AudioClip.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'AudioRender'">AudioClip.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)AudioMixer.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/AudioMixer.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Audio/AudioMixer.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'AudioRender'">AudioMixer.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)CasinoMusicSynthesis.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/CasinoMusicSynthesis.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Audio/CasinoMusicSynthesis.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'AudioRender'">CasinoMusicSynthesis.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)CasinoSoundSynthesis.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/CasinoSoundSynthesis.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Audio/CasinoSoundSynthesis.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'AudioRender'">CasinoSoundSynthesis.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ChillLoungeSynthesis.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ChillLoungeSynthesis.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Audio/ChillLoungeSynthesis.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'AudioRender'">ChillLoungeSynthesis.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)DiceLoungeSynthesis.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/DiceLoungeSynthesis.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Audio/DiceLoungeSynthesis.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'AudioRender'">DiceLoungeSynthesis.cs</Link>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell' Or '$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">
+    <Compile Include="$(MSBuildThisFileDirectory)AppPreferences.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/AppPreferences.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Persistence/AppPreferences.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)AreaPresentationSettings.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/AreaPresentationSettings.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Persistence/AreaPresentationSettings.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)DebouncedPersistenceWriter.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/DebouncedPersistenceWriter.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Persistence/DebouncedPersistenceWriter.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ManorController.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ManorController.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Persistence/ManorController.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ManorPersistence.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ManorPersistence.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Persistence/ManorPersistence.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)PlayerProfileStore.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/PlayerProfileStore.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Persistence/PlayerProfileStore.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)PlayerProfileTransactionSnapshot.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/PlayerProfileTransactionSnapshot.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Persistence/PlayerProfileTransactionSnapshot.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)PlayerProgressionController.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/PlayerProgressionController.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Persistence/PlayerProgressionController.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)PlayerStateStore.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/PlayerStateStore.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Persistence/PlayerStateStore.cs</Link>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell' Or '$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">
+    <Compile Include="$(MSBuildThisFileDirectory)BlackjackModernProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/BlackjackModernProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/BlackjackModernProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)BlackjackModernRules.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/BlackjackModernRules.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/BlackjackModernRules.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)BlackjackModernSnapshot.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/BlackjackModernSnapshot.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/BlackjackModernSnapshot.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)BlackjackTableController.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/BlackjackTableController.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/BlackjackTableController.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)EmpireModernProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/EmpireModernProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/EmpireModernProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)EmpireModernSnapshot.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/EmpireModernSnapshot.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/EmpireModernSnapshot.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)LobbyProgressSnapshot.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/LobbyProgressSnapshot.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/LobbyProgressSnapshot.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ManorModernGameService.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ManorModernGameService.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ManorModernGameService.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ManorPreviewProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ManorPreviewProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ManorPreviewProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernAdventureEncounter.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernAdventureEncounter.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernAdventureEncounter.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernAdventureProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernAdventureProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernAdventureProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernAdventureService.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernAdventureService.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernAdventureService.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernDiceProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernDiceProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernDiceProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernIndianRubyProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernIndianRubyProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernIndianRubyProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernIndianRubySnapshot.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernIndianRubySnapshot.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernIndianRubySnapshot.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernJigsawProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernJigsawProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernJigsawProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernJigsawService.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernJigsawService.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernJigsawService.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernLoungeCatalog.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernLoungeCatalog.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernLoungeCatalog.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernMemoryProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernMemoryProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernMemoryProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernMemoryService.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernMemoryService.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernMemoryService.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernMergeProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernMergeProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernMergeProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernMergeSnapshot.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernMergeSnapshot.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernMergeSnapshot.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernMinesweeperProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernMinesweeperProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernMinesweeperProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernMinesweeperService.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernMinesweeperService.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernMinesweeperService.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernNeonVaultProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernNeonVaultProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernNeonVaultProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernNeonVaultSnapshot.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernNeonVaultSnapshot.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernNeonVaultSnapshot.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernNineLivesProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernNineLivesProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernNineLivesProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernNineLivesSnapshot.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernNineLivesSnapshot.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernNineLivesSnapshot.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernReelsProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernReelsProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernReelsProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernReelsSnapshot.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernReelsSnapshot.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernReelsSnapshot.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernSolitaireProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernSolitaireProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernSolitaireProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernSolitaireService.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernSolitaireService.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernSolitaireService.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernSudokuProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernSudokuProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernSudokuProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernSudokuService.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernSudokuService.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernSudokuService.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernSudokuVariants.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernSudokuVariants.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernSudokuVariants.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernTowerDefenseProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernTowerDefenseProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernTowerDefenseProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernTowerDefenseService.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernTowerDefenseService.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernTowerDefenseService.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernWordSearchProtocol.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernWordSearchProtocol.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernWordSearchProtocol.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)ModernWordSearchService.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/ModernWordSearchService.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Presentation/ModernWordSearchService.cs</Link>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell' Or '$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">
+    <Compile Include="$(MSBuildThisFileDirectory)BrowserRecoverySession.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/BrowserRecoverySession.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Infrastructure/BrowserRecoverySession.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)CasinoModeRegistry.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/CasinoModeRegistry.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Infrastructure/CasinoModeRegistry.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)CasinoUpdateService.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/CasinoUpdateService.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Infrastructure/CasinoUpdateService.cs</Link>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell' Or '$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">
+    <Compile Include="$(MSBuildThisFileDirectory)CasinoAudio.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/CasinoAudio.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Audio/CasinoAudio.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)MergeSoundSynthesis.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/MergeSoundSynthesis.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Audio/MergeSoundSynthesis.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)NineLivesAudio.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/NineLivesAudio.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Audio/NineLivesAudio.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)SlotAudio.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/SlotAudio.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Audio/SlotAudio.cs</Link>
+    </Compile>
+    <Compile Include="$(MSBuildThisFileDirectory)WordSearchSoundSynthesis.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/WordSearchSoundSynthesis.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Audio/WordSearchSoundSynthesis.cs</Link>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests' Or '$(MSBuildProjectName)' == 'AudioRender'">
+    <Compile Include="$(MSBuildThisFileDirectory)ManorSoundSynthesis.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Audio/ManorSoundSynthesis.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'AudioRender'">ManorSoundSynthesis.cs</Link>
+    </Compile>
+  </ItemGroup>
+</Project>

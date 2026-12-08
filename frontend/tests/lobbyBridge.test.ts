@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { fallbackLobby, isLobbySnapshot } from '../src/lobby/lobbyBridge';
+import { fallbackLobby, isLobbyEmpireCreditsMessage, isLobbySnapshot } from '../src/lobby/lobbyBridge';
 
 describe('Modern lobby bridge: read-only C# snapshots', () => {
-  it('accepts the eleven-mode offline preview and every mode identifier is unique', () => {
+  it('accepts the twelve-mode offline preview and every mode identifier is unique', () => {
     expect(isLobbySnapshot(fallbackLobby)).toBe(true);
-    expect(fallbackLobby.modes).toHaveLength(11);
-    expect(new Set(fallbackLobby.modes.map(mode => mode.id)).size).toBe(11);
+    expect(fallbackLobby.modes).toHaveLength(12);
+    expect(new Set(fallbackLobby.modes.map(mode => mode.id)).size).toBe(12);
     expect(fallbackLobby.modes.map(mode => mode.id)).toEqual([
       'roulette', 'blackjack', 'kniffel', 'chill-lounge', 'casino-empire', 'midnight-reels',
-      'neon-vault', 'nine-lives', 'midnight-manor', 'midnight-descent', 'midnight-merge',
+      'indian-ruby', 'neon-vault', 'nine-lives', 'midnight-manor', 'midnight-descent', 'midnight-merge',
     ]);
   });
 
@@ -36,6 +36,24 @@ describe('Modern lobby bridge: read-only C# snapshots', () => {
       ...fallbackLobby, modes: fallbackLobby.modes.map((m, i) =>
         i === 0 ? { ...m, enabled: 'yes' } : m),
     })).toBe(false);
+  });
+
+  it('only accepts formatted, read-only Empire credits from the native host', () => {
+    expect(isLobbyEmpireCreditsMessage({
+      type:'lobby.empire-credits',data:{credits:'1,234,567 cr'},
+    })).toBe(true);
+    expect(isLobbyEmpireCreditsMessage({
+      type:'lobby.empire-credits',data:{credits:'0 cr'},
+    })).toBe(true);
+    expect(isLobbyEmpireCreditsMessage({
+      type:'lobby.empire-credits',data:{credits:'—'},
+    })).toBe(true);
+    for (const credits of [123, '-20 cr', '<b>20</b>', '1.5 cr', '1,23 cr']) {
+      expect(isLobbyEmpireCreditsMessage({
+        type:'lobby.empire-credits',data:{credits},
+      })).toBe(false);
+    }
+    expect(isLobbyEmpireCreditsMessage({type:'lobby.snapshot',data:{credits:'5 cr'}})).toBe(false);
   });
 
   it('never treats secondary actions as currency or payout requests', () => {

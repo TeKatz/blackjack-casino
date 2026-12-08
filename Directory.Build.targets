@@ -1,0 +1,11 @@
+<Project>
+  <!-- Capture the exact SDK-resolved runtime and single-file host inputs, not
+       the newest cache entry or the version of the machine's shared runtime. -->
+  <Target Name="CaptureNativeLicenseInputs" AfterTargets="Publish"
+          Condition="'$(SelfContained)' == 'true' and '$(RuntimeIdentifier)' == 'win-x64' and '$(PublishSingleFile)' == 'true' and ('$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell' or '$(MSBuildProjectName)' == 'BlackjackCasino.Updater' or '$(MSBuildProjectName)' == 'BlackjackCasino.CompatLauncher')">
+    <Error Condition="'@(ResolvedRuntimePack)' == '' or '$(SingleFileHostSourcePath)' == ''" Text="Cannot determine resolved Windows runtime licensing inputs." />
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)/obj/native-license-inputs.txt"
+                      Lines="@(ResolvedRuntimePack->'runtime|%(PackageDirectory)');host|$(SingleFileHostSourcePath);assets|$(ProjectAssetsFile)"
+                      Overwrite="true" Encoding="UTF-8" />
+  </Target>
+</Project>

@@ -19,6 +19,7 @@ public enum ChallengeCategory
     TowerDefense,
     Minesweeper,
     Arcade,
+    Roulette, SunsetRuby, CasinoEmpire, Scratchcards, MidnightDescent, Collection, Mastery, MidnightGambit,
 }
 
 public enum ChallengeMetric
@@ -106,6 +107,7 @@ public enum ChallengeMetric
     BastionWaves, BastionKills, BastionVictories, BastionStages, BastionBestWave, BastionMasteryLevel,
     SweepWins, SweepNoScanWins, SweepExpertWins, SweepBestStreak, SweepSafeCells,
     ArcadeRuns, ArcadeBestScore, ArcadeTotalScore, ArcadeLongestSeconds,
+    Expanded,
 }
 
 public sealed record ChallengeDefinition(
@@ -464,7 +466,7 @@ public static class ChallengeCatalog
             a.CoinReward, a.Tier == Jigsaw.JigsawAchievementTier.Platinum)).ToArray();
 
     private static readonly IReadOnlyList<ChallengeDefinition> AllChallenges =
-        Challenges.Concat(JigsawChallenges).Concat(ArcadeChallengeCatalog.All).ToArray();
+        Challenges.Concat(JigsawChallenges).Concat(ArcadeChallengeCatalog.All).Concat(ExpandedChallengeCatalog.All).ToArray();
 
     public static IReadOnlyList<ChallengeDefinition> All => AllChallenges;
 
@@ -488,6 +490,7 @@ public static class ChallengeCatalog
 
         return challenge.Metric switch
         {
+            ChallengeMetric.Expanded => ExpandedChallengeCatalog.Progress(profile, challenge.Id),
             ChallengeMetric.BlackjackRounds => blackjack.RoundsPlayed,
             ChallengeMetric.BlackjackHands => blackjack.HandsPlayed,
             ChallengeMetric.BlackjackWins => blackjack.HandsWon,

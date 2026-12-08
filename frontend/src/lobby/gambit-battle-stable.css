@@ -1,0 +1,128 @@
+/* Combat-only fixed shell. Previews never change the measured layout. */
+.gambit-fullscreen .gambit-page.in-battle>.gambit-scroll{overflow:hidden;scrollbar-gutter:auto}
+.gambit-fullscreen .gambit-page.in-battle .gambit-stage.stage-battle{flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow:visible}
+.gambit-fullscreen .gambit-page.in-battle .gambit-top,.gambit-fullscreen .gambit-page.in-battle .gambit-hud{flex:none}
+.gambit-fullscreen .gambit-page.in-battle .gambit-relics{height:46px;min-height:46px;flex:none;flex-wrap:nowrap;box-sizing:border-box}
+.gambit-fullscreen .gambit-battle{--gambit-fighter-hud:120px;--gambit-title-height:32px;flex:1 1 0;min-height:180px}
+.gambit-fullscreen .gambit-group-arena .gambit-fighter-info,.gambit-fullscreen .gambit-group-arena .gambit-fighter.player .gambit-fighter-info{background:none!important;box-shadow:none!important;border:0;grid-template-rows:24px 23px 42px 25px;align-content:start;gap:2px;height:120px;min-height:0;padding:0 6px;max-width:330px}
+.gambit-fullscreen .gambit-fighter-info>strong{text-shadow:0 2px 3px #100b18,0 0 6px #100b18;color:#fff0d6}
+.gambit-fullscreen .gambit-fighter-info>.gambit-meter{height:21px;min-height:21px;width:100%;position:relative}
+.gambit-health-projection{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;transition:left .2s ease,width .2s ease,opacity .18s ease}
+.gambit-health-projection.loss{background:repeating-linear-gradient(135deg,#ffd79acc 0 4px,#f4696388 4px 8px);box-shadow:inset 0 0 0 1px #ffcf9f}
+.gambit-health-projection.gain{background:linear-gradient(90deg,#65d29a99,#b8f5b8);box-shadow:inset 0 0 0 1px #d0ffce}
+.gambit-meter .gambit-health-label{z-index:3;position:absolute;inset:0;display:flex;justify-content:center;align-items:center;text-shadow:0 1px 3px #160d18}
+.gambit-health-delta{position:absolute;right:5px;top:50%;transform:translateY(-50%);z-index:4;font:700 11px/1 sans-serif;text-shadow:0 1px 3px #000;transition:opacity .18s ease}
+.gambit-health-delta.loss,.gambit-energy-delta.loss{color:#ffd39d}.gambit-health-delta.gain,.gambit-energy-delta.gain{color:#adffcb}
+.gambit-fullscreen .gambit-group-arena .gambit-status-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:19px 19px;align-content:start;align-items:center;justify-items:stretch;gap:3px;height:42px;min-height:42px;overflow:visible}
+.gambit-fullscreen .gambit-status-row>.gambit-status{min-width:0;min-height:19px;height:19px;padding:1px 3px;gap:2px;justify-content:center;white-space:nowrap;line-height:1;font-size:10px;font-variant-numeric:tabular-nums;transition:background .18s,border-color .18s,box-shadow .18s}
+.gambit-fullscreen .gambit-status-row>.gambit-status>span{width:13px!important;height:13px!important;flex:0 0 13px!important}
+.gambit-status.projected{border-color:#e4c27e!important;background:#3a3448!important;box-shadow:0 0 7px #d8c17a66}.gambit-status.projected small{font-size:9px;color:#f5dc9b}.gambit-status.projected.decrease small{color:#f5b4b1}
+.gambit-status-row>.gambit-wager,.gambit-status-row>.gambit-stance-slot,.gambit-status-row>.gambit-boss-phase{position:absolute;top:94px;left:0;right:0;text-align:center;justify-content:center;font-size:10px;line-height:16px;pointer-events:none}
+.gambit-status-row>.gambit-wager{top:94px;left:auto;right:0;max-width:48%}.gambit-status-row>.gambit-stance-slot{right:auto;left:0;max-width:50%;color:#e5d4ba;text-shadow:0 1px 4px #000}
+.gambit-status-row>.gambit-boss-phase{top:auto;bottom:27px;left:auto;right:0;transform:translateY(100%);background:transparent}
+.gambit-page .gambit-group-arena .gambit-fighter .gambit-target-select{grid-row:4;justify-self:center;align-self:start;display:flex;align-items:center;justify-content:center;gap:6px;min-height:23px;height:23px;width:142px;max-width:100%;padding:2px 9px!important;border:1px solid #b4a07b!important;border-image:none!important;border-radius:20px;background:#221a2bd9!important;color:#e5d5be!important;font:600 10px/1 sans-serif;box-shadow:0 2px 8px #120d19aa!important;transition:background .18s,box-shadow .18s,border-color .18s;pointer-events:auto}
+.gambit-page .gambit-group-arena .gambit-fighter .gambit-target-select[aria-pressed=true]{border:1px solid #e6c084!important;border-image:none!important;background:linear-gradient(90deg,#483428,#302436)!important;color:#ffdf9a!important;box-shadow:0 0 9px #edbd7655!important}
+.gambit-page .gambit-group-arena .gambit-fighter .gambit-target-select:hover{border-color:#fff0c3!important}.gambit-target-reticle{font-size:13px;line-height:1}
+.gambit-energy{flex:none;width:158px}.gambit-energy-pips{gap:3px}.gambit-energy-pips>span{width:10px;height:11px;transition:background .18s,opacity .18s}.gambit-energy-extra{width:24px;flex:none}
+.gambit-energy-pips>span.forecast-spend,.gambit-class-pips>i.forecast-spend{background:#d7ac72!important;opacity:.65}.gambit-energy-pips>span.forecast-gain,.gambit-class-pips>i.forecast-gain,.gambit-reagent-row>span.forecast-gain{background:#78d8c1!important;box-shadow:0 0 5px #9ae9d2}
+.gambit-energy-delta{position:absolute;right:-5px;bottom:-4px;min-width:24px;text-align:center;border-radius:8px;background:#181423;border:1px solid #c5af89;padding:2px;font:700 11px/1 sans-serif;transition:opacity .18s ease}
+.gambit-fullscreen .gambit-page.in-battle .gambit-turn{flex:none;height:76px;min-height:76px;box-sizing:border-box;flex-wrap:nowrap;gap:10px}
+.gambit-fullscreen .gambit-turn-label{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gambit-fullscreen .gambit-turn .gambit-class-identity{flex:none;min-width:0;width:150px;height:62px;box-sizing:border-box;overflow:hidden}.gambit-class-event,.gambit-archetype-state{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gambit-fullscreen .gambit-page.in-battle .gambit-live-hand{height:clamp(150px,25vh,240px);min-height:0;box-sizing:border-box;flex:none;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));justify-content:start;align-items:stretch;gap:5px;overflow:visible;padding:7px 10px 10px;position:relative}
+.gambit-hand-slot{min-width:0;position:relative;display:flex;align-items:stretch;justify-content:center}
+.gambit-fullscreen .gambit-live-hand .gambit-card.compact-play{width:100%;min-width:0;height:100%;min-height:0;display:flex;flex-direction:column;box-sizing:border-box;padding:4px;gap:2px;overflow:hidden;transform:none!important;margin:0}
+.gambit-live-hand .gambit-card-heading{height:34px;min-height:34px;padding:0;gap:3px}.gambit-live-hand .gambit-card-heading strong{font-size:clamp(10px,.92vw,15px);line-height:1.05}.gambit-live-hand .gambit-card .gambit-cost{width:21px;min-width:21px;height:21px;font-size:14px}
+.gambit-fullscreen .gambit-live-hand .gambit-card-visual{flex:1;min-height:0;height:auto;max-height:unset!important;aspect-ratio:auto}
+.gambit-live-hand .gambit-card-rarity{font-size:8px;white-space:nowrap;overflow:hidden;max-width:100%;text-overflow:ellipsis}
+.gambit-card-quick{display:flex;flex-direction:column;gap:3px;flex:none;height:76px;box-sizing:border-box;padding:3px 4px;overflow:hidden;text-align:left}
+.gambit-quick-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 5px}
+.gambit-quick-stats>span{display:flex;align-items:center;gap:3px;font-size:clamp(9px,.72vw,12px);line-height:1.15;min-width:0;white-space:nowrap}
+.gambit-quick-stats>span>span:first-child{width:13px!important;height:13px!important;flex:0 0 13px!important}
+.gambit-quick-stats>span>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gambit-quick-rules{font-size:clamp(10px,.72vw,12px);line-height:1.2;color:#e5c992;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:anywhere}
+.gambit-quick-rules:empty{display:none}
+.gambit-card-hover-detail{position:absolute;bottom:calc(100% + 9px);left:0;z-index:15;pointer-events:none;width:230px;max-width:calc(100vw - 32px);box-sizing:border-box;display:grid;gap:5px;background:#211928f5;border:1px solid #bda073;border-radius:6px;padding:10px;color:#e4d7c6;box-shadow:0 8px 25px #0e0a13bb;font-size:12px;line-height:1.25;animation:gambit-preview-enter .16s ease-out both}
+.gambit-card-hover-detail strong{font:600 15px Georgia,serif;color:#f6d5a5}.gambit-hand-slot:nth-child(n+10) .gambit-card-hover-detail{left:auto;right:0}
+.gambit-empty-hand{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.gambit-fullscreen .gambit-combat-choice{height:clamp(150px,25vh,240px);flex:none;box-sizing:border-box;overflow:auto}
+@keyframes gambit-preview-enter{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+[data-gambit-motion=off] :is(.gambit-health-projection,.gambit-health-delta,.gambit-energy-delta,.gambit-target-select,.gambit-status,.gambit-card-hover-detail){animation:none!important;transition:none!important}
+@media(min-width:1200px){.gambit-fullscreen .gambit-page.in-battle .gambit-live-hand{grid-template-columns:repeat(12,minmax(0,1fr))}}
+@media(max-height:780px){.gambit-fullscreen .gambit-page.in-battle .gambit-turn{height:66px;min-height:66px}.gambit-fullscreen .gambit-page.in-battle .gambit-relics{height:35px;min-height:35px}.gambit-fullscreen .gambit-battle{min-height:160px}.gambit-fullscreen .gambit-turn .gambit-class-identity{height:54px}.gambit-fullscreen .gambit-page.in-battle .gambit-live-hand{height:clamp(140px,23vh,190px)}}
+@media(max-width:999px),(max-height:610px){.gambit-fullscreen .gambit-page.in-battle>.gambit-scroll{overflow:auto}.gambit-fullscreen .gambit-page.in-battle .gambit-stage.stage-battle{flex:1 0 auto}.gambit-fullscreen .gambit-page.in-battle .gambit-turn{height:auto;min-height:70px;flex-wrap:wrap}.gambit-fullscreen .gambit-page.in-battle .gambit-live-hand{grid-template-columns:repeat(12,100px);overflow-x:auto;overflow-y:hidden}.gambit-card-hover-detail{display:none}}
+
+/* Six stable hand positions per page; card-local hover details. */
+.gambit-fullscreen .gambit-page.in-battle .gambit-live-hand{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:24px minmax(0,1fr);height:clamp(172px,27vh,264px);padding:4px 10px 8px;gap:5px}
+.gambit-hand-nav{grid-column:1/-1;display:grid;grid-template-columns:1fr max-content 1fr;align-items:center;color:#c6b8ca;min-width:0;font-size:10px;line-height:1}.gambit-hand-nav>small:last-child{text-align:right}.gambit-hand-nav>div{display:flex;align-items:center;gap:7px;min-width:86px;justify-content:center;font-variant-numeric:tabular-nums}
+.gambit-live-hand .gambit-hand-slot{grid-row:2;position:relative;min-height:0}.gambit-live-hand .gambit-hand-slot>.gambit-card{max-width:220px}.gambit-live-hand .gambit-hand-slot>.gambit-card:hover:not(:disabled){box-shadow:0 0 12px #dcb98766,inset 0 0 0 1px #e4c691!important}
+.gambit-live-hand .gambit-card-hover-detail strong{font-size:clamp(13px,1vw,17px)}
+.gambit-fullscreen .gambit-battle{--gambit-fighter-hud:138px}
+.gambit-fullscreen .gambit-group-arena .gambit-fighter-info,.gambit-fullscreen .gambit-group-arena .gambit-fighter.player .gambit-fighter-info{height:138px;grid-template-rows:24px 23px 60px 25px}
+.gambit-fullscreen .gambit-group-arena .gambit-status-row{height:60px;min-height:60px;grid-template-rows:19px 19px 16px}
+.gambit-status-row>.gambit-wager,.gambit-status-row>.gambit-stance-slot,.gambit-status-row>.gambit-boss-phase{position:absolute;top:94px;bottom:auto;transform:none}
+.gambit-status-row>.gambit-boss-phase{left:0;right:0;display:flex;justify-content:center}
+.gambit-intent-forecast{position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;color:#f8dfac;background:#231a2ce8;border:1px solid #d5b77c;border-radius:4px;padding:3px 6px;font-size:10px;transition:opacity .16s}
+.gambit-piles b{position:relative;font-variant-numeric:tabular-nums}.gambit-number-forecast{position:absolute;left:100%;top:-5px;color:#f4d493;font-size:9px;line-height:1;pointer-events:none}
+.gambit-fullscreen .gambit-hud-player .gambit-health-delta{font-size:9px;right:2px}.gambit-fullscreen .gambit-page.in-battle .gambit-notice{position:absolute;z-index:15;top:50px;left:50%;transform:translateX(-50%);max-width:80%;pointer-events:none}
+@media(max-height:780px){.gambit-fullscreen .gambit-page.in-battle .gambit-live-hand{height:clamp(155px,26vh,195px)}.gambit-live-hand .gambit-hand-slot .gambit-card-hover-detail{font-size:10px}.gambit-card-quick{height:64px}.gambit-live-hand .gambit-card-heading{height:28px;min-height:28px}}
+[data-gambit-motion=off] .gambit-intent-forecast{transition:none}
+
+/* Stable text/number widths and accessible individual status labels. */
+.gambit-fullscreen .gambit-page.in-battle .gambit-hud-player>div{width:150px;min-width:150px}
+.gambit-fullscreen .gambit-page.in-battle .gambit-gold{width:100px;flex:none;font-variant-numeric:tabular-nums}
+.gambit-fullscreen .gambit-page.in-battle .gambit-hud{height:clamp(48px,7vh,68px);box-sizing:border-box}
+.gambit-fullscreen .gambit-page.in-battle .gambit-piles{width:clamp(160px,17vw,224px);flex:none}.gambit-fullscreen .gambit-page.in-battle .gambit-piles>button{height:25px;min-height:25px;box-sizing:border-box;overflow:hidden}.gambit-fullscreen .gambit-page.in-battle .gambit-piles>button>b{min-width:20px;text-align:right}.gambit-fullscreen .gambit-page.in-battle .gambit-piles>button>small{overflow:hidden;text-overflow:ellipsis}
+.gambit-fullscreen .gambit-status-row>.gambit-status{display:grid;grid-template-columns:13px minmax(0,1fr) max-content;gap:2px;position:relative;transition:opacity .18s ease,background .18s,border-color .18s,box-shadow .18s;pointer-events:auto}
+.gambit-fullscreen .gambit-status-row>.gambit-status>.gambit-status-label{width:auto!important;height:auto!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px}
+.gambit-status-delta{position:absolute;right:0;bottom:calc(100% + 1px);background:#292134;border:1px solid #aa936b;border-radius:4px;padding:1px 3px;z-index:5;pointer-events:none;transition:opacity .18s}
+.gambit-fullscreen .gambit-status-row>.gambit-status[data-empty=true]{pointer-events:none}
+.gambit-fullscreen .gambit-page.in-battle .gambit-top .gambit-tools button{font-variant-numeric:tabular-nums;white-space:nowrap}
+.gambit-fullscreen .gambit-page.in-battle .gambit-top .gambit-tools button:nth-last-child(3){min-width:100px}
+[data-gambit-motion=off] .gambit-status-delta{transition:none!important}
+
+/* Combined equipment strip returns the former top relic row to the arena. */
+.gambit-fullscreen .gambit-page.in-battle .gambit-battle-equipment{display:flex;align-items:center;gap:12px;flex:none;min-height:44px;padding:2px 8px;box-sizing:border-box;background:#1a1523;border-top:1px solid #66536e}
+.gambit-fullscreen .gambit-battle-equipment .gambit-potion-belt{padding:0;border:0;background:none;min-height:0;grid-template-columns:max-content repeat(3,clamp(62px,7vw,122px))}
+.gambit-fullscreen .gambit-page.in-battle .gambit-battle-equipment .gambit-relics{flex:1;min-width:0;height:40px;min-height:40px;padding:0 0 0 12px;gap:5px;border-left:1px solid #66536e}
+.gambit-fullscreen .gambit-battle-equipment .gambit-relic{width:36px;height:36px;flex:none}
+.gambit-battle-equipment .gambit-relic .gambit-relic-tooltip{top:auto;bottom:calc(100% + 6px)}
+/* The number is independent of the icon and the forecast badge. */
+.gambit-fullscreen .gambit-energy-orb{flex:none;box-sizing:border-box}
+.gambit-fullscreen .gambit-energy-orb>span:not(.gambit-energy-delta){position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:72%;height:72%;opacity:.34}
+.gambit-fullscreen .gambit-energy-orb>b{position:absolute;inset:0;display:grid;place-items:center;line-height:1;z-index:1;margin:0}
+.gambit-energy-delta{z-index:2}
+.gambit-fullscreen .gambit-page.in-battle .gambit-turn{height:82px;min-height:82px;padding:2px 8px;gap:10px}
+.gambit-fullscreen .gambit-turn .gambit-class-identity{width:190px;max-width:none;height:62px;padding:3px 7px;gap:2px;grid-template-rows:15px 9px 13px 13px;align-content:center;overflow:visible}
+.gambit-fullscreen .gambit-turn .gambit-class-identity:not(:has(.gambit-archetype-state)){grid-template-rows:15px 9px 13px}
+.gambit-fullscreen .gambit-turn .gambit-class-identity.class-3{width:235px;grid-template-rows:15px 17px 13px 13px;height:66px}
+.gambit-fullscreen .gambit-turn .gambit-class-identity.class-3:not(:has(.gambit-archetype-state)){grid-template-rows:15px 17px 13px}
+.gambit-fullscreen .gambit-turn .gambit-class-event,.gambit-fullscreen .gambit-turn .gambit-archetype-state{font-size:10px;line-height:13px;margin:0}
+.gambit-fullscreen .gambit-turn .gambit-class-heading strong{min-width:0}
+.gambit-fullscreen .gambit-turn .gambit-class-heading>span{width:15px;height:15px;flex:0 0 15px}
+.gambit-fullscreen .gambit-turn .gambit-class-pips>i{box-sizing:border-box;height:7px}
+.gambit-fullscreen .gambit-page.in-battle .gambit-live-hand{grid-template-rows:26px minmax(0,1fr);scrollbar-gutter:auto}
+.gambit-live-hand .gambit-hand-slot .gambit-card-hover-detail{inset:auto auto calc(100% + 5px) 50%;transform:translateX(-50%);width:clamp(205px,19vw,285px);max-width:calc(100vw - 32px);max-height:min(310px,42vh);overflow:hidden;display:grid;align-content:start;gap:4px;padding:8px 10px;font-size:12px;line-height:1.2;animation:none}
+.gambit-live-hand .gambit-hand-slot:nth-child(2) .gambit-card-hover-detail{left:0;transform:none}
+.gambit-live-hand .gambit-hand-slot:nth-child(7) .gambit-card-hover-detail{left:auto;right:0;transform:none}
+@media(max-height:780px){
+ .gambit-fullscreen .gambit-page.in-battle .gambit-turn{height:78px;min-height:78px;padding:0 8px}
+ .gambit-fullscreen .gambit-turn .gambit-class-identity{height:60px}
+ .gambit-fullscreen .gambit-turn .gambit-class-identity.class-3{height:62px}
+ .gambit-fullscreen .gambit-page.in-battle .gambit-battle-equipment{min-height:38px;padding:0 8px}
+ .gambit-fullscreen .gambit-page.in-battle .gambit-battle-equipment .gambit-relics{height:36px;min-height:36px}
+ .gambit-fullscreen .gambit-battle-equipment .gambit-relic{height:32px;width:32px}
+ .gambit-fullscreen .gambit-battle-equipment .gambit-potion-belt>button,.gambit-fullscreen .gambit-battle-equipment .gambit-empty-potion{height:34px}
+}
+@media(max-width:999px),(max-height:610px){
+ .gambit-fullscreen .gambit-page.in-battle .gambit-turn{height:auto;min-height:82px;flex-wrap:wrap}
+ .gambit-fullscreen .gambit-page.in-battle .gambit-battle-equipment{flex-wrap:wrap}
+ .gambit-fullscreen .gambit-page.in-battle .gambit-battle-equipment .gambit-relics{flex:1 0 auto;min-width:0;border-left:0;padding-left:0}
+ .gambit-fullscreen .gambit-page.in-battle .gambit-live-hand{grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible}
+}
+@media(max-width:740px){
+ .gambit-fullscreen .gambit-page.in-battle .gambit-live-hand{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:26px repeat(2,180px);height:auto;min-height:0}
+ .gambit-live-hand .gambit-hand-slot{grid-row:auto}
+ .gambit-live-hand .gambit-hand-slot:nth-child(3n+2) .gambit-card-hover-detail{left:0;right:auto;transform:none}
+ .gambit-live-hand .gambit-hand-slot:nth-child(3n+4) .gambit-card-hover-detail{left:auto;right:0;transform:none}
+}

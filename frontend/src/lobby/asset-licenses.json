@@ -1,0 +1,587 @@
+{
+  "schemaVersion": 1,
+  "scope": "Known external media and fonts, including packaged legacy assets; paths relative to src/BlackjackCasino.Assets unless otherwise stated. Source matching for imported music is documentary, not audio fingerprinting.",
+  "assets": [
+    {
+      "area": "Midnight Gambit",
+      "title": "Game-Icons",
+      "author": "Lorc",
+      "license": "CC-BY-3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "source": "https://github.com/game-icons/icons/tree/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc",
+      "asset": "Gambit/glyphs/",
+      "changes": "Original SVGs; interface colors and composition applied. Icons distributed by Game-Icons.net (https://game-icons.net/); author https://lorcblog.blogspot.com/.",
+      "required": true,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/glyphs/*.svg"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Spell Animation Spritesheets",
+      "author": "Viktor Hahn",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://opengameart.org/content/spell-animation-spritesheets",
+      "asset": "Gambit/external/spells/",
+      "changes": "Original media unchanged; paths normalized.",
+      "required": true,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/spells/**/*.png"
+      ]
+    },
+    {
+      "area": "Midnight Hotline",
+      "title": "Messy storage room with boxes.jpg",
+      "author": "i ♥ happy!!",
+      "license": "CC-BY-2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Messy_storage_room_with_boxes.jpg",
+      "asset": "frontend/src/hotline/assets/evidence/storage-room.webp",
+      "changes": "Converted to lossless WebP; displayed as full image and detail crop; fictional case, no endorsement.",
+      "required": true,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/src/hotline/assets/evidence/storage-room.webp"
+      ]
+    },
+    {
+      "area": "Midnight Hotline",
+      "title": "Abandonded Vol 1 (166993195).jpeg",
+      "author": "Tim Zjagadsky",
+      "license": "CC-BY-3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Abandonded_Vol_1_(166993195).jpeg",
+      "asset": "frontend/src/hotline/assets/evidence/abandoned-corridor.webp",
+      "changes": "Converted to lossless WebP; displayed as full image and detail crop; fictional case, no endorsement.",
+      "required": true,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/src/hotline/assets/evidence/abandoned-corridor.webp"
+      ]
+    },
+    {
+      "area": "Midnight Descent",
+      "title": "Alegreya Sans Regular / Bold",
+      "author": "Alegreya Sans Project Authors",
+      "license": "OFL-1.1",
+      "licenseUrl": "https://openfontlicense.org/open-font-license-official-text/",
+      "source": "https://github.com/huertatipografica/Alegreya-Sans",
+      "asset": "games/midnight-descent/fonts/AlegreyaSans-*.ttf",
+      "changes": "Copyright 2013; original font binaries.",
+      "required": true,
+      "identity": "documented",
+      "sourcePaths": [
+        "games/midnight-descent/fonts/AlegreyaSans-*.ttf"
+      ]
+    },
+    {
+      "area": "Midnight Descent",
+      "title": "Cinzel Variable",
+      "author": "Cinzel Project Authors",
+      "license": "OFL-1.1",
+      "licenseUrl": "https://openfontlicense.org/open-font-license-official-text/",
+      "source": "https://github.com/NDISCOVER/Cinzel",
+      "asset": "games/midnight-descent/fonts/Cinzel-Variable.ttf",
+      "changes": "Copyright 2020; original font binary.",
+      "required": true,
+      "identity": "documented",
+      "sourcePaths": [
+        "games/midnight-descent/fonts/Cinzel-Variable.ttf"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "OpenDuelyst units, maps and icons",
+      "author": "Counterplay Games / OpenDuelyst",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://github.com/open-duelyst/duelyst/tree/df697549cad25dae6f7a2a863989e2e380841a5b",
+      "asset": "Gambit/units/, scenes/, duelyst-icons/",
+      "changes": "Pinned atlases and cropped icon frames; some retained source art not rendered.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/units/*.png",
+        "src/BlackjackCasino.Assets/Gambit/scenes/*.png",
+        "src/BlackjackCasino.Assets/Gambit/duelyst-icons/*.png"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Classic Dark Fantasy RPG UI Kit",
+      "author": "Amompharetus",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://amompharetus.itch.io/classic-dark-fantasy-rpg-ui-kit",
+      "asset": "Gambit/ui/",
+      "changes": "Adapted SVG geometry.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/ui/*.svg"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "RPG Ability Icons Collection v1.2.1",
+      "author": "Wildan R (frosty_rabbid)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://frosty-rabbid.itch.io/rpg-ability-icons",
+      "asset": "Gambit/pixel-pack/ability-atlas.png",
+      "changes": "Repacked atlas.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/pixel-pack/ability-atlas.png"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Pixel Magic Effects",
+      "author": "lordfitoi / Foozle",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://foozlecc.itch.io/pixel-magic-sprite-effects",
+      "asset": "Gambit/pixel-pack/magic-atlas.png",
+      "changes": "Repacked atlas.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/pixel-pack/magic-atlas.png"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Sideview Fantasy Patreon Collection",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/sideview-fantasy-patreon-collection",
+      "asset": "Gambit/pixel-pack/",
+      "changes": "Selected environments.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/pixel-pack/forest-road.png",
+        "src/BlackjackCasino.Assets/Gambit/pixel-pack/lava-cavern.png",
+        "src/BlackjackCasino.Assets/Gambit/pixel-pack/mist-forest.png",
+        "src/BlackjackCasino.Assets/Gambit/pixel-pack/treasure-hoard.png"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Gothicvania Town",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/gothicvania-town",
+      "asset": "Gambit/story-art/",
+      "changes": "Selected town sprites and layers; demo music excluded.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/story-art/mara.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/nils.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/keeper.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/witness.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/town-sky.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/town-mid.png"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Gothicvania Church Pack",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/gothicvania-church-pack",
+      "asset": "Gambit/story-art/",
+      "changes": "Composited window, altar and columns; demo music excluded.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/story-art/shrine.png"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Gothicvania Patreons Collection",
+      "author": "Luis Zuno / Ansimuz",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/gothicvania-patreons-collection",
+      "asset": "Gambit/story-art/",
+      "changes": "Crops, compositing and color grading; see story-art/credits.json.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/story-art/club-room.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/archive.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/court.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/night-town.png"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Gipsy character sprites",
+      "author": "Atari Boy",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://atari-boy.itch.io/merchant",
+      "asset": "Gambit/story-art/merchant.png",
+      "changes": "Cropped sprite frames; detailed archive evidence in story-art/credits.json.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/story-art/merchant.png"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Fantasy NPC sprites",
+      "author": "kiddolink",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kiddolink.itch.io/fantasy-npc-non-playable-characters-pack",
+      "asset": "Gambit/story-art/",
+      "changes": "Selected sprites; detailed archive evidence in story-art/credits.json.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/story-art/blacksmith.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/cleric.png"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "80 CC0 RPG SFX",
+      "author": "rubberduck",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "asset": "Gambit/external/rpg-sfx/",
+      "changes": "Paths normalized.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/**/*"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Card Template",
+      "author": "Cethiel",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/card-template-0",
+      "asset": "Gambit/external/card-frame/, card-update/",
+      "changes": "Paths normalized.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/card-frame/**/*",
+        "src/BlackjackCasino.Assets/Gambit/external/card-update/**/*"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Weapon Slash Effect",
+      "author": "Cethiel",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/weapon-slash-effect",
+      "asset": "Gambit/external/slash/",
+      "changes": "Paths normalized.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/slash/**/*"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Fantasy Action Icons and Card Design",
+      "author": "zonked & Wolfo",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/fantasy-action-icons-and-card-design",
+      "asset": "Gambit/external/icons/, card-design/",
+      "changes": "Paths normalized.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/icons/**/*",
+        "src/BlackjackCasino.Assets/Gambit/external/card-design/**/*"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Dark Cavern Ambient",
+      "author": "Paul Wortmann",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/dark-cavern-ambient",
+      "asset": "Gambit/external/music/dark_cavern_ambient_001.ogg",
+      "changes": "",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/music/dark_cavern_ambient_001.ogg"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Dungeon Ambience",
+      "author": "yd",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/dungeon-ambience",
+      "asset": "Gambit/external/music/dungeon002.ogg",
+      "changes": "",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/music/dungeon002.ogg"
+      ]
+    },
+    {
+      "area": "Midnight Gambit",
+      "title": "Great Labyrinth",
+      "author": "MintoDog",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/great-labyrinthorchestral-dungeon-music",
+      "asset": "Gambit/external/music/great_labyrinth_bpm160.ogg",
+      "changes": "",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/music/great_labyrinth_bpm160.ogg"
+      ]
+    },
+    {
+      "area": "Midnight Valley",
+      "title": "Free Pixel UI Pack",
+      "author": "Pixemith / ArslanEren-Dev",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://arslaneren-dev.itch.io/free-pixel-ui-pack",
+      "asset": "Valley/Pixemith/",
+      "changes": "",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Valley/Pixemith/*.png"
+      ]
+    },
+    {
+      "area": "Midnight Hotline",
+      "title": "Gate creak",
+      "author": "StarSoundzzz",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://freesound.org/people/StarSoundzzz/sounds/880851/",
+      "asset": "frontend/src/hotline/assets/evidence/gate.ogg",
+      "changes": "Mono Ogg Opus conversion.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/src/hotline/assets/evidence/gate.ogg"
+      ]
+    },
+    {
+      "area": "Midnight Hotline",
+      "title": "distant sawing, cutting, industrial noises",
+      "author": "Johnmode",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://freesound.org/people/Johnmode/sounds/861796/",
+      "asset": "frontend/src/hotline/assets/evidence/saw.ogg",
+      "changes": "Short excerpt, mono Ogg Opus conversion.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/src/hotline/assets/evidence/saw.ogg"
+      ]
+    },
+    {
+      "area": "Midnight Manor",
+      "title": "Creepy Forest (F)",
+      "author": "Augmentality (Brandon Morris)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/creepy-forest-f",
+      "asset": "Music/Licensed/midnight-manor.mp3",
+      "changes": "Original forest.ogg; transcoded to MP3; CC0 selected from OGA-BY 3.0 / CC0.",
+      "required": false,
+      "identity": "audio identity verified; see docs/legal/audio-comparison.json",
+      "audioEvidence": {
+        "packagedSha256": "fd41dece51b27fa8bb6ea270a9a5ed4d7c83485c1610d3067aaf4644d7989e40",
+        "sourcePage": "https://opengameart.org/content/creepy-forest-f",
+        "referenceUrl": "https://opengameart.org/sites/default/files/forest.ogg",
+        "referenceSha256": "84e01136955db71b33f144a80384e23dfeb6b31bec02a0abb5d17fc34ea2c3d6",
+        "durationSeconds": [
+          216.0,
+          216.0
+        ],
+        "durationDifferenceSeconds": 0.0,
+        "windows": 16,
+        "medianCorrelation": 0.99994,
+        "minimumCorrelation": 0.99765,
+        "offsetSpreadSeconds": 0.0,
+        "signalMatch": true,
+        "chromaprintBitAgreement": 0.99799,
+        "method": "decoded-full-recording-waveform-and-chromaprint"
+      },
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Music/Licensed/midnight-manor.mp3"
+      ]
+    },
+    {
+      "area": "Casino Lobby",
+      "title": "Pretty Little Lies",
+      "author": "HoliznaCC0",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/pretty-little-lies-1/",
+      "asset": "Music/Licensed/lobby.mp3",
+      "changes": "Original MP3 retained.",
+      "required": false,
+      "identity": "audio identity verified; see docs/legal/audio-comparison.json",
+      "audioEvidence": {
+        "packagedSha256": "54c93ff8236fc19d4060cddb5d21a6f4a9cb6113aaa9f97200c2ca0730175aff",
+        "sourcePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/pretty-little-lies-1/",
+        "referenceUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/Djej42Pty0GrF6VFUNzYPDxsuhCwgWzF9ZHWFsZY.mp3",
+        "referenceSha256": "54c93ff8236fc19d4060cddb5d21a6f4a9cb6113aaa9f97200c2ca0730175aff",
+        "method": "sha256-identical"
+      },
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Music/Licensed/lobby.mp3"
+      ]
+    },
+    {
+      "area": "Chill Lounge",
+      "title": "Glad To Be Stuck Inside",
+      "author": "HoliznaCC0",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/glad-to-be-stuck-insidemp3/",
+      "asset": "Music/Licensed/chill-lounge.mp3",
+      "changes": "Ogg source transcoded to MP3.",
+      "required": false,
+      "identity": "audio identity verified; see docs/legal/audio-comparison.json",
+      "audioEvidence": {
+        "packagedSha256": "5127413a51b16e7c308c7189af88c33a7f5a1d50eff5675269202ccd00f0f0d5",
+        "sourcePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/glad-to-be-stuck-insidemp3/",
+        "referenceUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/2vMps2c9OEHdkncSObxKRhBtrY5tPKRxROyIM3Kw.mp3",
+        "referenceSha256": "22eff9485adec756ca44ee5171f9abda70d3bda7983da355a82ae7f3347dd88a",
+        "durationSeconds": [
+          160.8723,
+          160.897
+        ],
+        "durationDifferenceSeconds": 0.0248,
+        "windows": 16,
+        "medianCorrelation": 0.97398,
+        "minimumCorrelation": 0.96322,
+        "offsetSpreadSeconds": 0.00013,
+        "signalMatch": true,
+        "chromaprintBitAgreement": 0.97071,
+        "method": "decoded-full-recording-waveform-and-chromaprint"
+      },
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Music/Licensed/chill-lounge.mp3"
+      ]
+    },
+    {
+      "area": "Midnight Dice",
+      "title": "Everything You Ever Dreamed.",
+      "author": "HoliznaCC0",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/everything-you-ever-dreamed/",
+      "asset": "Music/Licensed/midnight-dice.mp3",
+      "changes": "Original MP3 retained.",
+      "required": false,
+      "identity": "audio identity verified; see docs/legal/audio-comparison.json",
+      "audioEvidence": {
+        "packagedSha256": "c5a2e0aa16cd92df54bb76322ab49e83b0bff5c30e751fe74d3a603e3ddb030f",
+        "sourcePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/everything-you-ever-dreamed/",
+        "referenceUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/yFLu7P69mDjxhW2aF5MS16GVCqpw4oCqSKw4eSVN.mp3",
+        "referenceSha256": "c5a2e0aa16cd92df54bb76322ab49e83b0bff5c30e751fe74d3a603e3ddb030f",
+        "method": "sha256-identical"
+      },
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Music/Licensed/midnight-dice.mp3"
+      ]
+    },
+    {
+      "area": "Casino Music",
+      "title": "GeneralUser GS 2.0.3",
+      "author": "S. Christian Collins",
+      "license": "GeneralUser GS License 2.0",
+      "licenseUrl": "",
+      "source": "https://github.com/mrbumpy409/GeneralUser-GS/tree/684543d5e5efaef08d02be50dcda8d552478fa60",
+      "asset": "Music/*.wav",
+      "changes": "Only finished original recordings shipped; sample provenance caveat in full license.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Music/*.wav"
+      ]
+    }
+  ],
+  "projectArtwork": [
+    {
+      "paths": [
+        "LobbyHero/",
+        "Empire/",
+        "Navigation/",
+        "frontend/src/hotline/assets/evidence/aster-personnel-*.avif",
+        "frontend/src/hotline/assets/evidence/hollander-*.avif"
+      ],
+      "status": "documented project-generated art"
+    },
+    {
+      "paths": [
+        "Portraits/",
+        "NineLives/",
+        "Gambit/pixel-pack/potion-atlas.png"
+      ],
+      "status": "project artwork per source documentation"
+    },
+    {
+      "paths": [
+        "CollectionArt/",
+        "JigsawScenes/",
+        "Lounge/",
+        "frontend/public/lobby/",
+        "frontend/public/lounge/",
+        "frontend/public/tower-defense/",
+        "games/manor-bonus-3d/art/",
+        "games/midnight-descent/art/"
+      ],
+      "status": "Project-generated graphics: AI origin confirmed by project owner",
+      "generator": "ChatGPT (OpenAI)",
+      "confirmationDate": "2026-12-08",
+      "evidence": "Project owner confirmed that the previously unresolved project graphics in the listed areas were generated using ChatGPT / OpenAI AI. Declaration applies to project-generated graphics, not separately documented third-party assets, fonts, software, audio or imported files.",
+      "snapshotCommit": "428e434a5d181a58125d84fcd0cc4d89da24ac08",
+      "rightsNote": "Provenance declaration, not a CC0 grant or guarantee of copyright exclusivity. Review platform AI disclosure and any third-party rights before distribution."
+    },
+    {
+      "paths": [
+        "frontend/src/hotline/assets/yuki.webp",
+        "frontend/src/hotline/assets/sora.webp"
+      ],
+      "status": "Photographer and commercial-use permission confirmed by project owner",
+      "photographer": "Project owner",
+      "confirmationDate": "2026-12-08",
+      "evidence": "The project owner confirms taking both photographs with their own phone and grants permission to use them commercially in The Midnight Club.",
+      "permissionScope": "Commercial use and distribution of these photographs as part of The Midnight Club; no standalone public-domain or open-license grant.",
+      "snapshotCommit": "428e434a5d181a58125d84fcd0cc4d89da24ac08"
+    }
+  ]
+}

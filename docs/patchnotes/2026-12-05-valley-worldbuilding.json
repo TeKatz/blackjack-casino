@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "general",
+    "assets"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Valley: Worldbuilding",
+      "titleDe": "Midnight Valley: Worldbuilding",
+      "description": "Explore Silvermere Lake, Applecross Orchard and Fernridge Heights, and visit the new inn and workshop interiors. Discover 21 named landmarks across the expanded valley.",
+      "descriptionDe": "Erkunde Silbersee, Apfelhain und Farnhöhe und besuche die neuen Innenräume von Gasthaus und Werkstatt. Entdecke 21 benannte Schauplätze im erweiterten Tal."
+    },
+    {
+      "category": "improvement",
+      "title": "Landmarks and original pixel art",
+      "titleDe": "Schauplätze und eigene Pixelgrafiken",
+      "description": "The village square, woodland and new zones gain detailed scenery, three terrain types, and twenty editable landmark sprites. The fullscreen map lists local points of interest.",
+      "descriptionDe": "Dorfplatz, Mondwald und neue Gebiete erhalten Details, drei Bodenarten und zwanzig editierbare POI-Sprites. Die Vollbildkarte zeigt lokale Sehenswürdigkeiten."
+    }
+  ]
+}

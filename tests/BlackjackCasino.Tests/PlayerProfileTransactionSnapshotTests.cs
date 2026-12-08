@@ -74,6 +74,21 @@ public sealed class PlayerProfileTransactionSnapshotTests
     }
 
     [Fact]
+    public void EveryRoutineGameTransactionPreservesGambitCareerAndGambitCanReplaceItAtomically()
+    {
+        var source = new PlayerProfileState();
+        _ = new ProgressionService(source);
+        source.GambitRecords = source.GambitRecords with { Wins = 4, Runs = 6, Battles = 100 };
+        foreach (var area in Enum.GetValues<RoutineProfileTransactionArea>())
+        {
+            var candidate = PlayerProfileTransactionSnapshot.Create(source, area);
+            Assert.Same(source.GambitRecords, candidate.GambitRecords);
+            candidate.GambitRecords = candidate.GambitRecords with { Wins = 5 };
+            Assert.Equal(4, source.GambitRecords.Wins);
+        }
+    }
+
+    [Fact]
     public void NormalizedSnapshotServiceDoesNotRunDefaultNormalizationAgain()
     {
         var snapshot = new PlayerProfileState

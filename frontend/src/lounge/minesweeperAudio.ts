@@ -1,3 +1,4 @@
+import { resumeOptionalAudio, closeOptionalAudio } from '../audio/contextLifecycle';
 /** Hand-built Midnight Sweep sonic palette: bell glass, brushed metal and submerged bass.
  * Pure WebAudio synthesis, no reused assets and no network I/O. */
 export type SweepCue='start'|'reveal'|'flag'|'unflag'|'scan'|'chord'|'win'|'lose';
@@ -31,7 +32,7 @@ export class SweepAudio{
     this.ctx=new AudioContext({latencyHint:'interactive'});
     this.master=this.ctx.createGain();this.master.gain.value=.18;this.master.connect(this.ctx.destination);
    }
-   if(this.ctx.state==='suspended')void this.ctx.resume().catch(()=>undefined);
+   resumeOptionalAudio(this.ctx);
   }catch{/* Audio is optional. */}
  }
  play(cue:SweepCue){
@@ -56,5 +57,5 @@ export class SweepAudio{
    }catch{/* No interaction depends on a working sound card. */}
   }
  }
- dispose(){const c=this.ctx;this.ctx=null;this.master=null;if(c)void c.close().catch(()=>undefined);}
+ dispose(){const c=this.ctx;this.ctx=null;this.master=null;closeOptionalAudio(c);}
 }

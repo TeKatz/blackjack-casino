@@ -10,7 +10,7 @@
  --season-border:#69c9d3;--season-card:#19283c;}
 .season-page .season-hero{min-height:186px;position:relative;
  background:linear-gradient(100deg,#061a18f2 5%,var(--season-deep) 66%,#060c15e8),
- url('/lobby/art/hero.png') center/cover;border-color:var(--season-border);}
+ url('/empire-art/private-gaming-salon.png') center/cover;border-color:var(--season-border);}
 .season-page .season-hero::before{content:"";position:absolute;inset:0;pointer-events:none;
  background:radial-gradient(ellipse at 70% 0%,var(--season-haze),transparent 64%);opacity:.42;}
 .season-page .season-hero-copy,.season-page .season-hero-side{z-index:1;}

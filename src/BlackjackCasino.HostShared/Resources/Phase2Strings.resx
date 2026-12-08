@@ -27,7 +27,7 @@ Choose a box on the sheet and confirm your score.</value></data>
   <data name="Phase2.KniffelView.020" xml:space="preserve"><value>This replaces your current game. You can return to the casino at any time and resume later.</value></data>
   <data name="Phase2.KniffelView.021" xml:space="preserve"><value>Start new game</value></data>
   <data name="Phase2.KniffelView.022" xml:space="preserve"><value>Continue game</value></data>
-  <data name="Phase2.SlotMachine.001" xml:space="preserve"><value>Midnight Reels · Blackjack Casino</value></data>
+  <data name="Phase2.SlotMachine.001" xml:space="preserve"><value>Midnight Reels · The Midnight Club</value></data>
   <data name="Phase2.SlotMachine.002" xml:space="preserve"><value>CASINO / SLOTS</value></data>
   <data name="Phase2.SlotMachine.003" xml:space="preserve"><value>MIDNIGHT REELS</value></data>
   <data name="Phase2.SlotMachine.004" xml:space="preserve"><value>← Casino lobby  [Esc]</value></data>
@@ -48,8 +48,8 @@ Bet size never changes XP.</value></data>
   <data name="Phase2.SlotMachine.017" xml:space="preserve"><value>Slot sounds</value></data>
   <data name="Phase2.SlotMachine.018" xml:space="preserve"><value>Reel &amp; light animations</value></data>
   <data name="Phase2.SlotMachine.019" xml:space="preserve"><value>Free, offline play money only.</value></data>
-  <data name="Phase2.Manor.001" xml:space="preserve"><value>Midnight Manor · Blackjack Casino</value></data>
-  <data name="Phase2.Manor.002" xml:space="preserve"><value>BLACKJACK CASINO  /  A DIFFERENT KIND OF NIGHT</value></data>
+  <data name="Phase2.Manor.001" xml:space="preserve"><value>Midnight Manor · The Midnight Club</value></data>
+  <data name="Phase2.Manor.002" xml:space="preserve"><value>THE MIDNIGHT CLUB  /  A DIFFERENT KIND OF NIGHT</value></data>
   <data name="Phase2.Manor.003" xml:space="preserve"><value>MIDNIGHT MANOR</value></data>
   <data name="Phase2.Manor.004" xml:space="preserve"><value>SHARED PLAY-MONEY BANKROLL</value></data>
   <data name="Phase2.Manor.006" xml:space="preserve"><value>THE HOUSE REMEMBERS</value></data>

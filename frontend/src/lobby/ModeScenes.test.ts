@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {createMicroDetails,delayed,smooth,EMPIRE_WINDOW_COLUMNS,EMPIRE_WINDOW_WIDTH,
   MANOR_WINDOW_COLUMNS,MERGE_SLOT_CENTERS} from './LobbyMicroMotion';
 import {
-  MODE_SCENE_IDS,MODE_PALETTES,modeSceneAssets,coverSize,rectVisible
+  MODE_SCENE_IDS,MODE_PALETTES,modeSceneAssets,coverSize,rectVisible,tileArtTopRadius,lobbyClip
 } from './ModeScenes';
 
 describe('custom PixiJS lobby key art',()=>{
@@ -19,7 +19,7 @@ describe('custom PixiJS lobby key art',()=>{
       expect(allPaths.has(assets.back)).toBe(false);
       allPaths.add(assets.back);
       if(id==='nine-lives'){
-        expect(assets.back).toBe('/lobby/art/nine-lives.jpg');
+        expect(assets.back).toBe('/nine-lives-art/black-cat.jpg');
         expect(assets.front).toBeNull();
       }else{
         expect(assets.back).toBe('/lobby/custom/'+id+'-back.svg');
@@ -94,4 +94,20 @@ describe('artist-authored alignment regression',()=>{
       expect(Math.abs(MERGE_SLOT_CENTERS[i]-(left+73))).toBeLessThan(1);
     }
   });
+});
+
+describe('rounded PixiJS artwork boundaries',()=>{
+  it('keeps the top corners round without exceeding tiny art viewports',()=>{
+    expect(tileArtTopRadius(300,100)).toBe(14);
+    expect(tileArtTopRadius(16,12)).toBe(6);
+    expect(tileArtTopRadius(0,100)).toBe(0);
+    expect(tileArtTopRadius(100,0)).toBe(0);
+  });
+});
+
+it('clips the shared canvas artwork at a scrolling dashboard viewport',()=>{
+ const rect={left:180,top:50,right:480,bottom:150} as DOMRect;
+ const viewport={left:160,top:100,right:900,bottom:700} as DOMRect;
+ expect(lobbyClip(rect,viewport)).toEqual({left:180,top:100,right:480,bottom:150,width:300,height:50});
+ expect(lobbyClip({...rect,top:0,bottom:90},viewport).height).toBe(0);
 });

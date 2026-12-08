@@ -83,6 +83,9 @@ public sealed class PlayerProfileState
         CosmeticCatalog.DefaultDiceSetId,
     ];
     public List<string> ClaimedChallengeIds { get; set; } = [];
+    public ExpandedChallengeProgress ExpandedChallenges { get; set; } = new();
+    public Gambit.GambitStoryCareer GambitStoryRecords { get; set; } = new();
+    public Gambit.GambitCareer GambitRecords { get; set; } = new();
     public AdventureMetaProgressState Adventure { get; set; } = new();
     public TdProgress TowerDefense { get; set; } = new();
     public SweepStatistics Minesweeper { get; set; } = new();
@@ -105,6 +108,7 @@ public sealed class PlayerProfileState
     public SlotStatistics Slots { get; set; } = new();
     public NeonVaultStatistics NeonVault { get; set; } = new();
     public NineLivesStatistics NineLives { get; set; } = new();
+    public SlotStatistics IndianRuby { get; set; } = new();
     /// <summary>Unattributable historical Reels + Neon Vault totals; never used for game-specific goals.</summary>
     public SlotStatistics LegacyPooledSlots { get; set; } = new();
     public StatisticsSnapshot LifetimeStatistics { get; set; } = new();

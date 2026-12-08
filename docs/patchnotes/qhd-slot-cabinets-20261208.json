@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "general"
+  ],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "Full-width QHD slot cabinets",
+      "titleDe": "Bildschirmfüllende QHD-Spielautomaten",
+      "description": "Slot games now use the available width on QHD, with larger titles, readable side panels and proportionate controls instead of a narrow centered cabinet.",
+      "descriptionDe": "Die Spielautomaten nutzen in QHD die verfügbare Breite mit größeren Titeln, lesbaren Seitenleisten und proportionalen Bedienelementen statt schmaler zentrierter Spielflächen."
+    }
+  ]
+}

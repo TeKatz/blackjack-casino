@@ -2,7 +2,7 @@ import {Assets, Container, Graphics, MeshPlane, Sprite, type Texture} from 'pixi
 import {createMicroDetails, type MotionDetails} from './LobbyMicroMotion';
 
 /**
- * The nine lobby key-art windows share ONE PixiJS stage and GPU context.
+ * The nine lobby key-art windows share one grid-local PixiJS stage and GPU context.
  * Every scene is textured from original local art, never CSS/DOM illustrations.
  * The C# host and React retain navigation and accessible text/controls.
  */
@@ -16,7 +16,7 @@ export type ModeSceneAssets = {back: string; front: string | null};
 export function modeSceneAssets(id: ModeSceneId): ModeSceneAssets {
   if (id === 'nine-lives') {
     // Preserve the much-loved existing cat painting, not a replacement.
-    return {back:'/lobby/art/nine-lives.jpg',front:null};
+    return {back:'/nine-lives-art/black-cat.jpg',front:null};
   }
   return {
     back: '/lobby/custom/' + id + '-back.svg',
@@ -38,10 +38,33 @@ export const MODE_PALETTES: Record<ModeSceneId,readonly number[]> = {
 export function coverSize(width:number,height:number,artWidth=960,artHeight=440):number {
   return Math.max(width/artWidth,height/artHeight);
 }
+/** Inner radius after the CSS card outline, also used for the WebGL mask. */
+export function tileArtTopRadius(width:number,height:number):number {
+  return Math.max(0,Math.min(14,width/2,height/2));
+}
+/** Top corners rounded; bottom edge stays square against the card's text. */
+function drawTileArtMask(mask:Graphics,x:number,y:number,width:number,height:number) {
+  const radius=tileArtTopRadius(width,height);
+  mask.clear()
+    .moveTo(x+radius,y)
+    .lineTo(x+width-radius,y)
+    .quadraticCurveTo(x+width,y,x+width,y+radius)
+    .lineTo(x+width,y+height)
+    .lineTo(x,y+height)
+    .lineTo(x,y+radius)
+    .quadraticCurveTo(x,y,x+radius,y)
+    .closePath()
+    .fill(0xffffff);
+}
 export function rectVisible(rect:DOMRect,root:DOMRect):boolean {
   return rect.width>=24 && rect.height>=22 &&
     rect.bottom>root.top && rect.top<root.bottom &&
     rect.right>root.left && rect.left<root.right;
+}
+/** The shared stage is outside DOM scroll clipping. Keep its masks within the actual viewport. */
+export function lobbyClip(rect:DOMRect,viewport:DOMRect){
+ const left=Math.max(rect.left,viewport.left),top=Math.max(rect.top,viewport.top),right=Math.min(rect.right,viewport.right),bottom=Math.min(rect.bottom,viewport.bottom);
+ return {left,top,right,bottom,width:Math.max(0,right-left),height:Math.max(0,bottom-top)};
 }
 const hash=(name:string)=>Array.from(name).reduce((h,c)=>Math.imul(h,31)+c.charCodeAt(0)|0,1741)>>>0;
 function seeded(seed:number){
@@ -58,7 +81,7 @@ type Scene = {
   group:Container;mask:Graphics;back:Sprite|MeshPlane|null;front:Sprite|null;
   cat:MeshPlane|null;catVertices:Float32Array|null;catWarped:boolean;
   detail:MotionDetails;signature:Graphics;em:Ember[];
-  x:number;y:number;w:number;h:number;energy:number;reveal:number;hoverProgress:number;
+  x:number;y:number;w:number;h:number;clipKey?:string;energy:number;reveal:number;hoverProgress:number;
   wasVisible:boolean;
 };
 
@@ -231,7 +254,7 @@ function placeArt(s:Scene,time:number,motion:boolean){
 }
 
 /** One clipped PixiJS scene per visible tile, one WebGL renderer total. */
-export function createModeScenes(stage:Container,root:HTMLElement,motion:()=>boolean){
+export function createModeScenes(stage:Container,root:HTMLElement,motion:()=>boolean,scrollLocal=false){
   const scenes=new Map<HTMLElement,Scene>();
   const resources=new Map<ModeSceneId,{back:Texture;front:Texture|null}>();
   let disposed=false,frame=0;
@@ -274,9 +297,11 @@ export function createModeScenes(stage:Container,root:HTMLElement,motion:()=>boo
       if(disposed)return;
       if(frame++%12===0)reconcile();
       const rootRect=root.getBoundingClientRect();
+      const viewport=scrollLocal?rootRect:root.querySelector<HTMLElement>('.dashboard-layout .lobby-main')?.getBoundingClientRect()??rootRect;
       for(const s of scenes.values()){
         const rect=s.art.getBoundingClientRect();
-        const visible=rectVisible(rect,rootRect);
+        const clip=lobbyClip(rect,viewport);
+        const visible=rectVisible(rect,rootRect)&&clip.width>0&&clip.height>0;
         s.group.visible=visible;
         if(!visible){s.wasVisible=false;continue;}
         if(!s.wasVisible){
@@ -288,16 +313,23 @@ export function createModeScenes(stage:Container,root:HTMLElement,motion:()=>boo
           s.hoverProgress=hovered?1:0;
           s.wasVisible=true;
         }
+        // Web Animations fade the keyed DOM tile; the shared canvas must
+        // follow the same opacity instead of leaving its artwork behind.
+        const alpha=Number.parseFloat(getComputedStyle(s.card).opacity);
+        s.group.alpha=Number.isFinite(alpha)?alpha:1;
         const x=rect.left-rootRect.left,y=rect.top-rootRect.top,w=rect.width,h=rect.height;
-        if(Math.abs(x-s.x)>.5||Math.abs(y-s.y)>.5||Math.abs(w-s.w)>.5||Math.abs(h-s.h)>.5){
-          s.mask.clear().rect(x,y,w,h).fill(0xffffff);
+        const clipKey=[clip.left,clip.top,clip.width,clip.height].map(n=>n.toFixed(1)).join(':');
+        if(Math.abs(x-s.x)>.5||Math.abs(y-s.y)>.5||Math.abs(w-s.w)>.5||Math.abs(h-s.h)>.5||clipKey!==s.clipKey){
+          if(clip.width<w-.5||clip.height<h-.5) s.mask.clear().rect(clip.left-rootRect.left,clip.top-rootRect.top,clip.width,clip.height).fill(0xffffff);
+          else drawTileArtMask(s.mask,x,y,w,h);
+          s.clipKey=clipKey;
           s.group.position.set(x,y);
           s.x=x;s.y=y;s.w=w;s.h=h;
         }
         placeArt(s,time,motion());
         // Only switch off the CSS fallback when actual sprites have been
         // placed at the final card bounds, avoiding a double-crop morph.
-        if (s.back && s.art.dataset.pixiArtReady !== 'true')
+        if (s.back && s.reveal>=1 && s.art.dataset.pixiArtReady !== 'true')
           s.art.dataset.pixiArtReady='true';
       }
     },

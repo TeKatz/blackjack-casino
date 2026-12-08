@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "general",
+    "assets"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Valley: Town Expansion",
+      "titleDe": "Midnight Valley: Dorf-Erweiterung",
+      "description": "Explore a much larger Moonbrook with a winding river, wooden and stone bridges, eleven distinct building exteriors, new paths, flowers, hedges and riverside decorations.",
+      "descriptionDe": "Erkunde ein deutlich größeres Mondbach mit Fluss, Holz- und Steinbrücke, elf individuellen Gebäudeansichten, neuen Wegen, Blumen, Hecken und Uferdekorationen."
+    }
+  ]
+}

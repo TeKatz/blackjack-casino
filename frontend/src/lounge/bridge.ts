@@ -1,4 +1,7 @@
-export const loungeIds = ['sudoku','solitaire','word-search','memory','jigsaw','tales-backroom','tower-defense','minesweeper'] as const;
+import {isStudioState,studioGuid} from './puzzleStudioBridge';
+import type {StudioState} from './puzzleStudioBridge';
+import { isRecord as record } from '../bridge/guards';
+export const loungeIds = ['sudoku','solitaire','word-search','memory','jigsaw','tales-backroom','tower-defense','minesweeper','nonograms','mahjong'] as const;
 export type LoungeId = typeof loungeIds[number];
 export type LoungeGame = { id: LoungeId; status: string | null };
 import { isSudokuState } from './sudokuBridge';
@@ -27,8 +30,10 @@ export type LoungeSnapshot = {
   adventureSession:string;adventureRevision:number;adventure:TaleState|null;
   towerDefenseSession:string;towerDefenseRevision:number;towerDefense:TowerDefenseState|null;
   minesweeperSession:string;minesweeperRevision:number;minesweeper:SweepState|null;
+  studioSession?:string;studioRevision?:number;studio?:StudioState|null;
   musicEnabled: boolean; soundEnabled: boolean; animationsEnabled: boolean; games: LoungeGame[] };
-const record = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+
 export const isLoungeId = (value: unknown): value is LoungeId =>
   typeof value === 'string' && loungeIds.some(id => id === value);
 export function isLoungeSnapshot(value: unknown): value is LoungeSnapshot {
@@ -57,6 +62,10 @@ export function isLoungeSnapshot(value: unknown): value is LoungeSnapshot {
     || typeof value.minesweeperSession!=='string'||!/^([\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12})$/i.test(value.minesweeperSession)
     || typeof value.minesweeperRevision!=='number'||!Number.isSafeInteger(value.minesweeperRevision)||value.minesweeperRevision<0
     || !(value.minesweeper===null||isSweepState(value.minesweeper))
+    || !(value.studio===undefined||value.studio===null||isStudioState(value.studio))
+    || (value.studioSession!==undefined&&!studioGuid(value.studioSession))
+    || (value.studioRevision!==undefined&&(typeof value.studioRevision!=='number'||!Number.isSafeInteger(value.studioRevision)||value.studioRevision<0))
+    || (value.studio!=null&&(!studioGuid(value.studioSession)||typeof value.studioRevision!=='number'))
     || typeof value.musicEnabled !== 'boolean' || typeof value.soundEnabled !== 'boolean'
     || typeof value.animationsEnabled !== 'boolean' || !Array.isArray(value.games)
     || value.games.length !== loungeIds.length) return false;

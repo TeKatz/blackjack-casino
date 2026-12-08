@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "Midnight Gambit: centered navigation arrows",
+      "titleDe": "Midnight Gambit: Zentrierte Navigationspfeile",
+      "description": "The main menu, class mastery, achievements and hand share consistent arrow controls. Mastery characters stay within their portrait area without overlapping the XP display.",
+      "descriptionDe": "Hauptmenü, Klassenmeisterschaft, Erfolge und Handkarten nutzen einheitliche Pfeile. Figuren in der Klassenmeisterschaft bleiben in ihrem Porträtbereich und überdecken die EP-Anzeige nicht."
+    }
+  ]
+}

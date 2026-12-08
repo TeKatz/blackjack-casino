@@ -1,15 +1,33 @@
-name: Midnight Descent Godot smoke
+name: Godot game smoke
 
 on:
   push:
     branches: [dev, main, "migration/**"]
     paths:
       - 'games/midnight-descent/**'
+      - 'games/manor-bonus-3d/**'
+      - 'games/shared/**'
+      - 'games/godot-version.txt'
+      - 'tools/*godot*.py'
+      - 'tools/*godot*.ps1'
+      - 'tools/build_manor_bonus_web.ps1'
+      - 'tools/build_midnight_descent.ps1'
+      - '.github/actions/godot-toolchain-cache/**'
+      - 'frontend/public/cursor/**'
       - 'src/BlackjackCasino.NativeShell/NativeDescentLaunch.cs'
       - '.github/workflows/midnight-descent.yml'
   pull_request:
     paths:
       - 'games/midnight-descent/**'
+      - 'games/manor-bonus-3d/**'
+      - 'games/shared/**'
+      - 'games/godot-version.txt'
+      - 'tools/*godot*.py'
+      - 'tools/*godot*.ps1'
+      - 'tools/build_manor_bonus_web.ps1'
+      - 'tools/build_midnight_descent.ps1'
+      - '.github/actions/godot-toolchain-cache/**'
+      - 'frontend/public/cursor/**'
       - 'src/BlackjackCasino.NativeShell/NativeDescentLaunch.cs'
       - '.github/workflows/midnight-descent.yml'
 
@@ -19,7 +37,7 @@ permissions:
 jobs:
   godot-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Validate fullscreen launch from Blackjack Casino
@@ -38,15 +56,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fL --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip
+          version=$(tr -d '\r\n' < games/godot-version.txt)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          curl -fL --retry 3 -o /tmp/godot.zip "https://github.com/godotengine/godot-builds/releases/download/$version-stable/Godot_v$version-stable_linux.x86_64.zip"
           unzip -q /tmp/godot.zip -d /tmp/descent-godot
-          chmod +x /tmp/descent-godot/Godot_v4.5.1-stable_linux.x86_64
-          echo "/tmp/descent-godot" >> "$GITHUB_PATH"
+          chmod +x "/tmp/descent-godot/Godot_v$version-stable_linux.x86_64"
+          echo "GODOT_EDITOR=/tmp/descent-godot/Godot_v$version-stable_linux.x86_64" >> "$GITHUB_ENV"
       - name: Import, parse and exercise both actual scenes
         shell: bash
         run: |
           set -euo pipefail
-          godot=Godot_v4.5.1-stable_linux.x86_64
+          godot="$GODOT_EDITOR"
           project=games/midnight-descent
           mkdir -p artifacts/descent-smoke
           run_checked() {
@@ -67,10 +87,32 @@ jobs:
           grep -Fq "Midnight Descent run smoke PASS" artifacts/descent-smoke/menu.log
           run_checked gameplay --quit-after 240 res://run.tscn -- --run-smoke
           grep -Fq "Midnight Descent gameplay scene smoke PASS" artifacts/descent-smoke/gameplay.log
+      - name: Verify shared cursor and Manor scene contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/sync_godot_cursor.py --check
+          mkdir -p artifacts/manor-smoke
+          run_manor() {
+            local name="$1"
+            shift
+            "$GODOT_EDITOR" --headless --path games/manor-bonus-3d "$@" 2>&1 | tee "artifacts/manor-smoke/$name.log"
+            if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script|^ERROR:' "artifacts/manor-smoke/$name.log"; then
+              echo "::error::Godot Manor script/import error in $name"
+              exit 1
+            fi
+          }
+          run_manor import --editor --import
+          run_manor scene --script res://smoke_test.gd
+          grep -Fq "Manor 3D web bonus smoke PASS" artifacts/manor-smoke/scene.log
+          run_manor geometry --script res://room_geometry_test.gd
+          grep -Fq "Manor 3D room geometry PASS" artifacts/manor-smoke/geometry.log
       - name: Upload Godot diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: midnight-descent-smoke
-          path: artifacts/descent-smoke
+          name: godot-game-smoke
+          path: |
+            artifacts/descent-smoke
+            artifacts/manor-smoke
           if-no-files-found: ignore

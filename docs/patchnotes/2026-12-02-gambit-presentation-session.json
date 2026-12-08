@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Gambit · Campaign menu, battle flow and audio",
+      "titleDe": "Gambit · Kampagnenmenü, Kampfablauf und Audio",
+      "description": "A main menu with resume, settings and credits, a deliberate battle conclusion, structured reward and merchant screens, original music and action sounds, and a separate fighter HUD.",
+      "descriptionDe": "Hauptmenü mit Fortsetzen, Einstellungen und Mitwirkenden, bewusster Kampfabschluss, strukturierte Belohnungs- und Händleransichten, Originalmusik und Aktionssounds sowie getrenntes Kämpfer-HUD."
+    },
+    {
+      "category": "fix",
+      "title": "Gambit · Stable scene presentation",
+      "titleDe": "Gambit · Stabile Szenendarstellung",
+      "description": "Aspect-preserving backgrounds, no temporary legacy illustrations, guarded canvas resizing and stable controls during confirmed commands.",
+      "descriptionDe": "Proportionstreue Hintergründe, keine kurz sichtbaren Altgrafiken, abgesicherte Canvas-Größenänderung und stabile Steuerelemente bei bestätigten Befehlen."
+    }
+  ]
+}

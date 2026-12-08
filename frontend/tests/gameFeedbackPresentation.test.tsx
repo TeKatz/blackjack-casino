@@ -30,22 +30,28 @@ describe('Lounge completion screens',()=>{
   expect(markup).toContain('is-static');
  });
 });
-describe('Midnight Dice: 2D idle → temporary 3D throw → 2D result',()=>{
- it('renders precisely one flat face at rest with no 3D faces or cube',()=>{
+// A retained six-face layer is intentional: it avoids SVG mount churn.
+ // Check actual visibility and the exact pip count on the flat surface.
+ const flat=(markup:string)=>markup.match(/<span class="md-die-flat-face"[^>]*>[\s\S]*?<\/span>/)?.[0]??'';
+ const cube=(markup:string)=>markup.match(/<span class="md-die-roll-3d"[^>]*>/)?.[0]??'';
+ describe('Midnight Dice: flat idle → retained 3D throw → flat result',()=>{
+ it('shows one flat face at rest while retaining six invisible rolling faces',()=>{
   for(let value=1;value<=6;value++){
    const markup=renderToStaticMarkup(createElement(DiceCube,{
-    value,palette,rolling:false,index:0,token:1,
+    value,previousValue:value,palette,rolling:false,index:0,
    }));
    expect(markup).toContain('data-testid="dice-flat-face"');
    expect(markup).not.toContain('dice-rolling-3d');
-   expect(markup).not.toContain('md-cube-face');
-   expect(markup.match(/<svg /g)??[]).toHaveLength(1);
-   expect(markup.match(/r="8.2"/g)??[]).toHaveLength(value);
+   expect(flat(markup)).toContain('style="visibility:visible"');
+   expect(cube(markup)).toContain('style="visibility:hidden"');
+   expect((markup.match(/class="md-cube-face md-face-/g)??[])).toHaveLength(6);
+   expect(flat(markup).match(/<svg /g)??[]).toHaveLength(1);
+   expect(flat(markup).match(/r="8.2"/g)??[]).toHaveLength(value);
   }
  });
- it('mounts a temporary six-faced cuboid only for active rolling dice',()=>{
+ it('reveals the retained six-sided cube exclusively during an active roll',()=>{
   const markup=renderToStaticMarkup(createElement(DiceCube,{
-   value:6,palette,rolling:true,index:2,token:5,
+   value:6,previousValue:1,palette,rolling:true,index:2,
   }));
   expect(markup).toContain('data-testid="dice-flat-face"');
   expect(markup).toContain('data-testid="dice-rolling-3d"');
@@ -56,19 +62,23 @@ describe('Midnight Dice: 2D idle → temporary 3D throw → 2D result',()=>{
   expect(markup).toContain('md-face-left');
   expect(markup).toContain('md-face-top');
   expect(markup).toContain('md-face-bottom');
-  expect(markup).toContain('--die-final-y:180deg');
-  expect(markup).toContain('md-cube-face-material');
-  expect(markup).toContain('md-cube-bevel-light');
+  expect(flat(markup)).toContain('style="visibility:hidden"');
+  expect(cube(markup)).toContain('style="visibility:visible"');
+  expect(markup).toContain('--die-start-y:0deg');
+  expect(markup).toContain('--die-spin-y:540deg');
+  expect(markup).toContain('--die-duration:620ms');
+  expect(markup.match(/class="md-die-image"/g)??[]).toHaveLength(7);
   expect(markup).toContain('is-rolling');
  });
  it('shows the correct flat result after animation, including held dice',()=>{
   const result=renderToStaticMarkup(createElement(DiceCube,{
-   value:3,palette,rolling:false,index:0,token:6,
+   value:3,previousValue:3,palette,rolling:false,index:0,
   }));
   expect(result).toContain('data-testid="dice-flat-face"');
   expect(result).not.toContain('is-rolling');
-  expect(result).not.toContain('md-cube-face');
-  expect(result.match(/r="8.2"/g)??[]).toHaveLength(3);
+  expect(flat(result)).toContain('style="visibility:visible"');
+  expect(cube(result)).toContain('style="visibility:hidden"');
+  expect(flat(result).match(/r="8.2"/g)??[]).toHaveLength(3);
   expect(result).toContain('#1c2930');
  });
 });

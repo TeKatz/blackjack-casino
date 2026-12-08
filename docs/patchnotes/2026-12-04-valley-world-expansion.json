@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "general",
+    "assets"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Valley: World Expansion",
+      "titleDe": "Midnight Valley: World Expansion",
+      "description": "Explore Moonbrook village, the Moonwood lake and forest, and enter the farmhouse and general store. Connected paths, map overview and new gathering spots extend the persistent world.",
+      "descriptionDe": "Erkunde Mondbach, den Mondwald mit See sowie Farmhaus und Dorfladen. Verbundene Wege, eine Kartenübersicht und neue Sammelstellen erweitern die dauerhafte Spielwelt."
+    },
+    {
+      "category": "improvement",
+      "title": "Edit artwork across the whole valley",
+      "titleDe": "Grafiken im ganzen Tal bearbeiten",
+      "description": "Place and edit original buildings, furniture and decorations in each area using the same Asset Lab and compatible local exports.",
+      "descriptionDe": "Platziere und bearbeite eigene Gebäude, Möbel und Dekorationen in jedem Gebiet mit demselben Asset Lab und kompatiblen lokalen Exporten."
+    }
+  ]
+}

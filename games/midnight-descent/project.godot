@@ -7,6 +7,9 @@ run/main_scene="res://menu.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 config/icon="res://art/descent.svg"
 
+[autoload]
+CasinoCursor="*res://casino_cursor.gd"
+
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
@@ -18,6 +21,11 @@ window/stretch/mode="canvas_items"
 
 ; Fullscreen on direct launch as well as when invoked by the casino host.
 window/size/mode=3
+
+[editor]
+; Godot 4.5.1 can crash while importing multiple fonts concurrently (godotengine/godot#111039).
+; Serialize editor imports only; gameplay threading and resource quality are unchanged.
+import/use_multiple_threads=false
 
 [gui]
 common/snap_controls_to_pixels=true

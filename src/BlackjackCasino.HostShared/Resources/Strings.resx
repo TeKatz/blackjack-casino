@@ -30,7 +30,7 @@
   <data name="Updates.Check" xml:space="preserve"><value>Check for updates</value></data>
   <data name="Updates.Install" xml:space="preserve"><value>Install update</value></data>
   <data name="Updates.ChannelChanged" xml:space="preserve"><value>Channel changed. Check for updates.</value></data>
-  <data name="Casino.Header" xml:space="preserve"><value>BLACKJACK CASINO</value></data>
+  <data name="Casino.Header" xml:space="preserve"><value>THE MIDNIGHT CLUB</value></data>
   <data name="Casino.Lobby" xml:space="preserve"><value>← LOBBY</value></data>
   <data name="Casino.Bankroll" xml:space="preserve"><value>BANKROLL</value></data>
   <data name="Casino.Version" xml:space="preserve"><value>VERSION</value></data>

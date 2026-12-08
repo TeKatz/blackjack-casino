@@ -335,4 +335,23 @@ public sealed class TowerDefensePhaseOneTests
         Assert.Equal(960, end.X);
         Assert.Equal(325, end.Y);
     }
+
+    [Fact]
+    public void ExpandedCampaignAndMasteryPersistWithNewTowerKinds()
+    {
+        var game = new TowerDefenseGame(new TdState { Progress = new TdProgress { Level = 10 } });
+        Assert.True(game.Execute("tower.skills").Success);
+        foreach (var skill in new[] { "reach", "haste", "bounty", "stipend" })
+            Assert.True(game.Execute("tower.skill.buy", kind: skill).Success);
+        Assert.True(game.Execute("tower.play", kind: "ruins").Success);
+        Assert.Equal(25, TdMastery.StageWaves(game.State.Stage));
+        Assert.True(game.Execute("tower.build", 0, "storm").Success);
+        Assert.True(game.Execute("tower.build", 1, "venom").Success);
+        Assert.True(game.Execute("tower.play", kind: "citadel").Success);
+        Assert.Equal(30, TdMastery.StageWaves(game.State.Stage));
+        var resumed = new TowerDefenseGame(game.Save());
+        Assert.True(resumed.Execute("tower.play", kind: "ruins").Success);
+        Assert.Equal(2, resumed.State.Towers.Count);
+        Assert.Equal(1, resumed.State.Progress.Rank("reach"));
+    }
 }

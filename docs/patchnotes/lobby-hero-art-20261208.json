@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Sharper lobby hero",
+      "titleDe": "Detailreicher Lobby-Banner",
+      "description": "The lobby welcomes players with newly illustrated, high-resolution parallax layers. Independent images and a larger safe margin keep the artwork inside its frame during pointer movement.",
+      "descriptionDe": "Die Lobby begrüßt Spieler mit neu gestalteten, hochauflösenden Parallax-Ebenen. Einzelbilder und zusätzlicher Randüberstand halten das Motiv bei Mausbewegungen im Rahmen."
+    }
+  ]
+}

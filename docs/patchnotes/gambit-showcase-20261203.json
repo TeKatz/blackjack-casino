@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Midnight Gambit: Living main menu",
+      "titleDe": "Midnight Gambit: Lebendiges Hauptmenü",
+      "description": "Animated pixel-art scenery, pointer-reactive particles, a champion carousel and a redesigned navigation bring the main menu to life.",
+      "descriptionDe": "Animierte Pixel-Art-Kulissen, mausreaktive Partikel, eine Helden-Slideshow und eine neu gestaltete Navigation beleben das Hauptmenü."
+    },
+    {
+      "category": "improvement",
+      "title": "Class mastery and achievement showcase",
+      "titleDe": "Neue Klassenmeisterschaft und Erfolgsübersicht",
+      "description": "Explore classes and archetypes with XP milestones, and browse achievements with status filters, search, progress sorting and page navigation.",
+      "descriptionDe": "Erkunde Klassen und Archetypen mit EP-Meilensteinen und durchsuche Erfolge mit Statusfiltern, Suche, Fortschrittssortierung und Seitennavigation."
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 /* Midnight Club Collector's Archive — one cohesive viewport, not a detached WPF window. */
 .album-page{--album-gold:#dfc18a;}
 .album-hero{background:linear-gradient(105deg,#061b17ed 8%,#153c2bbd 62%,#332a1dd9),
- url('/lobby/art/hero.png') center/cover;}
+ url('/empire-art/private-gaming-salon.png') center/cover;}
 .album-hero .record-hero-side strong{font-size:34px;}
 .album-hero .record-hero-side strong small{font:normal 17px Georgia,serif;color:#a7c2ad;}
 .album-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:15px 0;}

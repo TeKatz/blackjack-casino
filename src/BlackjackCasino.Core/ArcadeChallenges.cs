@@ -89,6 +89,7 @@ public static class ArcadeChallengeCatalog
         new("meteor-miner", "Meteor Miner", [250, 900, 2200, 5000], [1, 10, 75], [2500, 17000], 100),
         new("circuit-rush", "Circuit Rush", [300, 900, 2100, 4400], [1, 10, 75], [3000, 15000], 90),
         new("shadow-heist", "Shadow Heist", [200, 800, 1700, 3800], [1, 10, 75], [2500, 13000], 100),
+        new("neon-blocks", "Neon Blocks", [500, 2000, 6000, 18000], [1, 10, 75], [5000, 60000], 120),
         new("pulse-perfect", "Pulse Perfect", [100, 450, 1400, 3600], [1, 10, 75], [1800, 12000], 75),
     ];
     private static readonly HashSet<string> GameIds = Games.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);

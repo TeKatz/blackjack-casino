@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "assets"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Valley collision editing and batch imports",
+      "titleDe": "Valley-Kollisionen und Paketimporte",
+      "description": "Draw collision rectangles on sprites, see their footprint in the farm and merge new artwork into existing local drafts.",
+      "descriptionDe": "Kollisionsrechtecke auf Sprites zeichnen, ihre Wirkung auf der Farm sehen und neue Grafiken mit vorhandenen lokalen Entwürfen zusammenführen."
+    }
+  ]
+}

@@ -25,32 +25,18 @@ jobs:
       - name: Repository documentation and release guard
         run: python tools/check_repo_contract.py
 
+      - name: Shared asset source and tracked-file hygiene
+        run: python tools/check_asset_layout.py
+
       - name: NativeShell-only cutover architecture and packaging gate
         run: python tools/check_native_cutover.py
 
-      - name: Setup Node for modern Manor frontend
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Install modern frontend dependencies
-        working-directory: frontend
-        run: npm ci --no-audit --no-fund
-
-      - name: Test modern frontend
-        working-directory: frontend
-        run: npm test
-
-      - name: Build modern frontend
-        working-directory: frontend
-        run: npm run build
+      - name: Build and test casino frontend
+        uses: ./.github/actions/frontend-build
 
       # Export after Vite rebuilds dist, and before MSBuild globs package it.
-      - name: Cache single-threaded Godot Web and Windows templates
-        uses: actions/cache@v4
-        with:
-          path: ~/AppData/Roaming/Godot/export_templates/4.5.1.stable
-          key: manor-godot-4.5.1-web-nothreads-windows-v1
+      - name: Cache pinned Godot Windows toolchain
+        uses: ./.github/actions/godot-toolchain-cache
 
       - name: Import, smoke-test and export Godot Manor bonus for WebView2
         shell: pwsh
@@ -84,20 +70,37 @@ jobs:
       - name: Versioned release-notes smoke
         shell: pwsh
         run: |
+          python tools/test_player_news.py
+          if ($LASTEXITCODE -ne 0) { throw "Patchnote generator tests failed." }
           python tools/generate_release_notes.py --version 0.10.1-dev.0 --channel development --output-json artifacts/release-notes-ci.json --output-markdown artifacts/release-notes-ci.md
+          if ($LASTEXITCODE -ne 0) { throw "Patchnote generation failed." }
           $notes = Get-Content artifacts/release-notes-ci.json -Raw | ConvertFrom-Json
           if ($notes.version -ne "0.10.1-dev.0" -or $notes.channel -ne "development" -or $notes.changes.Count -lt 1) {
             throw "Generated changelog has incorrect version, channel, or missing entries."
           }
           if (!(Test-Path artifacts/release-notes-ci.md)) { throw "Missing Markdown changelog." }
+          if (@($notes.playerNews).Count -lt 1 -or @($notes.playerNews).Count -gt 24) {
+            throw "Packaged player News is missing or too long."
+          }
+          foreach ($item in $notes.playerNews) {
+            if ([string]::IsNullOrWhiteSpace($item.title) -or
+                [string]::IsNullOrWhiteSpace($item.titleDe) -or
+                [string]::IsNullOrWhiteSpace($item.description) -or
+                [string]::IsNullOrWhiteSpace($item.descriptionDe)) {
+              throw "Player News contains missing or untranslated editorial content."
+            }
+          }
           foreach ($change in $notes.changes) {
             if ([string]::IsNullOrWhiteSpace($change.titleDe) -or [string]::IsNullOrWhiteSpace($change.descriptionDe)) {
               throw "Generated changelog entry is missing German editorial text."
             }
           }
 
+      - name: Verify generated asset layout
+        run: python tools/check_asset_layout.py --generated
+
       - name: Collection artwork coverage
-        run: python -X warn_default_encoding -W error::EncodingWarning tools/check_collection_art.py
+        run: python -X warn_default_encoding -W error::EncodingWarning tools/check_collection_art.py --check-generated
 
       - name: Empire artwork integrity
         run: python -X warn_default_encoding -W error::EncodingWarning tools/check_empire_art.py
@@ -199,15 +202,30 @@ jobs:
             throw "Offline WPF migration diagnostics must not ship with the casino."
           }
 
-      - name: Cache Godot Windows export template
-        uses: actions/cache@v4
-        with:
-          path: ~/AppData/Roaming/Godot/export_templates/4.5.1.stable
-          key: godot-4.5.1-windows-x86_64-release-template-v1
-
       - name: Export and smoke-test Godot Midnight Descent
         shell: pwsh
         run: ./tools/build_midnight_descent.ps1 -OutputDirectory artifacts/preview-app/MidnightDescent
+
+      - name: Verify remaining standalone Godot package
+        shell: pwsh
+        run: |
+          foreach ($file in @("MidnightDescent/MidnightDescent.exe", "MidnightDescent/MidnightDescent.pck")) {
+            if (!(Test-Path "artifacts/preview-app/$file")) { throw "Missing standalone game $file" }
+          }
+          if (Test-Path artifacts/preview-app/MidnightIndustries) { throw "Retired game must not be packaged" }
+
+      - name: Exercise the packaged casino and Gambit story entry in WebView2
+        shell: pwsh
+        run: |
+          $app = (Resolve-Path artifacts/preview-app/BlackjackCasino.NativeShell.exe).Path
+          $process = Start-Process -FilePath $app -ArgumentList '--web-smoke' -Wait -PassThru -NoNewWindow
+          if ($process.ExitCode -ne 0) { throw "Packaged WebView2 smoke failed ($($process.ExitCode))." }
+
+      - name: Collect exact native runtime and SDK notices
+        run: |
+          python tools/test_native_license_notices.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/native_license_notices.py artifacts/preview-app
 
       - name: Verify native browser artwork and game asset packaging
         shell: pwsh
@@ -236,14 +254,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - name: Build local frontend
-        working-directory: frontend
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
+        uses: ./.github/actions/frontend-build
+        with:
+          run-tests: 'false'
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
@@ -254,6 +268,9 @@ jobs:
         run: |
           dotnet publish src/BlackjackCasino.CompatLauncher/BlackjackCasino.CompatLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -o artifacts/compat-shim
           Copy-Item artifacts/compat-shim/BlackjackCasino.Desktop.exe artifacts/single-file-app/BlackjackCasino.Desktop.exe
+      - name: Collect native notices for artwork-only publish
+        run: python tools/native_license_notices.py artifacts/single-file-app --without-updater
+
       - name: Decode and hash packaged React artwork
         shell: pwsh
         run: ./tools/verify_published_artwork.ps1 -AppDirectory artifacts/single-file-app -OutputDirectory artifacts/single-file-artwork-smoke

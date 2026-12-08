@@ -7,7 +7,7 @@
   scrollbar-width:thin;scrollbar-color:#8d8452 #0a241b;}
 .record-hero{position:relative;display:flex;align-items:center;gap:15px;padding:24px 28px;min-height:208px;
   border:1px solid #866b3f;border-radius:14px;overflow:hidden;
-  background:linear-gradient(100deg,#071d19eb 4%,#123b2be2 56%,#0a261cde),url('/lobby/art/hero.png') center/cover;
+  background:linear-gradient(100deg,#071d19eb 4%,#123b2be2 56%,#0a261cde),url('/empire-art/private-gaming-salon.png') center/cover;
   box-shadow:inset 0 1px #fbdf9d3a,0 6px 18px #0006;}
 .record-hero-copy{position:relative;z-index:1;flex:1;min-width:0;}
 .record-hero h1{font:normal clamp(28px,3vw,45px)/1.12 Georgia,serif;color:#ffe5b4;margin:7px 0 10px;}
@@ -81,7 +81,6 @@
 .challenge-reward>div{display:flex;flex-direction:column;gap:4px;}
 .challenge-reward strong{font-size:13px;color:#efd093;}
 .challenge-reward small{font-size:10px;color:#a3c6b0;}
-.challenge-reward .empire-reward{color:#9cf3c3;}
 .record-claim{min-width:90px;min-height:36px;padding:7px 10px;background:#294436;color:#a5c8af;
   border:1px solid #506e57;border-radius:8px;font-size:11px;font-weight:800;}
 .record-claim.available{background:linear-gradient(135deg,#ffe4a0,#bb8b40);border-color:#ffecb3;color:#202a1c;}
@@ -227,7 +226,7 @@
 @media(max-width:700px){.identity-rename>div{flex-wrap:wrap}.identity-rename button{width:100%;}}
 
 /* React Vault: live native balance and transactional C# payout, no WPF modal in the lobby. */
-.vault-hero{background:linear-gradient(110deg,#071b17e8,#273424d9,#10221bea),url('/lobby/art/hero.png') center/cover;}
+.vault-hero{background:linear-gradient(110deg,#071b17e8,#273424d9,#10221bea),url('/empire-art/private-gaming-salon.png') center/cover;}
 .vault-tier-name{font-size:clamp(21px,2.3vw,29px)!important;}
 .vault-chamber{--vault-accent:#b87947;display:grid;grid-template-columns:minmax(180px,.7fr) minmax(0,1.4fr);
  gap:22px;align-items:center;margin:17px 0;padding:26px;
@@ -452,7 +451,8 @@
 }
 .vault-page .vault-door{
  inset:11px;
- width:auto;height:auto;
+ /* Both insets determine the rectangular door, not the legacy round safe ratio. */
+ width:auto;height:auto;aspect-ratio:auto;
  gap:5px;
  padding:12px 15px;
  border:4px solid color-mix(in srgb,var(--vault-accent) 77%,#667d7b);
@@ -528,3 +528,14 @@
 @media(prefers-reduced-motion:reduce){
  .vault-page .vault-door,.vault-page .vault-safe-body{transition:none!important}
 }
+
+/* Challenge board: grouped navigation, compact completion labels and reward filters. */
+.record-challenge-scopes{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0;padding-bottom:10px;border-bottom:1px solid #d5b77b35}
+.record-challenge-scopes .record-category{min-height:34px}
+.record-challenge-categories .record-category{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.record-challenge-categories .record-category small{font-size:10px;font-variant-numeric:tabular-nums;color:#c6c5a6;opacity:.85}
+.record-challenge-special{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px;color:#c9d6c6;font-size:12px}
+.record-challenge-special label{display:flex;align-items:center;gap:7px;cursor:pointer}
+.record-challenge-special input{accent-color:#bba16b;width:15px;height:15px}
+.record-challenge-special input:focus-visible{outline:2px solid #f3d9a1;outline-offset:3px}
+.record-filter-bottom{flex-wrap:wrap}

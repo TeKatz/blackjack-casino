@@ -9,7 +9,11 @@ namespace BlackjackCasino.HostShared;
 /// Stable cross-version roulette receipt with browser-compatible JSON names.
 /// </summary>
 internal sealed record NativeRouletteReceipt(Guid RoundId, bool Success,
-    int Number, decimal Stake, decimal Return, decimal Net, decimal Bankroll);
+    int Number, decimal Stake, decimal Return, decimal Net, decimal Bankroll)
+{
+    // Null/missing on historical receipts: bet families cannot be reconstructed.
+    public string[]? WinningFamilies { get; init; }
+}
 
 internal sealed record NativeRouletteCheckpoint(int Version, bool Pending,
     AppPreferences Preferences, NativeRouletteReceipt[] Receipts);
@@ -37,6 +41,8 @@ internal sealed class NativeRouletteJournal
                     throw new InvalidDataException("Duplicate roulette journal receipt.");
     }
 
+    internal IReadOnlyCollection<NativeRouletteReceipt> Receipts => receipts.Values;
+
     internal bool TryReceipt(Guid id, out NativeRouletteReceipt? receipt) =>
         receipts.TryGetValue(id, out receipt);
 
@@ -63,7 +69,8 @@ internal sealed class NativeRouletteJournal
     }
 
     internal NativeRouletteReceipt Commit(Guid id, RouletteResult result,
-        AppPreferences candidate, Action<AppPreferences>? mirrorWriter = null)
+        AppPreferences candidate, Action<AppPreferences>? mirrorWriter = null,
+        IReadOnlyList<RouletteBet>? bets = null)
     {
         if (id == Guid.Empty) throw new ArgumentException("Missing roulette receipt ID.", nameof(id));
         if (receipts.TryGetValue(id, out NativeRouletteReceipt? replay)) return replay;
@@ -72,7 +79,10 @@ internal sealed class NativeRouletteJournal
             throw new InvalidDataException("Invalid roulette settlement checkpoint.");
 
         var receipt = new NativeRouletteReceipt(id, true, result.Number,
-            result.Stake, result.Return, result.Net, result.Bankroll);
+            result.Stake, result.Return, result.Net, result.Bankroll)
+        {
+            WinningFamilies = bets is null ? null : Roulette.WinningFamilies(bets, result.Number),
+        };
         var allReceipts = new NativeRouletteReceipt[receipts.Count + 1];
         receipts.Values.CopyTo(allReceipts, 0);
         allReceipts[^1] = receipt;

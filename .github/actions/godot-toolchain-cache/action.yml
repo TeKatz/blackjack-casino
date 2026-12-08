@@ -1,0 +1,19 @@
+name: Cache Godot Windows toolchain
+description: Restore the same pinned editor and both required export templates once per Windows job.
+runs:
+  using: composite
+  steps:
+    - name: Resolve pinned Godot version
+      id: godot
+      shell: pwsh
+      run: |
+        $version = (Get-Content games/godot-version.txt -Raw).Trim()
+        if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid pinned Godot version" }
+        "version=$version" >> $env:GITHUB_OUTPUT
+    - name: Restore editor and templates
+      uses: actions/cache@v4
+      with:
+        path: |
+          ${{ runner.temp }}/casino-godot-${{ steps.godot.outputs.version }}/editor
+          ~/AppData/Roaming/Godot/export_templates/${{ steps.godot.outputs.version }}.stable
+        key: godot-windows-editor-and-templates-${{ steps.godot.outputs.version }}-v1

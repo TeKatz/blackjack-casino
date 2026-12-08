@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "news",
+    "hotline"
+  ],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "Reliable update history",
+      "titleDe": "Zuverlässigere Änderungshistorie",
+      "description": "News recognizes Midnight Hotline, Midnight Gambit and Midnight Valley separately and includes changes introduced by merges. Republishing the same Development build preserves its comparison base.",
+      "descriptionDe": "News erkennt Midnight Hotline, Midnight Gambit und Midnight Valley separat und berücksichtigt Merge-Änderungen. Erneutes Veröffentlichen desselben Development-Builds behält seine Vergleichsbasis."
+    },
+    {
+      "category": "improvement",
+      "title": "Midnight Hotline: investigation consistency",
+      "titleDe": "Midnight Hotline: stimmigere Ermittlungen",
+      "description": "Registry coverage, historical records, evidence paths, dialogue and case outcomes have been reviewed for consistency. Mail delivery timing is preserved when a shift is restored.",
+      "descriptionDe": "Registerdaten, historische Einträge, Beweiswege, Dialoge und Fallausgänge wurden auf Stimmigkeit überprüft. Beim Laden einer Schicht bleibt die zeitliche Reihenfolge der Nachrichten erhalten."
+    },
+    {
+      "category": "improvement",
+      "title": "3,143 commits in 40 days",
+      "titleDe": "3.143 Commits in 40 Tagen",
+      "description": "A permanent News milestone records the unique commits across main and dev as of December 7, 2026. This is a count of code revisions, not individual releases.",
+      "descriptionDe": "Ein fester News-Meilenstein zeigt die eindeutigen Commits auf main und dev zum 7. Dezember 2026. Die Zahl zählt Codeänderungen, nicht einzelne Spielupdates."
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+Midnight Gambit — original potion pixel artwork
+192x24 RGBA PNG atlas; 8 cells of 24x24, transparent background.
+Native IDs: Crimson Tonic, Iron Draught, Spark Elixir, Venom Vial, Fire Bomb, Cleansing Water, Focus Draught, Smoke Vial.
+Created specifically for the project; no third-party source pixels or external licenses used.

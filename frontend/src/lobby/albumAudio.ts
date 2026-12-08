@@ -1,3 +1,4 @@
+import { resumeOptionalAudio } from '../audio/contextLifecycle';
 /** Original, quiet Web Audio UI cues. No externally loaded audio or copyrighted music. */
 import type {AlbumRarity} from './albumBridge';
 let context:AudioContext|null=null;
@@ -7,7 +8,7 @@ export function playAlbumCue(cue:AlbumCue,enabled:boolean,rarity:AlbumRarity='Co
  try{
   context??=new AudioContext();
   const ctx=context;
-  if(ctx.state==='suspended')void ctx.resume().catch(()=>{});
+  resumeOptionalAudio(ctx);
   const rank=['Common','Uncommon','Rare','Epic','Legendary'].indexOf(rarity);
   const start=ctx.currentTime+.006;
   const tone=(f:number,time:number,duration:number,level:number,shape:OscillatorType)=>{

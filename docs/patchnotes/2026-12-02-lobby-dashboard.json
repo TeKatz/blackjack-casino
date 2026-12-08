@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Casino lobby · Midnight Club dashboard",
+      "titleDe": "Casino-Lobby · Midnight Club Dashboard",
+      "description": "A responsive game library with existing animated artwork, Sunset Ruby, a featured game selector and a collapsible dashboard with daily rewards, saved campaign access, challenges and news.",
+      "descriptionDe": "Responsive Spieleübersicht mit bestehenden animierten Grafiken, Sunset Ruby, Spieleempfehlungen und einklappbarem Dashboard für tägliche Belohnungen, Kampagnen, Aufgaben und News."
+    }
+  ]
+}

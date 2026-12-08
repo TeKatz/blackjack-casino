@@ -12,6 +12,7 @@ import {neonImpact,isImpactful} from './presentation';
 import type {NeonImpact} from './presentation';
 import './neonVault.css';
 import './neonVaultEnhancements.css';
+import '../layout/qhd.css';
 
 const PREVIEW:NeonSymbol[]=[
  'Pulse','Prism','Chip','Crown','Key',

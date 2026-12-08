@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Development resolution preview",
+      "titleDe": "Entwickler-Auflösungsvorschau",
+      "description": "Press F8 in the Development client to preview Full HD, QHD or UHD layouts inside the current window. Reset to native size at any time. External game windows are unchanged.",
+      "descriptionDe": "Mit F8 lassen sich im Development-Client Full-HD-, QHD- und UHD-Layouts im aktuellen Fenster testen. Die native Größe kann jederzeit wiederhergestellt werden. Externe Spielfenster bleiben unverändert."
+    }
+  ]
+}

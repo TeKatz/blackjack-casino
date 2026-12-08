@@ -8,7 +8,8 @@
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
     <Deterministic>true</Deterministic>
     <VersionPrefix>0.10.1</VersionPrefix>
-    <Authors>Blackjack Casino contributors</Authors>
+    <Authors>The Midnight Club contributors</Authors>
+    <Product>The Midnight Club</Product>
     <RepositoryUrl>https://github.com/TeKatz/blackjack-casino</RepositoryUrl>
   </PropertyGroup>
 </Project>

@@ -24,6 +24,7 @@ internal sealed class NativeHostAudio : IDisposable
     private Soundtrack? current;
     private int generation;
     private bool disposed;
+    private bool gambitOwnsMusic;
     private bool enabled;
     private double volume;
     private string? licensedAlias;
@@ -39,11 +40,17 @@ internal sealed class NativeHostAudio : IDisposable
     [DllImport("winmm.dll", CharSet = CharSet.Unicode, EntryPoint = "mciSendStringW")]
     private static extern int MciSendString(string command, IntPtr result, int count, IntPtr callback);
 
+    internal static void PrewarmDiceCues()
+    {
+        _ = TableCues.GetOrAdd(TableCue.DiceRoll, CasinoSoundSynthesis.Build);
+        _ = TableCues.GetOrAdd(TableCue.Menu, CasinoSoundSynthesis.Build);
+    }
+
     internal static Soundtrack TrackFor(string? mode) => mode switch
     {
         null => Soundtrack.Lobby,
         "blackjack" or "roulette" => Soundtrack.Blackjack,
-        "reels" or "neon-vault" or "nine-lives" => Soundtrack.Reels,
+        "reels" or "neon-vault" or "nine-lives" or "indian-ruby" => Soundtrack.Reels,
         "midnight-manor" => Soundtrack.Manor,
         "midnight-dice" => Soundtrack.DiceLounge,
         "chill-lounge" => Soundtrack.ChillLounge,
@@ -55,6 +62,8 @@ internal sealed class NativeHostAudio : IDisposable
     internal void Update(string? mode, AppPreferences preferences)
     {
         if (disposed) return;
+        if (mode is not null) gambitOwnsMusic = false;
+        if (gambitOwnsMusic) return;
         string area = mode switch
         {
             null => "lobby",
@@ -254,6 +263,20 @@ internal sealed class NativeHostAudio : IDisposable
     }
 
     private void PlayOriginal(AudioClip clip) => CasinoAudio.Play(clip, owner, .65);
+
+    internal void BeginGambit()
+    {
+        if (disposed || gambitOwnsMusic) return;
+        gambitOwnsMusic = true;
+        Stop();
+    }
+
+    internal void EndGambit(AppPreferences preferences)
+    {
+        if (!gambitOwnsMusic) return;
+        gambitOwnsMusic = false;
+        Update(null, preferences);
+    }
 
     internal void Suspend() => Stop();
 

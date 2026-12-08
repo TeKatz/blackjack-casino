@@ -1,0 +1,153 @@
+/* Midnight Valley visual skin. Pixemith CC0 source PNGs are materialized by assets:sync.
+   Keep the source slice widths at 8/4 px, render corners at an integer 2x scale. */
+.valley-screen.valley-visual{
+ --valley-panel:url('/valley/ui/wood-panel.png');
+ --valley-inset:url('/valley/ui/wood-panel_inset.png');
+ --valley-button:url('/valley/ui/wood-button_normal.png');
+ --valley-hover:url('/valley/ui/wood-button_hover.png');
+ --valley-pressed:url('/valley/ui/wood-button_pressed.png');
+ --valley-disabled:url('/valley/ui/wood-button_disabled.png');
+ --valley-slot:url('/valley/ui/wood-slot_normal.png');
+ --valley-slot-hover:url('/valley/ui/wood-slot_hover.png');
+ --valley-slot-active:url('/valley/ui/wood-slot_selected.png');
+ --valley-paper:url('/valley/ui/parchment-panel.png');
+ --valley-text:#f8e6c6;--valley-muted:#d7c3a0;
+ color:var(--valley-text);font-family:'Segoe UI',system-ui,sans-serif;
+ font-variant-numeric:tabular-nums; background:#24372c;
+}
+.valley-visual button,.valley-visual select,.valley-visual .valley-lab select{
+ border:8px solid transparent;border-image:var(--valley-button) 4 fill stretch;
+ background:#705032;box-shadow:none;border-radius:0;color:var(--valley-text);
+ padding:2px 6px;min-height:32px;font-size:12px;font-weight:600;line-height:1.2;
+ image-rendering:pixelated;transition:filter .12s,transform .12s;overflow-wrap:anywhere;
+}
+.valley-visual button:hover:not(:disabled),.valley-visual button:focus-visible:not(:disabled){
+ border-image-source:var(--valley-hover);filter:brightness(1.05);
+}
+.valley-visual button[aria-pressed=true]:not(:disabled),.valley-visual button:active:not(:disabled){
+ border-image-source:var(--valley-pressed);color:#fff3d4;background:#6c4a2d;
+}
+.valley-visual button:active:not(:disabled){transform:translateY(1px)}
+.valley-visual button:disabled{border-image-source:var(--valley-disabled);opacity:.68}
+.valley-visual button:focus-visible,.valley-visual input:focus-visible,.valley-visual select:focus-visible{outline:2px solid #ffe4a3;outline-offset:2px}
+.valley-visual .valley-header,.valley-visual .valley-footer{
+ background:#3e2e21;border:8px solid transparent;border-image:var(--valley-panel) 8 fill stretch;
+ box-shadow:0 3px #16251f60;image-rendering:pixelated;
+}
+.valley-visual .valley-header{display:grid;grid-template-columns:104px minmax(0,1fr) auto 180px;gap:12px;min-height:80px;padding:4px 10px}
+.valley-visual .valley-header h1{font-size:clamp(20px,2.2vw,30px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1;margin:2px 0}
+.valley-visual .valley-header small,.valley-visual .valley-day small{color:var(--valley-muted);letter-spacing:.5px}
+.valley-visual .valley-header-actions{justify-content:flex-end;flex-wrap:nowrap}
+.valley-visual .valley-day{display:grid;grid-template-columns:1fr;justify-items:end;gap:2px;white-space:nowrap;font-size:12px}
+.valley-visual .valley-day strong{font-size:13px;display:flex;align-items:center;gap:5px}
+.valley-visual .valley-wallet{min-width:0;max-width:180px;color:#f4d57c}
+.valley-ui-icon{width:24px;height:24px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;flex-shrink:0;pointer-events:none}
+.valley-visual .valley-footer{min-height:32px;gap:8px;padding:0 8px;align-items:center;font-size:11px;color:var(--valley-muted)}
+.valley-visual .valley-footer>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.valley-visual .valley-map-routes,.valley-visual .valley-hud-info,.valley-visual .valley-hotbar,
+.valley-visual .valley-game-message,.valley-visual .valley-inventory-overlay,.valley-visual .valley-panel,
+.valley-visual .valley-action-feedback,.valley-visual .valley-window-toolbar,.valley-visual .valley-preview-controls{
+ border:16px solid transparent;border-image:var(--valley-panel) 8 fill stretch;
+ border-radius:0;background:#3c2a1c;image-rendering:pixelated;
+}
+.valley-visual .valley-map-routes{top:8px;left:8px;width:180px;max-width:calc(100% - 16px);padding:0;gap:6px;box-shadow:0 3px #14271e55}
+.valley-visual .valley-mini-map{width:100%;height:104px;background:#293b2b;border:8px solid transparent;border-image:var(--valley-inset) 4 fill stretch;padding:1px}
+.valley-visual .valley-map-routes>div{display:grid;grid-template-columns:1fr;gap:2px}
+.valley-visual .valley-map-routes button{min-height:26px;padding:0 2px;font-size:10px;border-width:6px}
+.valley-visual .valley-map-routes button:disabled{opacity:.63}
+.valley-visual .valley-portal-prompt button{display:flex;align-items:center;gap:6px;padding:2px 7px;box-shadow:none;animation:valley-prompt-in .16s ease-out both}
+.valley-visual .valley-game-hud{width:min(610px,calc(100% - 26px));bottom:10px;gap:4px}
+.valley-visual .valley-hud-info{padding:0 2px;gap:8px}
+.valley-visual .valley-energy{max-width:225px;color:#f2dfb6;font-size:11px;gap:3px}
+.valley-visual .valley-energy [role=meter]{height:21px;padding:0;border:6px solid transparent;border-image:url('/valley/ui/forest-bar.png') 4 fill stretch;background:#24341c}
+.valley-visual .valley-energy i{background:linear-gradient(#c0d58b 0 25%,#8cab57 25% 80%,#65823b 80%);transition:width .28s ease-out}
+.valley-visual .valley-energy i[data-low=true]{background:linear-gradient(#f3ba83 0 25%,#ce7951 25% 80%,#aa543b 80%)}
+.valley-visual .valley-hud-actions button{white-space:nowrap;min-height:31px;padding:1px 3px}
+.valley-visual .valley-hotbar{padding:0;gap:3px;box-shadow:0 5px #17261f55}
+.valley-visual .valley-inventory-slot{position:relative;display:grid;place-items:center;aspect-ratio:1;min-width:0;min-height:0;
+ padding:3px;border:0;background:var(--valley-slot) center/100% 100% no-repeat;background-color:#3c281c;
+ border-radius:0;box-shadow:none;color:#f7e1b5;image-rendering:pixelated;overflow:visible;}
+.valley-visual .valley-inventory-slot:hover:not(:disabled),.valley-visual .valley-inventory-slot:focus-visible:not(:disabled){background-image:var(--valley-slot-hover);filter:none;z-index:3}
+.valley-visual .valley-inventory-slot[aria-pressed=true]:not(:disabled),.valley-visual .valley-inventory-slot.valley-slot-drop{background:var(--valley-slot-active) center/100% 100% no-repeat;background-color:#62472c;box-shadow:none;color:#f9e3b0;z-index:2}
+.valley-visual .valley-inventory-slot:disabled{opacity:.72}
+.valley-visual .valley-inventory-slot[aria-pressed=true] .valley-item-icon{animation:valley-item-select .18s ease-out}
+.valley-visual .valley-slot-key{top:4px;left:5px;color:#fff0ca;text-shadow:1px 1px #342519;font-size:10px}
+.valley-visual .valley-stack-count{bottom:4px;right:5px;font-size:11px;text-shadow:1px 1px #2c2017,-1px -1px #2c2017}
+.valley-visual .valley-slot-tooltip{display:none;pointer-events:none;position:absolute;z-index:15;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);min-width:104px;width:max-content;max-width:185px;white-space:normal;
+ text-align:left;color:#fff0cc;font-size:11px;font-weight:400;padding:2px 4px;border:8px solid transparent;
+ border-image:url('/valley/ui/wood-tooltip.png') 4 fill stretch;background:#302519;box-shadow:0 2px #161f19;}
+.valley-visual .valley-slot-tooltip small{display:block;color:#dfc898;font-size:10px;margin-top:3px}
+.valley-visual .valley-inventory-slot:hover .valley-slot-tooltip,.valley-visual .valley-inventory-slot:focus-visible .valley-slot-tooltip{display:block}
+.valley-visual .valley-inventory-grid .valley-inventory-slot:nth-child(6n+1) .valley-slot-tooltip,.valley-visual .valley-hotbar .valley-inventory-slot:first-child .valley-slot-tooltip{left:0;transform:none}
+.valley-visual .valley-inventory-grid .valley-inventory-slot:nth-child(6n) .valley-slot-tooltip,.valley-visual .valley-hotbar .valley-inventory-slot:last-child .valley-slot-tooltip{left:auto;right:0;transform:none}
+.valley-visual .valley-hud-selection{background:#392a20dd;min-height:24px;padding:4px 8px;align-items:center;white-space:nowrap;font-size:11px}
+.valley-visual .valley-hud-selection>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.valley-visual .valley-inventory-overlay{width:min(860px,calc(100% - 32px));padding:4px;max-height:calc(100% - 26px);
+ box-shadow:0 0 0 200vmax #14251eb3,0 8px 26px #15251d;animation:valley-window-in .2s ease-out both;}
+.valley-visual .valley-inventory-head{margin:0 0 10px;min-height:48px;gap:8px}
+.valley-visual .valley-inventory-head h2{color:#f4d8a1;font-size:21px}
+.valley-visual .valley-inventory-head small{color:var(--valley-muted);font-size:11px}
+.valley-visual .valley-inventory-grid{gap:4px;max-width:370px}
+.valley-visual .valley-inventory-selected{height:48px;min-height:48px;display:flex;flex-wrap:wrap;gap:5px;align-content:center;overflow:hidden;font-size:12px}
+.valley-visual .valley-inventory-selected small{color:#efd8ae;font-size:10px}
+.valley-visual .valley-inventory-storage,.valley-visual .valley-commerce-detail{padding:4px;border:8px solid transparent;border-image:var(--valley-inset) 4 fill stretch;background:#3e2e1f}
+.valley-visual .valley-inventory-storage h3,.valley-visual .valley-commerce-detail h3{color:#f3dab0}
+.valley-visual .valley-inventory-storage p,.valley-visual .valley-inventory-overlay>p{color:var(--valley-muted)}
+.valley-visual .valley-inventory-overlay>p{min-height:18px;margin:6px 0 0}
+.valley-visual .valley-commerce-detail{border-width:16px;border-image:var(--valley-paper) 8 fill stretch;background:#e4c69a;color:#402b1d}
+.valley-visual .valley-commerce-detail h3,.valley-visual .valley-commerce-detail p{color:#49301e}
+.valley-visual .valley-commerce-detail button{color:#fff0d0}
+.valley-visual .valley-commerce-summary{padding:2px 6px;border:8px solid transparent;border-image:var(--valley-inset) 4 fill stretch;background:#34261b;color:var(--valley-muted)}
+.valley-visual .valley-commerce-summary strong{display:flex;align-items:center;gap:4px;color:#f6d788}
+.valley-visual .valley-commerce-list{max-height:min(350px,38vh);min-height:240px;padding:2px 6px 2px 2px}
+.valley-visual .valley-commerce-list button{min-height:47px;padding:0 4px}
+.valley-visual .valley-commerce-list button small,.valley-visual .valley-commerce-list button b{color:#f6e1bb}
+.valley-visual .valley-commerce-quantity input,.valley-visual .valley-lab input:not([type=checkbox]):not([type=range]):not([type=color]):not([type=file]){
+ border:8px solid transparent;border-image:url('/valley/ui/wood-input.png') 4 fill stretch;background:#33271c;color:#fff0cd;padding:1px 3px;border-radius:0
+}
+.valley-visual .valley-commerce-quantity input{width:68px}
+.valley-visual .valley-commerce-quantity input:focus,.valley-visual .valley-lab input:focus{border-image-source:url('/valley/ui/wood-input_focused.png')}
+.valley-visual input[type=checkbox]{appearance:none;width:24px;height:24px;flex-shrink:0;background:url('/valley/ui/wood-checkbox_off.png') center/100% 100% no-repeat;image-rendering:pixelated;margin:0;cursor:pointer}
+.valley-visual input[type=checkbox]:checked{background-image:url('/valley/ui/wood-checkbox_on.png')}
+.valley-visual input[type=range]{accent-color:#c49c64}
+.valley-visual input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:24px;background:url('/valley/ui/wood-slider_knob.png') center/100% 100% no-repeat;image-rendering:pixelated}
+.valley-visual .valley-panel{padding:4px;box-shadow:none}
+.valley-visual .valley-panel p,.valley-visual .valley-panel label,.valley-visual .valley-popout label,.valley-visual .valley-lab small{color:var(--valley-muted)}
+.valley-visual .valley-window-toolbar,.valley-visual .valley-preview-controls{border-width:8px;padding:0;border-image-slice:4 fill;border-image-source:var(--valley-inset);background:#35271c}
+.valley-visual .valley-preview-controls{gap:4px}
+.valley-visual .valley-lab .valley-file{background:#5b412b;border-color:#bf9768;color:#f6e3ba}
+.valley-visual .valley-lab-animation,.valley-visual .valley-lab-create{background:#34271c;border-color:#956d45}
+.valley-visual .valley-lab .valley-lab-pixels{background:#29312c}
+.valley-visual .valley-action-feedback{position:absolute;z-index:6;pointer-events:none;right:10px;top:10px;max-width:245px;
+ display:grid;gap:2px;padding:0 4px;font-size:12px;color:#ffebbe;animation:valley-feedback-in .22s ease-out both}
+.valley-visual .valley-action-feedback span{display:flex;align-items:center;gap:5px;min-height:24px;line-height:1.2}
+.valley-visual .valley-action-feedback .valley-item-icon,.valley-visual .valley-action-feedback .valley-ui-icon{width:26px;height:26px;flex:none}
+.valley-visual .valley-area-arrival{background:#15271f;animation-duration:.7s}
+@keyframes valley-window-in{from{opacity:0;transform:translate(-50%,-48%) scale(.98)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes valley-prompt-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes valley-item-select{from{transform:scale(.88)}to{transform:scale(1)}}
+@keyframes valley-feedback-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.valley-no-motion *,.valley-no-motion *::before,.valley-no-motion *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.valley-visual *,.valley-visual *::before,.valley-visual *::after{animation:none!important;transition:none!important}}
+@media(max-width:850px){.valley-visual .valley-header{grid-template-columns:74px minmax(0,1fr) auto 120px;gap:5px;padding:0}
+ .valley-visual .valley-header h1{font-size:20px}.valley-visual .valley-header-actions{gap:2px}.valley-visual .valley-header-actions button{padding:0;font-size:10px}
+ .valley-visual .valley-day strong{font-size:11px}.valley-visual .valley-ui-icon{width:20px;height:20px}
+ .valley-visual .valley-map-routes{width:144px;border-width:8px}.valley-visual .valley-mini-map{height:75px}
+ .valley-visual .valley-hud-actions button{font-size:10px;padding:0}.valley-visual .valley-game-hud{width:min(540px,calc(100% - 20px))}
+ .valley-visual .valley-hotbar,.valley-visual .valley-hud-info{border-width:8px}.valley-visual .valley-inventory-body{gap:8px}.valley-visual .valley-commerce-detail{padding:0;border-width:8px}
+}
+
+.valley-dialog-presence{display:contents}
+.valley-visual .valley-dialog-leaving,.valley-visual .valley-dialog-leaving *{pointer-events:none!important}
+.valley-visual .valley-dialog-leaving .valley-inventory-overlay{animation:valley-window-out .16s ease-in both}
+@keyframes valley-window-out{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,-48%) scale(.98)}}
+.valley-no-motion .valley-area-arrival{display:none}
+@media(prefers-reduced-motion:reduce){.valley-visual .valley-area-arrival{display:none}}
+
+/* Keep the world backing store independent of child intrinsic canvas dimensions. */
+.valley-living .valley-game-stage .valley-viewport{position:relative;display:block;contain:size layout paint;overflow:hidden}
+.valley-living .valley-viewport>canvas{position:absolute;max-width:none;max-height:none;outline:none!important;cursor:default}
+.valley-living .valley-portal-prompt{pointer-events:none}
+.valley-living .valley-portal-prompt button{pointer-events:auto;animation:none}
+.valley-living[data-valley-saving=true] .valley-viewport{cursor:default}
+.valley-visual .valley-inventory-overlay[aria-busy=true],.valley-visual .valley-dialogue-panel[aria-busy=true]{cursor:default}

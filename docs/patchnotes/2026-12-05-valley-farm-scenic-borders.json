@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "general",
+    "assets"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Valley: expanded farm",
+      "titleDe": "Midnight Valley: große Farm-Erweiterung",
+      "description": "The farm grows to 32×30 tiles with new fields, a work yard, a natural pond, meadow and eighteen editable original decorations. Existing saves remain intact.",
+      "descriptionDe": "Die Farm wächst auf 32×30 Tiles mit neuen Feldern, Werkhof, Naturteich, Wiese und achtzehn editierbaren Dekosprites. Bestehende Spielstände bleiben erhalten."
+    },
+    {
+      "category": "improvement",
+      "title": "Scenic map borders",
+      "titleDe": "Landschaft über Kartenränder hinaus",
+      "description": "All maps render scenery beyond the playable bounds. Outdoor paths, rivers and vegetation continue naturally; interiors have a textured architectural surround.",
+      "descriptionDe": "Alle Karten zeigen Randkulissen. Wege, Flüsse und Vegetation setzen sich im Außenbereich fort; Innenräume erhalten einen strukturierten baulichen Abschluss."
+    }
+  ]
+}

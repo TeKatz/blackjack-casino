@@ -2,6 +2,7 @@ extends RefCounted
 ## Local Descent-only persistence. Never reads or writes casino balances.
 const Content = preload("res://content.gd")
 const PATH := "user://descent_progress.cfg"
+const CHALLENGE_PATH := "user://descent_challenges.json"
 # Each completed boss awards one persistent soul at run settlement.
 # Costs are intentionally nonlinear: a fully maxed tree takes many expeditions.
 const SOUL_COST_BY_RANK := [1,2,4,7,11]
@@ -51,6 +52,7 @@ func load_save() -> void:
 			if Content.RELICS.has(id) and not discovered.has(id): discovered.append(id)
 	var wanted := str(cfg.get_value("profile","selected","warden_guard"))
 	if unlocked.has(wanted): selected = wanted
+	_publish_challenge_snapshot()
 
 func save() -> bool:
 	var cfg := ConfigFile.new()
@@ -68,7 +70,30 @@ func save() -> bool:
 	cfg.set_value("profile","selected",selected)
 	for key in ranks: cfg.set_value("upgrades",key,ranks[key])
 	save_ok = cfg.save(PATH) == OK
+	if save_ok: _publish_challenge_snapshot()
 	return save_ok
+
+# Read-only progress export for the native casino. No wallet, player profile
+# or reward writes here. An export failure does not invalidate the Godot save.
+func challenge_snapshot() -> Dictionary:
+	var classes := 0
+	for key in character_wins:
+		if int(character_wins[key]) > 0: classes += 1
+	var maxed := 0
+	for key in ranks:
+		if int(ranks[key]) >= int(Content.UPGRADES[key][5]): maxed += 1
+	return {"schemaVersion":1,"attempts":attempts,"wins":wins,
+		"kills":total_kills,"elites":elite_kills,"deepestBoss":deepest_boss,
+		"winningClasses":classes,"discoveredRelics":discovered.size(),"maxedTracks":maxed}
+
+func _publish_challenge_snapshot() -> void:
+	var temp := CHALLENGE_PATH + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if file == null: return
+	file.store_string(JSON.stringify(challenge_snapshot()))
+	file.flush()
+	file.close()
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(temp), ProjectSettings.globalize_path(CHALLENGE_PATH))
 
 func settle(run) -> int:
 	if run.settled or run.state not in ["victory","defeat"]:
@@ -137,6 +162,8 @@ func smoke_test() -> bool:
 	model.relics.append("echo")
 	var amount: int=settle(model)
 	if amount!=15 or settle(model)!=0 or wins!=1 or not discovered.has("echo"): return false
+	var summary := challenge_snapshot()
+	if int(summary.wins)!=1 or int(summary.attempts)!=1 or int(summary.discoveredRelics)!=1: return false
 	if boss_souls!=0 or buy_upgrade("vitality"): return false
 	# Every boss, including those conquered in a run ending in defeat,
 	# awards exactly one soul. Settlement is deliberately idempotent.

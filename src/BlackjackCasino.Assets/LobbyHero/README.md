@@ -1,0 +1,5 @@
+# Lobby hero artwork
+
+The four aligned 2172 × 724 PNG plates are original AI-generated casino interior artwork created for this project in December 2026, using the existing lobby banner as visual direction. The room is opaque; the seating, table and front plates use alpha transparency. The front plate combines the close armchair with a restrained ambient overlay. All share a single three-to-one coordinate system. The independently generated elements were aligned and masked for the final layered composition. The source canvas resolution is retained; the asset pipeline copies exact source bytes to the browser. No third-party artwork or external runtime image source is used.
+
+Layer order: room, rear seating, table, near chair and atmosphere. The TypeScript cover geometry supplies 48 CSS pixels of total overscan on both axes before the small bounded depth offsets. The panel clips its own artwork; its HTML title and buttons are not part of the images. A static room is displayed until all four images decode. Motion settings and system reduced-motion preferences remain respected.

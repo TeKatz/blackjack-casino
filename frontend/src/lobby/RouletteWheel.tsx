@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {Application,Container,Graphics,Text} from 'pixi.js';
 import {WHEEL,color,pocketAngle} from './rouletteModel';
+import {canvasBackingRatio} from '../layout/canvasResolution';
 const TAU=Math.PI*2;
 const ease=(t:number)=>1-Math.pow(1-t,3);
 // Preserve painted orientation across lobby close/reopen. Reinitializing Pixi at
@@ -16,9 +17,13 @@ export function RouletteWheel({number,spinId,motion,onStart,onDone}:{number:numb
  const [failed,setFailed]=useState(false);
  useEffect(()=>{
   let disposed=false, initialized=false;const app=new Application();
+  let resizeObserver:ResizeObserver|null=null;
+  let resize:()=>void=()=>{};
+  const backingRatio=()=>canvasBackingRatio(520,host.current?.clientWidth??520,window.devicePixelRatio||1);
   async function init(){
    try{
-    await app.init({width:520,height:520,backgroundAlpha:0,antialias:true,resolution:Math.min(window.devicePixelRatio||1,2),autoDensity:true,preference:'webgl'});
+    let ratio=backingRatio();
+    await app.init({width:520,height:520,backgroundAlpha:0,antialias:true,resolution:ratio,autoDensity:true,preference:'webgl'});
     initialized=true;if(disposed){app.destroy(true,{children:true});return;}
     const root=new Container();root.position.set(260,260);app.stage.addChild(root);
     const base=new Graphics();
@@ -38,14 +43,24 @@ export function RouletteWheel({number,spinId,motion,onStart,onDone}:{number:numb
     const ball=new Graphics().circle(2,4,8).fill({color:0x000000,alpha:.5}).circle(0,0,8).fill(0xf7e9c9).circle(-2,-3,3).fill(0xffffff);ball.position.set(Math.cos(restingBallAngle)*207,Math.sin(restingBallAngle)*207);root.addChild(ball);
     app.canvas.style.width='100%';app.canvas.style.height='auto';host.current?.appendChild(app.canvas);
     scene.current={wheel,ball,app};
+    // Keep the 520-unit wheel and animation coordinates unchanged. Only its
+    // backing resolution follows the measured CSS size, including F8 changes.
+    resize=()=>{
+      if(disposed||!initialized)return;
+      const next=backingRatio();if(next===ratio)return;
+      ratio=next;app.renderer.resize(520,520,ratio);
+    };
+    if(host.current){resizeObserver=new ResizeObserver(resize);resizeObserver.observe(host.current);}
+    window.addEventListener('resize',resize);
+    resize();
     // Keep all loading frames invisible. First let Pixi paint the fully
     // populated wheel, then reveal the production canvas on a later frame.
     // The old HTML/CSS surrogate must never be displayed as a roulette wheel.
     app.ticker.addOnce(()=>{requestAnimationFrame(()=>{
       if(!disposed&&scene.current?.app===app)setReady(true);
     });});
-   }catch{if(!disposed)setFailed(true);if(initialized&&!disposed){app.destroy(true,{children:true});initialized=false;}}
-  }void init();return()=>{disposed=true;scene.current=null;if(initialized)app.destroy(true,{children:true});};
+   }catch{resizeObserver?.disconnect();window.removeEventListener('resize',resize);if(!disposed)setFailed(true);if(initialized&&!disposed){app.destroy(true,{children:true});initialized=false;}}
+  }void init();return()=>{disposed=true;resizeObserver?.disconnect();window.removeEventListener('resize',resize);scene.current=null;if(initialized)app.destroy(true,{children:true});};
  },[]);
  useEffect(()=>{
   if(number===null||!spinId)return;

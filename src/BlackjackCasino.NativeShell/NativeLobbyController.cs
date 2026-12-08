@@ -1,5 +1,6 @@
 using BlackjackCasino.Core;
 using BlackjackCasino.Core.Collections;
+using BlackjackCasino.Core.Adventure;
 using BlackjackCasino.Core.Hosting;
 using BlackjackCasino.HostShared;
 
@@ -24,7 +25,7 @@ internal sealed class NativeLobbyController(NativeCasinoRuntime runtime)
     private NativeLobbyOutcome Commit(Func<NativeLobbyOutcome> action)
     {
         if (runtime.HandInProgress || runtime.ManorRequiresRestart
-            || runtime.RouletteRequiresRestart || runtime.LoungeRequiresRestart)
+            || runtime.RouletteRequiresRestart || runtime.LoungeRequiresRestart || runtime.ScratchcardRequiresRestart)
             return new(false, "Finish the active game or restart after save recovery.");
         try
         {
@@ -115,6 +116,33 @@ internal sealed class NativeLobbyController(NativeCasinoRuntime runtime)
         return new(success, message);
     });
 
+    // Prestige is a single journaled aggregate transition. Never mutate the live
+    // profile before the durable commit, even when the user double-clicks.
+    internal NativeLobbyOutcome AscendPrestige()
+    {
+        if (runtime.HandInProgress || runtime.ManorRequiresRestart
+            || runtime.RouletteRequiresRestart || runtime.LoungeRequiresRestart)
+            return new(false, "Finish the active game or restart after save recovery.");
+        if (Profile.Level < ProgressionCurve.MaximumLevel)
+            return new(false, "Reach level 100 before entering Prestige.");
+
+        try
+        {
+            PlayerProfileState candidate = ManorPersistence.Clone(Profile);
+            PrestigeResult result = new ProgressionService(candidate).Prestige();
+            if (!result.Success) return new(false, result.Message);
+            runtime.CommitLobbyAggregate(runtime.Preferences with { Bankroll = runtime.Bankroll }, candidate);
+            return new(true, result.Message, new { result.Prestige, result.CoinsEarned });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+            or InvalidDataException or InvalidOperationException or ArgumentException
+            or OverflowException)
+        {
+            runtime.MarkLoungeRecoveryRequired();
+            return new(false, "Prestige save requires recovery: " + ex.Message);
+        }
+    }
+
     internal NativeLobbyOutcome EquipProfile(string id) => Commit(() =>
     {
         CosmeticDefinition? item = CosmeticCatalog.TryGet(id);
@@ -137,7 +165,9 @@ internal sealed class NativeLobbyController(NativeCasinoRuntime runtime)
 
     internal NativeLobbyOutcome ClaimChallenge(string id) => Commit(() =>
     {
-        if (!ChallengeCatalog.All.Any(challenge => challenge.Id == id))
+        runtime.SyncEmpireChallenges();
+        runtime.SyncGambitChallenges();
+        if (ChallengeRegistry.TryGet(id) is null)
             return new(false, "Unknown challenge.");
         ChallengeClaimResult outcome = Progress.ClaimChallenge(id);
         return new(outcome.Success, outcome.Message);
@@ -145,6 +175,8 @@ internal sealed class NativeLobbyController(NativeCasinoRuntime runtime)
 
     internal NativeLobbyOutcome ClaimAllChallenges() => Commit(() =>
     {
+        runtime.SyncEmpireChallenges();
+        runtime.SyncGambitChallenges();
         ChallengeClaimAllResult result = Progress.ClaimAllChallenges();
         return new(result.Success, result.Message);
     });

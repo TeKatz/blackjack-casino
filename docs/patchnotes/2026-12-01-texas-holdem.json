@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Texas Hold'em Poker",
+      "titleDe": "Texas Hold'em Poker",
+      "description": "Take a seat at a 2-, 6- or 9-player no-limit table against AI. Play cash games, Sit & Go or turbo tournaments, with four difficulties and a saved table.",
+      "descriptionDe": "Spiele No-Limit Poker an Tischen mit 2, 6 oder 9 Spielern gegen KI. Cash Games, Sit & Go und Turbo-Turniere mit vier Schwierigkeitsgraden und gespeichertem Tisch."
+    }
+  ]
+}

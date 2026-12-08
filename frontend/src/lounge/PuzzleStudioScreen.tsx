@@ -1,0 +1,57 @@
+import {useEffect,useState} from 'react';
+import type {CSSProperties} from 'react';
+import type {StudioState,StudioIntent,StudioTile} from './puzzleStudioBridge';
+import './puzzleStudio.css';
+
+function Face({tile}:{tile:StudioTile}){
+ const n=tile.face;
+ const group=Math.floor(n/9),value=n%9+1;
+ const symbols=['●','│','萬','✦'];
+ const honors=['東','南','西','北','中','發','白','梅','蘭'];
+ return <span className={'studio-face face-'+group}>{group===3?<b>{honors[n%9]}</b>:<><b>{value}</b><span>{symbols[group]}</span></>}</span>;
+}
+export function PuzzleStudioScreen({state,language,pending,error,command}:{state:StudioState;language:'de'|'en';pending:boolean;error:string;command:(intent:StudioIntent)=>void}){
+ const de=language==='de',nonogram=state.mode==='nonograms';
+ const [mark,setMark]=useState(1),[selected,setSelected]=useState<number|null>(null),[confirm,setConfirm]=useState(false);
+ useEffect(()=>{setSelected(null);setConfirm(false);},[state.mode,state.level]);
+ const choose=(i:number)=>{
+  if(pending||state.finished||state.tiles[i].removed||!state.tiles[i].free)return;
+  if(selected===null){setSelected(i);return;}
+  if(selected===i){setSelected(null);return;}
+  if(state.tiles[selected].face!==state.tiles[i].face){setSelected(i);return;}
+  command({action:'studio.match',first:selected,second:i});setSelected(null);
+ };
+ const rows=Math.max(1,...state.rows.map(x=>x.length)),cols=Math.max(1,...state.columns.map(x=>x.length));
+ const maxX=Math.max(1,...state.tiles.map(t=>t.x+1+t.z*.17)),maxY=Math.max(1,...state.tiles.map(t=>t.y+1+t.z*.17));
+ const title=nonogram?'Midnight Nonograms':'Midnight Mahjong';
+ return <section className="studio-page" data-studio-mode={state.mode}>
+  <header className="studio-head"><div><small>THE MIDNIGHT CLUB · PUZZLE STUDIO</small><h1>{title}</h1>
+   <p>{nonogram?(de?'Fülle genau die Felder, die zu den Zahlen am Rand passen.':'Fill the cells indicated by the row and column clues.'):(de?'Entferne zwei gleiche, freie Steine. Kein Stein darf darüber liegen; mindestens eine Seite muss frei sein.':'Match two identical free tiles. Nothing may cover them and at least one side must be open.')}</p></div>
+   <div className="studio-tally"><strong>{state.completed.length}/{state.total}</strong><span>{de?'Gelöst':'Solved'}</span></div></header>
+  <div className="studio-layout"><aside className="studio-side"><h2>{de?'Rätselbibliothek':'Puzzle library'}</h2>
+   <div className="studio-levels">{Array.from({length:state.total},(_,i)=><button key={i} type="button" disabled={pending} aria-pressed={i===state.level}
+    onClick={()=>command({action:'studio.select',level:i})}>{state.completed.includes(i)?'✓ ':''}{nonogram?(5*(Math.floor(i/5)+1))+'×'+(5*(Math.floor(i/5)+1))+' · '+(i%5+1):String(i+1).padStart(2,'0')}</button>)}</div>
+   <div className="studio-metrics"><span>{de?'Züge':'Moves'} <b>{state.moves}</b></span><span>{de?'Hinweise':'Hints'} <b>{state.hints}</b></span></div>
+   <button type="button" disabled={pending||state.finished||(!nonogram&&!state.hasPair)} onClick={()=>command({action:'studio.hint'})}>{de?'Hinweis':'Hint'}</button>
+   {!nonogram&&<button type="button" disabled={pending||!state.canUndo} onClick={()=>{setSelected(null);command({action:'studio.undo'});}}>{de?'Paar zurücknehmen':'Undo pair'}</button>}
+   {confirm?<div className="studio-confirm"><span>{de?'Dieses Rätsel zurücksetzen?':'Reset this puzzle?'}</span><button disabled={pending} onClick={()=>{setConfirm(false);setSelected(null);command({action:'studio.reset'});}}>{de?'Zurücksetzen':'Reset'}</button><button onClick={()=>setConfirm(false)}>{de?'Abbrechen':'Cancel'}</button></div>:<button type="button" onClick={()=>setConfirm(true)}>{de?'Neu starten':'Restart'}</button>}
+  </aside><div className="studio-board-panel">
+   {state.finished&&<div className="studio-result" role="status">✦ {de?'Rätsel gelöst!':'Puzzle complete!'} <button disabled={pending||state.level+1>=state.total} onClick={()=>command({action:'studio.select',level:state.level+1})}>{de?'Nächstes Rätsel':'Next puzzle'}</button></div>}
+   {!nonogram&&!state.finished&&!state.hasPair&&<p className="studio-result" role="status">{de?'Kein freies Paar – nimm einen Zug zurück oder starte neu.':'No free pair – undo a move or restart.'}</p>}
+   {error&&<p role="status" className="studio-error">{de?'Zug nicht verfügbar. Der aktuelle Stand wurde geladen.':error}</p>}
+   {nonogram?<><div className="studio-toolbar">{([1,2,0] as const).map(m=><button type="button" key={m} aria-pressed={mark===m} onClick={()=>setMark(m)}>{m===1?(de?'■ Füllen':'■ Fill'):m===2?(de?'× Markieren':'× Cross'):(de?'Radieren':'Erase')}</button>)}</div>
+    <div className="nonogram-scroll"><div className="nonogram-board" style={{'--n':state.size,'--row-clues':rows,'--col-clues':cols} as CSSProperties}>
+    <div className="nonogram-corner"/>{state.columns.map((clue,i)=><div className="nonogram-col-clue" key={'c'+i}>{clue.map((n,j)=><span key={j}>{n}</span>)}</div>)}
+    {state.rows.map((clue,r)=><div className="nonogram-row" key={r}><div className="nonogram-row-clue">{clue.map((n,j)=><span key={j}>{n}</span>)}</div>{Array.from({length:state.size},(_,c)=>{
+     const index=r*state.size+c,m=state.marks[index];return <button type="button" key={c} className={'nonogram-cell mark-'+m+((c+1)%5===0?' group-right':'')+((r+1)%5===0?' group-bottom':'')}
+      disabled={pending||state.finished} aria-label={(de?'Zeile ':'Row ')+(r+1)+', '+(de?'Spalte ':'column ')+(c+1)+', '+(m===1?(de?'gefüllt':'filled'):m===2?(de?'markiert':'crossed'):(de?'leer':'empty'))}
+      onClick={()=>command({action:'studio.mark',index,mark})} onContextMenu={e=>{e.preventDefault();if(!pending&&!state.finished)command({action:'studio.mark',index,mark:2});}}>{m===2?'×':''}</button>;
+    })}</div>)}</div></div></>:
+    <div className="mahjong-scroll"><div className="mahjong-board" style={{'--board-w':maxX,'--board-h':maxY} as CSSProperties}>
+     {state.tiles.map((tile,i)=>tile.removed?null:<button type="button" key={i} disabled={pending||!tile.free||state.finished} aria-pressed={selected===i}
+      aria-label={(de?'Stein ':'Tile ')+(tile.face+1)+', '+(de?'Ebene ':'layer ')+(tile.z+1)+(tile.free?'':de?', blockiert':', blocked')}
+      className={'mahjong-tile'+(selected===i?' selected':'')+(state.hint.includes(i)?' hinted':'')} style={{'--x':tile.x+tile.z*.17,'--y':tile.y+tile.z*.17,zIndex:tile.z+1} as CSSProperties}
+      onClick={()=>choose(i)}><Face tile={tile}/></button>)}</div></div>}
+  </div></div>
+ </section>;
+}

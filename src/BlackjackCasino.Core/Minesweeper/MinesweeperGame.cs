@@ -59,6 +59,7 @@ public sealed record SweepStatistics
     public int EasyWins { get; set; }
     public int StandardWins { get; set; }
     public int ExpertWins { get; set; }
+    public int FastExpertWins { get; set; }
     public int NoScanWins { get; set; }
     public int BestWinStreak { get; set; }
     public int CurrentWinStreak { get; set; }
@@ -76,6 +77,7 @@ public sealed record SweepStatistics
         EasyWins = Math.Max(0, EasyWins);
         StandardWins = Math.Max(0, StandardWins);
         ExpertWins = Math.Max(0, ExpertWins);
+        FastExpertWins = Math.Clamp(FastExpertWins, 0, ExpertWins);
         NoScanWins = Math.Max(0, NoScanWins);
         BestWinStreak = Math.Max(0, BestWinStreak);
         CurrentWinStreak = Math.Max(0, CurrentWinStreak);
@@ -102,7 +104,10 @@ public sealed record SweepStatistics
         {
             case "easy": EasyWins++; break;
             case "standard": StandardWins++; break;
-            case "expert": ExpertWins++; break;
+            case "expert":
+                ExpertWins++;
+                if (run.Seconds is > 0 and < 180) FastExpertWins++;
+                break;
         }
         if (BestWinSeconds == 0 || run.Seconds < BestWinSeconds)
             BestWinSeconds = Math.Max(1, run.Seconds);

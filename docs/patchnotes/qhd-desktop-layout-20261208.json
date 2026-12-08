@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "general"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Larger desktop layouts",
+      "titleDe": "Größere Desktop-Layouts",
+      "description": "QHD layouts make better use of the larger viewport in casino tables, slot cabinets, Lounge boards and selected game menus. Full HD retains its existing layout.",
+      "descriptionDe": "QHD-Layouts nutzen die größere Spielfläche bei Casinotischen, Slots, Lounge-Spielfeldern und ausgewählten Spielmenüs besser aus. Full HD behält sein bisheriges Layout."
+    }
+  ]
+}

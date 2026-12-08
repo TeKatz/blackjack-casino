@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Gambit · Fullscreen, resource HUD and cards",
+      "titleDe": "Gambit · Vollbild, Ressourcen-HUD und Karten",
+      "description": "A dedicated full-window game view, accurate health fills, energy orb and charges, distinctive relic and status icons, 80 unique card motifs and a wider deck archive. Existing animations and saved runs remain intact.",
+      "descriptionDe": "Eigene fensterfüllende Spielansicht, korrekte Lebensbalken, Energiekugel und Ladungen, eigene Relikt- und Statussymbole, 80 unterschiedliche Kartenmotive und größeres Deckarchiv. Animationen und Spielstände bleiben erhalten."
+    }
+  ]
+}

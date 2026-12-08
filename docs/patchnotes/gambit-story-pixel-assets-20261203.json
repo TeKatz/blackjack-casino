@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Midnight Gambit: animated story characters and pixel environments",
+      "titleDe": "Midnight Gambit: Animierte Storyfiguren und Pixel-Schauplätze",
+      "description": "Dedicated Mara, Nils and merchant sprites, cinematic layered club, shrine, archive, court and town environments, reactive lighting and Pixi ambience enrich the story while preserving the chosen champion.",
+      "descriptionDe": "Eigene Sprites für Mara, Nils und den Händler, vielschichtige Club-, Schrein-, Archiv-, Hof- und Stadt-Kulissen sowie reaktives Licht und Pixi-Atmosphäre beleben die Geschichte mit dem gewählten Helden."
+    }
+  ]
+}

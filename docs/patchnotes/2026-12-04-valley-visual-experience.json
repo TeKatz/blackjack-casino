@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "general",
+    "assets"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Midnight Valley: Visual Experience",
+      "titleDe": "Midnight Valley: Visual Experience",
+      "description": "A consistent pixel-art UI with Pixemith windows, controls, inventory, commerce, minimap and developer tools. Tool feedback, item gains and currency changes are animated from confirmed actions.",
+      "descriptionDe": "Einheitliche Pixel-Oberfläche mit Pixemith-Fenstern, Bedienelementen, Inventar, Handel, Minimap und Entwicklerwerkzeugen. Werkzeugfeedback, Gegenstände und Geldänderungen werden animiert."
+    },
+    {
+      "category": "feature",
+      "title": "Stable backpack slots and quick transfers",
+      "titleDe": "Feste Rucksackplätze und schnelle Transfers",
+      "description": "Reorder and merge inventory stacks with drag and drop, use keyboard controls and transfer items to chests quickly. Existing saves preserve their item order.",
+      "descriptionDe": "Ordne und vereine Stapel per Drag & Drop, nutze Tastatursteuerung und schnelle Truhentransfers. Bestehende Spielstände behalten ihre Gegenstandsreihenfolge."
+    }
+  ]
+}

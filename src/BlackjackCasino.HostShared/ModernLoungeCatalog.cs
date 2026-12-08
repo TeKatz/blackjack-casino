@@ -18,6 +18,8 @@ internal static class ModernLoungeCatalog
         "tales-backroom",
         "tower-defense",
         "minesweeper",
+        "nonograms",
+        "mahjong",
     ];
 
     internal static IReadOnlyList<ModernLoungeGame> Create(Func<string, string?> status)

@@ -1,0 +1,70 @@
+using System.Text.Json;
+using BlackjackCasino.Core.LoungePuzzles;
+using BlackjackCasino.HostShared;
+
+namespace BlackjackCasino.NativeShell;
+
+internal sealed class NativePuzzleStudio(NativeCasinoRuntime owner, string mode)
+{
+    internal Guid Session { get; } = Guid.NewGuid();
+    internal long Revision { get; private set; }
+    private int Level { get; set; } = mode=="nonograms"?owner.Preferences.LoungePuzzles.LastNonogram:owner.Preferences.LoungePuzzles.LastMahjong;
+    private int[] hint=[];
+    private PuzzleStudioProgress Progress => owner.Preferences.LoungePuzzles;
+    internal object Snapshot()
+    {
+        PuzzleRun run=PuzzleStudio.Run(Progress,mode,Level);
+        bool nonogram=mode=="nonograms";
+        var picture=nonogram?PuzzleStudio.Picture(Level):null;
+        var tiles=nonogram?Array.Empty<object>():PuzzleStudio.Layout(Level).Select((t,i)=>(object)new
+        {t.X,t.Y,t.Z,t.Face,Removed=run.Marks[i]==1,Free=PuzzleStudio.Free(PuzzleStudio.Layout(Level),run.Marks,i)}).ToArray();
+        return new {Mode=mode,Level,Total=PuzzleStudio.Count(mode),Completed=Enumerable.Range(0,PuzzleStudio.Count(mode))
+            .Where(i=>Progress.Completed.Contains(PuzzleStudio.Key(mode,i))).ToArray(),
+            Size=picture?.Size??0,Rows=picture?.Rows??[],Columns=picture?.Columns??[],
+            Marks=nonogram?run.Marks:[],Tiles=tiles,run.Moves,run.Hints,
+            Finished=PuzzleStudio.Finished(mode,Level,run),CanUndo=!nonogram&&run.History.Length>0&&!PuzzleStudio.Finished(mode,Level,run),
+            HasPair=nonogram||PuzzleStudio.AvailablePair(Level,run).Length>0,Hint=hint};
+    }
+    internal NativeLoungeReply? Execute(string payload,out bool exit)
+    {
+        exit=false;
+        using var doc=JsonDocument.Parse(payload);
+        var root=doc.RootElement;
+        if(root.ValueKind!=JsonValueKind.Object||!root.TryGetProperty("version",out var version)||version.ValueKind!=JsonValueKind.Number||!version.TryGetInt32(out int v)||v!=1||
+           !root.TryGetProperty("requestId",out var rid)||rid.ValueKind!=JsonValueKind.String||!Guid.TryParse(rid.GetString(),out Guid id)||id==Guid.Empty||
+           !root.TryGetProperty("session",out var sid)||sid.ValueKind!=JsonValueKind.String||!Guid.TryParse(sid.GetString(),out Guid session)||
+           !root.TryGetProperty("expectedRevision",out var rev)||rev.ValueKind!=JsonValueKind.Number||!rev.TryGetInt64(out long revision)||
+           !root.TryGetProperty("action",out var action)||action.ValueKind!=JsonValueKind.String)return null;
+        NativeLoungeReply Reply(bool success,string message)=>new("lounge.puzzle-studio.result",new{RequestId=id,Success=success,Message=message,Revision});
+        if(session!=Session||revision!=Revision)return Reply(false,"Puzzle changed. Refreshing.");
+        int Number(string name)=>root.TryGetProperty(name,out var x)&&x.ValueKind==JsonValueKind.Number&&x.TryGetInt32(out int n)?n:-1;
+        var run=PuzzleStudio.Run(Progress,mode,Level);
+        PuzzleRun? next=null;
+        hint=[];
+        switch(action.GetString())
+        {
+            case "studio.exit": exit=true;Revision++;return Reply(true,"");
+            case "studio.select":
+                int level=Number("level");
+                if(level<0||level>=PuzzleStudio.Count(mode))return Reply(false,"Invalid puzzle.");
+                Level=level;next=PuzzleStudio.Run(Progress,mode,Level);break;
+            case "studio.reset":next=PuzzleRun.Empty(PuzzleStudio.CellCount(mode,Level));break;
+            case "studio.mark" when mode=="nonograms":
+                next=PuzzleStudio.Mark(Level,run,Number("index"),Number("mark"));break;
+            case "studio.hint" when mode=="nonograms":
+                if(!PuzzleStudio.IsSolved(Level,run))next=PuzzleStudio.Hint(Level,run);break;
+            case "studio.match" when mode=="mahjong":
+                next=PuzzleStudio.Match(Level,run,Number("first"),Number("second"));break;
+            case "studio.undo" when mode=="mahjong":
+                next=PuzzleStudio.Undo(Level,run);break;
+            case "studio.hint" when mode=="mahjong":
+                hint=PuzzleStudio.AvailablePair(Level,run);
+                if(hint.Length>0)next=run with {Hints=Math.Min(1_000_000,run.Hints+1)};break;
+        }
+        if(next is null)return Reply(false,"Move unavailable.");
+        PuzzleStudioProgress candidate=PuzzleStudio.Save(Progress,mode,Level,next);
+        owner.UpdateLoungePreferences(p=>p with {LoungePuzzles=candidate});
+        Revision++;
+        return Reply(true,"");
+    }
+}

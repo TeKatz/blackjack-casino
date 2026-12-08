@@ -27,29 +27,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node for modern Manor frontend
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Install modern frontend dependencies
-        working-directory: frontend
-        run: npm ci --no-audit --no-fund
-
-      - name: Test modern frontend
-        working-directory: frontend
-        run: npm test
-
-      - name: Build modern frontend
-        working-directory: frontend
-        run: npm run build
+      - name: Build and test casino frontend
+        uses: ./.github/actions/frontend-build
 
       # Export after Vite rebuilds dist, and before MSBuild globs package it.
-      - name: Cache single-threaded Godot Web and Windows templates
-        uses: actions/cache@v4
-        with:
-          path: ~/AppData/Roaming/Godot/export_templates/4.5.1.stable
-          key: manor-godot-4.5.1-web-nothreads-windows-v1
+      - name: Cache pinned Godot Windows toolchain
+        uses: ./.github/actions/godot-toolchain-cache
 
       - name: Import, smoke-test and export Godot Manor bonus for WebView2
         shell: pwsh
@@ -71,6 +54,32 @@ jobs:
           $version = "$baseVersion-dev.${{ github.run_number }}"
           "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
 
+      - name: Generate player patchnotes from previous published Development
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $raw = gh release view development --json targetCommitish
+          if ($LASTEXITCODE -ne 0 -or !$raw) { throw "Cannot resolve the previous published Development commit." }
+          $previous = [string](($raw | ConvertFrom-Json).targetCommitish)
+          if ([string]::IsNullOrWhiteSpace($previous)) { throw "Missing previous Development commit." }
+          # Re-running the already published commit must not replace its original
+          # change history with an empty HEAD..HEAD comparison.
+          if ($previous -eq "${{ github.sha }}") {
+            $notesDir = Join-Path $env:RUNNER_TEMP 'previous-development-news'
+            New-Item -ItemType Directory -Force -Path $notesDir | Out-Null
+            gh release download development --dir $notesDir --pattern release-notes.json --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Cannot recover the existing Development changelog." }
+            $oldNotes = Get-Content (Join-Path $notesDir 'release-notes.json') -Raw | ConvertFrom-Json
+            if ($oldNotes.sourceCommit -ne $previous -or $oldNotes.channel -ne 'development') { throw "Previous Development changelog identity mismatch." }
+            $previous = [string]$oldNotes.previousCommit
+          }
+          python tools/test_player_news.py
+          if ($LASTEXITCODE -ne 0) { throw "Patchnote generator tests failed." }
+          python tools/generate_release_notes.py --version $env:VERSION --channel development --previous-ref "$previous" --output-json artifacts/release-notes.json --output-markdown artifacts/release-notes.md
+          if ($LASTEXITCODE -ne 0) { throw "Patchnote generation failed." }
+          "PlayerNewsFile=$(Join-Path $PWD 'artifacts/release-notes.json')" | Out-File -FilePath $env:GITHUB_ENV -Append
+
       - name: Repository documentation and release guard
         run: python tools/check_repo_contract.py
 
@@ -84,7 +93,10 @@ jobs:
         run: python tools/check_adventure_localization.py
 
       - name: Collection artwork coverage
-        run: python -X warn_default_encoding -W error::EncodingWarning tools/check_collection_art.py
+        run: python -X warn_default_encoding -W error::EncodingWarning tools/check_collection_art.py --check-generated
+
+      - name: Shared asset integrity
+        run: python tools/check_asset_layout.py --generated
 
       - name: Restore
         run: dotnet restore BlackjackCasino.sln
@@ -102,6 +114,8 @@ jobs:
         run: dotnet run --project tools/NativeMigrationDiagnostics/BlackjackCasino.MigrationDiagnostics.csproj --configuration Release --no-build -- --rehearsal-smoke
 
       - name: Native host migration and isolated storage regression
+        env:
+          CASINO_EXPECT_RELEASE_NEWS: '1'
         run: dotnet run --project src/BlackjackCasino.NativeShell/BlackjackCasino.NativeShell.csproj --configuration Release --no-build -- --web-smoke
 
       - name: Native-only production cutover contract
@@ -146,12 +160,6 @@ jobs:
           New-Item -ItemType Directory -Path artifacts/app/tools/updater -Force | Out-Null
           Copy-Item artifacts/updater/BlackjackCasino.Updater.exe artifacts/app/tools/updater/BlackjackCasino.Updater.exe
 
-      - name: Cache Godot Windows export template
-        uses: actions/cache@v4
-        with:
-          path: ~/AppData/Roaming/Godot/export_templates/4.5.1.stable
-          key: godot-4.5.1-windows-x86_64-release-template-v1
-
       - name: Export and smoke-test Godot Midnight Descent
         shell: pwsh
         run: ./tools/build_midnight_descent.ps1 -OutputDirectory artifacts/app/MidnightDescent
@@ -160,7 +168,7 @@ jobs:
         shell: pwsh
         run: |
           foreach ($page in @("lobby.html", "blackjack.html", "roulette.html",
-              "empire.html", "lounge.html", "reels.html", "neon-vault.html",
+              "empire.html", "lounge.html", "reels.html", "indian-ruby.html", "neon-vault.html",
               "nine-lives.html", "midnight-merge.html", "midnight-dice.html", "index.html")) {
             if (!(Test-Path "artifacts/app/ModernFrontend/$page")) {
               throw "NativeShell package lacks: $page"
@@ -176,12 +184,19 @@ jobs:
               "MidnightDescent/MidnightDescent.pck")) {
             if (!(Test-Path "artifacts/app/$file")) { throw "Native package lacks: $file" }
           }
+          if (Test-Path artifacts/app/MidnightIndustries) { throw "Retired game must not be packaged" }
           if (Test-Path artifacts/app/BlackjackCasino.MigrationDiagnostics.exe) {
             throw "The offline migration diagnostic executable must not be packaged."
           }
           if (Test-Path artifacts/app/native-development-default.flag) {
             throw "Obsolete WPF redirection marker must not ship with the native release."
           }
+
+      - name: Collect exact native runtime and SDK notices
+        run: |
+          python tools/test_native_license_notices.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/native_license_notices.py artifacts/app
 
       - name: Verify published native artwork and licensed soundtracks
         shell: pwsh
@@ -195,19 +210,6 @@ jobs:
           path: artifacts/published-artwork-smoke
           if-no-files-found: ignore
           retention-days: 14
-
-      - name: Generate installed release notes
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $previous = ""
-          $raw = gh release view development --json targetCommitish 2>$null
-          if ($LASTEXITCODE -eq 0 -and $raw) {
-            $previous = [string](($raw | ConvertFrom-Json).targetCommitish)
-          }
-          python tools/generate_release_notes.py --version $env:VERSION --channel development --previous-ref "$previous" --output-json artifacts/release-notes.json --output-markdown artifacts/release-notes.md
-          Copy-Item artifacts/release-notes.json artifacts/app/release-notes.json
 
       - name: Package development build
         shell: pwsh
@@ -243,6 +245,23 @@ jobs:
           $manifest | ConvertTo-Json -Depth 5 | Set-Content -Path "artifacts/update-manifest.json" -Encoding utf8NoBOM
           "$hash  blackjack-casino-win-x64.zip" | Set-Content -Path "artifacts/blackjack-casino-win-x64.zip.sha256" -Encoding ascii
 
+      - name: Verify installed and published player patchnotes
+        run: python tools/generate_release_notes.py --version $env:VERSION --channel development --output-json artifacts/release-notes.json --verify-package artifacts/blackjack-casino-win-x64.zip
+
+      - name: Verify release license notices
+        run: python tools/check_release_licenses.py artifacts/blackjack-casino-win-x64.zip
+
+      - name: Measure release package contents
+        run: python tools/report_package.py artifacts/blackjack-casino-win-x64.zip --output artifacts/package-size-report.json --verify-artwork
+
+      - name: Upload package size evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-size-report
+          path: artifacts/package-size-report.json
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Publish mutable development channel
         shell: pwsh
         env:
@@ -256,7 +275,7 @@ jobs:
           gh release create development `
             --target "${{ github.sha }}" `
             --prerelease `
-            --title "Blackjack Casino Development $env:VERSION" `
+            --title "The Midnight Club Development $env:VERSION" `
             --notes-file "artifacts/release-notes.md" `
             "artifacts/blackjack-casino-win-x64.zip" `
             "artifacts/blackjack-casino-win-x64.zip.sha256" `
@@ -282,6 +301,9 @@ jobs:
           if ($manifest.notesUrl -ne "https://github.com/${{ github.repository }}/releases/tag/development") { throw "Published manifest points to another release." }
           $publishedNotes = Get-Content "$verifyDir/release-notes.json" -Raw | ConvertFrom-Json
           if ($publishedNotes.version -ne $env:VERSION -or $publishedNotes.channel -ne "development") { throw "Published notes version/channel mismatch." }
+          if (@($publishedNotes.playerNews).Count -lt 1) { throw "Published release lacks localized player News." }
+          python tools/generate_release_notes.py --version $env:VERSION --channel development --output-json "$verifyDir/release-notes.json" --verify-package "$verifyDir/blackjack-casino-win-x64.zip"
+          if ($LASTEXITCODE -ne 0) { throw "Published patchnotes failed package verification." }
           if ($manifest.version -ne $env:VERSION -or $manifest.channel -ne "development") { throw "Published manifest version/channel mismatch." }
           $expectedPackageUrl = "https://github.com/${{ github.repository }}/releases/download/development/blackjack-casino-win-x64.zip?revision=$env:VERSION"
           if ($manifest.package.url -ne $expectedPackageUrl) { throw "Published manifest URL does not pin this Development build's cache key." }

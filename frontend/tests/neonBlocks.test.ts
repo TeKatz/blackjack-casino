@@ -1,0 +1,9 @@
+import {describe,it,expect} from 'vitest';
+import {createNeonBlocksRun,actNeonBlocks,stepNeonBlocks,ghostY,blockCells} from '../src/lobby/neonBlocksEngine';
+describe('Neon Blocks',()=>{
+ it('generates the same deterministic seven-piece bag',()=>{const a=createNeonBlocksRun(123),b=createNeonBlocksRun(123);expect(a).toEqual(b);expect(new Set([a.piece,...a.next,...a.bag]).size).toBe(7);});
+ it('clears a full row, scores and preserves board dimensions',()=>{const s=createNeonBlocksRun(8);s.piece=0;s.rotation=0;s.x=3;s.y=0;s.board[19]=[1,1,1,0,0,0,0,1,1,1];expect(ghostY(s)).toBe(18);actNeonBlocks(s,'drop');expect(s.lines).toBe(1);expect(s.score).toBeGreaterThanOrEqual(100);expect(s.board).toHaveLength(20);expect(s.board[19].every(v=>v===0)).toBe(true);});
+ it('allows hold once per settled piece and prevents movement outside the board',()=>{const s=createNeonBlocksRun(6);const p=s.piece;actNeonBlocks(s,'hold');expect(s.hold).toBe(p);const after=JSON.stringify(s);actNeonBlocks(s,'hold');expect(JSON.stringify(s)).toBe(after);for(let i=0;i<20;i++)actNeonBlocks(s,'left');expect(blockCells(s.piece,s.rotation).every(([x])=>s.x+x>=0)).toBe(true);actNeonBlocks(s,'drop');expect(s.canHold).toBe(true);});
+ it('finishes sprint on forty cleared lines',()=>{const s=createNeonBlocksRun(8,'sprint');s.lines=39;s.piece=0;s.rotation=0;s.x=3;s.board[19]=[1,1,1,0,0,0,0,1,1,1];expect(actNeonBlocks(s,'drop')).toBe('stage');expect(s.completed).toBe(true);expect(s.over).toBe(true);});
+ it('ends ultra at 120 seconds without mutating a completed run',()=>{const s=createNeonBlocksRun(8,'ultra');s.elapsed=119.99;expect(stepNeonBlocks(s,.02)).toBe('stage');expect(s.elapsed).toBe(120);expect(s.completed).toBe(true);const before=JSON.stringify(s);actNeonBlocks(s,'drop');stepNeonBlocks(s,1);expect(JSON.stringify(s)).toBe(before);});
+});

@@ -1,3 +1,5 @@
+import { isRecord as record, isNonnegativeSafeInteger as integer } from '../bridge/guards';
+import { subscribeWebViewMessage, sendVersionedIntent } from '../bridge/transport';
 import type {} from '../bridge/protocol';
 
 // The browser may request a table action, but cannot supply game outcomes.
@@ -21,8 +23,10 @@ export type TableState = {bankroll:string;selectedBet:string;shoeNumber:number;c
 export type TableSnapshot={version:1;session:string;revision:number;state:TableState};
 export type TableReply={requestId:string;success:boolean;message:string;revision:number};
 export type TableIntent={action:string;value?:string};
-const record=(x:unknown):x is Record<string,unknown>=>typeof x==='object'&&x!==null&&!Array.isArray(x);
-const integer=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0;
+
+
+
+
 const money=(x:unknown):x is string=>typeof x==='string'&&/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(x);
 const signed=(x:unknown):x is string=>typeof x==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(x);
 const nullable=(x:unknown)=>x===null||typeof x==='string';
@@ -66,10 +70,7 @@ export function isTableReply(x:unknown):x is TableReply{
     typeof x.message==='string'&&integer(x.revision);
 }
 export function send(snapshot:TableSnapshot,intent:TableIntent):string{
-  const requestId=crypto.randomUUID();
-  window.chrome?.webview?.postMessage({type:'blackjack.command',version:1,
-    session:snapshot.session,expectedRevision:snapshot.revision,requestId,...intent});
-  return requestId;
+  return sendVersionedIntent('blackjack.command',snapshot.session,snapshot.revision,intent);
 }
 export function listen(receive:(message:{type:'snapshot';data:TableSnapshot}|
   {type:'result';data:TableReply})=>void):()=>void{
@@ -82,6 +83,5 @@ export function listen(receive:(message:{type:'snapshot';data:TableSnapshot}|
     else if(m.type==='blackjack.result'&&isTableReply(m.data))
       receive({type:'result',data:m.data});
   };
-  host?.addEventListener('message',callback);
-  return()=>host?.removeEventListener('message',callback);
+  return subscribeWebViewMessage(callback,host);
 }

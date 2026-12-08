@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "assets"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Valley Asset Lab Studio",
+      "titleDe": "Valley Asset Lab Studio",
+      "description": "Browse asset thumbnails by category or local changes, undo and redo whole edits, and review package conflicts before importing. The same studio works in game and in its separate window.",
+      "descriptionDe": "Assets als Vorschaubilder nach Kategorie oder lokalen Änderungen durchsuchen, Bearbeitungen rückgängig machen und Paketkonflikte vor dem Import prüfen. Das Studio funktioniert im Spiel und im separaten Fenster."
+    },
+    {
+      "category": "improvement",
+      "title": "Animation timeline and PNG export",
+      "titleDe": "Animationsleiste und PNG-Export",
+      "description": "Select, add, reorder and mirror animation frames with an optional previous-frame overlay. Export transparent PNG frames or sprite sheets, or share a single asset with its metadata as JSON.",
+      "descriptionDe": "Animationsframes auswählen, ergänzen, umordnen und spiegeln; auf Wunsch mit eingeblendetem Vorgängerframe. Transparente PNGs und Spritesheets exportieren oder ein einzelnes Asset mit Metadaten als JSON teilen."
+    }
+  ]
+}

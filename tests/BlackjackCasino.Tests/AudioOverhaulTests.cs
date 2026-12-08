@@ -78,6 +78,13 @@ public sealed class AudioOverhaulTests
     }
 
     [Fact]
+    public void DiceRollCueMatchesThe620MillisecondPresentationWindow()
+    {
+        AudioClip clip = CasinoSoundSynthesis.Build(TableCue.DiceRoll);
+        Assert.Equal(620 * AudioClip.Rate / 1000, clip.Frames);
+    }
+
+    [Fact]
     public void AllNewEffectsStayQuietAndFinishWithASoftRelease()
     {
         foreach(TableCue cue in Enum.GetValues<TableCue>())

@@ -273,3 +273,19 @@
 
 .td-skills-footer{display:flex;flex-wrap:wrap;gap:11px;align-items:center}
 .td-skills-footer button{min-height:40px}
+
+/* Bastion campaign expansion: stable compact workshop and clear placement feedback. */
+.td-phase2 .td-builds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.td-phase2 .td-builds button{min-width:0;min-height:64px;gap:5px;padding:5px;transition:background .16s,border-color .16s,transform .12s}
+.td-phase2 .td-builds button strong{font-size:13px;overflow-wrap:anywhere}
+.td-phase2 .td-builds button small{font-size:9px;line-height:1.2}
+.td-phase2 .td-builds .td-tower-icon{flex:0 0 42px;width:42px;height:42px}
+.td-phase2 .td-builds button:not(:disabled):hover{border-color:#e8c98c;background:#375749;transform:translateY(-1px)}
+.td-phase2 .td-builds button:focus-visible{outline:2px solid #e8c98c;outline-offset:2px}
+.td-phase2 .td-map{position:relative}
+.td-drop-indicator{position:absolute;width:7%;aspect-ratio:1;border:2px solid #c8ffac;background:#a9f58b25;border-radius:50%;box-shadow:0 0 20px #a9f58b99;transform:translate(-50%,-50%);pointer-events:none;z-index:3}
+.td-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr));overflow-y:auto;align-content:start}
+.td-skill-grid{overflow-y:auto;align-content:start}
+@media(min-width:1450px){.td-stage-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:620px){.td-stage-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.td-phase2 .td-builds button{transition:none}.td-phase2 .td-builds button:not(:disabled):hover{transform:none}}

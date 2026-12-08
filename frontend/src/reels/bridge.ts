@@ -1,3 +1,5 @@
+import { isRecord as record, isNonnegativeSafeInteger as integer, isUnsignedDecimal as money, isSignedDecimal as signed, isHyphenatedGuid as guid } from '../bridge/guards';
+import { subscribeWebViewMessage, sendVersionedIntent } from '../bridge/transport';
 // The host sends fully committed results; no wager, randomness or XP lives here.
 export const reelSymbols=['Cherry','Lemon','Bell','Bar','Seven'] as const;
 export type ReelSymbol=typeof reelSymbols[number];
@@ -17,15 +19,19 @@ export type ReelsSnapshot={version:1;session:string;revision:number;state:ReelsS
 export type ReelsReply={requestId:string;success:boolean;message:string;revision:number};
 export type ReelsIntent={action:'spin'|'bet.set'|'sound.set'|'animations.set';value?:string};
 
-const record=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==='object'&&!Array.isArray(v);
-const integer=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
+
+
+
+
 // C# decimal values loaded from older saves can contain fractional cents.
 // These are read-only display amounts; the host remains authoritative for
  // wager validation and settlement. Do not reject a valid saved balance.
-const money=(v:unknown):v is string=>typeof v==='string'&&/^(?:0|[1-9]\d*)(?:\.\d{1,28})?$/.test(v);
-const signed=(v:unknown):v is string=>typeof v==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d{1,28})?$/.test(v);
+
+
+
+
 const symbol=(v:unknown):v is ReelSymbol=>reelSymbols.some(s=>s===v);
-const guid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
 
 export function isReelsSpin(v:unknown):v is ReelsSpin{
   if(!record(v))return false;
@@ -85,10 +91,7 @@ export function isReelsReply(v:unknown):v is ReelsReply{
     &&typeof v.message==='string'&&v.message.length<=2048&&integer(v.revision);
 }
 export function sendReelsIntent(snapshot:ReelsSnapshot,intent:ReelsIntent):string{
-  const requestId=crypto.randomUUID();
-  window.chrome?.webview?.postMessage({type:'reels.command',version:1,
-    session:snapshot.session,expectedRevision:snapshot.revision,requestId,...intent});
-  return requestId;
+  return sendVersionedIntent('reels.command',snapshot.session,snapshot.revision,intent);
 }
 export function listenReels(receive:(message:{type:'snapshot';data:ReelsSnapshot}|
   {type:'result';data:ReelsReply})=>void):()=>void{
@@ -103,6 +106,5 @@ export function listenReels(receive:(message:{type:'snapshot';data:ReelsSnapshot
     if(payload.type==='reels.result'&&isReelsReply(payload.data))
       receive({type:'result',data:payload.data});
   };
-  host?.addEventListener('message',handler);
-  return()=>host?.removeEventListener('message',handler);
+  return subscribeWebViewMessage(handler,host);
 }

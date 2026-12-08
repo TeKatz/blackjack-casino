@@ -1,0 +1,23 @@
+.valley-talk-prompt{position:absolute;z-index:3;top:14%;left:50%;transform:translateX(-50%);white-space:nowrap}
+.valley-dialogue-shade{position:absolute;inset:0;z-index:9;background:#15221855;display:grid;align-items:end;justify-items:center;padding:clamp(8px,2vh,20px);box-sizing:border-box}
+.valley-visual .valley-dialogue-panel{width:min(820px,100%);height:min(440px,100%);min-height:0;box-sizing:border-box;display:grid;grid-template-rows:34px minmax(74px,1fr) minmax(100px,160px) 36px;gap:6px;border:16px solid transparent;border-image:var(--valley-panel) 8 fill stretch;background:#38271b;color:#f8e6c6;padding:4px;box-shadow:0 6px 24px #17231c88;animation:valley-talk-in .18s ease-out both;outline:none}
+.valley-dialogue-top,.valley-dialogue-bottom{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.valley-dialogue-top small,.valley-dialogue-bottom small{font-size:11px;color:#ddc8a4;flex:1;min-width:0}
+.valley-dialogue-top button,.valley-dialogue-bottom button{white-space:nowrap;min-height:32px;padding:0 4px;font-size:11px}
+.valley-dialogue-body{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;min-height:0}
+.valley-dialogue-face{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:3px;color:#f5d69c;text-align:center}
+.valley-dialogue-portrait{width:96px;height:96px;max-height:calc(100% - 19px);object-fit:contain;image-rendering:pixelated;background:#4f6445;border:4px solid #9a764d;box-sizing:border-box}
+.valley-dialogue-face strong{font:600 14px Georgia,serif;line-height:1.1}
+.valley-dialogue-line{min-height:0;overflow:auto;padding:8px 10px;border:8px solid transparent;border-image:var(--valley-inset) 4 fill stretch;background:#2f241b;font-size:clamp(13px,1.3vw,16px);line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap;cursor:pointer}
+.valley-dialogue-unrevealed{visibility:hidden}
+.valley-dialogue-actions{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:5px;min-height:0}
+.valley-visual .valley-dialogue-choice{min-height:0;min-width:0;overflow:auto;white-space:normal;text-align:left;padding:2px 6px;font-size:12px;line-height:1.3}
+.valley-dialogue-choice>span{display:inline-block;color:#f5d693;margin-right:4px}
+.valley-dialogue-hidden{visibility:hidden;pointer-events:none}
+@keyframes valley-talk-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(max-height:650px){.valley-visual .valley-dialogue-panel{height:min(370px,100%);border-width:8px;grid-template-rows:30px minmax(60px,1fr) minmax(80px,122px) 32px;gap:3px}.valley-dialogue-portrait{width:72px;height:72px}.valley-dialogue-body{grid-template-columns:80px minmax(0,1fr)}.valley-dialogue-choice{font-size:11px!important}.valley-dialogue-top button,.valley-dialogue-bottom button{min-height:28px}}
+@media(max-width:620px){.valley-dialogue-top small{display:none}.valley-dialogue-body{grid-template-columns:74px minmax(0,1fr)}.valley-dialogue-portrait{width:64px;height:64px}.valley-visual .valley-dialogue-panel{border-width:8px}.valley-dialogue-actions{gap:2px}}
+
+.valley-dialogue-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+.valley-visual .valley-dialogue-panel[data-valley-quest-offer] .valley-dialogue-top small{color:#f7d88e;font-weight:600}

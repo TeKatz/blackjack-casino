@@ -1,0 +1,46 @@
+name: Hotline full-resolution photo import
+on:
+  push:
+    branches: [dev]
+    paths: [tools/import_hotline_photos.py, .github/workflows/hotline-photo-import.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: hotline-photo-import-dev
+  cancel-in-progress: false
+jobs:
+  import-photos:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: dev
+      - name: Install image conversion dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version
+          ffprobe -version
+      - name: Fetch and verify exact licensed original photographs
+        run: |
+          command -v ffmpeg
+          command -v ffprobe
+          python3 tools/import_hotline_photos.py
+      - name: Commit only full-resolution evidence photos and provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- frontend/src/hotline/assets/evidence/storage-room.webp frontend/src/hotline/assets/evidence/abandoned-corridor.webp frontend/src/hotline/assets/evidence/README.md
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Import full-resolution verified Hotline evidence photographs"
+          git push origin HEAD:dev
+          gh workflow run repository-hygiene.yml --ref dev
+          gh workflow run modern-frontend.yml --ref dev
+          gh workflow run presentation-regression.yml --ref dev
+          gh workflow run development-release.yml --ref dev

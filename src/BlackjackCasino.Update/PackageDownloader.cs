@@ -80,14 +80,26 @@ public sealed class PackageDownloader
 
         byte[] buffer = new byte[1024 * 128];
         long downloaded = 0;
+        int lastReportedPercent = -1;
         int read;
         while ((read = await input.ReadAsync(buffer, cancellationToken)) > 0)
         {
+            if (package.SizeBytes > 0 && read > package.SizeBytes - downloaded)
+            {
+                throw new InvalidDataException("Downloaded package exceeds the manifest size.");
+            }
             await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
             downloaded += read;
-            if (package.SizeBytes > 0)
+            // Do not enqueue thousands of dispatcher callbacks for a large ZIP.
+            // Report at most once per whole percent; reserve 100% for verified data.
+            if (progress is not null && package.SizeBytes > 0)
             {
-                progress?.Report(Math.Clamp((double)downloaded / package.SizeBytes, 0d, 1d));
+                int percent = Math.Min(99, (int)((double)downloaded / package.SizeBytes * 100));
+                if (percent > lastReportedPercent)
+                {
+                    lastReportedPercent = percent;
+                    progress.Report(percent / 100d);
+                }
             }
         }
 

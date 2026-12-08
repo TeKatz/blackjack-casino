@@ -251,10 +251,10 @@ public sealed class ProgressionService
             }
 
             string packText = packReward is { } awardedPack ? $" and a {awardedPack} card pack" : string.Empty;
-            string portraitText = challenge.CosmeticRewardId is string rewardId && EnsureOwned(rewardId)
-                ? $" and unlocked the {CosmeticCatalog.Get(rewardId).Name} portrait"
+            string cosmeticText = challenge.CosmeticRewardId is string rewardId && EnsureOwned(rewardId)
+                ? $" and unlocked the {CosmeticCatalog.Get(rewardId).Name}"
                 : string.Empty;
-            return new ChallengeClaimResult(true, $"Claimed {challenge.CoinReward:N0} coins{packText}{portraitText} for {challenge.Name}.", challenge, challenge.CoinReward);
+            return new ChallengeClaimResult(true, $"Claimed {challenge.CoinReward:N0} coins{packText}{cosmeticText} for {challenge.Name}.", challenge, challenge.CoinReward);
         }
     }
 
@@ -289,19 +289,19 @@ public sealed class ProgressionService
             {
                 CollectionService.GrantPack(State, packReward);
             }
-            int portraitsUnlocked = 0;
+            int cosmeticsUnlocked = 0;
             foreach (ChallengeDefinition challenge in available)
             {
                 if (challenge.CosmeticRewardId is string rewardId && EnsureOwned(rewardId))
-                    portraitsUnlocked++;
+                    cosmeticsUnlocked++;
             }
 
             string packText = packRewards.Length == 0
                 ? string.Empty
                 : $" and {packRewards.Length:N0} card pack{(packRewards.Length == 1 ? string.Empty : "s")}";
-            string portraitText = portraitsUnlocked == 0 ? string.Empty
-                : $" and {portraitsUnlocked:N0} exclusive portrait{(portraitsUnlocked == 1 ? string.Empty : "s")}";
-            return new(true, $"Claimed {coins:N0} coins{packText}{portraitText} from {available.Length:N0} challenges.", Array.AsReadOnly(available), coins);
+            string cosmeticText = cosmeticsUnlocked == 0 ? string.Empty
+                : $" and {cosmeticsUnlocked:N0} exclusive cosmetic{(cosmeticsUnlocked == 1 ? string.Empty : "s")}";
+            return new(true, $"Claimed {coins:N0} coins{packText}{cosmeticText} from {available.Length:N0} challenges.", Array.AsReadOnly(available), coins);
         }
     }
 
