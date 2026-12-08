@@ -5,6 +5,7 @@ The repository is publicly readable, but does not contain a root source-code lic
 | Material | Source / evidence |
 | --- | --- |
 | Album artwork and crop hashes | [CollectionArt](../../src/BlackjackCasino.Assets/CollectionArt/manifest.json) |
+| Lobby hero parallax plates | [Artwork source and composition notes](../../src/BlackjackCasino.Assets/LobbyHero/README.md) |
 | Empire room illustrations | [Original art and prompt notes](../../src/BlackjackCasino.Assets/Empire/README.md) |
 | Shop portrait artwork | [Portrait sources](../../src/BlackjackCasino.Assets/Portraits/README.md) |
 | Nine Lives art | [Original symbol artwork](../../src/BlackjackCasino.Assets/NineLives/README.md) |

@@ -2590,5 +2590,21 @@
   {
     "source": "src/BlackjackCasino.Assets/Valley/Pixemith/manifest.json",
     "target": "frontend/public/valley/ui/manifest.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/LobbyHero/hero-room.png",
+    "target": "frontend/public/lobby/art/hero-room.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/LobbyHero/hero-seating.png",
+    "target": "frontend/public/lobby/art/hero-seating.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/LobbyHero/hero-table.png",
+    "target": "frontend/public/lobby/art/hero-table.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/LobbyHero/hero-front.png",
+    "target": "frontend/public/lobby/art/hero-front.png"
   }
 ]

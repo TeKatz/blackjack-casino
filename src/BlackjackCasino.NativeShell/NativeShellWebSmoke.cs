@@ -159,6 +159,41 @@ internal static class NativeShellWebSmoke
                         }
                         if (!lobbyScaled)
                             throw new InvalidOperationException("Lobby chrome, member portrait or typography did not scale at " + target.Width);
+                        // Move the real banner to both pointer extremes and verify the
+                        // independent decoded image rectangles still cover every edge.
+                        bool heroReady = false;
+                        const string heroBounds = """
+                            (()=>{const h=document.querySelector('.lobby-hero'),a=h?.querySelector('.lobby-hero-art');
+                              if(!h||!a||h.dataset.artReady!=='true')return false;
+                              const r=a.getBoundingClientRect(),planes=[...a.querySelectorAll('img.lobby-hero-layer')];
+                              return planes.length===4&&new Set(planes.map(p=>p.src)).size===4&&planes.every(p=>{
+                                const b=p.getBoundingClientRect();
+                                return p.naturalWidth===2172&&p.naturalHeight===724
+                                  &&b.left<=r.left&&b.top<=r.top&&b.right>=r.right&&b.bottom>=r.bottom;
+                              });
+                            })()
+                            """;
+                        for (int attempt = 0; attempt < 50; attempt++)
+                        {
+                            if (await form.BrowserCore.ExecuteScriptAsync(heroBounds) == "true")
+                            { heroReady = true; break; }
+                            await Task.Delay(100);
+                        }
+                        if (!heroReady)
+                            throw new InvalidOperationException("Lobby hero failed to decode or cover its frame at " + target.Width);
+                        foreach (bool end in new[] { false, true })
+                        {
+                            await form.BrowserCore.ExecuteScriptAsync(
+                                "(()=>{const h=document.querySelector('.lobby-hero'),r=h.getBoundingClientRect();"
+                                + "h.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',clientX:"
+                                + (end ? "r.right" : "r.left") + ",clientY:" + (end ? "r.bottom" : "r.top") + "}));})()");
+                            await Task.Delay(400);
+                            if (await form.BrowserCore.ExecuteScriptAsync(heroBounds) != "true")
+                                throw new InvalidOperationException("Lobby parallax exposed an edge at " + target.Width);
+                        }
+                        await form.BrowserCore.ExecuteScriptAsync(
+                            "document.querySelector('.lobby-hero').dispatchEvent(new PointerEvent('pointerleave'))");
+
                     }
                 }
                 await form.SetResolutionPreviewAsync(null);
@@ -346,20 +381,26 @@ internal static class NativeShellWebSmoke
                 if (dashboard != "true")
                     throw new InvalidOperationException("Editorial home, category catalog or pinned update entry is missing.");
                 Console.WriteLine("PASS: Editorial home keeps game catalog separate and Updates reachable.");
-                string spotlightGeometry = await form.BrowserCore.ExecuteScriptAsync("""
+                string spotlightGeometry = "";
+                for (int attempt = 0; attempt < 50; attempt++)
+                {
+                    spotlightGeometry = await form.BrowserCore.ExecuteScriptAsync("""
                     (()=>{const card=document.querySelector('.editorial-lounge-card');
                     const back=card?.querySelector('.editorial-lounge-back'),front=card?.querySelector('.editorial-lounge-front');
-                    const hero=document.querySelector('.lobby-hero'),planes=hero?.querySelectorAll('canvas.lobby-hero-layer');
+                    const hero=document.querySelector('.lobby-hero'),planes=hero?.querySelectorAll('img.lobby-hero-layer');
                     const arcade=document.querySelector('[data-testid=editorial-arcade] .keyart-plate');
-                    if(!card||!back||!front||!hero||planes?.length!==3||!arcade)return false;
+                    if(!card||!back||!front||!hero||planes?.length!==4||!arcade)return false;
                     const b=back.getBoundingClientRect(),f=front.getBoundingClientRect(),c=card.getBoundingClientRect();
                     return b.width>0&&Math.abs(b.width/b.height-960/440)<.04&&Math.abs(b.width-f.width)<1
                       &&Math.abs(b.height-f.height)<1&&b.width<=c.width+1&&b.height<=c.height+1
-                      &&Array.from(planes).every(p=>p.width>0&&p.height>0)
+                      &&Array.from(planes).every(p=>p.naturalWidth===2172&&p.naturalHeight===724)
                       &&arcade.getAttribute('src')?.endsWith('/arcade-games-tile.svg');})()
                     """);
+                    if (spotlightGeometry == "true") break;
+                    await Task.Delay(100);
+                }
                 if (spotlightGeometry != "true")
-                    throw new InvalidOperationException("Editorial lounge planes, hero strips or arcade artwork are not correctly configured.");
+                    throw new InvalidOperationException("Editorial lounge planes, native hero images or arcade artwork are not correctly configured.");
                 Console.WriteLine("PASS: Lounge layers preserve aspect ratio and hero has isolated image planes.");
                 await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('.lobby-nav [data-nav-icon=tables]')?.closest('button')?.click()");

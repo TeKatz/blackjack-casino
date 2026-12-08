@@ -710,3 +710,9 @@ frontend/.vite/
 /frontend/public/valley/ui/key-e.png
 /frontend/public/valley/ui/LICENSE.txt
 /frontend/public/valley/ui/manifest.json
+
+# Native-resolution lobby hero planes (canonical source in LobbyHero)
+/frontend/public/lobby/art/hero-room.png
+/frontend/public/lobby/art/hero-seating.png
+/frontend/public/lobby/art/hero-table.png
+/frontend/public/lobby/art/hero-front.png
