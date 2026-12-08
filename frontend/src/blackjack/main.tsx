@@ -17,6 +17,7 @@ import './table.css';
 import './premiumTable.css';
 import './tableRefinements.css';
 import './collectorVisuals.css';
+import '../layout/qhd.css';
 
 const money=(s:string)=>s.replace(/\B(?=(\d{3})+(?!\d))/g,',');
 const showMoney=(s:string)=>'$'+money(s);

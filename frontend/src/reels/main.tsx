@@ -13,6 +13,7 @@ import type {ReelsSpeed,ReelsReaction} from './reelsMotion';
 import './reels.css';
 import './reels-design.css';
 import './reels-reactive.css';
+import '../layout/qhd.css';
 
 const CHIPS=[1,5,25,100,500,1000];
 const money=(value:string)=>'$'+Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});

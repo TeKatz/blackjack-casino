@@ -1,0 +1,95 @@
+/* Large desktop layout: FHD and compact layouts keep their original CSS.
+   This bounded length follows the smaller dimension relative to 1920 × 1080.
+   No browser zoom, raster text, or changes to logical game coordinates. */
+:root {
+  --casino-qhd-active: 0;
+  --casino-desktop-unit: 1px;
+}
+@media (min-width: 2100px) and (min-height: 1180px) {
+  :root {
+    --casino-qhd-active: 1;
+    --casino-desktop-unit: clamp(1px, min(.052083333vw, .092592593dvh), 1.333333px);
+  }
+  :root .bj-layout { grid-template-columns:minmax(0,1fr) calc(300 * var(--casino-desktop-unit)); }
+  :root .bj-card.bj-motion-card { width:calc(82 * var(--casino-desktop-unit));height:calc(120 * var(--casino-desktop-unit)); }
+  :root .bj-ai .bj-card.bj-motion-card { width:calc(41 * var(--casino-desktop-unit));height:calc(60 * var(--casino-desktop-unit)); }
+  :root .bj-card .bj-rank { font-size:calc(21 * var(--casino-desktop-unit)); }
+  :root .bj-card .bj-suit { font-size:calc(42 * var(--casino-desktop-unit)); }
+  :root .bj-actions { max-width:calc(840 * var(--casino-desktop-unit));gap:calc(12 * var(--casino-desktop-unit)); }
+  :root .bj-actions button { min-height:calc(42 * var(--casino-desktop-unit)); }
+  :root .bj-hand { min-width:calc(230 * var(--casino-desktop-unit)); }
+  :root .bj-status { max-width:min(100%,calc(700 * var(--casino-desktop-unit))); }
+  :root .bj-modal { width:min(100%,calc(790 * var(--casino-desktop-unit))); }
+  :root .roulette-room { max-width:calc(1920 * var(--casino-desktop-unit));padding-inline:calc(36 * var(--casino-desktop-unit)); }
+  :root .roulette-stage { gap:calc(24 * var(--casino-desktop-unit)); }
+  :root .roulette-wheel-slot .roulette-wheel { width:min(100cqw,100cqh,calc(650 * var(--casino-desktop-unit))); }
+  :root .roulette-cell { font-size:calc(19 * var(--casino-desktop-unit)); }
+  :root .roulette-chip { width:calc(72 * var(--casino-desktop-unit)); }
+  :root .roulette-history { height:calc(36 * var(--casino-desktop-unit)); }
+  :root .roulette-history span { width:calc(29 * var(--casino-desktop-unit));height:calc(29 * var(--casino-desktop-unit));font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .roulette-board { grid-template-columns:calc(58 * var(--casino-desktop-unit)) minmax(0,1fr) calc(58 * var(--casino-desktop-unit));gap:calc(4 * var(--casino-desktop-unit)); }
+  :root .roulette-spin { min-height:calc(42 * var(--casino-desktop-unit)); }
+  :root .roulette-settlement { min-height:calc(145 * var(--casino-desktop-unit)); }
+  :root .poker-page .poker-felt { padding:calc(25 * var(--casino-desktop-unit));gap:calc(18 * var(--casino-desktop-unit)); }
+  :root .poker-page .poker-seat { padding:calc(9 * var(--casino-desktop-unit));gap:calc(6 * var(--casino-desktop-unit)); }
+  :root .poker-page .poker-seat b { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .poker-page .poker-card { width:calc(36 * var(--casino-desktop-unit));height:calc(49 * var(--casino-desktop-unit));font-size:calc(18 * var(--casino-desktop-unit)); }
+  :root .poker-page .poker-card b { font-size:calc(14 * var(--casino-desktop-unit)); }
+  :root .poker-page .poker-community .poker-card, :root .poker-page .poker-seat.player .poker-card { width:calc(49 * var(--casino-desktop-unit));height:calc(65 * var(--casino-desktop-unit));font-size:calc(26 * var(--casino-desktop-unit)); }
+  :root .poker-page .poker-community .poker-card b, :root .poker-page .poker-seat.player .poker-card b { font-size:calc(18 * var(--casino-desktop-unit)); }
+  :root .poker-page .poker-controls { gap:calc(8 * var(--casino-desktop-unit)); }
+  :root .poker-page .poker-controls input { width:calc(100 * var(--casino-desktop-unit)); }
+  :root .md-content { width:min(100%,calc(1560 * var(--casino-desktop-unit))); }
+  :root .md-columns { gap:calc(16 * var(--casino-desktop-unit)); }
+  :root .md-scorecard { padding:calc(13 * var(--casino-desktop-unit));gap:calc(7 * var(--casino-desktop-unit)); }
+  :root .md-category { min-height:calc(28 * var(--casino-desktop-unit));font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .md-category strong { font-size:calc(14 * var(--casino-desktop-unit));min-width:calc(50 * var(--casino-desktop-unit)); }
+  :root .md-die { width:min(18%,calc(110 * var(--casino-desktop-unit)));flex-basis:calc(110 * var(--casino-desktop-unit)); }
+  :root .md-die .md-die-stage { width:min(100%,calc(96 * var(--casino-desktop-unit))); }
+  :root .md-die-image { max-height:calc(122 * var(--casino-desktop-unit)); }
+  :root .reels-body { width:min(100%,calc(1530 * var(--casino-desktop-unit)));grid-template-columns:minmax(0,1fr) calc(332 * var(--casino-desktop-unit)); }
+  :root .reels-stage, :root .reels-cabinet-footer { width:min(100%,calc(775 * var(--casino-desktop-unit))); }
+  :root .reels-lightband { width:min(100%,calc(620 * var(--casino-desktop-unit))); }
+  :root .nine-layout, :root .vault-layout { grid-template-columns:minmax(0,1fr) calc(332 * var(--casino-desktop-unit)); }
+  :root .nine-reels { max-width:calc(660 * var(--casino-desktop-unit)); }
+  :root .nine-console { width:min(100%,calc(740 * var(--casino-desktop-unit))); }
+  :root .ruby-premium-shell .ruby-main, :root .ruby-main { max-width:calc(1650 * var(--casino-desktop-unit)); }
+  :root .content-grid:has(.machine) { grid-template-columns:minmax(0,1fr) minmax(calc(250 * var(--casino-desktop-unit)),calc(310 * var(--casino-desktop-unit))); }
+  :root .ce-header-inner { width:min(calc(100% - 66px),calc(1480 * var(--casino-desktop-unit))); }
+  :root .ce-main { width:min(calc(100% - 68px),calc(1480 * var(--casino-desktop-unit))); }
+  :root .ce-main-with-legacy { width:min(calc(100% - 34px),calc(1680 * var(--casino-desktop-unit))); }
+  :root .ce-stack-button { width:min(100%,calc(870 * var(--casino-desktop-unit))); }
+  :root .merge-workspace { grid-template-columns:minmax(0,1fr) clamp(310px,15.5vw,calc(310 * var(--casino-desktop-unit))); }
+  :root .merge-board-section { grid-template-columns:minmax(0,1fr) clamp(231px,12.1vw,calc(231 * var(--casino-desktop-unit))); }
+  :root .chill-content { max-width:calc(1920 * var(--casino-desktop-unit)); }
+  :root .sudoku-library, :root .sudoku-play { max-width:calc(1480 * var(--casino-desktop-unit)); }
+  :root .sudoku-board { width:min(100%,73vh,calc(780 * var(--casino-desktop-unit))); }
+  :root .sudoku-actions { max-width:calc(780 * var(--casino-desktop-unit)); }
+  :root .sudoku-variant { max-width:calc(1560 * var(--casino-desktop-unit)); }
+  :root .variant-layout { grid-template-columns:minmax(0,1fr) minmax(330px,calc(380 * var(--casino-desktop-unit))); }
+  :root .variant-grid { width:min(var(--variant-board-cap,calc(790 * var(--casino-desktop-unit))),calc(100dvh - 265px),calc(100vw - 650px)); }
+  :root .sol-cabinet, :root .sol-game, :root .memo-library, :root .memo-game { max-width:calc(1600 * var(--casino-desktop-unit)); }
+  :root .memory-library-open .memo-library { max-width:calc(1850 * var(--casino-desktop-unit)); }
+  :root .sweep-board-frame { max-width:min(74vh,calc(790 * var(--casino-desktop-unit))); }
+  :root .ws-library, :root .ws-game { max-width:calc(1500 * var(--casino-desktop-unit)); }
+  :root .ws-board { width:min(100%,74vh,calc(790 * var(--casino-desktop-unit))); }
+  :root .ws-album { max-width:calc(1450 * var(--casino-desktop-unit)); }
+  :root .jigsaw-shell { max-width:calc(1600 * var(--casino-desktop-unit)); }
+  :root .jigsaw-playing, :root .td-shell { max-width:calc(1900 * var(--casino-desktop-unit)); }
+  :root .td-phase2 { max-width:calc(1800 * var(--casino-desktop-unit)); }
+  :root .backroom-shell { max-width:calc(1740 * var(--casino-desktop-unit)); }
+  :root .gambit-fullscreen .gambit-page.in-battle .gambit-live-hand { height:clamp(264px,27vh,calc(264 * var(--casino-desktop-unit))); }
+  :root .gambit-live-hand .gambit-hand-slot > .gambit-card { max-width:calc(220 * var(--casino-desktop-unit)); }
+  :root .gambit-live-hand .gambit-hand-slot .gambit-card-hover-detail { width:calc(285 * var(--casino-desktop-unit));max-height:min(42vh,calc(310 * var(--casino-desktop-unit))); }
+  :root .gambit-shop-layout { max-width:calc(1600 * var(--casino-desktop-unit)); }
+  :root .gambit-shop-card-slot > .gambit-card, :root .gambit-shop-card-slot .gambit-shop-empty { max-width:calc(240 * var(--casino-desktop-unit)); }
+  :root .album-page .album-card-grid > .album-collection-card { max-width:calc(156 * var(--casino-desktop-unit)); }
+  :root .album-opening-panel { width:min(100%,calc(1220 * var(--casino-desktop-unit))); }
+  :root .album-reveal-grid { max-width:calc(1110 * var(--casino-desktop-unit)); }
+  :root .album-inspector { width:min(95vw,calc(900 * var(--casino-desktop-unit))); }
+  :root .scratch-ticket, :root .scratch-win-banner { max-width:calc(565 * var(--casino-desktop-unit)); }
+  :root .scratch-ticket-grid { max-width:calc(405 * var(--casino-desktop-unit)); }
+  :root .arcade-highscores-dialog { width:min(96vw,calc(860 * var(--casino-desktop-unit))); }
+  :root .valley-inventory-overlay { width:min(calc(100% - 24px),calc(840 * var(--casino-desktop-unit))); }
+  :root .valley-commerce { width:min(calc(100% - 24px),calc(820 * var(--casino-desktop-unit))); }
+}

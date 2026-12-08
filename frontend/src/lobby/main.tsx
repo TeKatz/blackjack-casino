@@ -54,6 +54,7 @@ import './lobby.css';
 import {SunsetLobbyArt} from './LobbyDashboard';
 import './lobbyDashboard.css';
 import './editorialHome.css';
+import '../layout/qhd.css';
 
 type Filter = 'all'|'tables'|'slots'|'adventure'|'relax'|'empire'|'collections'|'scratchcards'|'shop'|'stats'|'season'|'challenges'|'vault'|'daily'|'profile';
 const artOrder = ['blackjack','roulette','texas-holdem','kniffel','chill-lounge','casino-empire','midnight-reels',

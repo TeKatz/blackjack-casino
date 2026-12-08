@@ -348,6 +348,52 @@ internal static class NativeShellWebSmoke
                         + " && document.body.children.length>0)");
                     if (domReady != "true")
                         throw new InvalidOperationException(mode + " did not render its React document.");
+                    // Exercise the real mode document at both release viewport sizes.
+                    // Restore native metrics before the original interaction checks.
+                    string beforePreview = await form.BrowserCore!.ExecuteScriptAsync(viewportMetrics);
+                    try
+                    {
+                        foreach (var target in new[] { new Size(1920, 1080), new Size(2560, 1440) })
+                        {
+                            await form.SetResolutionPreviewAsync(target);
+                            bool qhd = target.Width == 2560;
+                            string expected = qhd ? "1" : "0";
+                            bool responsive = false;
+                            for (int attempt = 0; attempt < 30; attempt++)
+                            {
+                                string result = await form.BrowserCore!.ExecuteScriptAsync(
+                                    $"window.innerWidth==={target.Width} && window.innerHeight==={target.Height} && "
+                                    + $"getComputedStyle(document.documentElement).getPropertyValue('--casino-qhd-active').trim()==='{expected}'");
+                                if (result == "true") { responsive = true; break; }
+                                await Task.Delay(100);
+                            }
+                            if (!responsive)
+                                throw new InvalidOperationException($"{mode}: missing responsive CSS at {target.Width} × {target.Height}.");
+                            if (qhd && mode == "roulette")
+                            {
+                                string geometry = await form.BrowserCore!.ExecuteScriptAsync(
+                                    "(()=>{const room=document.querySelector('.roulette-room'),stage=document.querySelector('.roulette-stage');"
+                                    + "if(!room||!stage)return false;const r=room.getBoundingClientRect(),s=stage.getBoundingClientRect();"
+                                    + "return r.width>2100&&r.right<=innerWidth+2&&s.left>=r.left-2&&s.right<=r.right+2;})()");
+                                if (geometry != "true")
+                                    throw new InvalidOperationException("Roulette QHD room did not use the wider viewport.");
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        await form.SetResolutionPreviewAsync(null);
+                    }
+                    bool restoredPreview = false;
+                    for (int attempt = 0; attempt < 50; attempt++)
+                    {
+                        if (await form.BrowserCore!.ExecuteScriptAsync(viewportMetrics) == beforePreview)
+                        { restoredPreview = true; break; }
+                        await Task.Delay(100);
+                    }
+                    if (!restoredPreview)
+                        throw new InvalidOperationException(mode + " did not restore native viewport after QHD checks.");
+                    Console.WriteLine("PASS: Full HD and QHD responsive CSS: " + mode);
                     if (mode is "blackjack" or "roulette")
                     {
                         // The native veil must remain until WebView2 is ready

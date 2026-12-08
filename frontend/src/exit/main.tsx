@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import './exit.css';
+import '../layout/qhd.css';
 
 type Language='en'|'de';
 type HostMessage={type:string;language?:string};

@@ -10,6 +10,7 @@ import {revealDuration} from './reelMotion';
 import type {NineReelSpeed} from './reelMotion';
 import './nineLives.css';
 import './nineLivesEnhancements.css';
+import '../layout/qhd.css';
 
 const PREVIEW:NineLivesSymbol[]=['BlackCat','Yarn','Fishbone','WhiteCat','Bonus','Bell','Fishbone','TabbyCat','Wild'];
 const SPEED_KEY='nine-lives-reel-speed';

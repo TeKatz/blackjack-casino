@@ -7,6 +7,7 @@ import {MergeItemArt} from './ItemArt';
 import {RestorationScene} from './RestorationScene';
 import {MergeAmbient} from './Ambient';
 import './merge.css';
+import '../layout/qhd.css';
 
 const dictionary={
  en:{space:'FREE CELLS',restoration:'RENOVATION POINTS',chapter:'RESTORATION AREA',

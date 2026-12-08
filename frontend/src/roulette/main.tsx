@@ -20,3 +20,5 @@ function App(){
  return <div className="roulette-shell" data-motion={snapshot?.motion!==false&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches}><div className="roulette-ambience" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="roulette-masthead"><span className="roulette-brand-mark">◉</span><div><strong>THE MIDNIGHT CLUB</strong><small>GRAND ROULETTE · HIGH LIMIT</small></div><span className="roulette-masthead-right">EUROPEAN TABLE &nbsp; • &nbsp; 37 POCKETS</span></div>{snapshot?<RouletteTable {...snapshot} motion={snapshot.motion&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches} onBack={close}/>:<div className="roulette-loading">Preparing your table…</div>}</div>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);
+
+import '../layout/qhd.css';

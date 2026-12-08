@@ -15,6 +15,7 @@ import './indianRuby.css';
 import './rubyPremium.css';
 import './sunsetExtensions.css';
 import './sunsetRefinements.css';
+import '../layout/qhd.css';
 
 const PREVIEW:SymbolId[]=[
  'Queen','Vase','Ace','Necklace','Ten',

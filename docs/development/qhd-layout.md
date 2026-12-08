@@ -1,0 +1,7 @@
+# Desktop resolution layout
+
+The visual acceptance targets are 1920 × 1080 and 2560 × 1440 CSS pixels. The shared `frontend/src/layout/qhd.css` stylesheet is loaded by the React entry points. It activates from 2100 × 1180 and uses a bounded fluid length based on the smaller viewport dimension relative to Full HD. It changes explicit layout constraints rather than browser zoom or logical game coordinates. Existing small-window and Full HD CSS stays in effect outside the large-desktop query. Native Windows DPI can reduce the effective CSS viewport; F8 exposes exact target metrics for testing. UHD is not a release acceptance target.
+
+The initial pass expands Blackjack, Roulette, Poker, Dice, slot cabinets, Empire, Merge, Lounge boards and selected Gambit, Valley, album and arcade surfaces. Fixed-aspect renderers retain their logical coordinates and existing resize paths. The Hotline simulated desktop and standalone Godot game retain their existing layouts; their visual acceptance remains separate. No save, wager, reward or game-rule changes are involved.
+
+Native WebView2 smoke checks the active stylesheet at both target resolutions on the existing mode routes, measures Roulette's actual widened table and restores native metrics before the interaction checks. These are geometry checks, not visual approval. Each mode still needs hands-on validation, including long labels, split hands, dialogs, game states, resize and native DPI. The change is reversible as one commit.

@@ -7,6 +7,7 @@ import CasinoStackArt from './CasinoStackArt';
 import BuildingArtwork from './BuildingArtwork';
 import {EmpireLegacyPanel} from './EmpireLegacyPanel';
 import './empire.css';
+import '../layout/qhd.css';
 
 const names:Record<string,string>={
   cashier:'Casino-Kasse',slots:'Automatenhalle',tables:'Kartensalon',bar:'Midnight Bar',

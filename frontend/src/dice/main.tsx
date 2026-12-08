@@ -9,6 +9,7 @@ import {diceSkin} from './diceSkins';
 import {DICE_ROLL_FALLBACK_MS,nextPresentedRoll,receiptHasSnapshot,scoreKind} from './presentation';
 import type {PresentedRoll} from './presentation';
 import './dice.css';
+import '../layout/qhd.css';
 
 const names:Record<'de'|'en',Record<DiceCategory,string>>={
  en:{Ones:'Ones',Twos:'Twos',Threes:'Threes',Fours:'Fours',Fives:'Fives',Sixes:'Sixes',
