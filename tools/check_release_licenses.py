@@ -9,6 +9,8 @@ from check_asset_licenses import check as check_assets
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {
+    "LICENSE.txt": "LICENSE",
+    "COMMUNITY-CONTENT.md": "COMMUNITY-CONTENT.md",
     "THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt",
     "Licenses/ASSET-LICENSES.json": "frontend/src/lobby/asset-licenses.json",
     "Licenses/GeneralUser-GS-license.txt": "src/BlackjackCasino.Assets/Music/GeneralUser-GS-license.txt",

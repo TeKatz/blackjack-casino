@@ -2,6 +2,12 @@
 
 The Midnight Club is an offline-first, play-money Windows casino. Gameplay and visual direction come from the game director; engineers and coding agents handle technical implementation, verification and release delivery.
 
+## Licensing and contributions
+
+The project is proprietary and publicly readable. See the [project license](LICENSE), [community content policy](COMMUNITY-CONTENT.md) and [third-party notices](THIRD-PARTY-NOTICES.txt). Build and development instructions are intended for authorized contributors. Repository visibility and contribution instructions do not grant an open-source license or unrestricted reuse rights.
+
+Before incorporating external code, art or other submissions, verify the submitter's rights and obtain an explicit, recorded permission suitable for the project's intended commercial distribution. Do not assume a transfer of copyright or retroactive rights in earlier contributions. Preserve every applicable third-party notice and license. No new contributor agreement or blanket copyright assignment is created by this document.
+
 ## Before starting
 
 1. Inspect recent branches and open pull requests. The Development publisher is pinned to `dev`; `main` is the tested integration baseline. Verify both workflow guards before changing release routing.

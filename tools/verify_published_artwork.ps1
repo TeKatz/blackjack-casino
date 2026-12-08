@@ -29,6 +29,8 @@ function Require-PackageFile([string]$relative, [string]$expectedSha = '') {
 try {
     Require-PackageFile 'BlackjackCasino.NativeShell.exe'
     Require-PackageFile 'BlackjackCasino.Desktop.exe'
+    Require-PackageFile 'LICENSE.txt' (Get-FileHash (Join-Path $PSScriptRoot '../LICENSE') -Algorithm SHA256).Hash
+    Require-PackageFile 'COMMUNITY-CONTENT.md' (Get-FileHash (Join-Path $PSScriptRoot '../COMMUNITY-CONTENT.md') -Algorithm SHA256).Hash
     Require-PackageFile 'THIRD-PARTY-NOTICES.txt' (Get-FileHash (Join-Path $PSScriptRoot '../THIRD-PARTY-NOTICES.txt') -Algorithm SHA256).Hash
     Require-PackageFile 'Licenses/ASSET-LICENSES.json' (Get-FileHash (Join-Path $PSScriptRoot '../frontend/src/lobby/asset-licenses.json') -Algorithm SHA256).Hash
     Require-PackageFile 'Licenses/GeneralUser-GS-license.txt' (Get-FileHash (Join-Path $source 'Music/GeneralUser-GS-license.txt') -Algorithm SHA256).Hash

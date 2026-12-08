@@ -13,6 +13,8 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = (
     "README.md",
+    "LICENSE",
+    "COMMUNITY-CONTENT.md",
     "AGENTS.md",
     "CONTRIBUTING.md",
     "docs/architecture.md",
@@ -24,6 +26,7 @@ REQUIRED = (
 )
 DOCS = (
     "README.md",
+    "COMMUNITY-CONTENT.md",
     "AGENTS.md",
     "CONTRIBUTING.md",
     "docs/modernization-roadmap.md",

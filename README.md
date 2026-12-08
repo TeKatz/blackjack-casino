@@ -64,4 +64,14 @@ For contributors and curious players:
 - **[Asset pipeline and provenance](docs/development/asset-pipeline.md)** — offline assets, source ownership and packaging checks.
 - **[Releases and branches](docs/branching-and-release-policy.md)** — Stable and Development delivery.
 
+## License and community content
+
+The Midnight Club is proprietary software — all rights reserved for protected project-owned material. This public repository is available for viewing and GitHub's permitted forking functionality; it is not an open-source license grant. Lawfully obtained official builds may be played for personal use. Monetized gameplay videos and streams, screenshots and noncommercial fan art are permitted under the separate community policy.
+
+- [Project license](LICENSE) — bilingual scope, reservations and statutory exceptions.
+- [Community content policy](COMMUNITY-CONTENT.md) — gameplay, streaming, fan art and monetization.
+- [Third-party notices](THIRD-PARTY-NOTICES.txt) — original component licenses remain in effect.
+
+Commercial end-user terms and the privacy notice are separate release requirements.
+
 **The Midnight Club is a fictional play-money game. Virtual credits have no cash value.**

@@ -11,6 +11,7 @@ export function AssetCredits({de}:{de:boolean}) {
       {a.licenseUrl&&<p>{de?'Lizenz':'License'}: <span className="lobby-license-url">{a.licenseUrl}</span></p>}
       {a.changes&&<p>{de?'Änderungen / Hinweise':'Changes / notes'}: {a.changes}</p>}
     </div>)}</section>)}
+    <section><h3>{de?'Projektlizenz':'Project license'}</h3><p>{de?'The Midnight Club ist proprietäre Software. Gameplay-Aufnahmen, monetarisierte Streams und nichtkommerzielle Fan-Art sind im Rahmen der Creator-Richtlinien erlaubt. Die Projektlizenz und Community-Richtlinien liegen als LICENSE.txt und COMMUNITY-CONTENT.md im Spielordner bei. Fremdlizenzen bleiben unberührt.':'The Midnight Club is proprietary software. Gameplay recordings, monetized streams and noncommercial fan art are permitted within the community content policy. The project license and community policy are included as LICENSE.txt and COMMUNITY-CONTENT.md in the game directory. Third-party licenses remain unaffected.'}</p></section>
     <section><h3>{de?'Software und vollständige Lizenztexte':'Software and full license texts'}</h3><p>Godot · MIT; React / React DOM / PixiJS · MIT; .NET / Windows Desktop Runtime; Microsoft WebView2 SDK.</p><p>{de?'Vollständige Hinweise: THIRD-PARTY-NOTICES.txt im Spielordner sowie Licenses/Native/ und ModernFrontend/licenses/frontend-dependencies.txt.':'Full notices: THIRD-PARTY-NOTICES.txt in the game directory plus Licenses/Native/ and ModernFrontend/licenses/frontend-dependencies.txt.'}</p></section>
   </details>;
 }

@@ -1,6 +1,6 @@
 # Asset provenance and licensing
 
-The repository is publicly readable, but does not contain a root source-code license. No new license is granted by this document. Establish the intended source-code distribution terms explicitly before adding a license.
+The repository remains publicly readable. The [proprietary project license](../../LICENSE) reserves rights in protected project-owned material, and the [community content policy](../../COMMUNITY-CONTENT.md) permits defined gameplay and fan content. Neither overrides applicable third-party licenses. This provenance document grants no separate rights.
 
 | Material | Source / evidence |
 | --- | --- |

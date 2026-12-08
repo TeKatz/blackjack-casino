@@ -26,7 +26,8 @@ This is the documentation entry point for **The Midnight Club**. The [README](..
 - [Player-facing patchnotes](patchnotes/README.md) — bilingual editorial entries and automatic release generation.
 - [Maintenance acceptance](development/maintenance-acceptance.md) — performance changes, release evidence and final acceptance checklist.
 - [Asset pipeline](development/asset-pipeline.md) — shared source artwork, generated browser paths, packaging and size evidence.
-- [Asset provenance](development/asset-provenance.md) — licensing inventory and unresolved rights verification.
+- [Asset provenance](development/asset-provenance.md) — licensing inventory and rights evidence.
+- [Proprietary project license](../LICENSE) and [community content policy](../COMMUNITY-CONTENT.md) — source rights and creator permissions.
 - [Architecture](architecture.md) — native host, C# rules and receipt journals, WebView2 and native data profiles.
 - [Contributing](../CONTRIBUTING.md) — Windows build, test and pull-request guidance.
 - [Branch and release policy](branching-and-release-policy.md) — current `dev`, `main` and tagged releases.
