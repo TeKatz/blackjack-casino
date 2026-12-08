@@ -115,6 +115,8 @@ internal static class NativeShellWebSmoke
 
                 // The same native preview used by F8 must produce real responsive
                 // viewport metrics, even on a runner without a 4K monitor.
+                const string viewportMetrics = "JSON.stringify([window.innerWidth,window.innerHeight,window.devicePixelRatio])";
+                string originalMetrics = await form.BrowserCore!.ExecuteScriptAsync(viewportMetrics);
                 foreach (var target in new[] { new System.Drawing.Size(2560, 1440), new System.Drawing.Size(3840, 2160) })
                 {
                     await form.SetResolutionPreviewAsync(target);
@@ -130,10 +132,16 @@ internal static class NativeShellWebSmoke
                         throw new InvalidOperationException($"Resolution preview did not expose {target.Width} × {target.Height} CSS pixels.");
                 }
                 await form.SetResolutionPreviewAsync(null);
-                await Task.Delay(150);
-                string nativeMetrics = await form.BrowserCore!.ExecuteScriptAsync("window.innerWidth<3840 && window.innerHeight<2160");
-                if (nativeMetrics != "true")
-                    throw new InvalidOperationException("Resolution preview did not restore native metrics.");
+                string nativeMetrics = "";
+                for (int attempt = 0; attempt < 50; attempt++)
+                {
+                    nativeMetrics = await form.BrowserCore!.ExecuteScriptAsync(viewportMetrics);
+                    if (nativeMetrics == originalMetrics) break;
+                    await Task.Delay(100);
+                }
+                if (nativeMetrics != originalMetrics)
+                    throw new InvalidOperationException(
+                        $"Resolution preview did not restore native metrics. Expected {originalMetrics}, actual {nativeMetrics}.");
                 var fit = NativeShellForm.FitResolutionPreview(new System.Drawing.Size(1920, 1080), new System.Drawing.Size(3840, 2160));
                 if (fit != new System.Drawing.Rectangle(0, 0, 1920, 1080))
                     throw new InvalidOperationException("4K fit geometry is incorrect.");

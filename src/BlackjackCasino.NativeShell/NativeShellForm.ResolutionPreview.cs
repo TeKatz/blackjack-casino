@@ -14,7 +14,7 @@ internal sealed partial class NativeShellForm
     private Size? resolutionTarget;
     private string? resolutionBaseTitle;
     private WebView2? resolutionAppliedBrowser;
-    private bool resolutionBusy, resolutionQueued;
+    private readonly SemaphoreSlim resolutionGate = new(1, 1);
     private bool ResolutionToolsEnabled => unattendedSmoke || !managedRelease
         || NativeInstallChannel == UpdateChannel.Development;
 
@@ -87,6 +87,7 @@ internal sealed partial class NativeShellForm
             && size != new Size(2560, 1440) && size != new Size(3840, 2160))
             throw new ArgumentOutOfRangeException(nameof(target));
         resolutionTarget = target;
+        resolutionResize.Stop();
         if (browser is { } web) await ApplyResolutionPreviewAsync(web);
     }
 
@@ -94,18 +95,17 @@ internal sealed partial class NativeShellForm
     {
         if (closing || web != browser || web.CoreWebView2 is null) return;
         // A resize and a preset change may arrive while CDP is completing.
-        // Coalesce them and always apply the latest request to the current view.
-        if (resolutionBusy) { resolutionQueued = true; return; }
-        resolutionBusy = true;
+        // Serialize them, read the latest target inside the gate, and do not
+        // report completion to a reset caller while an override is still active.
+        await resolutionGate.WaitAsync();
         try
         {
-            var core = web.CoreWebView2;
+            if (closing || web != browser || web.CoreWebView2 is not { } core) return;
             if (resolutionTarget is not { } target)
             {
                 if (resolutionAppliedBrowser == web)
-                    await core.CallDevToolsProtocolMethodAsync("Emulation.clearDeviceMetricsOverride", "{}");
+                    await RestoreNativeResolutionAsync(web);
                 if (closing || web != browser) return;
-                resolutionAppliedBrowser = null;
                 web.Dock = DockStyle.Fill;
                 Text = resolutionBaseTitle ?? "Blackjack Casino";
                 return;
@@ -139,8 +139,7 @@ internal sealed partial class NativeShellForm
             resolutionTarget = null;
             try
             {
-                if (web.CoreWebView2 is { } core)
-                    await core.CallDevToolsProtocolMethodAsync("Emulation.clearDeviceMetricsOverride", "{}");
+                await RestoreNativeResolutionAsync(web);
             }
             catch (Exception resetError) when (resetError is COMException or InvalidOperationException) { }
             if (closing || web != browser) return;
@@ -153,14 +152,36 @@ internal sealed partial class NativeShellForm
         }
         finally
         {
-            resolutionBusy = false;
-            if (resolutionQueued && !closing)
-            {
-                resolutionQueued = false;
-                resolutionResize.Stop();
-                resolutionResize.Start();
-            }
+            resolutionGate.Release();
         }
+    }
+
+    private async Task RestoreNativeResolutionAsync(WebView2 web)
+    {
+        if (closing || web != browser || web.CoreWebView2 is not { } core) return;
+
+        // Explicitly remove the emulated viewport, DPR and compositor scale
+        // before clearing the override. A CDP acknowledgement alone is not a
+        // native controller resize, especially when QHD and UHD have the same fit.
+        await core.CallDevToolsProtocolMethodAsync("Emulation.setDeviceMetricsOverride",
+            "{\"width\":0,\"height\":0,\"deviceScaleFactor\":0,\"mobile\":false,\"scale\":1}");
+        if (closing || web != browser) return;
+        await core.CallDevToolsProtocolMethodAsync("Emulation.clearDeviceMetricsOverride", "{}");
+        if (closing || web != browser) return;
+
+        // Force a real child-window bounds change even when letterboxing did
+        // not change the host size, so WebView2 publishes its native viewport.
+        web.Dock = DockStyle.None;
+        Size nativeSize = content.ClientSize;
+        if (nativeSize.Width > 1 && nativeSize.Height > 0)
+        {
+            web.Bounds = new Rectangle(0, 0, nativeSize.Width - 1, nativeSize.Height);
+            await Task.Yield();
+            if (closing || web != browser) return;
+        }
+        web.Dock = DockStyle.Fill;
+        content.PerformLayout();
+        resolutionAppliedBrowser = null;
     }
 
     private void DisposeResolutionPreview()
