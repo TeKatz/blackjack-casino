@@ -445,10 +445,10 @@
   :root .casino-lobby-shell .season-tier-symbol { font-size:calc(38 * var(--casino-desktop-unit))!important; }
   :root .casino-lobby-shell .season-page .season-library-state, :root .casino-lobby-shell .season-tier-state { font-size:calc(9 * var(--casino-desktop-unit))!important; }
   :root .casino-lobby-shell .season-view-count { font-size:calc(10 * var(--casino-desktop-unit))!important; }
-  :root .casino-lobby-shell .vault-page .vault-chamber { padding:calc(26 * var(--casino-desktop-unit));gap:calc(22 * var(--casino-desktop-unit)); }
-  :root .casino-lobby-shell .vault-page .vault-chamber-art { min-height:calc(282 * var(--casino-desktop-unit)); }
-  :root .casino-lobby-shell .vault-page .vault-door { width:min(calc(220 * var(--casino-desktop-unit)),100%); }
-  :root .casino-lobby-shell .vault-page .vault-progress-track { height:calc(18 * var(--casino-desktop-unit)); }
+  :root .casino-lobby-shell .vault-page .vault-chamber { grid-template-columns:minmax(calc(270 * var(--casino-desktop-unit)),.76fr) minmax(0,1.4fr);gap:calc(32 * var(--casino-desktop-unit));min-height:calc(318 * var(--casino-desktop-unit));padding:calc(22 * var(--casino-desktop-unit)) calc(28 * var(--casino-desktop-unit)); }
+  :root .casino-lobby-shell .vault-page .vault-chamber-art { height:calc(250 * var(--casino-desktop-unit));min-height:calc(250 * var(--casino-desktop-unit)); }
+  :root .casino-lobby-shell .vault-page .vault-door { inset:calc(11 * var(--casino-desktop-unit));width:auto;height:auto;aspect-ratio:auto;gap:calc(5 * var(--casino-desktop-unit));padding:calc(12 * var(--casino-desktop-unit)) calc(15 * var(--casino-desktop-unit));border-width:calc(4 * var(--casino-desktop-unit)); }
+  :root .casino-lobby-shell .vault-page .vault-progress-track { height:calc(20 * var(--casino-desktop-unit)); }
   :root .casino-lobby-shell .vault-page .vault-break { padding:calc(16 * var(--casino-desktop-unit));min-height:calc(48 * var(--casino-desktop-unit)); }
   :root .casino-lobby-shell .vault-page .vault-tier-track span { padding:calc(12 * var(--casino-desktop-unit)) calc(5 * var(--casino-desktop-unit)); }
   :root .casino-lobby-shell .vault-page .vault-details-grid > div { padding:calc(15 * var(--casino-desktop-unit));gap:calc(7 * var(--casino-desktop-unit)); }
@@ -461,8 +461,15 @@
   :root .casino-lobby-shell .vault-page .vault-details-grid span { font-size:calc(11 * var(--casino-desktop-unit)); }
   :root .casino-lobby-shell .vault-page .vault-details-grid strong { font-size:calc(20 * var(--casino-desktop-unit)); }
   :root .casino-lobby-shell .vault-page .vault-reward h2 { font-size:calc(30 * var(--casino-desktop-unit)); }
-  :root .casino-lobby-shell .vault-page .vault-door span { font-size:calc(86 * var(--casino-desktop-unit)); }
   :root .casino-lobby-shell .vault-page .vault-tier-name { font-size:calc(29 * var(--casino-desktop-unit))!important; }
+  /* Preserve the inset door geometry and individually scale its engraved details. */
+  :root .casino-lobby-shell .vault-page .vault-safe-body { width:min(100%,calc(270 * var(--casino-desktop-unit)));height:calc(219 * var(--casino-desktop-unit));border-width:calc(7 * var(--casino-desktop-unit));border-radius:calc(20 * var(--casino-desktop-unit)); }
+  :root .casino-lobby-shell .vault-page .vault-stage-glow { width:min(96%,calc(310 * var(--casino-desktop-unit)));height:calc(215 * var(--casino-desktop-unit)); }
+  :root .casino-lobby-shell .vault-page .vault-door-engraving { font-size:calc(9 * var(--casino-desktop-unit));line-height:1.1;white-space:nowrap;transform:none;max-width:100%; }
+  :root .casino-lobby-shell .vault-page .vault-safe-wheel { width:calc(85 * var(--casino-desktop-unit));height:calc(85 * var(--casino-desktop-unit));flex-basis:calc(85 * var(--casino-desktop-unit));font-size:calc(54 * var(--casino-desktop-unit))!important;border-width:calc(6 * var(--casino-desktop-unit)); }
+  :root .casino-lobby-shell .vault-page .vault-door b { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .casino-lobby-shell .vault-page .vault-hinge { right:calc(-14 * var(--casino-desktop-unit));width:calc(9 * var(--casino-desktop-unit));height:calc(65 * var(--casino-desktop-unit)); }
+  :root .casino-lobby-shell .vault-page .vault-bolt { width:calc(12 * var(--casino-desktop-unit));height:calc(12 * var(--casino-desktop-unit)); }
   :root .casino-lobby-shell .editorial-daily-page { gap:calc(18 * var(--casino-desktop-unit)); }
   :root .casino-lobby-shell .editorial-daily-page .dashboard-daily { max-width:none;width:100%;padding:calc(20 * var(--casino-desktop-unit));gap:calc(15 * var(--casino-desktop-unit)); }
   :root .casino-lobby-shell .editorial-daily-page .daily-visual { min-height:calc(145 * var(--casino-desktop-unit)); }

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "Vault facade QHD geometry",
+      "titleDe": "QHD-Tresordarstellung korrigiert",
+      "description": "The Vault engraving stays inside its door, with proportionate safe and wheel dimensions and no overlap with the progress panel.",
+      "descriptionDe": "Die Tresorgravur bleibt innerhalb der Tür. Tresor und Drehrad skalieren proportional, ohne die Fortschrittsanzeige zu überlagern."
+    }
+  ]
+}

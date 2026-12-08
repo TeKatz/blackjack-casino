@@ -277,6 +277,40 @@ internal static class NativeShellWebSmoke
                             }
                             if (!measured)
                                 throw new InvalidOperationException("Lobby secondary page QHD geometry: " + page.Nav + " at " + target.Width);
+                            if (page.Nav == "vault")
+                            {
+                                // Check the actual engraved text bounds, not only the page heading.
+                                // A broad .vault-door span rule previously enlarged the engraving
+                                // to the wheel's font size and let it paint across the progress panel.
+                                const string facadeProbe = """
+                                    (()=>{const safe=document.querySelector('.vault-safe-body'),
+                                      door=document.querySelector('.vault-door'),
+                                      engraving=document.querySelector('.vault-door-engraving'),
+                                      wheel=document.querySelector('.vault-safe-wheel'),
+                                      details=document.querySelector('.vault-chamber-details');
+                                      if(!safe||!door||!engraving||!wheel||!details)return false;
+                                      const box=e=>e.getBoundingClientRect(),s=box(safe),d=box(door),w=box(wheel),p=box(details);
+                                      const range=document.createRange();range.selectNodeContents(engraving);
+                                      const e=range.getBoundingClientRect();
+                                      const font=parseFloat(getComputedStyle(engraving).fontSize);
+                                      const inside=(a,b)=>a.left>=b.left-2&&a.right<=b.right+2&&a.top>=b.top-2&&a.bottom<=b.bottom+2;
+                                      if(innerWidth===1920){window.__vaultFhd={width:safe.offsetWidth,font};}
+                                      const b=window.__vaultFhd;
+                                      return font<=16&&inside(e,d)&&inside(w,d)&&inside(d,s)
+                                        &&s.right<=p.left&&e.right<=p.left
+                                        &&(innerWidth===1920||!!b&&safe.offsetWidth>=b.width*1.18&&font>=b.font*1.18);
+                                    })()
+                                    """;
+                                bool facadeOk = false;
+                                for (int attempt = 0; attempt < 50; attempt++)
+                                {
+                                    if (await form.BrowserCore.ExecuteScriptAsync(facadeProbe) == "true")
+                                    { facadeOk = true; break; }
+                                    await Task.Delay(100);
+                                }
+                                if (!facadeOk)
+                                    throw new InvalidOperationException("Vault engraving or wheel escaped the inset door at " + target.Width);
+                            }
                             if (page.Nav == "news")
                                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.news-editorial-close')?.click()");
                             await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.lobby-nav-item:has([data-nav-icon=all])')?.click()");
