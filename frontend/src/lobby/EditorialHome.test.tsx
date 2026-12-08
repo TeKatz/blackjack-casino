@@ -20,7 +20,15 @@ describe('editorial home',()=>{
   expect(html).toContain('data-daily-reward-day="1"');expect(html).not.toContain('data-lobby-id');
   for(const id of ['tables','slots','adventure','empire'])expect(html).toContain('editorial-art-world-'+id);
   expect(html).toContain('data-lounge-parallax');expect(html).toContain('editorial-lounge-back');expect(html).toContain('editorial-lounge-front');
-  expect(html.match(/<canvas class="lobby-hero-layer lobby-hero-layer-/g)?.length).toBe(3);expect(html).toContain('data-testid="editorial-arcade"');expect(html).toContain('Arcade Games');expect(html).not.toContain('Adventure &amp; Arcade');expect(html).toContain('editorial-feature-slide is-active');
+  expect(html.match(/<img[^>]*class="lobby-hero-layer lobby-hero-layer-/g)).toHaveLength(4);
+  for(const [plane,file] of [['back','hero-room.png'],['mid','hero-seating.png'],['table','hero-table.png'],['front','hero-front.png']]){
+   const tag=html.match(new RegExp('<img[^>]*class="lobby-hero-layer lobby-hero-layer-'+plane+'"[^>]*>'))?.[0];
+   expect(tag).toBeDefined();
+   expect(tag).toContain('src="/lobby/art/'+file+'"');
+   expect(tag).toContain('width="2172"');
+   expect(tag).toContain('height="724"');
+  }
+  expect(html).not.toContain('<canvas class="lobby-hero-layer');expect(html).toContain('data-testid="editorial-arcade"');expect(html).toContain('Arcade Games');expect(html).not.toContain('Adventure &amp; Arcade');expect(html).toContain('editorial-feature-slide is-active');
   expect(html).toContain('data-art-format="wide"');expect(html).toContain('data-art-format="tile"');
   expect(html).toContain('/lobby/keyart-formats/blackjack-tile.svg');
  });
