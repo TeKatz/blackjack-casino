@@ -10,9 +10,12 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
       "source": "https://github.com/game-icons/icons/tree/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc",
       "asset": "Gambit/glyphs/",
-      "changes": "Original SVGs; interface colors and composition applied.",
+      "changes": "Original SVGs; interface colors and composition applied. Icons distributed by Game-Icons.net (https://game-icons.net/); author https://lorcblog.blogspot.com/.",
       "required": true,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/glyphs/*.svg"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -24,7 +27,10 @@
       "asset": "Gambit/external/spells/",
       "changes": "Original media unchanged; paths normalized.",
       "required": true,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/spells/**/*.png"
+      ]
     },
     {
       "area": "Midnight Hotline",
@@ -36,7 +42,10 @@
       "asset": "frontend/src/hotline/assets/evidence/storage-room.webp",
       "changes": "Converted to lossless WebP; displayed as full image and detail crop; fictional case, no endorsement.",
       "required": true,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/src/hotline/assets/evidence/storage-room.webp"
+      ]
     },
     {
       "area": "Midnight Hotline",
@@ -48,7 +57,10 @@
       "asset": "frontend/src/hotline/assets/evidence/abandoned-corridor.webp",
       "changes": "Converted to lossless WebP; displayed as full image and detail crop; fictional case, no endorsement.",
       "required": true,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/src/hotline/assets/evidence/abandoned-corridor.webp"
+      ]
     },
     {
       "area": "Midnight Descent",
@@ -60,7 +72,10 @@
       "asset": "games/midnight-descent/fonts/AlegreyaSans-*.ttf",
       "changes": "Copyright 2013; original font binaries.",
       "required": true,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "games/midnight-descent/fonts/AlegreyaSans-*.ttf"
+      ]
     },
     {
       "area": "Midnight Descent",
@@ -72,7 +87,10 @@
       "asset": "games/midnight-descent/fonts/Cinzel-Variable.ttf",
       "changes": "Copyright 2020; original font binary.",
       "required": true,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "games/midnight-descent/fonts/Cinzel-Variable.ttf"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -84,7 +102,12 @@
       "asset": "Gambit/units/, scenes/, duelyst-icons/",
       "changes": "Pinned atlases and cropped icon frames; some retained source art not rendered.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/units/*.png",
+        "src/BlackjackCasino.Assets/Gambit/scenes/*.png",
+        "src/BlackjackCasino.Assets/Gambit/duelyst-icons/*.png"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -96,7 +119,10 @@
       "asset": "Gambit/ui/",
       "changes": "Adapted SVG geometry.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/ui/*.svg"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -108,7 +134,10 @@
       "asset": "Gambit/pixel-pack/ability-atlas.png",
       "changes": "Repacked atlas.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/pixel-pack/ability-atlas.png"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -120,7 +149,10 @@
       "asset": "Gambit/pixel-pack/magic-atlas.png",
       "changes": "Repacked atlas.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/pixel-pack/magic-atlas.png"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -132,7 +164,13 @@
       "asset": "Gambit/pixel-pack/",
       "changes": "Selected environments.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/pixel-pack/forest-road.png",
+        "src/BlackjackCasino.Assets/Gambit/pixel-pack/lava-cavern.png",
+        "src/BlackjackCasino.Assets/Gambit/pixel-pack/mist-forest.png",
+        "src/BlackjackCasino.Assets/Gambit/pixel-pack/treasure-hoard.png"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -144,7 +182,15 @@
       "asset": "Gambit/story-art/",
       "changes": "Selected town sprites and layers; demo music excluded.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/story-art/mara.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/nils.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/keeper.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/witness.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/town-sky.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/town-mid.png"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -156,7 +202,10 @@
       "asset": "Gambit/story-art/",
       "changes": "Composited window, altar and columns; demo music excluded.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/story-art/shrine.png"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -168,7 +217,13 @@
       "asset": "Gambit/story-art/",
       "changes": "Crops, compositing and color grading; see story-art/credits.json.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/story-art/club-room.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/archive.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/court.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/night-town.png"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -180,7 +235,10 @@
       "asset": "Gambit/story-art/merchant.png",
       "changes": "Cropped sprite frames; detailed archive evidence in story-art/credits.json.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/story-art/merchant.png"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -192,7 +250,11 @@
       "asset": "Gambit/story-art/",
       "changes": "Selected sprites; detailed archive evidence in story-art/credits.json.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/story-art/blacksmith.png",
+        "src/BlackjackCasino.Assets/Gambit/story-art/cleric.png"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -204,7 +266,10 @@
       "asset": "Gambit/external/rpg-sfx/",
       "changes": "Paths normalized.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/rpg-sfx/**/*"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -216,7 +281,11 @@
       "asset": "Gambit/external/card-frame/, card-update/",
       "changes": "Paths normalized.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/card-frame/**/*",
+        "src/BlackjackCasino.Assets/Gambit/external/card-update/**/*"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -228,7 +297,10 @@
       "asset": "Gambit/external/slash/",
       "changes": "Paths normalized.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/slash/**/*"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -240,7 +312,11 @@
       "asset": "Gambit/external/icons/, card-design/",
       "changes": "Paths normalized.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/icons/**/*",
+        "src/BlackjackCasino.Assets/Gambit/external/card-design/**/*"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -252,7 +328,10 @@
       "asset": "Gambit/external/music/dark_cavern_ambient_001.ogg",
       "changes": "",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/music/dark_cavern_ambient_001.ogg"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -264,7 +343,10 @@
       "asset": "Gambit/external/music/dungeon002.ogg",
       "changes": "",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/music/dungeon002.ogg"
+      ]
     },
     {
       "area": "Midnight Gambit",
@@ -276,7 +358,10 @@
       "asset": "Gambit/external/music/great_labyrinth_bpm160.ogg",
       "changes": "",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Gambit/external/music/great_labyrinth_bpm160.ogg"
+      ]
     },
     {
       "area": "Midnight Valley",
@@ -288,7 +373,10 @@
       "asset": "Valley/Pixemith/",
       "changes": "",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Valley/Pixemith/*.png"
+      ]
     },
     {
       "area": "Midnight Hotline",
@@ -300,7 +388,10 @@
       "asset": "frontend/src/hotline/assets/evidence/gate.ogg",
       "changes": "Mono Ogg Opus conversion.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/src/hotline/assets/evidence/gate.ogg"
+      ]
     },
     {
       "area": "Midnight Hotline",
@@ -312,7 +403,10 @@
       "asset": "frontend/src/hotline/assets/evidence/saw.ogg",
       "changes": "Short excerpt, mono Ogg Opus conversion.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/src/hotline/assets/evidence/saw.ogg"
+      ]
     },
     {
       "area": "Midnight Manor",
@@ -331,18 +425,21 @@
         "referenceUrl": "https://opengameart.org/sites/default/files/forest.ogg",
         "referenceSha256": "84e01136955db71b33f144a80384e23dfeb6b31bec02a0abb5d17fc34ea2c3d6",
         "durationSeconds": [
-          216.0,
-          216.0
+          216,
+          216
         ],
-        "durationDifferenceSeconds": 0.0,
+        "durationDifferenceSeconds": 0,
         "windows": 16,
         "medianCorrelation": 0.99994,
         "minimumCorrelation": 0.99765,
-        "offsetSpreadSeconds": 0.0,
+        "offsetSpreadSeconds": 0,
         "signalMatch": true,
         "chromaprintBitAgreement": 0.99799,
         "method": "decoded-full-recording-waveform-and-chromaprint"
-      }
+      },
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Music/Licensed/midnight-manor.mp3"
+      ]
     },
     {
       "area": "Casino Lobby",
@@ -361,7 +458,10 @@
         "referenceUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/Djej42Pty0GrF6VFUNzYPDxsuhCwgWzF9ZHWFsZY.mp3",
         "referenceSha256": "54c93ff8236fc19d4060cddb5d21a6f4a9cb6113aaa9f97200c2ca0730175aff",
         "method": "sha256-identical"
-      }
+      },
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Music/Licensed/lobby.mp3"
+      ]
     },
     {
       "area": "Chill Lounge",
@@ -391,7 +491,10 @@
         "signalMatch": true,
         "chromaprintBitAgreement": 0.97071,
         "method": "decoded-full-recording-waveform-and-chromaprint"
-      }
+      },
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Music/Licensed/chill-lounge.mp3"
+      ]
     },
     {
       "area": "Midnight Dice",
@@ -410,7 +513,10 @@
         "referenceUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/yFLu7P69mDjxhW2aF5MS16GVCqpw4oCqSKw4eSVN.mp3",
         "referenceSha256": "c5a2e0aa16cd92df54bb76322ab49e83b0bff5c30e751fe74d3a603e3ddb030f",
         "method": "sha256-identical"
-      }
+      },
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Music/Licensed/midnight-dice.mp3"
+      ]
     },
     {
       "area": "Casino Music",
@@ -422,7 +528,10 @@
       "asset": "Music/*.wav",
       "changes": "Only finished original recordings shipped; sample provenance caveat in full license.",
       "required": false,
-      "identity": "documented"
+      "identity": "documented",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Music/*.wav"
+      ]
     }
   ],
   "projectArtwork": [

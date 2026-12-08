@@ -1,9 +1,11 @@
 """Verify the shipped notices in an actual Windows release ZIP."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from zipfile import ZipFile
 from native_license_notices import verify_zip
+from check_asset_licenses import check as check_assets
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {
@@ -24,12 +26,29 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path)
     args = parser.parse_args()
+    check_assets(ROOT)
     with ZipFile(args.package) as archive:
         verify_zip(archive)
         names = {name.replace(chr(92), "/"): name for name in archive.namelist()}
         for target, source in FILES.items():
             if target not in names or archive.read(names[target]) != (ROOT / source).read_bytes():
                 raise SystemExit("Missing or altered license notice: " + target)
+        # Include the original per-pack credit/license files already mapped into Vite.
+        aliases = json.loads((ROOT / "frontend/shared-assets.json").read_text(encoding="utf-8"))
+        for alias in aliases:
+            source = alias["source"]
+            if not any(word in Path(source).name.lower() for word in ("credit", "license", "read-me")):
+                continue
+            if not alias["target"].startswith("frontend/public/"):
+                continue
+            target = "ModernFrontend/" + alias["target"][len("frontend/public/"):]
+            if target not in names or archive.read(names[target]) != (ROOT / source).read_bytes():
+                raise SystemExit("Missing or altered original asset notice: " + target)
+        report = json.loads((ROOT / "docs/development/audio-comparison.json").read_text(encoding="utf-8"))
+        for track in report["tracks"]:
+            target = "Music/Licensed/" + track["file"]
+            if target not in names or hashlib.sha256(archive.read(names[target])).hexdigest() != track["packagedSha256"]:
+                raise SystemExit("Missing or changed verified soundtrack: " + target)
         target = "ModernFrontend/licenses/frontend-dependencies.txt"
         if target not in names:
             raise SystemExit("Missing frontend dependency notices")

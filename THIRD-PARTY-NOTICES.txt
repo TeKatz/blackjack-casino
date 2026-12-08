@@ -8,7 +8,7 @@ ASSET CREDITS / ASSET-NACHWEISE
 Midnight Gambit: Game-Icons — Lorc
 License: CC-BY-3.0 — https://creativecommons.org/licenses/by/3.0/
 Source: https://github.com/game-icons/icons/tree/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc
-Changes / notes: Original SVGs; interface colors and composition applied.
+Changes / notes: Original SVGs; interface colors and composition applied. Icons distributed by Game-Icons.net (https://game-icons.net/); author https://lorcblog.blogspot.com/.
 
 Midnight Gambit: Spell Animation Spritesheets — Viktor Hahn
 License: CC-BY-4.0 — https://creativecommons.org/licenses/by/4.0/
@@ -155,6 +155,9 @@ Casino Music: GeneralUser GS 2.0.3 — S. Christian Collins
 License: GeneralUser GS License 2.0
 Source: https://github.com/mrbumpy409/GeneralUser-GS/tree/684543d5e5efaef08d02be50dcda8d552478fa60
 Changes / notes: Only finished original recordings shipped; sample provenance caveat in full license.
+
+AUDIO IDENTITY EVIDENCE
+All four imported CC0 soundtracks match their documented source recordings (two byte-identical SHA-256 matches and two full-length acoustic matches). Licenses/ASSET-LICENSES.json records the verified package audio hashes and comparison evidence.
 
 PROJECT-ORIGINAL MATERIAL / PROJEKTEIGENE INHALTE
 

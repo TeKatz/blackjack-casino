@@ -170,6 +170,13 @@ def main() -> int:
                        for el in artwork.iter()):
                     problems.append(f"{asset.name}: embedded external images/HTML are forbidden")
 
+    # Keep attribution and verified audio evidence tied to the current source assets.
+    try:
+        from check_asset_licenses import check as check_assets
+        check_assets(ROOT)
+    except (ValueError, KeyError, OSError) as exc:
+        problems.append(f"Asset license registry: {exc}")
+
     if problems:
         print("Repository contract FAILED:")
         for problem in problems:
