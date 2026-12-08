@@ -146,7 +146,7 @@ export function MemoryScreen({state,language,pending,error,animations,command}:P
     <div className="memo-play-layout">
      <div className={'memo-board-frame'+(animations?'':' reduced')}>
       <div className="memo-board" role="grid" aria-label={t.stars} data-testid="memory-board"
-       style={{gridTemplateColumns:'repeat('+game.columns+',minmax(0,1fr))',maxWidth:String(game.columns*105)+'px'}}>
+       style={{gridTemplateColumns:'repeat('+game.columns+',minmax(0,1fr))','--memo-columns':game.columns,'--memo-rows':Math.ceil(game.cards.length/game.columns),'--memo-board-cap':String(game.columns*105)+'px'} as React.CSSProperties}>
        {game.cards.map(card=><button type="button" key={card.index} role="gridcell"
          className={'memo-card '+(card.faceUp?'face-up ':'face-down ')+(card.matched?'matched':'')}
          data-testid={'memory-card-'+card.index} data-face-up={card.faceUp} data-matched={card.matched}

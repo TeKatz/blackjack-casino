@@ -33,6 +33,7 @@ import type {SweepIntent} from './minesweeperBridge';
 import {LoungePreview} from './LoungePreview';
 import './lounge.css';
 import '../layout/qhd.css';
+import './loungeQhd.css';
 
 type Language = 'de' | 'en';
 type Filter = 'all' | 'puzzles' | 'cards' | 'stories' | 'strategy';

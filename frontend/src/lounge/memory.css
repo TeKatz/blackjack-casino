@@ -154,3 +154,6 @@
 @media(prefers-reduced-motion:reduce){
  .memo-illustration{filter:none}
 }
+
+/* Preserve the per-column FHD cap; QHD uses a viewport-aware cap. */
+.memo-board{max-width:var(--memo-board-cap,100%)}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "general"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "QHD Chill Lounge",
+      "titleDe": "QHD Chill Lounge",
+      "description": "The ten-game Lounge overview, individual libraries, controls, board sizes and puzzle result screens now use larger desktop layouts.",
+      "descriptionDe": "Die Übersicht aller zehn Lounge-Spiele, Spielbibliotheken, Steuerungen, Spielfelder und Ergebnisfenster nutzen größere Desktop-Layouts."
+    }
+  ]
+}

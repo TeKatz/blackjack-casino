@@ -496,6 +496,32 @@ internal static class NativeShellWebSmoke
                             }
                             if (!responsive)
                                 throw new InvalidOperationException($"{mode}: missing responsive CSS at {target.Width} × {target.Height}.");
+                            if (mode == "chill-lounge")
+                            {
+                                const string loungeProbe = """
+                                    (()=>{const h=document.querySelector('.chill-header'),g=document.querySelector('.chill-grid'),
+                                      t=document.querySelector('.chill-card-body strong');
+                                      if(!h||!g||!t)return false;
+                                      const cards=[...g.querySelectorAll('.chill-card')];
+                                      if(cards.length!==10)return false;
+                                      const box=e=>e.getBoundingClientRect(),m={header:box(h).height,font:parseFloat(getComputedStyle(t).fontSize)};
+                                      if(innerWidth===1920){window.__loungeFhd=m;return true;}
+                                      const b=window.__loungeFhd,r=box(g);
+                                      return !!b&&m.header>=b.header*1.18&&m.font>=b.font*1.18
+                                        &&r.width>=innerWidth*.94&&cards.every(e=>{const c=box(e);
+                                          return c.width>0&&c.height>0&&c.left>=0&&c.right<=innerWidth+2&&c.bottom<=innerHeight+2;});
+                                    })()
+                                    """;
+                                bool loungeOk = false;
+                                for (int attempt = 0; attempt < 40; attempt++)
+                                {
+                                    if (await form.BrowserCore!.ExecuteScriptAsync(loungeProbe) == "true")
+                                    { loungeOk = true; break; }
+                                    await Task.Delay(100);
+                                }
+                                if (!loungeOk)
+                                    throw new InvalidOperationException("Chill Lounge header, catalog or QHD card bounds failed at " + target.Width);
+                            }
                             // A bigger viewport must not make a slot cabinet occupy a
                             // smaller share of the screen or leave its title at FHD size.
                             (string Layout, string Title)? slot = mode switch

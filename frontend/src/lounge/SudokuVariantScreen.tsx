@@ -40,7 +40,7 @@ export function SudokuVariantScreen({game,language,pending,error,command}:Props)
  // CSS owns viewport sizing, while zoom remains opt-in for Samurai.
  const maxBoard=game.mode==='mini'?(game.digits===4?'640px':'720px'):'790px';
  const boardStyle={'--variant-cell-px':px+'px','--variant-width':size,
-  '--variant-board-cap':maxBoard,zoom:game.mode==='samurai'?zoom:1} as CSSProperties;
+  '--variant-board-cap':maxBoard,'--variant-board-cap-units':parseInt(maxBoard,10),zoom:game.mode==='samurai'?zoom:1} as CSSProperties;
  return <section className="sudoku-variant" data-testid="sudoku-variant-game" data-mode={game.mode}>
   <header className="variant-heading">
    <div><span className="sudoku-eyebrow">THE MIDNIGHT CLUB / SUDOKU LOUNGE</span>

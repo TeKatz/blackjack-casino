@@ -1,0 +1,291 @@
+/* Dedicated QHD Lounge layout. Load after all game styles and shared QHD defaults.
+   No global text zoom or changes to logical game/pointer coordinates. */
+@media (min-width: 2100px) and (min-height: 1180px) {
+  :root .chill-shell .chill-header { min-height:calc(62 * var(--casino-desktop-unit));padding:calc(7 * var(--casino-desktop-unit)) calc(32 * var(--casino-desktop-unit));gap:calc(15 * var(--casino-desktop-unit)); }
+  :root .chill-shell .chill-mark { width:calc(44 * var(--casino-desktop-unit));height:calc(44 * var(--casino-desktop-unit));flex-shrink:0; }
+  :root .chill-shell .chill-mark { font-size:calc(30 * var(--casino-desktop-unit)); }
+  :root .chill-shell .chill-brand span, :root .chill-shell .chill-local { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .chill-shell .chill-brand strong { font-size:calc(24 * var(--casino-desktop-unit)); }
+  :root .chill-shell .chill-exit { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .chill-shell .chill-exit { padding:calc(9 * var(--casino-desktop-unit)) calc(14 * var(--casino-desktop-unit));min-height:calc(36 * var(--casino-desktop-unit)); }
+  :root .chill-shell .chill-content { width:100%;max-width:none;padding:calc(16 * var(--casino-desktop-unit)) calc(24 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-header, :root .chill-shell.jigsaw-open .chill-header { height:calc(58 * var(--casino-desktop-unit));min-height:calc(58 * var(--casino-desktop-unit));padding-block:calc(5 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-content, :root .chill-shell.jigsaw-open .chill-content { height:calc(100dvh - calc(58 * var(--casino-desktop-unit)));max-width:none;padding:calc(12 * var(--casino-desktop-unit)) calc(28 * var(--casino-desktop-unit)) calc(10 * var(--casino-desktop-unit));gap:calc(9 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-hero { flex:0 0 calc(99 * var(--casino-desktop-unit));padding:calc(11 * var(--casino-desktop-unit)) calc(25 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-filter { min-height:calc(37 * var(--casino-desktop-unit));gap:calc(8 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-filter button { padding:calc(8 * var(--casino-desktop-unit)) calc(15 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-grid { grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:calc(12 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-grid[data-filter="all"] { grid-template-rows:repeat(2,minmax(0,1fr)); }
+  :root .chill-shell.chill-home .chill-grid > .chill-card { grid-column:auto;display:flex;flex-direction:column;min-width:0;min-height:0; }
+  :root .chill-shell.chill-home .chill-grid > .chill-card .chill-card-art { height:42%;min-height:0;max-height:calc(154 * var(--casino-desktop-unit));flex:0 0 auto; }
+  :root .chill-shell.chill-home .chill-grid > .chill-card .chill-card-body { padding:calc(12 * var(--casino-desktop-unit)) calc(14 * var(--casino-desktop-unit));min-height:0; }
+  :root .chill-shell.chill-home .chill-card-bottom { margin-top:calc(7 * var(--casino-desktop-unit));padding-top:calc(7 * var(--casino-desktop-unit));gap:calc(6 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-footer { flex-basis:calc(17 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-hero h1 { font-size:calc(30 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-intro { font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-kicker { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-lantern { font-size:calc(65 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-filter button { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-card-category { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-grid > .chill-card .chill-card-body strong { font-size:calc(24 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-card-body em { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-grid > .chill-card .chill-description { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .chill-shell.chill-home .chill-card-bottom > span, :root .chill-shell.chill-home .chill-card-bottom b, :root .chill-shell.chill-home .chill-footer { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .chill-content .sudoku-mode-gallery, :root .chill-content .sudoku-library, :root .chill-content .sudoku-play { max-width:calc(1600 * var(--casino-desktop-unit)); }
+  :root .sudoku-mode-menu .sudoku-variant-select { width:min(100%,calc(1360 * var(--casino-desktop-unit))); }
+  :root .sudoku-mode-hero { padding:calc(23 * var(--casino-desktop-unit)) calc(28 * var(--casino-desktop-unit));gap:calc(18 * var(--casino-desktop-unit)); }
+  :root .sudoku-mode-grid { gap:calc(16 * var(--casino-desktop-unit)); }
+  :root .sudoku-mode-tile-body { padding:calc(13 * var(--casino-desktop-unit)) calc(17 * var(--casino-desktop-unit)) calc(16 * var(--casino-desktop-unit));gap:calc(5 * var(--casino-desktop-unit)); }
+  :root .sudoku-play-columns { grid-template-columns:minmax(0,1fr) minmax(calc(280 * var(--casino-desktop-unit)),calc(350 * var(--casino-desktop-unit)));gap:calc(22 * var(--casino-desktop-unit)); }
+  :root .sudoku-board { width:min(100%,73vh,calc(780 * var(--casino-desktop-unit))); }
+  :root .sudoku-board-panel { padding:calc(12 * var(--casino-desktop-unit)); }
+  :root .sudoku-actions { padding:calc(18 * var(--casino-desktop-unit));gap:calc(11 * var(--casino-desktop-unit)); }
+  :root .sudoku-numbers button { min-height:calc(53 * var(--casino-desktop-unit)); }
+  :root .sudoku-actions .sudoku-wide { min-height:calc(43 * var(--casino-desktop-unit)); }
+  :root .sudoku-dialog > div { width:min(100%,calc(430 * var(--casino-desktop-unit))); }
+  :root .sudoku-career-modal { width:min(calc(760 * var(--casino-desktop-unit)),96vw); }
+  :root .sudoku-variant .variant-layout { grid-template-columns:minmax(0,1fr) minmax(calc(330 * var(--casino-desktop-unit)),calc(380 * var(--casino-desktop-unit)));gap:calc(24 * var(--casino-desktop-unit)); }
+  :root .sudoku-variant .variant-grid { width:min(calc(var(--variant-board-cap-units,790) * var(--casino-desktop-unit)),calc(100dvh - 345px),calc(100vw - 760px));max-width:100%; }
+  :root .sudoku-variant .variant-controls { padding:calc(21 * var(--casino-desktop-unit)) calc(22 * var(--casino-desktop-unit));gap:calc(15 * var(--casino-desktop-unit)); }
+  :root .variant-number-pad button { min-height:calc(58 * var(--casino-desktop-unit)); }
+  :root .chill-content .sudoku-mode-hero h1 { font-size:calc(36 * var(--casino-desktop-unit)); }
+  :root .chill-content .sudoku-mode-hero p { font-size:calc(14 * var(--casino-desktop-unit)); }
+  :root .chill-content .sudoku-mode-tile-body strong { font-size:calc(22 * var(--casino-desktop-unit)); }
+  :root .chill-content .sudoku-mode-tile-body > span:not(.sudoku-mode-kicker) { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .chill-content .sudoku-mode-tile-body > b { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .chill-content .sudoku-career-overview > strong { font-size:calc(27 * var(--casino-desktop-unit)); }
+  :root .sudoku-mode-menu .sudoku-variant-select-head h2 { font-size:calc(48 * var(--casino-desktop-unit)); }
+  :root .sudoku-mode-menu .sudoku-variant-select-head p { font-size:calc(17 * var(--casino-desktop-unit)); }
+  :root .sudoku-mode-menu .sudoku-variant-option strong { font-size:calc(29 * var(--casino-desktop-unit)); }
+  :root .sudoku-mode-menu .sudoku-variant-option > span { font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .sudoku-mode-menu .sudoku-variant-option button { font-size:calc(14 * var(--casino-desktop-unit)); }
+  :root .sudoku-mode-menu .sudoku-variant-select h3 { font-size:calc(31 * var(--casino-desktop-unit)); }
+  :root .sudoku-mode-menu .sudoku-variant-select .sudoku-mode-back { font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .sudoku-banner h1, :root .sudoku-play-heading h1 { font-size:calc(42 * var(--casino-desktop-unit)); }
+  :root .sudoku-banner p, :root .sudoku-alert { font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .sudoku-stats b { font-size:calc(24 * var(--casino-desktop-unit)); }
+  :root .sudoku-stats span { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .sudoku-library-heading h2 { font-size:calc(25 * var(--casino-desktop-unit)); }
+  :root .sudoku-difficulty h3 { font-size:calc(24 * var(--casino-desktop-unit)); }
+  :root .sudoku-difficulty p { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .sudoku-tile-actions button, :root .sudoku-level, :root .sudoku-solved-count { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .sudoku-toggle, :root .sudoku-difficulty button, :root .sudoku-daily-card button, :root .sudoku-actions button { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .sudoku-daily-card h2 { font-size:calc(26 * var(--casino-desktop-unit)); }
+  :root .sudoku-daily-card p { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .sudoku-play-status small, :root .sudoku-help, :root .sudoku-actions h2 { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .sudoku-play-status b { font-size:calc(21 * var(--casino-desktop-unit)); }
+  :root .sudoku-cell { font-size:calc(31 * var(--casino-desktop-unit)); }
+  :root .sudoku-notes { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .sudoku-numbers button { font-size:calc(24 * var(--casino-desktop-unit)); }
+  :root .sudoku-dialog h2 { font-size:calc(27 * var(--casino-desktop-unit)); }
+  :root .sudoku-dialog p { font-size:calc(14 * var(--casino-desktop-unit)); }
+  :root .sudoku-career-modal-head h2 { font-size:calc(32 * var(--casino-desktop-unit)); }
+  :root .sudoku-career-modal-head p, :root .sudoku-career-modal > p { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .variant-heading h1 { font-size:calc(47 * var(--casino-desktop-unit)); }
+  :root .variant-heading p, :root .variant-rule { font-size:calc(14 * var(--casino-desktop-unit)); }
+  :root .variant-timers span { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .variant-timers b { font-size:calc(26 * var(--casino-desktop-unit)); }
+  :root .variant-cell { font-size:calc(35 * var(--casino-desktop-unit)); }
+  :root .variant-grid.variant-mini .variant-cell { font-size:calc(54 * var(--casino-desktop-unit)); }
+  :root .variant-grid.variant-samurai .variant-cell { font-size:calc(20 * var(--casino-desktop-unit)); }
+  :root .variant-notes { font-size:calc(14 * var(--casino-desktop-unit)); }
+  :root .variant-grid.variant-mini .variant-notes { font-size:calc(22 * var(--casino-desktop-unit)); }
+  :root .variant-grid.variant-samurai .variant-notes { font-size:calc(9 * var(--casino-desktop-unit)); }
+  :root .variant-cage-label { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .variant-number-pad button { font-size:calc(35 * var(--casino-desktop-unit)); }
+  :root .variant-actions button, :root .variant-hint, :root .variant-return { font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .variant-notice, :root .variant-help { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .sol-cabinet, :root .sol-game { max-width:calc(1740 * var(--casino-desktop-unit)); }
+  :root .sol-options { gap:calc(13 * var(--casino-desktop-unit)); }
+  :root .sol-option { min-height:calc(220 * var(--casino-desktop-unit));padding:calc(16 * var(--casino-desktop-unit));gap:calc(6 * var(--casino-desktop-unit)); }
+  :root .sol-game-stats span { min-width:calc(90 * var(--casino-desktop-unit));padding:calc(9 * var(--casino-desktop-unit)) calc(12 * var(--casino-desktop-unit)); }
+  :root .sol-table-scroll { width:min(100%,calc((100dvh - calc(250 * var(--casino-desktop-unit))) * 1.75));padding:calc(8 * var(--casino-desktop-unit)); }
+  :root .sol-game-footer { padding:calc(16 * var(--casino-desktop-unit)) calc(10 * var(--casino-desktop-unit)) calc(5 * var(--casino-desktop-unit));gap:calc(25 * var(--casino-desktop-unit)); }
+  :root .sol-dialog > div { max-width:calc(430 * var(--casino-desktop-unit)); }
+  :root .sol-banner h1 { font-size:calc(46 * var(--casino-desktop-unit)); }
+  :root .sol-game h1 { font-size:calc(35 * var(--casino-desktop-unit)); }
+  :root .sol-banner > p, :root .sol-game-header p { font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .sol-eyebrow, :root .sol-career span, :root .sol-option-label, :root .sol-option small, :root .sol-game-stats small { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .sol-career b { font-size:calc(27 * var(--casino-desktop-unit)); }
+  :root .sol-section-title { font-size:calc(26 * var(--casino-desktop-unit)); }
+  :root .sol-option h3 { font-size:calc(25 * var(--casino-desktop-unit)); }
+  :root .sol-option p { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .sol-option button, :root .sol-numbered button, :root .sol-achievements button, :root .sol-game-footer button, :root .sol-dialog button { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .sol-numbered h2 { font-size:calc(25 * var(--casino-desktop-unit)); }
+  :root .sol-numbered p { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .sol-game-stats b { font-size:calc(18 * var(--casino-desktop-unit)); }
+  :root .sol-selection { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .sol-notice, :root .sol-disclaimer { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .sol-win h2 { font-size:calc(30 * var(--casino-desktop-unit)); }
+  :root .sol-win p { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .memo-library, :root .memo-game { max-width:calc(1740 * var(--casino-desktop-unit)); }
+  :root .memory-library-open .chill-header { height:calc(60 * var(--casino-desktop-unit));min-height:calc(60 * var(--casino-desktop-unit)); }
+  :root .memory-library-open .chill-content { height:calc(100dvh - calc(60 * var(--casino-desktop-unit)));max-width:none; }
+  :root .memory-library-open .memo-library { max-width:calc(1850 * var(--casino-desktop-unit));gap:calc(13 * var(--casino-desktop-unit)); }
+  :root .memory-library-open .memo-hero { min-height:calc(104 * var(--casino-desktop-unit));max-height:calc(121 * var(--casino-desktop-unit));padding:calc(13 * var(--casino-desktop-unit)) calc(24 * var(--casino-desktop-unit)); }
+  :root .memory-library-open .memo-preview, :root .memory-library-open .memo-preview-card { max-height:calc(105 * var(--casino-desktop-unit)); }
+  :root .memory-library-open .memo-tier, :root .memory-library-open .memo-deck { padding:calc(11 * var(--casino-desktop-unit)) calc(12 * var(--casino-desktop-unit)); }
+  :root .memo-play-layout { grid-template-columns:minmax(0,1fr) minmax(calc(250 * var(--casino-desktop-unit)),calc(315 * var(--casino-desktop-unit)));gap:calc(20 * var(--casino-desktop-unit)); }
+  :root .memo-board-frame { padding:calc(20 * var(--casino-desktop-unit)); }
+  :root .memo-board { max-width:min(calc(var(--memo-columns,1) * calc(105 * var(--casino-desktop-unit))),calc((100dvh - calc(280 * var(--casino-desktop-unit))) * var(--memo-columns,1) / var(--memo-rows,1) * .75));gap:calc(9 * var(--casino-desktop-unit)); }
+  :root .memo-hero h1, :root .memo-game-header h1 { font-size:calc(45 * var(--casino-desktop-unit)); }
+  :root .memory-library-open .memo-hero h1 { font-size:calc(30 * var(--casino-desktop-unit)); }
+  :root .memo-hero p, :root .memo-game-header p { font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .memo-kicker, :root .memo-stat-grid span { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .memo-stat-grid b { font-size:calc(27 * var(--casino-desktop-unit)); }
+  :root .memory-library-open .memo-stat-grid b { font-size:calc(23 * var(--casino-desktop-unit)); }
+  :root .memo-resume h2 { font-size:calc(23 * var(--casino-desktop-unit)); }
+  :root .memory-library-open .memo-resume h2 { font-size:calc(18 * var(--casino-desktop-unit)); }
+  :root .memo-decks h2, :root .memo-difficulties h2, :root .memo-tier h3 { font-size:calc(24 * var(--casino-desktop-unit)); }
+  :root .memo-deck-label, :root .memo-selected p, :root .memo-tier-main span, :root .memo-guidance { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .memory-library-open .memo-tier-main b { font-size:calc(18 * var(--casino-desktop-unit)); }
+  :root .memo-tier-record, :root .memo-tier-top { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .memo-resume button, :root .memo-tier button, :root .memo-back, :root .memo-final-actions button { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .memo-game-metrics small, :root .memo-table-stats small { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .memo-game-metrics b { font-size:calc(21 * var(--casino-desktop-unit)); }
+  :root .memo-table-stats b { font-size:calc(17 * var(--casino-desktop-unit)); }
+  :root .memo-streak strong { font-size:calc(40 * var(--casino-desktop-unit)); }
+  :root .memo-streak p, :root .memo-streak small, :root .memo-mismatch { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .memo-notice { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .ws-library, :root .ws-game, :root .ws-album { max-width:calc(1600 * var(--casino-desktop-unit)); }
+  :root .ws-columns { grid-template-columns:minmax(0,1fr) minmax(calc(255 * var(--casino-desktop-unit)),calc(335 * var(--casino-desktop-unit)));gap:calc(18 * var(--casino-desktop-unit)); }
+  :root .ws-board { width:min(100%,74vh,calc(790 * var(--casino-desktop-unit))); }
+  :root .ws-words { gap:calc(7 * var(--casino-desktop-unit));max-height:min(46vh,calc(460 * var(--casino-desktop-unit))); }
+  :root .ws-words .ws-word-row { padding:calc(7 * var(--casino-desktop-unit));gap:calc(6 * var(--casino-desktop-unit)); }
+  :root .ws-album-header { padding:calc(22 * var(--casino-desktop-unit)) calc(28 * var(--casino-desktop-unit));gap:calc(18 * var(--casino-desktop-unit)); }
+  :root .ws-album-grid { grid-template-columns:repeat(auto-fill,minmax(calc(205 * var(--casino-desktop-unit)),1fr));gap:calc(11 * var(--casino-desktop-unit)); }
+  :root .ws-album-word { min-height:calc(121 * var(--casino-desktop-unit));padding:calc(17 * var(--casino-desktop-unit)) calc(17 * var(--casino-desktop-unit)) calc(11 * var(--casino-desktop-unit)); }
+  :root .ws-hero h1, :root .ws-game-heading h1 { font-size:calc(43 * var(--casino-desktop-unit)); }
+  :root .ws-hero p, :root .ws-game-heading p { font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .ws-eyebrow, :root .ws-stats span, :root .ws-level-top, :root .ws-level small, :root .ws-progress-text, :root .ws-game-stats small { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .ws-stats b { font-size:calc(27 * var(--casino-desktop-unit)); }
+  :root .ws-resume h2 { font-size:calc(24 * var(--casino-desktop-unit)); }
+  :root .ws-library-heading h2 { font-size:calc(25 * var(--casino-desktop-unit)); }
+  :root .ws-level h3 { font-size:calc(26 * var(--casino-desktop-unit)); }
+  :root .ws-level p { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .ws-resume button, :root .ws-level button, :root .ws-hint-button, :root .ws-back, :root .ws-complete button { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .ws-game-stats b { font-size:calc(21 * var(--casino-desktop-unit)); }
+  :root .ws-cell { font-size:calc(28 * var(--casino-desktop-unit)); }
+  :root .ws-word-heading b { font-size:calc(16 * var(--casino-desktop-unit)); }
+  :root .ws-words .ws-word-row, :root .ws-note, :root .ws-help { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .ws-status { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .ws-album-launch strong { font-size:calc(26 * var(--casino-desktop-unit)); }
+  :root .ws-album-launch small { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .jigsaw-open .jigsaw-shell, :root .jigsaw-open .jigsaw-playing { max-width:none;width:100%; }
+  :root .jigsaw-playing .jigsaw-layout { grid-template-columns:minmax(0,1fr) minmax(calc(292 * var(--casino-desktop-unit)),calc(336 * var(--casino-desktop-unit)));gap:calc(16 * var(--casino-desktop-unit)); }
+  :root .jigsaw-playing .jigsaw-heading { min-height:calc(64 * var(--casino-desktop-unit)); }
+  :root .jigsaw-playing .jigsaw-tray { padding:calc(12 * var(--casino-desktop-unit)) calc(11 * var(--casino-desktop-unit)); }
+  :root .jigsaw-playing .jigsaw-tray-grid { gap:calc(4 * var(--casino-desktop-unit)); }
+  :root .jigsaw-shell h1 { font-size:calc(44 * var(--casino-desktop-unit)); }
+  :root .jigsaw-heading h1, :root .jigsaw-playing .jigsaw-heading h1 { font-size:calc(28 * var(--casino-desktop-unit)); }
+  :root .jigsaw-heading p { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .jigsaw-shell h2 { font-size:calc(15 * var(--casino-desktop-unit)); }
+  :root .jigsaw-stats span, :root .jigsaw-shell small { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .jigsaw-stats b { font-size:calc(22 * var(--casino-desktop-unit)); }
+  :root .jigsaw-gallery strong { font-size:calc(14 * var(--casino-desktop-unit)); }
+  :root .jigsaw-gallery small, :root .jigsaw-sizes small { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .jigsaw-sizes button { font-size:calc(19 * var(--casino-desktop-unit)); }
+  :root .jigsaw-actions button, :root .jigsaw-playing .jigsaw-tray p, :root .jigsaw-tray .jigsaw-recover { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .jigsaw-pages span, :root .jigsaw-achievements p, :root .jigsaw-placement-notice { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .bastion-open .chill-header { height:calc(54 * var(--casino-desktop-unit));min-height:calc(54 * var(--casino-desktop-unit));padding:calc(4 * var(--casino-desktop-unit)) calc(20 * var(--casino-desktop-unit)); }
+  :root .bastion-open .chill-content { height:calc(100dvh - calc(54 * var(--casino-desktop-unit)));max-width:none;padding:calc(6 * var(--casino-desktop-unit)) calc(14 * var(--casino-desktop-unit)); }
+  :root .bastion-open .td-phase2 { width:100%;max-width:none; }
+  :root .bastion-open .td-phase2 .td-layout { grid-template-columns:minmax(0,1fr) minmax(calc(230 * var(--casino-desktop-unit)),calc(264 * var(--casino-desktop-unit)));gap:calc(10 * var(--casino-desktop-unit)); }
+  :root .bastion-open .td-phase2 .td-map { width:min(100%,calc((100dvh - calc(315 * var(--casino-desktop-unit))) * 1.6));max-height:100%; }
+  :root .bastion-open .td-phase2 .td-stats > div { min-height:calc(52 * var(--casino-desktop-unit));min-width:calc(80 * var(--casino-desktop-unit));padding:calc(6 * var(--casino-desktop-unit)) calc(11 * var(--casino-desktop-unit)); }
+  :root .bastion-open .td-phase2 .td-sidebar { padding:calc(10 * var(--casino-desktop-unit)); }
+  :root .bastion-open .td-phase2 .td-builds button { min-height:calc(55 * var(--casino-desktop-unit));padding:calc(4 * var(--casino-desktop-unit)) calc(7 * var(--casino-desktop-unit)); }
+  :root .bastion-open .td-actions button { min-height:calc(34 * var(--casino-desktop-unit));padding:calc(7 * var(--casino-desktop-unit)) calc(10 * var(--casino-desktop-unit)); }
+  :root .bastion-open .chill-brand strong { font-size:calc(20 * var(--casino-desktop-unit)); }
+  :root .bastion-open .td-phase2 h1 { font-size:calc(36 * var(--casino-desktop-unit)); }
+  :root .bastion-open .td-phase2 .td-heading p { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .bastion-open .td-phase2 .td-stats small { font-size:calc(9 * var(--casino-desktop-unit)); }
+  :root .bastion-open .td-phase2 .td-stats strong { font-size:calc(24 * var(--casino-desktop-unit)); }
+  :root .td-phase2 .td-sidebar h2 { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .td-phase2 .td-builds button strong { font-size:calc(17 * var(--casino-desktop-unit)); }
+  :root .td-phase2 .td-builds button small { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .td-phase2 .td-equipped h3 { font-size:calc(25 * var(--casino-desktop-unit)); }
+  :root .td-phase2 .td-equipped p.td-tower-description, :root .bastion-open .td-actions button { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .td-readouts strong { font-size:calc(21 * var(--casino-desktop-unit)); }
+  :root .td-readouts small, :root .td-sidebar-kicker, :root .td-sfx-label { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .bastion-open .td-phase2 .td-caption { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .td-status, :root .td-help, :root .td-shell button, :root .td-shell select { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .td-board-top, :root .td-board-bottom { font-size:calc(9 * var(--casino-desktop-unit)); }
+  :root .sweep-play-layout { grid-template-columns:minmax(0,1fr) minmax(calc(235 * var(--casino-desktop-unit)),calc(285 * var(--casino-desktop-unit)));gap:calc(24 * var(--casino-desktop-unit)); }
+  :root .sweep-board-frame { max-width:min(74vh,calc(790 * var(--casino-desktop-unit)));padding:calc(9 * var(--casino-desktop-unit)); }
+  :root .sweep-control-deck { padding:calc(21 * var(--casino-desktop-unit)) calc(16 * var(--casino-desktop-unit)) calc(23 * var(--casino-desktop-unit)); }
+  :root .sweep-finish-panel { width:min(100%,calc(550 * var(--casino-desktop-unit))); }
+  :root .sweep-intro h1 { font-size:calc(68 * var(--casino-desktop-unit)); }
+  :root .sweep-intro p:not(.sweep-overline) { font-size:calc(14 * var(--casino-desktop-unit)); }
+  :root .sweep-library-head h2 { font-size:calc(30 * var(--casino-desktop-unit)); }
+  :root .sweep-library-head span { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .sweep-difficulty-info strong { font-size:calc(29 * var(--casino-desktop-unit)); }
+  :root .sweep-difficulty-info > span:nth-last-child(2) { font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .sweep-difficulty-info b { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .sweep-game-top h1 { font-size:calc(42 * var(--casino-desktop-unit)); }
+  :root .sweep-game-top p { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .sweep-stats span { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .sweep-stats strong { font-size:calc(28 * var(--casino-desktop-unit)); }
+  :root .sweep-stats strong small { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .sweep-toolbox button > span { font-size:calc(19 * var(--casino-desktop-unit)); }
+  :root .sweep-echo strong, :root .sweep-echo span, :root .sweep-error { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .sweep-help-toggle, :root .sweep-help, :root .sweep-board-guide, :root .sweep-first-safe { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .sweep-finish-panel h2 { font-size:calc(43 * var(--casino-desktop-unit)); }
+  :root .studio-page { max-width:calc(1600 * var(--casino-desktop-unit)); }
+  :root .studio-head { padding:calc(16 * var(--casino-desktop-unit)) calc(25 * var(--casino-desktop-unit));gap:calc(20 * var(--casino-desktop-unit)); }
+  :root .studio-layout { grid-template-columns:calc(220 * var(--casino-desktop-unit)) minmax(0,1fr);gap:calc(14 * var(--casino-desktop-unit)); }
+  :root .studio-side, :root .studio-board-panel { padding:calc(14 * var(--casino-desktop-unit)); }
+  :root .studio-levels { max-height:calc(300 * var(--casino-desktop-unit));gap:calc(5 * var(--casino-desktop-unit)); }
+  :root .studio-side button, :root .studio-toolbar button, :root .studio-result button { padding:calc(7 * var(--casino-desktop-unit)) calc(9 * var(--casino-desktop-unit));min-height:calc(32 * var(--casino-desktop-unit)); }
+  :root .nonogram-board { --cell:calc(30 * var(--casino-desktop-unit));grid-template-columns:calc(var(--row-clues) * calc(17 * var(--casino-desktop-unit))) repeat(var(--n),var(--cell)); }
+  :root .nonogram-col-clue { min-height:calc(var(--col-clues) * calc(17 * var(--casino-desktop-unit)));line-height:calc(17 * var(--casino-desktop-unit)); }
+  :root .nonogram-row-clue { gap:calc(4 * var(--casino-desktop-unit)); }
+  :root .mahjong-board { width:min(100%,calc(850 * var(--casino-desktop-unit))); }
+  :root .studio-head h1 { font-size:calc(36 * var(--casino-desktop-unit)); }
+  :root .studio-head p, :root .studio-metrics { font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .studio-tally strong { font-size:calc(30 * var(--casino-desktop-unit)); }
+  :root .studio-side h2 { font-size:calc(20 * var(--casino-desktop-unit)); }
+  :root .studio-side button, :root .studio-toolbar button, :root .studio-result button { font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .nonogram-col-clue, :root .nonogram-row-clue { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .nonogram-cell { font-size:calc(16 * var(--casino-desktop-unit)); }
+  :root .studio-face b { font-size:calc(28 * var(--casino-desktop-unit)); }
+  :root .studio-face span { font-size:calc(22 * var(--casino-desktop-unit)); }
+  :root .backroom-shell { max-width:calc(1740 * var(--casino-desktop-unit)); }
+  :root .backroom-library-layout { grid-template-columns:minmax(0,1fr) minmax(calc(310 * var(--casino-desktop-unit)),calc(370 * var(--casino-desktop-unit)));gap:calc(20 * var(--casino-desktop-unit)); }
+  :root .backroom-shell[data-testid="modern-adventure-story"] .backroom-story-grid { grid-template-columns:minmax(0,1fr) minmax(calc(300 * var(--casino-desktop-unit)),calc(355 * var(--casino-desktop-unit)));gap:calc(24 * var(--casino-desktop-unit)); }
+  :root .backroom-shell[data-testid="modern-adventure-story"] .backroom-story-panel { padding:calc(34 * var(--casino-desktop-unit)); }
+  :root .backroom-board-grid { grid-template-columns:minmax(0,1fr) calc(285 * var(--casino-desktop-unit)); }
+  :root .backroom-encounter, :root .backroom-completion { max-width:calc(960 * var(--casino-desktop-unit)); }
+  :root .backroom-story-prose > p { max-width:calc(980 * var(--casino-desktop-unit)); }
+  :root .backroom-shell h1 { font-size:calc(48 * var(--casino-desktop-unit)); }
+  :root .backroom-shell h2 { font-size:calc(26 * var(--casino-desktop-unit)); }
+  :root .backroom-shell h3 { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .backroom-shell small.backroom-eyebrow { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .backroom-library-stats b { font-size:calc(32 * var(--casino-desktop-unit)); }
+  :root .backroom-library-stats span, :root .backroom-tale-status { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .backroom-tale-grid p, :root .backroom-creator p, :root .backroom-sheet > p { font-size:calc(13 * var(--casino-desktop-unit)); }
+  :root .backroom-creator label, :root .backroom-class-stats span, :root .backroom-class-abilities span { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .backroom-shell[data-testid="modern-adventure-story"] .backroom-scene-heading h1 { font-size:calc(45 * var(--casino-desktop-unit)); }
+  :root .backroom-shell[data-testid="modern-adventure-story"] .backroom-scene-location { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .backroom-shell[data-testid="modern-adventure-story"] .backroom-top-actions button { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .backroom-story-prose > p { font-size:calc(21 * var(--casino-desktop-unit)); }
+  :root .backroom-choice-copy strong { font-size:calc(15 * var(--casino-desktop-unit)); }
+  :root .backroom-choice-copy small, :root .backroom-speaker { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .backroom-vitals strong { font-size:calc(18 * var(--casino-desktop-unit)); }
+  :root .backroom-abilities strong { font-size:calc(20 * var(--casino-desktop-unit)); }
+  :root .backroom-vitals span, :root .backroom-abilities small, :root .backroom-abilities span { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .backroom-skills > div, :root .backroom-conditions span, :root .backroom-feed { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .backroom-board-node strong { font-size:calc(16 * var(--casino-desktop-unit)); }
+  :root .backroom-board-node span, :root .backroom-board-filters { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .backroom-board-details h2 { font-size:calc(25 * var(--casino-desktop-unit)); }
+  :root .backroom-board-details p, :root .backroom-board-details blockquote { font-size:calc(12 * var(--casino-desktop-unit)); }
+  :root .backroom-result-stats b { font-size:calc(23 * var(--casino-desktop-unit)); }
+  :root .puzzle-finish-panel { width:min(calc(625 * var(--casino-desktop-unit)),100%); }
+  :root .puzzle-finish-actions button { max-width:calc(300 * var(--casino-desktop-unit));min-height:calc(36 * var(--casino-desktop-unit)); }
+  :root .puzzle-finish-panel h2 { font-size:calc(40 * var(--casino-desktop-unit)); }
+  :root .puzzle-finish-metrics small, :root .puzzle-finish-reward-label, :root .puzzle-finish-reward small { font-size:calc(10 * var(--casino-desktop-unit)); }
+  :root .puzzle-finish-metrics strong { font-size:calc(24 * var(--casino-desktop-unit)); }
+  :root .puzzle-finish-reward strong { font-size:calc(30 * var(--casino-desktop-unit)); }
+  :root .puzzle-finish-receipt, :root .puzzle-finish-actions button { font-size:calc(11 * var(--casino-desktop-unit)); }
+  :root .puzzle-finish-subtitle { font-size:calc(13 * var(--casino-desktop-unit))!important; }
+}
