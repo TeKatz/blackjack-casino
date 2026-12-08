@@ -1,0 +1,46 @@
+name: Soundtrack provenance comparison
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - .github/workflows/soundtrack-provenance.yml
+      - tools/compare_soundtracks.py
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: soundtrack-provenance
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install audio analysis tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libchromaprint-tools
+          python3 -m pip install --disable-pip-version-check numpy scipy requests beautifulsoup4
+      - name: Compare original recordings with shipped MP3s
+        run: python3 tools/compare_soundtracks.py
+      - name: Publish comparison evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: soundtrack-provenance
+          path: docs/development/audio-comparison.json
+          if-no-files-found: error
+      - name: Record actual comparison results on dev
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- docs/development/audio-comparison.json frontend/src/lobby/asset-licenses.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "docs: record soundtrack audio comparison evidence"
+          # Non-force push: never overwrite intervening project changes.
+          git push origin HEAD:refs/heads/dev
