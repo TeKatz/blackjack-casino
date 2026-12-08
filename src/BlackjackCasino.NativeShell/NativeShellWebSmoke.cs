@@ -369,14 +369,31 @@ internal static class NativeShellWebSmoke
                             }
                             if (!responsive)
                                 throw new InvalidOperationException($"{mode}: missing responsive CSS at {target.Width} × {target.Height}.");
-                            if (qhd && mode == "roulette")
+                            if (qhd)
                             {
-                                string geometry = await form.BrowserCore!.ExecuteScriptAsync(
-                                    "(()=>{const room=document.querySelector('.roulette-room'),stage=document.querySelector('.roulette-stage');"
-                                    + "if(!room||!stage)return false;const r=room.getBoundingClientRect(),s=stage.getBoundingClientRect();"
-                                    + "return r.width>2100&&r.right<=innerWidth+2&&s.left>=r.left-2&&s.right<=r.right+2;})()");
-                                if (geometry != "true")
-                                    throw new InvalidOperationException("Roulette QHD room did not use the wider viewport.");
+                                string? geometryProbe = mode switch
+                                {
+                                    "roulette" => "(()=>{const room=document.querySelector('.roulette-room'),stage=document.querySelector('.roulette-stage');"
+                                        + "if(!room||!stage)return false;const r=room.getBoundingClientRect(),s=stage.getBoundingClientRect();"
+                                        + "return r.width>2100&&r.right<=innerWidth+2&&s.left>=r.left-2&&s.right<=r.right+2;})()",
+                                    "blackjack" => "(()=>{const bar=document.querySelector('.bj-sidebar');"
+                                        + "if(!bar)return false;const r=bar.getBoundingClientRect();return r.width>360&&r.right<=innerWidth+2;})()",
+                                    "midnight-dice" => "(()=>{const content=document.querySelector('.md-content');"
+                                        + "if(!content)return false;const r=content.getBoundingClientRect();return r.width>1900&&r.right<=innerWidth+2;})()",
+                                    _ => null
+                                };
+                                if (geometryProbe is not null)
+                                {
+                                    bool geometryOk = false;
+                                    for (int attempt = 0; attempt < 30; attempt++)
+                                    {
+                                        if (await form.BrowserCore!.ExecuteScriptAsync(geometryProbe) == "true")
+                                        { geometryOk = true; break; }
+                                        await Task.Delay(100);
+                                    }
+                                    if (!geometryOk)
+                                        throw new InvalidOperationException(mode + " QHD geometry did not use the wider viewport.");
+                                }
                             }
                         }
                     }
