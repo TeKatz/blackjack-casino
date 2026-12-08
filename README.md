@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="src/BlackjackCasino.Assets/midnight-club.svg" width="104" alt="The Midnight Club emblem" />
+  <img src="docs/branding/readme-banner.png" width="960" alt="The Midnight Club — casino lounge with golden spade emblem" />
 </p>
-
-<h1 align="center">The Midnight Club</h1>
 <p align="center"><strong>One club. A whole world of games.</strong></p>
 <p align="center">An atmospheric, offline single-player casino and gaming collection for Windows.</p>
 
