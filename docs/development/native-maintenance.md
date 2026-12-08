@@ -15,7 +15,7 @@ The explicit [HostShared source manifest](../../src/BlackjackCasino.HostShared/H
 
 HostShared remains source-linked rather than being moved into a new DLL. Resource lookup, embedded music and translation resource names, internal visibility, namespaces and the single-file distribution are therefore unchanged. A future separate assembly requires an independent review of these compatibility boundaries.
 
-The native cutover check now validates the shared-source manifest, its consumer imports and duplicate membership. The Windows solution build, unit tests, real WebView2 smoke, save migration rehearsal and package/updater checks remain required. See [Contributing](../../CONTRIBUTING.md) and [architecture](../architecture.md).
+The native cutover check now validates the shared-source manifest, its consumer imports and duplicate membership. The Windows solution build, unit tests, real WebView2 smoke, save migration rehearsal and package/updater checks remain required. See [Contributing](../../CONTRIBUTING.md) and [architecture](architecture.md).
 
 ## Retired standalone prototype
 

@@ -24,4 +24,4 @@ Automated results belong to the exact commit's GitHub Actions runs; do not recor
 
 ## Release boundary
 
-Development publishes from `dev`; Stable remains a separate explicit release from an appropriate stable tag. See [branch and release policy](../branching-and-release-policy.md), [native maintenance](native-maintenance.md), [Godot maintenance](godot-maintenance.md) and [presentation validation](../presentation-regression.md).
+Development publishes from `dev`; Stable remains a separate explicit release from an appropriate stable tag. See [branch and release policy](branching-and-release-policy.md), [native maintenance](native-maintenance.md), [Godot maintenance](godot-maintenance.md) and [presentation validation](presentation-regression.md).

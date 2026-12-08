@@ -14,36 +14,31 @@ ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = (
     "README.md",
     "LICENSE",
-    "COMMUNITY-CONTENT.md",
     "AGENTS.md",
     "CONTRIBUTING.md",
-    "docs/architecture.md",
-    "docs/development-update-delivery.md",
-    "docs/modernization-roadmap.md",
     "docs/index.md",
-    ".github/pull_request_template.md",
-    ".github/workflows/development-release.yml",
-)
-DOCS = (
-    "README.md",
-    "COMMUNITY-CONTENT.md",
-    "AGENTS.md",
-    "CONTRIBUTING.md",
-    "docs/modernization-roadmap.md",
-    "docs/index.md",
-    "docs/architecture.md",
-    "docs/branching-and-release-policy.md",
-    "docs/development-update-delivery.md",
-    "docs/presentation-regression.md",
+    "docs/legal/index.md",
+    "docs/legal/COMMUNITY-CONTENT.md",
+    "docs/legal/THIRD-PARTY-NOTICES.txt",
+    "docs/legal/asset-provenance.md",
+    "docs/legal/audio-comparison.json",
+    "docs/development/architecture.md",
+    "docs/development/development-update-delivery.md",
+    "docs/development/modernization-roadmap.md",
+    "docs/development/presentation-regression.md",
     "docs/development/asset-pipeline.md",
-    "docs/development/asset-provenance.md",
     "docs/development/maintenance-acceptance.md",
     "docs/development/godot-maintenance.md",
     "docs/development/native-maintenance.md",
     "docs/development/frontend-maintenance.md",
-    "docs/archive/project-phases/index.md",
-    *(f"docs/archive/project-phases/phase-{number}.md" for number in range(1, 7)),
+    "docs/development/branching-and-release-policy.md",
+    "docs/history/index.md",
+    "docs/patchnotes/README.md",
+    "docs/branding/readme-banner.png",
+    ".github/pull_request_template.md",
+    ".github/workflows/development-release.yml",
 )
+DOCS = tuple(name for name in REQUIRED if name.endswith(".md"))
 LINK = re.compile(r"(?<!!)\[[^\]]+\]\(([^)]+)\)")
 BRANCH_FILTER = re.compile(r"(?m)^\s*branches:\s*\[\"([^\"]+)\"\]")
 JOB_GUARD = re.compile(r"(?m)^\s*if:\s*github\.ref\s*==\s*'refs/heads/([^']+)'")
@@ -65,7 +60,7 @@ def main() -> int:
             problems.append(f"Missing required file: {name}")
 
     readme = ROOT / "README.md"
-    if readme.exists() and len(readme.read_text(encoding="utf-8")) > 9000:
+    if readme.exists() and len(readme.read_text(encoding="utf-8")) > 5000:
         problems.append("README is too long for a product overview; move detailed worklogs to docs/")
     if readme.exists() and re.search(
         r"(?m)^#{1,3}\s+(?:Phase\s+[A-Z0-9]|Development\s+[Ll]og|(?:Final\s+)?[Cc]utover\s+[Mm]ilestone)",

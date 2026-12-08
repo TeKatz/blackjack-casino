@@ -21,4 +21,4 @@ Additional JPG portraits for later collections and cosmetic sets are also held i
 
 The reward-only `portrait-secret-guest` cosmetic is earned through the Sudoku **Master Key** challenge. The current React Shop displays the corresponding `secret-guest.svg` animated presentation, with the packaged `secret-guest.jpg` still image available for reduced motion. Ownership, reward claims and save compatibility use the existing stable ID.
 
-Portrait resources are packaged offline; they do not require web downloads during gameplay. See [Cosmetic Shop documentation](../../../docs/shop-cosmetics-expansion.md) and [architecture](../../../docs/architecture.md).
+Portrait resources are packaged offline; they do not require web downloads during gameplay. See [Cosmetic Shop documentation](../../../docs/systems/shop-cosmetics-expansion.md) and [architecture](../../../docs/development/architecture.md).

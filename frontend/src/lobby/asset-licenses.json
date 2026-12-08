@@ -418,7 +418,7 @@
       "asset": "Music/Licensed/midnight-manor.mp3",
       "changes": "Original forest.ogg; transcoded to MP3; CC0 selected from OGA-BY 3.0 / CC0.",
       "required": false,
-      "identity": "audio identity verified; see docs/development/audio-comparison.json",
+      "identity": "audio identity verified; see docs/legal/audio-comparison.json",
       "audioEvidence": {
         "packagedSha256": "fd41dece51b27fa8bb6ea270a9a5ed4d7c83485c1610d3067aaf4644d7989e40",
         "sourcePage": "https://opengameart.org/content/creepy-forest-f",
@@ -451,7 +451,7 @@
       "asset": "Music/Licensed/lobby.mp3",
       "changes": "Original MP3 retained.",
       "required": false,
-      "identity": "audio identity verified; see docs/development/audio-comparison.json",
+      "identity": "audio identity verified; see docs/legal/audio-comparison.json",
       "audioEvidence": {
         "packagedSha256": "54c93ff8236fc19d4060cddb5d21a6f4a9cb6113aaa9f97200c2ca0730175aff",
         "sourcePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/pretty-little-lies-1/",
@@ -473,7 +473,7 @@
       "asset": "Music/Licensed/chill-lounge.mp3",
       "changes": "Ogg source transcoded to MP3.",
       "required": false,
-      "identity": "audio identity verified; see docs/development/audio-comparison.json",
+      "identity": "audio identity verified; see docs/legal/audio-comparison.json",
       "audioEvidence": {
         "packagedSha256": "5127413a51b16e7c308c7189af88c33a7f5a1d50eff5675269202ccd00f0f0d5",
         "sourcePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/glad-to-be-stuck-insidemp3/",
@@ -506,7 +506,7 @@
       "asset": "Music/Licensed/midnight-dice.mp3",
       "changes": "Original MP3 retained.",
       "required": false,
-      "identity": "audio identity verified; see docs/development/audio-comparison.json",
+      "identity": "audio identity verified; see docs/legal/audio-comparison.json",
       "audioEvidence": {
         "packagedSha256": "c5a2e0aa16cd92df54bb76322ab49e83b0bff5c30e751fe74d3a603e3ddb030f",
         "sourcePage": "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/everything-you-ever-dreamed/",

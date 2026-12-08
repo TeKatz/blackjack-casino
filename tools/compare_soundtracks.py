@@ -16,7 +16,7 @@ from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src/BlackjackCasino.Assets/Music/Licensed"
-REPORT = ROOT / "docs/development/audio-comparison.json"
+REPORT = ROOT / "docs/legal/audio-comparison.json"
 REGISTRY = ROOT / "frontend/src/lobby/asset-licenses.json"
 ALBUM = "https://holiznacc0.bandcamp.com/album/lofi-and-chill"
 FMA = "https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/"
@@ -260,7 +260,7 @@ def main():
         if record["status"] != "verified":
             continue
         entry = next(x for x in registry["assets"] if x["asset"] == "Music/Licensed/" + record["file"])
-        entry["identity"] = "audio identity verified; see docs/development/audio-comparison.json"
+        entry["identity"] = "audio identity verified; see docs/legal/audio-comparison.json"
         entry["audioEvidence"] = {"packagedSha256": record["packagedSha256"], **record["match"]}
     REGISTRY.write_text(json.dumps(registry, indent=2, ensure_ascii=False)+"\n", encoding="utf-8")
     for record in records:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = "frontend/src/lobby/asset-licenses.json"
-AUDIO = "docs/development/audio-comparison.json"
+AUDIO = "docs/legal/audio-comparison.json"
 MUSIC = "src/BlackjackCasino.Assets/Music/Licensed"
 TRACKS = {"midnight-manor.mp3", "lobby.mp3", "chill-lounge.mp3", "midnight-dice.mp3"}
 
@@ -13,7 +13,7 @@ TRACKS = {"midnight-manor.mp3", "lobby.mp3", "chill-lounge.mp3", "midnight-dice.
 def check(root=ROOT):
     registry = json.loads((root / REGISTRY).read_text(encoding="utf-8"))
     report = json.loads((root / AUDIO).read_text(encoding="utf-8"))
-    notices = (root / "THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
+    notices = (root / "docs/legal/THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
     keys = set()
     for entry in registry["assets"]:
         key = (entry["area"], entry["title"])

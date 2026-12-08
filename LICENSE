@@ -50,7 +50,7 @@ or the applicable license of a particular component.
 
 4. Community content
 
-The separate COMMUNITY-CONTENT.md grants permission for defined
+The separate docs/legal/COMMUNITY-CONTENT.md (COMMUNITY-CONTENT.md in the distributed game) grants permission for defined
 gameplay recordings, screenshots, livestreams (including monetized
 creator content), and noncommercial fan art, subject to its scope.
 Those permissions do not authorize redistribution of the game, reuse of
@@ -61,7 +61,7 @@ license; separate permissions may be introduced later.
 5. Third-party and AI-generated material
 
 Third-party components remain governed by their own applicable terms.
-See THIRD-PARTY-NOTICES.txt, the asset register and bundled license files.
+See docs/legal/THIRD-PARTY-NOTICES.txt (THIRD-PARTY-NOTICES.txt in the distributed game), the asset register and bundled license files.
 Nothing here restricts rights granted under CC0, Creative Commons, MIT,
 OFL or other applicable third-party licenses. Rights in AI-assisted or
 AI-generated material are reserved only where such rights exist and are
@@ -129,7 +129,7 @@ bestimmten Bestandteils gestattet ist.
 
 4. Community-Inhalte
 
-Die gesonderte COMMUNITY-CONTENT.md gestattet im dort definierten Umfang
+Die gesonderte docs/legal/COMMUNITY-CONTENT.md (COMMUNITY-CONTENT.md im Spielpaket) gestattet im dort definierten Umfang
 Gameplay-Aufnahmen, Screenshots, Livestreams (einschließlich
 monetarisierter Creator-Inhalte) und nichtkommerzielle Fan-Art.
 Dies gestattet weder die Weiterverbreitung des Spiels noch die
@@ -141,7 +141,7 @@ Erlaubnisse können später eingeführt werden.
 5. Drittanbieter- und KI-generierte Inhalte
 
 Drittanbieterbestandteile unterliegen weiterhin ihren eigenen Bedingungen.
-Siehe THIRD-PARTY-NOTICES.txt, das Asset-Lizenzregister und die beiliegenden
+Siehe docs/legal/THIRD-PARTY-NOTICES.txt (THIRD-PARTY-NOTICES.txt im Spielpaket), das Asset-Lizenzregister und die beiliegenden
 Lizenztexte. Rechte aus CC0, Creative Commons, MIT, OFL oder anderen
 anwendbaren Fremdlizenzen werden hierdurch nicht eingeschränkt.
 Rechte an KI-unterstützten oder KI-generierten Inhalten bleiben nur

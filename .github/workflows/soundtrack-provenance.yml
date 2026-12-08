@@ -33,13 +33,13 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: soundtrack-provenance
-          path: docs/development/audio-comparison.json
+          path: docs/legal/audio-comparison.json
           if-no-files-found: error
       - name: Record actual comparison results on dev
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- docs/development/audio-comparison.json frontend/src/lobby/asset-licenses.json
+          git add -- docs/legal/audio-comparison.json frontend/src/lobby/asset-licenses.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "docs: record soundtrack audio comparison evidence"
           # Non-force push: never overwrite intervening project changes.

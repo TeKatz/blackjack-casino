@@ -1,59 +1,30 @@
-# Documentation
+# The Midnight Club — documentation
 
-This is the documentation entry point for **The Midnight Club**. The [README](../README.md) is the short product overview of the currently published Development build. The `main` integration source now includes the native cutover; a newly tagged native Stable build remains a separate release step. The guides below are divided into **current gameplay and engineering references** and **historical implementation records**; old WPF migration notes are not instructions for today's native Windows app.
+[Product overview](../README.md) · [Legal and credits](legal/index.md) · [Contributing](../CONTRIBUTING.md)
 
-## Games and features
+## Games
 
-| Topic | Guide |
+| Category | Guides |
 | --- | --- |
-| Blackjack | [Modern Blackjack](blackjack-modernization.md) |
-| Roulette and classic slots | [Midnight Reels](slots.md) |
-| Slot machines | [Midnight Manor](midnight-manor-design.md), [3D Escape bonus](manor-godot-bonus.md), [Neon Vault](neon-vault.md), [Nine Lives](nine-lives.md), [Sunset Ruby](indian-ruby.md) |
-| Dice and merging | [Midnight Dice](kniffel.md), [Midnight Merge](midnight-merge-foundation.md) |
-| Casino incremental clicker | [Casino Empire](casino-empire.md) |
-| Lobby instant-win game | [Lucky Sevens scratchcards](scratchcards.md) |
-| Lounge: puzzles | [Sudoku](sudoku.md), [Jigsaw](jigsaw.md), [Solitaire](solitaire-modernization.md), [Word Search](word-search-modernization.md), [Memory](memory-modernization.md) |
-| Lounge: adventure and strategy | [Tales from the Backroom](adventure-engine.md), [Midnight Bastion](tower-defense-phase2.md), [Midnight Sweep](midnight-sweep.md) |
-| Action roguelite | [Midnight Descent](midnight-descent.md) |
-| Progression and customization | [Progression](table-profile-progression.md), [Collector's Album](collectible-album.md), [Casino Vault](casino-vault.md), [Cosmetics](shop-cosmetics-expansion.md) |
+| Tables and slots | [Blackjack](games/blackjack.md), [Midnight Dice](games/kniffel.md), [Midnight Reels](games/slots.md), [Midnight Manor](games/midnight-manor-design.md), [3D bonus](games/manor-godot-bonus.md), [Manor math](games/midnight-manor-math.md), [Sunset Ruby](games/indian-ruby.md), [Neon Vault](games/neon-vault.md), [Nine Lives](games/nine-lives.md), [Scratchcards](games/scratchcards.md) |
+| Adventure | [Midnight Gambit](games/midnight-gambit/gameplay.md), [balance](games/midnight-gambit/balance-and-compatibility.md), [story](games/midnight-gambit/story.md), [assets](games/midnight-gambit/assets.md), [Midnight Descent](games/midnight-descent/gameplay.md), [architecture](games/midnight-descent/architecture.md), [art and UI](games/midnight-descent/art-and-ui.md), [Midnight Valley](games/midnight-valley-prototype.md) |
+| Strategy | [Casino Empire](games/casino-empire.md), [Midnight Merge](games/midnight-merge-foundation.md), [Midnight Bastion](games/midnight-bastion.md) |
+| Chill Lounge | [Sudoku](games/sudoku.md), [Jigsaw](games/jigsaw.md), [Solitaire](games/solitaire-modernization.md), [Word Search](games/word-search-modernization.md), [Memory](games/memory-modernization.md), [Midnight Sweep](games/midnight-sweep.md), [Tales from the Backroom](games/adventure-engine.md), [Dead Man's Hand](games/dead-mans-hand.md) |
 
-## Development and operations
+## Shared systems
 
-- [Godot maintenance](development/godot-maintenance.md) — shared toolchain, cursor mirrors and independent export contracts.
-- [Native host maintenance](development/native-maintenance.md) — C# responsibility layout, shared-source build manifest and compatibility boundaries.
-- [Frontend maintenance](development/frontend-maintenance.md) — shared bridge and audio infrastructure, compatibility boundaries and tests.
-- [Challenge expansion](challenge-expansion.md) — permanent milestones, Mastery titles, receipt-derived statistics and save compatibility.
-- [Player-facing patchnotes](patchnotes/README.md) — bilingual editorial entries and automatic release generation.
-- [Maintenance acceptance](development/maintenance-acceptance.md) — performance changes, release evidence and final acceptance checklist.
-- [Asset pipeline](development/asset-pipeline.md) — shared source artwork, generated browser paths, packaging and size evidence.
-- [Asset provenance](development/asset-provenance.md) — licensing inventory and rights evidence.
-- [Proprietary project license](../LICENSE) and [community content policy](../COMMUNITY-CONTENT.md) — source rights and creator permissions.
-- [Architecture](architecture.md) — native host, C# rules and receipt journals, WebView2 and native data profiles.
-- [Contributing](../CONTRIBUTING.md) — Windows build, test and pull-request guidance.
-- [Branch and release policy](branching-and-release-policy.md) — current `dev`, `main` and tagged releases.
-- [Development updates and News](development-update-delivery.md) — publishing, player-facing patchnotes, and updater contract.
-- [Presentation regression](presentation-regression.md) — present-day visual/UI checks.
-- [Localization](localization-overhaul.md) — current English/German coverage and historical rollout details.
-- [Performance notes](performance-phase-7.md) — historical measurements and acceptance context, not a current universal FPS guarantee.
-- [Repository maintenance audit](maintenance-audit.md) — latest verified notes and historical dependency audits.
+[Progression](systems/table-profile-progression.md) · [Challenges](systems/challenge-expansion.md) · [Album](systems/collectible-album.md) · [Shop and cosmetics](systems/shop-cosmetics-expansion.md) · [Vault](systems/casino-vault.md) · [Audio](systems/audio-overhaul.md) · [Lobby presentation](systems/lobby-cinematic-scenes.md) · [Lounge infrastructure](systems/chill-game-infrastructure.md)
 
-## Systems and presentation
+## Development
 
-- [Audio](audio-overhaul.md), [music import](casino-music-importer.md), [lobby cinematic scenes](lobby-cinematic-scenes.md).
-- [Lounge infrastructure](chill-game-infrastructure.md), [progression tracking](progression-tracking-migration.md), [Collector opening](collector-album-opening.md).
-- [Premium Blackjack](premium-blackjack-presentation.md), [shop motion](premium-shop-motion.md).
+[Architecture](development/architecture.md) · [Native compatibility](development/native-shell-migration.md) · [Release policy](development/branching-and-release-policy.md) · [Development delivery](development/development-update-delivery.md) · [Patchnote authoring](patchnotes/README.md)
 
-## Historical reference and migration archive
+[Quality roadmap](development/modernization-roadmap.md) · [Maintenance audit](development/maintenance-audit.md) · [Acceptance evidence](development/maintenance-acceptance.md) · [Performance records](history/index.md) · [Presentation regression](development/presentation-regression.md) · [QHD layout](development/qhd-layout.md)
 
-These files retain implementation chronology, original requirements and regression evidence. They may mention removed WPF classes, past branches or functionality that was incomplete **at that time**. Use the guides above and [architecture](architecture.md) for the current implementation.
+[Native maintenance](development/native-maintenance.md) · [Frontend maintenance](development/frontend-maintenance.md) · [Godot maintenance](development/godot-maintenance.md) · [Asset pipeline](development/asset-pipeline.md) · [Valley assets](development/valley-asset-batches.md) · [Music importer](development/casino-music-importer.md) · [Localization](development/localization-overhaul.md) · [Branding](development/product-branding.md)
 
-- [Modernization roadmap and milestone history](modernization-roadmap.md)
-- [Final NativeShell cutover and prior migration stages](native-shell-migration.md)
-- [WPF inventory (retired)](legacy-wpf-inventory.md)
-- [Host modernization phase 5](host-modernization-phase5.md)
-- [Initial host readiness assessment](host-phase-a-readiness.md)
-- [Migration regression repairs](migration-regression-repairs.md)
-- [Original project phases 1–6](archive/project-phases/index.md)
-- [Midnight Manor acceptance history](midnight-manor-acceptance.md)
+[Development CI status](https://github.com/TeKatz/blackjack-casino/actions/workflows/ci.yml)
 
-Historical WPF return and rollback test code lives only in `tools/NativeMigrationDiagnostics/`; it is **not part of the distributed casino**. The existing `NativeShellPreview` player-data folder is a compatibility path, not an experimental game mode.
+## History
+
+[Historical index](history/index.md) links to the pre-consolidation commit and superseded implementation records. Current code, current contracts and versioned save behavior take precedence over old snapshots.

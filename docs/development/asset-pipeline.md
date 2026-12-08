@@ -10,4 +10,4 @@ The lobby uses the canonical Empire, Nine Lives and album URLs directly. The twe
 
 Development and Stable workflows upload a package size report as an Actions artifact (not an updater asset). `python tools/report_package.py <package.zip> --output artifacts/package-size-report.json` measures compressed and uncompressed sizes and hashes suspected identical entries.
 
-See [asset provenance](asset-provenance.md), [build instructions](../../CONTRIBUTING.md), and [repository maintenance](../maintenance-audit.md).
+See [asset provenance](../legal/asset-provenance.md), [build instructions](../../CONTRIBUTING.md), and [repository maintenance](maintenance-audit.md).

@@ -10,8 +10,8 @@ from check_asset_licenses import check as check_assets
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {
     "LICENSE.txt": "LICENSE",
-    "COMMUNITY-CONTENT.md": "COMMUNITY-CONTENT.md",
-    "THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt",
+    "COMMUNITY-CONTENT.md": "docs/legal/COMMUNITY-CONTENT.md",
+    "THIRD-PARTY-NOTICES.txt": "docs/legal/THIRD-PARTY-NOTICES.txt",
     "Licenses/ASSET-LICENSES.json": "frontend/src/lobby/asset-licenses.json",
     "Licenses/GeneralUser-GS-license.txt": "src/BlackjackCasino.Assets/Music/GeneralUser-GS-license.txt",
     "Licenses/OFL-AlegreyaSans.txt": "games/midnight-descent/fonts/OFL-AlegreyaSans.txt",
@@ -46,7 +46,7 @@ def main():
             target = "ModernFrontend/" + alias["target"][len("frontend/public/"):]
             if target not in names or archive.read(names[target]) != (ROOT / source).read_bytes():
                 raise SystemExit("Missing or altered original asset notice: " + target)
-        report = json.loads((ROOT / "docs/development/audio-comparison.json").read_text(encoding="utf-8"))
+        report = json.loads((ROOT / "docs/legal/audio-comparison.json").read_text(encoding="utf-8"))
         for track in report["tracks"]:
             target = "Music/Licensed/" + track["file"]
             if target not in names or hashlib.sha256(archive.read(names[target])).hexdigest() != track["packagedSha256"]:
