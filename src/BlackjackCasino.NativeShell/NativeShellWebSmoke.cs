@@ -236,6 +236,67 @@ internal static class NativeShellWebSmoke
                     throw new InvalidOperationException(
                         "Lobby filter re-entry recreated DOM-keyed Pixi tiles or lost ready artwork.");
                 Console.WriteLine("PASS: NativeShell Pixi lobby tile DOM identity survives Slots/Lobby filtering.");
+                // Visit the actual secondary pages at both target resolutions.
+                // Compare font sizes and rail width without clicking reward/purchase controls.
+                var secondaryPages = new (string Nav, string Page, string Heading)[]
+                {
+                    ("collections", ".album-page", ".record-hero h1"),
+                    ("scratchcards", ".scratch-page", ".scratch-hero h1"),
+                    ("shop", ".modern-shop", ".shop-hero h1"),
+                    ("stats", ".statistics-page", ".record-hero h1"),
+                    ("season", ".season-page", ".record-hero h1"),
+                    ("challenges", ".record-page:has(.challenge-hero)", ".record-hero h1"),
+                    ("vault", ".vault-page", ".record-hero h1"),
+                    ("daily", ".editorial-daily-page", ".editorial-page-heading h1"),
+                    ("profile", ".account-page", ".account-cinematic-header h1"),
+                    ("news", "dialog.casino-news-editorial", "h2")
+                };
+                try
+                {
+                    foreach (var target in new[] { new Size(1920, 1080), new Size(2560, 1440) })
+                    {
+                        await form.SetResolutionPreviewAsync(target);
+                        foreach (var page in secondaryPages)
+                        {
+                            await form.BrowserCore.ExecuteScriptAsync(
+                                "document.querySelector('.lobby-nav-item:has([data-nav-icon=" + page.Nav + "])')?.click()");
+                            string measure = "(()=>{const p=document.querySelector('" + page.Page
+                                + "'),t=p?.querySelector('" + page.Heading + "'),n=document.querySelector('.editorial-nav');"
+                                + "if(innerWidth!==" + target.Width + "||!p||!t||!n||!p.getBoundingClientRect().width)return false;"
+                                + "const r=p.getBoundingClientRect(),m={font:parseFloat(getComputedStyle(t).fontSize),rail:n.getBoundingClientRect().width};"
+                                + "const k='" + page.Nav + "';window.__secondaryFhd??={};"
+                                + "if(innerWidth===1920){window.__secondaryFhd[k]=m;return m.font>0;}"
+                                + "const b=window.__secondaryFhd[k];return !!b&&m.font>=b.font*1.17&&m.rail>=b.rail*1.18"
+                                + "&&r.left>=-2&&r.right<=innerWidth+2;})()";
+                            bool measured = false;
+                            for (int attempt = 0; attempt < 50; attempt++)
+                            {
+                                if (await form.BrowserCore.ExecuteScriptAsync(measure) == "true")
+                                { measured = true; break; }
+                                await Task.Delay(100);
+                            }
+                            if (!measured)
+                                throw new InvalidOperationException("Lobby secondary page QHD geometry: " + page.Nav + " at " + target.Width);
+                            if (page.Nav == "news")
+                                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.news-editorial-close')?.click()");
+                            await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.lobby-nav-item:has([data-nav-icon=all])')?.click()");
+                            await Task.Delay(150);
+                        }
+                    }
+                }
+                finally
+                {
+                    await form.SetResolutionPreviewAsync(null);
+                }
+                for (int attempt = 0; attempt < 50; attempt++)
+                {
+                    if (await form.BrowserCore.ExecuteScriptAsync(viewportMetrics) == originalMetrics) break;
+                    await Task.Delay(100);
+                }
+                if (await form.BrowserCore.ExecuteScriptAsync(viewportMetrics) != originalMetrics)
+                    throw new InvalidOperationException("Secondary lobby page tests did not restore native metrics.");
+                Console.WriteLine("PASS: Ten lobby secondary pages retain QHD title and navigation proportions.");
+
                 // The editorial hub keeps the complete game catalog on category pages.
                 // Updates remain pinned and actionable independently of catalog navigation.
                 string dashboard = await form.BrowserCore.ExecuteScriptAsync(
