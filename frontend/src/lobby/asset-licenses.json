@@ -425,14 +425,14 @@
         "referenceUrl": "https://opengameart.org/sites/default/files/forest.ogg",
         "referenceSha256": "84e01136955db71b33f144a80384e23dfeb6b31bec02a0abb5d17fc34ea2c3d6",
         "durationSeconds": [
-          216,
-          216
+          216.0,
+          216.0
         ],
-        "durationDifferenceSeconds": 0,
+        "durationDifferenceSeconds": 0.0,
         "windows": 16,
         "medianCorrelation": 0.99994,
         "minimumCorrelation": 0.99765,
-        "offsetSpreadSeconds": 0,
+        "offsetSpreadSeconds": 0.0,
         "signalMatch": true,
         "chromaprintBitAgreement": 0.99799,
         "method": "decoded-full-recording-waveform-and-chromaprint"
