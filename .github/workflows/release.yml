@@ -193,6 +193,9 @@ jobs:
       - name: Verify installed and published player patchnotes
         run: python tools/generate_release_notes.py --version $env:VERSION --channel stable --output-json artifacts/release-notes.json --verify-package artifacts/blackjack-casino-win-x64.zip
 
+      - name: Verify release license notices
+        run: python tools/check_release_licenses.py artifacts/blackjack-casino-win-x64.zip
+
       - name: Measure release package contents
         run: python tools/report_package.py artifacts/blackjack-casino-win-x64.zip --output artifacts/package-size-report.json --verify-artwork
 

@@ -20,4 +20,7 @@ foreach ($file in @("MidnightDescent.exe", "MidnightDescent.pck")) {
     if (!(Test-Path (Join-Path $output $file))) { throw "Missing Godot export: $file" }
 }
 Copy-CasinoGodotNotices -OutputDirectory $output
+foreach ($name in @("OFL-AlegreyaSans.txt", "OFL-Cinzel.txt")) {
+    Copy-Item -LiteralPath (Join-Path $project "fonts/$name") -Destination $output -Force
+}
 Write-Host "Midnight Descent exported to $output"

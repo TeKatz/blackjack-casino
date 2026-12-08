@@ -822,3 +822,5 @@ button:focus-visible { outline:2px solid #f4d98d; outline-offset:3px; }
 
 .lobby-game.game-midnight-descent .game-art-window{background:#151e2b url('/lobby/keyart-formats/midnight-descent-tile.svg') center 30%/cover no-repeat}
 
+
+.lobby-asset-credits section{margin-top:14px}.lobby-asset-credits h3{font-size:13px;margin:0 0 7px;color:#f0d99d}.lobby-license-item{padding:9px 0;border-top:1px solid #bba06c33;min-width:0}.lobby-license-item p{margin:3px 0}.lobby-license-url{overflow-wrap:anywhere;user-select:text;color:#c5dcd3}

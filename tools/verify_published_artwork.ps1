@@ -29,6 +29,13 @@ function Require-PackageFile([string]$relative, [string]$expectedSha = '') {
 try {
     Require-PackageFile 'BlackjackCasino.NativeShell.exe'
     Require-PackageFile 'BlackjackCasino.Desktop.exe'
+    Require-PackageFile 'THIRD-PARTY-NOTICES.txt' (Get-FileHash (Join-Path $PSScriptRoot '../THIRD-PARTY-NOTICES.txt') -Algorithm SHA256).Hash
+    Require-PackageFile 'Licenses/ASSET-LICENSES.json' (Get-FileHash (Join-Path $PSScriptRoot '../frontend/src/lobby/asset-licenses.json') -Algorithm SHA256).Hash
+    Require-PackageFile 'Licenses/GeneralUser-GS-license.txt' (Get-FileHash (Join-Path $source 'Music/GeneralUser-GS-license.txt') -Algorithm SHA256).Hash
+    foreach ($font in @('OFL-AlegreyaSans.txt','OFL-Cinzel.txt')) {
+        Require-PackageFile "Licenses/$font" (Get-FileHash (Join-Path $PSScriptRoot "../games/midnight-descent/fonts/$font") -Algorithm SHA256).Hash
+    }
+    Require-PackageFile 'ModernFrontend/licenses/frontend-dependencies.txt'
     Require-PackageFile 'ModernFrontend/lobby.html'
     Require-PackageFile 'ModernFrontend/index.html'
     Require-PackageFile 'ModernFrontend/empire.html'
