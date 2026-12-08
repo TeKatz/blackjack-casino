@@ -451,7 +451,8 @@
 }
 .vault-page .vault-door{
  inset:11px;
- width:auto;height:auto;
+ /* Both insets determine the rectangular door, not the legacy round safe ratio. */
+ width:auto;height:auto;aspect-ratio:auto;
  gap:5px;
  padding:12px 15px;
  border:4px solid color-mix(in srgb,var(--vault-accent) 77%,#667d7b);

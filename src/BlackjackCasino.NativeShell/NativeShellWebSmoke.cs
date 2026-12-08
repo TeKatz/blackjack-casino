@@ -309,7 +309,9 @@ internal static class NativeShellWebSmoke
                                     await Task.Delay(100);
                                 }
                                 if (!facadeOk)
-                                    throw new InvalidOperationException("Vault engraving or wheel escaped the inset door at " + target.Width);
+                                    throw new InvalidOperationException("Vault engraving or wheel escaped the inset door at " + target.Width
+                                        + ": " + await form.BrowserCore.ExecuteScriptAsync(
+                                            "JSON.stringify(Object.fromEntries(['.vault-safe-body','.vault-door','.vault-door-engraving','.vault-safe-wheel','.vault-chamber-details'].map(s=>{const e=document.querySelector('.vault-page '+s);return [s,e?{rect:e.getBoundingClientRect().toJSON(),font:getComputedStyle(e).fontSize,aspect:getComputedStyle(e).aspectRatio}:null]})))"));
                             }
                             if (page.Nav == "news")
                                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.news-editorial-close')?.click()");
