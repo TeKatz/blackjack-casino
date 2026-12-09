@@ -562,6 +562,40 @@ internal static class NativeShellWebSmoke
                                 }
                                 if (!loungeOk)
                                     throw new InvalidOperationException("Chill Lounge header, catalog or QHD card bounds failed at " + target.Width);
+                                async Task WaitMahjong(string probe, string label)
+                                {
+                                    for (int attempt = 0; attempt < 60; attempt++)
+                                    {
+                                        if (await form.BrowserCore!.ExecuteScriptAsync(probe) == "true") return;
+                                        await Task.Delay(100);
+                                    }
+                                    throw new InvalidOperationException("Mahjong " + label + " at " + target.Width);
+                                }
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-mahjong')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('.mahjong-library'))", "level selection");
+                                for (int level = 0; level < 30; level++)
+                                {
+                                    await form.BrowserCore!.ExecuteScriptAsync(
+                                        "document.querySelector('[data-mahjong-select=\"" + level + "\"]')?.click()");
+                                    string probe = """
+                                        (()=>{const page=document.querySelector('[data-mahjong-level="LEVEL"]'),shell=document.querySelector('.mahjong-open');
+                                        if(!page||!shell||page.getAttribute('aria-busy')==='true')return false;
+                                        const board=page.querySelector('.mahjong-board'),area=page.querySelector('.mahjong-scroll'),side=page.querySelector('.studio-side');
+                                        if(!board||!area||!side)return false;
+                                        const r=board.getBoundingClientRect(),a=area.getBoundingClientRect(),s=side.getBoundingClientRect();
+                                        const tiles=[...board.querySelectorAll('.mahjong-tile')];
+                                        return tiles.length>0&&r.width>0&&r.height>0&&r.left>=a.left-1&&r.right<=a.right+1&&r.top>=a.top-1&&r.bottom<=a.bottom+1
+                                          &&s.bottom<=innerHeight+1&&side.scrollHeight<=side.clientHeight+1&&shell.scrollHeight<=shell.clientHeight+1
+                                          &&tiles.every(t=>{const b=t.getBoundingClientRect();return b.width>0&&b.height>0&&b.left>=r.left&&b.right<=r.right&&b.top>=r.top&&b.bottom<=r.bottom;});
+                                        })()
+                                        """;
+                                    await WaitMahjong(probe.Replace("LEVEL",level.ToString()), "board fit, level " + (level+1));
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-header .chill-exit')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('.mahjong-library [data-mahjong-select]:not(:disabled)'))", "return to library");
+                                }
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-header .chill-exit')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('.chill-grid .chill-mahjong'))", "return to lounge");
+                                Console.WriteLine("PASS: all 30 Mahjong boards fit " + target.Width + "x" + target.Height);
                             }
                             // A bigger viewport must not make a slot cabinet occupy a
                             // smaller share of the screen or leave its title at FHD size.

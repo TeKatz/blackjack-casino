@@ -20,11 +20,11 @@ const categoryIcons:Record<string,string>={
   Roulette:'◉','Sunset Ruby':'♦','Casino Empire':'♛',Scratchcards:'▧','Legacy achievements':'⚔','Midnight Gambit':'♠','Collection Album':'▤',Mastery:'♕',
   Blackjack:'♠','Midnight Reels':'▣','Midnight Manor':'☽','Neon Vault':'◇','Nine Lives':'●',
   'Midnight Dice':'⚄',Sudoku:'▦','Word Search':'⌕',Memory:'✦',Solitaire:'♣',
-  Jigsaw:'◈','Arcade Games':'✦','Midnight Merge':'♛','Midnight Bastion':'♜','Midnight Sweep':'✺',Adventure:'⚔',Lifetime:'♜',Prestige:'♕',
+  Jigsaw:'◈','Arcade Games':'✦','Midnight Merge':'♛','Midnight Bastion':'♜','Midnight Sweep':'✺','Midnight Mahjong':'▦',Adventure:'⚔',Lifetime:'♜',Prestige:'♕',
 };
 const groups=[
   {id:'casino',de:'Casino-Spiele',en:'Casino games',categories:['Blackjack','Roulette','Midnight Dice','Midnight Reels','Midnight Manor','Neon Vault','Nine Lives','Sunset Ruby','Scratchcards']},
-  {id:'lounge',de:'Chill Lounge',en:'Chill Lounge',categories:['Sudoku','Word Search','Memory','Jigsaw','Solitaire','Midnight Bastion','Midnight Sweep','Adventure']},
+  {id:'lounge',de:'Chill Lounge',en:'Chill Lounge',categories:['Sudoku','Word Search','Memory','Jigsaw','Solitaire','Midnight Bastion','Midnight Sweep','Midnight Mahjong','Adventure']},
   {id:'worlds',de:'Spielwelten & Arcade',en:'Worlds & arcade',categories:['Midnight Merge','Casino Empire','Midnight Gambit','Legacy achievements','Arcade Games']},
   {id:'profile',de:'Sammlung & Meisterschaft',en:'Collection & mastery',categories:['Collection Album','Mastery','Lifetime','Prestige']},
 ] as const;

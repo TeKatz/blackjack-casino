@@ -96,3 +96,49 @@
  .mahjong-guide p,.mahjong-table-footer,.mahjong-table-heading>span{font-size:15px}
 }
 @media(max-width:850px){.studio-page[data-studio-mode=mahjong][data-studio-screen=game] .studio-layout{grid-template-columns:1fr}.studio-page[data-studio-mode=mahjong] .mahjong-board{width:100%}.mahjong-guide{display:none}}
+
+/* Restore the original ivory-and-jade tiles, without tying their appearance to
+   the temporary native request lock. Fit the full immutable board footprint. */
+.studio-page[data-studio-mode=mahjong] .mahjong-tile{background:linear-gradient(150deg,#fff5d5,#e8d7ae);border:1px solid #bfa574;border-radius:5px;color:#293d39;box-shadow:0 3px 0 #397b66,1px 5px 5px #0008;filter:none}
+.studio-page[data-studio-mode=mahjong] .mahjong-tile[data-free=false]{background:linear-gradient(150deg,#fff5d5,#e8d7ae);filter:brightness(.77)}
+.studio-page[data-studio-mode=mahjong] .mahjong-tile.selected,.studio-page[data-studio-mode=mahjong] .mahjong-tile.hinted{outline:3px solid #ffca65;outline-offset:-3px;box-shadow:0 4px 0 #397b66,0 0 15px #fbc86a}
+.mahjong-finish-overlay{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#081d17e8;border-radius:12px;padding:18px}
+.mahjong-finish-card{width:min(440px,100%);max-height:100%;text-align:center;display:grid;justify-items:center;gap:12px;padding:24px;border:1px solid #c0a76e;border-radius:16px;background:linear-gradient(145deg,#294b37,#102b23);box-shadow:0 12px 35px #0006;color:#f1dfb8}
+.mahjong-finish-emblem{display:grid;place-items:center;width:60px;height:60px;border:1px solid #c9ad73;border-radius:50%;font:36px Georgia,serif;color:#f2d18b;background:#38563e}
+.mahjong-finish-card small{letter-spacing:.15em;font-size:11px;color:#d4b77a}
+.mahjong-finish-card h2{font:29px Georgia,serif;margin:0}
+.mahjong-finish-card p{font-size:13px;margin:0;color:#c0d0b9}
+.mahjong-finish-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.mahjong-finish-stats>div{display:grid;gap:5px;padding:12px 6px;border:1px solid #638167;border-radius:8px;background:#102b22}
+.mahjong-finish-stats strong{font:27px Georgia,serif;color:#f3d398}.mahjong-finish-stats span{font-size:12px;color:#b8cdbb}
+.mahjong-finish-card .mahjong-finish-distinction{color:#ebcc83}
+.mahjong-finish-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
+.mahjong-finish-actions button{border:1px solid #a48d5d;background:#233e2e;color:#f6e5bb;border-radius:7px;padding:10px 12px;cursor:pointer}
+.mahjong-finish-actions button:first-child{background:#d7b97e;color:#18291e;font-weight:700}
+.mahjong-finish-actions button:disabled{opacity:.55}
+.studio-page[data-studio-mode=mahjong] .studio-board-panel{position:relative}
+@media(min-width:1200px) and (min-height:780px){
+ .chill-shell.mahjong-open{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+ .mahjong-open>.chill-header{flex:0 0 auto}
+ .mahjong-open>.chill-content{flex:1 1 0;min-height:0;min-width:0;width:100%;max-width:none;padding:12px 24px 16px;display:flex;overflow:hidden;box-sizing:border-box}
+ .mahjong-open .studio-page[data-studio-mode=mahjong][data-studio-screen=game]{flex:1 1 auto;width:100%;height:100%;max-width:none;min-height:0;min-width:0;margin:0;display:flex;flex-direction:column;box-sizing:border-box}
+ .mahjong-open .studio-head{flex:0 0 auto;margin-bottom:12px}
+ .mahjong-open .studio-layout{flex:1 1 0;min-height:0;min-width:0;grid-template-rows:minmax(0,1fr)}
+ .mahjong-open .studio-side,.mahjong-open .studio-board-panel{min-height:0;min-width:0;box-sizing:border-box}
+ .mahjong-open .studio-side{gap:9px;padding:14px}
+ .mahjong-open .mahjong-guide{padding-top:10px;gap:4px}
+ .mahjong-open .mahjong-guide>span{display:none}
+ .mahjong-open .mahjong-guide>div{margin-top:3px}
+ .mahjong-open .mahjong-table-heading,.mahjong-open .mahjong-table-footer,.mahjong-open .studio-result,.mahjong-open .studio-error{flex:0 0 auto}
+ .mahjong-open .studio-board-panel .mahjong-scroll{flex:1 1 0;min-height:0;min-width:0;container-type:size;display:grid;place-items:center;padding:8px;overflow:hidden;box-sizing:border-box}
+ .mahjong-open .studio-board-panel .mahjong-board{width:min(100cqw,calc(100cqh * var(--board-ratio)));height:auto;max-width:none;min-width:0;max-height:100cqh;aspect-ratio:var(--board-ratio);box-sizing:border-box;margin:0;container-type:inline-size}
+ .mahjong-open .mahjong-tile .studio-face b{font-size:clamp(12px,calc(30cqw / var(--board-w)),32px)}
+ .mahjong-open .mahjong-tile .studio-face span{font-size:clamp(10px,calc(22cqw / var(--board-w)),24px)}
+}
+@media(min-width:2100px) and (min-height:1180px){
+ .mahjong-open>.chill-content{padding:18px 34px 22px}
+ .mahjong-open .studio-side{padding:23px;gap:14px}
+ .mahjong-open .mahjong-tile .studio-face b{font-size:clamp(15px,calc(30cqw / var(--board-w)),42px)}
+ .mahjong-open .mahjong-tile .studio-face span{font-size:clamp(12px,calc(22cqw / var(--board-w)),30px)}
+ .mahjong-finish-card{width:min(560px,100%);padding:32px;gap:16px}
+}

@@ -1,4 +1,6 @@
 using System.Text.Json;
+using BlackjackCasino.Core;
+using BlackjackCasino.Core.Adventure;
 using BlackjackCasino.Core.LoungePuzzles;
 
 namespace BlackjackCasino.Tests;
@@ -116,6 +118,38 @@ public sealed class PuzzleStudioTests
             }
             Assert.True(PuzzleStudio.Finished("mahjong",i,run));
         }
+    }
+
+    [Fact]
+    public void MahjongChallengesUseDistinctDurableNativeClears()
+    {
+        var progress=new PuzzleStudioProgress {Completed=new(){"mahjong:5","nonograms:0"}};
+        var facts=PuzzleStudio.MahjongFacts(new(),progress);
+        Assert.Equal(1<<5,facts.MahjongSolvedMask);
+        Assert.Equal(0,facts.MahjongHintlessMask);
+        var run=PuzzleRun.Empty(PuzzleStudio.CellCount("mahjong",0));
+        var order=PuzzleStudio.SolutionOrder(0);
+        for(int i=0;i<order.Count;i+=2)run=PuzzleStudio.Match(0,run,order[i],order[i+1])!;
+        progress=PuzzleStudio.Save(progress,"mahjong",0,run);
+        progress=PuzzleStudio.Save(progress,"mahjong",0,PuzzleRun.Empty(run.Marks.Length));
+        var restored=PuzzleStudio.Normalize(JsonSerializer.Deserialize<PuzzleStudioProgress>(JsonSerializer.Serialize(progress)));
+        facts=PuzzleStudio.MahjongFacts(facts,restored);
+        Assert.Equal(33,facts.MahjongSolvedMask);
+        Assert.Equal(1,facts.MahjongHintlessMask);
+        Assert.Equal(1,facts.MahjongFlawlessMask);
+        Assert.Equal(facts,PuzzleStudio.MahjongFacts(facts,restored));
+        var profile=new PlayerProfileState {ExpandedChallenges=facts};
+        var service=new ProgressionService(profile);
+        var challenges=ChallengeRegistry.All.Where(c=>c.Category==ChallengeCategory.Mahjong).ToArray();
+        Assert.Equal(20,challenges.Length);
+        Assert.Equal(2m,ChallengeRegistry.Progress(profile,ChallengeRegistry.TryGet("mahjong-clear-1")!));
+        Assert.Equal(2m,ChallengeRegistry.Progress(profile,ChallengeRegistry.TryGet("mahjong-chapter-1")!));
+        Assert.Equal(1m,ChallengeRegistry.Progress(profile,ChallengeRegistry.TryGet("mahjong-flawless-1")!));
+        Assert.True(service.ClaimChallenge("mahjong-clear-1").Success);
+        Assert.False(service.ClaimChallenge("mahjong-clear-1").Success);
+        Assert.False(service.ClaimChallenge("mahjong-clear-3").Success);
+        profile.ExpandedChallenges=new(){MahjongSolvedMask=0x3fffffff,MahjongHintlessMask=0x3fffffff,MahjongFlawlessMask=0x3fffffff};
+        Assert.All(challenges,c=>Assert.True(ChallengeRegistry.Complete(profile,c)));
     }
 
     [Fact]

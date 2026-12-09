@@ -14,6 +14,9 @@ public sealed record PuzzleStudioProgress
     public HashSet<string> Completed { get; init; } = new(StringComparer.Ordinal);
     public int LastNonogram { get; init; }
     public int LastMahjong { get; init; }
+    // Durable per-level records; replaying or restarting never revokes a clear.
+    public int MahjongHintlessMask { get; init; }
+    public int MahjongFlawlessMask { get; init; }
 }
 /// <summary>Native, deterministic puzzle rules. No wallet or payout operations.</summary>
 public static class PuzzleStudio
@@ -310,9 +313,34 @@ public static class PuzzleStudio
         var runs=new Dictionary<string,PuzzleRun>(progress.Runs,StringComparer.Ordinal){[Key(mode,level)]=run};
         var completed=new HashSet<string>(progress.Completed,StringComparer.Ordinal);
         if(Finished(mode,level,run))completed.Add(Key(mode,level));
-        return progress with {Runs=runs,Completed=completed,
+        int hintless=progress.MahjongHintlessMask,flawless=progress.MahjongFlawlessMask;
+        if(mode=="mahjong"&&run.LayoutVersion==1&&Finished(mode,level,run)&&run.Hints==0)
+        {
+            hintless|=1<<level;
+            if(run.Moves==run.Marks.Length/2)flawless|=1<<level;
+        }
+        return progress with {Runs=runs,Completed=completed,MahjongHintlessMask=hintless,MahjongFlawlessMask=flawless,
             LastNonogram=mode=="nonograms"?level:progress.LastNonogram,
             LastMahjong=mode=="mahjong"?level:progress.LastMahjong};
+    }
+    public static int MahjongCompletionMask(IEnumerable<string> completed)
+    {
+        var ids=completed.ToHashSet(StringComparer.Ordinal);int mask=0;
+        for(int level=0;level<MahjongCount;level++)if(ids.Contains(Key("mahjong",level)))mask|=1<<level;
+        return mask;
+    }
+    public static ExpandedChallengeProgress MahjongFacts(ExpandedChallengeProgress previous,PuzzleStudioProgress progress)
+    {
+        int solved=MahjongCompletionMask(progress.Completed);
+        int hintless=progress.MahjongHintlessMask&solved;
+        int flawless=progress.MahjongFlawlessMask&hintless;
+        // Monotonic union protects already recorded achievements across replay
+        // and preferences recovery; the completion set is the native source.
+        return previous with {
+            MahjongSolvedMask=(previous.MahjongSolvedMask|solved)&0x3fffffff,
+            MahjongHintlessMask=(previous.MahjongHintlessMask|hintless)&0x3fffffff,
+            MahjongFlawlessMask=(previous.MahjongFlawlessMask|flawless)&0x3fffffff
+        };
     }
     public static PuzzleStudioProgress Normalize(PuzzleStudioProgress? progress)
     {
@@ -345,6 +373,14 @@ public static class PuzzleStudio
             }
             runs[key]=run;
         }
-        return progress with {Runs=runs,Completed=completed,LastNonogram=Math.Clamp(progress.LastNonogram,0,NonogramCount-1),LastMahjong=Math.Clamp(progress.LastMahjong,0,MahjongCount-1)};
+        int solved=MahjongCompletionMask(completed);
+        int hintless=progress.MahjongHintlessMask&solved,flawless=progress.MahjongFlawlessMask&hintless;
+        for(int level=0;level<MahjongCount;level++)
+            if(runs.TryGetValue(Key("mahjong",level),out var run)&&run.Hints==0&&Finished("mahjong",level,run))
+            {
+                hintless|=1<<level;
+                if(run.Moves==run.Marks.Length/2)flawless|=1<<level;
+            }
+        return progress with {Runs=runs,Completed=completed,MahjongHintlessMask=hintless&solved,MahjongFlawlessMask=flawless&solved,LastNonogram=Math.Clamp(progress.LastNonogram,0,NonogramCount-1),LastMahjong=Math.Clamp(progress.LastMahjong,0,MahjongCount-1)};
     }
 }

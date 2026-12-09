@@ -122,6 +122,7 @@ internal sealed partial class NativeCasinoRuntime : IDisposable
         SyncRouletteChallenges();
         SyncScratchcardChallenges();
         SyncEmpireChallenges();
+        SyncMahjongChallenges();
         table = new BlackjackTableController(Preferences);
         reelsBet = Math.Clamp(Preferences.SlotBet, SlotMachineRules.MinimumBet, SlotMachineRules.MaximumBet);
         neonBet = NeonVaultRules.Bets.OrderBy(bet => Math.Abs(bet - Preferences.NeonVaultBet)).First();
@@ -137,6 +138,7 @@ internal sealed partial class NativeCasinoRuntime : IDisposable
     internal object LobbySnapshot(bool showStartupNews = false)
     {
         SyncEmpireChallenges();
+        SyncMahjongChallenges();
         return NativeLobbySnapshot.Create(this, showStartupNews);
     }
 

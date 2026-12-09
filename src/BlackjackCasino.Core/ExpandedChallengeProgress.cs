@@ -36,4 +36,7 @@ public sealed record ExpandedChallengeProgress
     public int DescentWinningClasses { get; init; }
     public int DescentDiscoveredRelics { get; init; }
     public int DescentMaxedTracks { get; init; }
+    public int MahjongSolvedMask { get; init; }
+    public int MahjongHintlessMask { get; init; }
+    public int MahjongFlawlessMask { get; init; }
 }

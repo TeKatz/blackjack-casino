@@ -37,6 +37,7 @@ internal sealed partial class NativeCasinoRuntime
             Empire = empire.Snapshot,
         };
         SyncEmpireChallenges();
+        SyncMahjongChallenges();
         CasinoVaultService.SyncFromStatistics(Profile);
         // This native profile directory is intentionally separate from the legacy root.
         PlayerStateStore.SaveOrThrow(Preferences, directory);

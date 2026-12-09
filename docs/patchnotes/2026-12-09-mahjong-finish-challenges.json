@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge",
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Midnight Mahjong finishing touches",
+      "titleDe": "Midnight Mahjong – Feinschliff",
+      "description": "Restored ivory and jade tiles, a viewport-fitted board, and a compact completion screen with replay and next level.",
+      "descriptionDe": "Die ursprünglichen elfenbeinfarbenen Steine mit Jade-Kante sind zurück. Das Brett passt sich dem verfügbaren Platz an; ein Abschlussbildschirm bietet Neustart und nächstes Level."
+    },
+    {
+      "category": "feature",
+      "title": "Twenty Mahjong challenges",
+      "titleDe": "Zwanzig Mahjong-Challenges",
+      "description": "Earn cosmetic coins for distinct clears, chapter completion, hint-free wins and flawless clears. Existing level completions count.",
+      "descriptionDe": "Verdiene Kosmetik-Münzen für unterschiedliche Levelabschlüsse, vollständige Kapitel, hinweisfreie und makellose Siege. Bisherige Levelabschlüsse zählen."
+    }
+  ]
+}

@@ -56,6 +56,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         ChallengeCategory.Solitaire => "Solitaire",
         ChallengeCategory.TowerDefense => "Midnight Bastion",
         ChallengeCategory.Minesweeper => "Midnight Sweep",
+        ChallengeCategory.Mahjong => "Midnight Mahjong",
         ChallengeCategory.Arcade => "Arcade Games",
         ChallengeCategory.SunsetRuby => "Sunset Ruby",
         ChallengeCategory.CasinoEmpire => "Casino Empire",
@@ -84,6 +85,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
     private object GetModernChallengesSnapshot()
     {
         runtime.SyncEmpireChallenges();
+        runtime.SyncMahjongChallenges();
         runtime.SyncGambitChallenges();
         PlayerProfileState profile = progressionController!.Profile;
         bool german = runtime.Preferences.Language == UiLanguagePreference.German;

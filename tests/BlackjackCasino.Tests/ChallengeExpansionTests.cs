@@ -20,8 +20,8 @@ public sealed class ChallengeExpansionTests
     [Fact]
     public void ExpandedCatalogIsUniqueLocalizedAndRewardIdsAreValid()
     {
-        Assert.Equal(169, ExpandedChallengeCatalog.All.Count);
-        Assert.Equal(735, ChallengeRegistry.All.Count);
+        Assert.Equal(189, ExpandedChallengeCatalog.All.Count);
+        Assert.Equal(755, ChallengeRegistry.All.Count);
         Assert.Equal(ChallengeRegistry.All.Count, ChallengeRegistry.All.Select(c => c.Id).Distinct().Count());
         var profile = new PlayerProfileState();
         _ = new ProgressionService(profile);
