@@ -32,6 +32,10 @@ public sealed class PuzzleStudioTests
             Assert.InRange(tiles.Count, 12, 144);
             Assert.Equal(0,tiles.Count%2);
             Assert.Equal(tiles.Count,tiles.Select(t=>(t.X,t.Y,t.Z)).Distinct().Count());
+            foreach(var tile in tiles.Where(t=>t.Z>0))
+            for(int y=tile.Y;y<tile.Y+2;y++)
+            for(int x=tile.X;x<tile.X+2;x++)
+                Assert.Contains(tiles,t=>t.Z==tile.Z-1&&t.X<=x&&x<t.X+2&&t.Y<=y&&y<t.Y+2);
             Assert.True(shapes.Add(string.Join(";",tiles.Select(t=>$"{t.X},{t.Y},{t.Z}"))));
             Assert.All(tiles.GroupBy(t=>t.Face),g=>Assert.Contains(g.Count(),new[]{2,4}));
             var order=PuzzleStudio.SolutionOrder(i);

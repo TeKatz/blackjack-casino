@@ -150,11 +150,12 @@ public static class PuzzleStudio
         int width=6+2*tier, height=4+tier/2+variant%3;
         var positions=new List<MahjongTile>();
         int layers=tier switch {0=>variant<3?1:2, 1=>2, 2=>2, _=>3};
-        if(tier==4 && variant>=4)layers=4;
+        // Expert boards deliberately reserve space for all terraces instead
+        // of cutting a layer off at the 144-tile budget.
         for(int z=0;z<layers;z++)
         {
-            int w=Math.Max(2,width-4*z), h=Math.Max(1,height-2*z);
-            // Upper terraces stay inside the footprint of the preceding terrace.
+            int w=tier==4 && z>0?(z==1?10:6):Math.Max(2,width-4*z);
+            int h=tier==4 && z>0?(z==1?3:1):Math.Max(1,height-2*z);
             if(z>0 && (width-4*(z-1)<6 || height-2*(z-1)<3))break;
             for(int y=0;y<h;y++)
             {
@@ -168,10 +169,24 @@ public static class PuzzleStudio
                     _=>0
                 }:0;
                 int rowWidth=w-trim;
-                // Keep a complete even row; the classic set has at most 144 tiles.
-                if(positions.Count+rowWidth>144)break;
-                int x0=width-w+trim+(z%2), yy=2*y+2*z+(z%2);
-                for(int x=0;x<rowWidth;x++)positions.Add(new(x0+2*x,yy,z,-1));
+                int x0=width-w+trim+(z%2), yy=height-h+2*y+(z%2);
+                // Alternating offsets and split outer rows introduce
+                // asymmetric edges and additional independent free groups.
+                if(z==0 && variant==4)x0+=y%2;
+                var row=new List<MahjongTile>();
+                for(int x=0;x<rowWidth;x++)
+                {
+                    if(z==0 && variant==5 && rowWidth>=8 && (y==0||y==h-1)
+                        && (x==rowWidth/2-1||x==rowWidth/2))continue;
+                    var tile=new MahjongTile(x0+2*x,yy,z,-1);
+                    // Every quarter of an upper tile must rest on the layer
+                    // below, including half-offset tiles spanning two or four.
+                    if(z>0 && !Supported(positions,tile))continue;
+                    row.Add(tile);
+                }
+                if(row.Count%2!=0)row.RemoveAt(row.Count-1);
+                if(positions.Count+row.Count>144)throw new InvalidOperationException("Mahjong tile budget exceeded.");
+                positions.AddRange(row);
             }
         }
         var random=new Random(73139+level*1901);
@@ -221,6 +236,14 @@ public static class PuzzleStudio
             positions[b]=positions[b] with {Face=faces[i]};
         }
         return new(positions.ToArray(),order.ToArray());
+    }
+
+    private static bool Supported(IReadOnlyList<MahjongTile> tiles,MahjongTile tile)
+    {
+        for(int y=tile.Y;y<tile.Y+2;y++)
+        for(int x=tile.X;x<tile.X+2;x++)
+            if(!tiles.Any(t=>t.Z==tile.Z-1 && t.X<=x && x<t.X+2 && t.Y<=y && y<t.Y+2))return false;
+        return true;
     }
 
     public static bool Free(IReadOnlyList<MahjongTile> tiles,int[] marks,int i,int step=2)
