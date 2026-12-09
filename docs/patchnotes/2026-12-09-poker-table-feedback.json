@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "A more readable poker table",
+      "titleDe": "Ein besser lesbarer Pokertisch",
+      "description": "Larger seat cards, readable table information and decision controls. Native opponent actions play back in sequence, and opening bets are labelled correctly.",
+      "descriptionDe": "Größere Spielerkarten, lesbare Tischinformationen und Bedienelemente. Gegneraktionen werden nacheinander dargestellt; eröffnende Einsätze sind korrekt beschriftet."
+    },
+    {
+      "category": "feature",
+      "title": "Poker hand result screen",
+      "titleDe": "Poker-Abschlussbildschirm",
+      "description": "Every completed hand shows the actual net result, stake, payout and remaining chips, with next hand, table review and available cashout.",
+      "descriptionDe": "Jede abgeschlossene Hand zeigt Nettoergebnis, Einsatz, Auszahlung und verbleibende Chips sowie die nächste Hand, Tischansicht und verfügbare Auszahlung."
+    }
+  ]
+}

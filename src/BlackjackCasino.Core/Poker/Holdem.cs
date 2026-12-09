@@ -62,13 +62,15 @@ public sealed class PokerTable
     public bool Complete {get;set;}
     public bool Showdown {get;set;}
     public bool HeroWonPot {get;set;}
+    // Null on legacy completed hands; never infer a missing stake from payout.
+    public int? HeroContributionAtFinish {get;set;}
     public PokerTableEvent[] Events {get;set;}=[];
     public int Pot {get;set;}
     public int Placement {get;set;}
     public PokerTable Copy()=>new(){Id=Id,Mode=Mode,Difficulty=Difficulty,BuyIn=BuyIn,Hand=Hand,Dealer=Dealer,
         BigBlind=BigBlind,Actor=Actor,Street=Street,CurrentBet=CurrentBet,LastRaise=LastRaise,Deck=(int[])Deck.Clone(),Cursor=Cursor,
         Board=(int[])Board.Clone(),Seats=Seats.Select(s=>s with {Cards=(int[])s.Cards.Clone()}).ToArray(),
-        Complete=Complete,Showdown=Showdown,HeroWonPot=HeroWonPot,Events=[..Events],Pot=Pot,Placement=Placement};
+        Complete=Complete,Showdown=Showdown,HeroWonPot=HeroWonPot,HeroContributionAtFinish=HeroContributionAtFinish,Events=[..Events],Pot=Pot,Placement=Placement};
 }
 public sealed record PokerProgress
 {
@@ -99,6 +101,7 @@ public static class Holdem
            t.Seats is null||t.Seats.Length is not (2 or 6 or 9)||t.Dealer<0||t.Dealer>=t.Seats.Length||
            t.Street is <0 or >3||t.BigBlind<1||t.BigBlind>MaxStack||t.LastRaise<1||t.LastRaise>MaxStack||
            t.Events is null||t.Events.Length>64||t.Events.Any(e=>e is null||e.Seat< -1||e.Seat>=t.Seats.Length||e.Amount<0||e.Street is <0 or >3||e.Action is null||e.Action.Length>32)||
+           t.HeroContributionAtFinish is <0 or >MaxStack||(!t.Complete&&t.HeroContributionAtFinish.HasValue)||t.HeroContributionAtFinish>t.Pot||
            t.CurrentBet<0||t.CurrentBet>MaxStack||t.Placement<0||t.Placement>t.Seats.Length||t.Pot<0||
            t.Deck is null||t.Deck.Length!=52||t.Deck.Any(c=>c<0||c>=52)||t.Deck.Distinct().Count()!=52||
            t.Cursor is <0 or >52||t.Board is null||t.Board.Length is not (0 or 3 or 4 or 5)||
@@ -127,7 +130,7 @@ public static class Holdem
         if(previous.Hand>0&&(!previous.Complete||previous.Placement>0||previous.Seats[0].Stack<=0))throw new ArgumentException("Hand cannot continue.");
         var t=previous.Copy();t.Hand++;
         t.BigBlind=t.Mode=="cash"?Math.Max(2,t.BuyIn/50):Math.Min(1000,10*(1<<Math.Min(7,(t.Hand-1)/(t.Mode=="sitgo"?8:4))));
-        t.LastRaise=t.BigBlind;t.CurrentBet=t.BigBlind;t.Street=0;t.Board=[];t.Cursor=0;t.Complete=false;t.Showdown=false;t.HeroWonPot=false;t.Pot=0;t.Events=[];
+        t.LastRaise=t.BigBlind;t.CurrentBet=t.BigBlind;t.Street=0;t.Board=[];t.Cursor=0;t.Complete=false;t.Showdown=false;t.HeroWonPot=false;t.HeroContributionAtFinish=null;t.Pot=0;t.Events=[];
         t.Deck=Enumerable.Range(0,52).ToArray();random.Shuffle(t.Deck);
         for(int i=0;i<t.Seats.Length;i++)
         {
@@ -190,7 +193,7 @@ public static class Holdem
             int max=s.Stack+s.StreetBet;
             if(!CanRaise(t,i)||amount<=t.CurrentBet||amount>max||(amount<MinimumRaiseTo(t)&&amount!=max))
                 throw new ArgumentException("Invalid raise.");
-            int old=t.CurrentBet;Pay(t,i,amount-s.StreetBet,amount==max?"all-in":"raise");
+            int old=t.CurrentBet;Pay(t,i,amount-s.StreetBet,amount==max?"all-in":old==0?"bet":"raise");
             t.CurrentBet=amount;if(amount>=MinimumRaiseToBefore(old,t.BigBlind,t.LastRaise))t.LastRaise=old<t.BigBlind?amount:amount-old;
             t.Seats[i]=t.Seats[i] with {ActedAt=t.CurrentBet};
         }else throw new ArgumentException("Invalid action.");
@@ -272,6 +275,7 @@ public static class Holdem
             Enumerable.Range(0,contribution.Length).Where(i=>eligible[i]&&contribution[i]>=level).All(i=>ranks[i]<=ranks[0]));
         Trace(t,-1,showdown?"showdown":"finish",contribution.Sum());
         for(int i=0;i<awards.Length;i++)if(awards[i]>0)Trace(t,i,"payout",awards[i]);
+        t.HeroContributionAtFinish=contribution[0];
         t.Pot=contribution.Sum();t.Showdown=showdown;t.Complete=true;t.Actor=-1;
         for(int i=0;i<t.Seats.Length;i++)t.Seats[i]=t.Seats[i] with {Stack=t.Seats[i].Stack+awards[i],Award=awards[i],StreetBet=0,Contribution=0};
         if(t.Mode!="cash")

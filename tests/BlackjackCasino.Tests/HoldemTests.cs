@@ -40,6 +40,30 @@ public sealed class HoldemTests
         }
     }
     [Fact]
+    public void SettledHandPreservesRealStakeAndNetAcrossSaveAndNextHand()
+    {
+        foreach(int seats in new[]{2,6,9})
+        {
+            var random=new Random(31);
+            var t=Holdem.Start("cash",seats,500,2,random);
+            while(!t.Complete)t=Holdem.Act(t,"call",0,random);
+            Assert.NotNull(t.HeroContributionAtFinish);
+            Assert.Equal(t.Seats[0].Stack-500,t.Seats[0].Award-t.HeroContributionAtFinish!.Value);
+            Assert.Equal(0,t.Seats[0].Contribution);
+            var restored=JsonSerializer.Deserialize<PokerProgress>(JsonSerializer.Serialize(new PokerProgress{Table=t}))!;
+            Assert.True(Holdem.Valid(restored));
+            Assert.Equal(t.HeroContributionAtFinish,restored.Table!.HeroContributionAtFinish);
+            if(t.Seats[0].Stack>0)
+            {
+                var next=Holdem.Next(t,random);
+                if(!next.Complete)Assert.Null(next.HeroContributionAtFinish);
+            }
+            var legacy=t.Copy();legacy.HeroContributionAtFinish=null;
+            Assert.True(Holdem.Valid(new(){Table=legacy}));
+        }
+    }
+
+    [Fact]
     public void TournamentCannotCashOutWhileInProgress()
     {
         var t=Holdem.Start("sitgo",6,100,1,new Random(42));

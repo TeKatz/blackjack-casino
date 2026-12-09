@@ -39,3 +39,49 @@
 .holdem-footer{display:flex;justify-content:space-between;color:#a6bda8;font-size:calc(11 * var(--u))}
 .holdem-modal{position:fixed;inset:0;background:#06130eeb;display:grid;place-items:center;z-index:10}.holdem-modal section{width:min(650px,90%);padding:24px;border:1px solid #c3a56d;border-radius:12px;background:#1b3a2d}.holdem-modal h2{font:28px Georgia;color:#f2d6a0}.holdem-modal li{margin:4px}.holdem-room[data-motion=true] .holdem-board .poker-card:not(.empty){animation:holdem-deal .18s ease-out}@keyframes holdem-deal{from{opacity:.35;translate:0 -8px}to{opacity:1;translate:0 0}}
 @media(prefers-reduced-motion:reduce){.holdem-room *{animation:none!important}}
+
+/* Readable table controls and larger seat cards, fitted to actual table height. */
+.holdem-play{grid-template-columns:calc(300 * var(--u)) minmax(0,1fr)}
+.holdem-info .holdem-panel{padding:calc(15 * var(--u));font-size:calc(16 * var(--u))}
+.holdem-panel>small,.holdem-action-info>small,.holdem-result>small{font-size:calc(12 * var(--u))}
+.holdem-log p{font-size:calc(14 * var(--u));padding-bottom:calc(6 * var(--u));margin:calc(7 * var(--u)) 0}
+.holdem-table{container-type:size}
+.holdem-seat{--s:min(var(--u),calc(100cqh / 735));width:calc(196 * var(--s));padding:calc(9 * var(--s));gap:calc(5 * var(--s))}
+.holdem-seat.hero{width:calc(254 * var(--s));transform:translate(-50%,-53%)}
+.holdem-seat-head strong{font-size:calc(17 * var(--s))}.holdem-seat-head>div>span{font-size:calc(17 * var(--s))}
+.holdem-seat-head small{font-size:calc(10 * var(--s))}.holdem-avatar{flex-basis:calc(37 * var(--s));height:calc(37 * var(--s));font-size:calc(25 * var(--s))}
+.holdem-dealer{flex-basis:calc(25 * var(--s));height:calc(25 * var(--s));font-size:calc(14 * var(--s))}
+.holdem-seat-status,.holdem-rank{font-size:calc(13 * var(--s));min-height:calc(18 * var(--s))}
+.holdem-hole{height:calc(64 * var(--s));gap:calc(6 * var(--s))}.holdem-room .holdem-seat .poker-card{width:calc(47 * var(--s));height:calc(64 * var(--s));font-size:calc(29 * var(--s))}
+.holdem-seat.hero .holdem-hole{height:calc(103 * var(--s))}.holdem-room .holdem-seat.hero .poker-card{width:calc(74 * var(--s));height:calc(103 * var(--s));font-size:calc(44 * var(--s))}
+.holdem-community{--s:min(var(--u),calc(100cqh / 735));top:46%;gap:calc(9 * var(--s))}
+.holdem-room .holdem-board .poker-card{width:calc(99 * var(--s));height:calc(138 * var(--s));font-size:calc(56 * var(--s))}
+.holdem-pot strong{font-size:calc(33 * var(--s))}.holdem-turn{font-size:calc(16 * var(--s));min-height:calc(35 * var(--s));text-align:center;max-width:calc(550 * var(--s))}.holdem-turn span{font-size:calc(14 * var(--s))}
+.holdem-seat.replay-acting{border-color:#ffe0a2;outline:2px solid #e8c67f;outline-offset:2px;opacity:1}
+.holdem-actionbar{min-height:calc(120 * var(--u));gap:calc(16 * var(--u))}
+.holdem-actionbar button,.holdem-finish-actions button{min-height:calc(48 * var(--u));font-size:calc(17 * var(--u));padding:calc(11 * var(--u)) calc(20 * var(--u))}
+.holdem-actionbar .holdem-buttons button{min-width:calc(114 * var(--u))}
+.holdem-action-info strong,.holdem-result strong{font-size:calc(29 * var(--u))}
+.holdem-raise{min-width:calc(400 * var(--u));gap:calc(6 * var(--u)) calc(12 * var(--u))}
+.holdem-raise label{font-size:calc(15 * var(--u))}.holdem-raise input[type=number]{width:calc(112 * var(--u));font-size:calc(17 * var(--u))}
+.holdem-presets button{min-height:calc(31 * var(--u));font-size:calc(13 * var(--u));padding:calc(4 * var(--u)) calc(12 * var(--u))}
+.holdem-finish-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#061711d9;z-index:6;padding:calc(12 * var(--u))}
+.holdem-finish-card{width:min(calc(610 * var(--u)),100%);max-height:100%;overflow:auto;display:grid;justify-items:center;gap:calc(9 * var(--u));padding:calc(19 * var(--u));border:1px solid #c8a86d;border-radius:calc(16 * var(--u));background:linear-gradient(145deg,#2c4d39,#102820);box-shadow:0 12px 30px #0008;text-align:center}
+.holdem-finish-card h2{font:calc(34 * var(--u))/1.1 Georgia;margin:0;color:#f4dfaf}
+.holdem-finish-card>small,.holdem-finish-stats small{color:#cdb47c;font-size:calc(12 * var(--u));letter-spacing:.07em}
+.holdem-finish-card p{margin:0;color:#c3d2bc;font-size:calc(14 * var(--u))}
+.holdem-finish-medal{display:grid;place-items:center;width:calc(49 * var(--u));height:calc(49 * var(--u));border:1px solid #d6b77b;border-radius:50%;background:#3a563b;font-size:calc(29 * var(--u));color:#f3d396}
+.holdem-net{display:grid;gap:3px}.holdem-net strong{font:calc(53 * var(--u))/1 Georgia;color:#b8e3b2}.holdem-net span{color:#b6c8b3;font-size:calc(13 * var(--u))}
+.holdem-finish-card[data-result=loss] .holdem-net strong{color:#e6a098}.holdem-finish-card[data-result=even] .holdem-net strong{color:#f1d49a}
+.holdem-finish-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(8 * var(--u));width:100%}
+.holdem-finish-stats>div{display:grid;gap:4px;padding:calc(8 * var(--u));background:#0e281f;border:1px solid #5c7c61;border-radius:7px}.holdem-finish-stats strong{font:calc(25 * var(--u)) Georgia;color:#f0d399}
+.holdem-finish-cards{display:flex;align-items:center;justify-content:center;gap:calc(5 * var(--u))}
+.holdem-room .holdem-finish-cards .poker-card{width:calc(40 * var(--u));height:calc(55 * var(--u));font-size:calc(25 * var(--u))}
+.holdem-payout-list{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.holdem-payout-list>div{display:flex;justify-content:space-between;gap:8px;font-size:calc(12 * var(--u));color:#c7d7bd;padding:4px 8px;background:#102b22;border-radius:4px}
+.holdem-finish-card .holdem-buttons{justify-content:center;flex-wrap:wrap}
+.holdem-finish-card .holdem-buttons button{font-size:calc(17 * var(--u));min-height:calc(46 * var(--u))}
+.holdem-finish-card .holdem-review{font-size:calc(13 * var(--u));padding:calc(6 * var(--u)) calc(12 * var(--u));background:transparent}
+.holdem-room[data-motion=true] .holdem-finish-card[data-result=win] .holdem-finish-medal .poker-chips{animation:holdem-win-chips .5s ease-out}
+@keyframes holdem-win-chips{0%{transform:translateY(-13px) scale(.8);opacity:.2}65%{transform:translateY(3px) scale(1.12)}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.holdem-room *{animation:none!important}}
