@@ -622,6 +622,47 @@ internal static class NativeShellWebSmoke
                                 }
                                 if (!loungeOk)
                                     throw new InvalidOperationException("Chill Lounge header, catalog or QHD card bounds failed at " + target.Width);
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.mastery-entry')?.click()");
+                                const string masteryProbe = """
+                                    (()=>{const shell=document.querySelector('.mastery-open'),header=shell?.querySelector('.chill-header'),
+                                      content=shell?.querySelector('.chill-content'),page=shell?.querySelector('.mastery-page'),
+                                      list=page?.querySelector('.mastery-games'),exchange=page?.querySelector('.mastery-exchange'),
+                                      claim=exchange?.querySelector('.mastery-claim'),heading=page?.querySelector('.mastery-heading'),
+                                      cards=[...(list?.querySelectorAll('.mastery-game')??[])];
+                                      if(!shell||!header||!content||!page||!list||!exchange||!claim||!heading||cards.length!==10)return false;
+                                      const rect=e=>e.getBoundingClientRect(),hr=rect(header),lr=rect(list),er=rect(exchange);
+                                      const inside=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1;
+                                      const view={left:0,top:0,right:innerWidth,bottom:innerHeight};
+                                      const font=parseFloat(getComputedStyle(cards[0].querySelector('h3')).fontSize);
+                                      if(innerWidth===1920)window.__masteryFhdFont=font;
+                                      return (innerWidth===1920||font>=window.__masteryFhdFont*1.18)
+                                        &&hr.top>=-1&&hr.top<=1&&rect(heading).top>=hr.bottom-1
+                                        &&shell.scrollHeight<=shell.clientHeight+1&&content.scrollHeight<=content.clientHeight+1
+                                        &&list.scrollHeight<=list.clientHeight+1&&exchange.scrollHeight<=exchange.clientHeight+1
+                                        &&inside(rect(claim),er)&&inside(er,view)&&cards.every(c=>inside(rect(c),lr)
+                                          &&!!c.querySelector('.mastery-game-emblem svg')&&!!c.querySelector('progress'));
+                                    })()
+                                    """;
+                                bool masteryOk = false;
+                                for (int attempt = 0; attempt < 40; attempt++)
+                                {
+                                    if (await form.BrowserCore!.ExecuteScriptAsync(masteryProbe) == "true")
+                                    { masteryOk = true; break; }
+                                    await Task.Delay(100);
+                                }
+                                if (!masteryOk)
+                                    throw new InvalidOperationException("Lounge Mastery header, ten career cards or Exchange geometry failed at " + target.Width);
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.mastery-open .chill-exit')?.click()");
+                                bool masteryReturned = false;
+                                for (int attempt = 0; attempt < 40; attempt++)
+                                {
+                                    if (await form.BrowserCore!.ExecuteScriptAsync(loungeProbe) == "true")
+                                    { masteryReturned = true; break; }
+                                    await Task.Delay(100);
+                                }
+                                if (!masteryReturned)
+                                    throw new InvalidOperationException("Lounge Mastery return navigation failed at " + target.Width);
+                                Console.WriteLine("PASS: Lounge Mastery fits without scrolling at " + target.Width + "x" + target.Height);
                                 async Task WaitMahjong(string probe, string label)
                                 {
                                     for (int attempt = 0; attempt < 60; attempt++)

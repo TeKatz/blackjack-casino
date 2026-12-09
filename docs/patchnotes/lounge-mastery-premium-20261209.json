@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Premium Lounge Mastery cabinet",
+      "titleDe": "Edlere Lounge-Mastery-Übersicht",
+      "description": "The Mastery dashboard now has engraved game emblems, rank badges, gold-accented Exchange controls and a persistent header. The ten careers fit the desktop layout without page scrolling.",
+      "descriptionDe": "Die Mastery-Übersicht erhält gravierte Spielsymbole, Rangabzeichen, goldene Umtausch-Elemente und eine dauerhaft sichtbare Kopfleiste. Die zehn Karrieren passen ohne Seitenscrollen in das Desktop-Layout."
+    }
+  ]
+}

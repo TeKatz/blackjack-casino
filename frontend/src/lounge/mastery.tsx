@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import type {CSSProperties} from 'react';
 import {isRecord as record} from '../bridge/guards';
 import './mastery.css';
 
@@ -22,6 +23,25 @@ export function masteryRank(level:number,de:boolean){
   return level>=50?'Legend':level>=30?'Grandmaster':level>=20?'Master':level>=15?'Expert':
     level>=10?'Specialist':level>=5?'Apprentice':de?'Neuling':'Novice';
 }
+// Fixed viewBox emblems: presentation only, with a generic crest for future providers.
+function MasteryEmblem({id}:{id:string}){
+  const art:Record<string,string> = {
+    sudoku:'M5 5h22v22H5z M12 5v22 M20 5v22 M5 12h22 M5 20h22',
+    solitaire:'M16 4C13 8 6 12 6 18a6 6 0 0 0 10 4 6 6 0 0 0 10-4c0-6-7-10-10-14Z M16 22v5 M12 28h8',
+    'word-search':'M4 23 10 7l6 16M6 17h8 M19 8h9l-9 15h9',
+    memory:'M5 8h14v19H5z M13 5h14v19h-4 M12 12l4 5-4 5-4-5z',
+    jigsaw:'M5 5h8c-3 6 8 6 5 0h9v8c-6-3-6 8 0 5v9h-9c3-6-8-6-5 0H5v-9c6 3 6-8 0-5z',
+    'tales-backroom':'M16 3 28 10v12l-12 7-12-7V10z M4 10l12 6 12-6 M16 16v13 M4 22l12-19 12 19z',
+    'tower-defense':'M5 5h5v5h4V5h4v5h4V5h5v9l-3 3v10H8V17l-3-3z M13 27v-8h6v8',
+    minesweeper:'M16 3v5 M16 24v5 M3 16h5 M24 16h5 M7 7l4 4 M21 21l4 4 M25 7l-4 4 M11 21l-4 4 M16 9a7 7 0 1 0 0 14 7 7 0 0 0 0-14z',
+    nonograms:'M5 5h22v22H5z M12 5v22 M20 5v22 M5 12h22 M5 20h22 M7 7h3v3H7z M14 14h4v4h-4z M22 22h3v3h-3z',
+    mahjong:'M5 4h16v24H5z M23 8h5v20h-5 M9 10h8 M9 16h8 M9 22h8 M13 8v16',
+    exchange:'M5 10h21l-5-5 M27 22H6l5 5 M26 10l-5 5 M6 22l5-5',
+    crest:'M16 3 27 8v10c0 5-6 9-11 11C11 27 5 23 5 18V8z M10 15l4 4 8-8'
+  };
+  return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={art[id]??art.crest}/></svg>;
+}
+const rankTier=(level:number)=>level>=50?'legend':level>=30?'grandmaster':level>=20?'master':level>=15?'expert':level>=10?'specialist':level>=5?'apprentice':'novice';
 const money=(v:number)=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 export function MasteryPanel({data,language,session}:{data:MasterySnapshot;language:'en'|'de';session:string}){
   const de=language==='de',fmt=(v:number)=>v.toLocaleString(de?'de-DE':'en-US');
@@ -58,33 +78,55 @@ export function MasteryPanel({data,language,session}:{data:MasterySnapshot;langu
   function exchange(){
     if(pendingRef.current||amount<=0||amount>data.available||!window.chrome?.webview)return;
     const requestId=crypto.randomUUID();
-    pendingRef.current=requestId;setPending(requestId);setMessage('');
+    pendingRef.current=requestId;setPending(requestId);setMessage('');setSuccess(false);
     window.chrome.webview.postMessage({type:'lounge.mastery.exchange',version:1,session,requestId,expectedSpent:data.spent,points:amount});
   }
+  const payout=amount<=data.available?amount*data.exchangeRate:0;
+  const activeGames=data.games.filter(g=>g.points>0).length;
   return <section className="mastery-page" aria-label="Lounge Mastery">
-    <div className="mastery-heading"><div><p className="chill-kicker">{de?'DEINE LOUNGE-KARRIERE':'YOUR LOUNGE CAREER'}</p><h1>Lounge Mastery</h1>
-      <p>{de?'Jeder Erfolg zählt. Deine Karriere bleibt auch nach dem Umtausch erhalten.':'Every achievement counts. Your career stays with you, even after an exchange.'}</p></div><span aria-hidden="true">✦</span></div>
+    <div className="mastery-heading">
+      <div className="mastery-crest"><MasteryEmblem id="crest"/></div>
+      <div className="mastery-heading-copy"><p className="mastery-eyebrow">{de?'THE MIDNIGHT CLUB · DEINE KARRIERE':'THE MIDNIGHT CLUB · YOUR CAREER'}</p><h1>Lounge Mastery</h1>
+      <p>{de?'Deine Erfolge. Dein Vermächtnis. Dein verdienter Fortschritt.':'Your achievements. Your legacy. Progress you earned.'}</p></div>
+      <div className="mastery-heading-insignia" aria-hidden="true"><span>◆</span><i/><span>◆</span></div>
+    </div>
     <div className="mastery-meters">
-      <article><span>Lifetime Mastery</span><strong>{fmt(data.total)} <small>MP</small></strong><p>{de?'Dauerhafter Karrierefortschritt':'Permanent career progress'}</p></article>
-      <article><span>{de?'Verfügbare Mastery':'Available Mastery'}</span><strong>{fmt(data.available)} <small>MP</small></strong><p>{money(data.available*data.exchangeRate)} {de?'Umtauschwert':'exchange value'}</p></article>
-      <article><span>{de?'Bisher ausgezahlt':'Lifetime redeemed'}</span><strong>{money(data.lifetimePayout)}</strong><p>{fmt(data.spent)} MP {de?'eingelöst':'redeemed'}</p></article>
+      <article className="mastery-meter lifetime"><div className="mastery-meter-label"><span>Lifetime Mastery</span><MasteryEmblem id="crest"/></div><strong>{fmt(data.total)} <small>MP</small></strong><p>{de?'Permanenter Karrierefortschritt':'Permanent career progress'}</p></article>
+      <article className="mastery-meter available"><div className="mastery-meter-label"><span>{de?'Verfügbare Mastery':'Available Mastery'}</span><MasteryEmblem id="exchange"/></div><strong>{fmt(data.available)} <small>MP</small></strong><p>{money(data.available*data.exchangeRate)} {de?'Umtauschwert':'exchange value'}</p></article>
+      <article className="mastery-meter redeemed"><div className="mastery-meter-label"><span>{de?'Bisher ausgezahlt':'Lifetime redeemed'}</span><span className="mastery-meter-symbol" aria-hidden="true">$</span></div><strong>{money(data.lifetimePayout)}</strong><p>{fmt(data.spent)} MP {de?'eingelöst':'redeemed'}</p></article>
     </div>
     <div className="mastery-body">
-      <div className="mastery-career"><h2>{de?'Deine Spielkarrieren':'Your game careers'}</h2><div className="mastery-games">
-        {data.games.map(g=><article key={g.id}><div className="mastery-game-top"><div><h3>{de?g.german:g.english}</h3><span>{masteryRank(g.level,de)} · {fmt(g.points)} MP</span></div><b>LV {g.level}</b></div>
-          <progress aria-label={de?'Fortschritt zum nächsten Level':'Progress to next level'} max={g.nextLevel-g.levelStart} value={Math.min(g.nextLevel-g.levelStart,g.points-g.levelStart)}/>
-          <p>{fmt(Math.max(0,g.nextLevel-g.points))} MP {de?'bis zum nächsten Level':'to next level'}</p></article>)}
-      </div></div>
-      <aside className="mastery-exchange"><p className="chill-kicker">{de?'VERDIENT, NICHT GEWONNEN':'EARNED, NOT WON'}</p><h2>Lounge Exchange</h2><p>{de?'Tausche Mastery in virtuelles Casinoguthaben. Shop-Punkte und Karriere bleiben unverändert.':'Exchange Mastery for virtual casino bankroll. Shop coins and career progress are unchanged.'}</p>
-        <div className="mastery-rate">1 MP = {money(data.exchangeRate)}</div>
-        <div className="mastery-options" role="group" aria-label={de?'Umtauschmenge':'Exchange amount'}>
-          {[100,500,1000,2500].map(v=><button type="button" key={v} disabled={!!pending||v>data.available} aria-pressed={!all&&chosen===v} onClick={()=>{setAll(false);setChosen(v)}}>{fmt(v)} MP</button>)}
-          <button type="button" disabled={!!pending||data.available===0} aria-pressed={all} onClick={()=>setAll(true)}>{de?'Alles einlösen':'Redeem all'}</button>
+      <section className="mastery-career" aria-label={de?'Spielkarrieren':'Game careers'}>
+        <div className="mastery-section-heading"><h2>{de?'Deine Spielkarrieren':'Your game careers'}</h2><span>{activeGames} / {data.games.length} {de?'begonnen':'active'}</span></div>
+        <div className="mastery-games" tabIndex={0} aria-label={de?'Karriereübersicht':'Career overview'}>
+          {data.games.map(g=>{
+            const goal=g.nextLevel-g.levelStart,done=Math.min(goal,g.points-g.levelStart);
+            const percent=Math.round(done/goal*100);
+            return <article className="mastery-game" key={g.id} data-rank={rankTier(g.level)} data-earned={g.points>0} style={{'--mastery-progress':percent+'%'} as CSSProperties}>
+              <div className="mastery-game-top">
+                <div className="mastery-game-emblem"><MasteryEmblem id={g.id}/></div>
+                <div className="mastery-game-title"><h3>{de?g.german:g.english}</h3><span>{masteryRank(g.level,de)}</span></div>
+                <div className="mastery-level"><small>LV</small><b>{g.level}</b></div>
+              </div>
+              <div className="mastery-game-progress"><strong>{fmt(g.points)} <small>MP</small></strong><span>{fmt(Math.max(0,g.nextLevel-g.points))} MP {de?'bis Level':'to level'} {g.level+1}</span></div>
+              <progress aria-label={(de?g.german:g.english)+(de?' – Fortschritt':' – progress')} max={goal} value={done}/>
+            </article>;
+          })}
         </div>
-        <div className="mastery-payout"><span>{de?'Auszahlung':'Bankroll payout'}</span><strong>{money(amount<=data.available?amount*data.exchangeRate:0)}</strong></div>
-        <button type="button" className="mastery-claim" disabled={!!pending||amount<=0||amount>data.available} onClick={exchange}>{pending?(de?'Wird gespeichert…':'Saving…'):(de?'Mastery umtauschen':'Exchange Mastery')}</button>
-        <p role="status" className={success?'mastery-success':'mastery-message'}>{message|| (de?'Kein Zufall. Kein Einsatz.':'No chance involved. No wager.')}</p>
-        <small>{de?'Balancing-Version':'Balance version'} {data.balanceVersion}</small>
+      </section>
+      <aside className="mastery-exchange" data-success={success}>
+        <div className="mastery-exchange-heading"><div><p className="mastery-eyebrow">{de?'PRIVATE EXCHANGE · OHNE EINSATZ':'PRIVATE EXCHANGE · NO WAGER'}</p><h2>Lounge Exchange</h2></div><div className="mastery-exchange-emblem"><MasteryEmblem id="exchange"/></div></div>
+        <p className="mastery-exchange-intro">{de?'Verwandle verdiente Mastery in virtuelles Casinoguthaben. Deine Karriere und Shop-Punkte bleiben erhalten.':'Turn earned Mastery into virtual casino bankroll. Your career and shop coins stay intact.'}</p>
+        <div className="mastery-rate"><span>{de?'FESTER UMTAUSCHKURS':'FIXED EXCHANGE RATE'}</span><b>1 MP <i>↔</i> {money(data.exchangeRate)}</b></div>
+        <div className="mastery-options-label">{de?'UMTAUSCHMENGE':'REDEMPTION AMOUNT'}</div>
+        <div className="mastery-options" role="group" aria-label={de?'Umtauschmenge':'Exchange amount'}>
+          {[100,500,1000,2500].map(v=><button type="button" key={v} disabled={!!pending||v>data.available} aria-pressed={!all&&chosen===v} onClick={()=>{setAll(false);setChosen(v);setSuccess(false);setMessage('')}}>{fmt(v)} <small>MP</small></button>)}
+          <button type="button" disabled={!!pending||data.available===0} aria-pressed={all} onClick={()=>{setAll(true);setSuccess(false);setMessage('')}}>{de?'Alles einlösen':'Redeem all'} <small>{fmt(data.available)} MP</small></button>
+        </div>
+        <div className="mastery-payout"><span>{de?'AUSZAHLUNG':'BANKROLL PAYOUT'}</span><strong>{money(payout)}</strong><small>{fmt(amount<=data.available?amount:0)} MP <i>→</i> {de?'Casinoguthaben':'Casino bankroll'}</small></div>
+        <button type="button" className="mastery-claim" disabled={!!pending||amount<=0||amount>data.available} onClick={exchange}><span>{pending?(de?'Wird gespeichert…':'Saving…'):(de?'Mastery umtauschen':'Exchange Mastery')}</span><span aria-hidden="true">→</span></button>
+        <p role="status" className={success?'mastery-success':'mastery-message'}>{message|| (de?'Garantierter Kurs. Kein Zufall.':'Guaranteed rate. No chance involved.')}</p>
+        <div className="mastery-exchange-footer"><span>◆ THE MIDNIGHT CLUB</span><small>{de?'Balance':'Balance'} v{data.balanceVersion}</small></div>
       </aside>
     </div>
   </section>;

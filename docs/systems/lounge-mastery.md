@@ -2,6 +2,10 @@
 
 The Chill Lounge overview opens a dedicated career and Exchange page. Every registered mode has permanent points and a level with increasing thresholds; the shared redeemable balance is lifetime points less spent points. The fixed v1 conversion is 1 MP = $5 fictional bankroll, with no wager or random outcome. Cosmetic coins, player/season XP, existing payouts and challenges remain unchanged.
 
+## Presentation
+
+The premium cabinet keeps the Lounge header and both mastery balances visible. The ten current careers and Exchange fit the full desktop viewport at FHD/QHD, with independent career-list overflow for future providers and a content-only scroll fallback at smaller window sizes. Game emblems use fixed-box vectors and unknown providers receive a generic crest. Native WebView2 regression checks the desktop geometry and return navigation; manual visual acceptance remains separate.
+
 ## Providers and balancing
 
 The native C# registry owns stable game and observation keys. Providers read authoritative completion ledgers and cumulative statistics; the engine observes monotonic counter deltas, stores per-game totals and never revalues earned points. Missing historical data is not guessed. First Lounge entry credits available historical facts once. A smaller source never lowers a watermark. New games register their own fact provider and names; the menu enumerates native snapshots, including retained points of retired modes. The registry balance version applies to future deltas; keep observation keys stable across balancing changes.
