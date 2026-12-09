@@ -555,6 +555,18 @@ internal static class NativeShellWebSmoke
                                     return room.scrollHeight<=room.clientHeight+1&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1&&Boolean(document.querySelector('[data-poker-start]:not(:disabled)'));})()
                                     """;
                                 await PokerWait(setupProbe,"setup");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-poker-rules]')?.click()");
+                                const string rulesProbe = """
+                                    (()=>{const d=document.querySelector('.poker-rules-dialog'),ranks=[...document.querySelectorAll('[data-poker-rank-example]')],panels=[...document.querySelectorAll('.poker-rules-basics,.poker-rules-hands')];
+                                    if(!d||ranks.length!==10||panels.length!==2)return false;
+                                    const box=d.getBoundingClientRect();
+                                    return box.left>=0&&box.top>=0&&box.right<=innerWidth+1&&box.bottom<=innerHeight+1&&panels.every(p=>p.scrollHeight<=p.clientHeight+1&&p.scrollWidth<=p.clientWidth+1)
+                                      &&ranks.every(r=>{const cards=[...r.querySelectorAll('.poker-card')],b=r.getBoundingClientRect();return cards.length===5&&b.bottom<=box.bottom&&cards.every(c=>{const q=c.getBoundingClientRect();return q.width>=28&&q.height>=40&&q.left>=b.left&&q.right<=b.right;});});
+                                    })()
+                                    """;
+                                await PokerWait(rulesProbe,"illustrated rules handbook");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-poker-rules-close]')?.click()");
+                                await PokerWait("!document.querySelector('.poker-rules-dialog')","close rules");
                                 foreach(int seats in new[]{2,6,9})
                                 {
                                     string choice="[data-poker-seats=\""+seats+"\"]";

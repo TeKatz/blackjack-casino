@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Premium poker card room",
+      "titleDe": "Premium-Pokerraum",
+      "description": "A richer table-selection lobby with sculpted cards and chips, clearer controls and a live table summary.",
+      "descriptionDe": "Ein aufgewertetes Hauptmenü mit plastischen Karten und Chips, übersichtlicher Tischwahl und direkter Zusammenfassung."
+    },
+    {
+      "category": "improvement",
+      "title": "Illustrated poker handbook",
+      "titleDe": "Illustrierte Poker-Spielregeln",
+      "description": "Learn betting rounds, actions and all ten named hand types through illustrated five-card examples.",
+      "descriptionDe": "Lerne die Setzrunden, Aktionen und zehn benannten Handtypen anhand bebilderter Fünf-Karten-Beispiele."
+    }
+  ]
+}
