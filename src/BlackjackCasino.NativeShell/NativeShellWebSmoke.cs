@@ -1223,19 +1223,27 @@ internal static class NativeShellWebSmoke
                 if (form.DeveloperToolsForAcceptance)
                     throw new InvalidOperationException("Normal profile exposed F8 tools.");
                 await form.BrowserCore.ExecuteScriptAsync("""
-                    window.__normalValleyReply=false;
+                    window.__valleyAccessProbe={requestId:crypto.randomUUID(),replied:false};
                     window.chrome.webview.addEventListener('message',e=>{
-                      if(e.data?.type==='lobby.valley.profiles')window.__normalValleyReply=true;
+                      if(e.data?.type==='lobby.valley.profiles'&&e.data.data?.requestId===window.__valleyAccessProbe.requestId)
+                        window.__valleyAccessProbe.replied=true;
                     });
-                    window.chrome.webview.postMessage({type:'lobby.valley.ready',operation:'list',requestId:crypto.randomUUID()});
+                    window.chrome.webview.postMessage({type:'lobby.valley.ready',version:1,operation:'list',requestId:window.__valleyAccessProbe.requestId});
                     """);
                 await Task.Delay(350);
-                if (await form.BrowserCore.ExecuteScriptAsync("window.__normalValleyReply") != "false")
+                if (await form.BrowserCore.ExecuteScriptAsync("window.__valleyAccessProbe.replied") != "false")
                     throw new InvalidOperationException("Normal profile reached native Valley endpoints.");
                 form.SetDeveloperProfileForAcceptance(true);
                 await RequireGambitAsync("Boolean(document.querySelector('[data-lobby-id=midnight-valley] [class*=lobby-gold-button]'))", "Developer profile did not expose Midnight Valley.");
                 if (!form.DeveloperToolsForAcceptance)
                     throw new InvalidOperationException("Developer profile did not expose F8.");
+                // Positive control: the same valid request must now be answered by
+                // the native host, proving the normal-profile rejection above.
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    window.__valleyAccessProbe={requestId:crypto.randomUUID(),replied:false};
+                    window.chrome.webview.postMessage({type:'lobby.valley.ready',version:1,operation:'list',requestId:window.__valleyAccessProbe.requestId});
+                    """);
+                await RequireGambitAsync("window.__valleyAccessProbe.replied===true", "Developer profile could not list native Valley saves.");
                 await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
                 async Task MoveValleyAsync(string key, string condition, string failure)
@@ -1498,10 +1506,23 @@ internal static class NativeShellWebSmoke
                     "document.querySelector('.lobby-nav [data-nav-icon=relax]')?.closest('button')?.click()");
                 await Task.Delay(250);
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
-                await RequireGambitAsync("Boolean(document.querySelector('.valley-access-modal[open]')) && !document.querySelector('[data-valley-main-menu]')","Valley gate did not relock on return.");
-                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('.valley-access-modal button[type=button]')?.click()");
-                await RequireGambitAsync("!document.querySelector('.valley-access-modal') && !document.querySelector('.valley-screen')","Cancelling Valley access launched the mode.");
-                Console.WriteLine("PASS: Valley development gate rejects invalid credentials, accepts valid credentials and relocks.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]')) && !document.querySelector('.valley-access-modal')",
+                    "Developer profile could not reopen Valley directly without a second password prompt.");
+                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-lobby]')?.click()");
+                await RequireGambitAsync("!document.querySelector('.valley-screen')", "Valley could not return to casino lobby after direct reentry.");
+                form.SetDeveloperProfileForAcceptance(false);
+                await RequireGambitAsync("!document.querySelector('[data-lobby-id=midnight-valley]') && !document.querySelector('.valley-screen')",
+                    "Valley remained visible after developer access was disabled.");
+                if (form.DeveloperToolsForAcceptance)
+                    throw new InvalidOperationException("F8 remained enabled after developer access was disabled.");
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    window.__valleyAccessProbe={requestId:crypto.randomUUID(),replied:false};
+                    window.chrome.webview.postMessage({type:'lobby.valley.ready',version:1,operation:'list',requestId:window.__valleyAccessProbe.requestId});
+                    """);
+                await Task.Delay(350);
+                if (await form.BrowserCore.ExecuteScriptAsync("window.__valleyAccessProbe.replied") != "false")
+                    throw new InvalidOperationException("Disabled developer profile could still list native Valley saves.");
+                Console.WriteLine("PASS: normal profiles hide Valley and reject valid native requests; developer profiles enter and reenter directly; disabling access hides Valley and F8.");
                 Console.WriteLine("PASS: Valley native farm, persistence, inventory, docked asset editor and integer pixel zoom.");
                 Console.WriteLine("PASS: WPF-free native React casino lobby.");
                 result = 0;
