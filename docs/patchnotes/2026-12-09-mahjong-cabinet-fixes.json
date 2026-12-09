@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge",
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "Midnight Mahjong board and cabinet fixes",
+      "titleDe": "Midnight Mahjong – Brett- und Oberflächenkorrekturen",
+      "description": "Retired mirrored boards are replaced automatically while completion records remain. The cabinet has a framed felt table and clearer progress indicators; tile lighting remains stable during move confirmation.",
+      "descriptionDe": "Alte gespiegelte Bretter werden automatisch ersetzt, Abschlüsse bleiben erhalten. Ein gerahmter Filztisch und klare Fortschrittsanzeigen ergänzen die ruhige Darstellung während der Zugbestätigung."
+    },
+    {
+      "category": "fix",
+      "title": "Collapsed game mastery",
+      "titleDe": "Spiel-Meisterschaften eingeklappt",
+      "description": "The game mastery overview starts collapsed when opening Challenges.",
+      "descriptionDe": "Die Spiel-Meisterschaften sind beim Öffnen der Challenges standardmäßig eingeklappt."
+    }
+  ]
+}

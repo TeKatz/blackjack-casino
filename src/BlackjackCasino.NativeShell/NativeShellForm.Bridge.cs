@@ -185,6 +185,10 @@ internal sealed partial class NativeShellForm
                 {
                     NativeLoungeReply? reply = runtime.ApplyLounge(
                         message!, args.WebMessageAsJson);
+                    // Studio input stays locked until the authoritative board
+                    // arrives; send it before acknowledging the command.
+                    bool studioAction = message == "lounge.puzzle-studio.command";
+                    if (studioAction) RefreshGameSnapshot();
                     if (reply is not null)
                     {
                         Post(reply.Type, reply.Data);
@@ -194,7 +198,7 @@ internal sealed partial class NativeShellForm
                             hostAudio.PlayGameCue(activeMode,
                                 loungeAction.GetString() ?? "", SoundEnabledForCurrentMode());
                     }
-                    RefreshGameSnapshot();
+                    if (!studioAction) RefreshGameSnapshot();
                     loungeBoard?.RefreshBoard();
                     break;
                 }

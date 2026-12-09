@@ -50,7 +50,7 @@ public sealed class PuzzleStudioTests
                 var next=PuzzleStudio.Match(i,run,order[j],order[j+1]);
                 Assert.NotNull(next);run=next!;
             }
-            Assert.True(crossRow>0);
+            Assert.True(crossRow*2>=order.Count/2,$"Level {i+1} must distribute at least half its pairs across rows or layers.");
             Assert.True(PuzzleStudio.Finished("mahjong",i,run));
             var progress=PuzzleStudio.Save(new(),"mahjong",i,run);
             var restored=PuzzleStudio.Normalize(JsonSerializer.Deserialize<PuzzleStudioProgress>(JsonSerializer.Serialize(progress)));
@@ -75,18 +75,30 @@ public sealed class PuzzleStudioTests
     }
 
     [Fact]
-    public void OriginalSavedBoardsContinueUntilRestart()
+    public void LegacyBoardsNeverAppearAndCompletionReceiptsSurvive()
     {
         var legacy=PuzzleRun.Empty(64) with {LayoutVersion=0};
-        legacy=PuzzleRun.Empty(PuzzleStudio.Layout(0,legacy).Count) with {LayoutVersion=0};
-        int[] pair=PuzzleStudio.AvailablePair(0,legacy);
-        var played=PuzzleStudio.Match(0,legacy,pair[0],pair[1])!;
-        var progress=PuzzleStudio.Normalize(PuzzleStudio.Save(new(),"mahjong",0,played));
-        Assert.Equal(0,PuzzleStudio.Run(progress,"mahjong",0).LayoutVersion);
-        Assert.Equal(played.Marks,PuzzleStudio.Run(progress,"mahjong",0).Marks);
-        var reset=PuzzleRun.Empty(PuzzleStudio.CellCount("mahjong",0));
-        Assert.Equal(1,reset.LayoutVersion);
-        Assert.NotEqual(legacy.Marks.Length,reset.Marks.Length);
+        legacy=PuzzleRun.Empty(PuzzleStudio.Layout(5,legacy).Count) with {LayoutVersion=0};
+        int[] pair=PuzzleStudio.AvailablePair(5,legacy);
+        var played=PuzzleStudio.Match(5,legacy,pair[0],pair[1])!;
+        var progress=new PuzzleStudioProgress
+        {
+            Runs=new(){["mahjong:5"]=legacy,["mahjong:0"]=played,["nonograms:0"]=PuzzleRun.Empty(25)},
+            Completed=new(){"mahjong:0","mahjong:4"},LastMahjong=5
+        };
+        // The screenshot regression: an untouched saved Level 06 must use the
+        // current 40-tile deal immediately, not the old mirrored 112-tile deal.
+        var current=PuzzleStudio.Run(progress,"mahjong",5);
+        Assert.Equal(1,current.LayoutVersion);
+        Assert.Equal(40,current.Marks.Length);
+        Assert.Empty(current.History);
+        var restored=PuzzleStudio.Normalize(JsonSerializer.Deserialize<PuzzleStudioProgress>(JsonSerializer.Serialize(progress)));
+        Assert.DoesNotContain("mahjong:5",restored.Runs.Keys);
+        Assert.DoesNotContain("mahjong:0",restored.Runs.Keys);
+        Assert.Contains("nonograms:0",restored.Runs.Keys);
+        Assert.Equal(progress.Completed.OrderBy(x=>x),restored.Completed.OrderBy(x=>x));
+        Assert.Equal(5,restored.LastMahjong);
+        Assert.Equal(40,PuzzleStudio.Run(restored,"mahjong",5).Marks.Length);
     }
 
     [Fact]

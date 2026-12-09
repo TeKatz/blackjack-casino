@@ -285,7 +285,7 @@ function App() {
      <div className="chill-mark" aria-hidden="true">✦</div>
      <div className="chill-brand"><span>{t.club}</span><strong>Chill Lounge</strong></div>
      <span className="chill-local">{t.version}</span>
-     {snapshot?.studio ? <button className="chill-exit" disabled={!!studioPending} onClick={()=>studioCommand({action:snapshot.studio?.mode==='mahjong'&&snapshot.studio.screen==='game'?'studio.menu':'studio.exit'})}>{snapshot.studio.mode==='mahjong'&&snapshot.studio.screen==='game'?(language==='de'?'← Levelauswahl':'← Level selection'):'← Chill Lounge'}</button>
+     {snapshot?.studio ? <button className="chill-exit" aria-disabled={!!studioPending} onClick={()=>studioCommand({action:snapshot.studio?.mode==='mahjong'&&snapshot.studio.screen==='game'?'studio.menu':'studio.exit'})}>{snapshot.studio.mode==='mahjong'&&snapshot.studio.screen==='game'?(language==='de'?'← Levelauswahl':'← Level selection'):'← Chill Lounge'}</button>
        : snapshot?.minesweeper
        ? <button className="chill-exit" disabled={!!sweepPending}
            onClick={()=>sweepCommand({action:snapshot.minesweeper?.screen==='menu'?'mine.exit':'mine.menu'})}>

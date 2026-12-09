@@ -38,8 +38,14 @@ public static class PuzzleStudio
     public static IReadOnlyList<int> SolutionOrder(int level) => Array.AsReadOnly(Layouts[level].Solution);
     public static int CellCount(string mode, int level) => mode == "nonograms"
         ? Pictures[level].Solution.Length : Layouts[level].Tiles.Length;
-    public static PuzzleRun Run(PuzzleStudioProgress progress, string mode, int level) =>
-        progress.Runs.TryGetValue(Key(mode, level), out PuzzleRun? run) ? run : PuzzleRun.Empty(CellCount(mode, level));
+    public static PuzzleRun Run(PuzzleStudioProgress progress, string mode, int level)
+    {
+        if(progress.Runs.TryGetValue(Key(mode,level),out PuzzleRun? run)
+            && (mode!="mahjong" || run.LayoutVersion==1))return run;
+        // Never expose the retired mirrored deal, even when merely opening a
+        // level had persisted an empty legacy run. Completion receipts are separate.
+        return PuzzleRun.Empty(CellCount(mode,level));
+    }
 
     // Every row is a nonempty contiguous run touching the same edge (or its
     // rotated equivalent). The clue for that boundary column is the full size,
@@ -325,6 +331,9 @@ public static class PuzzleStudio
                 ||run.History is null||run.History.Length>count||run.Moves is <0 or >1_000_000||run.Hints is <0 or >1_000_000)continue;
             if(mode=="mahjong")
             {
+                // A different deal cannot safely inherit tile indices or moves.
+                // Keep all completion receipts above, retire only old board state.
+                if(run.LayoutVersion==0)continue;
                 if(run.History.Length%2!=0)continue;
                 PuzzleRun replay=PuzzleRun.Empty(count) with {LayoutVersion=run.LayoutVersion};bool valid=true;
                 for(int i=0;i<run.History.Length;i+=2)

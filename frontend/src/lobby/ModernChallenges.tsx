@@ -128,7 +128,7 @@ export function ModernChallenges({data,loaded,language,pending,onBack,onClaim,on
         <div><span>{de?'GESAMTFORTSCHRITT':'COMPLETION'}</span>
           <strong>{data.total?Math.round(data.complete/data.total*100):0}%</strong></div>
       </div>
-      {loaded&&<details className="career-mastery" open>
+      {loaded&&<details className="career-mastery">
         <summary>{de?'Spiel-Meisterschaften':'Game mastery'} <small>{de?'Fortschritt aus echten Challenges':'Progress from actual challenges'}</small></summary>
         <div className="career-grid">
           {[...Array.from(categoryCounts).filter(([id])=>!['Lifetime','Prestige','Mastery','Collection Album','Arcade Games'].includes(id)).map(([id,count])=>({id,name:labelCategory(id,de),count,arcade:false})),
