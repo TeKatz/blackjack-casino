@@ -9,7 +9,7 @@
   background:radial-gradient(circle at 75% 35%,#285039,transparent 48%),linear-gradient(110deg,#0c2c21,#071d18);
   border:1px solid #5f6640;border-radius:14px;box-shadow:inset 0 1px #d8b66c40;}
 .shop-hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.24;
-  background:url('/empire-art/private-gaming-salon.png') center 45%/cover;}
+  background:none;}
 .shop-hero-copy{position:relative;z-index:2;flex:1;max-width:750px;}
 .shop-hero h1{font:normal clamp(30px,3.3vw,50px)/1.1 Georgia,serif;color:#f4dba6;margin:8px 0 10px;
   text-shadow:0 3px 14px #00180e;}
@@ -59,39 +59,6 @@
 .shop-tag.equipped{color:#f8d995;border-color:#c49a50;}
 .shop-tag.owned{color:#86ddb0;border-color:#478366;}
 .shop-tag.locked{color:#ccb98c;border-color:#806c4b;}
-.cosmetic-visual{position:relative;display:flex;align-items:center;justify-content:center;min-height:142px;overflow:hidden;
-  isolation:isolate;background:radial-gradient(circle at 55% 35%,var(--preview-dark),#071511 75%);}
-.cosmetic-visual::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.18;
-  background:repeating-linear-gradient(30deg,transparent 0 17px,#e4d3a0 18px,transparent 19px 35px);}
-.portrait-visual img{height:122px;width:122px;object-fit:cover;border-radius:50%;
-  border:3px solid var(--preview-accent);box-shadow:0 0 25px var(--preview-dark);}
-.portrait-glow{position:absolute;inset:-20px;background:radial-gradient(circle,var(--preview-accent),transparent 68%);opacity:.13;}
-.portrait-ring{position:absolute;width:131px;height:131px;border:1px solid var(--preview-light);border-radius:50%;opacity:.4;}
-.cards-visual{perspective:400px;}
-.shop-playing-card{position:absolute;width:85px;height:115px;border:3px solid var(--preview-accent);border-radius:9px;
-  box-shadow:0 7px 16px #0009,0 0 15px var(--preview-dark);display:flex;flex-direction:column;
-  justify-content:space-between;padding:8px;font:700 21px Georgia,serif;}
-.card-reverse{background:linear-gradient(135deg,var(--preview-dark),#102825);transform:translate(21px,5px) rotate(14deg);
-  color:var(--preview-light);text-align:center;}
-.card-ornament{font-size:30px;opacity:.8;}
-.card-front{background:linear-gradient(145deg,#fff3d9,var(--preview-light));color:#241b1c;transform:translate(-32px,3px) rotate(-13deg);
-  text-align:left;}
-.card-front span:nth-child(2){text-align:center;font-size:41px;}
-.dice-visual{perspective:400px;}
-.shop-die{position:absolute;width:82px;height:82px;border-radius:17px;display:grid;grid-template-columns:repeat(2,1fr);
-  place-items:center;padding:8px;background:linear-gradient(145deg,var(--preview-light),var(--preview-dark) 76%);
-  border:2px solid var(--preview-accent);font-size:22px;color:#071d19;text-shadow:0 0 4px #fff6;
-  box-shadow:0 8px 19px #000b,0 0 20px var(--preview-dark);}
-.die-back{transform:translate(32px,-1px) rotate(22deg);opacity:.8;}
-.die-front{transform:translate(-29px,5px) rotate(-17deg);}
-.die-front span:last-child{grid-column:span 2;}
-.shop-profile-frame{width:122px;height:115px;border-radius:22px 22px 45px 45px;display:grid;place-items:center;
-  border:5px double var(--preview-accent);background:radial-gradient(circle at 50% 20%,var(--preview-dark),#061c18);
-  color:var(--preview-light);box-shadow:0 0 19px var(--preview-dark),inset 0 0 18px #000a;font-size:63px;}
-.title-visual .shop-title-preview{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;padding:12px;}
-.shop-title-preview span{font-size:9px;color:var(--preview-accent);letter-spacing:.18em;}
-.shop-title-preview strong{font:normal 25px Georgia,serif;color:var(--preview-light);text-shadow:0 0 12px var(--preview-dark);}
-.shop-title-preview i{font-style:normal;color:var(--preview-accent);font-size:16px;}
 .shop-product-content{padding:11px 13px 13px;display:flex;flex-direction:column;gap:5px;flex:1;}
 .shop-product-content h3{font:normal 21px Georgia,serif;color:#f4e1b7;margin:0;}
 .shop-product-content p{font-size:11px;color:#b3c7b9;line-height:1.4;margin:0 0 9px;min-height:31px;

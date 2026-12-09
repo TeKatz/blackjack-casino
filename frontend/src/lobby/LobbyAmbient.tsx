@@ -1,13 +1,16 @@
 import {useEffect,useRef} from 'react';
 import {Application,Graphics} from 'pixi.js';
-import {createShopFx} from './ShopFxEngine';
 import {createLobbyHeroFx} from './LobbyHeroFx';
 
 /** Single shared, transparent WebGL scene behind accessible React text/controls. */
-export function LobbyAmbient({motionEnabled}:{motionEnabled:boolean}){
+export function LobbyAmbient({motionEnabled,active=true}:{motionEnabled:boolean;active?:boolean}){
   const target=useRef<HTMLDivElement>(null);
   const motionRef=useRef(motionEnabled);
   motionRef.current=motionEnabled;
+  const activeRef=useRef(active);
+  activeRef.current=active;
+  const syncRef=useRef<()=>void>(()=>{});
+  useEffect(()=>{syncRef.current();},[active]);
   useEffect(()=>{
     const host=target.current;
     if(!host)return;
@@ -38,9 +41,8 @@ export function LobbyAmbient({motionEnabled}:{motionEnabled:boolean}){
         instance.canvas.setAttribute('aria-hidden','true');
         host.appendChild(instance.canvas);
         const root=host.parentElement??host;
-        const shop=createShopFx(instance.stage,root);
         const heroFx=createLobbyHeroFx(instance.stage,root);
-        disposeScenes=()=>{heroFx.destroy();shop?.destroy();};
+        disposeScenes=()=>{heroFx.destroy();};
         const dust=Array.from({length:16},(_,i)=>{
           const dot=new Graphics().circle(0,0,.85+(i%3)*.4)
             .fill({color:i%5===0?0x87d7b1:0xe1be82,alpha:.15});
@@ -58,7 +60,6 @@ export function LobbyAmbient({motionEnabled}:{motionEnabled:boolean}){
           instance.ticker.maxFPS=motion?30:12;
           clock+=ticker.deltaTime/60;
           heroFx.tick(clock,motion);
-          if(motion)shop.tick(clock,ticker.deltaTime);
           for(const {dot,phase,speed} of dust){
             dot.visible=motion;
             if(!motion)continue;
@@ -69,10 +70,11 @@ export function LobbyAmbient({motionEnabled}:{motionEnabled:boolean}){
           }
         });
         syncVisibility=()=>{
-          if(document.hidden||!hostVisible){
+          if(document.hidden||!hostVisible||!activeRef.current){
             instance.ticker.stop();
           }else instance.ticker.start();
         };
+        syncRef.current=syncVisibility;
         document.addEventListener('visibilitychange',syncVisibility);
         syncVisibility();
       }catch(error){
@@ -82,11 +84,12 @@ export function LobbyAmbient({motionEnabled}:{motionEnabled:boolean}){
     })();
     return()=>{
       disposed=true;
+      syncRef.current=()=>{};
       document.removeEventListener('visibilitychange',syncVisibility);
       window.chrome?.webview?.removeEventListener('message',hostMessage);
       disposeScenes();
       app?.destroy(true);
     };
   },[]);
-  return <div ref={target} className="lobby-pixi" aria-hidden="true"/>;
+  return <div ref={target} className="lobby-pixi" style={{visibility:active?undefined:'hidden'}} aria-hidden="true"/>;
 }

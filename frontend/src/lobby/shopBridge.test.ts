@@ -18,3 +18,19 @@ describe('native shop bridge',()=>{
     expect(isShopResult({id:'frame-slate',success:1,message:'Equipped.'})).toBe(false);
   });
 });
+
+import {shopPage,SHOP_PAGE_SIZE} from './shopBridge';
+describe('bounded catalogue pages',()=>{
+ it('exposes every item exactly once while mounting at most 24, including large catalogues',()=>{
+  const items=Array.from({length:2000},(_,i)=>i);
+  const seen=Array.from({length:shopPage(items,0).pages},(_,i)=>shopPage(items,i).items).flat();
+  expect(seen).toEqual(items);
+  expect(shopPage(items,0).items).toHaveLength(SHOP_PAGE_SIZE);
+  expect(shopPage(items,999).items).toHaveLength(8);
+ });
+ it('clamps pages after filters or ownership changes and handles no results',()=>{
+  expect(shopPage([1,2],4)).toMatchObject({page:0,pages:1,items:[1,2],start:0,end:2});
+  expect(shopPage([],9)).toMatchObject({page:0,pages:1,items:[]});
+  expect(shopPage([1],-1).page).toBe(0);
+ });
+});

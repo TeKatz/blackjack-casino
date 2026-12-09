@@ -583,7 +583,7 @@ function LobbyApp() {
       <button type="button" onClick={()=>setNativePreviewNotice(null)}
         aria-label={de?'Hinweis schließen':'Dismiss notice'}>×</button>
     </div>}
-    <LobbyAmbient motionEnabled={!lowMotion && data.animationsEnabled}/>
+    <LobbyAmbient motionEnabled={!lowMotion && data.animationsEnabled} active={!shopVisible}/>
     <DailyClaimFlight receipt={claimReceipt} enabled={!lowMotion && data.animationsEnabled}/>
     <header className="lobby-topbar">
       <button className="lobby-brand" type="button"

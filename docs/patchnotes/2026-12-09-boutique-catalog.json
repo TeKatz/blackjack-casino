@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "The Boutique — redesigned cosmetic shop",
+      "titleDe": "Die Boutique – neuer Kosmetik-Shop",
+      "description": "Browse a compact catalogue with static cosmetic previews, 24 items per page, larger detail views and a separate collector-pack department. All purchases and owned cosmetics are retained.",
+      "descriptionDe": "Entdecke einen kompakten Katalog mit statischen Kosmetikvorschauen, 24 Artikeln pro Seite, Detailansichten und einem eigenen Kartenpaket-Bereich. Käufe und Besitzstände bleiben erhalten."
+    }
+  ]
+}

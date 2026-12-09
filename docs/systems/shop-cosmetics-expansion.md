@@ -84,3 +84,7 @@ Use case: stylized-concept. Asset type: square 1:1 casino game avatar portrait. 
 ## Current shop behavior
 
 Lobby and progression routes open the same native-authoritative React shop. Back restores the underlying game where appropriate. Prices, eligibility, ownership and equipped cosmetics come from committed native snapshots. Preserve shared profile-frame rendering, reduced motion and resource cleanup. [Routing and persistence record](https://github.com/TeKatz/blackjack-casino/blob/cf2e7fd2eab90d60b26eec4b2f724f96494783c4/docs/modern-shop-migration.md); [motion record](https://github.com/TeKatz/blackjack-casino/blob/cf2e7fd2eab90d60b26eec4b2f724f96494783c4/docs/premium-shop-motion.md).
+
+### Current boutique catalogue
+
+Cosmetics are paged in fixed batches of 24 after native snapshot filtering and sorting. Collector packs have a dedicated department; all cosmetic IDs, prices, eligibility, rewards and purchase messages remain native-authoritative. The catalogue uses static previews from the same existing card skins, dice palettes, portrait assets, frames and title styles as the game. The detail dialog uses the same preview. No per-product CSS animation, animated portrait source or Pixi shop scene runs in the catalogue. The shared lobby ambient ticker is suspended while the shop is open and resumes on return. Original assets and in-game cosmetic animations are retained. The snapshot guard permits up to 2,000 entries; paging is independent of that limit.

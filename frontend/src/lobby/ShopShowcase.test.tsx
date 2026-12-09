@@ -17,24 +17,17 @@ const secret:ShopItem={
   canBuy:false,
 };
 
-describe('The Secret Guest exclusive presentation',()=>{
-  it('renders the animated premium card and reduced-motion source when motion is enabled',()=>{
-    const html=renderToStaticMarkup(<ShopShowcase item={secret} motionEnabled/>);
-    expect(html).toContain('data-testid="secret-guest-showcase"');
-    expect(html).toContain('data-secret-guest="true"');
-    expect(html).toContain('src="/shop/portraits/secret-guest.svg"');
-    expect(html).toContain('loading="eager"');
-    expect(html).toContain('srcSet="/shop/portraits/secret-guest.jpg"');
-    expect(html).toContain('media="(prefers-reduced-motion: reduce)"');
-    expect(html).toContain('secret-guest-crown-gem');
-    expect(html).toContain('secret-guest-embers');
-  });
-
-  it('renders the static approved portrait and no animated source when motion is disabled',()=>{
-    const html=renderToStaticMarkup(<ShopShowcase item={secret} motionEnabled={false}/>);
-    expect(html).toContain('data-testid="secret-guest-showcase"');
-    expect(html).toContain('src="/shop/portraits/secret-guest.jpg"');
-    expect(html).not.toContain('src="/shop/portraits/secret-guest.svg"');
-    expect(html).not.toContain('media="(prefers-reduced-motion: reduce)"');
+describe('Static exclusive portrait catalogue preview',()=>{
+  it('uses the approved still regardless of motion settings, without loading animated assets',()=>{
+    for(const motionEnabled of [true,false]){
+      const html=renderToStaticMarkup(<ShopShowcase item={secret} motionEnabled={motionEnabled}/>);
+      expect(html).toContain('data-secret-guest="true"');
+      expect(html).toContain('src="/shop/portraits/secret-guest.jpg"');
+      expect(html).toContain('loading="lazy"');
+      expect(html).toContain('decoding="async"');
+      expect(html).toContain('catalog-exclusive');
+      expect(html).not.toContain('secret-guest.svg');
+      expect(html).not.toContain('data-shop-fx');
+    }
   });
 });

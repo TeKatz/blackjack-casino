@@ -34,7 +34,7 @@ const num=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&
 const kinds:ShopKind[]=['Title','Frame','Portrait','CardSet','DiceSet'];
 export function isShopSnapshot(x:unknown):x is ShopSnapshot {
   if(!obj(x)||!str(x.coins)||!num(x.prestige)||!num(x.total)||!num(x.owned)
-    ||!Array.isArray(x.items)||x.items.length>300||!Array.isArray(x.packs)||x.packs.length>10)return false;
+    ||!Array.isArray(x.items)||x.items.length>2000||!Array.isArray(x.packs)||x.packs.length>10)return false;
   return x.items.every((s:unknown)=>obj(s)&&str(s.id)&&/^[a-z0-9-]{1,80}$/.test(s.id)
     &&str(s.name)&&str(s.description)&&str(s.visualVariant)&&kinds.includes(s.kind as ShopKind)
     &&num(s.price)&&num(s.requiredPrestige)&&(s.requiredSudokuLevel===undefined||num(s.requiredSudokuLevel))&&typeof s.shopAvailable==='boolean'
@@ -86,4 +86,13 @@ export function filterShop(items:ShopItem[],type:ShopFilter,status:ShopStatus,qu
     sort==='name'?a.name.localeCompare(b.name):
       priority(a)-priority(b)||kinds.indexOf(a.kind)-kinds.indexOf(b.kind)||a.price-b.price||a.name.localeCompare(b.name));
   return filtered;
+}
+
+/** Fixed upper bound on mounted catalogue products, independent of catalogue size. */
+export const SHOP_PAGE_SIZE=24;
+export function shopPage<T>(items:readonly T[],requested:number){
+ const pages=Math.max(1,Math.ceil(items.length/SHOP_PAGE_SIZE));
+ const page=Math.min(pages-1,Math.max(0,Number.isFinite(requested)?Math.trunc(requested):0));
+ const start=page*SHOP_PAGE_SIZE,end=Math.min(items.length,start+SHOP_PAGE_SIZE);
+ return {page,pages,start,end,items:items.slice(start,end)};
 }
