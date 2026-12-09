@@ -1,10 +1,10 @@
 import {memo,useEffect,useMemo,useRef,useState} from 'react';
 import type {CSSProperties} from 'react';
 import type {StudioState,StudioIntent,StudioPaintMark} from './puzzleStudioBridge';
-import {applyPaintPreview,lineMatches,previewMark} from './nonogramPresentation';
+import {applyPaintPreview,lineMatches,previewMark,paintAcknowledged} from './nonogramPresentation';
 import './nonogramCabinet.css';
 
-type Props={state:StudioState;language:'de'|'en';pending:boolean;error:string;command:(intent:StudioIntent)=>void};
+type Props={state:StudioState;language:'de'|'en';pending:boolean;acknowledged?:number;error:string;command:(intent:StudioIntent)=>boolean|void};
 const levelName=(level:number)=>String(level+1).padStart(2,'0');
 // Cells have stable primitive props. Hover never enters React state, and
 // unchanged cells do not render again when a mark is acknowledged.
@@ -19,11 +19,11 @@ function cellIndex(target:EventTarget|null):number|null{
  const cell=target.closest('[data-nonogram-cell]');
  return cell?Number(cell.getAttribute('data-nonogram-cell')):null;
 }
-export function NonogramScreen({state,language,pending,error,command}:Props){
+export function NonogramScreen({state,language,pending,acknowledged=0,error,command}:Props){
  const de=language==='de',n=state.size;
  const [tool,setTool]=useState(1),[confirm,setConfirm]=useState(false);
  const [optimistic,setOptimistic]=useState<StudioPaintMark[]>([]);
- const queue=useRef<StudioPaintMark[]>([]),sent=useRef<StudioPaintMark[]>([]);
+ const queue=useRef<StudioPaintMark[]>([]),sent=useRef<StudioPaintMark[]>([]),sentAck=useRef(0);
  const gridRef=useRef<HTMLDivElement>(null),rowOverlay=useRef<HTMLDivElement>(null),colOverlay=useRef<HTMLDivElement>(null);
  const hovered=useRef<number|null>(null);
  const dense=n>=20;
@@ -41,8 +41,12 @@ export function NonogramScreen({state,language,pending,error,command}:Props){
  const publish=()=>setOptimistic([...sent.current,...queue.current]);
  const flush=()=>{
   if(pending||sent.current.length||!queue.current.length||state.finished)return;
-  sent.current=queue.current.splice(0,128);
-  command({action:'studio.paint',marks:sent.current});
+  const batch=queue.current.slice(0,128);
+  // A busy bridge can reject dispatch synchronously. Do not remove any
+  // queued marks until a request has actually been accepted.
+  if(command({action:'studio.paint',marks:batch})===false)return;
+  sentAck.current=acknowledged;
+  sent.current=queue.current.splice(0,batch.length);
  };
  useEffect(()=>{
   queue.current=[];sent.current=[];setOptimistic([]);setConfirm(false);setTool(1);hovered.current=null;
@@ -53,9 +57,14 @@ export function NonogramScreen({state,language,pending,error,command}:Props){
   // a rejected command / solved board / different puzzle.
   if(pending)return;
   if(error||state.finished){queue.current=[];sent.current=[];setOptimistic([]);return;}
-  if(sent.current.length){sent.current=[];publish();}
+  if(sent.current.length){
+   // A render with pending=false is not an acknowledgement: React may
+   // coalesce the busy transition or render an unrelated snapshot first.
+   if(!paintAcknowledged(sentAck.current,acknowledged))return;
+   sent.current=[];publish();
+  }
   if(queue.current.length)flush();
- },[pending,state.marks,error,state.finished]);
+ },[pending,acknowledged,state.marks,error,state.finished]);
  const busy=pending||optimistic.length>0;
  const select=(level:number)=>{if(!busy)command({action:'studio.select',level});};
  const rowSlots=Math.max(1,...state.rows.map(c=>c.length)),colSlots=Math.max(1,...state.columns.map(c=>c.length));
@@ -96,7 +105,7 @@ export function NonogramScreen({state,language,pending,error,command}:Props){
    })}</div></section>)}</div>
   <p className="nonogram-library-note">{de?'Alle Rätsel sind frei wählbar. Kein Zeitlimit – nimm dir Zeit für die Logik.':'All puzzles are unlocked. No timer — take your time with the logic.'}</p>
  </section>;
- return <section className="nonogram-cabinet nonogram-game" data-studio-mode="nonograms" data-studio-screen="game" data-nonogram-level={state.level} data-dense={dense} aria-busy={busy}
+ return <section className="nonogram-cabinet nonogram-game" data-studio-mode="nonograms" data-studio-screen="game" data-nonogram-level={state.level} data-dense={dense} data-nonogram-moves={state.moves} data-nonogram-ack={acknowledged} aria-busy={busy}
    onKeyDown={e=>{if(e.key==='1'||e.key==='2'||e.key==='3'){setTool(e.key==='1'?1:e.key==='2'?2:0);e.preventDefault();}}}>
   {header}
   <div className="nonogram-layout">

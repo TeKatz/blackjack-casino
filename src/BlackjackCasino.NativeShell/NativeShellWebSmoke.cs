@@ -689,14 +689,28 @@ internal static class NativeShellWebSmoke
                                             """;
                                         if(await form.BrowserCore!.ExecuteScriptAsync(hoverProbe)!="true")
                                             throw new InvalidOperationException("Nonograms pointer highlighting must not mutate cell classes.");
-                                        // Rapid native-acknowledged edits must not be dropped while a request is pending.
+                                        // Use a known empty fixture for both resolutions and packaged runs.
+                                        // Check authoritative move count, not just the optimistic preview.
+                                        await WaitMahjong("""
+                                            (()=>{const p=document.querySelector('.nonogram-game');return p?.getAttribute('aria-busy')==='false'&&p.dataset.nonogramMoves==='0'&&[...p.querySelectorAll('.nonogram-square')].every(c=>c.classList.contains('mark-0'));})()
+                                            ""","Nonograms empty queue fixture");
                                         await form.BrowserCore!.ExecuteScriptAsync("""
                                             (()=>{const cells=[...document.querySelectorAll('.nonogram-square')];for(const cell of cells.slice(0,12))cell.click();})()
                                             """);
-                                        await WaitMahjong("""
-                                            (()=>{const page=document.querySelector('.nonogram-game'),cells=[...page.querySelectorAll('.nonogram-square')];
-                                            return page.getAttribute('aria-busy')==='false'&&cells.slice(0,12).every(c=>c.classList.contains('mark-1'));})()
-                                            ""","Nonograms queued marks");
+                                        try
+                                        {
+                                            await WaitMahjong("""
+                                                (()=>{const page=document.querySelector('.nonogram-game'),cells=[...page.querySelectorAll('.nonogram-square')];
+                                                return page.getAttribute('aria-busy')==='false'&&page.dataset.nonogramMoves==='12'&&cells.slice(0,12).every(c=>c.classList.contains('mark-1'));})()
+                                                ""","Nonograms queued marks");
+                                        }
+                                        catch(InvalidOperationException ex)
+                                        {
+                                            string details=await form.BrowserCore!.ExecuteScriptAsync("""
+                                                (()=>{const p=document.querySelector('.nonogram-game');return {busy:p?.getAttribute('aria-busy'),moves:p?.dataset.nonogramMoves,ack:p?.dataset.nonogramAck,marks:[...document.querySelectorAll('.nonogram-square')].slice(0,12).map(c=>c.className),error:document.querySelector('.studio-error')?.textContent};})()
+                                                """);
+                                            throw new InvalidOperationException(ex.Message+": "+details,ex);
+                                        }
                                         // Restore the synthetic board for the second resolution pass.
                                         await form.BrowserCore!.ExecuteScriptAsync("""
                                             (()=>{const side=document.querySelector('.nonogram-side');[...side.querySelectorAll('button')].find(b=>/Restart|Neu starten/.test(b.textContent))?.click();})()

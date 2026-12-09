@@ -19,3 +19,8 @@ export function applyPaintPreview(marks:readonly number[],edits:readonly {index:
  for(const {index,mark} of edits)if(Number.isInteger(index)&&index>=0&&index<result.length&&Number.isInteger(mark)&&mark>=0&&mark<=2)result[index]=mark;
  return result;
 }
+
+/** Only a matching bridge reply (or explicit timeout) advances this counter. */
+export function paintAcknowledged(sentAt:number,received:number):boolean{
+ return received>sentAt;
+}

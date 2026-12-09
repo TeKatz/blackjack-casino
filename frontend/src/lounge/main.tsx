@@ -121,12 +121,15 @@ function App() {
  const [studioPending,setStudioPending]=useState<string|null>(null);
  const [studioError,setStudioError]=useState('');
  const studioPendingRef=useRef<string|null>(null);
+ const studioSnapshotRef=useRef<LoungeSnapshot|null>(null);
+ const [studioAck,setStudioAck]=useState(0);
  const signalled=useRef(false);
  useEffect(()=>{
    const webview=window.chrome?.webview;
    const handler=(event:MessageEvent)=>{
      const incoming=readLoungeSnapshot(event.data);
      if (incoming) {
+       studioSnapshotRef.current=incoming;
        setSnapshot(incoming);
        // Clear the stale-revision notice only after a valid authoritative frame arrives.
        if(incoming.towerDefense)
@@ -135,7 +138,10 @@ function App() {
      const msg:unknown=event.data;
      if(msg&&typeof msg==='object'&&'type' in msg&&msg.type==='lounge.puzzle-studio.result'&&'data' in msg&&isStudioReply(msg.data)){
        const reply=msg.data;
-       if(studioPendingRef.current===reply.requestId){studioPendingRef.current=null;setStudioError(reply.success?'':reply.message);setStudioPending(null);}
+       if(studioPendingRef.current===reply.requestId){
+         studioPendingRef.current=null;setStudioError(reply.success?'':reply.message);setStudioPending(null);
+         setStudioAck(n=>n+1);
+       }
      }
      if(msg&&typeof msg==='object'&&!Array.isArray(msg)
        &&'type' in msg&&msg.type==='lounge.tower-defense.result'
@@ -222,7 +228,7 @@ function App() {
    if(adventurePending){setAdventurePending(null);setAdventureError(message);}
    if(towerDefensePending){setTowerDefensePending(null);setTowerDefenseError(message);}
    if(sweepPending){setSweepPending(null);setSweepError(message);}
-   if(studioPending){studioPendingRef.current=null;setStudioPending(null);setStudioError(message);}
+   if(studioPending&&studioPendingRef.current===studioPending){studioPendingRef.current=null;setStudioPending(null);setStudioError(message);setStudioAck(n=>n+1);}
    sendLoungeCommand('lounge.ready');
   },8000);
   return()=>window.clearTimeout(id);
@@ -238,11 +244,14 @@ function App() {
    {id:'cards',name:t.cards},{id:'stories',name:t.stories},{id:'strategy',name:t.strategy},
  ];
  function open(id:LoungeId) { if(snapshot && isLoungeId(id))sendLoungeCommand('lounge.open',id); }
- function studioCommand(intent:StudioIntent){
-   if(!snapshot?.studio||!snapshot.studioSession||snapshot.studioRevision===undefined||studioPendingRef.current)return;
+ function studioCommand(intent:StudioIntent):boolean{
+   // Use the last received native revision, not the last rendered revision.
+   const latest=studioSnapshotRef.current;
+   if(!latest?.studio||!latest.studioSession||latest.studioRevision===undefined||studioPendingRef.current)return false;
    setStudioError('');
-   const request=issueStudioIntent(snapshot.studioSession,snapshot.studioRevision,intent);
+   const request=issueStudioIntent(latest.studioSession,latest.studioRevision,intent);
    studioPendingRef.current=request;setStudioPending(request);
+   return true;
  }
  function towerDefenseCommand(intent:TowerIntent){
    if(!snapshot||(towerDefensePending&&intent.action!=='tower.exit')||!snapshot.towerDefense)return;
@@ -341,7 +350,7 @@ function App() {
        : <button className="chill-exit" onClick={()=>sendLoungeCommand('lounge.close')}>{t.back}</button>}
    </header>
    <div className="chill-content">
-    {snapshot?.studio ? (snapshot.studio.mode==='nonograms'?<NonogramScreen state={snapshot.studio} language={language} pending={!!studioPending} error={studioError} command={studioCommand}/>:<PuzzleStudioScreen state={snapshot.studio} language={language} pending={!!studioPending} error={studioError} command={studioCommand}/>)
+    {snapshot?.studio ? (snapshot.studio.mode==='nonograms'?<NonogramScreen state={snapshot.studio} language={language} pending={!!studioPending} acknowledged={studioAck} error={studioError} command={studioCommand}/>:<PuzzleStudioScreen state={snapshot.studio} language={language} pending={!!studioPending} error={studioError} command={studioCommand}/>)
       : snapshot?.minesweeper
       ? <MinesweeperScreen state={snapshot.minesweeper} language={language} pending={!!sweepPending}
           error={sweepError} command={sweepCommand} animations={snapshot.animationsEnabled}
