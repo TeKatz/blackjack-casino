@@ -1,0 +1,29 @@
+/* Bounded result response, no changes to reel geometry. */
+.nine-app{--nine-feedback-color:#e5c28a;--nine-feedback-tint:#e5c28a26}
+.nine-app[data-outcome=win]{--nine-feedback-color:#91e6b2;--nine-feedback-tint:#45bd7d36}
+.nine-app[data-outcome=loss]{--nine-feedback-color:#ed8e9b;--nine-feedback-tint:#bf3e5a36}
+.nine-app[data-outcome=partial],.nine-app[data-outcome=even]{--nine-feedback-color:#e5bc7b;--nine-feedback-tint:#bf8b3d30}
+.nine-app[data-outcome=bonus]{--nine-feedback-color:#f6d891;--nine-feedback-tint:#b36be84a}
+.nine-animated-balance{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nine-net-delta{font-weight:700;font-variant-numeric:tabular-nums}
+.nine-net-delta[data-net-sign=positive]{color:#a1e5b7}
+.nine-net-delta[data-net-sign=negative]{color:#f0a2ac}
+.nine-net-delta[data-net-sign=zero]{color:#d5c3de}
+.nine-feedback-rim{position:absolute;inset:5px;border:2px solid var(--nine-feedback-color);border-radius:24px;pointer-events:none;z-index:5;opacity:0;box-shadow:inset 0 0 24px var(--nine-feedback-tint);animation:nine-result-rim 900ms ease-out both}
+.nine-app[data-feedback=true]:not([data-outcome=neutral]) .nine-status strong{color:var(--nine-feedback-color);text-shadow:0 0 13px var(--nine-feedback-tint)}
+.nine-app[data-feedback=true]:not([data-outcome=neutral]) :is(.nine-result-meter,.nine-balance-meter){border-color:var(--nine-feedback-color);background:linear-gradient(145deg,var(--nine-feedback-tint),#100d20 85%);animation:nine-meter-result 700ms ease-out}
+.nine-app[data-feedback=true]:not([data-outcome=neutral]) .nine-result-meter strong{color:var(--nine-feedback-color)}
+.nine-app[data-feedback=true][data-outcome=win] :is(.nine-header-bank,.nine-balance-meter) strong{color:#a1e5b7}
+.nine-app[data-feedback=true][data-outcome=loss] :is(.nine-header-bank,.nine-balance-meter) strong,.nine-app[data-feedback=true][data-outcome=partial] :is(.nine-header-bank,.nine-balance-meter) strong{color:#f0a2ac}
+.nine-app[data-feedback=true]:not([data-outcome=neutral]) .nine-reels{animation:nine-reel-result 780ms ease-out}
+.nine-app[data-feedback=true][data-outcome=neutral] .nine-feedback-rim{display:none}
+.nine-app[data-outcome=win] .nine-cell.winning{border-color:#9ae6b2;box-shadow:0 0 12px #80d5a866,inset 0 0 12px #80d5a833}
+.nine-app[data-speed=turbo] .nine-feedback-rim,.nine-app[data-speed=turbo][data-feedback=true] .nine-reels,.nine-app[data-speed=turbo][data-feedback=true] :is(.nine-balance-meter,.nine-result-meter){animation-duration:180ms}
+.nine-app[data-speed=fast] .nine-feedback-rim,.nine-app[data-speed=fast][data-feedback=true] .nine-reels,.nine-app[data-speed=fast][data-feedback=true] :is(.nine-balance-meter,.nine-result-meter){animation-duration:380ms}
+@keyframes nine-result-rim{0%{opacity:0}18%{opacity:1}55%{opacity:.52}100%{opacity:0}}
+@keyframes nine-meter-result{0%,100%{box-shadow:inset 0 0 0 transparent}22%{box-shadow:inset 0 0 16px var(--nine-feedback-tint),0 0 8px var(--nine-feedback-tint)}}
+@keyframes nine-reel-result{0%,100%{outline:2px solid transparent;outline-offset:1px}20%{outline:2px solid var(--nine-feedback-color);outline-offset:1px}}
+.nine-reel-column .nine-galaxy-scene,.nine-tape-tile .nine-galaxy-scene{animation:none}
+.nine-reel-column .nine-cell,.nine-tape-tile{background:#100e25}
+.nine-reel-tape .nine-galaxy-compact{opacity:1}
+@media(prefers-reduced-motion:reduce){.nine-feedback-rim,.nine-app[data-feedback=true] .nine-reels,.nine-app[data-feedback=true] :is(.nine-balance-meter,.nine-result-meter){animation:none!important}}

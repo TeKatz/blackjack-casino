@@ -10,6 +10,9 @@ import {revealDuration} from './reelMotion';
 import type {NineReelSpeed} from './reelMotion';
 import './nineLives.css';
 import './nineLivesEnhancements.css';
+import './nineLivesFeedback.css';
+import {AnimatedBalance} from './AnimatedBalance';
+import {afterStake,nineOutcome,signedMoney} from './resultFeedback';
 import '../layout/qhd.css';
 
 const PREVIEW:NineLivesSymbol[]=['BlackCat','Yarn','Fishbone','WhiteCat','Bonus','Bell','Fishbone','TabbyCat','Wild'];
@@ -60,6 +63,8 @@ function App(){
  const [animating,setAnimating]=useState(false);
  const [spinningColumns,setSpinningColumns]=useState<number[]>([]);
  const [activeWin,setActiveWin]=useState(false);
+ const [feedbackSpin,setFeedbackSpin]=useState<string|null>(null);
+ const [stagedBalance,setStagedBalance]=useState<string|null>(null);
  const [paytableOpen,setPaytableOpen]=useState(false);
  const [settingsOpen,setSettingsOpen]=useState(false);
  const [autoRemaining,setAutoRemaining]=useState(0);
@@ -78,7 +83,7 @@ function App(){
    if(!current||pendingRef.current||uncertain||animating)return;
    const request=sendNineLivesIntent(current,intent);
    pendingRef.current=request;setPending(request);setNotice(null);
-   if(intent.action==='spin'){setAnimating(true);setActiveWin(false);}
+   if(intent.action==='spin'){setStagedBalance(current.state.bankroll);setFeedbackSpin(null);setAnimating(true);setActiveWin(false);}
  },[uncertain,animating]);
  useEffect(()=>{
    const detach=listenNineLives(event=>{
@@ -123,10 +128,10 @@ function App(){
      return;
    }
    if(!last||lastSpinId.current===last.id)return;
-   lastSpinId.current=last.id;cleanTimers();setActiveWin(false);
+   lastSpinId.current=last.id;cleanTimers();setActiveWin(false);setFeedbackSpin(null);setStagedBalance(afterStake(last));
    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
    const finish=()=>{
-     cleanTimers();setGrid(last.grid);setSpinningColumns([]);setAnimating(false);setActiveWin(true);
+     cleanTimers();setGrid(last.grid);setSpinningColumns([]);setAnimating(false);setActiveWin(true);setStagedBalance(null);setFeedbackSpin(last.id);
      window.chrome?.webview?.postMessage({type:'nine-lives.animation-complete',spinId:last.id});
    };
    if(!snap.state.animationsEnabled||reduced){finish();return;}
@@ -186,25 +191,31 @@ function App(){
  const s=snap.state,t=dict[s.language];
  const locked=!!pending||animating||uncertain;
  const result: NineLivesSpin|null=s.lastSpin;
+ const revealed=activeWin&&!animating&&!!result;
+ const outcome=revealed&&result?nineOutcome(result):'neutral';
+ const feedback=!!result&&revealed&&feedbackSpin===result.id;
+ const motion=s.animationsEnabled&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const balance=animating&&stagedBalance!==null?stagedBalance:s.bankroll;
   const mood=animating?t.spinning:notice??(!result?t.status:
    result.fullGridFrenzy?t.frenzy+' · 5,000×':
    result.bonusSpinsAwarded?t.awakened+' · +9':
-   Number(result.payout)>0?t.winLabel+' · '+money(result.payout):
+   Number(result.payout)>0?(outcome==='partial'?(s.language==='de'?'TEILAUSZAHLUNG':'PARTIAL RETURN'):t.winLabel)+' · '+money(result.payout):
    result.bonusCount===2?t.near:t.noWin);
  const canChangeBet=!locked&&!s.bonusActive;
  const selectedIndex=s.bets.indexOf(s.bet);
  return <div className="nine-app" data-motion={s.animationsEnabled} lang={s.language} data-language={s.language}
    data-testid="nine-lives-app" data-spin-id={result?.id??''}
    data-animating={animating} data-bonus={s.bonusActive}
-   data-speed={speed} data-win={activeWin&&!!result&&(Number(result.payout)>0||result.bonusSpinsAwarded>0)}>
+   data-outcome={feedback?outcome:"neutral"} data-feedback={feedback} data-speed={speed} data-win={activeWin&&!!result&&(Number(result.payout)>0||result.bonusSpinsAwarded>0)}>
    <RooftopAmbient enabled={!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&s.animationsEnabled}/>
    <header className="nine-header">
      <button className="nine-back" onClick={close}>← {t.back}<kbd>ESC</kbd></button>
 
-     <div className="nine-header-bank"><small>{t.balance}</small><strong>{money(s.bankroll)}</strong></div>
+     <div className="nine-header-bank"><small>{t.balance}</small><AnimatedBalance value={balance} motion={motion} speed={speed}/></div>
    </header>
    <div className="nine-layout">
      <main className="nine-machine">
+       {feedback&&<div key={feedbackSpin} className="nine-feedback-rim" aria-hidden="true"/>}
        <div className="nine-moon" aria-hidden="true"/><div className="nine-horizon" aria-hidden="true"/>
        <div className="nine-machine-heading"><span>✦</span><div><small>{t.tag}</small><h2>NINE LIVES</h2></div><span>✦</span></div>
        <div className="nine-bonus-banner" data-testid="nine-lives-bonus" data-active={s.bonusActive}>
@@ -221,14 +232,14 @@ function App(){
        </div>
        <div className="nine-status" role="status" aria-live="polite">
          <strong>{mood}</strong>
-         <small>{result&&!animating?'+'+result.playerXp+' '+t.xp+' · +'+result.seasonXp+' '+t.season
+         <small>{revealed&&result&&<span className="nine-net-delta" data-net-sign={Number(result.net)>0?'positive':Number(result.net)<0?'negative':'zero'}>{s.language==='de'?'Netto':'Net'} {signedMoney(result.net)} · </span>}{result&&!animating?'+'+result.playerXp+' '+t.xp+' · +'+result.seasonXp+' '+t.season
            +(result.levelUp?' · '+t.level:''):t.help}</small>
        </div>
        <div className="nine-console">
          <div className="nine-meter">
-           <div><small>{t.balance}</small><strong>{money(s.bankroll)}</strong></div>
+           <div className="nine-balance-meter"><small>{t.balance}</small><AnimatedBalance value={balance} motion={motion} speed={speed}/></div>
            <div><small>{t.bet}</small><strong>{s.bonusActive?'FREE':money(s.bet)}</strong></div>
-           <div><small>{t.win}</small><strong data-testid="nine-lives-last-win">{result&&Number(result.payout)>0?money(result.payout):'—'}</strong></div>
+           <div className="nine-result-meter"><small>{t.win}</small><strong data-testid="nine-lives-last-win">{revealed&&result&&Number(result.payout)>0?money(result.payout):'—'}</strong></div>
          </div>
          <div className="nine-betting">
            <button data-testid="nine-lives-bet-down" disabled={!canChangeBet||selectedIndex<=0}

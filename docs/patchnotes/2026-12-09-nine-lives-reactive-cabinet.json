@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "nine-lives"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Moonlit rooftop details",
+      "titleDe": "Mondnacht-Details für Nine Lives",
+      "description": "The reel backgrounds now feature engraved celestial arches, rooftop silhouettes and constellations, preserving the original symbols.",
+      "descriptionDe": "Die Walzenhintergründe zeigen nun verzierte Himmelsbögen, Dachsilhouetten und Sternbilder. Die ursprünglichen Symbole bleiben erhalten."
+    },
+    {
+      "category": "improvement",
+      "title": "Reactive Nine Lives cabinet",
+      "titleDe": "Reaktiver Nine-Lives-Spielautomat",
+      "description": "Animated bankroll counters and subtle result pulses distinguish wins, losses, partial payouts and bonuses. Net results are shown separately.",
+      "descriptionDe": "Animierte Guthabenanzeigen und dezente Ergebnisimpulse unterscheiden Gewinne, Verluste, Teilauszahlungen und Boni. Nettoergebnisse werden separat angezeigt."
+    }
+  ]
+}

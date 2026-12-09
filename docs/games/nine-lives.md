@@ -54,3 +54,7 @@ The nebula, planet and star animations are deliberately slow and subtle; they
 are disabled by the existing `AnimationsEnabled` setting and by the OS
 reduced-motion preference. No new network assets, RNG, game-state logic or bet
 mechanics are introduced.
+
+## Reactive cabinet polish (December 2026)
+
+The nine cell gutters now use static original Art Deco moonlit rooftops, engraved celestial arches, constellations and cat silhouettes. Compact reel tapes use simplified scenery; symbol JPEGs, their dimensions and reel transforms are unchanged. The cabinet and meters respond to each newly revealed native result: green for positive net, red for an outright loss, amber for partial returns or break-even, gold/violet for bonus or frenzy. Free spins with no payout remain neutral. Net is explicitly displayed separately from gross payout. Both bankroll displays count to the post-stake value while the reels move, then to the authoritative final balance on reveal; animation frames update only their text nodes. Motion-off and reduced-motion skip the count and pulses. No additional spin delay or new game-state logic is introduced.
