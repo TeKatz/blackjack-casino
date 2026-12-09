@@ -180,11 +180,6 @@ public static class AdventureChallengeCatalog
     };
 
     public static IReadOnlyList<ChallengeDefinition> All => Challenges;
-
-    // Keep retired IDs in the full registry so profile normalization preserves claims.
-    public static IEnumerable<ChallengeDefinition> Visible(PlayerProfileState profile) =>
-        Challenges.Where(challenge => challenge.Category != ChallengeCategory.MidnightDescent
-            || Complete(profile, challenge) || IsClaimed(profile, challenge));
     public static bool IsAdventure(ChallengeDefinition challenge) => challenge is not null && Ids.Contains(challenge.Id);
     public static ChallengeDefinition? TryGet(string id) => Challenges.FirstOrDefault(challenge => string.Equals(challenge.Id, id, StringComparison.Ordinal));
 
@@ -222,6 +217,11 @@ public static class ChallengeRegistry
         ChallengeCatalog.All.Concat(AdventureChallengeCatalog.All).ToArray();
 
     public static IReadOnlyList<ChallengeDefinition> All => Challenges;
+
+    // Keep retired IDs in the full registry so profile normalization preserves claims.
+    public static IEnumerable<ChallengeDefinition> Visible(PlayerProfileState profile) =>
+        Challenges.Where(challenge => challenge.Category != ChallengeCategory.MidnightDescent
+            || Complete(profile, challenge) || IsClaimed(profile, challenge));
 
     public static ChallengeDefinition? TryGet(string id) =>
         AdventureChallengeCatalog.TryGet(id) ?? ChallengeCatalog.TryGet(id);
