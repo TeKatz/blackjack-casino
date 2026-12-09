@@ -565,7 +565,9 @@ internal static class NativeShellWebSmoke
                                         (()=>{const table=document.querySelector('.holdem-table'),bar=document.querySelector('.holdem-actionbar');
                                         if(!table||!bar||bar.getAttribute('aria-busy')==='true')return false;
                                         const r=table.getBoundingClientRect(),b=bar.getBoundingClientRect(),seats=[...table.querySelectorAll('.holdem-seat')],community=table.querySelector('.holdem-community').getBoundingClientRect();
-                                        return seats.length===SEATS&&b.bottom<=innerHeight+1&&b.right<=innerWidth+1&&seats.every(s=>{const c=s.getBoundingClientRect();return c.left>=r.left-1&&c.right<=r.right+1&&c.top>=r.top-1&&c.bottom<=r.bottom+1;})
+                                        const overlaps=(x,y)=>Math.min(x.right,y.right)-Math.max(x.left,y.left)>2&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>2;
+                                        const boxes=seats.map(s=>s.getBoundingClientRect());
+                                        return boxes.every((x,i)=>!overlaps(x,community)&&boxes.slice(i+1).every(y=>!overlaps(x,y)))&&seats.length===SEATS&&b.bottom<=innerHeight+1&&b.right<=innerWidth+1&&seats.every(s=>{const c=s.getBoundingClientRect();return c.left>=r.left-1&&c.right<=r.right+1&&c.top>=r.top-1&&c.bottom<=r.bottom+1;})
                                             &&community.left>=r.left&&community.right<=r.right&&community.top>=r.top&&community.bottom<=r.bottom;})()
                                         """;
                                     await PokerWait(tableProbe.Replace("SEATS",seats.ToString()),"table bounds, "+seats+" seats");

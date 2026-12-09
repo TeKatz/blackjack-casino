@@ -141,6 +141,18 @@ internal sealed class NativeHostAudio : IDisposable
         }
     }
 
+    internal void PlayPokerFeedback(BlackjackCasino.Core.Poker.PokerProgress before,
+        BlackjackCasino.Core.Poker.PokerProgress after,bool allowed)
+    {
+        if(disposed||!allowed||after.Revision<=before.Revision)return;
+        var t=after.Table;
+        TableCue cue=t is null?TableCue.Chip:
+            t.Complete?(t.HeroWonPot?TableCue.Win:TableCue.Loss):
+            before.Table is null||before.Table.Hand!=t.Hand||before.Table.Board.Length!=t.Board.Length?TableCue.Deal:
+            t.Events.Any(e=>e.Seat==0&&e.Amount>0)?TableCue.Chip:TableCue.Menu;
+        PlayOriginal(TableCues.GetOrAdd(cue,CasinoSoundSynthesis.Build));
+    }
+
     internal void PlayGameCue(string? mode, string action, bool allowed)
     {
         if (disposed || !allowed) return;

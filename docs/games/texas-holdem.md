@@ -7,3 +7,5 @@ Select cash game, Sit & Go or turbo tournament, 2/6/9 seats, an affordable buy-i
 The responsive room scales cards, typography, table and controls using the viewport. CSS card/chip artwork is original presentation and requires no new image assets. Motion settings suppress card-reveal animation. Regression tests exercise table selection, 2/6/9-player geometry, fold and cashout at Full HD and QHD. Manual visual acceptance remains separate.
 
 Fifty bilingual permanent challenges cover completed hands, wins, finished tournaments, tournament wins, best hand payout, showdown wins, cash and tournament hands, nine winning showdown ranks and expert wins. Existing saved career totals count; new breakdowns are tracked only from recorded eligible hands. New pot-win metrics exclude uncalled excess refunds. Claims use the existing central progression system.
+
+Native accepted commands trigger the existing card-deal, chip and result sound cues, respecting the current sound setting. Rejected commands do not produce success sounds.

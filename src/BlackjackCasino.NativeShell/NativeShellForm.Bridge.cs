@@ -109,8 +109,14 @@ internal sealed partial class NativeShellForm
                     RevealRouteWhenReady();
                     break;
                 case "poker.command" when activeMode == "texas-holdem" && listening && ready:
+                {
+                    var before = runtime.Preferences.Poker;
                     Post("poker.snapshot",runtime.ApplyPoker(root));
+                    var after = runtime.Preferences.Poker;
+                    if(after.Revision > before.Revision)
+                        hostAudio.PlayPokerFeedback(before,after,SoundEnabledForCurrentMode());
                     break;
+                }
                 case "poker.close" when activeMode == "texas-holdem" && ready:
                     BeginInvoke(new Action(ReturnToHome));
                     break;

@@ -39,7 +39,7 @@ export function PokerScreen(){
    const next=m.data,old=prior.current;
    if(old&&next.revision>old.revision){
     const t=next.table,log:string[]=[];
-    if(submitted.current)log.push(submitted.current);
+    if(submitted.current&&(!t?.events?.length||!old.table||old.table.id!==t.id))log.push(submitted.current);
     if(t&&(!old.table||old.table.id!==t.id||old.table.hand!==t.hand))log.push((next.language==='de'?'Neue Hand ':'New hand ')+t.hand);
     if(t?.events?.length){
      for(const event of t.events){

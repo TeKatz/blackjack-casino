@@ -112,7 +112,9 @@ internal static class NativeLobbySnapshot
                 Id = mode.DesktopModeId,
                 Title = mode.DisplayName,
                 Category = Category(mode.DesktopModeId),
-                Description = Description(mode.DesktopModeId),
+                Description = mode.DesktopModeId == "texas-holdem" && preferences.Language == UiLanguagePreference.German
+                    ? "No-Limit Poker gegen KI. Cash Game, Sit & Go und Turbo-Turniere."
+                    : Description(mode.DesktopModeId),
                 Enabled = mode.HasWebPage,
                 Secondary = mode.HasSecondaryWindow && mode.HasWebPage,
             }).Concat(new[] { new {
