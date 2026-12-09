@@ -33,3 +33,18 @@ describe('Chill Lounge native navigation snapshot',()=>{
     expect(isLoungeId('transfer-bankroll')).toBe(false);
   });
 });
+
+describe('Lounge Mastery snapshot',()=>{
+  const mastery={total:350,available:250,spent:100,lifetimePayout:500,exchangeRate:5,balanceVersion:1,
+    games:[{id:'sudoku',english:'Sudoku',german:'Sudoku',points:350,level:2,levelStart:250,nextLevel:750}]};
+  it('accepts native balances and future game ids without hardcoded rows',()=>{
+    expect(isLoungeSnapshot({...state,mastery})).toBe(true);
+    expect(isLoungeSnapshot({...state,mastery:{...mastery,total:360,available:260,games:[...mastery.games,
+      {id:'new-game',english:'New',german:'Neu',points:10,level:1,levelStart:0,nextLevel:250}]}})).toBe(true);
+  });
+  it('rejects mismatched balances, duplicate rows and bad progress',()=>{
+    expect(isLoungeSnapshot({...state,mastery:{...mastery,available:350}})).toBe(false);
+    expect(isLoungeSnapshot({...state,mastery:{...mastery,games:[...mastery.games,...mastery.games]}})).toBe(false);
+    expect(isLoungeSnapshot({...state,mastery:{...mastery,games:[{...mastery.games[0],levelStart:400}]}})).toBe(false);
+  });
+});

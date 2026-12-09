@@ -18,7 +18,11 @@ internal sealed partial class NativeCasinoRuntime
         if (disposed || HandInProgress || ManorRequiresRestart
             || rouletteRequiresRestart || loungeRequiresRestart)
             throw new InvalidOperationException("Finish the active game or recover the save first.");
-        lounge ??= new NativeLoungeRuntime(this);
+        if (lounge is null)
+        {
+            ReconcileLoungeMastery();
+            lounge = new NativeLoungeRuntime(this);
+        }
     }
 
     internal void CloseLounge()
@@ -86,11 +90,36 @@ internal sealed partial class NativeCasinoRuntime
         }
     }
 
+    private LoungeMasteryState ObserveLoungeMastery() => LoungeMastery.Reconcile(Profile.LoungeMastery,
+        new MasterySources(Profile, Preferences.Memory.CompletedGames, Preferences.WordSearch.CompletedGames, Preferences.LoungePuzzles));
+
+    internal void ReconcileLoungeMastery()
+    {
+        LoungeMasteryState next = ObserveLoungeMastery();
+        if (ReferenceEquals(next, Profile.LoungeMastery)) return;
+        PlayerProfileState candidate = ManorPersistence.Clone(Profile);
+        candidate.LoungeMastery = next;
+        CommitLobbyAggregate(Preferences with { Bankroll = Bankroll }, candidate);
+    }
+
+    internal bool ExchangeLoungeMastery(long expectedSpent, long points, out decimal payout)
+    {
+        payout = 0;
+        if (disposed || loungeRequiresRestart || HandInProgress) return false;
+        if (!LoungeMastery.TryExchange(Profile.LoungeMastery, expectedSpent, points, out var next, out decimal amount)) return false;
+        PlayerProfileState candidate = ManorPersistence.Clone(Profile);
+        candidate.LoungeMastery = next;
+        CommitLobbyAggregate(Preferences with { Bankroll = checked(Bankroll + amount) }, candidate);
+        payout = amount;
+        return true;
+    }
+
     internal void SaveLoungeProfile()
     {
         if (disposed || loungeRequiresRestart) throw new InvalidOperationException("Lounge recovery required.");
         try
         {
+            Profile.LoungeMastery = ObserveLoungeMastery();
             loungeJournal.Commit(Preferences with { Bankroll = Bankroll }, Profile);
         }
         catch
@@ -135,6 +164,7 @@ internal sealed partial class NativeCasinoRuntime
         {
             decimal newBankroll = checked(Bankroll + award.BankrollEarned);
             AppPreferences candidate = Preferences with { Bankroll = newBankroll };
+            Profile.LoungeMastery = ObserveLoungeMastery();
             // Wallet and all reward receipt IDs live in the SAME durable aggregate.
             loungeJournal.Commit(candidate, Profile);
             table.Session.ResetBankroll(newBankroll);

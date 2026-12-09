@@ -95,7 +95,14 @@ internal sealed class NativePuzzleStudio(NativeCasinoRuntime owner, string mode)
         PuzzleStudioProgress candidate=PuzzleStudio.Save(Progress,mode,Level,next);
         if(mode=="nonograms"&&action.GetString()=="studio.paint"&&!PuzzleStudio.IsSolved(Level,next))
             owner.SaveNonogramPaint(candidate);
-        else owner.UpdateLoungePreferences(p=>p with {LoungePuzzles=candidate});
+        else
+        {
+            bool masteryChanged = candidate.Completed.Count != Progress.Completed.Count
+                || candidate.NonogramHintlessMask != Progress.NonogramHintlessMask || candidate.NonogramCleanMask != Progress.NonogramCleanMask
+                || candidate.MahjongHintlessMask != Progress.MahjongHintlessMask || candidate.MahjongFlawlessMask != Progress.MahjongFlawlessMask;
+            owner.UpdateLoungePreferences(p=>p with {LoungePuzzles=candidate});
+            if (masteryChanged) owner.ReconcileLoungeMastery();
+        }
         Revision++;
         return Reply(true,"");
     }

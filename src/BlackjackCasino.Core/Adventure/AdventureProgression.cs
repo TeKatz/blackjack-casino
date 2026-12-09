@@ -5,6 +5,7 @@ namespace BlackjackCasino.Core.Adventure;
 public sealed class AdventureMetaProgressState
 {
     public long RunsCompleted { get; set; }
+    public Dictionary<string, long> MasteryRunsByAdventure { get; set; } = new(StringComparer.Ordinal);
     public long ChecksSucceeded { get; set; }
     public long ChecksFailed { get; set; }
     public long NaturalTwenties { get; set; }
@@ -22,6 +23,7 @@ public sealed class AdventureMetaProgressState
     public static AdventureMetaProgressState Normalize(AdventureMetaProgressState? value)
     {
         AdventureMetaProgressState state = value ?? new AdventureMetaProgressState();
+        state.MasteryRunsByAdventure ??= new(StringComparer.Ordinal);
         state.EndingKeys ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         state.CompletedClassIds ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         state.RecordedRunIds ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -87,6 +89,7 @@ public static class AdventureProgressionService
 
         AdventureRunStatistics stats = state.Statistics;
         profile.Adventure.RunsCompleted++;
+        profile.Adventure.MasteryRunsByAdventure[definition.Id] = checked(profile.Adventure.MasteryRunsByAdventure.GetValueOrDefault(definition.Id) + 1);
         profile.Adventure.ChecksSucceeded += stats.ChecksSucceeded;
         profile.Adventure.ChecksFailed += stats.ChecksFailed;
         profile.Adventure.NaturalTwenties += stats.NaturalTwenties;

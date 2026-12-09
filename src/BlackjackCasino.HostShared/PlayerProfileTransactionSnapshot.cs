@@ -35,6 +35,7 @@ internal static class PlayerProfileTransactionSnapshot
             LevelExperience = source.LevelExperience,
             Prestige = source.Prestige,
             Coins = source.Coins,
+            LoungeMastery = source.LoungeMastery,
             LifetimeExperience = source.LifetimeExperience,
             TotalPlaytimeSeconds = source.TotalPlaytimeSeconds,
             CreatedAt = source.CreatedAt,

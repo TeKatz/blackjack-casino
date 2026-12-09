@@ -13,7 +13,7 @@
 
 ## Shared systems
 
-[Progression](systems/table-profile-progression.md) · [Challenges](systems/challenge-expansion.md) · [Album](systems/collectible-album.md) · [Shop and cosmetics](systems/shop-cosmetics-expansion.md) · [Vault](systems/casino-vault.md) · [Audio](systems/audio-overhaul.md) · [Lobby presentation](systems/lobby-cinematic-scenes.md) · [Lounge infrastructure](systems/chill-game-infrastructure.md)
+[Progression](systems/table-profile-progression.md) · [Challenges](systems/challenge-expansion.md) · [Album](systems/collectible-album.md) · [Shop and cosmetics](systems/shop-cosmetics-expansion.md) · [Vault](systems/casino-vault.md) · [Audio](systems/audio-overhaul.md) · [Lobby presentation](systems/lobby-cinematic-scenes.md) · [Lounge infrastructure](systems/chill-game-infrastructure.md) · [Lounge Mastery](systems/lounge-mastery.md)
 
 ## Development
 

@@ -32,6 +32,7 @@ import type {TowerIntent} from './towerDefenseBridge';
 import {isSweepReply,issueSweepIntent} from './minesweeperBridge';
 import type {SweepIntent} from './minesweeperBridge';
 import {LoungePreview} from './LoungePreview';
+import {MasteryPanel} from './mastery';
 import './lounge.css';
 import '../layout/qhd.css';
 import './loungeQhd.css';
@@ -102,6 +103,20 @@ const words = {
 function App() {
  const [snapshot,setSnapshot]=useState<LoungeSnapshot|null>(null);
  const [filter,setFilter]=useState<Filter>('all');
+ const [masteryOpen,setMasteryOpen]=useState(false);
+ const [masteryGain,setMasteryGain]=useState(0);
+ const lastMastery=useRef<number|null>(null);
+ useEffect(()=>{
+  const total=snapshot?.mastery?.total;
+  if(total===undefined)return;
+  const previous=lastMastery.current;lastMastery.current=total;
+  if(previous!==null&&total>previous)setMasteryGain(total-previous);
+ },[snapshot?.mastery?.total]);
+ useEffect(()=>{
+  if(!masteryGain)return;
+  const id=window.setTimeout(()=>setMasteryGain(0),4500);
+  return()=>window.clearTimeout(id);
+ },[masteryGain]);
  const [pending,setPending]=useState<string|null>(null);
  const [sudokuError,setSudokuError]=useState('');
  const [solitairePending,setSolitairePending]=useState<string|null>(null);
@@ -293,13 +308,15 @@ function App() {
    setMemoryError('');
    setMemoryPending(issueMemoryIntent(snapshot.memorySession,snapshot.memoryRevision,intent));
  }
- return <main className={"chill-shell"+(snapshot?.boardOnly?" board-only":"")+(snapshot?.towerDefense?" bastion-open":"")+(snapshot?.minesweeper?" sweep-open":"")+(showingOverview?" chill-home":"")+(snapshot?.memory?.screen==='library'?" memory-library-open":"")+(snapshot?.jigsaw?.screen==="game"?" jigsaw-open":"")+(snapshot?.studio?.mode==="mahjong"&&snapshot.studio.screen==="game"?" mahjong-open":"")+(snapshot?.studio?.mode==="nonograms"?" nonogram-open":"")+(snapshot?.studio?.mode==="nonograms"&&snapshot.studio.screen==="game"&&snapshot.studio.size>=20?" nonogram-dense":"")} data-pending={!!(pending||solitairePending||wordSearchPending||memoryPending||jigsawPending||adventurePending||towerDefensePending||sweepPending)} data-motion={snapshot?.animationsEnabled??true}>
+ return <main className={"chill-shell"+(snapshot?.boardOnly?" board-only":"")+(snapshot?.towerDefense?" bastion-open":"")+(snapshot?.minesweeper?" sweep-open":"")+(showingOverview&&!masteryOpen?" chill-home":"")+(snapshot?.memory?.screen==='library'?" memory-library-open":"")+(snapshot?.jigsaw?.screen==="game"?" jigsaw-open":"")+(snapshot?.studio?.mode==="mahjong"&&snapshot.studio.screen==="game"?" mahjong-open":"")+(snapshot?.studio?.mode==="nonograms"?" nonogram-open":"")+(snapshot?.studio?.mode==="nonograms"&&snapshot.studio.screen==="game"&&snapshot.studio.size>=20?" nonogram-dense":"")} data-pending={!!(pending||solitairePending||wordSearchPending||memoryPending||jigsawPending||adventurePending||towerDefensePending||sweepPending)} data-motion={snapshot?.animationsEnabled??true}>
    <div className="chill-sparkles" aria-hidden="true"/>
    <header className="chill-header">
      <div className="chill-mark" aria-hidden="true">✦</div>
      <div className="chill-brand"><span>{t.club}</span><strong>Chill Lounge</strong></div>
      <span className="chill-local">{t.version}</span>
-     {snapshot?.studio ? <button className="chill-exit" aria-disabled={!!studioPending} onClick={()=>studioCommand({action:snapshot.studio?.screen==='game'?'studio.menu':'studio.exit'})}>{snapshot.studio.screen==='game'?(language==='de'?'← Levelauswahl':'← Level selection'):'← Chill Lounge'}</button>
+     {masteryGain>0&&!showingOverview&&<span className="mastery-gain" role="status">✦ +{masteryGain.toLocaleString(language)} MP</span>}
+     {masteryOpen&&showingOverview ? <button className="chill-exit" onClick={()=>setMasteryOpen(false)}>← Chill Lounge</button>
+       : snapshot?.studio ? <button className="chill-exit" aria-disabled={!!studioPending} onClick={()=>studioCommand({action:snapshot.studio?.screen==='game'?'studio.menu':'studio.exit'})}>{snapshot.studio.screen==='game'?(language==='de'?'← Levelauswahl':'← Level selection'):'← Chill Lounge'}</button>
        : snapshot?.minesweeper
        ? <button className="chill-exit" disabled={!!sweepPending}
            onClick={()=>sweepCommand({action:snapshot.minesweeper?.screen==='menu'?'mine.exit':'mine.menu'})}>
@@ -376,6 +393,7 @@ function App() {
       : snapshot?.sudoku
       ? <SudokuScreen key="sudoku" state={snapshot.sudoku} language={language}
           pending={!!pending} error={sudokuError} command={command}/>
+      : masteryOpen&&snapshot?.mastery ? <MasteryPanel data={snapshot.mastery} language={language} session={snapshot.session}/>
       : <>
      <section className="chill-hero" aria-labelledby="chill-title">
        <div className="chill-hero-copy">
@@ -383,7 +401,9 @@ function App() {
          <h1 id="chill-title">{t.title}</h1>
          <p className="chill-intro">{t.intro}</p>
        </div>
-       <div className="chill-lantern" aria-hidden="true"><span>✦</span></div>
+       <button className="mastery-entry" type="button" disabled={!snapshot?.mastery} onClick={()=>setMasteryOpen(true)}>
+         <span aria-hidden="true">✦</span><span><strong>Lounge Mastery</strong><small>{(snapshot?.mastery?.available??0).toLocaleString(language)} MP · {language==='de'?'Karriere & Umtausch':'Career & Exchange'}</small></span><span aria-hidden="true">→</span>
+       </button>
      </section>
      <div className="chill-filter" role="group" aria-label={language==='de'?'Aktivitäten filtern':'Filter activities'}>
        {groups.map(group=><button key={group.id} className={filter===group.id?'selected':''}

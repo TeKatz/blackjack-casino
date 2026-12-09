@@ -9,6 +9,8 @@ public static class ProfileNormalization
     {
         ArgumentNullException.ThrowIfNull(state);
         state.ExpandedChallenges ??= new();
+        state.LoungeMastery ??= new();
+        state.LoungeMastery.Normalize();
         if (!Gambit.GambitStory.ValidCareer(state.GambitStoryRecords)) state.GambitStoryRecords = new();
         if (!Gambit.GambitLegacy.Valid(state.GambitRecords)) state.GambitRecords = new();
         state.Kniffel ??= new();

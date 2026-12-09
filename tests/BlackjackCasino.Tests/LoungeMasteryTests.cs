@@ -1,0 +1,103 @@
+using BlackjackCasino.Core;
+using BlackjackCasino.Core.Sudoku;
+using BlackjackCasino.Core.Memory;
+using BlackjackCasino.Core.WordSearch;
+using BlackjackCasino.Core.LoungePuzzles;
+using BlackjackCasino.HostShared;
+
+namespace BlackjackCasino.Tests;
+
+public sealed class LoungeMasteryTests
+{
+    private static MasterySources Sources(PlayerProfileState p, PuzzleStudioProgress? studio = null) =>
+        new(p, [], [], studio ?? new());
+    [Fact]
+    public void RegistryHasTenUniqueGamesAndAnEmptyProfileIsFree()
+    {
+        Assert.Equal(10, LoungeMastery.Providers.Select(p => p.Id).Distinct().Count());
+        var profile = new PlayerProfileState();
+        var state = LoungeMastery.Reconcile(profile.LoungeMastery, Sources(profile));
+        Assert.Equal(0L, state.Total);
+        Assert.Equal(10, LoungeMastery.Snapshot(state).Games.Count);
+    }
+    [Fact]
+    public void HistoricalFactsAreImportedOnceAndNeverRevalued()
+    {
+        var p = new PlayerProfileState();
+        p.Sudoku.MasterCompleted = 1;
+        p.Sudoku.MasterNoHintCompletions = 1;
+        p.Sudoku.NoHintCompletions = 1;
+        p.Jigsaw.CompletedBySize[1000] = 1;
+        var state = LoungeMastery.Reconcile(p.LoungeMastery, Sources(p));
+        Assert.Equal(2838L, state.Total);
+        Assert.Same(state, LoungeMastery.Reconcile(state, Sources(p)));
+        p.Sudoku.MasterCompleted = 0;
+        Assert.Same(state, LoungeMastery.Reconcile(state, Sources(p)));
+        p.Sudoku.MasterCompleted = 2;
+        Assert.Equal(3188L, LoungeMastery.Reconcile(state, Sources(p)).Total);
+    }
+    [Fact]
+    public void ExchangeRejectsStaleReplayAndKeepsLifetimeCareer()
+    {
+        var p = new PlayerProfileState();
+        p.Sudoku.MasterCompleted = 3;
+        var state = LoungeMastery.Reconcile(p.LoungeMastery, Sources(p));
+        Assert.True(LoungeMastery.TryExchange(state, 0, 500, out var next, out decimal payout));
+        Assert.Equal(2500m, payout);
+        Assert.Equal(1050L, next.Total);
+        Assert.Equal(550L, next.Available);
+        Assert.False(LoungeMastery.TryExchange(next, 0, 500, out _, out _));
+        Assert.False(LoungeMastery.TryExchange(next, 500, 551, out _, out _));
+        Assert.False(LoungeMastery.TryExchange(next, 500, -1, out _, out _));
+        Assert.Equal(0L, state.Spent);
+    }
+    [Fact]
+    public void ContentAndQualityAreAwardedOnlyOnce()
+    {
+        var p = new PlayerProfileState();
+        var studio = new PuzzleStudioProgress { Completed = ["nonograms:0"], NonogramHintlessMask = 1 };
+        var first = LoungeMastery.Reconcile(p.LoungeMastery, Sources(p, studio));
+        Assert.Equal(24L, first.Total);
+        Assert.Same(first, LoungeMastery.Reconcile(first, Sources(p, studio)));
+        var clean = studio with { NonogramCleanMask = 1 };
+        Assert.Equal(26L, LoungeMastery.Reconcile(first, Sources(p, clean)).Total);
+    }
+    [Fact]
+    public void NewProviderAndNewRateDoNotRequireAnEngineChange()
+    {
+        var p = new PlayerProfileState();
+        long count = 2, rate = 10;
+        MasteryProvider provider = new("future-mode", "Future", "Zukunft", _ => [new("wins", count, rate)]);
+        var first = LoungeMastery.Reconcile(p.LoungeMastery, Sources(p), [provider]);
+        Assert.Equal(20L, first.Total);
+        rate = 25; count++;
+        var next = LoungeMastery.Reconcile(first, Sources(p), [provider]);
+        Assert.Equal(45L, next.Total);
+        Assert.Contains(LoungeMastery.Snapshot(next).Games, g => g.Id == "future-mode");
+        Assert.Same(next, LoungeMastery.Reconcile(next, Sources(p), []));
+    }
+    [Fact]
+    public void DifficultyCurvesIncreaseAndLevelsHaveStableBoundaries()
+    {
+        Assert.True(LoungeMastery.SudokuPoints(SudokuDifficulty.Master)>LoungeMastery.SudokuPoints(SudokuDifficulty.Easy));
+        Assert.True(LoungeMastery.MemoryPoints(MemoryDifficulty.Master)>LoungeMastery.MemoryPoints(MemoryDifficulty.Hard));
+        Assert.True(LoungeMastery.WordPoints(WordSearchDifficulty.Expert)>LoungeMastery.WordPoints(WordSearchDifficulty.Medium));
+        int[] sizes = [24,48,96,150,300,500,750,1000];
+        Assert.Equal(sizes.Select(LoungeMastery.JigsawPoints).Order(), sizes.Select(LoungeMastery.JigsawPoints));
+        Assert.Equal(1,LoungeMastery.Level(249));
+        Assert.Equal(2,LoungeMastery.Level(250));
+        Assert.Equal(3,LoungeMastery.Level(750));
+    }
+    [Fact]
+    public void RoutineSnapshotsAndJsonPreserveEarnedAndSpentPoints()
+    {
+        var profile = new PlayerProfileState();
+        profile.LoungeMastery.GamePoints["sudoku"] = 400;
+        profile.LoungeMastery.Spent = 100;
+        var clone = PlayerProfileTransactionSnapshot.Create(profile, RoutineProfileTransactionArea.Sudoku);
+        Assert.Equal(300L,clone.LoungeMastery.Available);
+        var persisted = ManorPersistence.Clone(clone);
+        Assert.Equal(400L,persisted.LoungeMastery.Total);
+        Assert.Equal(100L,persisted.LoungeMastery.Spent);
+    }
+}

@@ -17,6 +17,7 @@ public sealed record TdProgress
     public long EnemiesDefeated { get; set; }
     public long EnemiesEscaped { get; set; }
     public long WavesCleared { get; set; }
+    public Dictionary<string, long> MasteryWavesByStage { get; set; } = new(StringComparer.Ordinal);
     public long Victories { get; set; }
     public long PerfectVictories { get; set; }
     public long MinimalVictories { get; set; }
@@ -32,6 +33,7 @@ public sealed record TdProgress
         BestWaves = new(BestWaves, StringComparer.Ordinal),
         EnemiesDefeated = EnemiesDefeated, EnemiesEscaped = EnemiesEscaped,
         WavesCleared = WavesCleared, Victories = Victories, Defeats = Defeats,
+        MasteryWavesByStage = new(MasteryWavesByStage ?? new(), StringComparer.Ordinal),
         RunsStarted = RunsStarted, PerfectVictories = PerfectVictories, MinimalVictories = MinimalVictories,
     };
 }
@@ -580,6 +582,7 @@ public sealed class TowerDefenseGame
             {
                 s.Coins += 35 + s.Wave * 9 + 6 * s.Progress.Rank("stipend");
                 s.Progress.WavesCleared++;
+                s.Progress.MasteryWavesByStage[s.Stage] = checked(s.Progress.MasteryWavesByStage.GetValueOrDefault(s.Stage) + 1);
                 s.Progress.EnemiesDefeated += s.WaveKills;
                 s.Progress.EnemiesEscaped += s.WaveEscapes;
                 s.Progress.BestWaves[s.Stage] = Math.Max(s.Wave, s.Progress.BestWaves.GetValueOrDefault(s.Stage));

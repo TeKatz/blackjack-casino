@@ -56,6 +56,7 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
     {
         Version = ModernLoungeCatalog.SnapshotVersion,
         BoardOnly = boardOnly,
+        Mastery = LoungeMastery.Snapshot(Profile.LoungeMastery),
         Session = sudokuSession.Id, Revision = sudokuSession.Revision,
         Sudoku = sudoku?.Snapshot(),
         SolitaireSession = solitaireSession.Id, SolitaireRevision = solitaireSession.Revision,
@@ -267,6 +268,20 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
         {
             switch (type)
             {
+                case "lounge.mastery.exchange" when sudoku is null && solitaire is null && wordSearch is null
+                    && memory is null && jigsaw is null && adventure is null && tower is null && mine is null && studio is null:
+                    using (var doc = System.Text.Json.JsonDocument.Parse(payload))
+                    {
+                        var root = doc.RootElement;
+                        if (root.ValueKind != System.Text.Json.JsonValueKind.Object
+                            || !root.TryGetProperty("version", out var ver) || ver.ValueKind != System.Text.Json.JsonValueKind.Number || !ver.TryGetInt32(out int v) || v != 1
+                            || !root.TryGetProperty("session", out var sid) || sid.ValueKind != System.Text.Json.JsonValueKind.String || !string.Equals(sid.GetString(), sudokuSession.Id, StringComparison.OrdinalIgnoreCase)
+                            || !root.TryGetProperty("expectedSpent", out var spent) || spent.ValueKind != System.Text.Json.JsonValueKind.Number || !spent.TryGetInt64(out long expected)
+                            || !root.TryGetProperty("points", out var pts) || pts.ValueKind != System.Text.Json.JsonValueKind.Number || !pts.TryGetInt64(out long points)
+                            || !root.TryGetProperty("requestId", out var rid) || rid.ValueKind != System.Text.Json.JsonValueKind.String || !Guid.TryParse(rid.GetString(), out Guid id) || id == Guid.Empty) return null;
+                        bool success = owner.ExchangeLoungeMastery(expected, points, out decimal payout);
+                        return new("lounge.mastery.result", new { RequestId = id, Success = success, Payout = payout });
+                    }
                 case "lounge.puzzle-studio.command" when studio is not null:
                     var result = studio.Execute(payload,out bool exitStudio);
                     if(exitStudio)studio=null;

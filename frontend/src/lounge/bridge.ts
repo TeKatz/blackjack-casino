@@ -1,3 +1,5 @@
+import {isMasterySnapshot} from './mastery';
+import type {MasterySnapshot} from './mastery';
 import {isStudioState,studioGuid} from './puzzleStudioBridge';
 import type {StudioState} from './puzzleStudioBridge';
 import { isRecord as record } from '../bridge/guards';
@@ -21,6 +23,7 @@ import type { TaleState } from './adventureBridge';
 import type { TowerDefenseState } from './towerDefenseBridge';
 import type { SweepState } from './minesweeperBridge';
 export type LoungeSnapshot = {
+  mastery?:MasterySnapshot;
   boardOnly?:boolean; version: 1; language: 'en' | 'de';
   session:string;revision:number;sudoku:SudokuState|null;
   solitaireSession:string;solitaireRevision:number;solitaire:SolitaireState|null;
@@ -37,7 +40,7 @@ export type LoungeSnapshot = {
 export const isLoungeId = (value: unknown): value is LoungeId =>
   typeof value === 'string' && loungeIds.some(id => id === value);
 export function isLoungeSnapshot(value: unknown): value is LoungeSnapshot {
-  if (!record(value) || (value.boardOnly!==undefined&&typeof value.boardOnly!=='boolean') || value.version !== 1 || (value.language !== 'de' && value.language !== 'en')
+  if (!record(value) || (value.mastery!==undefined&&!isMasterySnapshot(value.mastery)) || (value.boardOnly!==undefined&&typeof value.boardOnly!=='boolean') || value.version !== 1 || (value.language !== 'de' && value.language !== 'en')
     || typeof value.session!=='string' || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(value.session)
     || typeof value.revision!=='number'||!Number.isSafeInteger(value.revision)||value.revision<0
     || !(value.sudoku===null||isSudokuState(value.sudoku))

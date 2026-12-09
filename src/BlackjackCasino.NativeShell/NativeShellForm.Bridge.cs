@@ -192,6 +192,13 @@ internal sealed partial class NativeShellForm
                     if (LoungeMessageVersion(root))
                         BeginInvoke(new Action(OpenCaseBoardWindow));
                     break;
+                case "lounge.mastery.exchange" when activeMode == "chill-lounge" && listening && ready:
+                {
+                    NativeLoungeReply? masteryReply = runtime.ApplyLounge(message!, args.WebMessageAsJson);
+                    if (masteryReply is not null) Post(masteryReply.Type, masteryReply.Data);
+                    RefreshGameSnapshot();
+                    break;
+                }
                 case "lounge.sudoku.command" or "lounge.solitaire.command" or
                     "lounge.word-search.command" or "lounge.memory.command" or
                     "lounge.jigsaw.command" or "lounge.adventure.command" or

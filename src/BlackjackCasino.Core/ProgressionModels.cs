@@ -65,6 +65,7 @@ public sealed class PlayerProfileState
     public long LevelExperience { get; set; }
     public int Prestige { get; set; }
     public long Coins { get; set; }
+    public LoungeMasteryState LoungeMastery { get; set; } = new();
     public long LifetimeExperience { get; set; }
     public long TotalPlaytimeSeconds { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
