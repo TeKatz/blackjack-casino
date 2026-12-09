@@ -23,7 +23,4 @@
 @keyframes nine-result-rim{0%{opacity:0}18%{opacity:1}55%{opacity:.52}100%{opacity:0}}
 @keyframes nine-meter-result{0%,100%{box-shadow:inset 0 0 0 transparent}22%{box-shadow:inset 0 0 16px var(--nine-feedback-tint),0 0 8px var(--nine-feedback-tint)}}
 @keyframes nine-reel-result{0%,100%{outline:2px solid transparent;outline-offset:1px}20%{outline:2px solid var(--nine-feedback-color);outline-offset:1px}}
-.nine-reel-column .nine-galaxy-scene,.nine-tape-tile .nine-galaxy-scene{animation:none}
-.nine-reel-column .nine-cell,.nine-tape-tile{background:#100e25}
-.nine-reel-tape .nine-galaxy-compact{opacity:1}
 @media(prefers-reduced-motion:reduce){.nine-feedback-rim,.nine-app[data-feedback=true] .nine-reels,.nine-app[data-feedback=true] :is(.nine-balance-meter,.nine-result-meter){animation:none!important}}

@@ -714,6 +714,26 @@ internal static class NativeShellWebSmoke
                                 await WaitMahjong("Boolean(document.querySelector('.chill-grid .chill-nonograms'))", "Nonograms return to lounge");
                                 Console.WriteLine("PASS: all 25 Nonograms fit " + target.Width + "x" + target.Height);
                             }
+                            if (mode == "nine-lives")
+                            {
+                                const string tileProbe = """
+                                    (()=>{const reels=document.querySelector('.nine-reels'),tiles=[...document.querySelectorAll('.nine-reel-column > .nine-cell')],art=document.querySelector('.nine-cabinet-ornaments');
+                                    if(!reels||tiles.length!==9||!art||reels.contains(art)||reels.querySelector('.nine-galaxy-scene'))return false;
+                                    return tiles.every(tile=>{
+                                      const pic=tile.querySelector('.nine-symbol-art'),wrap=tile.querySelector('.nine-symbol-wrap');
+                                      if(!pic||!wrap||tile.dataset.reelSurface!=='velvet'||!pic.complete||pic.naturalWidth===0)return false;
+                                      const a=tile.getBoundingClientRect(),b=pic.getBoundingClientRect();
+                                      return b.width>0&&b.height>=Math.min(a.width,a.height)*.85&&b.left>=a.left-1&&b.right<=a.right+1&&b.top>=a.top-1&&b.bottom<=a.bottom+1;
+                                    });})()
+                                    """;
+                                bool tileOk=false;
+                                for(int attempt=0;attempt<30;attempt++)
+                                {
+                                    if(await form.BrowserCore!.ExecuteScriptAsync(tileProbe)=="true"){tileOk=true;break;}
+                                    await Task.Delay(100);
+                                }
+                                if(!tileOk)throw new InvalidOperationException("Nine Lives uniform reel tile geometry failed at "+target.Width);
+                            }
                             // A bigger viewport must not make a slot cabinet occupy a
                             // smaller share of the screen or leave its title at FHD size.
                             (string Layout, string Title)? slot = mode switch

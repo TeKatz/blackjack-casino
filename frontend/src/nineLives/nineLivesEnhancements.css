@@ -3,44 +3,31 @@
 .nine-reel-column{position:relative;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));
  gap:var(--nine-track-gap);min-width:0;min-height:0;overflow:hidden;border-radius:9px;isolation:isolate}
 .nine-reel-column .nine-cell{height:100%;min-width:0;min-height:0;z-index:0}
-/* No translucent stripe/screen overlay: the original JPG must retain its
-   dark fur and sharp facial detail. The sky is always underneath the artwork. */
-.nine-reel-column .nine-cell,.nine-tape-tile{
- background:#080c20;isolation:isolate;
+/* One opaque, material-only surface in both phases. No per-cell illustrations,
+   alternate compact variants, SVG scene trees, or motion-dependent appearance. */
+.nine-reel-tile{
+ position:relative;min-width:0;min-height:0;box-sizing:border-box;overflow:hidden;isolation:isolate;
+ display:grid;place-items:center;
+ border:2px solid #927878;border-radius:9px;
+ background:radial-gradient(ellipse at 50% 38%,#332344 0%,#1e1630 45%,#100e20 82%);
+ box-shadow:inset 0 1px #eedbb326,inset 0 -12px 24px #06061180;
 }
-.nine-galaxy-scene{
- position:absolute;inset:0;width:100%;height:100%;z-index:0;
- display:block;overflow:hidden;pointer-events:none;user-select:none;
+.nine-reel-tile::before{
+ content:"";position:absolute;inset:5px;border:1px solid #d5ad7930;border-radius:5px;
+ pointer-events:none;z-index:0;
 }
-.nine-galaxy-clouds{
- transform-origin:50% 50%;
- animation:nine-nebula-breathe 17s ease-in-out infinite alternate;
+.nine-symbol-wrap{position:absolute;inset:1px 3px;display:grid;place-items:center;min-width:0;min-height:0;z-index:1}
+.nine-reel-tile .nine-symbol-art{
+ display:block;width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:1;object-fit:contain;
+ pointer-events:none;user-select:none;image-rendering:auto;mix-blend-mode:normal;
+ /* Keep the original framed artwork and nearly all of the square image.
+    A narrow edge fade integrates the source into the velvet, without
+    clipping or washing out the faces. */
+ -webkit-mask-image:radial-gradient(ellipse 75% 75% at center,#000 0 70%,#000e 82%,transparent 100%);
+ mask-image:radial-gradient(ellipse 75% 75% at center,#000 0 70%,#000e 82%,transparent 100%);
 }
-.nine-galaxy-star{animation:nine-stellar-twinkle 10s ease-in-out infinite alternate}
-.nine-galaxy-planet{
- animation:nine-planet-drift 14s ease-in-out infinite alternate;
- transform-box:fill-box;transform-origin:center;
-}
-.nine-reel-column .nine-cell img,.nine-tape-tile img{
- position:relative;z-index:2;display:block;flex:none;width:auto;height:100%;
- aspect-ratio:1;object-fit:contain;max-width:100%;pointer-events:none;
- /* A soft cutout keeps the original illustrated proportions, without an opaque
-    black rectangle or a screen blend washing out darker symbols. */
- -webkit-mask-image:radial-gradient(ellipse 63% 68% at 50% 50%,
-   #000 0 43%,#000 57%,#000d 70%,#0006 84%,transparent 98%);
- mask-image:radial-gradient(ellipse 63% 68% at 50% 50%,
-   #000 0 43%,#000 57%,#000d 70%,#0006 84%,transparent 98%);
- mix-blend-mode:normal;
- filter:none;
-}
-.nine-reel-column .nine-cell[data-symbol="BlackCat"] img,
-.nine-tape-tile[data-symbol="BlackCat"] img{
- filter:brightness(1.22) contrast(1.06) saturate(1.08);
-}
-.nine-reel-column .nine-cell[data-symbol="WhiteCat"] img,
-.nine-tape-tile[data-symbol="WhiteCat"] img{
- filter:brightness(1.025) contrast(1.035);
-}
+.nine-reel-tile[data-symbol="BlackCat"] .nine-symbol-art{filter:brightness(1.22) contrast(1.06) saturate(1.08)}
+.nine-reel-tile[data-symbol="WhiteCat"] .nine-symbol-art{filter:brightness(1.025) contrast(1.035)}
 .nine-reel-column .nine-cell.dimmed{opacity:.48}
 .nine-reel-column .nine-cell.winning,.nine-reel-column .nine-cell.frenzy{z-index:1}
 .nine-reel-viewport{position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none;
@@ -48,9 +35,7 @@
 .nine-reel-tape{position:absolute;top:0;left:0;right:0;display:flex;flex-direction:column;
  gap:var(--nine-track-gap);will-change:transform;backface-visibility:hidden;
  transform:translate3d(0,0,0);visibility:hidden}
-.nine-tape-tile{position:relative;min-height:0;height:var(--nine-tile-height);
- flex:0 0 var(--nine-tile-height);display:flex;align-items:center;justify-content:center;
- border:2px solid #876b75;border-radius:9px;overflow:hidden}
+.nine-tape-tile{height:var(--nine-tile-height);flex:0 0 var(--nine-tile-height)}
 .nine-reel-column.is-rolling{box-shadow:0 0 0 1px #d6a6ff7c,inset 0 0 10px #b16fe94d}
 .nine-reels .nine-lines{z-index:6}
 .nine-auto-controls{display:grid;grid-template-columns:62px minmax(0,1fr);gap:5px;min-width:0}
@@ -87,21 +72,17 @@
 .nine-machine[data-win="true"] .nine-reels{
  box-shadow:0 0 0 4px #6c4075,0 0 27px #fbd799bb,inset 0 0 27px #cf8af777;
 }
-@keyframes nine-nebula-breathe{to{opacity:.59;transform:translate3d(2px,-1px,0) scale(1.02)}}
-@keyframes nine-stellar-twinkle{to{opacity:.23}}
-@keyframes nine-planet-drift{to{transform:translate3d(0,-2.5px,0)}}
 @keyframes nine-moon-orbit{to{transform:translate(-10px,7px) rotate(3deg);box-shadow:0 0 28px #e6d7ffad,0 0 84px #b78dff78,inset -17px -12px 30px #504467a8}}
 @keyframes nine-moon-halo{to{transform:scale(1.07);opacity:.4}}
 @keyframes nine-outer-win-glow{to{opacity:.52;box-shadow:inset 0 0 10px #ffe1a13a,0 0 13px #ffe4a565,0 0 32px #cb82ff7b}}
 @media(max-width:570px){
  .nine-reels{--nine-track-gap:3px}
- .nine-tape-tile{border-width:1px;border-radius:5px}
+ .nine-reel-tile{border-width:1px;border-radius:5px}.nine-reel-tile::before{inset:3px}
  .nine-auto-controls{grid-template-columns:46px minmax(0,1fr)}
  .nine-auto-count{font-size:10px;padding:2px}
 }
 @media(prefers-reduced-motion:reduce){
- .nine-moon,.nine-moon::before,.nine-machine[data-win="true"]::after,
- .nine-galaxy-clouds,.nine-galaxy-star,.nine-galaxy-planet{animation:none!important}
+ .nine-moon,.nine-moon::before,.nine-machine[data-win="true"]::after{animation:none!important}
 }
 
 /* Preserve the black cat and other dark symbol artwork in the sidebar too. */
@@ -110,18 +91,19 @@
  mask-image:radial-gradient(ellipse 66% 70% at center,#000 40%,#000d 70%,transparent 98%);
  mix-blend-mode:normal;
 }
-.nine-reel-tape .nine-galaxy-clouds,
-.nine-reel-tape .nine-galaxy-star{animation:none}
-.nine-reel-tape .nine-galaxy-compact{opacity:.82}
-@media(prefers-reduced-motion:reduce){
- .nine-galaxy-clouds,.nine-galaxy-star,.nine-galaxy-planet{animation:none!important}
-}
 
-/* Keep retained settled cells mounted for continuity, but never allow their
-   planet/galaxy artwork to bleed through a running reel strip. The compositor
-   marks readiness only after the tape has been positioned in its first frame. */
+/* The tape and grid have identical opaque surfaces. Hide the retained grid
+   only after the tape has been positioned at its matching first frame. */
 .nine-reel-column[data-compositor-ready="true"]>.nine-cell{visibility:hidden}
-.nine-reel-column[data-compositor-ready="true"]>.nine-reel-viewport{
- background:#080c20;isolation:isolate}
-.nine-reel-column[data-compositor-ready="true"] .nine-tape-tile{
- background:#080c20;contain:paint}
+.nine-reel-column[data-compositor-ready="true"]>.nine-reel-viewport{background:#090815;isolation:isolate}
+.nine-reel-column[data-compositor-ready="true"] .nine-tape-tile{contain:paint}
+
+/* Theme belongs to the stationary cabinet, not the symbols. Engraved crescent
+   and astral motifs flank the title and remain visible throughout the spin. */
+.nine-cabinet-ornaments{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.nine-cabinet-ornaments svg{position:absolute;top:15px;width:clamp(54px,9vw,142px);height:clamp(32px,5vw,68px);color:#e0bb83;opacity:.5}
+.nine-cabinet-ornaments svg:first-child{left:5%}
+.nine-cabinet-ornaments svg:last-child{right:21%;transform:scaleX(-1)}
+.nine-reels{background:linear-gradient(145deg,#191020,#080815 70%);border-color:#c6a474;box-shadow:0 0 0 2px #e4c28a55,0 0 0 5px #342036,0 10px 24px #000a,inset 0 0 0 1px #e0b57666}
+.nine-reels::before{content:"";position:absolute;inset:3px;border:1px solid #e8c59155;border-radius:9px;pointer-events:none;z-index:5}
+@media(max-width:850px){.nine-cabinet-ornaments svg{opacity:.3;width:48px;height:34px}.nine-cabinet-ornaments svg:last-child{right:13%}}

@@ -1,6 +1,5 @@
 import {memo,useLayoutEffect,useMemo,useRef} from 'react';
-import {NineSymbolArt} from './SymbolArt';
-import {GalaxyBackdrop} from './GalaxyBackdrop';
+import {ReelTile} from './ReelTile';
 import {paylineCells} from './bridge';
 import type {NineLivesSpin,NineLivesSymbol} from './bridge';
 import {reelDuration,reelFrames,reelStrip} from './reelMotion';
@@ -45,14 +44,15 @@ function Column({reel,visible,result,rolling,activeWin,speed,reducedMotion,onSto
    if(disposed||done||animation)return;
    const computed=getComputedStyle(el);
    const gap=Number.parseFloat(computed.rowGap)||7;
-   const height=(el.clientHeight-gap*2)/3;
+   // Fractional grid dimensions avoid a jump when the tape is exchanged
+   // for its settled cells on QHD or a fractional Windows DPI scale.
+   const height=(el.getBoundingClientRect().height-gap*2)/3;
    if(height<=0)return;
    tapeEl.style.setProperty('--nine-tile-height',height+'px');
    tapeEl.style.setProperty('--nine-track-gap',gap+'px');
    tapeEl.style.transform=`translate3d(0,${-(height+gap)}px,0)`;
    tapeEl.style.visibility='visible';
-   // Hide the retained settled cells only AFTER the full compositor tape is ready.
-   // Otherwise their planets bleed through translucent strip gaps while spinning.
+   // Keep the settled cells until the identical first tape frame is positioned.
    el.dataset.compositorReady='true';
    const duration=reelDuration(reel,speed);
    animation=tapeEl.animate(reelFrames(height+gap,reel),{
@@ -77,21 +77,14 @@ function Column({reel,visible,result,rolling,activeWin,speed,reducedMotion,onSto
    data-reel={reel} data-reel-state={showTape?'spinning':'settled'}>
    {visible.map((symbol,row)=>{
     const index=row*3+reel;
-    return <div key={row} data-symbol={symbol}
-      className={'nine-cell'+(activeWin&&result?.winningCells.includes(index)?' winning':'')
+    return <ReelTile key={row} symbol={symbol} className={'nine-cell'+(activeWin&&result?.winningCells.includes(index)?' winning':'')
        +(activeWin&&result?.fullGridFrenzy?' frenzy':'')
        +(activeWin&&result?.winningCells.length&&!result.winningCells.includes(index)?' dimmed':'')
-       +(activeWin&&result?.pounceWildCell===index?' pounced':'')}>
-      <GalaxyBackdrop cell={index}/>
-      <NineSymbolArt symbol={symbol}/>
-     </div>;
+       +(activeWin&&result?.pounceWildCell===index?' pounced':'')}/>;
    })}
    {showTape&&<div className="nine-reel-viewport" aria-hidden="true">
      <div className="nine-reel-tape" ref={tapeRef}>
-       {tape.map((symbol,i)=><div className="nine-tape-tile" key={i} data-symbol={symbol}>
-         <GalaxyBackdrop cell={9+reel*64+i} compact/>
-         <NineSymbolArt symbol={symbol}/>
-       </div>)}
+       {tape.map((symbol,i)=><ReelTile className="nine-tape-tile" key={i} symbol={symbol}/>)}
      </div>
    </div>}
  </div>;

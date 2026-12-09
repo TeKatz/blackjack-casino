@@ -43,7 +43,7 @@ describe('Nine Lives three independent compositor reels',()=>{
    displayGrid,result:null,spinning:[],activeWin:false,speed:'normal',
    reducedMotion:false,onStop:()=>{},
   }));
-  expect(html.match(/class="nine-cell"/g)).toHaveLength(9);
+  expect(html.match(/class="nine-cell nine-reel-tile"/g)).toHaveLength(9);
   expect(html.match(/class="nine-reel-column"/g)).toHaveLength(3);
   expect(html.match(/class="nine-symbol-art"/g)).toHaveLength(9);
   expect(html).toContain('data-reel-engine="nine-compositor-v1"');

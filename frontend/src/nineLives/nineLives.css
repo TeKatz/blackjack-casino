@@ -39,11 +39,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #f9d389;outline-offse
 .nine-reels{position:relative;flex:1;min-width:0;max-width:660px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
  grid-template-rows:repeat(3,minmax(0,1fr));gap:7px;padding:13px;background:#090815;
  aspect-ratio:1.23;border:6px ridge #b99a70;border-radius:17px;box-shadow:0 0 0 4px #38253a,0 10px 30px #000c,inset 0 0 24px #000}
-.nine-cell{position:relative;min-height:0;border:2px solid #907259;border-radius:10px;
- background:radial-gradient(circle at 40% 25%,#55406b,#100d24);
- display:flex;align-items:center;justify-content:center;overflow:hidden;
- box-shadow:inset 0 0 16px #0006;transition:opacity .35s,border-color .35s,box-shadow .35s}
-.nine-cell img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:auto;user-select:none;pointer-events:none}
+.nine-cell{transition:opacity .35s,border-color .35s,box-shadow .35s}
 .nine-cell.rolling img{animation:nine-reel-blur .18s linear infinite alternate;opacity:.75}
 .nine-cell.winning,.nine-cell.frenzy{border-color:#ffdf8e;box-shadow:0 0 12px #ffe08ca6,inset 0 0 15px #e7be704e;z-index:2}
 .nine-cell.winning img,.nine-cell.frenzy img{animation:nine-win-pulse .7s ease-in-out 3}
@@ -115,7 +111,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #f9d389;outline-offse
 @media(max-width:570px){.nine-header{grid-template-columns:1fr 1fr}
 .nine-machine{padding-inline:7px}.nine-machine-heading h2{font-size:26px}.nine-reels-outer{gap:2px}
 .nine-reels{gap:3px;padding:6px;border-width:3px}.nine-lines{inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
-.nine-cell{border-width:1px;border-radius:5px}.nine-line-number{font-size:7px}
+.nine-line-number{font-size:7px}
 .nine-bet-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.nine-actions{grid-template-columns:1fr 110px}
 .nine-meter strong{font-size:14px}.nine-spin{font-size:15px;gap:6px}.nine-spin kbd{display:none}
 .nine-sidebar{grid-template-columns:1fr}.nine-header-bank strong{font-size:16px}}

@@ -4,7 +4,7 @@ import {LoungePreview} from '../src/lounge/LoungePreview';
 import {MemoryIllustration} from '../src/lounge/MemoryIllustration';
 import {BackroomItemIcon} from '../src/lounge/BackroomItemIcon';
 import {loungeIds} from '../src/lounge/bridge';
-import {galaxySignature} from '../src/nineLives/GalaxyBackdrop';
+import {CabinetOrnaments} from '../src/nineLives/CabinetOrnaments';
 import {Die,DiceCube} from '../src/dice/DiceCube';
 import {DICE_SET_SKINS,diceSkin} from '../src/dice/diceSkins';
 import {createExpansionTwoRun,rotateCircuit} from '../src/lobby/arcadeExpansionTwoEngine';
@@ -55,9 +55,12 @@ describe('Quality package 3 visual contracts',()=>{
   expect(renderToStaticMarkup(<Die value={5} palette={palette} variant="dice-copper"/>))
    .toContain('data-skin="dice-copper"');
  });
- it('keeps the Nine Lives backdrop uniform while retaining individual celestial signatures',()=>{
-  expect(galaxySignature(0).split('|')[0]).not.toBe(galaxySignature(1).split('|')[0]);
-  expect(galaxySignature(0)).not.toBe(galaxySignature(1));
+ it('keeps Nine Lives celestial engraving on the stationary cabinet',()=>{
+  const html=renderToStaticMarkup(<CabinetOrnaments/>);
+  expect(html).toContain('class="nine-cabinet-ornaments"');
+  expect(html).toContain('aria-hidden="true"');
+  expect(html.match(/<svg/g)).toHaveLength(2);
+  expect(html).not.toContain('nine-reel-tile');
  });
  it('provides usable miniature inventory icons for all native item kinds',()=>{
   for(const kind of ['Quest','Consumable','Utility','Relic']){

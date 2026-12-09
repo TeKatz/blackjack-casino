@@ -5,10 +5,9 @@ C# `NineLivesSession` remains authoritative for every spin, stake, result, bonus
 
 ## Cabinet presentation (November 2026)
 
-- The existing eight packaged 1024px JPG symbol illustrations are preserved. Soft alpha-edge
-  masking, dark-pixel screen blending and symbol-themed full-cell light fields prevent their
-  square black photographic backgrounds from appearing as hard rectangular boxes. The images
-  retain their existing on-screen scale; animated ambient artwork fills the unused side space.
+- The eight packaged 1024px JPG symbols remain unchanged. The shared velvet reel tile
+  uses the available height for the original square artwork, with a narrow edge fade.
+  No separate scene or decorative illustration is placed in the symbol gutters.
 - The top-right moon now has crater texture, rim lighting and a restrained halo/hover.
 - Reels render as **three independent compositor-transform tapes** with deterministic visual
   filler and final rows from the settled C# spin. No 85ms symbol replacement loop or motion
@@ -34,27 +33,18 @@ C# `NineLivesSession` remains authoritative for every spin, stake, result, bonus
 - C# tests check the exact strip weights, bonus trigger, receipt recovery and all eight
   standalone PCM cues, including amplitude bounds and fade-out.
 
-### Unique galaxy cells (November 2026)
+### Uniform reel tiles and fixed cabinet engraving
 
-The 3 × 3 cabinet now has nine independent, named, deterministic space scenes.
-`GalaxyBackdrop.tsx` paints original SVG nebula wisps, stars and celestial objects
-in the unused left/right gutters of **each cell**, not over the central artwork.
-Every cell has a different nebula path, stellar distribution and planet arrangement;
-the source symbol, even when repeated on different reels, does not determine the sky.
-The animated spin tapes also receive their own seeded, lightweight sky variations.
-
-Previous diagonal stripes, tinted glass and screen/lighten blending have been
-removed from the main symbol cells. The opaque source JPEGs retain a gentle
-elliptical edge mask, but their faces now use normal compositing. In particular
-Black Cat has a small local brightness/contrast adjustment to preserve the black
-fur and golden eye detail instead of washing out on a luminous background.
-The source image dimensions and onscreen symbol size are unchanged.
-
-The nebula, planet and star animations are deliberately slow and subtle; they
-are disabled by the existing `AnimationsEnabled` setting and by the OS
-reduced-motion preference. No new network assets, RNG, game-state logic or bet
-mechanics are introduced.
+The same `ReelTile` component, opaque velvet material, border, inner frame and
+image sizing are used by both the retained settled grid and the compositor tapes.
+Only their placement classes differ. The first and last tape frames still match
+the authoritative visible and landing symbols. Fractional viewport dimensions
+are retained when measuring the tape step, avoiding integer rounding at QHD.
+Celestial engraving is fixed to the cabinet header, and the large reel frame is
+finished in gold; neither is swapped when a reel stops. The original source
+images, normal compositing and local Black Cat/White Cat adjustments remain.
+No new assets or changes to the native engine, odds, bet or reel timing.
 
 ## Reactive cabinet polish (December 2026)
 
-The nine cell gutters now use static original Art Deco moonlit rooftops, engraved celestial arches, constellations and cat silhouettes. Compact reel tapes use simplified scenery; symbol JPEGs, their dimensions and reel transforms are unchanged. The cabinet and meters respond to each newly revealed native result: green for positive net, red for an outright loss, amber for partial returns or break-even, gold/violet for bonus or frenzy. Free spins with no payout remain neutral. Net is explicitly displayed separately from gross payout. Both bankroll displays count to the post-stake value while the reels move, then to the authoritative final balance on reveal; animation frames update only their text nodes. Motion-off and reduced-motion skip the count and pulses. No additional spin delay or new game-state logic is introduced.
+The cabinet and meters respond to each newly revealed native result: green for positive net, red for an outright loss, amber for partial returns or break-even, gold/violet for bonus or frenzy. Free spins with no payout remain neutral. Net is explicitly displayed separately from gross payout. Both bankroll displays count to the post-stake value while the reels move, then to the authoritative final balance on reveal; animation frames update only their text nodes. Motion-off and reduced-motion skip the count and pulses. No additional spin delay or new game-state logic is introduced.

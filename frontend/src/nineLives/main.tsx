@@ -6,6 +6,7 @@ import type {NineLivesIntent,NineLivesSnapshot,NineLivesSpin,NineLivesSymbol} fr
 import {RooftopAmbient} from './Ambient';
 import {NineSymbolArt} from './SymbolArt';
 import {ReelStage} from './ReelStage';
+import {CabinetOrnaments} from './CabinetOrnaments';
 import {revealDuration} from './reelMotion';
 import type {NineReelSpeed} from './reelMotion';
 import './nineLives.css';
@@ -217,6 +218,7 @@ function App(){
      <main className="nine-machine">
        {feedback&&<div key={feedbackSpin} className="nine-feedback-rim" aria-hidden="true"/>}
        <div className="nine-moon" aria-hidden="true"/><div className="nine-horizon" aria-hidden="true"/>
+       <CabinetOrnaments/>
        <div className="nine-machine-heading"><span>✦</span><div><small>{t.tag}</small><h2>NINE LIVES</h2></div><span>✦</span></div>
        <div className="nine-bonus-banner" data-testid="nine-lives-bonus" data-active={s.bonusActive}>
          <span>☾</span> {s.bonusActive?t.bonus+' · '+s.bonusSpinsRemaining:t.bonusNote} <span>☾</span>
