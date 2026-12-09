@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" preserveAspectRatio="none">
+  <title>Original Nine Lives engraved fan inlay</title>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6e4a39"/><stop offset=".38" stop-color="#d0a774"/><stop offset=".54" stop-color="#f3d9a5"/><stop offset=".72" stop-color="#92704e"/><stop offset="1" stop-color="#634153"/></linearGradient>
+    <linearGradient id="plate"><stop stop-color="#110e21" stop-opacity=".85"/><stop offset="1" stop-color="#a98dba" stop-opacity=".04"/></linearGradient>
+  </defs>
+  <!-- All strokes form a single nonfigurative Art Deco metalwork panel. -->
+  <path d="M5 8H38Q71 9 107 31L180 66V94L107 129Q71 151 38 152H5Z" fill="url(#plate)" stroke="url(#gold)" stroke-width=".8"/>
+  <g fill="none" stroke="#0a0712" stroke-width="2.4" opacity=".8" transform="translate(0 1.6)">
+    <path d="M8 17H35Q67 17 102 39L180 78M8 143H35Q67 143 102 121L180 82"/>
+    <path d="M8 32H30Q59 32 92 50L180 80M8 128H30Q59 128 92 110L180 80"/>
+    <path d="M8 49H25Q56 49 84 62L180 80M8 111H25Q56 111 84 98L180 80"/>
+    <path d="M8 65H25Q55 65 78 73L180 80M8 95H25Q55 95 78 87L180 80"/>
+  </g>
+  <g fill="none" stroke="url(#gold)" stroke-width="1.15">
+    <path d="M8 17H35Q67 17 102 39L180 78M8 143H35Q67 143 102 121L180 82"/>
+    <path d="M8 32H30Q59 32 92 50L180 80M8 128H30Q59 128 92 110L180 80" opacity=".74"/>
+    <path d="M8 49H25Q56 49 84 62L180 80M8 111H25Q56 111 84 98L180 80" opacity=".54"/>
+    <path d="M8 65H25Q55 65 78 73L180 80M8 95H25Q55 95 78 87L180 80" opacity=".65"/>
+    <path d="M7 80H36M72 80H180" opacity=".75"/>
+  </g>
+  <path d="M54 54L78 80 54 106 30 80Z" fill="#171025" stroke="url(#gold)" stroke-width="1.3"/>
+  <path d="M54 60L71 80 54 100 37 80Z" fill="none" stroke="url(#gold)" stroke-width=".65"/>
+  <path d="M54 68L58 76 66 80 58 84 54 92 50 84 42 80 50 76Z" fill="url(#gold)"/>
+  <g fill="#e1bd85"><circle cx="8" cy="17" r="1.8"/><circle cx="8" cy="143" r="1.8"/><circle cx="8" cy="80" r="2"/></g>
+</svg>

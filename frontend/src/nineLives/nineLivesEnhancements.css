@@ -3,20 +3,51 @@
 .nine-reel-column{position:relative;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));
  gap:var(--nine-track-gap);min-width:0;min-height:0;overflow:hidden;border-radius:9px;isolation:isolate}
 .nine-reel-column .nine-cell{height:100%;min-width:0;min-height:0;z-index:0}
-/* One opaque, material-only surface in both phases. No per-cell illustrations,
-   alternate compact variants, SVG scene trees, or motion-dependent appearance. */
+/* A continuous jewel-toned cabinet inlay. The artwork, light and engraving
+   form one tile in both phases; no idle-only scenery or extra animated layers. */
 .nine-reel-tile{
  position:relative;min-width:0;min-height:0;box-sizing:border-box;overflow:hidden;isolation:isolate;
  display:grid;place-items:center;
  border:2px solid #927878;border-radius:9px;
- background:radial-gradient(ellipse at 50% 38%,#332344 0%,#1e1630 45%,#100e20 82%);
- box-shadow:inset 0 1px #eedbb326,inset 0 -12px 24px #06061180;
+ --nine-jewel:#a954e5;--nine-jewel-deep:#29103e;
+ background:
+  linear-gradient(0deg,#070614b0,transparent 23% 73%,#08061380),
+  radial-gradient(ellipse at 50% 50%,var(--nine-jewel) 0%,var(--nine-jewel-deep) 36%,#171226 68%,#0d0b1c 100%);
+ box-shadow:inset 0 1px #ffebbf55,inset 0 -8px 18px #0606119e,inset 0 0 0 3px #0e0a1c;
 }
+.nine-reel-tile[data-symbol="Yarn"]{--nine-jewel:#ce429e;--nine-jewel-deep:#3e123f}
+.nine-reel-tile[data-symbol="Fishbone"]{--nine-jewel:#3f98d7;--nine-jewel-deep:#122f52}
+.nine-reel-tile[data-symbol="Bell"]{--nine-jewel:#d18b36;--nine-jewel-deep:#472437}
+.nine-reel-tile[data-symbol="TabbyCat"]{--nine-jewel:#cb8b3c;--nine-jewel-deep:#482b29}
+.nine-reel-tile[data-symbol="WhiteCat"]{--nine-jewel:#bba5f5;--nine-jewel-deep:#363354}
+.nine-reel-tile[data-symbol="BlackCat"]{--nine-jewel:#9048f2;--nine-jewel-deep:#2c1556}
+.nine-reel-tile[data-symbol="Wild"]{--nine-jewel:#cc56ff;--nine-jewel-deep:#40165c}
+.nine-reel-tile[data-symbol="Bonus"]{--nine-jewel:#f3b24e;--nine-jewel-deep:#4d215c}
 .nine-reel-tile::before{
- content:"";position:absolute;inset:5px;border:1px solid #d5ad7930;border-radius:5px;
+ content:"";position:absolute;inset:5px;border:1px solid #e6ba794d;border-radius:5px;
  pointer-events:none;z-index:0;
+ background:
+  linear-gradient(90deg,transparent 0%,#eac58c88 23%,transparent 48% 52%,#eac58c88 77%,transparent 100%) center top/100% 1px no-repeat,
+  linear-gradient(90deg,transparent 0%,#8d633d66 23%,transparent 48% 52%,#8d633d66 77%,transparent 100%) center bottom/100% 1px no-repeat;
 }
 .nine-symbol-wrap{position:absolute;inset:1px 3px;display:block;container-type:size;min-width:0;min-height:0;z-index:1}
+/* The wings fill exactly the available space beside the square. They are
+   material/metal inlays, not independent pictures. The one engraved texture
+   is shared by every tape and settled tile; only the jewel light varies. */
+.nine-symbol-wrap::before,.nine-symbol-wrap::after{
+ content:"";position:absolute;top:3%;bottom:3%;
+ width:max(0px,calc((100cqw - min(100cqw,100cqh)) / 2));
+ pointer-events:none;
+ background:
+  url('./reel-inlay.svg') center/100% 100% no-repeat,
+  radial-gradient(ellipse at 100% 50%,var(--nine-jewel) 0%,transparent 68%),
+  linear-gradient(100deg,#0d091aee 0%,transparent 64%);
+ opacity:.86;
+}
+.nine-symbol-wrap::before{left:0}
+.nine-symbol-wrap::after{right:0;transform:scaleX(-1)}
+/* At narrow viewports the wings naturally collapse to zero. No media-driven
+   swap, alternate spin texture, blur filter, or per-frame effect is needed. */
 .nine-reel-tile .nine-symbol-art{
  /* The old grid's intrinsic auto tracks could size the image to the entire
     cell width, then resolve height:100% against that oversized track.
@@ -25,11 +56,11 @@
  display:block;width:min(100cqw,100cqh);height:min(100cqw,100cqh);
  max-width:100%;max-height:100%;aspect-ratio:1;object-fit:contain;
  pointer-events:none;user-select:none;image-rendering:auto;mix-blend-mode:normal;
- /* Keep the original framed artwork and nearly all of the square image.
-    A narrow edge fade integrates the source into the velvet, without
-    clipping or washing out the faces. */
- -webkit-mask-image:radial-gradient(ellipse 75% 75% at center,#000 0 70%,#000e 82%,transparent 100%);
- mask-image:radial-gradient(ellipse 75% 75% at center,#000 0 70%,#000e 82%,transparent 100%);
+ z-index:1;
+ /* Preserve the original gold picture frame; give the square the depth of a
+    mounted jewel rather than trying to stretch the subject horizontally. */
+ border-radius:7px;box-shadow:0 0 0 1px #c69a5e88,0 0 9px #080510b3;
+
 }
 .nine-reel-tile[data-symbol="BlackCat"] .nine-symbol-art{filter:brightness(1.22) contrast(1.06) saturate(1.08)}
 .nine-reel-tile[data-symbol="WhiteCat"] .nine-symbol-art{filter:brightness(1.025) contrast(1.035)}

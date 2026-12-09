@@ -723,6 +723,11 @@ internal static class NativeShellWebSmoke
                                       const pic=tile.querySelector('.nine-symbol-art'),wrap=tile.querySelector('.nine-symbol-wrap');
                                       if(!pic||!wrap||tile.dataset.reelSurface!=='velvet'||!pic.complete||pic.naturalWidth===0)return false;
                                       const a=tile.getBoundingClientRect(),b=pic.getBoundingClientRect();
+                                      const left=getComputedStyle(wrap,'::before'),right=getComputedStyle(wrap,'::after');
+                                      // Both engraved side panels are present on wide release tiles.
+                                      // Narrow tiles may have no remaining space beside the symbol.
+                                      if(a.width-a.height>32&&(parseFloat(left.width)<=0||parseFloat(right.width)<=0||!left.backgroundImage.includes('url(')||left.backgroundImage!==right.backgroundImage))return false;
+                                      if(!getComputedStyle(tile).getPropertyValue('--nine-jewel').trim())return false;
                                       return b.width>0&&b.height>=Math.min(a.width,a.height)*.85&&Math.abs(b.width-b.height)<=1
                                         &&Math.abs((b.left+b.right-a.left-a.right)/2)<=1&&Math.abs((b.top+b.bottom-a.top-a.bottom)/2)<=1
                                         &&b.left>=a.left-1&&b.right<=a.right+1&&b.top>=a.top-1&&b.bottom<=a.bottom+1;

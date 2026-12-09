@@ -48,3 +48,7 @@ No new assets or changes to the native engine, odds, bet or reel timing.
 ## Reactive cabinet polish (December 2026)
 
 The cabinet and meters respond to each newly revealed native result: green for positive net, red for an outright loss, amber for partial returns or break-even, gold/violet for bonus or frenzy. Free spins with no payout remain neutral. Net is explicitly displayed separately from gross payout. Both bankroll displays count to the post-stake value while the reels move, then to the authoritative final balance on reveal; animation frames update only their text nodes. Motion-off and reduced-motion skip the count and pulses. No additional spin delay or new game-state logic is introduced.
+
+### Jewel-lit full-width reel inlay
+
+The shared reel surface now fills the lateral space with symmetrical engraved metal fans and a continuous jewel-toned light gradient keyed to each of the eight original symbols. One original static vector texture is reused for every panel; it is not a separate scene or an idle-only illustration. CSS sizes both side inlays from the remaining space beside the square image, keeping the picture contained and centered. The same template and computed style apply to settled and moving tiles, with no new animation loops or blur filters. The native layout smoke retains its existing symbol bounds and additionally checks the inlay on wide tiles.
