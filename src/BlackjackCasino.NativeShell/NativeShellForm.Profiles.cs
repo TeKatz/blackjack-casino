@@ -173,8 +173,8 @@ internal sealed partial class NativeShellForm
         layout.Controls.Add(actions);
         Button Button(string label, EventHandler click, int emphasis = 0)
         {
-            var button = new ProfileActionButton { Text = label, AutoSize = true, Height = 38,
-                MinimumSize = new Size(104, 38), FlatStyle = FlatStyle.Flat, UseMnemonic = false, Emphasis = emphasis,
+            var button = new ProfileActionButton(emphasis) { Text = label, AutoSize = true, Height = 38,
+                MinimumSize = new Size(104, 38), FlatStyle = FlatStyle.Flat, UseMnemonic = false,
                 Padding = new Padding(10, 0, 10, 0), Margin = new Padding(0, 0, 8, 0) };
             button.Click += click; actions.Controls.Add(button); return button;
         }
@@ -307,22 +307,24 @@ internal sealed partial class NativeShellForm
 
     private sealed class ProfileActionButton : Button
     {
-        internal int Emphasis { get; init; }
+        // Runtime-only styling is immutable and is not a designer-serialized property.
+        private readonly int emphasis;
+        internal ProfileActionButton(int emphasis) { this.emphasis = emphasis; }
         protected override void OnPaint(PaintEventArgs e)
         {
             if (Width < 2 || Height < 2) return;
             var gold = Color.FromArgb(232, 201, 130);
             var ink = Color.FromArgb(12, 30, 24);
-            Color top = !Enabled ? Color.FromArgb(28, 40, 35) : Emphasis == 1 ? gold :
-                Emphasis == 2 ? Color.FromArgb(40, 71, 79) : Color.FromArgb(35, 57, 45);
-            Color bottom = !Enabled ? top : Emphasis == 1 ? Color.FromArgb(168, 129, 64) : ink;
+            Color top = !Enabled ? Color.FromArgb(28, 40, 35) : emphasis == 1 ? gold :
+                emphasis == 2 ? Color.FromArgb(40, 71, 79) : Color.FromArgb(35, 57, 45);
+            Color bottom = !Enabled ? top : emphasis == 1 ? Color.FromArgb(168, 129, 64) : ink;
             if (Enabled && ClientRectangle.Contains(PointToClient(System.Windows.Forms.Cursor.Position))) top = ControlPaint.Light(top, .18f);
             using var fill = new LinearGradientBrush(ClientRectangle, top, bottom, 90f);
-            using var edge = new Pen(!Enabled ? Color.FromArgb(65, 80, 68) : Emphasis == 2 ? Color.FromArgb(132, 188, 212) : gold);
+            using var edge = new Pen(!Enabled ? Color.FromArgb(65, 80, 68) : emphasis == 2 ? Color.FromArgb(132, 188, 212) : gold);
             e.Graphics.FillRectangle(fill, ClientRectangle);
             e.Graphics.DrawRectangle(edge, 0, 0, Width - 1, Height - 1);
             TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle,
-                !Enabled ? Color.FromArgb(140, 157, 145) : Emphasis == 1 ? ink : gold,
+                !Enabled ? Color.FromArgb(140, 157, 145) : emphasis == 1 ? ink : gold,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
             if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(e.Graphics, Rectangle.Inflate(ClientRectangle, -4, -4));
         }
