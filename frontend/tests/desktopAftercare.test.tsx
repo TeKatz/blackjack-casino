@@ -58,7 +58,13 @@ describe('Desktop aftercare: render and input regression contracts',()=>{
    displayGrid:grid,result:null,spinning:[],activeWin:false,speed:'normal',
    reducedMotion:false,onStop:()=>{},
   }));
-  expect((html.match(/class="nine-cell"/g)||[]).length).toBe(9);
+  const cells=[...html.matchAll(/<div class="([^"]*)" data-symbol="([^"]*)" data-reel-surface="velvet"/g)]
+   .filter(match=>match[1].split(/\s+/).includes('nine-cell'));
+  expect(cells).toHaveLength(9);
+  expect(cells.every(match=>match[1].split(/\s+/).includes('nine-reel-tile'))).toBe(true);
+  expect(cells.map(match=>match[2])).toEqual([grid[0],grid[3],grid[6],grid[1],grid[4],grid[7],grid[2],grid[5],grid[8]]);
+  expect(html).not.toContain('nine-reel-viewport');
+  expect(html).not.toContain('nine-reel-tape');
   expect(html).toContain('data-reel-state="settled"');
   expect(html).not.toContain('data-compositor-ready="true"');
  });
