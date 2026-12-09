@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "A new Midnight Mahjong garden",
+      "titleDe": "Ein neuer Midnight-Mahjong-Garten",
+      "description": "Choose from 30 redesigned boards across five chapters. Varied shapes, overlapping layers and cross-board matches make the puzzles more challenging. Existing saves remain playable.",
+      "descriptionDe": "Wähle aus 30 neu gestalteten Brettern in fünf Kapiteln. Unterschiedliche Formen, überlappende Ebenen und verteilte Paare machen die Rätsel anspruchsvoller. Alte Spielstände bleiben spielbar."
+    },
+    {
+      "category": "fix",
+      "title": "Balanced Chill Lounge overview",
+      "titleDe": "Aufgeräumte Chill Lounge",
+      "description": "All ten activity cards now use a consistent two-row desktop layout with room for their artwork, descriptions and progress.",
+      "descriptionDe": "Alle zehn Aktivitäten nutzen ein einheitliches zweireihiges Desktop-Layout mit Platz für Bilder, Beschreibungen und Fortschritt."
+    }
+  ]
+}

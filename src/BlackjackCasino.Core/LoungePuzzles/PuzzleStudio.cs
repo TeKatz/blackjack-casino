@@ -4,7 +4,9 @@ public sealed record NonogramDefinition(int Size, bool[] Solution, int[][] Rows,
 public sealed record MahjongTile(int X, int Y, int Z, int Face);
 public sealed record PuzzleRun(int[] Marks, int[] History, int Moves, int Hints)
 {
-    public static PuzzleRun Empty(int count) => new(new int[count], [], 0, 0);
+    // Missing version in older JSON means the original mirrored Mahjong board.
+    public int LayoutVersion { get; init; }
+    public static PuzzleRun Empty(int count) => new(new int[count], [], 0, 0) { LayoutVersion = 1 };
 }
 public sealed record PuzzleStudioProgress
 {
@@ -24,12 +26,18 @@ public static class PuzzleStudio
     };
     public static string Key(string mode, int level) => mode + ":" + level;
     private static readonly NonogramDefinition[] Pictures = Enumerable.Range(0, NonogramCount).Select(CreatePicture).ToArray();
-    private static readonly MahjongTile[][] Layouts = Enumerable.Range(0, MahjongCount).Select(CreateLayout).ToArray();
+    private static readonly MahjongTile[][] LegacyLayouts = Enumerable.Range(0, MahjongCount).Select(CreateLegacyLayout).ToArray();
+    private sealed record Deal(MahjongTile[] Tiles, int[] Solution);
+    private static readonly Deal[] Layouts = Enumerable.Range(0, MahjongCount).Select(CreateLayout).ToArray();
 
     public static NonogramDefinition Picture(int level) => Pictures[level];
-    public static IReadOnlyList<MahjongTile> Layout(int level) => Layouts[level];
+    public static IReadOnlyList<MahjongTile> Layout(int level) => Layouts[level].Tiles;
+    public static IReadOnlyList<MahjongTile> Layout(int level, PuzzleRun run) =>
+        run.LayoutVersion == 0 ? LegacyLayouts[level] : Layout(level);
+    public static int CoordinateStep(PuzzleRun run) => run.LayoutVersion == 0 ? 1 : 2;
+    public static IReadOnlyList<int> SolutionOrder(int level) => Array.AsReadOnly(Layouts[level].Solution);
     public static int CellCount(string mode, int level) => mode == "nonograms"
-        ? Pictures[level].Solution.Length : Layouts[level].Length;
+        ? Pictures[level].Solution.Length : Layouts[level].Tiles.Length;
     public static PuzzleRun Run(PuzzleStudioProgress progress, string mode, int level) =>
         progress.Runs.TryGetValue(Key(mode, level), out PuzzleRun? run) ? run : PuzzleRun.Empty(CellCount(mode, level));
 
@@ -99,7 +107,7 @@ public static class PuzzleStudio
         return null;
     }
 
-    private static MahjongTile[] CreateLayout(int level)
+    private static MahjongTile[] CreateLegacyLayout(int level)
     {
         var positions = new List<MahjongTile>();
         // Each layer has even, contiguous rows. Removing the highest layer
@@ -134,7 +142,88 @@ public static class PuzzleStudio
         }
         return positions.ToArray();
     }
-    public static bool Free(IReadOnlyList<MahjongTile> tiles,int[] marks,int i)
+    // Five increasingly dense chapters, each with six distinct silhouettes.
+    // Positions use half-tile units so upper tiles can overlap several lower tiles.
+    private static Deal CreateLayout(int level)
+    {
+        int tier=level/6, variant=level%6;
+        int width=6+2*tier, height=4+tier/2+variant%3;
+        var positions=new List<MahjongTile>();
+        int layers=tier switch {0=>variant<3?1:2, 1=>2, 2=>2, _=>3};
+        if(tier==4 && variant>=4)layers=4;
+        for(int z=0;z<layers;z++)
+        {
+            int w=Math.Max(2,width-4*z), h=Math.Max(1,height-2*z);
+            // Upper terraces stay inside the footprint of the preceding terrace.
+            if(z>0 && (width-4*(z-1)<6 || height-2*(z-1)<3))break;
+            for(int y=0;y<h;y++)
+            {
+                int trim=z==0 && w>=6 ? variant switch
+                {
+                    1 when y==0||y==h-1=>2,
+                    2 when y%2==0=>2,
+                    3 when y>0&&y<h-1=>2,
+                    4 when y==0||y==h-2=>2,
+                    5 when y==1||y==h-1=>2,
+                    _=>0
+                }:0;
+                int rowWidth=w-trim;
+                // Keep a complete even row; the classic set has at most 144 tiles.
+                if(positions.Count+rowWidth>144)break;
+                int x0=width-w+trim+(z%2), yy=2*y+2*z+(z%2);
+                for(int x=0;x<rowWidth;x++)positions.Add(new(x0+2*x,yy,z,-1));
+            }
+        }
+        var random=new Random(73139+level*1901);
+        // Construct a witness by removing arbitrary simultaneously free tiles,
+        // preferring different rows or layers instead of mirrored row endpoints.
+        // Retry only when a geometric choice strands a single tile.
+        var order=new List<int>();
+        for(int attempt=0;attempt<64;attempt++)
+        {
+            order.Clear();
+            int[] marks=new int[positions.Count];
+            while(order.Count<positions.Count)
+            {
+                int[] free=Enumerable.Range(0,positions.Count).Where(i=>Free(positions,marks,i,2)).ToArray();
+                if(free.Length<2)break;
+                int a=free[random.Next(free.Length)];
+                int[] other=free.Where(i=>i!=a && (positions[i].Y!=positions[a].Y||positions[i].Z!=positions[a].Z)).ToArray();
+                int[] candidates=other.Length>0 && random.Next(100)<90?other:free.Where(i=>i!=a).ToArray();
+                int b=candidates[random.Next(candidates.Length)];
+                marks[a]=marks[b]=1;order.Add(a);order.Add(b);
+            }
+            if(order.Count==positions.Count)break;
+        }
+        if(order.Count!=positions.Count)
+        {
+            // Every row is even; removing top layers before lower ones is a
+            // deterministic legal fallback, independent of the random seed.
+            order.Clear();
+            foreach(var row in positions.Select((t,i)=>(Tile:t,Index:i)).GroupBy(x=>(x.Tile.Z,x.Tile.Y)).OrderByDescending(g=>g.Key.Z).ThenBy(g=>g.Key.Y))
+            {
+                int[] indices=row.OrderBy(x=>x.Tile.X).Select(x=>x.Index).ToArray();
+                for(int i=0;i<indices.Length/2;i++){order.Add(indices[i]);order.Add(indices[^(i+1)]);}
+            }
+        }
+        int pairs=order.Count/2;
+        // Early boards mostly have unique pairs. Later boards reuse faces (up to
+        // four identical stones), creating genuine choices and possible dead ends.
+        int distinct=Math.Max((pairs+1)/2,Math.Min(pairs,24-tier*3));
+        int[] palette=Enumerable.Range(0,36).ToArray();
+        random.Shuffle(palette);
+        int[] faces=Enumerable.Range(0,pairs).Select(i=>palette[i%distinct]).ToArray();
+        random.Shuffle(faces);
+        for(int i=0;i<pairs;i++)
+        {
+            int a=order[2*i],b=order[2*i+1];
+            positions[a]=positions[a] with {Face=faces[i]};
+            positions[b]=positions[b] with {Face=faces[i]};
+        }
+        return new(positions.ToArray(),order.ToArray());
+    }
+
+    public static bool Free(IReadOnlyList<MahjongTile> tiles,int[] marks,int i,int step=2)
     {
         if(i<0||i>=tiles.Count||marks[i]!=0)return false;
         MahjongTile t=tiles[i];bool left=false,right=false;
@@ -142,15 +231,31 @@ public static class PuzzleStudio
         {
             if(i==j||marks[j]!=0)continue;
             MahjongTile u=tiles[j];
-            if(u.Z>t.Z && u.X==t.X && u.Y==t.Y)return false;
-            if(u.Z==t.Z && u.Y==t.Y){left|=u.X==t.X-1;right|=u.X==t.X+1;}
+            if(u.Z>t.Z && Math.Abs(u.X-t.X)<step && Math.Abs(u.Y-t.Y)<step)return false;
+            if(u.Z==t.Z && Math.Abs(u.Y-t.Y)<step)
+            {left|=u.X==t.X-step;right|=u.X==t.X+step;}
         }
         return !left||!right;
     }
     public static int[] AvailablePair(int level,PuzzleRun run)
     {
-        var tiles=Layout(level);
-        var free=Enumerable.Range(0,tiles.Count).Where(i=>Free(tiles,run.Marks,i)).ToArray();
+        var tiles=Layout(level,run);
+        var free=Enumerable.Range(0,tiles.Count).Where(i=>Free(tiles,run.Marks,i,CoordinateStep(run))).ToArray();
+        // Prefer a pair from the construction witness if all previous witness
+        // pairs are still intact or already removed. Never expose a blocked pair.
+        if(run.LayoutVersion==1)
+        {
+            var solution=Layouts[level].Solution;
+            bool intact=true;
+            for(int i=0;i<solution.Length;i+=2)
+                if(run.Marks[solution[i]]!=run.Marks[solution[i+1]]){intact=false;break;}
+            if(intact)
+                for(int i=0;i<solution.Length;i+=2)
+                {
+                    int a=solution[i],b=solution[i+1];
+                    if(run.Marks[a]==0 && free.Contains(a) && free.Contains(b))return [a,b];
+                }
+        }
         for(int a=0;a<free.Length;a++)
             for(int b=a+1;b<free.Length;b++)
                 if(tiles[free[a]].Face==tiles[free[b]].Face)return [free[a],free[b]];
@@ -158,8 +263,8 @@ public static class PuzzleStudio
     }
     public static PuzzleRun? Match(int level,PuzzleRun run,int a,int b)
     {
-        var tiles=Layout(level);
-        if(a==b||!Free(tiles,run.Marks,a)||!Free(tiles,run.Marks,b)||tiles[a].Face!=tiles[b].Face)return null;
+        var tiles=Layout(level,run);
+        if(run.Marks.Length!=tiles.Count||a==b||!Free(tiles,run.Marks,a,CoordinateStep(run))||!Free(tiles,run.Marks,b,CoordinateStep(run))||tiles[a].Face!=tiles[b].Face)return null;
         int[] marks=(int[])run.Marks.Clone();marks[a]=marks[b]=1;
         return run with {Marks=marks,History=[..run.History,a,b],Moves=Math.Min(1_000_000,run.Moves+1)};
     }
@@ -188,15 +293,17 @@ public static class PuzzleStudio
         foreach(string mode in new[]{"nonograms","mahjong"})
         for(int level=0;level<Count(mode);level++)
         {
-            string key=Key(mode,level);int count=CellCount(mode,level);
+            string key=Key(mode,level);
             if(progress.Completed?.Contains(key)==true)completed.Add(key);
             if(progress.Runs is null||!progress.Runs.TryGetValue(key,out PuzzleRun? run)||run is null
-                ||run.Marks is null||run.Marks.Length!=count||run.Marks.Any(m=>m<0||m>(mode=="nonograms"?2:1))
+                ||run.LayoutVersion is <0 or >1)continue;
+            int count=mode=="mahjong"?Layout(level,run).Count:CellCount(mode,level);
+            if(run.Marks is null||run.Marks.Length!=count||run.Marks.Any(m=>m<0||m>(mode=="nonograms"?2:1))
                 ||run.History is null||run.History.Length>count||run.Moves is <0 or >1_000_000||run.Hints is <0 or >1_000_000)continue;
             if(mode=="mahjong")
             {
                 if(run.History.Length%2!=0)continue;
-                PuzzleRun replay=PuzzleRun.Empty(count);bool valid=true;
+                PuzzleRun replay=PuzzleRun.Empty(count) with {LayoutVersion=run.LayoutVersion};bool valid=true;
                 for(int i=0;i<run.History.Length;i+=2)
                 {
                     var next=Match(level,replay,run.History[i],run.History[i+1]);

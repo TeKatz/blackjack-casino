@@ -10,15 +10,25 @@ internal sealed class NativePuzzleStudio(NativeCasinoRuntime owner, string mode)
     internal long Revision { get; private set; }
     private int Level { get; set; } = mode=="nonograms"?owner.Preferences.LoungePuzzles.LastNonogram:owner.Preferences.LoungePuzzles.LastMahjong;
     private int[] hint=[];
+    private bool playing=mode!="mahjong";
     private PuzzleStudioProgress Progress => owner.Preferences.LoungePuzzles;
     internal object Snapshot()
     {
         PuzzleRun run=PuzzleStudio.Run(Progress,mode,Level);
         bool nonogram=mode=="nonograms";
         var picture=nonogram?PuzzleStudio.Picture(Level):null;
-        var tiles=nonogram?Array.Empty<object>():PuzzleStudio.Layout(Level).Select((t,i)=>(object)new
-        {t.X,t.Y,t.Z,t.Face,Removed=run.Marks[i]==1,Free=PuzzleStudio.Free(PuzzleStudio.Layout(Level),run.Marks,i)}).ToArray();
-        return new {Mode=mode,Level,Total=PuzzleStudio.Count(mode),Completed=Enumerable.Range(0,PuzzleStudio.Count(mode))
+        var layout=nonogram?Array.Empty<MahjongTile>():PuzzleStudio.Layout(Level,run);
+        int step=PuzzleStudio.CoordinateStep(run);
+        var tiles=nonogram?Array.Empty<object>():layout.Select((t,i)=>(object)new
+        {X=(double)t.X/step,Y=(double)t.Y/step,t.Z,t.Face,Removed=run.Marks[i]==1,Free=PuzzleStudio.Free(layout,run.Marks,i,step)}).ToArray();
+        var levels=nonogram?Array.Empty<object>():Enumerable.Range(0,PuzzleStudio.MahjongCount).Select(i=>
+        {
+            var saved=PuzzleStudio.Run(Progress,mode,i);
+            var board=PuzzleStudio.Layout(i,saved);
+            return (object)new {Level=i,Tiles=board.Count,Layers=board.Max(t=>t.Z)+1,
+                Started=saved.History.Length>0&&!PuzzleStudio.Finished(mode,i,saved),Legacy=saved.LayoutVersion==0};
+        }).ToArray();
+        return new {Mode=mode,Screen=playing?"game":"menu",Levels=levels,Level,Total=PuzzleStudio.Count(mode),Completed=Enumerable.Range(0,PuzzleStudio.Count(mode))
             .Where(i=>Progress.Completed.Contains(PuzzleStudio.Key(mode,i))).ToArray(),
             Size=picture?.Size??0,Rows=picture?.Rows??[],Columns=picture?.Columns??[],
             Marks=nonogram?run.Marks:[],Tiles=tiles,run.Moves,run.Hints,
@@ -41,13 +51,15 @@ internal sealed class NativePuzzleStudio(NativeCasinoRuntime owner, string mode)
         var run=PuzzleStudio.Run(Progress,mode,Level);
         PuzzleRun? next=null;
         hint=[];
+        if(!playing&&action.GetString() is not ("studio.select" or "studio.exit"))return Reply(false,"Select a puzzle first.");
         switch(action.GetString())
         {
             case "studio.exit": exit=true;Revision++;return Reply(true,"");
+            case "studio.menu" when mode=="mahjong": playing=false;Revision++;return Reply(true,"");
             case "studio.select":
                 int level=Number("level");
                 if(level<0||level>=PuzzleStudio.Count(mode))return Reply(false,"Invalid puzzle.");
-                Level=level;next=PuzzleStudio.Run(Progress,mode,Level);break;
+                Level=level;playing=true;next=PuzzleStudio.Run(Progress,mode,Level);break;
             case "studio.reset":next=PuzzleRun.Empty(PuzzleStudio.CellCount(mode,Level));break;
             case "studio.mark" when mode=="nonograms":
                 next=PuzzleStudio.Mark(Level,run,Number("index"),Number("mark"));break;
