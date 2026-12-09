@@ -15,7 +15,7 @@ public sealed class MidnightMergeTests
         var a = Chip(1, 0); var b = Chip(2, 1); var board = With(a, b);
         Assert.False(board.CanMove(a.Id, 1));
         Assert.Equal(MergeOutcome.Occupied, board.TryMove(a.Id, 1).Outcome);
-        Assert.Equal(MergeOutcome.InvalidPosition, board.TryMove(a.Id, 42).Outcome);
+        Assert.Equal(MergeOutcome.InvalidPosition, board.TryMove(a.Id, MergeGameState.Capacity).Outcome);
         Assert.True(board.CanMove(a.Id, 12));
         Assert.True(board.TryMove(a.Id, 12).Success);
         Assert.Equal(a with { Position = 12 }, board.Snapshot.Items.Single(x => x.Id == a.Id));
@@ -61,11 +61,11 @@ public sealed class MidnightMergeTests
     {
         var board = new MergeBoard();
         Parallel.For(0, 100, _ => board.TrySpawn());
-        Assert.Equal(42, board.Snapshot.Items.Count);
-        Assert.Equal(42, board.Snapshot.Items.Select(x => x.Position).Distinct().Count());
-        Assert.Equal(42, board.Snapshot.Items.Select(x => x.Id).Distinct().Count());
+        Assert.Equal(MergeGameState.Capacity, board.Snapshot.Items.Count);
+        Assert.Equal(MergeGameState.Capacity, board.Snapshot.Items.Select(x => x.Position).Distinct().Count());
+        Assert.Equal(MergeGameState.Capacity, board.Snapshot.Items.Select(x => x.Id).Distinct().Count());
         Assert.All(board.Snapshot.Items, x => Assert.Equal("chip-1", x.DefinitionId));
-        Assert.Equal(42, board.Snapshot.Producers.Single(x => x.DefinitionId == "chip-case").SpawnCount);
+        Assert.Equal(MergeGameState.Capacity, board.Snapshot.Producers.Single(x => x.DefinitionId == "chip-case").SpawnCount);
         Assert.False(board.CanSpawn("chip-case"));
         Assert.Equal(MergeOutcome.BoardFull, board.TrySpawn().Outcome);
     }
@@ -221,12 +221,34 @@ public sealed class MidnightMergeTests
             var board = new MergeBoard(new MergeGameState
             {
                 RenovationPoints = 49800,
-                Items = Enumerable.Range(0, 42).Select(p => new MergeItemInstance(Guid.NewGuid(), item.Id, p)).ToList(),
+                Items = Enumerable.Range(0, MergeGameState.Capacity).Select(p => new MergeItemInstance(Guid.NewGuid(), item.Id, p)).ToList(),
             });
             var order = board.Snapshot.Orders.First(x => MergeOrders.SelectRequired(board.Snapshot, MergeCatalog.Default.Orders.Single(d => d.Id == x.DefinitionId)) is not null);
             Assert.True(board.TryComplete(order.Id).Success);
             Assert.True(board.CanSpawn("chip-case"));
         }
+    }
+
+    [Fact]
+    public void LegacyBoardKeepsEveryIdentityAndPositionAndAppends28FreeCells()
+    {
+        var old = new MergeGameState { SchemaVersion = 2, Items = Enumerable.Range(0, 42).Select(p => Chip(1, p)).ToList(),
+            RenovationPoints = 15220, Revision = 14, TotalMerges = 1138 };
+        var migrated = MergeGameState.Normalize(old);
+        Assert.Equal(3, migrated.SchemaVersion);
+        Assert.Equal(70, MergeGameState.Capacity);
+        Assert.Equal(old.Items, migrated.Items);
+        Assert.Equal(old.RenovationPoints, migrated.RenovationPoints);
+        Assert.Equal(old.Revision, migrated.Revision);
+        Assert.Equal(old.TotalMerges, migrated.TotalMerges);
+        var board = new MergeBoard(migrated);
+        Assert.Equal(42, board.TrySpawn().Position);
+        Assert.True(board.TryMove(old.Items[0].Id, 69).Success);
+        Assert.True(board.TryMerge(old.Items[1].Id, 69).Success);
+        Assert.Equal("chip-2", board.Snapshot.Items.Single(x => x.Position == 69).DefinitionId);
+        Assert.Equal(MergeOutcome.InvalidPosition, board.TryMove(old.Items[2].Id, 70).Outcome);
+        var roundTrip = JsonSerializer.Deserialize<MergeGameState>(JsonSerializer.Serialize(board.Snapshot));
+        Assert.Equal(board.Snapshot.Items, MergeGameState.Normalize(roundTrip).Items);
     }
 
     [Fact]

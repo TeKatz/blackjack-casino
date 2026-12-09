@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "merge"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Expanded restoration workbench",
+      "titleDe": "Erweiterte Restaurierungswerkbank",
+      "description": "The workbench now has 70 usable cells, preserving existing items. Supply sources have their own cabinet, orders have more room, and the layout adapts to Full HD and QHD.",
+      "descriptionDe": "Die Werkbank bietet jetzt 70 nutzbare Felder und behält vorhandene Items. Materialquellen erhalten ein eigenes Panel, Aufträge mehr Platz und das Layout passt sich Full HD und QHD an."
+    }
+  ]
+}

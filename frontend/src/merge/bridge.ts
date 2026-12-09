@@ -19,8 +19,9 @@ export type MergeLabels={title:string;eyebrow:string;back:string;producer:string
  producerHint:string;orders:string;deliver:string;waiting:string;howToPlay:string;
  selectionHelp:string;selectFirst:string;globalProgress:string;nextUpgrade:string;
  areaComplete:string;saveFailed:string;progressionSaveFailed:string;xpHint:string;profileUnavailable:string};
+export const MERGE_COLUMNS=14, MERGE_ROWS=5, MERGE_CAPACITY=70;
 export type MergeState={
- language:'en'|'de';schemaVersion:number;revision:number;columns:7;rows:6;capacity:42;
+ language:'en'|'de';schemaVersion:number;revision:number;columns:typeof MERGE_COLUMNS;rows:typeof MERGE_ROWS;capacity:typeof MERGE_CAPACITY;
  renovationPoints:number;totalMerges:number;highestTierCreated:number;unlockedMilestones:string[];
  items:MergeItem[];definitions:MergeDefinition[];producers:MergeProducer[];
  orders:MergeOrder[];restoration:MergeRestoration;
@@ -43,7 +44,7 @@ export type MergeIntent=
 const str=(v:unknown):v is string=>typeof v==='string'&&v.length<=4096;
 const arr=(v:unknown):v is unknown[]=>Array.isArray(v)&&v.length<=8192;
 const req=(v:unknown):v is MergeOrder['requirements'][number]=>obj(v)&&str(v.definitionId)&&int(v.count)&&int(v.available);
-const item=(v:unknown):v is MergeItem=>obj(v)&&guid(v.id)&&str(v.definitionId)&&int(v.position)&&v.position<42&&str(v.status);
+const item=(v:unknown):v is MergeItem=>obj(v)&&guid(v.id)&&str(v.definitionId)&&int(v.position)&&v.position<MERGE_CAPACITY&&str(v.status);
 const definition=(v:unknown):v is MergeDefinition=>obj(v)&&str(v.id)&&str(v.name)&&str(v.lineId)
  &&int(v.tier)&&v.tier>0&&int(v.maxTier)&&v.maxTier>=v.tier
  &&(v.mergeResult===null||str(v.mergeResult))&&str(v.color)&&/^#[0-9a-f]{6}$/i.test(v.color)
@@ -73,8 +74,8 @@ const restoration=(v:unknown):v is MergeRestoration=>{
   &&r.areas.some(area=>area.areaId===r.areaId&&area.areaIndex===r.areaIndex);
 };
 const action=(v:unknown):v is MergeAction=>obj(v)&&str(v.outcome)
- &&typeof v.position==='number'&&Number.isSafeInteger(v.position)&&v.position>=-1&&v.position<42
- &&typeof v.fromPosition==='number'&&Number.isSafeInteger(v.fromPosition)&&v.fromPosition>=-1&&v.fromPosition<42
+ &&typeof v.position==='number'&&Number.isSafeInteger(v.position)&&v.position>=-1&&v.position<MERGE_CAPACITY
+ &&typeof v.fromPosition==='number'&&Number.isSafeInteger(v.fromPosition)&&v.fromPosition>=-1&&v.fromPosition<MERGE_CAPACITY
  &&(v.definitionId===null||str(v.definitionId))&&(v.sourceDefinitionId===null||str(v.sourceDefinitionId))
  &&int(v.reward)&&(v.milestones===null||(arr(v.milestones)&&v.milestones.every(str)));
 const labelKeys=['title','eyebrow','back','producer','noEnergy','producerHint','orders','deliver','waiting',
@@ -83,8 +84,8 @@ const labelKeys=['title','eyebrow','back','producer','noEnergy','producerHint','
 export function isMergeSnapshot(v:unknown):v is MergeSnapshot{
  if(!obj(v)||v.version!==1||!guid(v.session)||!int(v.revision)||!obj(v.state))return false;
  const s=v.state;
- if(s.language!=='en'&&s.language!=='de'||!int(s.schemaVersion)||s.schemaVersion>2
-   ||!int(s.revision)||s.revision!==v.revision||s.columns!==7||s.rows!==6||s.capacity!==42
+ if(s.language!=='en'&&s.language!=='de'||!int(s.schemaVersion)||s.schemaVersion!==3
+   ||!int(s.revision)||s.revision!==v.revision||s.columns!==MERGE_COLUMNS||s.rows!==MERGE_ROWS||s.capacity!==MERGE_CAPACITY
    ||!int(s.renovationPoints)||!int(s.totalMerges)||!int(s.highestTierCreated)
    ||!arr(s.unlockedMilestones)||!s.unlockedMilestones.every(str)
    ||!arr(s.items)||!s.items.every(item)||new Set(s.items.map(x=>(x as MergeItem).position)).size!==s.items.length

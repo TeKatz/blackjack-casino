@@ -26,7 +26,7 @@ public sealed class MidnightMergeProgressionTests
             Producers = [new MergeProducerState("chip-case", 2)],
         };
         MergeGameState migrated = MergeGameState.Normalize(legacy);
-        Assert.Equal(2, migrated.SchemaVersion);
+        Assert.Equal(MergeGameState.CurrentSchemaVersion, migrated.SchemaVersion);
         Assert.Equal(1, migrated.TotalMerges);
         Assert.Equal(2, migrated.HighestTierCreated);
     }

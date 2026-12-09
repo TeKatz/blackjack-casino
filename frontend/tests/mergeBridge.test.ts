@@ -7,7 +7,7 @@ const labels=Object.fromEntries(['title','eyebrow','back','producer','noEnergy',
 const defs=[{id:'chip-1',name:'Chip',lineId:'casino-chips',tier:1,maxTier:2,mergeResult:'chip-2',
  color:'#00ffaa',mark:'I',stackCount:1,tags:['chip']},{id:'chip-2',name:'Chip 2',lineId:'casino-chips',
  tier:2,maxTier:2,mergeResult:null,color:'#00ffaa',mark:'II',stackCount:1,tags:['chip']}];
-const state={language:'en',schemaVersion:2,revision:2,columns:7,rows:6,capacity:42,
+const state={language:'en',schemaVersion:3,revision:2,columns:14,rows:5,capacity:70,
  renovationPoints:0,totalMerges:0,highestTierCreated:1,unlockedMilestones:[],
  items:[{id:guid,definitionId:'chip-1',position:0,status:'ready'}],
  definitions:defs,producers:[{id:'chip-case',name:'Chip case',outputDefinitionId:'chip-1',
@@ -27,13 +27,15 @@ const state={language:'en',schemaVersion:2,revision:2,columns:7,rows:6,capacity:
  progressionSaveFailed:false,lastAction:null,labels};
 const snapshot={version:1,session:guid,revision:2,state};
 describe('Midnight Merge strict WebView2 projection',()=>{
- it('accepts a consistent 7x6 durable C# board',()=>{
+ it('accepts a consistent 14x5 durable C# board',()=>{
    expect(isMergeSnapshot(snapshot)).toBe(true);
+   expect(isMergeSnapshot({...snapshot,state:{...state,items:[{...state.items[0],position:69}]}})).toBe(true);
+   expect(isMergeSnapshot({...snapshot,state:{...state,schemaVersion:2,columns:7,rows:6,capacity:42}})).toBe(false);
    expect(isMergeSnapshot({...snapshot,revision:1})).toBe(false);
-   expect(isMergeSnapshot({...snapshot,state:{...state,capacity:43}})).toBe(false);
+   expect(isMergeSnapshot({...snapshot,state:{...state,capacity:71}})).toBe(false);
    expect(isMergeSnapshot({...snapshot,state:{...state,restoration:{...state.restoration,areas:[]}}})).toBe(false);
    expect(isMergeSnapshot({...snapshot,state:{...state,restoration:{...state.restoration,areaCount:2}}})).toBe(false);
-   expect(isMergeSnapshot({...snapshot,state:{...state,items:[{...state.items[0],position:42}]}})).toBe(false);
+   expect(isMergeSnapshot({...snapshot,state:{...state,items:[{...state.items[0],position:70}]}})).toBe(false);
    expect(isMergeSnapshot({...snapshot,state:{...state,items:[state.items[0],{...state.items[0],id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'}]}})).toBe(false);
    expect(isMergeSnapshot({...snapshot,state:{...state,orders:[{...state.orders[0],
      requirements:[{definitionId:'fake-reward',count:100,available:100}]}]}})).toBe(false);

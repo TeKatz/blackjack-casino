@@ -597,6 +597,45 @@ internal static class NativeShellWebSmoke
                                 }
                                 Console.WriteLine("PASS: poker 2/6/9 seats and cashout at "+target.Width+"x"+target.Height);
                             }
+                            if (mode == "midnight-merge")
+                            {
+                                const string mergeProbe = """
+                                    (()=>{const page=document.querySelector('.merge-scroll'),header=document.querySelector('.merge-header'),
+                                      restoration=page?.querySelector('.merge-restoration'),work=page?.querySelector('.merge-workspace'),
+                                      board=work?.querySelector('.merge-board'),sources=work?.querySelector('.merge-supply-panel'),
+                                      orders=work?.querySelector('.merge-orders-panel'),section=work?.querySelector('.merge-board-section');
+                                      if(!page||!header||!restoration||!work||!board||!sources||!orders||!section)return false;
+                                      const cells=[...board.querySelectorAll('.merge-cell')],rect=e=>e.getBoundingClientRect();
+                                      if(cells.length!==70||cells.some((e,i)=>Number(e.dataset.position)!==i))return false;
+                                      const b=rect(board),s=rect(sources),o=rect(orders),w=rect(work),h=rect(header),r=rect(restoration);
+                                      const inside=(a,p)=>a.left>=p.left-1&&a.right<=p.right+1&&a.top>=p.top-1&&a.bottom<=p.bottom+1;
+                                      const rowCount=new Set(cells.map(e=>Math.round(rect(e).top))).size;
+                                      const colCount=new Set(cells.map(e=>Math.round(rect(e).left))).size;
+                                      const tile=rect(cells[0]),font=parseFloat(getComputedStyle(work.querySelector('h2')).fontSize);
+                                      const sourcesList=sources.querySelector('.merge-supply'),producers=[...sources.querySelectorAll('.merge-producer')];
+                                      const m={tile:tile.width,font,header:h.height,orders:o.width};
+                                      if(innerWidth===1920)window.__mergeFhd=m;
+                                      const f=window.__mergeFhd;
+                                      return rowCount===5&&colCount===14&&tile.width>=56&&Math.abs(tile.width-tile.height)<=1
+                                        &&cells.every(e=>inside(rect(e),b))&&inside(b,rect(section))
+                                        &&inside(s,w)&&inside(o,w)&&rect(section).right<=s.left+1&&s.right<=o.left+1
+                                        &&r.bottom<=w.top+1&&w.bottom<=innerHeight+1&&w.width>=innerWidth*.94
+                                        &&page.scrollHeight<=page.clientHeight+1&&section.scrollHeight<=section.clientHeight+1
+                                        &&producers.length===6&&producers.every(e=>inside(rect(e),rect(sourcesList)))
+                                        &&(innerWidth===1920||!!f&&m.tile>=f.tile*1.18&&m.font>=f.font*1.18&&m.header>=f.header*1.18&&m.orders>=f.orders*1.18);
+                                    })()
+                                    """;
+                                bool mergeFits = false;
+                                for (int attempt = 0; attempt < 40; attempt++)
+                                {
+                                    if (await form.BrowserCore!.ExecuteScriptAsync(mergeProbe) == "true")
+                                    { mergeFits = true; break; }
+                                    await Task.Delay(100);
+                                }
+                                if (!mergeFits)
+                                    throw new InvalidOperationException("Midnight Merge 70-cell board, supply or order geometry failed at " + target.Width);
+                                Console.WriteLine("PASS: Midnight Merge 14x5 board and separate supply/order panels at " + target.Width + "x" + target.Height);
+                            }
                             if (mode == "chill-lounge")
                             {
                                 const string loungeProbe = """

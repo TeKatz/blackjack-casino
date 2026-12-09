@@ -2,9 +2,10 @@ namespace BlackjackCasino.Core.MidnightMerge;
 
 public sealed record MergeGameState
 {
-    public const int CurrentSchemaVersion = 2;
-    public const int Columns = 7;
-    public const int Rows = 6;
+    // v3 appends positions 42–69; existing item positions and identities are unchanged.
+    public const int CurrentSchemaVersion = 3;
+    public const int Columns = 14;
+    public const int Rows = 5;
     public const int Capacity = Columns * Rows;
     public int SchemaVersion { get; init; } = CurrentSchemaVersion;
     public List<MergeItemInstance> Items { get; init; } = [];

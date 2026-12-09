@@ -1,7 +1,7 @@
 import {finishModeBoot} from '../boot/finishModeBoot';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {isMergeSnapshot,listenMerge,sendMergeIntent} from './bridge';
+import {isMergeSnapshot,listenMerge,sendMergeIntent,MERGE_CAPACITY} from './bridge';
 import type {MergeDefinition,MergeIntent,MergeItem,MergeSnapshot} from './bridge';
 import {MergeItemArt} from './ItemArt';
 import {RestorationScene} from './RestorationScene';
@@ -165,7 +165,7 @@ function App(){
  // In-flight requests are already guarded by send, onCell and onDrop.
  // Disabling every button during a save caused the global disabled opacity flicker.
  const disabled=uncertain;
- const available=state?.capacity!==undefined?state.capacity-state.items.length:42;
+ const available=state?.capacity!==undefined?state.capacity-state.items.length:MERGE_CAPACITY;
  const displayedRoom=state
    ?state.restoration.areas.find(area=>area.areaId===previewArea)??state.restoration
    :undefined;
@@ -304,10 +304,10 @@ function App(){
      <div className="merge-workspace">
        <section className="merge-board-panel">
          <div className="merge-section-heading"><h2><span>✦</span> {t.board}</h2>
-          <strong>{available} / 42 {t.space}</strong></div>
+          <strong>{available} / {state.capacity} {t.space}</strong></div>
          <div className="merge-board-section">
            <div className="merge-board" data-testid="merge-board" aria-label={t.board}>
-             {Array.from({length:42},(_,position)=>{
+             {Array.from({length:state.capacity},(_,position)=>{
                const item=byPosition.get(position)??null;
                const definition=item?definitions.get(item.definitionId):null;
                const own=!!item&&item.id===selected;
@@ -318,8 +318,8 @@ function App(){
                  className={'merge-cell'+(item?' filled':' empty')+(own?' selected':'')
                    +(target?' merge-target':'')+(canMerge(item)?' compatible':'')
                    +(animCell===position&&state.animationsEnabled?' created':'')}
-                 aria-label={definition?definition.name+' · '+(position+1)+'/42':
-                   t.empty+' · '+(position+1)+'/42'}
+                 aria-label={definition?definition.name+' · '+(position+1)+'/'+state.capacity:
+                   t.empty+' · '+(position+1)+'/'+state.capacity}
                  draggable={!!item&&!disabled}
                  onDragStart={event=>item&&onDrag(event,item)}
                  onDragOver={event=>event.preventDefault()}
@@ -330,8 +330,11 @@ function App(){
                </button>;
              })}
            </div>
+         </div>
+       </section>
+       <aside className="merge-supply-panel" aria-label={labels?.producer}>
+         <div className="merge-section-heading"><h2><span>◇</span> {labels?.producer}</h2></div>
            <div className="merge-supply">
-             <h3>{labels?.producer}</h3>
              {state.producers.map(producer=><button key={producer.id}
                data-testid={'merge-producer-'+producer.id}
                className={'merge-producer'+(producer.unlocked?' unlocked':' locked')}
@@ -348,8 +351,7 @@ function App(){
                <span>{t.selected}</span><strong>{selectedDef.name}</strong><small>{t.deselect}</small>
              </div>}
            </div>
-         </div>
-       </section>
+       </aside>
        <aside className="merge-orders-panel">
          <div className="merge-section-heading"><h2><span>◇</span> {labels?.orders}</h2>
           <small>{state.restoration.areaName}</small></div>

@@ -51,8 +51,6 @@
   :root .ce-main { width:min(calc(100% - 68px),calc(1480 * var(--casino-desktop-unit))); }
   :root .ce-main-with-legacy { width:min(calc(100% - 34px),calc(1680 * var(--casino-desktop-unit))); }
   :root .ce-stack-button { width:min(100%,calc(870 * var(--casino-desktop-unit))); }
-  :root .merge-workspace { grid-template-columns:minmax(0,1fr) clamp(310px,15.5vw,calc(310 * var(--casino-desktop-unit))); }
-  :root .merge-board-section { grid-template-columns:minmax(0,1fr) clamp(231px,12.1vw,calc(231 * var(--casino-desktop-unit))); }
   :root .chill-content { max-width:calc(1920 * var(--casino-desktop-unit)); }
   :root .sudoku-library, :root .sudoku-play { max-width:calc(1480 * var(--casino-desktop-unit)); }
   :root .sudoku-board { width:min(100%,73vh,calc(780 * var(--casino-desktop-unit))); }

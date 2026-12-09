@@ -33,12 +33,12 @@ public sealed class ModernMergeBridgeTests
     {
         var session = new ModernMergeSession();
         Assert.NotNull(ModernMergeProtocol.Parse(Command(session, 0, "spawn", producerId: "chip-case")));
-        Assert.NotNull(ModernMergeProtocol.Parse(Command(session, 0, "drop", itemId: Guid.NewGuid(), target: 41)));
+        Assert.NotNull(ModernMergeProtocol.Parse(Command(session, 0, "drop", itemId: Guid.NewGuid(), target: 69)));
         Assert.NotNull(ModernMergeProtocol.Parse(Command(session, 0, "deliver", orderId: Guid.NewGuid())));
         foreach (string invalid in new[]
         {
             Command(session, 0, "spawn", producerId: "fake-source"),
-            Command(session, 0, "drop", itemId: Guid.NewGuid(), target: 42),
+            Command(session, 0, "drop", itemId: Guid.NewGuid(), target: 70),
             Command(session, 0, "drop", itemId: Guid.NewGuid(), target: -1),
             Command(session, 0, "drop", itemId: Guid.Empty, target: 3).Replace(Guid.Empty.ToString("D"), "invalid-guid"),
             Command(session, 0, "reward", value: "1000000"),
