@@ -69,10 +69,13 @@ internal sealed partial class NativeShellForm
                     RefreshLobbyShop();
                     RefreshLobbyScratchcards();
                     break;
-                case "lobby.valley.ready" when activeMode is null && listening && ready && !runtime.ScratchcardRequiresRestart:
+                case "lobby.profiles.manage" when activeMode is null && listening && ready:
+                    BeginInvoke(new Action(OpenPlayerProfiles));
+                    break;
+                case "lobby.valley.ready" when activeMode is null && listening && ready && runtime.DeveloperProfile && !runtime.ScratchcardRequiresRestart:
                     OpenValleyFarm(root);
                     break;
-                case "lobby.valley.command" when activeMode is null && listening && ready && !runtime.ScratchcardRequiresRestart:
+                case "lobby.valley.command" when activeMode is null && listening && ready && runtime.DeveloperProfile && !runtime.ScratchcardRequiresRestart:
                     ApplyValleyCommand(root);
                     break;
                 case "lobby.valley.close" when activeMode is null:

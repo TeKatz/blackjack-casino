@@ -122,17 +122,23 @@ internal sealed partial class NativeShellForm : Form
     private readonly string frontendFolder = Path.Combine(AppContext.BaseDirectory, "ModernFrontend");
 
     private readonly bool unattendedSmoke;
+    private readonly NativeProfileManager? profileManager;
+    internal CasinoProfileSwitch? PendingProfileSwitch { get; private set; }
     internal NativeShellForm(string? profileDirectory = null, bool migrationCandidate = false,
-        bool managedRelease = false, bool unattendedSmoke = false)
+        bool managedRelease = false, bool unattendedSmoke = false, NativeProfileManager? profileManager = null)
     {
         this.managedRelease = managedRelease;
         this.unattendedSmoke = unattendedSmoke;
+        this.profileManager = profileManager;
         fullscreenKeyFilter = new FullscreenKeyFilter(this);
         Application.AddMessageFilter(fullscreenKeyFilter);
         string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         profileDirectory ??= HostPreviewStorage.DefaultDirectory(localAppData);
         profileDirectory = HostPreviewStorage.RequireIsolatedDirectory(profileDirectory, localAppData);
-        runtime = new NativeCasinoRuntime(profileDirectory);
+        runtime = new NativeCasinoRuntime(profileDirectory, profileManager?.PendingPresentation, strictProfile: profileManager is not null,
+            requireExistingProfile: profileManager?.Active.Initialized == true);
+        runtime.DeveloperProfile = unattendedSmoke || profileManager?.Active.Developer == true;
+        if (profileManager is not null && (profileManager.PendingPresentation is not null || profileManager.NeedsInitialization)) runtime.Persist();
         lobbyController = new NativeLobbyController(runtime);
         environment = new Lazy<Task<CoreWebView2Environment>>(() =>
             CoreWebView2Environment.CreateAsync(
@@ -149,6 +155,12 @@ internal sealed partial class NativeShellForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(940, 640);
         ClientSize = new Size(1360, 860);
+        if (profileManager?.PendingPresentation is { } presentation)
+        {
+            ClientSize = new Size((int)Math.Clamp(presentation.Width, 940, 3840), (int)Math.Clamp(presentation.Height, 640, 2160));
+            if (presentation.Fullscreen) FormBorderStyle = FormBorderStyle.None;
+            if (presentation.Maximized || presentation.Fullscreen) WindowState = FormWindowState.Maximized;
+        }
         BackColor = Color.FromArgb(7, 23, 20);
         ForeColor = Color.WhiteSmoke;
         KeyPreview = true;
@@ -249,6 +261,13 @@ internal sealed partial class NativeShellForm : Form
     }
 
     // Minimal internal acceptance interface; never used by React or game commands.
+    internal bool DeveloperToolsForAcceptance => ResolutionToolsEnabled;
+    internal void SetDeveloperProfileForAcceptance(bool enabled)
+    {
+        if (!unattendedSmoke) throw new InvalidOperationException("Acceptance-only profile flag.");
+        runtime.DeveloperProfile = enabled;
+        RefreshLobbySnapshot();
+    }
     internal bool BrowserReady => ready && !browserFailed;
     internal bool TransitionVisible => routeTransition.Visible && routeTransition.Opacity > .1;
     internal bool TransitionOwnsPointerAt(Point screenPoint) =>
@@ -276,6 +295,7 @@ internal sealed partial class NativeShellForm : Form
             if (answer != DialogResult.Yes) { e.Cancel = true; return; }
         }
         closing = true;
+        CloseValleyAssetWindow();
         DisposeResolutionPreview();
         lobbyEmpireRefresh.Stop();
         empireRefresh.Stop();

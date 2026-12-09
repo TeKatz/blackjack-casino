@@ -21,7 +21,7 @@ internal sealed partial class NativeShellForm
         string page = "https://" + VirtualHost + "/valley-lab-window.html";
         // Only a user gesture in the trusted lobby may open this one local editor page.
         // Every other popup remains blocked. The editor has no native message bridge.
-        if (closing || activeMode is not null || !args.IsUserInitiated
+        if (closing || !runtime.DeveloperProfile || activeMode is not null || !args.IsUserInitiated
             || !string.Equals(args.Uri, page, StringComparison.Ordinal)
             || browser?.CoreWebView2 is not CoreWebView2 opener
             || !ReferenceEquals(sender, opener)

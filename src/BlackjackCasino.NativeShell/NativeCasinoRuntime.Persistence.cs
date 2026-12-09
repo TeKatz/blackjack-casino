@@ -53,7 +53,7 @@ internal sealed partial class NativeCasinoRuntime
         return options;
     }
 
-    private static PlayerProfileState LoadProfileFromDisk(string directory)
+    private static PlayerProfileState LoadProfileFromDisk(string directory, bool strict = false)
     {
         string path = Path.Combine(directory, "profile.json");
         try
@@ -62,10 +62,11 @@ internal sealed partial class NativeCasinoRuntime
             {
                 var loaded = JsonSerializer.Deserialize<PlayerProfileState>(
                     File.ReadAllText(path), ProfileJson);
+                if (strict && loaded is null) throw new InvalidDataException("Player profile is empty.");
                 return PlayerProfileStore.SanitizeProfile(loaded ?? new PlayerProfileState());
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception ex) when (!strict && ex is (IOException or UnauthorizedAccessException or JsonException))
         {
             // Do not mutate the legacy profile when native profile loading fails.
         }

@@ -16,6 +16,7 @@ export type LobbyNewsItem = {
 export type LobbySnapshot = {
   /** Independent WinForms preview: unsupported tabs/transactions must not show mock data. */
   nativePreview?: boolean;
+  developerProfile?: boolean;
   dailyLogin: DailyLoginSnapshot;
  titleVariant?:string;portraitVariant?:string;frameVariant?:string;
   displayName: string; level: number; coins: string; prestige: number; title: string;
@@ -43,6 +44,7 @@ const fraction = (x: unknown) => numeric(x) && x >= 0 && x <= 1;
 export function isLobbySnapshot(x: unknown): x is LobbySnapshot {
   if (!object(x) || !object(x.dailyLogin)) return false;
   if (x.nativePreview !== undefined && typeof x.nativePreview !== 'boolean') return false;
+  if (x.developerProfile !== undefined && typeof x.developerProfile !== 'boolean') return false;
   if(x.bankrollValue!==undefined&&(!numeric(x.bankrollValue)||x.bankrollValue<0))return false;
   if (!['titleVariant','portraitVariant','frameVariant'].every(k=>x[k]===undefined||
     typeof x[k]==='string'&&/^[a-z0-9-]{1,100}$/.test(x[k] as string)))return false;
@@ -171,7 +173,7 @@ export function lobbyCommand(type: string, id?: string, gameId?: string): void {
     'lobby.records.vault.open','lobby.album.open','lobby.album.complete','lobby.album.claim',
     'lobby.updates.open','lobby.updates.close','lobby.updates.channel.set',
     'lobby.updates.check','lobby.updates.install',
-    'lobby.settings.music','lobby.settings.volume','lobby.settings.empire','lobby.settings.fullscreen'];
+    'lobby.settings.music','lobby.settings.volume','lobby.settings.empire','lobby.settings.fullscreen','lobby.profiles.manage'];
   if (!allowed.includes(type)) return;
   window.chrome?.webview?.postMessage(id === undefined ? { type } :
     gameId!==undefined&&type==='lobby.scratchcards.buy' ? {type,id,gameId} : {type,id});

@@ -15,8 +15,7 @@ internal sealed partial class NativeShellForm
     private string? resolutionBaseTitle;
     private WebView2? resolutionAppliedBrowser;
     private readonly SemaphoreSlim resolutionGate = new(1, 1);
-    private bool ResolutionToolsEnabled => unattendedSmoke || !managedRelease
-        || NativeInstallChannel == UpdateChannel.Development;
+    private bool ResolutionToolsEnabled => runtime.DeveloperProfile;
 
     private void InitializeResolutionPreview()
     {

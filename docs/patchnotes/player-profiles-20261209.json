@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Independent player profiles",
+      "titleDe": "Unabhängige Spielerprofile",
+      "description": "Create, rename and switch independent careers from Settings while keeping your existing progress. Developer profiles also enable resolution preview tools and unfinished game access.",
+      "descriptionDe": "Erstelle, benenne und wechsle unabhängige Karrieren über die Einstellungen, ohne deinen bisherigen Fortschritt zu verlieren. Dev-Profile schalten außerdem Auflösungstests und unfertige Spielmodi frei."
+    }
+  ]
+}

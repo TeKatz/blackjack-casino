@@ -21,7 +21,7 @@ internal static class PlayerStateStore
         RoutineSaveDelay,
         payload => WriteSerializedAtomically(payload, DirectoryPath));
 
-    public static AppPreferences Load(string? directory = null)
+    public static AppPreferences Load(string? directory = null, bool strict = false)
     {
         // Preserve read-after-save semantics for the normal store even though routine writes are
         // now debounced. Custom directories are used by transactional/test paths and are not
@@ -41,6 +41,7 @@ internal static class PlayerStateStore
 
             string json = File.ReadAllText(path);
             AppPreferences? state = JsonSerializer.Deserialize<AppPreferences>(json, JsonOptions);
+            if (strict && state is null) throw new InvalidDataException("Player state is empty.");
             // Preserve the full pre-reboot save once. The new schema intentionally
             // starts Empire fresh, but no old casino data is silently discarded.
             if (state?.Empire is { Started: true } oldEmpire
@@ -52,7 +53,7 @@ internal static class PlayerStateStore
             }
             return Sanitize(state ?? new AppPreferences());
         }
-        catch
+        catch when (!strict)
         {
             return new AppPreferences();
         }

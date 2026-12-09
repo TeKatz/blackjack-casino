@@ -47,7 +47,7 @@ internal static class PlayerProfileStore
         }
     }
 
-    public static IReadOnlyList<RoundHistoryEntry> LoadHistory(string? directory = null)
+    public static IReadOnlyList<RoundHistoryEntry> LoadHistory(string? directory = null, bool strict = false)
     {
         // Only the default WPF store owns the shared debounced writer.
         // Native candidate imports must never flush or read live player data.
@@ -63,13 +63,14 @@ internal static class PlayerProfileStore
 
             using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             List<RoundHistoryEntry>? history = JsonSerializer.Deserialize<List<RoundHistoryEntry>>(file, JsonOptions);
+            if (strict && history is null) throw new InvalidDataException("Player history is empty.");
             return history?
                 .Where(x => x.RoundId != Guid.Empty)
                 .OrderBy(x => x.CompletedAt)
                 .TakeLast(HistoryLimit)
                 .ToArray() ?? [];
         }
-        catch
+        catch when (!strict)
         {
             return [];
         }

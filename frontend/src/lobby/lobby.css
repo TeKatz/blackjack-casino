@@ -819,3 +819,6 @@ button:focus-visible { outline:2px solid #f4d98d; outline-offset:3px; }
 
 
 .lobby-asset-credits section{margin-top:14px}.lobby-asset-credits h3{font-size:13px;margin:0 0 7px;color:#f0d99d}.lobby-license-item{padding:9px 0;border-top:1px solid #bba06c33;min-width:0}.lobby-license-item p{margin:3px 0}.lobby-license-url{overflow-wrap:anywhere;user-select:text;color:#c5dcd3}
+
+.lobby-settings-panel .lobby-profile-manager-hint{margin:-8px 0 0;color:#a8c3ad;font-size:12px;line-height:1.45}
+.lobby-settings-panel [data-testid=lobby-profiles-manager]{border-color:#c3a265;color:#f0d7a2;background:linear-gradient(135deg,#40533b,#183e30)}

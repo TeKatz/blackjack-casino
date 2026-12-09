@@ -419,6 +419,79 @@ internal static class NativeShellContractSmoke
                     throw new InvalidOperationException("Prestige IV transaction was not durable.");
             }
 
+            // The profile registry and all new careers live under a disposable
+            // synthetic directory; never use the player's production registry.
+            string profileRoot = Path.Combine(directory, "profile-manager-test");
+            string original = Path.Combine(profileRoot, "original");
+            string registry = Path.Combine(profileRoot, "registry");
+            using (var originalRuntime = new NativeCasinoRuntime(original))
+            {
+                originalRuntime.Profile.Coins = 1234;
+                originalRuntime.Profile.LoungeMastery.GamePoints["sudoku"] = 9334;
+                originalRuntime.SetLobbyLanguage(UiLanguagePreference.German);
+                originalRuntime.Persist();
+            }
+            byte[] originalProfile = File.ReadAllBytes(Path.Combine(original, "profile.json"));
+            byte[] originalPreferences = File.ReadAllBytes(Path.Combine(original, "player-state.json"));
+            Guid freshId;
+            using (var manager = new NativeProfileManager(registry, original))
+            {
+                if (manager.Active.Id != NativeProfileManager.MainId || manager.Active.Developer
+                    || !manager.Active.Initialized || manager.ActiveDirectory != original)
+                    throw new InvalidOperationException("Original profile registration changed the existing save.");
+                var fresh = manager.Create("Fresh career");
+                freshId = fresh.Id;
+                var presentation = ProfilePresentation.Capture(PlayerStateStore.Load(original), 1360, 860, false, false);
+                manager.Select(new(fresh.Id, presentation));
+                using (var freshRuntime = new NativeCasinoRuntime(manager.ActiveDirectory, manager.PendingPresentation, strictProfile: true))
+                {
+                    if (freshRuntime.Bankroll != 1000m || freshRuntime.Profile.Coins != 0
+                        || freshRuntime.Profile.LoungeMastery.Total != 0 || freshRuntime.Preferences.Language != UiLanguagePreference.German
+                        || freshRuntime.Preferences.MidnightMerge.RenovationPoints != 0)
+                        throw new InvalidOperationException("Fresh profile inherited another career or lost global presentation settings.");
+                    freshRuntime.Persist();
+                }
+                manager.ConfirmLoaded();
+                manager.Rename(fresh.Id, "Sandbox");
+                manager.Select(new(fresh.Id, presentation, true));
+                manager.ConfirmLoaded();
+                if (!manager.Active.Developer || manager.Profiles.Single(p => p.Id == NativeProfileManager.MainId).Developer)
+                    throw new InvalidOperationException("Developer state leaked between profiles.");
+                manager.Select(new(fresh.Id, presentation, false));
+                manager.RevertSelection();
+                if (!manager.Active.Developer) throw new InvalidOperationException("Failed switch did not restore developer state.");
+                manager.Select(new(NativeProfileManager.MainId, presentation));
+                manager.ConfirmLoaded();
+                if (manager.Active.Developer || manager.ActiveDirectory != original
+                    || !File.ReadAllBytes(Path.Combine(original, "profile.json")).SequenceEqual(originalProfile)
+                    || !File.ReadAllBytes(Path.Combine(original, "player-state.json")).SequenceEqual(originalPreferences))
+                    throw new InvalidOperationException("Profile switching changed the original files.");
+                // A failed load of an existing profile must never recreate its state.
+                var broken = manager.Create("Broken test");
+                manager.Select(new(broken.Id, presentation));
+                string brokenPath = Path.Combine(manager.ActiveDirectory, "profile.json");
+                File.WriteAllText(brokenPath, "{invalid");
+                try
+                {
+                    using var unused = new NativeCasinoRuntime(manager.ActiveDirectory, strictProfile: true);
+                    throw new InvalidOperationException("Corrupted profile silently opened.");
+                }
+                catch (JsonException) { }
+                if (File.ReadAllText(brokenPath) != "{invalid")
+                    throw new InvalidOperationException("Corrupted save was overwritten.");
+                manager.RevertSelection();
+            }
+            using (var reopened = new NativeProfileManager(registry, original))
+            {
+                if (reopened.Active.Id != NativeProfileManager.MainId
+                    || !reopened.Profiles.Single(p => p.Id == freshId).Developer
+                    || reopened.Profiles.Single(p => p.Id == freshId).Name != "Sandbox")
+                    throw new InvalidOperationException("Profile registry was not durable.");
+            }
+            if (DeveloperProfileAccess.Verify(null) || DeveloperProfileAccess.Verify("invalid"))
+                throw new InvalidOperationException("Developer gate accepted malformed input.");
+            Console.WriteLine("PASS: profile isolation, fresh defaults, durable developer flag, and failed-load protection.");
+
             AppPreferences saved = PlayerStateStore.Load(directory);
             if (saved.Bankroll < 0 || !File.Exists(Path.Combine(directory, "profile.json")))
                 throw new InvalidOperationException("Isolated native-shell checkpoint was not stored.");

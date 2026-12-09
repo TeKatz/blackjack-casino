@@ -38,6 +38,12 @@ describe('Modern lobby bridge: read-only C# snapshots', () => {
     })).toBe(false);
   });
 
+  it('validates the native developer profile feature flag',()=>{
+    expect(isLobbySnapshot({...fallbackLobby,developerProfile:false})).toBe(true);
+    expect(isLobbySnapshot({...fallbackLobby,developerProfile:true})).toBe(true);
+    expect(isLobbySnapshot({...fallbackLobby,developerProfile:'true'})).toBe(false);
+  });
+
   it('only accepts formatted, read-only Empire credits from the native host', () => {
     expect(isLobbyEmpireCreditsMessage({
       type:'lobby.empire-credits',data:{credits:'1,234,567 cr'},

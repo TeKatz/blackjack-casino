@@ -1,6 +1,6 @@
 # Midnight Valley — Living Farm foundation
 
-A self-contained offline farming sandbox accessible from Relaxed games. The previous isometric renderer is replaced by original 16-pixel top-down tile and sprite art, rendered into a low-resolution Canvas and enlarged by integer 2–5x CSS pixel scaling. All artwork is generated locally by code; no downloaded tilesets, sprites, textures or models are used. The lobby preview uses the same renderer.
+A self-contained offline farming sandbox available in Relaxed games only on an enabled developer player profile. Standard profiles do not list this unfinished mode; the native host also rejects its farm and asset-editor requests. The previous isometric renderer is replaced by original 16-pixel top-down tile and sprite art, rendered into a low-resolution Canvas and enlarged by integer 2–5x CSS pixel scaling. All artwork is generated locally by code; no downloaded tilesets, sprites, textures or models are used. The lobby preview uses the same renderer.
 
 - WASD moves the four-direction farmer; house, pond, fence, tree trunks and map edges block movement.
 - Select a tool and click a bed: five crop species, stages 0–4, 20 beds.

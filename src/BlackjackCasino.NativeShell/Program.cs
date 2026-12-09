@@ -63,11 +63,43 @@ internal static class Program
                 System.Windows.Forms.Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
                 System.Windows.Forms.Application.EnableVisualStyles();
                 System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);
-                System.Windows.Forms.Application.Run(new NativeShellForm(
-                    destination, migrationCandidate: false, managedRelease: true));
+                using var profiles = new NativeProfileManager(Path.Combine(currentNative, "ProfileManager"), destination);
+                NativeShellForm form;
+                try
+                {
+                    form = new NativeShellForm(profiles.ActiveDirectory, migrationCandidate: false,
+                        managedRelease: true, profileManager: profiles);
+                    profiles.ConfirmLoaded();
+                }
+                catch
+                {
+                    profiles.RevertSelection();
+                    throw;
+                }
+                using (form)
+                    System.Windows.Forms.Application.Run(form);
+                if (form.PendingProfileSwitch is { } change)
+                {
+                    profiles.Select(change);
+                    try
+                    {
+                        var start = new System.Diagnostics.ProcessStartInfo(System.Windows.Forms.Application.ExecutablePath)
+                        { UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory };
+                        start.ArgumentList.Add("--development");
+                        start.ArgumentList.Add("--wait-pid");
+                        start.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                        using var next = System.Diagnostics.Process.Start(start)
+                            ?? throw new IOException("Could not start the selected profile.");
+                    }
+                    catch
+                    {
+                        profiles.RevertSelection();
+                        throw;
+                    }
+                }
                 return 0;
             }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
                 or System.Text.Json.JsonException or InvalidOperationException
                 or ArgumentException or System.ComponentModel.Win32Exception)
             {

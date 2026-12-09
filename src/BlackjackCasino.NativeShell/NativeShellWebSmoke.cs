@@ -1218,6 +1218,24 @@ internal static class NativeShellWebSmoke
                 await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('.lobby-nav [data-nav-icon=relax]')?.closest('button')?.click()");
                 await Task.Delay(250);
+                form.SetDeveloperProfileForAcceptance(false);
+                await RequireGambitAsync("!document.querySelector('[data-lobby-id=midnight-valley]')", "Normal profile exposed Midnight Valley.");
+                if (form.DeveloperToolsForAcceptance)
+                    throw new InvalidOperationException("Normal profile exposed F8 tools.");
+                await form.BrowserCore.ExecuteScriptAsync("""
+                    window.__normalValleyReply=false;
+                    window.chrome.webview.addEventListener('message',e=>{
+                      if(e.data?.type==='lobby.valley.profiles')window.__normalValleyReply=true;
+                    });
+                    window.chrome.webview.postMessage({type:'lobby.valley.ready',operation:'list',requestId:crypto.randomUUID()});
+                    """);
+                await Task.Delay(350);
+                if (await form.BrowserCore.ExecuteScriptAsync("window.__normalValleyReply") != "false")
+                    throw new InvalidOperationException("Normal profile reached native Valley endpoints.");
+                form.SetDeveloperProfileForAcceptance(true);
+                await RequireGambitAsync("Boolean(document.querySelector('[data-lobby-id=midnight-valley] [class*=lobby-gold-button]'))", "Developer profile did not expose Midnight Valley.");
+                if (!form.DeveloperToolsForAcceptance)
+                    throw new InvalidOperationException("Developer profile did not expose F8.");
                 await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
                 async Task MoveValleyAsync(string key, string condition, string failure)
@@ -1227,23 +1245,6 @@ internal static class NativeShellWebSmoke
                     finally { await form.BrowserCore.ExecuteScriptAsync($"window.dispatchEvent(new KeyboardEvent('keyup',{{key:'{key}',bubbles:true,cancelable:true}}))"); }
                 }
 
-                await RequireGambitAsync("Boolean(document.querySelector('.valley-access-modal[open] [data-valley-access-input]')) && !document.querySelector('[data-valley-main-menu]') && Boolean(document.querySelector('[data-valley-construction]'))", "Valley developer gate or construction label missing.");
-                async Task SubmitValleyAccessAsync(string pin)
-                {
-                    // Test input is deliberately not logged or included in test diagnostics.
-                    var encoded=JsonSerializer.Serialize(pin);
-                    await form.BrowserCore.ExecuteScriptAsync("""
-                        (()=>{const field=document.querySelector('[data-valley-access-input]');
-                        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,
-                        """+encoded+"""
-                        );field.dispatchEvent(new Event('input',{bubbles:true}));})()
-                        """);
-                    await RequireGambitAsync("document.querySelector('[data-valley-access-submit]')?.disabled===false","Valley password form did not accept input.");
-                    await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-access-submit]')?.click()");
-                }
-                await SubmitValleyAccessAsync("0000");
-                await RequireGambitAsync("Boolean(document.querySelector('[data-valley-access-error]')) && !document.querySelector('[data-valley-main-menu]')","Valley gate accepted an invalid password.");
-                await SubmitValleyAccessAsync(new string(new[]{(char)53,(char)52,(char)50,(char)55}));
                 await RequireGambitAsync("Boolean(document.querySelector('[data-valley-main-menu]'))", "Valley main menu missing.");
                 await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-valley-new]')?.click()");
                 await RequireGambitAsync("document.querySelectorAll('[data-valley-profile]').length===5 && document.querySelector('[data-valley-profile=\"1\"]')?.disabled===false", "Valley profile unavailable.");

@@ -19,7 +19,6 @@ import {ArcadeMenu} from './ArcadeMenu';
 import {ARCADE_MODE_ID,arcadeLobbyMode} from './arcadeCatalog';
 import { LobbyAmbient } from './LobbyAmbient';
 import {LobbyGridArt} from './LobbyGridArt';
-import {ValleyAccessPrompt} from './ValleyAccessPrompt';
 import {EditorialHome} from './EditorialHome';
 import {LobbyModeArt} from './LobbyModeArt';
 import {useLobbyFilterMotion} from './LobbyFilterMotion';
@@ -254,7 +253,6 @@ function LobbyApp() {
   const [gambitOpen,setGambitOpen]=useState(false);
   const [valleyOpen,setValleyOpen]=useState(false);
   const [hotlineOpen,setHotlineOpen]=useState(false);
-  const [valleyAccessOpen,setValleyAccessOpen]=useState(false);
   const [gambitResume,setGambitResume]=useState(false);
   const [updates,setUpdates] = useState<LobbyUpdatesSnapshot>(fallbackUpdates);
   const [updatesOpen,setUpdatesOpen] = useState(false);
@@ -460,6 +458,7 @@ function LobbyApp() {
     lobbyCommand('lobby.shop.close');
   };
   const launchMode = (id:string,resume=false)=>{
+    if(id==='midnight-valley'&&data.developerProfile!==true)return;
     cancelFilterMotion();
     if(scratchcardsVisible)closeScratchcards();
     if(nativePreview&&id!==ARCADE_MODE_ID&&id!==HOTLINE_MODE_ID&&id!=='midnight-valley'&&!data.modes.some(mode=>mode.id===id&&mode.enabled)){
@@ -482,11 +481,10 @@ function LobbyApp() {
     lobbyCommand('lobby.open',id);
   };
   const openMode=(id:string,resume=false)=>{
-    if(id==='midnight-valley'){setValleyAccessOpen(true);return;}
     launchMode(id,resume);
   };
   const openSecondary = (id:string)=>{
-    if(id==='midnight-valley'){setValleyAccessOpen(true);return;}
+    if(id==='midnight-valley'){launchMode(id);return;}
     if(nativePreview&&!data.modes.some(mode=>mode.id===id&&mode.secondary)){previewUnavailable();return;}
     if(data.modes.some(mode=>mode.id===id&&mode.enabled&&mode.secondary))rememberSelection(id);
     lobbyCommand('lobby.open-secondary',id);
@@ -559,7 +557,7 @@ function LobbyApp() {
   };
   // Keep the same keyed tile elements across category changes; their PixiJS
   // sprites and first-frame readiness must not reset when returning to Lobby.
-  const allModes=[...data.modes.filter(x=>x.id!==ARCADE_MODE_ID&&x.id!=='midnight-valley'&&x.id!==HOTLINE_MODE_ID),arcadeLobbyMode(data.language),valleyLobbyMode(data.language),hotlineLobbyMode(data.language)];
+  const allModes=[...data.modes.filter(x=>x.id!==ARCADE_MODE_ID&&x.id!=='midnight-valley'&&x.id!==HOTLINE_MODE_ID),arcadeLobbyMode(data.language),...(data.developerProfile===true?[valleyLobbyMode(data.language)]:[]),hotlineLobbyMode(data.language)];
   const modes = stableLobbyTiles(
     allModes,
     filter,artOrder);
@@ -778,6 +776,11 @@ function LobbyApp() {
         <button type="button" onClick={()=>lobbyCommand('lobby.settings.fullscreen')}>
           {de?'Vollbild umschalten (F11)':'Toggle fullscreen (F11)'}
         </button>
+        <button type="button" className="lobby-gold-button" data-testid="lobby-profiles-manager"
+          disabled={!embeddedLobby} onClick={()=>lobbyCommand('lobby.profiles.manage')}>
+          {de?'Spielerprofile verwalten':'Manage Player Profiles'}{data.developerProfile===true?' · DEV':''}
+        </button>
+        <p className="lobby-profile-manager-hint">{de?'Neue Karriere starten, Profile wechseln oder Entwicklerprofil aktivieren.':'Start a fresh career, switch profiles or enable a developer profile.'}</p>
         <AssetCredits de={de}/>
       </section>
     </div>}
@@ -785,7 +788,6 @@ function LobbyApp() {
       onClose={closeUpdates} onChannel={value=>lobbyCommand('lobby.updates.channel.set',value)}
       onCheck={()=>lobbyCommand('lobby.updates.check')}
       onInstall={()=>lobbyCommand('lobby.updates.install')}/>}
-    {valleyAccessOpen&&<ValleyAccessPrompt language={data.language} onCancel={()=>setValleyAccessOpen(false)} onUnlock={()=>{setValleyAccessOpen(false);launchMode('midnight-valley');}}/>}
     {exitOpen&&<ExitPrompt language={data.language} onStay={cancelExit} onExit={confirmExit}/>}
     {shopNotice&&<div role="status" className={'shop-notice '+(shopNotice.success?'success':'error')}>
       <span>{shopNotice.message}</span>

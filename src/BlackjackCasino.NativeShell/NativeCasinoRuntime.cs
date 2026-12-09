@@ -76,6 +76,8 @@ internal sealed partial class NativeCasinoRuntime : IDisposable
     internal bool HandInProgress => table.Session.RoundInProgress;
     internal PlayerProfileState Profile => progression.Profile;
     internal string ProfileDirectory => directory;
+    internal bool DeveloperProfile { get; set; }
+    internal bool CanSwitchProfile => !disposed && !HandInProgress && !ManorRequiresRestart && !rouletteRequiresRestart && !loungeRequiresRestart && !scratchcardRequiresRestart;
     // Uses the same enum and property serialization as the native persisted profile.
     // This is a user-requested, read-only export, not a backup import or save mutation.
     internal string CreateProfileExport() => JsonSerializer.Serialize(Profile, ProfileJson);
@@ -86,7 +88,7 @@ internal sealed partial class NativeCasinoRuntime : IDisposable
     internal bool EmpireStarted => empire.Started;
     internal string Status => status;
 
-    internal NativeCasinoRuntime(string profileDirectory)
+    internal NativeCasinoRuntime(string profileDirectory, ProfilePresentation? presentation = null, bool strictProfile = false, bool requireExistingProfile = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(profileDirectory);
         directory = HostPreviewStorage.RequireIsolatedDirectory(profileDirectory,
@@ -114,9 +116,13 @@ internal sealed partial class NativeCasinoRuntime : IDisposable
         rouletteJournal.Recover();
         scratchcardJournal = new NativeScratchcardJournal(directory);
         scratchcardJournal.Recover();
-        Preferences = PlayerStateStore.Load(directory);
-        progression = new PlayerProgressionController(LoadProfileFromDisk(directory),
-            initialHistory: PlayerProfileStore.LoadHistory(directory),
+        if (requireExistingProfile && (!File.Exists(Path.Combine(directory, "player-state.json"))
+            || !File.Exists(Path.Combine(directory, "profile.json"))))
+            throw new InvalidDataException("A previously initialized profile is missing required save files.");
+        Preferences = PlayerStateStore.Load(directory, strict: strictProfile);
+        if (presentation is not null) Preferences = presentation.Apply(Preferences);
+        progression = new PlayerProgressionController(LoadProfileFromDisk(directory, strictProfile),
+            initialHistory: PlayerProfileStore.LoadHistory(directory, strictProfile),
             historySaver: entries => SaveHistoryToDisk(directory, entries));
         empire = new EmpireService(Preferences.Empire);
         SyncRouletteChallenges();

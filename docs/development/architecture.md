@@ -34,6 +34,10 @@ and WebView2 host objects are denied.
 On a browser fault, the WinForms recovery surface provides retry/lobby or a
 native game route where safe. There is **no WPF game fallback**.
 
+## Player profiles
+
+Settings → Player Profiles opens the local profile manager. The existing native career is registered in place as Main Profile. Additional careers use separate GUID-named directories under the existing native save root, including their own preferences, profile, history, game files, transaction journals and WebView2 storage. A registry writer lease and atomic selection record prevent concurrent profile switching; a switch saves the current runtime, releases its writer lock and restarts the full application with the chosen profile. Language, audio and presentation preferences are carried across the switch without copying progression. An initialized profile missing required save mirrors or with invalid JSON is not reset; a failed pending load reverts the selection. Profile names and developer status are local registry metadata. No delete, reset or cloning operation is provided in v1. The developer profile flag enables native F8 and unfinished game availability; it is an offline convenience gate, not security authentication. See the [profile manager guide](../systems/player-profiles.md).
+
 ## Saves and migration
 
 Save and browser data are outside the installation folder under

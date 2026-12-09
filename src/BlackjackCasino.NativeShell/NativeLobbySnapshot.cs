@@ -47,6 +47,7 @@ internal static class NativeLobbySnapshot
         return new
         {
             NativePreview = true,
+            DeveloperProfile = session.DeveloperProfile,
             ShowStartupNews = showStartupNews,
             News = playerNews.Entries,
             NewsReleaseSpecific = playerNews.ReleaseSpecific,
