@@ -15,7 +15,7 @@ internal sealed partial class NativeCasinoRuntime
             Hands=valid?state.Hands:0,Wins=valid?state.Wins:0,Tournaments=valid?state.Tournaments:0,
             TournamentWins=valid?state.TournamentWins:0,Net=valid?state.Net:0,BestPot=valid?state.BestPot:0,
             Table=t is null?null:new {
-                t.Id,t.Mode,t.Difficulty,t.BuyIn,t.Hand,t.Dealer,t.BigBlind,t.Street,t.Board,t.Complete,t.Showdown,t.Placement,
+                t.Id,t.Mode,t.Difficulty,t.BuyIn,t.Hand,t.Dealer,t.BigBlind,t.Street,t.Board,t.Complete,t.Showdown,t.Placement,t.Events,
                 Pot=t.Complete?t.Pot:t.Seats.Sum(s=>s.Contribution),
                 ToCall=t.Complete?0:Holdem.ToCall(t,0),MinRaise=Holdem.MinimumRaiseTo(t),
                 MaxRaise=t.Seats[0].StreetBet+t.Seats[0].Stack,CanRaise=!t.Complete&&Holdem.CanRaise(t,0),

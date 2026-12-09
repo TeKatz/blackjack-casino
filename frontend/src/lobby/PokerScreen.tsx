@@ -41,7 +41,13 @@ export function PokerScreen(){
     const t=next.table,log:string[]=[];
     if(submitted.current)log.push(submitted.current);
     if(t&&(!old.table||old.table.id!==t.id||old.table.hand!==t.hand))log.push((next.language==='de'?'Neue Hand ':'New hand ')+t.hand);
-    if(t&&old.table?.hand===t.hand&&old.table.board.length<t.board.length)log.push(stages[t.street]);
+    if(t?.events?.length){
+     for(const event of t.events){
+      const name=event.seat===0?(next.language==='de'?'Du':'You'):event.seat>0?players[event.seat-1]:'';
+      const action=event.action==='street'?stages[event.street]:event.action==='showdown'?'Showdown':event.action==='finish'?(next.language==='de'?'Hand beendet':'Hand complete'):event.action==='payout'?(next.language==='de'?'Auszahlung':'Payout'):actions[event.action]?.[next.language==='de'?1:0]??event.action;
+      log.push([name,action,event.amount?event.amount.toLocaleString(next.language):''].filter(Boolean).join(' · '));
+     }
+    }else if(t&&old.table?.hand===t.hand&&old.table.board.length<t.board.length)log.push(stages[t.street]);
     if(t?.complete)log.push((next.language==='de'?'Hand beendet · Auszahlung ':'Hand complete · Payout ')+t.seats[0].award.toLocaleString(next.language));
     if(log.length)setHistory(h=>[...log.reverse(),...h].slice(0,8));
    }

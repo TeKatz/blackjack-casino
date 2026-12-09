@@ -21,6 +21,7 @@ internal sealed partial class NativeCasinoRuntime
     {
         Profile.ExpandedChallenges = BlackjackCasino.Core.LoungePuzzles.PuzzleStudio.MahjongFacts(Profile.ExpandedChallenges, Preferences.LoungePuzzles);
         Profile.ExpandedChallenges = BlackjackCasino.Core.LoungePuzzles.PuzzleStudio.NonogramFacts(Profile.ExpandedChallenges, Preferences.LoungePuzzles);
+        Profile.ExpandedChallenges = BlackjackCasino.Core.Poker.Holdem.ChallengeFacts(Profile.ExpandedChallenges, Preferences.Poker);
     }
     internal void SyncEmpireChallenges() =>
         Profile.ExpandedChallenges = NativeChallengeFacts.Empire(Profile.ExpandedChallenges, empire.Snapshot);

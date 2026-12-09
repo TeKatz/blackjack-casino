@@ -1,5 +1,7 @@
 using System.Text.Json;
 using BlackjackCasino.Core.Poker;
+using BlackjackCasino.Core;
+using BlackjackCasino.Core.Adventure;
 
 namespace BlackjackCasino.Tests;
 
@@ -44,5 +46,30 @@ public sealed class HoldemTests
         Assert.Throws<ArgumentException>(()=>Holdem.Cashout(t));
         t.Complete=true;t.Placement=2;
         Assert.Equal(210m,Holdem.Cashout(t));
+    }
+    [Fact]
+    public void PokerCareerFactsRetainLegacyTotalsAndDoNotRepeatCompletedHands()
+    {
+        var old=new PokerProgress{Hands=25,Wins=10,Tournaments=5,TournamentWins=1,BestPot=500};
+        var facts=Holdem.ChallengeFacts(new(),old);
+        Assert.Equal(25L,facts.PokerHands);
+        Assert.Equal(10L,facts.PokerWins);
+        Assert.Equal(0L,facts.PokerShowdownWins);
+        var random=new Random(31);
+        var t=Holdem.Start("cash",2,100,3,random);
+        while(!t.Complete)t=Holdem.Act(t,"call",0,random);
+        var recorded=Holdem.Record(old,t);
+        Assert.Equal(26L,recorded.Hands);
+        Assert.Equal(recorded,Holdem.Record(recorded,t));
+        Assert.InRange(t.Events.Length,1,64);
+        Assert.Contains(t.Events,e=>e.Action=="finish"||e.Action=="showdown");
+        var profile=new PlayerProfileState{ExpandedChallenges=Holdem.ChallengeFacts(facts,recorded)};
+        var challenges=ChallengeRegistry.All.Where(c=>c.Category==ChallengeCategory.Poker).ToArray();
+        Assert.Equal(50,challenges.Length);
+        Assert.True(ChallengeRegistry.Complete(profile,ChallengeRegistry.TryGet("poker-hands-25")!));
+        var service=new ProgressionService(profile);
+        Assert.True(service.ClaimChallenge("poker-hands-1").Success);
+        Assert.False(service.ClaimChallenge("poker-hands-1").Success);
+        Assert.Equal(profile.ExpandedChallenges,Holdem.ChallengeFacts(profile.ExpandedChallenges,recorded));
     }
 }

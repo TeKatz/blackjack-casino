@@ -49,7 +49,7 @@ internal sealed class NativeHostAudio : IDisposable
     internal static Soundtrack TrackFor(string? mode) => mode switch
     {
         null => Soundtrack.Lobby,
-        "blackjack" or "roulette" => Soundtrack.Blackjack,
+        "blackjack" or "roulette" or "texas-holdem" => Soundtrack.Blackjack,
         "reels" or "neon-vault" or "nine-lives" or "indian-ruby" => Soundtrack.Reels,
         "midnight-manor" => Soundtrack.Manor,
         "midnight-dice" => Soundtrack.DiceLounge,

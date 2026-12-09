@@ -41,6 +41,7 @@ public static class PokerHandRank
     }
 }
 public sealed record PokerSeat(int Stack,int StreetBet,int Contribution,bool Folded,int ActedAt,int[] Cards,string Action,int Award);
+public sealed record PokerTableEvent(int Seat,string Action,int Amount,int Street);
 public sealed class PokerTable
 {
     public Guid Id {get;set;}=Guid.NewGuid();
@@ -60,12 +61,14 @@ public sealed class PokerTable
     public PokerSeat[] Seats {get;set;}=[];
     public bool Complete {get;set;}
     public bool Showdown {get;set;}
+    public bool HeroWonPot {get;set;}
+    public PokerTableEvent[] Events {get;set;}=[];
     public int Pot {get;set;}
     public int Placement {get;set;}
     public PokerTable Copy()=>new(){Id=Id,Mode=Mode,Difficulty=Difficulty,BuyIn=BuyIn,Hand=Hand,Dealer=Dealer,
         BigBlind=BigBlind,Actor=Actor,Street=Street,CurrentBet=CurrentBet,LastRaise=LastRaise,Deck=(int[])Deck.Clone(),Cursor=Cursor,
         Board=(int[])Board.Clone(),Seats=Seats.Select(s=>s with {Cards=(int[])s.Cards.Clone()}).ToArray(),
-        Complete=Complete,Showdown=Showdown,Pot=Pot,Placement=Placement};
+        Complete=Complete,Showdown=Showdown,HeroWonPot=HeroWonPot,Events=[..Events],Pot=Pot,Placement=Placement};
 }
 public sealed record PokerProgress
 {
@@ -77,6 +80,11 @@ public sealed record PokerProgress
     public long TournamentWins {get;init;}
     public decimal Net {get;init;}
     public int BestPot {get;init;}
+    public long ShowdownWins {get;init;}
+    public long CashWins {get;init;}
+    public long TournamentHandWins {get;init;}
+    public long ExpertWins {get;init;}
+    public int WinningRankMask {get;init;}
 }
 public static class Holdem
 {
@@ -85,11 +93,12 @@ public static class Holdem
     private const int MaxStack=100_000_000;
     public static bool Valid(PokerProgress? p)
     {
-        if(p is null||p.Revision<0||p.Revision>=long.MaxValue-1||p.Hands<0||p.Wins<0||p.Wins>p.Hands||p.Tournaments<0||p.TournamentWins<0||p.TournamentWins>p.Tournaments)return false;
+        if(p is null||p.ShowdownWins<0||p.CashWins<0||p.TournamentHandWins<0||p.ExpertWins<0||p.WinningRankMask is <0 or >511||p.Revision<0||p.Revision>=long.MaxValue-1||p.Hands<0||p.Wins<0||p.Wins>p.Hands||p.Tournaments<0||p.TournamentWins<0||p.TournamentWins>p.Tournaments)return false;
         if(p.Table is not { } t)return true;
         if(t.Id==Guid.Empty||!Modes.Contains(t.Mode)||!BuyIns.Contains(t.BuyIn)||t.Difficulty is <0 or >3||t.Hand<1||
            t.Seats is null||t.Seats.Length is not (2 or 6 or 9)||t.Dealer<0||t.Dealer>=t.Seats.Length||
            t.Street is <0 or >3||t.BigBlind<1||t.BigBlind>MaxStack||t.LastRaise<1||t.LastRaise>MaxStack||
+           t.Events is null||t.Events.Length>64||t.Events.Any(e=>e is null||e.Seat< -1||e.Seat>=t.Seats.Length||e.Amount<0||e.Street is <0 or >3||e.Action is null||e.Action.Length>32)||
            t.CurrentBet<0||t.CurrentBet>MaxStack||t.Placement<0||t.Placement>t.Seats.Length||t.Pot<0||
            t.Deck is null||t.Deck.Length!=52||t.Deck.Any(c=>c<0||c>=52)||t.Deck.Distinct().Count()!=52||
            t.Cursor is <0 or >52||t.Board is null||t.Board.Length is not (0 or 3 or 4 or 5)||
@@ -118,7 +127,7 @@ public static class Holdem
         if(previous.Hand>0&&(!previous.Complete||previous.Placement>0||previous.Seats[0].Stack<=0))throw new ArgumentException("Hand cannot continue.");
         var t=previous.Copy();t.Hand++;
         t.BigBlind=t.Mode=="cash"?Math.Max(2,t.BuyIn/50):Math.Min(1000,10*(1<<Math.Min(7,(t.Hand-1)/(t.Mode=="sitgo"?8:4))));
-        t.LastRaise=t.BigBlind;t.CurrentBet=t.BigBlind;t.Street=0;t.Board=[];t.Cursor=0;t.Complete=false;t.Showdown=false;t.Pot=0;
+        t.LastRaise=t.BigBlind;t.CurrentBet=t.BigBlind;t.Street=0;t.Board=[];t.Cursor=0;t.Complete=false;t.Showdown=false;t.HeroWonPot=false;t.Pot=0;t.Events=[];
         t.Deck=Enumerable.Range(0,52).ToArray();random.Shuffle(t.Deck);
         for(int i=0;i<t.Seats.Length;i++)
         {
@@ -135,10 +144,15 @@ public static class Holdem
         Pay(t,small,t.BigBlind/2,"small-blind");Pay(t,big,t.BigBlind,"big-blind");
         Advance(t,big,random);return t;
     }
+    private static void Trace(PokerTable t,int seat,string action,int amount=0)
+    {
+        t.Events=[..t.Events.TakeLast(63),new PokerTableEvent(seat,action,amount,t.Street)];
+    }
     private static void Pay(PokerTable t,int i,int amount,string action)
     {
         PokerSeat s=t.Seats[i];int paid=Math.Min(s.Stack,Math.Max(0,amount));
         t.Seats[i]=s with {Stack=s.Stack-paid,StreetBet=s.StreetBet+paid,Contribution=s.Contribution+paid,Action=action};
+        Trace(t,i,action,paid);
     }
     private static bool Pending(PokerTable t,PokerSeat s)
     {
@@ -163,12 +177,12 @@ public static class Holdem
     public static PokerTable Act(PokerTable previous,string action,int amount,Random random)
     {
         if(previous.Complete||previous.Actor!=0)throw new ArgumentException("No player turn.");
-        var t=previous.Copy();Apply(t,0,action,amount);Advance(t,0,random);return t;
+        var t=previous.Copy();t.Events=[];Apply(t,0,action,amount);Advance(t,0,random);return t;
     }
     private static void Apply(PokerTable t,int i,string action,int amount)
     {
         var s=t.Seats[i];int call=ToCall(t,i);
-        if(action=="fold")t.Seats[i]=s with {Folded=true,Action="fold",ActedAt=t.CurrentBet};
+        if(action=="fold"){t.Seats[i]=s with {Folded=true,Action="fold",ActedAt=t.CurrentBet};Trace(t,i,"fold");}
         else if(action=="call")
         {Pay(t,i,call,call==0?"check":call==s.Stack?"all-in":"call");t.Seats[i]=t.Seats[i] with {ActedAt=t.CurrentBet};}
         else if(action=="raise")
@@ -216,7 +230,7 @@ public static class Holdem
                 Ai(t,next,random);after=next;continue;
             }
             if(t.Street==3){Finish(t,true);return;}
-            t.Street++;t.Cursor++; // burn card
+            t.Street++;Trace(t,-1,"street");t.Cursor++; // burn card
             int draw=t.Street==1?3:1;
             for(int i=0;i<draw;i++)t.Board=[..t.Board,t.Deck[t.Cursor++]];
             t.CurrentBet=0;t.LastRaise=t.BigBlind;
@@ -252,6 +266,12 @@ public static class Holdem
         long[] ranks=t.Seats.Select(s=>showdown&&Live(s)?PokerHandRank.Evaluate([..s.Cards,..t.Board]):0).ToArray();
         int[] contribution=t.Seats.Select(s=>s.Contribution).ToArray();
         int[] awards=Distribute(contribution,eligible,ranks,t.Dealer);
+        // Distinguish contested awards from refunds of uncalled excess.
+        t.HeroWonPot=eligible[0]&&awards[0]>0&&contribution.Where(c=>c>0).Distinct().Any(level=>
+            contribution[0]>=level&&contribution.Count(c=>c>=level)>1&&
+            Enumerable.Range(0,contribution.Length).Where(i=>eligible[i]&&contribution[i]>=level).All(i=>ranks[i]<=ranks[0]));
+        Trace(t,-1,showdown?"showdown":"finish",contribution.Sum());
+        for(int i=0;i<awards.Length;i++)if(awards[i]>0)Trace(t,i,"payout",awards[i]);
         t.Pot=contribution.Sum();t.Showdown=showdown;t.Complete=true;t.Actor=-1;
         for(int i=0;i<t.Seats.Length;i++)t.Seats[i]=t.Seats[i] with {Stack=t.Seats[i].Stack+awards[i],Award=awards[i],StreetBet=0,Contribution=0};
         if(t.Mode!="cash")
@@ -267,7 +287,24 @@ public static class Holdem
     public static PokerProgress Record(PokerProgress state,PokerTable t)
     {
         if(!t.Complete)return state with {Table=t};
+        if(state.Table is {Complete:true} prior&&prior.Id==t.Id&&prior.Hand==t.Hand)return state with {Table=t};
         bool win=t.Seats[0].Award>0&&!t.Seats[0].Folded;
-        return state with {Table=t,Hands=state.Hands+1,Wins=state.Wins+(win?1:0),BestPot=Math.Max(state.BestPot,t.Seats[0].Award)};
+        bool showdownWin=t.HeroWonPot&&t.Showdown&&t.Board.Length==5&&t.Seats[0].Cards.Length==2;
+        int mask=state.WinningRankMask;
+        if(showdownWin)mask|=1<<PokerHandRank.Category(PokerHandRank.Evaluate([..t.Seats[0].Cards,..t.Board]));
+        return state with {Table=t,Hands=state.Hands+1,Wins=state.Wins+(win?1:0),BestPot=Math.Max(state.BestPot,t.Seats[0].Award),
+            ShowdownWins=state.ShowdownWins+(showdownWin?1:0),CashWins=state.CashWins+(t.HeroWonPot&&t.Mode=="cash"?1:0),
+            TournamentHandWins=state.TournamentHandWins+(t.HeroWonPot&&t.Mode!="cash"?1:0),ExpertWins=state.ExpertWins+(t.HeroWonPot&&t.Difficulty==3?1:0),WinningRankMask=mask};
+    }
+    public static ExpandedChallengeProgress ChallengeFacts(ExpandedChallengeProgress p,PokerProgress state)
+    {
+        if(!Valid(state))return p;
+        return p with {
+            PokerHands=Math.Max(p.PokerHands,state.Hands),PokerWins=Math.Max(p.PokerWins,state.Wins),
+            PokerTournaments=Math.Max(p.PokerTournaments,state.Tournaments),PokerTournamentWins=Math.Max(p.PokerTournamentWins,state.TournamentWins),
+            PokerBestPot=Math.Max(p.PokerBestPot,state.BestPot),PokerShowdownWins=Math.Max(p.PokerShowdownWins,state.ShowdownWins),
+            PokerCashWins=Math.Max(p.PokerCashWins,state.CashWins),PokerTournamentHandWins=Math.Max(p.PokerTournamentHandWins,state.TournamentHandWins),
+            PokerExpertWins=Math.Max(p.PokerExpertWins,state.ExpertWins),PokerWinningRankMask=(p.PokerWinningRankMask|state.WinningRankMask)&511
+        };
     }
 }

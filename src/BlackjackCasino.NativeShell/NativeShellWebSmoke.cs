@@ -467,7 +467,7 @@ internal static class NativeShellWebSmoke
                 Console.WriteLine("PASS: WPF-free native startup lobby restored imported state.");
 
                 foreach (string mode in new[]
-                    { "blackjack", "roulette", "reels", "indian-ruby", "neon-vault", "nine-lives", "casino-empire", "chill-lounge", "midnight-merge",
+                    { "blackjack", "roulette", "texas-holdem", "reels", "indian-ruby", "neon-vault", "nine-lives", "casino-empire", "chill-lounge", "midnight-merge",
                         "midnight-dice", "midnight-manor" })
                 {
                     // Move the real Windows pointer inside the transitioning
@@ -537,6 +537,45 @@ internal static class NativeShellWebSmoke
                             }
                             if (!responsive)
                                 throw new InvalidOperationException($"{mode}: missing responsive CSS at {target.Width} × {target.Height}.");
+                            if (mode == "texas-holdem")
+                            {
+                                async Task PokerWait(string probe,string label)
+                                {
+                                    for(int attempt=0;attempt<60;attempt++)
+                                    {
+                                        if(await form.BrowserCore!.ExecuteScriptAsync(probe)=="true")return;
+                                        await Task.Delay(100);
+                                    }
+                                    throw new InvalidOperationException("Poker "+label+" at "+target.Width);
+                                }
+                                const string setupProbe = """
+                                    (()=>{const room=document.querySelector('.holdem-room'),setup=document.querySelector('.holdem-setup');
+                                    if(!room||!setup)return false;
+                                    const r=setup.getBoundingClientRect();
+                                    return room.scrollHeight<=room.clientHeight+1&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1&&Boolean(document.querySelector('[data-poker-start]:not(:disabled)'));})()
+                                    """;
+                                await PokerWait(setupProbe,"setup");
+                                foreach(int seats in new[]{2,6,9})
+                                {
+                                    string choice="[data-poker-seats=\""+seats+"\"]";
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('"+choice+"')?.click()");
+                                    await PokerWait("document.querySelector('"+choice+"')?.getAttribute('aria-pressed')==='true'","seat selection");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-poker-start]')?.click()");
+                                    string tableProbe = """
+                                        (()=>{const table=document.querySelector('.holdem-table'),bar=document.querySelector('.holdem-actionbar');
+                                        if(!table||!bar||bar.getAttribute('aria-busy')==='true')return false;
+                                        const r=table.getBoundingClientRect(),b=bar.getBoundingClientRect(),seats=[...table.querySelectorAll('.holdem-seat')],community=table.querySelector('.holdem-community').getBoundingClientRect();
+                                        return seats.length===SEATS&&b.bottom<=innerHeight+1&&b.right<=innerWidth+1&&seats.every(s=>{const c=s.getBoundingClientRect();return c.left>=r.left-1&&c.right<=r.right+1&&c.top>=r.top-1&&c.bottom<=r.bottom+1;})
+                                            &&community.left>=r.left&&community.right<=r.right&&community.top>=r.top&&community.bottom<=r.bottom;})()
+                                        """;
+                                    await PokerWait(tableProbe.Replace("SEATS",seats.ToString()),"table bounds, "+seats+" seats");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-poker-fold]:not(:disabled)')?.click()");
+                                    await PokerWait("Boolean(document.querySelector('[data-poker-cashout]:not(:disabled)'))","cashout after fold");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-poker-cashout]')?.click()");
+                                    await PokerWait(setupProbe,"return to table selection");
+                                }
+                                Console.WriteLine("PASS: poker 2/6/9 seats and cashout at "+target.Width+"x"+target.Height);
+                            }
                             if (mode == "chill-lounge")
                             {
                                 const string loungeProbe = """

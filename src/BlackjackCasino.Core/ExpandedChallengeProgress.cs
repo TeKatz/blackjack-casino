@@ -42,4 +42,14 @@ public sealed record ExpandedChallengeProgress
     public int NonogramSolvedMask { get; init; }
     public int NonogramHintlessMask { get; init; }
     public int NonogramCleanMask { get; init; }
+    public long PokerHands { get; init; }
+    public long PokerWins { get; init; }
+    public long PokerTournaments { get; init; }
+    public long PokerTournamentWins { get; init; }
+    public int PokerBestPot { get; init; }
+    public long PokerShowdownWins { get; init; }
+    public long PokerCashWins { get; init; }
+    public long PokerTournamentHandWins { get; init; }
+    public long PokerExpertWins { get; init; }
+    public int PokerWinningRankMask { get; init; }
 }

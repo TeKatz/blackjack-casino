@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Texas Hold'em — private card room",
+      "titleDe": "Texas Hold'em – eigener Pokerraum",
+      "description": "Enter a dedicated full-window poker room with table selection, surrounding seats, larger cards, action feedback, raise controls and a table feed. Existing saved tables and rules are preserved.",
+      "descriptionDe": "Betritt einen eigenen Pokerraum mit Tischwahl, umlaufenden Sitzplätzen, größeren Karten, Zugfeedback, Einsatzregler und Tischverlauf. Spielstände und Regeln bleiben erhalten."
+    },
+    {
+      "category": "feature",
+      "title": "Fifty poker career challenges",
+      "titleDe": "Fünfzig Pokerkarriere-Challenges",
+      "description": "Earn cosmetic coins for poker career milestones, tournament finishes, showdown wins, winning hand ranks and expert play.",
+      "descriptionDe": "Verdiene Kosmetik-Münzen für Pokerkarriere-Meilensteine, Turnierabschlüsse, Showdown-Siege, gewonnene Handkombinationen und Expertenpartien."
+    }
+  ]
+}

@@ -58,6 +58,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         ChallengeCategory.Minesweeper => "Midnight Sweep",
         ChallengeCategory.Mahjong => "Midnight Mahjong",
         ChallengeCategory.Nonograms => "Midnight Nonograms",
+        ChallengeCategory.Poker => "Texas Hold'em",
         ChallengeCategory.Arcade => "Arcade Games",
         ChallengeCategory.SunsetRuby => "Sunset Ruby",
         ChallengeCategory.CasinoEmpire => "Casino Empire",
