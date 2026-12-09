@@ -85,3 +85,7 @@
 .holdem-room[data-motion=true] .holdem-finish-card[data-result=win] .holdem-finish-medal .poker-chips{animation:holdem-win-chips .5s ease-out}
 @keyframes holdem-win-chips{0%{transform:translateY(-13px) scale(.8);opacity:.2}65%{transform:translateY(3px) scale(1.12)}100%{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.holdem-room *{animation:none!important}}
+
+.holdem-table[data-seats="2"] .holdem-seat:not(.hero),.holdem-table[data-seats="6"] .holdem-seat:not(.hero){width:calc(210 * var(--s))}
+.holdem-seat.hero{width:calc(270 * var(--s))}
+.holdem-setup-replay{color:#f1d49a;font-weight:600;min-height:1.3em;margin:0}

@@ -571,15 +571,15 @@ internal static class NativeShellWebSmoke
                                             &&community.left>=r.left&&community.right<=r.right&&community.top>=r.top&&community.bottom<=r.bottom;})()
                                         """;
                                     await PokerWait(tableProbe.Replace("SEATS",seats.ToString()),"table bounds, "+seats+" seats");
-                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-poker-fold]:not(:disabled)')?.click()");
-                                    await PokerWait("Boolean(document.querySelector('.holdem-finish-card [data-poker-cashout]:not(:disabled)'))","completion screen after fold");
+                                    bool folded = await form.BrowserCore!.ExecuteScriptAsync("(()=>{const b=document.querySelector('[data-poker-fold]:not(:disabled)');if(!b)return false;b.click();return true;})()")=="true";
+                                    await PokerWait("Boolean(document.querySelector('.holdem-finish-card [data-poker-cashout]:not(:disabled)'))","completion screen after hand");
                                     const string resultProbe = """
                                         (()=>{const card=document.querySelector('.holdem-finish-card'),net=card?.querySelector('[data-poker-net]');
                                         if(!card||!net)return false;
                                         const r=card.getBoundingClientRect();
-                                        return Number(net.dataset.pokerNet)<=0&&r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&card.scrollHeight<=card.clientHeight+1;})()
+                                        return Number.isFinite(Number(net.dataset.pokerNet))&&(!FOLDED||Number(net.dataset.pokerNet)<=0)&&r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&card.scrollHeight<=card.clientHeight+1;})()
                                         """;
-                                    await PokerWait(resultProbe,"result bounds and fold net");
+                                    await PokerWait(resultProbe.Replace("FOLDED",folded?"true":"false"),"result bounds and fold net");
                                     await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-poker-cashout]')?.click()");
                                     await PokerWait(setupProbe,"return to table selection");
                                 }
