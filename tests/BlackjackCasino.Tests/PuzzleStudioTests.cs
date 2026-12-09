@@ -187,6 +187,31 @@ public sealed class PuzzleStudioTests
     }
 
     [Fact]
+    public void NonogramPaintBatchesPreserveSequentialRulesAndRejectMalformedEdits()
+    {
+        var picture=PuzzleStudio.Picture(20);
+        var original=PuzzleRun.Empty(picture.Solution.Length);
+        var edits=new (int Index,int Mark)[]{(0,1),(1,2),(0,0),(2,1)};
+        var batch=PuzzleStudio.Paint(20,original,edits)!;
+        var sequential=original;
+        foreach(var (index,mark) in edits)sequential=PuzzleStudio.Mark(20,sequential,index,mark)!;
+        Assert.Equal(sequential.Marks,batch.Marks);
+        Assert.Equal(sequential.Moves,batch.Moves);
+        Assert.All(original.Marks,m=>Assert.Equal(0,m));
+        Assert.Null(PuzzleStudio.Paint(20,original,[(0,1),(625,1)]));
+        Assert.Null(PuzzleStudio.Paint(20,original,[(0,3)]));
+        Assert.Null(PuzzleStudio.Paint(20,original,[]));
+        Assert.Null(PuzzleStudio.Paint(20,original,Enumerable.Repeat((0,1),129).ToArray()));
+        Assert.Null(PuzzleStudio.Paint(20,original,[(0,0)]));
+        var small=PuzzleStudio.Picture(0);
+        var final=Enumerable.Range(0,small.Solution.Length).Where(i=>small.Solution[i]).Select(i=>(i,1)).ToList();
+        final.Add((0,2));
+        var solved=PuzzleStudio.Paint(0,PuzzleRun.Empty(small.Solution.Length),final)!;
+        Assert.True(PuzzleStudio.IsSolved(0,solved));
+        Assert.Equal(final.Count-1,solved.Moves);
+    }
+
+    [Fact]
     public void NonogramHintsAndCorrectionsDoNotEarnCleanClears()
     {
         var picture=PuzzleStudio.Picture(0);

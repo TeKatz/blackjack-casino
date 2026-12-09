@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "performance",
+      "title": "Smoother Nonogram marking",
+      "titleDe": "Flüssigeres Markieren in Nonograms",
+      "description": "Row and column highlights no longer redraw the board. Rapid marks are queued and processed in batches, with less redundant save work.",
+      "descriptionDe": "Zeilen- und Spaltenmarkierungen zeichnen das Brett nicht mehr neu. Schnelle Eingaben werden gebündelt und vermeiden unnötige Speichervorgänge."
+    },
+    {
+      "category": "fix",
+      "title": "Larger advanced Nonogram boards",
+      "titleDe": "Größere Nonogram-Spielfelder",
+      "description": "20 by 20 and 25 by 25 puzzles use a taller play area, with the tools and heading moved into the side panel.",
+      "descriptionDe": "20 × 20 und 25 × 25 Rätsel nutzen eine höhere Spielfläche. Werkzeuge und Titel befinden sich in der Seitenleiste."
+    }
+  ]
+}

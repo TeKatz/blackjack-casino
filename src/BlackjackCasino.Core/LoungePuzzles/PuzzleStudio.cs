@@ -106,6 +106,26 @@ public static class PuzzleStudio
         if (marks[index] == run.Marks[index]) return null;
         return run with { Marks = marks, Moves = Math.Min(1_000_000,run.Moves+1) };
     }
+    // Validate the entire batch before changing anything. Apply explicit target
+    // marks in order, preserving move counts and the first completed board.
+    public static PuzzleRun? Paint(int level,PuzzleRun run,IReadOnlyList<(int Index,int Mark)> edits)
+    {
+        bool[] solution=Picture(level).Solution;
+        if(edits.Count is <1 or >128||run.Marks.Length!=solution.Length||IsSolved(level,run)
+            ||edits.Any(e=>e.Index<0||e.Index>=solution.Length||e.Mark is <0 or >2))return null;
+        int[] marks=(int[])run.Marks.Clone();int moves=0,incorrect=0;
+        for(int i=0;i<marks.Length;i++)if(solution[i]!=(marks[i]==1))incorrect++;
+        foreach(var (index,mark) in edits)
+        {
+            if(marks[index]==mark)continue;
+            bool before=solution[index]!=(marks[index]==1),after=solution[index]!=(mark==1);
+            incorrect+=(after?1:0)-(before?1:0);
+            marks[index]=mark;moves++;
+            if(incorrect==0)break;
+        }
+        return moves==0?null:run with {Marks=marks,Moves=Math.Min(1_000_000,run.Moves+moves)};
+    }
+
     public static PuzzleRun? Hint(int level, PuzzleRun run)
     {
         bool[] solution = Picture(level).Solution;

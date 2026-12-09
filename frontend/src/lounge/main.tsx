@@ -120,6 +120,7 @@ function App() {
  const [sweepError,setSweepError]=useState('');
  const [studioPending,setStudioPending]=useState<string|null>(null);
  const [studioError,setStudioError]=useState('');
+ const studioPendingRef=useRef<string|null>(null);
  const signalled=useRef(false);
  useEffect(()=>{
    const webview=window.chrome?.webview;
@@ -133,7 +134,8 @@ function App() {
      }
      const msg:unknown=event.data;
      if(msg&&typeof msg==='object'&&'type' in msg&&msg.type==='lounge.puzzle-studio.result'&&'data' in msg&&isStudioReply(msg.data)){
-       const reply=msg.data;setStudioPending(prev=>prev===reply.requestId?null:prev);setStudioError(reply.success?'':reply.message);
+       const reply=msg.data;
+       if(studioPendingRef.current===reply.requestId){studioPendingRef.current=null;setStudioError(reply.success?'':reply.message);setStudioPending(null);}
      }
      if(msg&&typeof msg==='object'&&!Array.isArray(msg)
        &&'type' in msg&&msg.type==='lounge.tower-defense.result'
@@ -220,7 +222,7 @@ function App() {
    if(adventurePending){setAdventurePending(null);setAdventureError(message);}
    if(towerDefensePending){setTowerDefensePending(null);setTowerDefenseError(message);}
    if(sweepPending){setSweepPending(null);setSweepError(message);}
-   if(studioPending){setStudioPending(null);setStudioError(message);}
+   if(studioPending){studioPendingRef.current=null;setStudioPending(null);setStudioError(message);}
    sendLoungeCommand('lounge.ready');
   },8000);
   return()=>window.clearTimeout(id);
@@ -237,8 +239,10 @@ function App() {
  ];
  function open(id:LoungeId) { if(snapshot && isLoungeId(id))sendLoungeCommand('lounge.open',id); }
  function studioCommand(intent:StudioIntent){
-   if(!snapshot?.studio||!snapshot.studioSession||snapshot.studioRevision===undefined||studioPending)return;
-   setStudioError('');setStudioPending(issueStudioIntent(snapshot.studioSession,snapshot.studioRevision,intent));
+   if(!snapshot?.studio||!snapshot.studioSession||snapshot.studioRevision===undefined||studioPendingRef.current)return;
+   setStudioError('');
+   const request=issueStudioIntent(snapshot.studioSession,snapshot.studioRevision,intent);
+   studioPendingRef.current=request;setStudioPending(request);
  }
  function towerDefenseCommand(intent:TowerIntent){
    if(!snapshot||(towerDefensePending&&intent.action!=='tower.exit')||!snapshot.towerDefense)return;
@@ -280,7 +284,7 @@ function App() {
    setMemoryError('');
    setMemoryPending(issueMemoryIntent(snapshot.memorySession,snapshot.memoryRevision,intent));
  }
- return <main className={"chill-shell"+(snapshot?.boardOnly?" board-only":"")+(snapshot?.towerDefense?" bastion-open":"")+(snapshot?.minesweeper?" sweep-open":"")+(showingOverview?" chill-home":"")+(snapshot?.memory?.screen==='library'?" memory-library-open":"")+(snapshot?.jigsaw?.screen==="game"?" jigsaw-open":"")+(snapshot?.studio?.mode==="mahjong"&&snapshot.studio.screen==="game"?" mahjong-open":"")+(snapshot?.studio?.mode==="nonograms"?" nonogram-open":"")} data-pending={!!(pending||solitairePending||wordSearchPending||memoryPending||jigsawPending||adventurePending||towerDefensePending||sweepPending)} data-motion={snapshot?.animationsEnabled??true}>
+ return <main className={"chill-shell"+(snapshot?.boardOnly?" board-only":"")+(snapshot?.towerDefense?" bastion-open":"")+(snapshot?.minesweeper?" sweep-open":"")+(showingOverview?" chill-home":"")+(snapshot?.memory?.screen==='library'?" memory-library-open":"")+(snapshot?.jigsaw?.screen==="game"?" jigsaw-open":"")+(snapshot?.studio?.mode==="mahjong"&&snapshot.studio.screen==="game"?" mahjong-open":"")+(snapshot?.studio?.mode==="nonograms"?" nonogram-open":"")+(snapshot?.studio?.mode==="nonograms"&&snapshot.studio.screen==="game"&&snapshot.studio.size>=20?" nonogram-dense":"")} data-pending={!!(pending||solitairePending||wordSearchPending||memoryPending||jigsawPending||adventurePending||towerDefensePending||sweepPending)} data-motion={snapshot?.animationsEnabled??true}>
    <div className="chill-sparkles" aria-hidden="true"/>
    <header className="chill-header">
      <div className="chill-mark" aria-hidden="true">✦</div>

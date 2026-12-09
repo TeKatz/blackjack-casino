@@ -4,7 +4,8 @@ export type StudioTile={x:number;y:number;z:number;face:number;removed:boolean;f
 export type StudioLevel={level:number;tiles:number;layers:number;started:boolean;legacy:boolean};
 export type NonogramLevel={level:number;size:number;started:boolean};
 export type StudioState={screen?:'menu'|'game';levels?:StudioLevel[];nonogramLevels?:NonogramLevel[];mode:StudioMode;level:number;total:number;completed:number[];size:number;rows:number[][];columns:number[][];marks:number[];tiles:StudioTile[];moves:number;hints:number;finished:boolean;canUndo:boolean;hasPair:boolean;hint:number[]};
-export type StudioIntent={action:'studio.exit'|'studio.menu'|'studio.reset'|'studio.hint'|'studio.undo'}|{action:'studio.select';level:number}|{action:'studio.mark';index:number;mark:number}|{action:'studio.match';first:number;second:number};
+export type StudioPaintMark={index:number;mark:number};
+export type StudioIntent={action:'studio.paint';marks:StudioPaintMark[]}|{action:'studio.exit'|'studio.menu'|'studio.reset'|'studio.hint'|'studio.undo'}|{action:'studio.select';level:number}|{action:'studio.mark';index:number;mark:number}|{action:'studio.match';first:number;second:number};
 const int=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Number.isInteger(v)&&v>=min&&v<=max;
 export const studioGuid=(v:unknown):v is string=>typeof v==='string'&&/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(v);
 const integers=(v:unknown,min:number,max:number,length:number):v is number[]=>Array.isArray(v)&&v.length<=length&&v.every(x=>int(x,min,max));

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {markedRuns,lineMatches,previewMark} from '../src/lounge/nonogramPresentation';
+import {markedRuns,lineMatches,previewMark,applyPaintPreview} from '../src/lounge/nonogramPresentation';
 describe('nonogram presentation',()=>{
  it('matches ordered contiguous runs, including empty lines and crosses',()=>{
   expect(markedRuns([1,1,2,1,0,1,1,1])).toEqual([2,1,3]);
@@ -11,4 +11,10 @@ describe('nonogram presentation',()=>{
   expect(previewMark(0,1)).toBe(1);expect(previewMark(1,1)).toBe(0);
   expect(previewMark(1,2)).toBe(2);expect(previewMark(2,0)).toBe(0);
  });
+});
+
+it('reconciles an acknowledged absolute batch without toggling cells twice',()=>{
+ const edits=[{index:0,mark:1},{index:1,mark:2},{index:0,mark:0}];
+ expect(applyPaintPreview([0,0,0],edits)).toEqual([0,2,0]);
+ expect(applyPaintPreview([1,2,0],edits)).toEqual([0,2,0]);
 });

@@ -196,7 +196,7 @@ internal sealed partial class NativeShellForm
                             && root.TryGetProperty("action", out JsonElement loungeAction)
                             && loungeAction.ValueKind == JsonValueKind.String)
                             hostAudio.PlayGameCue(activeMode,
-                                loungeAction.GetString() ?? "", SoundEnabledForCurrentMode());
+                                loungeAction.GetString() == "studio.paint" ? "studio.mark" : loungeAction.GetString() ?? "", SoundEnabledForCurrentMode());
                     }
                     if (!studioAction) RefreshGameSnapshot();
                     loungeBoard?.RefreshBoard();

@@ -12,3 +12,10 @@ export function lineMatches(marks:readonly number[],clue:readonly number[]):bool
 export function previewMark(previous:number,tool:number):number{
  return previous===tool?0:tool;
 }
+
+/** Absolute queued edits are idempotent on a snapshot that already contains them. */
+export function applyPaintPreview(marks:readonly number[],edits:readonly {index:number;mark:number}[]):number[]{
+ const result=marks.slice();
+ for(const {index,mark} of edits)if(Number.isInteger(index)&&index>=0&&index<result.length&&Number.isInteger(mark)&&mark>=0&&mark<=2)result[index]=mark;
+ return result;
+}

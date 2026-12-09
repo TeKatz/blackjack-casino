@@ -608,13 +608,45 @@ internal static class NativeShellWebSmoke
                                         const grid=page.querySelector('.nonogram-grid'),area=page.querySelector('.nonogram-fit'),side=page.querySelector('.nonogram-side');
                                         if(!grid||!area||!side)return false;
                                         const r=grid.getBoundingClientRect(),a=area.getBoundingClientRect(),s=side.getBoundingClientRect();
-                                        const cells=[...grid.querySelectorAll('.nonogram-square')],small=Number('LEVEL')<5;
+                                        const cells=[...grid.querySelectorAll('.nonogram-square')],small=Number('LEVEL')<5,large=Number('LEVEL')>=15;
+                                        const minCell=small?65:large?(innerWidth>=2500?35:26):15;
                                         return cells.length>0&&r.left>=a.left&&r.right<=a.right&&r.top>=a.top&&r.bottom<=a.bottom
+                                          &&(!large||r.height>=innerHeight*.82)
                                           &&s.bottom<=innerHeight+1&&side.scrollHeight<=side.clientHeight+1&&shell.scrollHeight<=shell.clientHeight+1
-                                          &&cells.every(t=>{const b=t.getBoundingClientRect();return b.width>=(small?65:15)&&b.height>=(small?65:15)&&b.right<=innerWidth&&b.bottom<=innerHeight;});
+                                          &&cells.every(t=>{const b=t.getBoundingClientRect();return b.width>=minCell&&b.height>=minCell&&Math.abs(b.width-b.height)<1&&b.right<=innerWidth&&b.bottom<=innerHeight;});
                                         })()
                                         """;
                                     await WaitMahjong(probe.Replace("LEVEL",level.ToString()), "Nonograms board fit, level " + (level+1));
+                                    if(level==20)
+                                    {
+                                        const string hoverProbe = """
+                                            (()=>{const grid=document.querySelector('.nonogram-grid'),cells=[...grid.querySelectorAll('.nonogram-square')];
+                                            const before=cells.map(c=>c.className),row=grid.querySelector('.nonogram-axis-row'),col=grid.querySelector('.nonogram-axis-col');
+                                            for(let i=0;i<cells.length;i++)cells[i].dispatchEvent(new PointerEvent('pointerover',{bubbles:true}));
+                                            return !!row&&!!col&&!row.hidden&&!col.hidden&&cells.every((c,i)=>c.className===before[i])
+                                              &&row.style.transform.includes('24')&&col.style.transform.includes('24');
+                                            })()
+                                            """;
+                                        if(await form.BrowserCore!.ExecuteScriptAsync(hoverProbe)!="true")
+                                            throw new InvalidOperationException("Nonograms pointer highlighting must not mutate cell classes.");
+                                        // Rapid native-acknowledged edits must not be dropped while a request is pending.
+                                        await form.BrowserCore!.ExecuteScriptAsync("""
+                                            (()=>{const cells=[...document.querySelectorAll('.nonogram-square')];for(const cell of cells.slice(0,12))cell.click();})()
+                                            """);
+                                        await WaitMahjong("""
+                                            (()=>{const page=document.querySelector('.nonogram-game'),cells=[...page.querySelectorAll('.nonogram-square')];
+                                            return page.getAttribute('aria-busy')==='false'&&cells.slice(0,12).every(c=>c.classList.contains('mark-1'));})()
+                                            ""","Nonograms queued marks");
+                                        // Restore the synthetic board for the second resolution pass.
+                                        await form.BrowserCore!.ExecuteScriptAsync("""
+                                            (()=>{const side=document.querySelector('.nonogram-side');[...side.querySelectorAll('button')].find(b=>/Restart|Neu starten/.test(b.textContent))?.click();})()
+                                            """);
+                                        await WaitMahjong("Boolean(document.querySelector('.nonogram-confirm button'))","Nonograms reset confirmation");
+                                        await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.nonogram-confirm button')?.click()");
+                                        await WaitMahjong("""
+                                            (()=>{const p=document.querySelector('.nonogram-game');return p?.getAttribute('aria-busy')==='false'&&[...p.querySelectorAll('.nonogram-square')].every(c=>c.classList.contains('mark-0'));})()
+                                            ""","Nonograms reset");
+                                    }
                                     await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-header .chill-exit')?.click()");
                                     await WaitMahjong("Boolean(document.querySelector('.nonogram-library [data-nonogram-select]:not(:disabled)'))", "Nonograms return to library");
                                 }

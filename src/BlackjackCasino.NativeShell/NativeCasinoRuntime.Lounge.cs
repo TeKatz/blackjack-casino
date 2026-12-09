@@ -66,6 +66,26 @@ internal sealed partial class NativeCasinoRuntime
         }
     }
 
+    // In-progress Nonogram marks change only preferences, never profile facts,
+    // currency or statistics. Keep the durable atomic preferences write, but
+    // avoid serializing/flushing the unrelated full profile for every batch.
+    internal void SaveNonogramPaint(BlackjackCasino.Core.LoungePuzzles.PuzzleStudioProgress progress)
+    {
+        if(disposed||ManorRequiresRestart||rouletteRequiresRestart||loungeRequiresRestart||scratchcardRequiresRestart)
+            throw new InvalidOperationException("Lounge recovery required.");
+        AppPreferences candidate=Preferences with {LoungePuzzles=progress,Bankroll=Bankroll};
+        try
+        {
+            PlayerStateStore.SaveOrThrow(candidate,directory);
+            Preferences=candidate;
+        }
+        catch
+        {
+            loungeRequiresRestart=true;
+            throw;
+        }
+    }
+
     internal void SaveLoungeProfile()
     {
         if (disposed || loungeRequiresRestart) throw new InvalidOperationException("Lounge recovery required.");

@@ -105,3 +105,45 @@
 }
 @media(max-width:1199px),(max-height:779px){.nonogram-collections{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.nonogram-fit{flex:none;height:clamp(360px,65vh,680px)}}
 @media(max-width:850px){.nonogram-layout{grid-template-columns:1fr}.nonogram-guide{display:none}.nonogram-resume{flex-wrap:wrap}.nonogram-tools button{padding:6px}.nonogram-tools kbd{display:none}}
+
+/* Pointer highlighting touches two overlay nodes only, not the 625 cells. */
+.nonogram-grid{position:relative;contain:layout paint}
+.nonogram-axis{position:absolute;pointer-events:none;z-index:2;box-sizing:border-box;background:#e8c77a19;outline:1px solid #d6ae5e99;outline-offset:-1px;will-change:transform}
+.nonogram-axis[hidden]{display:none}
+.nonogram-axis-row{left:0;right:0;top:calc(var(--col-slots)*var(--cell));height:var(--cell)}
+.nonogram-axis-col{top:0;bottom:0;left:calc(var(--row-slots)*var(--cell));width:var(--cell)}
+.nonogram-square{transition:none!important;animation:none!important;touch-action:manipulation}
+.nonogram-square:hover:not(:disabled),.nonogram-square:focus-visible{z-index:3}
+.nonogram-dense-brand{display:none}
+.nonogram-game[data-dense=true] .nonogram-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.nonogram-game[data-dense=true] .nonogram-tools button{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 3px;min-width:0;font-size:12px}
+.nonogram-game[data-dense=true] .nonogram-tools kbd{font-size:10px}
+@media(min-width:1200px) and (min-height:780px){
+ .nonogram-game[data-dense=true] .nonogram-head{display:none}
+ .nonogram-game[data-dense=true] .nonogram-dense-brand{display:grid;gap:4px;padding-bottom:10px;border-bottom:1px solid #8a8b61}
+ .nonogram-dense-brand small{color:#d4b77a;letter-spacing:.1em;font-size:10px}
+ .nonogram-dense-brand h1{font:26px/1.1 Georgia,serif;color:#f0d7a5;margin:0}
+ .nonogram-dense-brand span{color:#b8cdbb;font-size:12px}
+ :root .chill-shell.nonogram-dense>.chill-content{padding:7px 14px 9px;margin:0;max-width:none;min-height:0}
+ .nonogram-dense .nonogram-layout{gap:10px;grid-template-columns:minmax(255px,18%) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .nonogram-dense .nonogram-side{padding:14px;gap:9px}
+ .nonogram-dense .nonogram-identity{padding-bottom:8px}
+ .nonogram-dense .nonogram-metrics>div{padding:8px}
+ .nonogram-dense .nonogram-guide{padding-top:8px}
+ .nonogram-dense .nonogram-worktable{padding:5px 8px;gap:3px;overflow:hidden}
+ .nonogram-dense .nonogram-fit{padding:4px}
+ .nonogram-dense .nonogram-frame{padding:6px;border-radius:8px;box-shadow:none}
+ .nonogram-dense .nonogram-grid{--cell:min(calc((100cqw - 16px) / var(--grid-w)),calc((100cqh - 16px) / var(--grid-h)))}
+ .nonogram-dense .nonogram-table-foot{padding-inline:6px;font-size:11px}
+}
+@media(min-width:2100px) and (min-height:1180px){
+ :root .chill-shell.nonogram-dense>.chill-content{padding:10px 20px 12px}
+ .nonogram-dense .nonogram-layout{grid-template-columns:minmax(330px,18%) minmax(0,1fr);gap:14px}
+ .nonogram-dense .nonogram-side{padding:20px;gap:13px}
+ .nonogram-dense-brand h1{font-size:34px}.nonogram-dense-brand small,.nonogram-dense-brand span{font-size:14px}
+ .nonogram-game[data-dense=true] .nonogram-tools button{font-size:16px;padding:12px 4px}
+ .nonogram-dense .nonogram-table-foot{font-size:14px}
+}
+/* No perpetual ambient effect or expensive page blur while painting. */
+.nonogram-open .chill-sparkles{display:none;animation:none}
+.nonogram-open::before{filter:none}

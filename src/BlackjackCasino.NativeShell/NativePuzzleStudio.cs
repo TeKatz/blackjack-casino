@@ -67,6 +67,18 @@ internal sealed class NativePuzzleStudio(NativeCasinoRuntime owner, string mode)
                 if(level<0||level>=PuzzleStudio.Count(mode))return Reply(false,"Invalid puzzle.");
                 Level=level;playing=true;next=PuzzleStudio.Run(Progress,mode,Level);break;
             case "studio.reset":next=PuzzleRun.Empty(PuzzleStudio.CellCount(mode,Level));break;
+            case "studio.paint" when mode=="nonograms":
+                if(!root.TryGetProperty("marks",out var edits)||edits.ValueKind!=JsonValueKind.Array||edits.GetArrayLength() is <1 or >128)
+                    return Reply(false,"Invalid paint batch.");
+                var batch=new List<(int Index,int Mark)>();
+                foreach(var edit in edits.EnumerateArray())
+                {
+                    if(edit.ValueKind!=JsonValueKind.Object||!edit.TryGetProperty("index",out var ix)||ix.ValueKind!=JsonValueKind.Number||!ix.TryGetInt32(out int index)
+                        ||!edit.TryGetProperty("mark",out var mk)||mk.ValueKind!=JsonValueKind.Number||!mk.TryGetInt32(out int mark))
+                        return Reply(false,"Invalid paint batch.");
+                    batch.Add((index,mark));
+                }
+                next=PuzzleStudio.Paint(Level,run,batch);break;
             case "studio.mark" when mode=="nonograms":
                 next=PuzzleStudio.Mark(Level,run,Number("index"),Number("mark"));break;
             case "studio.hint" when mode=="nonograms":
@@ -81,7 +93,9 @@ internal sealed class NativePuzzleStudio(NativeCasinoRuntime owner, string mode)
         }
         if(next is null)return Reply(false,"Move unavailable.");
         PuzzleStudioProgress candidate=PuzzleStudio.Save(Progress,mode,Level,next);
-        owner.UpdateLoungePreferences(p=>p with {LoungePuzzles=candidate});
+        if(mode=="nonograms"&&action.GetString()=="studio.paint"&&!PuzzleStudio.IsSolved(Level,next))
+            owner.SaveNonogramPaint(candidate);
+        else owner.UpdateLoungePreferences(p=>p with {LoungePuzzles=candidate});
         Revision++;
         return Reply(true,"");
     }
