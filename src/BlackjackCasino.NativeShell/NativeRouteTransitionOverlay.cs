@@ -91,6 +91,7 @@ internal sealed class NativeRouteTransitionOverlay : Form
         null => "CASINO LOBBY",
         "blackjack" => "BLACKJACK",
         "roulette" => "ROULETTE",
+        "texas-holdem" => "TEXAS HOLD'EM",
         "reels" => "MIDNIGHT REELS",
         "neon-vault" => "NEON VAULT",
         "nine-lives" => "NINE LIVES",

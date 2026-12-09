@@ -60,7 +60,7 @@ internal static class NativeShellContractSmoke
                 || NativeHostAudio.TrackFor("midnight-manor") != Soundtrack.Manor)
                 throw new InvalidOperationException("WPF-free native music routes are incomplete.");
 
-            if (NativeRouteCatalog.WebRoutes.Count != 11
+            if (NativeRouteCatalog.WebRoutes.Count != 12
                 || !NativeRouteCatalog.IsWebRoute("midnight-manor")
                 || !NativeRouteCatalog.IsWebRoute("roulette")
                 || !NativeRouteCatalog.IsWebRoute("casino-empire")
@@ -120,7 +120,7 @@ internal static class NativeShellContractSmoke
                 {
                     var root = lobby.RootElement;
                     if (!root.GetProperty("nativePreview").GetBoolean()
-                        || root.GetProperty("modes").GetArrayLength() != NativeRouteCatalog.CasinoRoutes.Count + 2
+                        || root.GetProperty("modes").GetArrayLength() != NativeRouteCatalog.CasinoRoutes.Count + 1
                         || root.GetProperty("bankrollValue").GetDecimal() != session.Bankroll
                         || !root.GetProperty("dailyLogin").GetProperty("canClaim").GetBoolean()
                         || root.GetProperty("showStartupNews").GetBoolean()

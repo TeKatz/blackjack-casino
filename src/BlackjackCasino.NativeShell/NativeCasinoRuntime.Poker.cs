@@ -11,7 +11,7 @@ internal sealed partial class NativeCasinoRuntime
         PokerProgress state=Preferences.Poker;
         bool valid=Holdem.Valid(state);
         PokerTable? t=valid?state.Table:null;
-        return new {Valid=valid,Message=message,Revision=valid?state.Revision:0,Bankroll,
+        return new {Language=Preferences.Language==UiLanguagePreference.German?"de":"en",Motion=Preferences.AnimationsEnabled,Valid=valid,Message=message,Revision=valid?state.Revision:0,Bankroll,
             Hands=valid?state.Hands:0,Wins=valid?state.Wins:0,Tournaments=valid?state.Tournaments:0,
             TournamentWins=valid?state.TournamentWins:0,Net=valid?state.Net:0,BestPot=valid?state.BestPot:0,
             Table=t is null?null:new {
@@ -23,7 +23,8 @@ internal sealed partial class NativeCasinoRuntime
                 CanCashout=t.Complete&&(t.Mode=="cash"||t.Placement>0),
                 Cashout=t.Complete&&(t.Mode=="cash"||t.Placement>0)?Holdem.Cashout(t):0,
                 Seats=t.Seats.Select((s,i)=>new {s.Stack,s.StreetBet,s.Contribution,s.Folded,s.Action,s.Award,
-                    Cards=i==0||(t.Showdown&&!s.Folded)?s.Cards:Array.Empty<int>(),HasCards=s.Cards.Length==2}).ToArray()
+                    Cards=i==0||(t.Showdown&&!s.Folded)?s.Cards:Array.Empty<int>(),HasCards=s.Cards.Length==2,
+                    RankCategory=(i==0||t.Showdown&&!s.Folded)&&s.Cards.Length==2&&t.Board.Length>=3?PokerHandRank.Category(PokerHandRank.Evaluate([..s.Cards,..t.Board])):-1}).ToArray()
             }};
     }
     internal object ApplyPoker(JsonElement root)

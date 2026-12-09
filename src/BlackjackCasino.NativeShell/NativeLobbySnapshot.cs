@@ -116,12 +116,6 @@ internal static class NativeLobbySnapshot
                 Enabled = mode.HasWebPage,
                 Secondary = mode.HasSecondaryWindow && mode.HasWebPage,
             }).Concat(new[] { new {
-                Id = "texas-holdem", Title = "Texas Hold'em", Category = "Table games",
-                Description = preferences.Language == UiLanguagePreference.German
-                    ? "No-Limit Poker gegen KI. Cash Game, Sit & Go und Turbo-Turniere."
-                    : "No-limit poker against AI. Cash games, Sit & Go and turbo tournaments.",
-                Enabled = true, Secondary = false
-            }, new {
                 Id = "midnight-gambit", Title = "Midnight Gambit", Category = "Deckbuilding Roguelite",
                 Description = preferences.Language == UiLanguagePreference.German
                     ? "Baue dein Deck, entdecke Relikte und bezwinge drei Akte."
@@ -140,7 +134,7 @@ internal static class NativeLobbySnapshot
 
     private static string Category(string id) => id switch
     {
-        "blackjack" or "roulette" or "kniffel" => "Table games",
+        "blackjack" or "roulette" or "texas-holdem" or "kniffel" => "Table games",
         "midnight-reels" => "Classic slots",
         "neon-vault" or "nine-lives" or "midnight-manor" or "indian-ruby" => "Video slots",
         "casino-empire" => "Incremental clicker",
@@ -153,6 +147,7 @@ internal static class NativeLobbySnapshot
     {
         "blackjack" => "Classic blackjack. Play your hand at the table.",
         "roulette" => "European roulette. Place your bets and spin.",
+        "texas-holdem" => "No-limit poker against AI. Cash games, Sit & Go and turbo tournaments.",
         "midnight-reels" => "Three reels, timeless symbols and classic wins.",
         "indian-ruby" => "Sunset Ruby: five reels, ruby wilds and the Elephant Bonus.",
         "neon-vault" => "Five reels, wilds and electrifying vault bonuses.",

@@ -40,6 +40,7 @@ public static class NativeRouteCatalog
         {
             new("blackjack", "Blackjack", "blackjack", "blackjack.html"),
             new("roulette", "Roulette", "roulette", "roulette.html"),
+            new("texas-holdem", "Texas Hold'em", "texas-holdem", "poker.html"),
             new("midnight-reels", "Midnight Reels", "reels", "reels.html"),
             new("indian-ruby", "Sunset Ruby", "indian-ruby", "indian-ruby.html"),
             new("neon-vault", "Neon Vault", "neon-vault", "neon-vault.html"),

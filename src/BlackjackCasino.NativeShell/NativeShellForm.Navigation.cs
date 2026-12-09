@@ -72,6 +72,7 @@ internal sealed partial class NativeShellForm
         };
         actions.Controls.Add(MakeButton("BLACKJACK SPIELEN", () => _ = OpenModeAsync("blackjack")));
         actions.Controls.Add(MakeButton("ROULETTE", () => _ = OpenModeAsync("roulette")));
+        actions.Controls.Add(MakeButton("TEXAS HOLD'EM", () => _ = OpenModeAsync("texas-holdem")));
         actions.Controls.Add(MakeButton("MIDNIGHT REELS", () => _ = OpenModeAsync("reels")));
         actions.Controls.Add(MakeButton("NEON VAULT", () => _ = OpenModeAsync("neon-vault")));
         actions.Controls.Add(MakeButton("NINE LIVES", () => _ = OpenModeAsync("nine-lives")));
@@ -469,6 +470,7 @@ internal sealed partial class NativeShellForm
         null => string.Equals(source, "https://" + VirtualHost + "/lobby.html", StringComparison.Ordinal),
         "blackjack" => BlackjackModernProtocol.Trusted(source),
         "roulette" => string.Equals(source, "https://" + VirtualHost + "/roulette.html", StringComparison.Ordinal),
+        "texas-holdem" => string.Equals(source, "https://" + VirtualHost + "/poker.html", StringComparison.Ordinal),
         "casino-empire" => EmpireModernProtocol.Trusted(source),
         "chill-lounge" => string.Equals(source, "https://" + VirtualHost + "/lounge.html", StringComparison.Ordinal),
         "reels" => ModernReelsProtocol.Trusted(source),

@@ -1,6 +1,6 @@
 import {HotlineGame} from '../hotline/HotlineGame';
 import {HotlineTileArt,hotlineLobbyMode,HOTLINE_MODE_ID} from '../hotline/HotlineDesktop';
-import {PokerScreen} from './PokerScreen';
+import './poker.css';
 import {GambitScreen} from './GambitScreen';
 import {ValleyScreen,ValleyTileArt,valleyLobbyMode} from './ValleyScreen';
 import {GambitTileArt} from './GambitArt';
@@ -251,7 +251,6 @@ function LobbyApp() {
   const navScroll=useRef<HTMLDivElement>(null);
   const navMarker=useRef<HTMLDivElement>(null);
   const [arcadeOpen,setArcadeOpen] = useState(false);
-  const [pokerOpen,setPokerOpen]=useState(false);
   const [gambitOpen,setGambitOpen]=useState(false);
   const [valleyOpen,setValleyOpen]=useState(false);
   const [hotlineOpen,setHotlineOpen]=useState(false);
@@ -296,7 +295,7 @@ function LobbyApp() {
   useEffect(()=>{
     const stop = onRecordsMessage(message=>{
       if(message.type==='lobby.records.show'){
-        setRecordsVisible(message.data.page);setShopVisible(false);setScratchcardsVisible(false);lobbyCommand('lobby.scratchcards.close');setDailyOpen(false);setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);
+        setRecordsVisible(message.data.page);setShopVisible(false);setScratchcardsVisible(false);lobbyCommand('lobby.scratchcards.close');setDailyOpen(false);setGambitOpen(false);setArcadeOpen(false);
       }else if(message.type==='lobby.records.snapshot'){
         if(message.data.page==='challenges'){setChallenges(message.data.snapshot);setChallengesLoaded(true);}
         else if(message.data.page==='statistics'){setStatistics(message.data.snapshot);setStatisticsLoaded(true);}
@@ -332,7 +331,7 @@ function LobbyApp() {
         setShopPending(null);
         setShopNotice({success:message.data.success,message:message.data.message});
       }
-      else if(message.type==='lobby.shop.show'){setShopVisible(true);setRecordsVisible(null);setScratchcardsVisible(false);lobbyCommand('lobby.scratchcards.close');setDailyOpen(false);setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);}
+      else if(message.type==='lobby.shop.show'){setShopVisible(true);setRecordsVisible(null);setScratchcardsVisible(false);lobbyCommand('lobby.scratchcards.close');setDailyOpen(false);setGambitOpen(false);setArcadeOpen(false);}
       else if(message.type==='lobby.shop.hide'){setShopVisible(false);}
     });
     return stop;
@@ -406,7 +405,7 @@ function LobbyApp() {
     lobbyCommand('lobby.records.close');
   };
   const openRecords = (page:RecordsPage) => {
-    setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);
+    setGambitOpen(false);setArcadeOpen(false);
     if(scratchcardsVisible)closeScratchcards();
     if(shopVisible)closeShop();
     setRecordsVisible(page);setDailyOpen(false);setShopNotice(null);setRecordsPending(null);setProfilePrestigeResult(null);
@@ -430,7 +429,7 @@ function LobbyApp() {
   const openScratchcards = () => {
     if(shopVisible)closeShop();
     if(recordsVisible)closeRecords();
-    setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);
+    setGambitOpen(false);setArcadeOpen(false);
     setDailyOpen(false);
     setScratchcardsVisible(true);
     setScratchcardsLoaded(!embeddedLobby);
@@ -449,7 +448,7 @@ function LobbyApp() {
     lobbyCommand('lobby.scratchcards.collect',id);
   };
   const openShop = () => {
-    setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);
+    setGambitOpen(false);setArcadeOpen(false);
     if(scratchcardsVisible)closeScratchcards();
     if(recordsVisible)closeRecords();
     setShopNotice(null);
@@ -470,16 +469,16 @@ function LobbyApp() {
     if(recordsVisible)closeRecords();
     if(id===ARCADE_MODE_ID||id===HOTLINE_MODE_ID||id==='midnight-valley'||data.modes.some(mode=>mode.id===id&&mode.enabled))rememberSelection(id);
     setValleyOpen(false);setHotlineOpen(false);
-    if(id===HOTLINE_MODE_ID){setDailyOpen(false);setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);setHotlineOpen(true);return;}
-    if(id==='midnight-valley'){setDailyOpen(false);setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);setValleyOpen(true);return;}
+    if(id===HOTLINE_MODE_ID){setDailyOpen(false);setGambitOpen(false);setArcadeOpen(false);setHotlineOpen(true);return;}
+    if(id==='midnight-valley'){setDailyOpen(false);setGambitOpen(false);setArcadeOpen(false);setValleyOpen(true);return;}
     if(id==='roulette'&&!embeddedLobby){window.location.href='./roulette.html';return;}
     if(id===ARCADE_MODE_ID){
       setDailyOpen(false);setFilter('all');setArcadeOpen(true);
       return;
     }
-    setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);
+    setGambitOpen(false);setArcadeOpen(false);
     if(id==='midnight-gambit'){setDailyOpen(false);setGambitResume(resume);setGambitOpen(true);return;}
-    if(id==='texas-holdem'){setDailyOpen(false);setPokerOpen(true);return;}
+    if(id==='texas-holdem'&&!embeddedLobby){window.location.href='./poker.html';return;}
     lobbyCommand('lobby.open',id);
   };
   const openMode=(id:string,resume=false)=>{
@@ -505,7 +504,7 @@ function LobbyApp() {
   };
   const chooseNav = (id:Filter)=>{
     cancelFilterMotion();
-    setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);
+    setGambitOpen(false);setArcadeOpen(false);
     if(id==='scratchcards'){openScratchcards();return;}
     if(scratchcardsVisible)closeScratchcards();
     if(id==='collections') {openProgression("Collector's Album");return;}
@@ -543,7 +542,7 @@ function LobbyApp() {
   // Arcade is a local selection screen; it does not issue an unknown native game route.
   // Preserve the artwork DOM and its Pixi scene objects while a subpage is
   // open. Hiding instead of unmounting prevents delayed icon reconstruction.
-  const lobbyContentVisible=recordsVisible===null&&!shopVisible&&!scratchcardsVisible&&!arcadeOpen&&!pokerOpen&&!gambitOpen&&!valleyOpen&&!hotlineOpen;
+  const lobbyContentVisible=recordsVisible===null&&!shopVisible&&!scratchcardsVisible&&!arcadeOpen&&!gambitOpen&&!valleyOpen&&!hotlineOpen;
   useEffect(()=>{
     if(!lobbyContentVisible)cancelFilterMotion();
   },[lobbyContentVisible]);
@@ -588,7 +587,7 @@ function LobbyApp() {
     <header className="lobby-topbar">
       <button className="lobby-brand" type="button"
         onPointerDown={event=>{if(event.pointerType!=='touch')event.preventDefault();}}
-        onClick={event=>{cancelFilterMotion();if(event.detail>0)event.currentTarget.blur();if(shopVisible)closeShop();if(recordsVisible)closeRecords();if(scratchcardsVisible)closeScratchcards();setGambitOpen(false);setPokerOpen(false);setArcadeOpen(false);setDailyOpen(false);setFilter('all');}}>
+        onClick={event=>{cancelFilterMotion();if(event.detail>0)event.currentTarget.blur();if(shopVisible)closeShop();if(recordsVisible)closeRecords();if(scratchcardsVisible)closeScratchcards();setGambitOpen(false);setArcadeOpen(false);setDailyOpen(false);setFilter('all');}}>
         <span className="brand-spade" aria-hidden="true">♠</span>
         <span><b>THE MIDNIGHT CLUB</b><i>CASINO &amp; GAMES</i></span>
       </button>
@@ -621,7 +620,7 @@ function LobbyApp() {
         ↪ <span>{de?'Beenden':'Exit'}</span>
       </button>
     </header>
-    <div className={'lobby-body '+(lobbyContentVisible?'dashboard-layout dashboard-collapsed editorial-layout '+(home?'editorial-home-layout ':dailyPage?'editorial-daily-layout ':'editorial-category-layout '):'')+(scratchcardsVisible?'scratch-active':shopVisible?'shop-active':recordsVisible||pokerOpen||gambitOpen?'records-active':arcadeOpen?'arcade-active':'')}>
+    <div className={'lobby-body '+(lobbyContentVisible?'dashboard-layout dashboard-collapsed editorial-layout '+(home?'editorial-home-layout ':dailyPage?'editorial-daily-layout ':'editorial-category-layout '):'')+(scratchcardsVisible?'scratch-active':shopVisible?'shop-active':recordsVisible||gambitOpen?'records-active':arcadeOpen?'arcade-active':'')}>
       <nav className="lobby-nav editorial-nav" aria-label={de?'Casino-Navigation':'Casino navigation'}>
         <div className="lobby-nav-scroll" ref={navScroll}>
         <div ref={navMarker} className="lobby-nav-selection-track" aria-hidden="true"/>
@@ -707,7 +706,6 @@ function LobbyApp() {
         onBack={()=>{closeScratchcards();setFilter('all');}}
         onBuy={buyScratchcard} onCollect={collectScratchcard}/>:
 
-      pokerOpen?<PokerScreen language={data.language} onBack={()=>setPokerOpen(false)}/>:
       arcadeOpen?<ArcadeMenu language={data.language} onBack={()=>setArcadeOpen(false)}/>:null}
       <main className={'lobby-main editorial-main '+(home?'editorial-home-main':dailyPage?'editorial-daily-main':'editorial-category-main')} style={{display:lobbyContentVisible?undefined:'none'}}>
         {home&&lobbyContentVisible&&<EditorialHome data={data} modes={allModes} recent={libraryPreferences.recent}

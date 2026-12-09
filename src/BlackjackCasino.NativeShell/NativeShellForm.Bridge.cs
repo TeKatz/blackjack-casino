@@ -98,12 +98,21 @@ internal sealed partial class NativeShellForm
                 case "lobby.gambit.command" when activeMode is null && listening && ready:
                     Post("lobby.gambit.snapshot",runtime.ApplyGambit(root));
                     break;
-                case "lobby.poker.ready" when activeMode is null && listening && ready:
-                    Post("lobby.poker.snapshot",runtime.PokerSnapshot());
+                case "poker.ready" when activeMode == "texas-holdem":
+                    listening = true;
+                    Post("poker.snapshot",runtime.PokerSnapshot());
                     break;
-                case "lobby.poker.command" when activeMode is null && listening && ready:
-                    Post("lobby.poker.snapshot",runtime.ApplyPoker(root));
-                    RefreshLobbySnapshot();
+                case "poker.ui-ready" when activeMode == "texas-holdem" && listening:
+                    ready = true;
+                    watchdog.Stop();
+                    status.Text = runtime.Status;
+                    RevealRouteWhenReady();
+                    break;
+                case "poker.command" when activeMode == "texas-holdem" && listening && ready:
+                    Post("poker.snapshot",runtime.ApplyPoker(root));
+                    break;
+                case "poker.close" when activeMode == "texas-holdem" && ready:
+                    BeginInvoke(new Action(ReturnToHome));
                     break;
                 case "lobby.open" when activeMode is null && listening && ready && !runtime.ScratchcardRequiresRestart:
                 {
