@@ -723,7 +723,9 @@ internal static class NativeShellWebSmoke
                                       const pic=tile.querySelector('.nine-symbol-art'),wrap=tile.querySelector('.nine-symbol-wrap');
                                       if(!pic||!wrap||tile.dataset.reelSurface!=='velvet'||!pic.complete||pic.naturalWidth===0)return false;
                                       const a=tile.getBoundingClientRect(),b=pic.getBoundingClientRect();
-                                      return b.width>0&&b.height>=Math.min(a.width,a.height)*.85&&b.left>=a.left-1&&b.right<=a.right+1&&b.top>=a.top-1&&b.bottom<=a.bottom+1;
+                                      return b.width>0&&b.height>=Math.min(a.width,a.height)*.85&&Math.abs(b.width-b.height)<=1
+                                        &&Math.abs((b.left+b.right-a.left-a.right)/2)<=1&&Math.abs((b.top+b.bottom-a.top-a.bottom)/2)<=1
+                                        &&b.left>=a.left-1&&b.right<=a.right+1&&b.top>=a.top-1&&b.bottom<=a.bottom+1;
                                     });})()
                                     """;
                                 bool tileOk=false;
@@ -732,7 +734,19 @@ internal static class NativeShellWebSmoke
                                     if(await form.BrowserCore!.ExecuteScriptAsync(tileProbe)=="true"){tileOk=true;break;}
                                     await Task.Delay(100);
                                 }
-                                if(!tileOk)throw new InvalidOperationException("Nine Lives uniform reel tile geometry failed at "+target.Width);
+                                if(!tileOk)
+                                {
+                                    const string tileDiagnostics = """
+                                        (()=>({viewport:[innerWidth,innerHeight],ornaments:!!document.querySelector('.nine-cabinet-ornaments'),legacy:!!document.querySelector('.nine-galaxy-scene'),
+                                          cells:[...document.querySelectorAll('.nine-reel-column > .nine-cell')].map(t=>{
+                                            const p=t.querySelector('.nine-symbol-art'),w=t.querySelector('.nine-symbol-wrap');
+                                            return {symbol:t.dataset.symbol,surface:t.dataset.reelSurface,tile:t.getBoundingClientRect().toJSON(),
+                                              wrap:w?.getBoundingClientRect().toJSON(),image:p?.getBoundingClientRect().toJSON(),loaded:p?.complete,natural:p?.naturalWidth};
+                                          })}))()
+                                        """;
+                                    string details=await form.BrowserCore!.ExecuteScriptAsync(tileDiagnostics);
+                                    throw new InvalidOperationException("Nine Lives uniform reel tile geometry failed at "+target.Width+": "+details);
+                                }
                             }
                             // A bigger viewport must not make a slot cabinet occupy a
                             // smaller share of the screen or leave its title at FHD size.

@@ -16,9 +16,14 @@
  content:"";position:absolute;inset:5px;border:1px solid #d5ad7930;border-radius:5px;
  pointer-events:none;z-index:0;
 }
-.nine-symbol-wrap{position:absolute;inset:1px 3px;display:grid;place-items:center;min-width:0;min-height:0;z-index:1}
+.nine-symbol-wrap{position:absolute;inset:1px 3px;display:block;container-type:size;min-width:0;min-height:0;z-index:1}
 .nine-reel-tile .nine-symbol-art{
- display:block;width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:1;object-fit:contain;
+ /* The old grid's intrinsic auto tracks could size the image to the entire
+    cell width, then resolve height:100% against that oversized track.
+    Explicitly size a square against the shorter dimension of the wrapper. */
+ position:absolute;left:50%;top:50%;translate:-50% -50%;
+ display:block;width:min(100cqw,100cqh);height:min(100cqw,100cqh);
+ max-width:100%;max-height:100%;aspect-ratio:1;object-fit:contain;
  pointer-events:none;user-select:none;image-rendering:auto;mix-blend-mode:normal;
  /* Keep the original framed artwork and nearly all of the square image.
     A narrow edge fade integrates the source into the velvet, without
@@ -107,3 +112,7 @@
 .nine-reels{background:linear-gradient(145deg,#191020,#080815 70%);border-color:#c6a474;box-shadow:0 0 0 2px #e4c28a55,0 0 0 5px #342036,0 10px 24px #000a,inset 0 0 0 1px #e0b57666}
 .nine-reels::before{content:"";position:absolute;inset:3px;border:1px solid #e8c59155;border-radius:9px;pointer-events:none;z-index:5}
 @media(max-width:850px){.nine-cabinet-ornaments svg{opacity:.3;width:48px;height:34px}.nine-cabinet-ornaments svg:last-child{right:13%}}
+
+/* Keep the image inside the tile even while the result highlight plays. */
+.nine-cell.winning .nine-symbol-art,.nine-cell.frenzy .nine-symbol-art{animation-name:nine-contained-win-pulse}
+@keyframes nine-contained-win-pulse{50%{filter:brightness(1.25)}}
