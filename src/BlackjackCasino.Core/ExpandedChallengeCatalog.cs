@@ -113,7 +113,7 @@ public static class ExpandedChallengeCatalog
         Add("dice-multi-kniffel-1", ChallengeCategory.MidnightDice, "Double Delight", "Complete 1 games with at least two Kniffels in each.", "Doppelt hält besser", "Beende 1 Partien mit jeweils mindestens zwei Kniffeln.", 1m, 350, p => p.Kniffel.MultipleKniffelGames, false);
         Add("dice-multi-kniffel-10", ChallengeCategory.MidnightDice, "Fivefold Fortune", "Complete 10 games with at least two Kniffels in each.", "Fünffaches Glück", "Beende 10 Partien mit jeweils mindestens zwei Kniffeln.", 10m, 1000, p => p.Kniffel.MultipleKniffelGames, true);
         Add("dice-no-scratch-1", ChallengeCategory.MidnightDice, "Full Sheet", "Complete a game with positive points in every category.", "Das volle Blatt", "Beende eine Partie mit positiven Punkten in jeder Kategorie.", 1m, 500, p => p.Kniffel.NoScratchGames, true);
-        Add("mastery-main-modes-12", ChallengeCategory.Mastery, "World Traveler", "Complete a round, spin, order, game or expedition in all 12 main casino modes.", "Weltenbummler", "Schließe in allen zwölf Hauptspielmodi eine Runde, einen Spin, einen Auftrag, ein Spiel oder eine Expedition ab.", 12m, 500, p => MainModes(p), false);
+        Add("mastery-main-modes-12", ChallengeCategory.Mastery, "World Traveler", "Complete a round, spin, order or game in all 11 original remaining main casino modes.", "Weltenbummler", "Schließe in allen elf verbleibenden ursprünglichen Hauptspielmodi eine Runde, einen Spin, einen Auftrag oder ein Spiel ab.", 11m, 500, p => MainModes(p), false);
         Add("mastery-lounge-variety-4", ChallengeCategory.Mastery, "A Beautiful Evening", "Complete games in 4 different puzzle and strategy lounge modes.", "Ein schöner Abend", "Schließe Spiele in 4 verschiedenen Rätsel- und Strategiespielen der Lounge ab.", 4m, 350, p => LoungeModes(p), false);
         Add("mastery-lounge-variety-7", ChallengeCategory.Mastery, "Lounge Explorer", "Complete games in 7 different puzzle and strategy lounge modes.", "Lounge-Entdecker", "Schließe Spiele in 7 verschiedenen Rätsel- und Strategiespielen der Lounge ab.", 7m, 700, p => LoungeModes(p), false);
         Add("mastery-arcade-expert-10", ChallengeCategory.Mastery, "Arcade Enthusiast", "Reach the Expert score challenge in 10 different Arcade games.", "Arcade-Enthusiast", "Erreiche die Experten-Punkte-Challenge in 10 verschiedenen Arcade-Spielen.", 10m, 1500, p => ArcadeExperts(p), false);
@@ -202,7 +202,7 @@ public static class ExpandedChallengeCatalog
         p.Slots.Spins > 0, p.IndianRuby.Spins > 0, p.NeonVault.Spins > 0, p.NineLives.Spins > 0,
         p.Manor.PaidSpins + p.Manor.FreeSpins > 0, p.Kniffel.CompletedGames > 0,
         p.ExpandedChallenges.EmpirePeakLevels > 0, p.MidnightMerge.OrdersCompleted > 0,
-        LoungeModes(p) > 0 || p.Adventure.RunsCompleted > 0, p.ExpandedChallenges.DescentAttempts > 0,
+        LoungeModes(p) > 0 || p.Adventure.RunsCompleted > 0,
     }.Count(x => x);
     private static int LoungeModes(PlayerProfileState p) => new bool[]
     {

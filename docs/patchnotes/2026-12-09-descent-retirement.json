@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "descent",
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "maintenance",
+      "title": "Midnight Descent leaves the club",
+      "titleDe": "Midnight Descent verlässt den Club",
+      "description": "Midnight Descent has been moved out of the casino into a paused standalone project. Existing earned rewards remain available.",
+      "descriptionDe": "Midnight Descent wurde als pausiertes Einzelprojekt ausgelagert. Bereits erspielte Belohnungen bleiben erhalten."
+    }
+  ]
+}

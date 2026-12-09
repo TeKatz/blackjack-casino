@@ -121,19 +121,15 @@ jobs:
           New-Item -ItemType Directory -Path artifacts/app/tools/updater -Force | Out-Null
           Copy-Item artifacts/updater/BlackjackCasino.Updater.exe artifacts/app/tools/updater/BlackjackCasino.Updater.exe
 
-      - name: Export and smoke-test Godot Midnight Descent
-        shell: pwsh
-        run: ./tools/build_midnight_descent.ps1 -OutputDirectory artifacts/app/MidnightDescent
-
       - name: Verify native casino and Midnight Manor frontend assets
         shell: pwsh
         run: |
           foreach ($executable in @("BlackjackCasino.NativeShell.exe", "BlackjackCasino.Desktop.exe",
-            "tools/updater/BlackjackCasino.Updater.exe", "MidnightDescent/MidnightDescent.exe",
-            "MidnightDescent/MidnightDescent.pck")) {
+            "tools/updater/BlackjackCasino.Updater.exe")) {
             if (!(Test-Path "artifacts/app/$executable")) { throw "Native package lacks: $executable" }
           }
           if (Test-Path artifacts/app/MidnightIndustries) { throw "Retired game must not be packaged" }
+          if (Test-Path artifacts/app/MidnightDescent) { throw "Retired game must not be packaged" }
           if (Test-Path artifacts/app/BlackjackCasino.MigrationDiagnostics.exe) {
             throw "The offline migration diagnostic executable must not be packaged."
           }

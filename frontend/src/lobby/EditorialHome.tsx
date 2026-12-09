@@ -18,7 +18,7 @@ type Props={data:LobbySnapshot;modes:readonly LobbyMode[];recent:readonly string
 export function selectEditorialModes(modes:readonly LobbyMode[],recent:readonly string[],gambitResume:boolean){
  const available=new Map(modes.filter(m=>m.enabled).map(m=>[m.id,m]));
  const byIds=(ids:readonly string[])=>[...new Set(ids)].flatMap(id=>{const mode=available.get(id);return mode?[mode]:[];});
- const featured=byIds(['midnight-descent','midnight-gambit','indian-ruby','midnight-hotline']);
+ const featured=byIds(['midnight-gambit','indian-ruby','midnight-hotline']);
  const resume=byIds([...(gambitResume?['midnight-gambit']:[]),...recent]).filter(mode=>mode.id!=='chill-lounge').slice(0,3);
  const relaxed=byIds(['chill-lounge','midnight-valley']);
  return {featured:featured.length?featured:[...available.values()].slice(0,1),resume,relaxed};

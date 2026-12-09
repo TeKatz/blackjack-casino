@@ -22,7 +22,7 @@ internal sealed record LobbyProgressSnapshot(
         ChallengeDefinition? closest = null;
         decimal value = 0, fraction = -1;
         int ready = 0; long coins = 0;
-        foreach (ChallengeDefinition challenge in ChallengeRegistry.All)
+        foreach (ChallengeDefinition challenge in ChallengeRegistry.Visible(profile))
         {
             if (ChallengeRegistry.IsClaimed(profile, challenge)) continue;
             decimal progress = Math.Max(0, ChallengeRegistry.Progress(profile, challenge));

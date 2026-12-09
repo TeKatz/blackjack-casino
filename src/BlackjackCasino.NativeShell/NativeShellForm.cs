@@ -110,7 +110,6 @@ internal sealed partial class NativeShellForm : Form
     // Process lifetime only: a newly-created lobby WebView must not reopen News
     // after visiting a game. Never persist this flag in the player's profile.
     private bool startupNewsAcknowledged;
-    private Process? descentProcess;
     private EmpireModernSession? empireEpoch;
     private NativeLoungeCaseBoardForm? loungeBoard;
     private NativeEmpireDetachedForm? detachedEmpire;
@@ -134,7 +133,6 @@ internal sealed partial class NativeShellForm : Form
         profileDirectory ??= HostPreviewStorage.DefaultDirectory(localAppData);
         profileDirectory = HostPreviewStorage.RequireIsolatedDirectory(profileDirectory, localAppData);
         runtime = new NativeCasinoRuntime(profileDirectory);
-        if (managedRelease && !unattendedSmoke) runtime.SyncInstalledDescentChallenges();
         lobbyController = new NativeLobbyController(runtime);
         environment = new Lazy<Task<CoreWebView2Environment>>(() =>
             CoreWebView2Environment.CreateAsync(
@@ -280,12 +278,6 @@ internal sealed partial class NativeShellForm : Form
         closing = true;
         DisposeResolutionPreview();
         lobbyEmpireRefresh.Stop();
-        if (descentProcess is { HasExited: false } process)
-        {
-            try { process.Kill(); }
-            catch (InvalidOperationException) { }
-            catch (System.ComponentModel.Win32Exception) { }
-        }
         empireRefresh.Stop();
         loungeRefresh.Stop();
         loungeTowerRefresh.Stop();

@@ -4,11 +4,11 @@ import { fallbackLobby, isLobbyEmpireCreditsMessage, isLobbySnapshot } from '../
 describe('Modern lobby bridge: read-only C# snapshots', () => {
   it('accepts the twelve-mode offline preview and every mode identifier is unique', () => {
     expect(isLobbySnapshot(fallbackLobby)).toBe(true);
-    expect(fallbackLobby.modes).toHaveLength(12);
-    expect(new Set(fallbackLobby.modes.map(mode => mode.id)).size).toBe(12);
+    expect(fallbackLobby.modes).toHaveLength(11);
+    expect(new Set(fallbackLobby.modes.map(mode => mode.id)).size).toBe(11);
     expect(fallbackLobby.modes.map(mode => mode.id)).toEqual([
       'roulette', 'blackjack', 'kniffel', 'chill-lounge', 'casino-empire', 'midnight-reels',
-      'indian-ruby', 'neon-vault', 'nine-lives', 'midnight-manor', 'midnight-descent', 'midnight-merge',
+      'indian-ruby', 'neon-vault', 'nine-lives', 'midnight-manor', 'midnight-merge',
     ]);
   });
 

@@ -17,6 +17,9 @@ def verify_artwork(archive, root=ROOT):
     folded = {name.casefold() for name in names}
     if len(folded) != len(names):
         raise ValueError("Package contains duplicate or case-conflicting file paths")
+    for name in folded:
+        if name.startswith('midnightdescent/'):
+            raise ValueError(f"Retired standalone game in ZIP: {name}")
     for entry in retired:
         path = "ModernFrontend/" + entry["target"].removeprefix("frontend/public/")
         if path.casefold() in folded:

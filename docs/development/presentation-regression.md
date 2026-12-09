@@ -4,7 +4,7 @@ The player-facing casino runs in the native WinForms/WebView2 host using **local
 
 ## Lobby and game navigation
 
-- Verify all 11 top-level casino route identities, native C# availability decisions, the separate Midnight Descent process and the detachable Casino Empire view.
+- Verify all 11 top-level casino route identities, native C# availability decisions, the detachable Casino Empire view and absence of retired standalone routes.
 - The lobby must preserve existing PixiJS tile objects across category or tab changes. **No visible morph from interim tile geometry** should occur on return or tab switching.
 - Hover, click, focus, touch targets and tab selection must not resize or scramble unrelated tiles.
 - Opening and returning from every local game must preserve the settled C# state, running wallet, audio settings and animations.

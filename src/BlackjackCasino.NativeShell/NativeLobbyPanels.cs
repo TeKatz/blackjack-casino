@@ -59,7 +59,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         ChallengeCategory.Arcade => "Arcade Games",
         ChallengeCategory.SunsetRuby => "Sunset Ruby",
         ChallengeCategory.CasinoEmpire => "Casino Empire",
-        ChallengeCategory.MidnightDescent => "Midnight Descent",
+        ChallengeCategory.MidnightDescent => "Legacy achievements",
         ChallengeCategory.MidnightGambit => "Midnight Gambit",
         ChallengeCategory.Collection => "Collection Album",
         ChallengeCategory.Scratchcards => "Scratchcards",
@@ -87,7 +87,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         runtime.SyncGambitChallenges();
         PlayerProfileState profile = progressionController!.Profile;
         bool german = runtime.Preferences.Language == UiLanguagePreference.German;
-        var entries = ChallengeRegistry.All.Select(challenge =>
+        var entries = ChallengeRegistry.Visible(profile).Select(challenge =>
         {
             decimal progress = ChallengeRegistry.Progress(profile, challenge);
             bool complete = progress >= challenge.Goal;

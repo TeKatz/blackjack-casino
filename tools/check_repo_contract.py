@@ -132,7 +132,7 @@ def main() -> int:
             ".github/workflows/repository-hygiene.yml",
             ".github/workflows/modern-frontend.yml",
             ".github/workflows/presentation-regression.yml",
-            ".github/workflows/midnight-descent.yml",
+            ".github/workflows/godot-manor.yml",
         ):
             candidate = ROOT / path
             if candidate.is_file():

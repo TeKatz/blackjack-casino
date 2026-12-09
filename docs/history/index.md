@@ -128,10 +128,12 @@ The following documents describe earlier versions, migration phases or supersede
 - `docs/tower-defense-phase2.md` → [docs/games/midnight-bastion.md](../../docs/games/midnight-bastion.md)
 - `docs/gambit-assets.md` → [docs/games/midnight-gambit/assets.md](../../docs/games/midnight-gambit/assets.md)
 - `docs/gambit-story.md` → [docs/games/midnight-gambit/story.md](../../docs/games/midnight-gambit/story.md)
-- `docs/midnight-descent.md` → [docs/games/midnight-descent/gameplay.md](../../docs/games/midnight-descent/gameplay.md)
-- `docs/midnight-descent-ui-v2.md` → [docs/games/midnight-descent/art-and-ui.md](../../docs/games/midnight-descent/art-and-ui.md)
+- `docs/midnight-descent.md` → [docs/games/midnight-descent/gameplay.md](https://github.com/TeKatz/casino-anomaly/tree/5aaee782c7a1cb5ba8bdc5584ff0c887a32a365f/experiments/midnight-descent)
+- `docs/midnight-descent-ui-v2.md` → [docs/games/midnight-descent/art-and-ui.md](https://github.com/TeKatz/casino-anomaly/tree/5aaee782c7a1cb5ba8bdc5584ff0c887a32a365f/experiments/midnight-descent)
 - `docs/development/asset-provenance.md` → [docs/legal/asset-provenance.md](../../docs/legal/asset-provenance.md)
 - `docs/development/native-runtime-licensing.md` → [docs/legal/native-runtime-licensing.md](../../docs/legal/native-runtime-licensing.md)
 - `docs/development/audio-comparison.json` → [docs/legal/audio-comparison.json](../../docs/legal/audio-comparison.json)
 - `COMMUNITY-CONTENT.md` → [docs/legal/COMMUNITY-CONTENT.md](../../docs/legal/COMMUNITY-CONTENT.md)
 - `THIRD-PARTY-NOTICES.txt` → [docs/legal/THIRD-PARTY-NOTICES.txt](../../docs/legal/THIRD-PARTY-NOTICES.txt)
+
+Midnight Descent was relocated as a paused standalone project to [Casino Anomaly](https://github.com/TeKatz/casino-anomaly/tree/5aaee782c7a1cb5ba8bdc5584ff0c887a32a365f/experiments/midnight-descent).

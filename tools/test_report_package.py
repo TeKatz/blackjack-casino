@@ -18,7 +18,7 @@ class PackageReportTests(unittest.TestCase):
             with ZipFile(package, "w", compression=ZIP_DEFLATED) as archive:
                 archive.writestr("ModernFrontend/album/a.png", b"sample")
                 archive.writestr("ModernFrontend/lobby/a.png", b"sample")
-                archive.writestr("MidnightDescent/game.pck", b"unique")
+                archive.writestr("ModernFrontend/manor3d/game.pck", b"unique")
                 archive.writestr("empty/", b"")
             subprocess.run([sys.executable, str(Path(__file__).with_name("report_package.py")),
                             str(package), "--output", str(output)], check=True)
@@ -51,6 +51,7 @@ class PackageReportTests(unittest.TestCase):
                 (b"changed", None, False),
                 (b"original", old, False),
                 (b"original", path.upper(), False),
+                (b"original", "MidnightDescent/MidnightDescent.pck", False),
             ):
                 with ZipFile(package, "w") as archive:
                     archive.writestr(path, contents)

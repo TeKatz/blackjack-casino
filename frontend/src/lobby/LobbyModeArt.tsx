@@ -1,7 +1,7 @@
 import {Figure,Icon} from './GambitArt';
 import {RubySymbolArt} from '../indianRuby/SymbolArt';
 import './lobbyModeArt.css';
-export const LOBBY_ART_IDS=["blackjack","roulette","texas-holdem","kniffel","chill-lounge","casino-empire","midnight-reels","neon-vault","nine-lives","midnight-manor","indian-ruby","midnight-merge","midnight-valley","arcade-games","midnight-gambit","midnight-descent","midnight-hotline"] as const;
+export const LOBBY_ART_IDS=["blackjack","roulette","texas-holdem","kniffel","chill-lounge","casino-empire","midnight-reels","neon-vault","nine-lives","midnight-manor","indian-ruby","midnight-merge","midnight-valley","arcade-games","midnight-gambit","midnight-hotline"] as const;
 export type LobbyArtId=typeof LOBBY_ART_IDS[number];
 export type LobbyArtFormat='tile'|'wide';
 export const hasLobbyModeArt=(id:string):id is LobbyArtId=>(LOBBY_ART_IDS as readonly string[]).includes(id);

@@ -27,7 +27,7 @@
 | --- | --- |
 | Casino floor | Blackjack, Roulette, Texas Hold'em, Midnight Dice, Scratchcards |
 | Original slots | Midnight Reels, Midnight Manor, Sunset Ruby, Neon Vault, Nine Lives |
-| Adventures | Midnight Gambit, Midnight Descent, Midnight Hotline (ASTER), Midnight Valley |
+| Adventures | Midnight Gambit, Midnight Hotline (ASTER), Midnight Valley |
 | Strategy and management | Midnight Merge, Casino Empire, Midnight Bastion |
 | Arcade & Chill Lounge | Skill games, Sudoku, Solitaire, Mahjong, Nonograms, Jigsaw and more |
 

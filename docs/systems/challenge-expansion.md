@@ -17,3 +17,7 @@ Meta goals count distinct modes, distinct Arcade expert milestones, endgame comp
 The board groups games into four areas and offers category completion/ready counts, progress/reward/name sorting, Endgame/exclusive-reward filters, 12-card pages and the existing all-rewards action. The lobby and account board now share the unified registry, including Adventure; individual Adventure claims work through the native adapter.
 
 Daily/weekly rotations, hidden achievements, separate profile showcases and new art-backed cosmetic assets are intentionally outside this permanent expansion. Further skill-specific tracking should use durable completion receipts and never synthesize older achievements from unrelated counters.
+
+## Retired Descent challenges
+
+Descent is no longer a playable casino mode. The native challenge registry retains historical IDs and saved facts for existing claims and earned rewards. Incomplete Descent goals are excluded from the lobby challenge board; the standalone game no longer imports progress into the casino. World Traveler requires the eleven remaining original modes, with its original reward ID retained.

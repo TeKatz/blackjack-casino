@@ -12,7 +12,7 @@ The repository remains publicly readable. The [proprietary project license](../.
 | Synthesized music and soundfont | [Music notes](../../src/BlackjackCasino.Assets/Music/README.md), [GeneralUser GS license](../../src/BlackjackCasino.Assets/Music/GeneralUser-GS-license.txt) |
 | Midnight Valley UI | [Pixemith original asset manifest](../../src/BlackjackCasino.Assets/Valley/Pixemith/manifest.json), [CC0 license included in upload](../../src/BlackjackCasino.Assets/Valley/Pixemith/LICENSE.txt), [original source](https://arslaneren-dev.itch.io/free-pixel-ui-pack) |
 | Imported soundtracks | [Track inventory and source licenses](../../src/BlackjackCasino.Assets/Music/Licensed/README.md) |
-| Godot and included fonts | [Godot license](../../games/shared/licenses/GODOT-LICENSE.txt), [copyright](../../games/shared/licenses/GODOT-COPYRIGHT.txt), [Alegreya Sans](../../games/midnight-descent/fonts/OFL-AlegreyaSans.txt), [Cinzel](../../games/midnight-descent/fonts/OFL-Cinzel.txt) |
+| Godot | [Godot license](../../games/shared/licenses/GODOT-LICENSE.txt), [copyright](../../games/shared/licenses/GODOT-COPYRIGHT.txt) |
 
 ## Central release notices
 
@@ -25,7 +25,7 @@ All four imported soundtracks match the documented CC0 source recordings. The [a
 
 ## Project-owner provenance declaration — 2026-12-08
 
-The recorded origin of the previously unresolved project-generated graphics in Collection / album, Jigsaw Puzzle, Chill Lounge, older lobby artwork, Tower Defense, Midnight Manor 3D and Midnight Descent is ChatGPT (OpenAI), based on the dated project-owner provenance declaration. The declaration applies to the project's own generated graphics at snapshot `428e434a5d181a58125d84fcd0cc4d89da24ac08`. It does not override documented external assets or imply that imported files, fonts, software, music or third-party components were AI-generated. The asset registry records this as an owner declaration, not independently verified per-file generation metadata. Review applicable AI disclosure requirements and third-party rights before commercial release. No claim of copyright exclusivity or new public license is made.
+The recorded origin of the previously unresolved project-generated graphics in Collection / album, Jigsaw Puzzle, Chill Lounge, older lobby artwork, Tower Defense and Midnight Manor 3D is ChatGPT (OpenAI), based on the dated project-owner provenance declaration. The declaration applies to the project's own generated graphics at snapshot `428e434a5d181a58125d84fcd0cc4d89da24ac08`. It does not override documented external assets or imply that imported files, fonts, software, music or third-party components were AI-generated. The asset registry records this as an owner declaration, not independently verified per-file generation metadata. Review applicable AI disclosure requirements and third-party rights before commercial release. No claim of copyright exclusivity or new public license is made.
 
 The two ASTER Hotline photographs `frontend/src/hotline/assets/yuki.webp` and `frontend/src/hotline/assets/sora.webp` are photographs taken with the project owner's phone, with commercial use in The Midnight Club expressly permitted by the dated photographer declaration. No separate redistribution license for the original photos is granted. Personal identifying metadata is not added to the register.
 
@@ -34,3 +34,5 @@ The Gambit story-art archive records supply exact original source URLs for the t
 ## Asset registry review (2026-12-08)
 
 The repository snapshot `7b4065a1c5ff9168c55b843d7d175f01c1789051` contains 809 tracked media files. The central registry contains 31 external asset or production-tool source entries, with concrete source-file patterns and links to the original source records. Required CC BY notices, OFL files, retained Gambit/Valley license and credit records and soundtrack checksums are validated by the release tools. The repository contract verifies registry consistency, presence of the source patterns, and the four audio evidence records. The review covers the current tracked asset inventory and documented provenance, not a fresh independent legal or visual similarity assessment of every file. Project-generated graphics rely on the recorded provenance declaration; platform AI disclosure and third-party rights review remain separate release requirements. GeneralUser GS's sample-provenance caveat remains documented in the shipped license. No new public license for the game or its own artwork is granted.
+
+The retired Midnight Descent project and its font licenses are preserved in the [standalone experiment](https://github.com/TeKatz/casino-anomaly/tree/5aaee782c7a1cb5ba8bdc5584ff0c887a32a365f/experiments/midnight-descent).

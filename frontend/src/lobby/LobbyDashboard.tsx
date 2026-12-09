@@ -10,7 +10,7 @@ export function SunsetLobbyArt(){
 }
 export function featuredModes(modes:readonly LobbyMode[]){
  const available=modes.filter(m=>m.enabled);
- const ordered=['indian-ruby','midnight-gambit','midnight-descent'].flatMap(id=>available.filter(m=>m.id===id));
+ const ordered=['indian-ruby','midnight-gambit','midnight-hotline'].flatMap(id=>available.filter(m=>m.id===id));
  return ordered.length?ordered:available.slice(0,1);
 }
 export function continueModes(modes:readonly LobbyMode[],recent:readonly string[],gambitResume:boolean){

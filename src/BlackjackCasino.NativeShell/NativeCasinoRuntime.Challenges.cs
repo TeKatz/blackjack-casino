@@ -1,4 +1,3 @@
-using System.Text.Json;
 using BlackjackCasino.Core;
 using BlackjackCasino.Core.Empire;
 using BlackjackCasino.Core.Scratchcards;
@@ -21,21 +20,5 @@ internal sealed partial class NativeCasinoRuntime
     internal void SyncEmpireChallenges() =>
         Profile.ExpandedChallenges = NativeChallengeFacts.Empire(Profile.ExpandedChallenges, empire.Snapshot);
 
-    internal void SyncInstalledDescentChallenges()
-    {
-        // Godot already owns a separate machine-local save. Only the production
-        // host imports its bounded read-only summary, never test/candidate saves.
-        string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "Godot", "app_userdata", "Midnight Descent", "descent_challenges.json");
-        try
-        {
-            if (!File.Exists(path) || new FileInfo(path).Length > 4096) return;
-            Profile.ExpandedChallenges = NativeChallengeFacts.Descent(Profile.ExpandedChallenges, File.ReadAllText(path));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-        {
-            // A missing/unreadable optional export must not block casino startup.
-        }
-    }
 }
 

@@ -49,7 +49,6 @@
     <Content Include="../../docs/legal/THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../frontend/src/lobby/asset-licenses.json" Link="Licenses/ASSET-LICENSES.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../BlackjackCasino.Assets/Music/GeneralUser-GS-license.txt" Link="Licenses/GeneralUser-GS-license.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="../../games/midnight-descent/fonts/OFL-*.txt" Link="Licenses/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="'$(PlayerNewsFile)' != ''">
     <Content Include="$(PlayerNewsFile)" Link="release-notes.json"

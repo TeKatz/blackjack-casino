@@ -43,6 +43,19 @@ public sealed class ChallengeExpansionTests
     }
 
     [Fact]
+    public void RetiredDescentGoalsPreserveEarnedClaimsButNeverBlockActiveMastery()
+    {
+        var profile = new PlayerProfileState();
+        _ = new ProgressionService(profile);
+        Assert.DoesNotContain(ChallengeRegistry.Visible(profile), c => c.Category == ChallengeCategory.MidnightDescent);
+        profile.ExpandedChallenges = profile.ExpandedChallenges with { DescentAttempts = 1 };
+        Assert.Contains(ChallengeRegistry.Visible(profile), c => c.Id == "descent-attempts-1");
+        Assert.True(new ProgressionService(profile).ClaimChallenge("descent-attempts-1").Success);
+        Assert.Contains("descent-attempts-1", profile.ClaimedChallengeIds);
+        Assert.Equal(11m, ChallengeRegistry.TryGet("mastery-main-modes-12")!.Goal);
+    }
+
+    [Fact]
     public void DirectEndgameGoalsCheckExactBoundariesAndClaimsAreIdempotent()
     {
         string[] ids = ["roulette-rounds-500", "roulette-rounds-2500", "roulette-streak-7", "roulette-kinds-6", "ruby-spins-2500", "ruby-spins-10000", "ruby-wins-1000", "ruby-bonuses-50", "ruby-bonuses-250", "ruby-multiplier-250", "empire-levels-96", "empire-clicks-20000", "empire-credits-2000000000", "empire-prestige-5", "empire-prestige-10", "empire-hybrid-5", "empire-paths-3", "scratch-tickets-500", "scratch-winning-editions-4", "scratch-diamond-1", "descent-attempts-250", "descent-kills-10000", "descent-elites-100", "descent-boss-3", "descent-wins-10", "descent-wins-50", "descent-classes-4", "descent-tracks-1", "descent-tracks-8", "dice-precision-score-350", "dice-multi-kniffel-10", "dice-no-scratch-1", "memory-perfect-master-1", "memory-perfect-master-10", "sudoku-master-no-hint-10", "sweep-expert-speed-1", "sweep-expert-speed-10", "bastion-perfect-1", "bastion-minimal-1"];

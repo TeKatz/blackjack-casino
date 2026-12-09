@@ -64,7 +64,7 @@ test('all registered lobby modes ship distinct compact and wide SVG plates', () 
   assert.ok(declared, 'Artwork registry must declare its mode IDs');
   const ids = JSON.parse(declared[1]);
   assert.equal(new Set(ids).size, ids.length);
-  assert.equal(ids.length, 17);
+  assert.equal(ids.length, 16);
   for (const id of ids) {
     const tile = readFileSync(join(frontend, 'public/lobby/keyart-formats', id + '-tile.svg'), 'utf8');
     const wide = readFileSync(join(frontend, 'public/lobby/keyart-formats', id + '-wide.svg'), 'utf8');

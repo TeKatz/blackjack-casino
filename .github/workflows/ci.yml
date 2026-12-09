@@ -202,17 +202,12 @@ jobs:
             throw "Offline WPF migration diagnostics must not ship with the casino."
           }
 
-      - name: Export and smoke-test Godot Midnight Descent
-        shell: pwsh
-        run: ./tools/build_midnight_descent.ps1 -OutputDirectory artifacts/preview-app/MidnightDescent
-
-      - name: Verify remaining standalone Godot package
+      - name: Verify retired standalone games are absent
         shell: pwsh
         run: |
-          foreach ($file in @("MidnightDescent/MidnightDescent.exe", "MidnightDescent/MidnightDescent.pck")) {
-            if (!(Test-Path "artifacts/preview-app/$file")) { throw "Missing standalone game $file" }
-          }
           if (Test-Path artifacts/preview-app/MidnightIndustries) { throw "Retired game must not be packaged" }
+          if (Test-Path artifacts/preview-app/MidnightDescent) { throw "Retired game must not be packaged" }
+
 
       - name: Exercise the packaged casino and Gambit story entry in WebView2
         shell: pwsh

@@ -81,8 +81,7 @@ internal sealed partial class NativeShellForm
         actions.Controls.Add(MakeButton("CASINO EMPIRE", () => _ = OpenModeAsync("casino-empire")));
         actions.Controls.Add(MakeButton("EMPIRE · SEPARATES FENSTER", OpenDetachedEmpire));
         actions.Controls.Add(MakeButton("CHILL LOUNGE", () => _ = OpenModeAsync("chill-lounge")));
-        if (NativeDescentLaunch.IsPackaged(AppContext.BaseDirectory))
-            actions.Controls.Add(MakeButton("MIDNIGHT DESCENT", () => _ = OpenDescentAsync()));
+
         page.Controls.Add(actions, 0, 2);
         page.Controls.Add(new Label
         {

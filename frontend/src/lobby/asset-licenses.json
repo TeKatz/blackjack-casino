@@ -63,36 +63,6 @@
       ]
     },
     {
-      "area": "Midnight Descent",
-      "title": "Alegreya Sans Regular / Bold",
-      "author": "Alegreya Sans Project Authors",
-      "license": "OFL-1.1",
-      "licenseUrl": "https://openfontlicense.org/open-font-license-official-text/",
-      "source": "https://github.com/huertatipografica/Alegreya-Sans",
-      "asset": "games/midnight-descent/fonts/AlegreyaSans-*.ttf",
-      "changes": "Copyright 2013; original font binaries.",
-      "required": true,
-      "identity": "documented",
-      "sourcePaths": [
-        "games/midnight-descent/fonts/AlegreyaSans-*.ttf"
-      ]
-    },
-    {
-      "area": "Midnight Descent",
-      "title": "Cinzel Variable",
-      "author": "Cinzel Project Authors",
-      "license": "OFL-1.1",
-      "licenseUrl": "https://openfontlicense.org/open-font-license-official-text/",
-      "source": "https://github.com/NDISCOVER/Cinzel",
-      "asset": "games/midnight-descent/fonts/Cinzel-Variable.ttf",
-      "changes": "Copyright 2020; original font binary.",
-      "required": true,
-      "identity": "documented",
-      "sourcePaths": [
-        "games/midnight-descent/fonts/Cinzel-Variable.ttf"
-      ]
-    },
-    {
       "area": "Midnight Gambit",
       "title": "OpenDuelyst units, maps and icons",
       "author": "Counterplay Games / OpenDuelyst",
@@ -425,14 +395,14 @@
         "referenceUrl": "https://opengameart.org/sites/default/files/forest.ogg",
         "referenceSha256": "84e01136955db71b33f144a80384e23dfeb6b31bec02a0abb5d17fc34ea2c3d6",
         "durationSeconds": [
-          216.0,
-          216.0
+          216,
+          216
         ],
-        "durationDifferenceSeconds": 0.0,
+        "durationDifferenceSeconds": 0,
         "windows": 16,
         "medianCorrelation": 0.99994,
         "minimumCorrelation": 0.99765,
-        "offsetSpreadSeconds": 0.0,
+        "offsetSpreadSeconds": 0,
         "signalMatch": true,
         "chromaprintBitAgreement": 0.99799,
         "method": "decoded-full-recording-waveform-and-chromaprint"
@@ -561,8 +531,7 @@
         "frontend/public/lobby/",
         "frontend/public/lounge/",
         "frontend/public/tower-defense/",
-        "games/manor-bonus-3d/art/",
-        "games/midnight-descent/art/"
+        "games/manor-bonus-3d/art/"
       ],
       "status": "Project-generated graphics: AI origin confirmed by project owner",
       "generator": "ChatGPT (OpenAI)",

@@ -8,7 +8,7 @@ This guide summarizes the current engineering direction. The original step-by-st
 
 - Native `BlackjackCasino.NativeShell.exe` hosts the local casino lobby, table games, slot machines, account/collection features and all eight Chill Lounge activities.
 - C# remains authoritative for RNG, wagers, rewards, inventories, progression and persistence; the browser displays validated results and sends constrained commands.
-- Midnight Manor embeds its Godot 3D Escape bonus; Midnight Descent is a separately launched Godot roguelite.
+- Midnight Manor embeds its Godot 3D Escape bonus. Midnight Descent is no longer part of the casino.
 - Existing Development saves remain under the established `NativeShellPreview` path; a verified one-time legacy import is available, and old updaters are supported by a WPF-free executable alias.
 - `dev` is the sole Development publisher. A native Stable release requires the same validation gates and an explicit tagged build from the now-integrated `main` source.
 

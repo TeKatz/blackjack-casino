@@ -22,8 +22,9 @@ internal static class NativeLobbySnapshot
         AppPreferences preferences = session.Preferences;
         LobbyProgressSnapshot progress = LobbyProgressSnapshot.From(player);
         CasinoVaultSnapshot vault = CasinoVaultService.Snapshot(player);
-        int challenges = ChallengeRegistry.All.Count;
-        int complete = ChallengeRegistry.All.Count(challenge =>
+        var visibleChallenges = ChallengeRegistry.Visible(player).ToArray();
+        int challenges = visibleChallenges.Length;
+        int complete = visibleChallenges.Count(challenge =>
             ChallengeRegistry.Complete(player, challenge));
         DailyLoginStatus daily = DailyLoginProgress.GetStatus(
             preferences.LastDailyLoginClaimDate,
@@ -88,7 +89,7 @@ internal static class NativeLobbySnapshot
                 : progress.ChallengeName,
             ChallengeFraction = progress.ChallengeFraction,
             GambitResume = Gambit.Valid(preferences.Gambit) && preferences.Gambit.Run is { Phase: not ("won" or "lost") },
-            DashboardChallenges = ChallengeRegistry.All.Where(challenge => !ChallengeRegistry.Complete(player, challenge))
+            DashboardChallenges = visibleChallenges.Where(challenge => !ChallengeRegistry.Complete(player, challenge))
                 .Select(challenge => new { Challenge = challenge, Fraction = (double)Math.Clamp(challenge.Goal == 0 ? 1m : ChallengeRegistry.Progress(player, challenge) / challenge.Goal, 0m, 1m) })
                 .OrderByDescending(entry => entry.Fraction).Take(3)
                 .Select(entry => new { entry.Challenge.Id, Name = ExpandedChallengeCatalog.Localize(entry.Challenge, preferences.Language == UiLanguagePreference.German).Name, entry.Fraction }).ToArray(),
@@ -112,8 +113,7 @@ internal static class NativeLobbySnapshot
                 Title = mode.DisplayName,
                 Category = Category(mode.DesktopModeId),
                 Description = Description(mode.DesktopModeId),
-                Enabled = mode.HasWebPage
-                    || (mode.DesktopModeId == "midnight-descent" && NativeDescentLaunch.IsPackaged(AppContext.BaseDirectory)),
+                Enabled = mode.HasWebPage,
                 Secondary = mode.HasSecondaryWindow && mode.HasWebPage,
             }).Concat(new[] { new {
                 Id = "texas-holdem", Title = "Texas Hold'em", Category = "Table games",
@@ -162,7 +162,6 @@ internal static class NativeLobbySnapshot
         "kniffel" => "Roll the dice, fill your sheet and beat the house.",
         "casino-empire" => "Stack chips and grow your casino, one upgrade at a time.",
         "chill-lounge" => "Ten relaxing games and a mystery to solve.",
-        "midnight-descent" => "Descend into a dangerous roguelite adventure.",
         _ => "Not yet available in the independent native host.",
     };
 }

@@ -3,7 +3,7 @@ import {matchesLobbyFilter,stableLobbyTiles} from './lobbyTiles';
 
 const ids=['blackjack','roulette','kniffel','chill-lounge','casino-empire',
   'midnight-reels','neon-vault','nine-lives','midnight-manor',
-  'indian-ruby','midnight-merge','arcade-games','midnight-gambit','midnight-descent'] as const;
+  'indian-ruby','midnight-merge','arcade-games','midnight-gambit'] as const;
 const modes=ids.map(id=>({id}));
 const visibleIds=(filter:string)=>stableLobbyTiles(modes,filter,ids)
   .filter(tile=>tile.visible).map(tile=>tile.mode.id);
@@ -21,8 +21,9 @@ describe('lobby tile filter stability',()=>{
   it('only changes visibility; returning from Slots restores all original cards',()=>{
     expect(visibleIds('slots')).toEqual([
       'midnight-reels','neon-vault','nine-lives','midnight-manor','indian-ruby']);
-    expect(visibleIds('adventure')).toEqual(['midnight-gambit','midnight-descent']);
+    expect(visibleIds('adventure')).toEqual(['midnight-gambit']);
     expect(matchesLobbyFilter('arcade-games','adventure')).toBe(false);
+    expect(matchesLobbyFilter('midnight-descent','adventure')).toBe(false);
     expect(visibleIds('tables')).toEqual(['blackjack','roulette','kniffel']);
     expect(visibleIds('relax')).toEqual(['chill-lounge']);
     expect(visibleIds('empire')).toEqual(['casino-empire','midnight-merge']);

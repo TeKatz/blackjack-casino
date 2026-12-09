@@ -5,7 +5,7 @@ import {fallbackLobby} from './lobbyBridge';
 describe('lobby dual art',()=>{
  it('covers the snapshot and local lobby modes',()=>{
   for(const id of [...fallbackLobby.modes.map(m=>m.id),'texas-holdem','midnight-gambit','midnight-valley','arcade-games','midnight-hotline'])expect(LOBBY_ART_IDS).toContain(id);
-  expect(new Set(LOBBY_ART_IDS).size).toBe(17);
+  expect(new Set(LOBBY_ART_IDS).size).toBe(16);
  });
  it('renders separate offline plate URLs in both formats',()=>{
   for(const id of LOBBY_ART_IDS){
@@ -15,6 +15,7 @@ describe('lobby dual art',()=>{
    expect(renderToStaticMarkup(<LobbyModeArt id={id} format="wide"/>)).toContain(wide);
   }
   expect(lobbyArtSource('unknown-mode','tile')).toBeUndefined();
+  expect(lobbyArtSource('midnight-descent','tile')).toBeUndefined();
  });
  it('stages Gambit as a compact portrait and a wide duel',()=>{
   const tile=renderToStaticMarkup(<LobbyModeArt id="midnight-gambit" format="tile"/>);

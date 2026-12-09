@@ -14,14 +14,8 @@ FILES = {
     "THIRD-PARTY-NOTICES.txt": "docs/legal/THIRD-PARTY-NOTICES.txt",
     "Licenses/ASSET-LICENSES.json": "frontend/src/lobby/asset-licenses.json",
     "Licenses/GeneralUser-GS-license.txt": "src/BlackjackCasino.Assets/Music/GeneralUser-GS-license.txt",
-    "Licenses/OFL-AlegreyaSans.txt": "games/midnight-descent/fonts/OFL-AlegreyaSans.txt",
-    "Licenses/OFL-Cinzel.txt": "games/midnight-descent/fonts/OFL-Cinzel.txt",
     "ModernFrontend/manor3d/GODOT-LICENSE.txt": "games/shared/licenses/GODOT-LICENSE.txt",
     "ModernFrontend/manor3d/GODOT-COPYRIGHT.txt": "games/shared/licenses/GODOT-COPYRIGHT.txt",
-    "MidnightDescent/GODOT-LICENSE.txt": "games/shared/licenses/GODOT-LICENSE.txt",
-    "MidnightDescent/GODOT-COPYRIGHT.txt": "games/shared/licenses/GODOT-COPYRIGHT.txt",
-    "MidnightDescent/OFL-AlegreyaSans.txt": "games/midnight-descent/fonts/OFL-AlegreyaSans.txt",
-    "MidnightDescent/OFL-Cinzel.txt": "games/midnight-descent/fonts/OFL-Cinzel.txt",
 }
 
 def main():

@@ -15,9 +15,9 @@ The update downloader bounds intermediate progress reports to 100 whole-percent 
 | Repository | Required docs/links, canonical source mappings, retired game exclusion, source layout and compatibility guards |
 | Frontend | Asset synchronization self-check, typecheck, unit tests, Vite build |
 | Native | .NET build and unit tests, native and WebView2 smoke, original profile/receipt and migration rehearsal |
-| Godot | Independent import, menu/model/gameplay smoke, Manor geometry and Web export, Descent Windows export |
+| Godot | Manor import, scene smoke, geometry and Web export |
 | Distribution | Original art/audio verification, final ZIP artwork hash verification, no retired aliases, package report, update manifest and checksum |
-| Visual | Existing presentation regression and manual Windows review of lobby, Empire, Nine Lives, album, both Godot modes |
+| Visual | Existing presentation regression and manual Windows review of lobby, Empire, Nine Lives, album, Manor 3D bonus |
 | Update | Development install/update from the previous release, restart, profile and balances retained |
 
 Automated results belong to the exact commit's GitHub Actions runs; do not record a pending test as passed. Real-device memory, startup latency and FPS must be measured separately on comparable hardware. Do not trade image fidelity or transaction durability for speculative performance improvements. Existing journaled in-place update fallback deliberately retains unknown files, so an older installation can retain unused files after a fallback update; new packages omit them.

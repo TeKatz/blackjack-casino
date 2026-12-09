@@ -116,9 +116,7 @@ internal sealed partial class NativeShellForm
                         route => string.Equals(route.DesktopModeId, id, StringComparison.Ordinal));
                     if (mode?.WebModeId is { } alias)
                         BeginInvoke(new Action(() => { _ = OpenModeAsync(alias); }));
-                    else if (mode?.DesktopModeId == "midnight-descent" &&
-                             NativeDescentLaunch.IsPackaged(AppContext.BaseDirectory))
-                        BeginInvoke(new Action(() => { _ = OpenDescentAsync(); }));
+
                     break;
                 }
                 case "lobby.open-secondary" when activeMode is null && listening && ready:

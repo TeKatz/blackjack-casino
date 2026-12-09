@@ -59,7 +59,7 @@ import '../layout/qhd.css';
 
 type Filter = 'all'|'tables'|'slots'|'adventure'|'relax'|'empire'|'collections'|'scratchcards'|'shop'|'stats'|'season'|'challenges'|'vault'|'daily'|'profile';
 const artOrder = ['blackjack','roulette','texas-holdem','kniffel','chill-lounge','casino-empire','midnight-reels',
-  'neon-vault','nine-lives','midnight-manor','indian-ruby','midnight-merge','midnight-valley',ARCADE_MODE_ID,'midnight-gambit','midnight-descent',HOTLINE_MODE_ID];
+  'neon-vault','nine-lives','midnight-manor','indian-ruby','midnight-merge','midnight-valley',ARCADE_MODE_ID,'midnight-gambit',HOTLINE_MODE_ID];
 const categoryById: Record<string, string> = {
   'texas-holdem':'TABLE GAMES',blackjack:'TABLE GAMES',roulette:'TABLE GAMES · HIGH LIMIT',kniffel:'TABLE GAMES','chill-lounge':'RELAXED',
   'casino-empire':'EMPIRE','midnight-reels':'SLOTS','neon-vault':'SLOTS',
@@ -67,7 +67,6 @@ const categoryById: Record<string, string> = {
   'arcade-games':'ARCADE CHALLENGES',
   'midnight-valley':'COZY FARMING · PROTOTYPE',
   'midnight-gambit':'DECKBUILDING ROGUELITE',
-  'midnight-descent':'ACTION ROGUELITE',
 };
 const navigation: {id: Filter; en: string; de: string}[] = [
   {id:'all',en:'Home',de:'Startseite'}, {id:'tables',en:'Table Games',de:'Tischspiele'},
@@ -132,14 +131,14 @@ function GameTile({ mode, hidden, language, motionEnabled, onOpen, onSecondary }
       </div>}
     </div>
     <div className="game-info">
-      <div className="game-category">{mode.id==='midnight-descent'?(language==='de'?'ACTION-ROGUELITE · NEUES FENSTER':'ACTION ROGUELITE · NEW WINDOW'):(categoryById[mode.id] || mode.category.toUpperCase())}</div>
+      <div className="game-category">{categoryById[mode.id] || mode.category.toUpperCase()}</div>
       <h3>{mode.title}</h3>
       <p>{mode.description}</p>
       <div className="game-actions">
         <button type="button" className="lobby-gold-button" disabled={!mode.enabled}
           onClick={()=>onOpen(mode.id)}>
-          <span aria-hidden="true">{mode.id==='casino-empire'||mode.id==='midnight-descent'?'↗':'▶'}</span>
-          {mode.id==='midnight-descent'?(language==='de'?'Öffnen':'Open'):mode.id==='casino-empire'? (language==='de'?'Öffnen':'Enter') :
+          <span aria-hidden="true">{mode.id==='casino-empire'?'↗':'▶'}</span>
+          {mode.id==='casino-empire'? (language==='de'?'Öffnen':'Enter') :
             (language==='de'?'Spielen':'Play')}
         </button>
         {mode.secondary && <button className="lobby-secondary" type="button"

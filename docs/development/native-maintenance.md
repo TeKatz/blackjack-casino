@@ -19,6 +19,6 @@ The native cutover check now validates the shared-source manifest, its consumer 
 
 ## Retired standalone prototype
 
-Midnight Industries has been discontinued. Its Godot source, art, native launcher, lobby route, and export pipelines are removed from the active product. The remaining standalone route is Midnight Descent; Manor retains its integrated bonus. Historical Git commits and local user data are not rewritten.
+Midnight Industries has been discontinued. Its Godot source, art, native launcher, lobby route, and export pipelines are removed from the active product. Midnight Descent has also been relocated to [Casino Anomaly](https://github.com/TeKatz/casino-anomaly/tree/5aaee782c7a1cb5ba8bdc5584ff0c887a32a365f/experiments/midnight-descent); Manor retains its integrated bonus. Historical Git commits and local user data are not rewritten.
 
 Full-directory updates replace the old installation with the new package. The existing journaled in-place fallback intentionally preserves unrecognized files; a previous installation may retain the retired executable and pack after such an update. These files are not advertised or launched by the current casino. Local Godot user data is not deleted.

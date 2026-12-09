@@ -25,16 +25,6 @@ License: CC-BY-3.0 — https://creativecommons.org/licenses/by/3.0/
 Source: https://commons.wikimedia.org/wiki/File:Abandonded_Vol_1_(166993195).jpeg
 Changes / notes: Converted to lossless WebP; displayed as full image and detail crop; fictional case, no endorsement.
 
-Midnight Descent: Alegreya Sans Regular / Bold — Alegreya Sans Project Authors
-License: OFL-1.1 — https://openfontlicense.org/open-font-license-official-text/
-Source: https://github.com/huertatipografica/Alegreya-Sans
-Changes / notes: Copyright 2013; original font binaries.
-
-Midnight Descent: Cinzel Variable — Cinzel Project Authors
-License: OFL-1.1 — https://openfontlicense.org/open-font-license-official-text/
-Source: https://github.com/NDISCOVER/Cinzel
-Changes / notes: Copyright 2020; original font binary.
-
 Midnight Gambit: OpenDuelyst units, maps and icons — Counterplay Games / OpenDuelyst
 License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
 Source: https://github.com/open-duelyst/duelyst/tree/df697549cad25dae6f7a2a863989e2e380841a5b
@@ -161,14 +151,13 @@ All four imported CC0 soundtracks match their documented source recordings (two 
 
 PROJECT-ORIGINAL MATERIAL / PROJEKTEIGENE INHALTE
 
-Project owner declaration, 2026-12-08: previously undocumented project-generated graphics in Collection, Jigsaw, Chill Lounge, older lobby art, Tower Defense, Midnight Manor 3D and Midnight Descent were generated using ChatGPT (OpenAI). Existing third-party licenses and source records are unaffected. See Licenses/ASSET-LICENSES.json. This is a provenance statement, not an open license or a claim of exclusive copyright.
+Project owner declaration, 2026-12-08: previously undocumented project-generated graphics in Collection, Jigsaw, Chill Lounge, older lobby art, Tower Defense and Midnight Manor 3D were generated using ChatGPT (OpenAI). Existing third-party licenses and source records are unaffected. See Licenses/ASSET-LICENSES.json. This is a provenance statement, not an open license or a claim of exclusive copyright.
 
 ASTER Hotline: Yuki and Sora photographs were taken by the project owner, who confirmed commercial use in The Midnight Club on 2026-12-08. This permission does not grant a standalone open license to the photos.
 
 SOFTWARE AND FULL LICENSES
 
-Godot: MIT and bundled third-party notices, ModernFrontend/manor3d/GODOT-LICENSE.txt and GODOT-COPYRIGHT.txt; also in MidnightDescent.
-Fonts: Licenses/OFL-AlegreyaSans.txt and Licenses/OFL-Cinzel.txt (also next to Midnight Descent).
+Godot: MIT and bundled third-party notices, ModernFrontend/manor3d/GODOT-LICENSE.txt and GODOT-COPYRIGHT.txt.
 SoundFont: Licenses/GeneralUser-GS-license.txt.
 Frontend: ModernFrontend/licenses/frontend-dependencies.txt contains the actual installed production package notices.
 Native runtime: Licenses/Native/manifest.json records the actual resolved Windows .NET runtime, Windows Desktop runtime, apphost and WebView2 SDK package versions for NativeShell, compatibility launcher and updater. Original license and third-party notice files are preserved under Licenses/Native/<package>/<version>/. Microsoft .NET Library License terms may apply to Windows binary distributions. The WebView2 SDK and the system-installed Evergreen browser runtime are separate products. No browser runtime installer is bundled by this patch.

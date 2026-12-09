@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJECTS = ("manor-bonus-3d", "midnight-descent")
+PROJECTS = ("manor-bonus-3d",)
 
 
 def expected_files(root):
