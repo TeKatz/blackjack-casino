@@ -426,6 +426,9 @@ internal static class NativeShellContractSmoke
             string registry = Path.Combine(profileRoot, "registry");
             using (var originalRuntime = new NativeCasinoRuntime(original))
             {
+                originalRuntime.Profile.Level = 55;
+                originalRuntime.Profile.Prestige = 2;
+                originalRuntime.Profile.TotalPlaytimeSeconds = 720000;
                 originalRuntime.Profile.Coins = 1234;
                 originalRuntime.Profile.LoungeMastery.GamePoints["sudoku"] = 9334;
                 originalRuntime.SetLobbyLanguage(UiLanguagePreference.German);
@@ -439,8 +442,18 @@ internal static class NativeShellContractSmoke
                 if (manager.Active.Id != NativeProfileManager.MainId || manager.Active.Developer
                     || !manager.Active.Initialized || manager.ActiveDirectory != original)
                     throw new InvalidOperationException("Original profile registration changed the existing save.");
+                var savedOverview = manager.ReadOverview(manager.Active);
+                if (savedOverview is not { Level: 55, Prestige: 2, Coins: 1234, Mastery: 9334, PlaytimeSeconds: >= 720000 }
+                    || savedOverview.Bankroll != PlayerStateStore.Load(original).Bankroll)
+                    throw new InvalidOperationException("Profile overview did not read the actual saved career.");
                 var fresh = manager.Create("Fresh career");
                 freshId = fresh.Id;
+                var freshOverview = manager.ReadOverview(fresh);
+                if (freshOverview is not { Bankroll: 1000m, Coins: 0, Mastery: 0, PlaytimeSeconds: 0 }
+                    || freshOverview.Level != new PlayerProfileState().Level)
+                    throw new InvalidOperationException("Profile overview did not show fresh defaults.");
+                if (Directory.EnumerateFiles(Path.Combine(registry, "saves", fresh.Id.ToString("N"))).Any())
+                    throw new InvalidOperationException("Reading fresh overview wrote a save.");
                 var presentation = ProfilePresentation.Capture(PlayerStateStore.Load(original), 1360, 860, false, false);
                 manager.Select(new(fresh.Id, presentation));
                 using (var freshRuntime = new NativeCasinoRuntime(manager.ActiveDirectory, manager.PendingPresentation, strictProfile: true))
@@ -449,9 +462,15 @@ internal static class NativeShellContractSmoke
                         || freshRuntime.Profile.LoungeMastery.Total != 0 || freshRuntime.Preferences.Language != UiLanguagePreference.German
                         || freshRuntime.Preferences.MidnightMerge.RenovationPoints != 0)
                         throw new InvalidOperationException("Fresh profile inherited another career or lost global presentation settings.");
+                    var liveOverview = NativeProfileOverview.FromLive(freshRuntime);
+                    if (liveOverview.Bankroll != freshRuntime.Bankroll || liveOverview.Level != freshRuntime.Profile.Level
+                        || liveOverview.Mastery != 0)
+                        throw new InvalidOperationException("Live profile overview used the wrong career.");
                     freshRuntime.Persist();
                 }
                 manager.ConfirmLoaded();
+                if (manager.ReadOverview(manager.Active) is not { Bankroll: 1000m, Mastery: 0 })
+                    throw new InvalidOperationException("Saved fresh overview did not match the live career.");
                 manager.Rename(fresh.Id, "Sandbox");
                 manager.Select(new(fresh.Id, presentation, true));
                 manager.ConfirmLoaded();
@@ -471,6 +490,8 @@ internal static class NativeShellContractSmoke
                 manager.Select(new(broken.Id, presentation));
                 string brokenPath = Path.Combine(manager.ActiveDirectory, "profile.json");
                 File.WriteAllText(brokenPath, "{invalid");
+                if (manager.ReadOverview(broken) is not null || File.ReadAllText(brokenPath) != "{invalid")
+                    throw new InvalidOperationException("Invalid overview fabricated stats or changed a damaged save.");
                 try
                 {
                     using var unused = new NativeCasinoRuntime(manager.ActiveDirectory, strictProfile: true);
@@ -480,6 +501,17 @@ internal static class NativeShellContractSmoke
                 if (File.ReadAllText(brokenPath) != "{invalid")
                     throw new InvalidOperationException("Corrupted save was overwritten.");
                 manager.RevertSelection();
+                // Both initialized files must exist; missing mirrors are not fresh defaults.
+                var missing = manager.Create("Missing save");
+                manager.Select(new(missing.Id, presentation));
+                manager.ConfirmLoaded();
+                if (manager.ReadOverview(manager.Active) is not null)
+                    throw new InvalidOperationException("Missing initialized save was shown as a fresh career.");
+                manager.Select(new(NativeProfileManager.MainId, presentation));
+                manager.ConfirmLoaded();
+                if (!File.ReadAllBytes(Path.Combine(original, "profile.json")).SequenceEqual(originalProfile)
+                    || !File.ReadAllBytes(Path.Combine(original, "player-state.json")).SequenceEqual(originalPreferences))
+                    throw new InvalidOperationException("Reading profile overviews changed original saves.");
             }
             using (var reopened = new NativeProfileManager(registry, original))
             {

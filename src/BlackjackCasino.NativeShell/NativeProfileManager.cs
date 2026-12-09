@@ -99,6 +99,13 @@ internal sealed class NativeProfileManager : IDisposable
             throw new InvalidDataException("Profile registry is invalid; existing saves were not changed.");
     }
     private static bool ValidName(string? name) => name is { Length: >= 1 and <= 48 } && !name.Any(char.IsControl);
+    internal NativeProfileOverview? ReadOverview(CasinoProfileEntry entry)
+    {
+        try { return NativeProfileOverview.ReadSaved(DirectoryFor(entry.Id), entry.Initialized); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or ArgumentException)
+        { return null; }
+    }
+
     private string DirectoryFor(Guid id)
     {
         if (!state.Profiles.Any(p => p.Id == id)) throw new InvalidOperationException("Unknown profile.");

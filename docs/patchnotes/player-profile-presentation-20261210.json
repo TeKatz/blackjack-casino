@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Premium player profile overview",
+      "titleDe": "Edlere Spielerprofil-Übersicht",
+      "description": "Compare careers in the redesigned profile manager with level, bankroll, prestige, shop coins, lifetime mastery and playtime. Active and developer profiles are clearly marked.",
+      "descriptionDe": "Vergleiche Karrieren im neu gestalteten Profilmanager mit Level, Guthaben, Prestige, Shop-Punkten, Lifetime Mastery und Spielzeit. Aktive und Dev-Profile sind klar gekennzeichnet."
+    }
+  ]
+}
