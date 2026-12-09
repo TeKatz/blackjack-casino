@@ -10,7 +10,7 @@ internal sealed class NativePuzzleStudio(NativeCasinoRuntime owner, string mode)
     internal long Revision { get; private set; }
     private int Level { get; set; } = mode=="nonograms"?owner.Preferences.LoungePuzzles.LastNonogram:owner.Preferences.LoungePuzzles.LastMahjong;
     private int[] hint=[];
-    private bool playing=mode!="mahjong";
+    private bool playing;
     private PuzzleStudioProgress Progress => owner.Preferences.LoungePuzzles;
     internal object Snapshot()
     {
@@ -21,6 +21,12 @@ internal sealed class NativePuzzleStudio(NativeCasinoRuntime owner, string mode)
         int step=PuzzleStudio.CoordinateStep(run);
         var tiles=nonogram?Array.Empty<object>():layout.Select((t,i)=>(object)new
         {X=(double)t.X/step,Y=(double)t.Y/step,t.Z,t.Face,Removed=run.Marks[i]==1,Free=PuzzleStudio.Free(layout,run.Marks,i,step)}).ToArray();
+        var nonogramLevels=nonogram?Enumerable.Range(0,PuzzleStudio.NonogramCount).Select(i=>
+        {
+            var saved=PuzzleStudio.Run(Progress,mode,i);
+            return (object)new {Level=i,Size=PuzzleStudio.Picture(i).Size,
+                Started=saved.Marks.Any(m=>m!=0)&&!PuzzleStudio.IsSolved(i,saved)};
+        }).ToArray():Array.Empty<object>();
         var levels=nonogram?Array.Empty<object>():Enumerable.Range(0,PuzzleStudio.MahjongCount).Select(i=>
         {
             var saved=PuzzleStudio.Run(Progress,mode,i);
@@ -28,7 +34,7 @@ internal sealed class NativePuzzleStudio(NativeCasinoRuntime owner, string mode)
             return (object)new {Level=i,Tiles=board.Count,Layers=board.Max(t=>t.Z)+1,
                 Started=saved.History.Length>0&&!PuzzleStudio.Finished(mode,i,saved),Legacy=saved.LayoutVersion==0};
         }).ToArray();
-        return new {Mode=mode,Screen=playing?"game":"menu",Levels=levels,Level,Total=PuzzleStudio.Count(mode),Completed=Enumerable.Range(0,PuzzleStudio.Count(mode))
+        return new {Mode=mode,Screen=playing?"game":"menu",Levels=levels,NonogramLevels=nonogramLevels,Level,Total=PuzzleStudio.Count(mode),Completed=Enumerable.Range(0,PuzzleStudio.Count(mode))
             .Where(i=>Progress.Completed.Contains(PuzzleStudio.Key(mode,i))).ToArray(),
             Size=picture?.Size??0,Rows=picture?.Rows??[],Columns=picture?.Columns??[],
             Marks=nonogram?run.Marks:[],Tiles=tiles,run.Moves,run.Hints,
@@ -55,7 +61,7 @@ internal sealed class NativePuzzleStudio(NativeCasinoRuntime owner, string mode)
         switch(action.GetString())
         {
             case "studio.exit": exit=true;Revision++;return Reply(true,"");
-            case "studio.menu" when mode=="mahjong": playing=false;Revision++;return Reply(true,"");
+            case "studio.menu": playing=false;Revision++;return Reply(true,"");
             case "studio.select":
                 int level=Number("level");
                 if(level<0||level>=PuzzleStudio.Count(mode))return Reply(false,"Invalid puzzle.");

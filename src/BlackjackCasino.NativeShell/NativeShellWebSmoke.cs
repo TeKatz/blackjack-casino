@@ -596,6 +596,31 @@ internal static class NativeShellWebSmoke
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-header .chill-exit')?.click()");
                                 await WaitMahjong("Boolean(document.querySelector('.chill-grid .chill-mahjong'))", "return to lounge");
                                 Console.WriteLine("PASS: all 30 Mahjong boards fit " + target.Width + "x" + target.Height);
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-nonograms')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('.nonogram-library [data-nonogram-select]:not(:disabled)'))", "Nonograms library");
+                                for (int level = 0; level < 25; level++)
+                                {
+                                    await form.BrowserCore!.ExecuteScriptAsync(
+                                        "document.querySelector('[data-nonogram-select=\"" + level + "\"]')?.click()");
+                                    string probe = """
+                                        (()=>{const page=document.querySelector('[data-nonogram-level="LEVEL"]'),shell=document.querySelector('.nonogram-open');
+                                        if(!page||!shell||page.getAttribute('aria-busy')==='true')return false;
+                                        const grid=page.querySelector('.nonogram-grid'),area=page.querySelector('.nonogram-fit'),side=page.querySelector('.nonogram-side');
+                                        if(!grid||!area||!side)return false;
+                                        const r=grid.getBoundingClientRect(),a=area.getBoundingClientRect(),s=side.getBoundingClientRect();
+                                        const cells=[...grid.querySelectorAll('.nonogram-square')],small=Number('LEVEL')<5;
+                                        return cells.length>0&&r.left>=a.left&&r.right<=a.right&&r.top>=a.top&&r.bottom<=a.bottom
+                                          &&s.bottom<=innerHeight+1&&side.scrollHeight<=side.clientHeight+1&&shell.scrollHeight<=shell.clientHeight+1
+                                          &&cells.every(t=>{const b=t.getBoundingClientRect();return b.width>=(small?65:15)&&b.height>=(small?65:15)&&b.right<=innerWidth&&b.bottom<=innerHeight;});
+                                        })()
+                                        """;
+                                    await WaitMahjong(probe.Replace("LEVEL",level.ToString()), "Nonograms board fit, level " + (level+1));
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-header .chill-exit')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('.nonogram-library [data-nonogram-select]:not(:disabled)'))", "Nonograms return to library");
+                                }
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-header .chill-exit')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('.chill-grid .chill-nonograms'))", "Nonograms return to lounge");
+                                Console.WriteLine("PASS: all 25 Nonograms fit " + target.Width + "x" + target.Height);
                             }
                             // A bigger viewport must not make a slot cabinet occupy a
                             // smaller share of the screen or leave its title at FHD size.

@@ -12,3 +12,11 @@ it('validates Mahjong library metadata and half-tile coordinates',()=>{
  expect(isStudioState({...board,levels:[]})).toBe(false);
  expect(isStudioState({...board,tiles:[{...board.tiles[0],x:1.25}]})).toBe(false);
 });
+
+it('validates the nonogram library metadata and rejects malformed level sizes',()=>{
+ const library={...state,screen:'menu',nonogramLevels:Array.from({length:25},(_,level)=>({level,size:5*(1+Math.floor(level/5)),started:false}))};
+ expect(isStudioState(library)).toBe(true);
+ expect(isStudioState({...library,screen:'other'})).toBe(false);
+ expect(isStudioState({...library,nonogramLevels:library.nonogramLevels.slice(1)})).toBe(false);
+ expect(isStudioState({...library,nonogramLevels:library.nonogramLevels.map(l=>({...l,size:99}))})).toBe(false);
+});

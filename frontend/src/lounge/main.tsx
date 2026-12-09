@@ -1,4 +1,5 @@
 import {PuzzleStudioScreen} from './PuzzleStudioScreen';
+import {NonogramScreen} from './NonogramScreen';
 import {isStudioReply,issueStudioIntent} from './puzzleStudioBridge';
 import type {StudioIntent} from './puzzleStudioBridge';
 import {finishModeBoot} from '../boot/finishModeBoot';
@@ -279,13 +280,13 @@ function App() {
    setMemoryError('');
    setMemoryPending(issueMemoryIntent(snapshot.memorySession,snapshot.memoryRevision,intent));
  }
- return <main className={"chill-shell"+(snapshot?.boardOnly?" board-only":"")+(snapshot?.towerDefense?" bastion-open":"")+(snapshot?.minesweeper?" sweep-open":"")+(showingOverview?" chill-home":"")+(snapshot?.memory?.screen==='library'?" memory-library-open":"")+(snapshot?.jigsaw?.screen==="game"?" jigsaw-open":"")+(snapshot?.studio?.mode==="mahjong"&&snapshot.studio.screen==="game"?" mahjong-open":"")} data-pending={!!(pending||solitairePending||wordSearchPending||memoryPending||jigsawPending||adventurePending||towerDefensePending||sweepPending)} data-motion={snapshot?.animationsEnabled??true}>
+ return <main className={"chill-shell"+(snapshot?.boardOnly?" board-only":"")+(snapshot?.towerDefense?" bastion-open":"")+(snapshot?.minesweeper?" sweep-open":"")+(showingOverview?" chill-home":"")+(snapshot?.memory?.screen==='library'?" memory-library-open":"")+(snapshot?.jigsaw?.screen==="game"?" jigsaw-open":"")+(snapshot?.studio?.mode==="mahjong"&&snapshot.studio.screen==="game"?" mahjong-open":"")+(snapshot?.studio?.mode==="nonograms"?" nonogram-open":"")} data-pending={!!(pending||solitairePending||wordSearchPending||memoryPending||jigsawPending||adventurePending||towerDefensePending||sweepPending)} data-motion={snapshot?.animationsEnabled??true}>
    <div className="chill-sparkles" aria-hidden="true"/>
    <header className="chill-header">
      <div className="chill-mark" aria-hidden="true">✦</div>
      <div className="chill-brand"><span>{t.club}</span><strong>Chill Lounge</strong></div>
      <span className="chill-local">{t.version}</span>
-     {snapshot?.studio ? <button className="chill-exit" aria-disabled={!!studioPending} onClick={()=>studioCommand({action:snapshot.studio?.mode==='mahjong'&&snapshot.studio.screen==='game'?'studio.menu':'studio.exit'})}>{snapshot.studio.mode==='mahjong'&&snapshot.studio.screen==='game'?(language==='de'?'← Levelauswahl':'← Level selection'):'← Chill Lounge'}</button>
+     {snapshot?.studio ? <button className="chill-exit" aria-disabled={!!studioPending} onClick={()=>studioCommand({action:snapshot.studio?.screen==='game'?'studio.menu':'studio.exit'})}>{snapshot.studio.screen==='game'?(language==='de'?'← Levelauswahl':'← Level selection'):'← Chill Lounge'}</button>
        : snapshot?.minesweeper
        ? <button className="chill-exit" disabled={!!sweepPending}
            onClick={()=>sweepCommand({action:snapshot.minesweeper?.screen==='menu'?'mine.exit':'mine.menu'})}>
@@ -336,7 +337,7 @@ function App() {
        : <button className="chill-exit" onClick={()=>sendLoungeCommand('lounge.close')}>{t.back}</button>}
    </header>
    <div className="chill-content">
-    {snapshot?.studio ? <PuzzleStudioScreen state={snapshot.studio} language={language} pending={!!studioPending} error={studioError} command={studioCommand}/>
+    {snapshot?.studio ? (snapshot.studio.mode==='nonograms'?<NonogramScreen state={snapshot.studio} language={language} pending={!!studioPending} error={studioError} command={studioCommand}/>:<PuzzleStudioScreen state={snapshot.studio} language={language} pending={!!studioPending} error={studioError} command={studioCommand}/>)
       : snapshot?.minesweeper
       ? <MinesweeperScreen state={snapshot.minesweeper} language={language} pending={!!sweepPending}
           error={sweepError} command={sweepCommand} animations={snapshot.animationsEnabled}

@@ -153,6 +153,57 @@ public sealed class PuzzleStudioTests
     }
 
     [Fact]
+    public void NonogramChallengesKeepDistinctClearsAndQualityAfterReplay()
+    {
+        var progress=new PuzzleStudioProgress {Completed=new(){"nonograms:4","mahjong:0"}};
+        var facts=PuzzleStudio.NonogramFacts(new(),progress);
+        Assert.Equal(16,facts.NonogramSolvedMask);
+        var picture=PuzzleStudio.Picture(0);
+        var run=PuzzleRun.Empty(picture.Solution.Length);
+        // A cross is a valid one-time mark, not a correction.
+        for(int i=0;i<picture.Solution.Length;i++)
+            if(!picture.Solution[i])run=PuzzleStudio.Mark(0,run,i,2)!;
+        for(int i=0;i<picture.Solution.Length;i++)
+            if(picture.Solution[i])run=PuzzleStudio.Mark(0,run,i,1)!;
+        Assert.True(PuzzleStudio.IsSolved(0,run));
+        progress=PuzzleStudio.Save(progress,"nonograms",0,run);
+        progress=PuzzleStudio.Save(progress,"nonograms",0,PuzzleRun.Empty(run.Marks.Length));
+        var restored=PuzzleStudio.Normalize(JsonSerializer.Deserialize<PuzzleStudioProgress>(JsonSerializer.Serialize(progress)));
+        facts=PuzzleStudio.NonogramFacts(facts,restored);
+        Assert.Equal(17,facts.NonogramSolvedMask);
+        Assert.Equal(1,facts.NonogramHintlessMask);
+        Assert.Equal(1,facts.NonogramCleanMask);
+        Assert.Equal(facts,PuzzleStudio.NonogramFacts(facts,restored));
+        var profile=new PlayerProfileState {ExpandedChallenges=facts};
+        var service=new ProgressionService(profile);
+        var challenges=ChallengeRegistry.All.Where(c=>c.Category==ChallengeCategory.Nonograms).ToArray();
+        Assert.Equal(20,challenges.Length);
+        Assert.Equal(2m,ChallengeRegistry.Progress(profile,ChallengeRegistry.TryGet("nonogram-size-5")!));
+        Assert.True(service.ClaimChallenge("nonogram-clear-1").Success);
+        Assert.False(service.ClaimChallenge("nonogram-clear-1").Success);
+        Assert.False(service.ClaimChallenge("nonogram-clear-3").Success);
+        profile.ExpandedChallenges=new(){NonogramSolvedMask=0x1ffffff,NonogramHintlessMask=0x1ffffff,NonogramCleanMask=0x1ffffff};
+        Assert.All(challenges,c=>Assert.True(ChallengeRegistry.Complete(profile,c)));
+    }
+
+    [Fact]
+    public void NonogramHintsAndCorrectionsDoNotEarnCleanClears()
+    {
+        var picture=PuzzleStudio.Picture(0);
+        var run=PuzzleRun.Empty(picture.Solution.Length);
+        int first=Array.FindIndex(picture.Solution,x=>x);
+        run=PuzzleStudio.Mark(0,run,first,1)!;
+        run=PuzzleStudio.Mark(0,run,first,1)!;
+        for(int i=0;i<picture.Solution.Length;i++)if(picture.Solution[i])run=PuzzleStudio.Mark(0,run,i,1)!;
+        var progress=PuzzleStudio.Save(new(),"nonograms",0,run);
+        Assert.Equal(1,progress.NonogramHintlessMask);
+        Assert.Equal(0,progress.NonogramCleanMask);
+        progress=PuzzleStudio.Save(new(),"nonograms",0,run with {Hints=1});
+        Assert.Equal(0,progress.NonogramHintlessMask);
+        Assert.Equal(0,progress.NonogramCleanMask);
+    }
+
+    [Fact]
     public void PairMovesValidateAvailabilityAndUndoWithoutAffectingOtherPuzzles()
     {
         var run=PuzzleRun.Empty(PuzzleStudio.Layout(0).Count);

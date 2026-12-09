@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge",
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Midnight Nonograms — Pixel Atelier",
+      "titleDe": "Midnight Nonograms – Pixelatelier",
+      "description": "Choose from 25 puzzles in five collections, with larger small grids, fitted clues, responsive cell feedback and a picture-reveal completion screen.",
+      "descriptionDe": "Wähle aus 25 Rätseln in fünf Sammlungen. Größere kleine Spielfelder, passende Zahlenränder, direktes Klickfeedback und ein Bildabschluss ergänzen das Atelier."
+    },
+    {
+      "category": "feature",
+      "title": "Twenty Nonogram challenges",
+      "titleDe": "Zwanzig Nonogram-Challenges",
+      "description": "Earn cosmetic coins for distinct clears, completed size collections, hint-free puzzles and clears without corrections. Existing completions count.",
+      "descriptionDe": "Verdiene Kosmetik-Münzen für unterschiedliche Rätsel, vollständige Größensammlungen und Abschlüsse ohne Hinweise oder Korrekturen. Bisherige Abschlüsse zählen."
+    }
+  ]
+}

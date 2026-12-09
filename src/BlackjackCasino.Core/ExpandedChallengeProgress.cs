@@ -39,4 +39,7 @@ public sealed record ExpandedChallengeProgress
     public int MahjongSolvedMask { get; init; }
     public int MahjongHintlessMask { get; init; }
     public int MahjongFlawlessMask { get; init; }
+    public int NonogramSolvedMask { get; init; }
+    public int NonogramHintlessMask { get; init; }
+    public int NonogramCleanMask { get; init; }
 }

@@ -1,0 +1,107 @@
+/* Midnight Nonograms: separate cabinet, no effects or style changes to Mahjong. */
+.nonogram-cabinet{color:#f3e5c4;display:flex;flex-direction:column;gap:14px;min-width:0;min-height:0;width:100%;margin:auto}
+.nonogram-cabinet *{box-sizing:border-box}
+.nonogram-cabinet .nonogram-head{flex:0 0 auto;margin:0;border-color:#93855b;background:linear-gradient(115deg,#284e3a,#102a24 70%);box-shadow:inset 0 1px #e6ca8b33}
+.nonogram-head h1{color:#f0d7a5}
+.nonogram-resume,.nonogram-collection,.nonogram-side,.nonogram-worktable{background:linear-gradient(145deg,#244638,#102a22 76%);border:1px solid #6d8465;border-radius:12px;padding:18px;min-width:0}
+.nonogram-resume{display:flex;align-items:center;justify-content:space-between;gap:16px;border-color:#9c895c}
+.nonogram-resume h2,.nonogram-collection h2,.nonogram-identity h2{font:25px Georgia,serif;color:#f0dcad;margin:5px 0}
+.nonogram-resume p,.nonogram-library-note,.nonogram-identity>span{font-size:13px;color:#b8cdbb;margin:4px 0}
+.nonogram-resume small,.nonogram-collection header small,.nonogram-identity small{font-size:11px;color:#d4b77a;letter-spacing:.13em}
+.nonogram-resume button,.nonogram-side button,.nonogram-tools button,.nonogram-finish-actions button{background:linear-gradient(#2c4c39,#1b3529);border:1px solid #7d926f;border-radius:7px;color:#f1deb2;padding:10px 14px;cursor:pointer;font:inherit}
+.nonogram-resume button,.nonogram-finish-actions button:first-child{background:#d9bd82;border-color:#ecd199;color:#193024;font-weight:700}
+.nonogram-cabinet button:disabled{cursor:default}
+.nonogram-cabinet button:focus-visible{outline:2px solid #ffdc8c;outline-offset:1px}
+.nonogram-collections{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px}
+.nonogram-collection header{display:grid;gap:5px;padding-bottom:12px;border-bottom:1px solid #69805f}
+.nonogram-collection header h2{font-size:23px}
+.nonogram-collection header>span{color:#bbd1bb;font-size:12px}
+.nonogram-level-list{display:grid;gap:8px;margin-top:12px}
+.nonogram-level-list button{display:flex;gap:10px;align-items:center;text-align:left;background:#17382c;border:1px solid #52765b;border-radius:8px;padding:12px 10px;color:#eddfbd;min-width:0;cursor:pointer}
+.nonogram-level-list button.solved{background:#384c33;border-color:#af9a63}
+.nonogram-level-list button:hover:not(:disabled){border-color:#e2c283;background:#335a44}
+.nonogram-level-icon{display:grid;place-items:center;flex:0 0 30px;height:30px;border:1px solid #82946e;border-radius:5px;background:#102e23;color:#dfc184;font-size:19px}
+.nonogram-level-list button>span:nth-child(2){display:grid;gap:3px;flex:1}
+.nonogram-level-list button strong{font-size:14px}.nonogram-level-list button small{font-size:11px;color:#bbcfb9}
+.nonogram-level-list button>b{font-size:20px;color:#d3b77b}
+.nonogram-library-note{text-align:center}
+.nonogram-layout{display:grid;grid-template-columns:minmax(245px,19%) minmax(0,1fr);gap:14px;min-height:0;flex:1 1 0}
+.nonogram-side{display:flex;flex-direction:column;gap:12px;min-height:0}
+.nonogram-identity{padding-bottom:12px;border-bottom:1px solid #8a8b61}
+.nonogram-line-progress{display:grid;gap:7px;color:#c5d6c1;font-size:13px}
+.nonogram-line-progress>div:first-child{display:flex;justify-content:space-between;gap:6px}
+.nonogram-line-progress b{color:#eed093}
+.nonogram-progress-track{height:8px;background:#0b211a;border:1px solid #50715b;border-radius:8px;overflow:hidden}
+.nonogram-progress-track span{height:100%;display:block;background:linear-gradient(90deg,#6cae82,#e0bd79)}
+.nonogram-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.nonogram-metrics>div{display:grid;gap:5px;padding:10px;background:#102b22;border:1px solid #4d715b;border-radius:8px}
+.nonogram-metrics small{font-size:11px;color:#afc5b0}.nonogram-metrics strong{font:26px Georgia,serif;color:#efd095}
+.nonogram-side button:not(:disabled):hover,.nonogram-tools button:hover{border-color:#d8b87b}
+.nonogram-side button:disabled{opacity:.5}
+.nonogram-confirm{display:grid;gap:6px}.nonogram-confirm p{font-size:12px;margin:0}
+.nonogram-guide{margin-top:auto;border-top:1px solid #748661;padding-top:12px}
+.nonogram-guide strong{font:19px Georgia,serif;color:#ead6a9}
+.nonogram-guide p{font-size:12px;line-height:1.55;color:#b5c8b3;margin:8px 0 0}
+.nonogram-worktable{display:flex;flex-direction:column;gap:10px;min-height:0;position:relative;border-color:#93835c;padding:12px 18px}
+.nonogram-tools{display:flex;justify-content:center;gap:8px;flex:0 0 auto}
+.nonogram-tools button{display:flex;align-items:center;gap:9px;padding:8px 14px;font-size:13px}
+.nonogram-tools button[aria-pressed=true]{background:#d9bd82;color:#173025;border-color:#efd49c;font-weight:700}
+.nonogram-tools kbd{font:11px system-ui;border:1px solid currentColor;border-radius:4px;padding:2px 5px}
+.nonogram-tool-icon{font-size:19px;line-height:1}
+.nonogram-fit{flex:1 1 0;min-height:0;min-width:0;container-type:size;display:grid;place-items:center;overflow:hidden;padding:14px}
+.nonogram-frame{display:grid;place-items:center;background:linear-gradient(135deg,#745b3b,#322b20);border:1px solid #c5ac73;border-radius:11px;padding:9px;box-shadow:0 5px 14px #0006}
+.nonogram-grid{--cell:min(calc((100cqw - 24px) / var(--grid-w)),calc((100cqh - 24px) / var(--grid-h)),140px);display:grid;grid-template-columns:calc(var(--row-slots)*var(--cell)) repeat(var(--n),var(--cell));grid-template-rows:calc(var(--col-slots)*var(--cell)) repeat(var(--n),var(--cell));background:#174136;box-shadow:0 0 0 1px #9ca884}
+.nonogram-grid-corner{display:grid;place-items:center;color:#e3c88e;font:600 clamp(12px,calc(var(--cell)*.42),28px) Georgia,serif;border:1px solid #53775d;background:#15382c}
+.nonogram-clue{display:flex;align-items:center;gap:0;overflow:hidden;border:1px solid #50715a;background:#21483a;color:#ecdfba;font:600 clamp(11px,calc(var(--cell)*.53),31px)/1 system-ui}
+.nonogram-clue.column{flex-direction:column;justify-content:flex-end}
+.nonogram-clue.row{justify-content:flex-end}
+.nonogram-clue span{width:var(--cell);height:var(--cell);display:grid;place-items:center;flex:0 0 var(--cell)}
+.nonogram-clue.matching{background:#355f43;color:#c9e6ac}
+.nonogram-clue.active{background:#6b6540;color:#ffedb9}
+.nonogram-square{appearance:none;display:grid;place-items:center;width:var(--cell);height:var(--cell);padding:0;border:1px solid #8b9b7c;border-radius:0;background:linear-gradient(145deg,#f6efd6,#d4d7b8);color:#405f50;font:bold clamp(11px,calc(var(--cell)*.68),42px)/1 system-ui;cursor:pointer;box-shadow:inset 0 1px #fff9}
+.nonogram-square.mark-1{background:linear-gradient(145deg,#34765a,#1c503d);border-color:#1b493b;box-shadow:inset 0 1px #a4d5a277,inset 0 -2px #122e25}
+.nonogram-square.mark-2{background:linear-gradient(145deg,#d9dfc8,#b8c5ac);color:#577060}
+.nonogram-square.axis-active:not(.mark-1){background:#e8dfb7}
+.nonogram-square:hover:not(:disabled),.nonogram-square:focus-visible{outline:2px solid #d5ab56;outline-offset:-2px;z-index:1}
+.nonogram-square:active:not(:disabled){box-shadow:inset 0 0 0 3px #d8af68}
+.nonogram-square.group-right{border-right:2px solid #294b39}.nonogram-square.group-bottom{border-bottom:2px solid #294b39}
+.nonogram-table-foot{display:flex;justify-content:space-between;flex:0 0 auto;color:#b6c8b2;font-size:12px}
+.nonogram-finish{position:absolute;inset:0;display:grid;place-items:center;background:#091d17eb;border-radius:12px;padding:16px;z-index:20}
+.nonogram-finish>section{width:min(440px,100%);display:grid;gap:12px;justify-items:center;text-align:center;padding:22px;border:1px solid #c4a86d;border-radius:14px;background:linear-gradient(145deg,#30543c,#142d24);box-shadow:0 12px 30px #0006}
+.nonogram-finish small{letter-spacing:.15em;font-size:11px;color:#ddc184}
+.nonogram-finish h2{font:29px Georgia,serif;margin:0;color:#f2deb0}
+.nonogram-finish p{font-size:13px;color:#bfceb6;margin:0}
+.nonogram-picture{width:130px;aspect-ratio:1;display:grid;border:6px solid #a48b56;border-radius:4px;background:#e8e4c6}
+.nonogram-picture span.ink{background:#285b42}
+.nonogram-finish-stats{display:flex;gap:12px;color:#b9cbb5;font-size:13px}
+.nonogram-finish-stats span{padding:10px 15px;border:1px solid #618064;border-radius:6px;background:#132d24}
+.nonogram-finish-stats b{color:#f0d394;margin-left:8px}
+.nonogram-finish .nonogram-distinction{color:#ebc87b}
+.nonogram-finish-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+@media(min-width:1200px) and (min-height:780px){
+ .chill-shell.nonogram-open{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ .nonogram-open>.chill-header{flex:0 0 auto}
+ .nonogram-open>.chill-content{flex:1 1 0;min-height:0;min-width:0;max-width:none;width:100%;display:flex;padding:12px 24px 16px;overflow:hidden;box-sizing:border-box}
+ .nonogram-cabinet{height:100%;margin:0;min-height:0}
+ .nonogram-library .nonogram-collections{flex:1 1 0;min-height:0;align-items:stretch}
+ .nonogram-collection{display:flex;flex-direction:column}
+ .nonogram-level-list{flex:1;grid-template-rows:repeat(5,minmax(0,1fr))}
+ .nonogram-level-list button{min-height:0}
+ .nonogram-library-note{flex:0 0 auto;margin:0}
+}
+@media(min-width:2100px) and (min-height:1180px){
+ .nonogram-open>.chill-content{padding:18px 34px 22px}
+ .nonogram-layout{grid-template-columns:minmax(310px,19%) minmax(0,1fr);gap:20px}
+ .nonogram-side,.nonogram-collection,.nonogram-resume{padding:24px}
+ .nonogram-collection header h2,.nonogram-identity h2{font-size:31px}
+ .nonogram-level-list button strong{font-size:18px}.nonogram-level-list button small,.nonogram-collection header>span{font-size:14px}
+ .nonogram-level-icon{flex-basis:40px;height:40px;font-size:24px}
+ .nonogram-tools button,.nonogram-guide p,.nonogram-table-foot,.nonogram-side button{font-size:16px}
+ .nonogram-metrics strong{font-size:36px}
+ .nonogram-grid{--cell:min(calc((100cqw - 24px) / var(--grid-w)),calc((100cqh - 24px) / var(--grid-h)),185px)}
+ .nonogram-clue{font-size:clamp(13px,calc(var(--cell)*.53),40px)}
+ .nonogram-finish>section{width:min(540px,100%);padding:30px}
+ .nonogram-picture{width:170px}
+}
+@media(max-width:1199px),(max-height:779px){.nonogram-collections{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.nonogram-fit{flex:none;height:clamp(360px,65vh,680px)}}
+@media(max-width:850px){.nonogram-layout{grid-template-columns:1fr}.nonogram-guide{display:none}.nonogram-resume{flex-wrap:wrap}.nonogram-tools button{padding:6px}.nonogram-tools kbd{display:none}}
