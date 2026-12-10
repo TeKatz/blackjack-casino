@@ -35,6 +35,7 @@ import {LoungePreview} from './LoungePreview';
 import {MasteryPanel} from './mastery';
 import {ChessScreen,useChessCommands} from './chess';
 import {JewelsScreen,useJewelCommands} from './jewels';
+import {retainJewelSnapshot} from './jewelsBridge';
 import './lounge.css';
 import '../layout/qhd.css';
 import './loungeQhd.css';
@@ -157,7 +158,7 @@ function App() {
      const incoming=readLoungeSnapshot(event.data);
      if (incoming) {
        studioSnapshotRef.current=incoming;
-       setSnapshot(incoming);
+       setSnapshot(previous=>({...incoming,jewels:retainJewelSnapshot(previous?.jewels,incoming.jewels)??null}));
        // Clear the stale-revision notice only after a valid authoritative frame arrives.
        if(incoming.towerDefense)
          setTowerDefenseError(previous=>previous==='Defence changed. Refreshing.'?'':previous);

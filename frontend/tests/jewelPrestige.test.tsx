@@ -4,6 +4,8 @@ import {jewelVariantArt,jewelVariantSvg,effectPalette} from '../src/lounge/jewel
 import {jewelTones} from '../src/lounge/royalJewelsSound';
 import {JewelGem} from '../src/lounge/jewels';
 import {JewelEffects,jewelVisualBudget,jewelEffectGeometry} from '../src/lounge/jewelMechanics';
+import {JewelMenuNavigation,RoyalPrestigePage} from '../src/lounge/JewelMenu';
+import {retainJewelSnapshot} from '../src/lounge/jewelsBridge';
 import {JewelShop,PrestigeSummary} from '../src/lounge/JewelShop';
 import {RoyalJourney} from '../src/lounge/RoyalJourney';
 import {defaultJewelCosmetics,isJewelState,completedLevel} from '../src/lounge/jewelsBridge';
@@ -61,5 +63,21 @@ describe('Royal Atelier',()=>{
   expect(isJewelState({...state,cozyCompleted:[true,false]})).toBe(false);
   expect(isJewelState({...state,cosmetics:{gems:['unknown','classic','classic','classic','classic','classic'],frame:'classic',effect:'classic'}})).toBe(false);
   expect(isJewelState({...state,ranks:[{stars:5,name:'X',nameDe:'X'}]})).toBe(false);
+ });
+ it('separates journey, prestige and atelier into three stable menu destinations',()=>{
+  const html=renderToStaticMarkup(<JewelMenuNavigation page="prestige" onChange={()=>{}} language="de" busy={false} state={state}/>);
+  for(const name of ['journey','prestige','atelier'])expect(html).toContain('data-jewel-page="'+name+'"');
+  expect(html).toContain('data-jewel-page="prestige" aria-current="page"');
+  const progress=renderToStaticMarkup(<RoyalPrestigePage state={state} language="en" onShop={()=>{}}/>);
+  expect(progress).toContain('data-rank-stars="0" data-achieved="true" data-current="true"');
+  expect(progress).toContain('Next cosmetic unlocks');expect(progress).toContain('Imperial Silver');expect(progress).toContain('Cozy only');
+ });
+ it('keeps unchanged revision objects and accepts newer or new-session snapshots',()=>{
+  const repeated=JSON.parse(JSON.stringify(state)) as JewelState;
+  expect(retainJewelSnapshot(state,repeated)).toBe(state);
+  const next={...state,revision:1};expect(retainJewelSnapshot(state,next)).toBe(next);
+  expect(retainJewelSnapshot(next,state)).toBe(next);
+  const session={...state,session:'new'};expect(retainJewelSnapshot(next,session)).toBe(session);
+  expect(retainJewelSnapshot(state,null)).toBeNull();
  });
 });

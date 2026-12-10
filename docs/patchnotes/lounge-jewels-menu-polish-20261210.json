@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Midnight Jewels – Clearer menus and selection",
+      "titleDe": "Midnight Jewels – Übersichtliche Menüs und Auswahl",
+      "description": "Dedicated Journey, Prestige and Atelier pages keep your selection when switching menus. Clear play-style labels, a rank path and stable selection highlights make navigation easier.",
+      "descriptionDe": "Eigene Seiten für Journey, Prestige und Atelier behalten deine Auswahl beim Menüwechsel. Klare Spielmodus-Anzeigen, ein Rangpfad und ruhige Auswahlmarkierungen erleichtern die Navigation."
+    }
+  ]
+}

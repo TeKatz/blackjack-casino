@@ -780,16 +780,23 @@ internal static class NativeShellWebSmoke
                                 await WaitJewels("document.querySelector('.jewel-moves strong')?.textContent==='27' && document.querySelector('.jewel-board')?.getAttribute('data-locked')==='false'", "shaped board native turn");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewels-open .chill-exit')?.click()");
                                 await WaitJewels("Boolean(document.querySelector('.jewel-room[data-screen=menu]'))", "advanced board return");
+                                await form.BrowserCore!.ExecuteScriptAsync("(()=>{const n=document.querySelector('[data-map-level]');window.__jewelMenuNode=n;window.__jewelMenuRect=n.getBoundingClientRect().toJSON();})()");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-jewel-page=prestige]')?.click()");
+                                await WaitJewels("Boolean(document.querySelector('[data-menu-page=prestige]')&&document.querySelectorAll('[data-rank-stars]').length===10&&document.querySelector('[data-rank-stars=\"10\"][data-current=true]')&&document.querySelector('.jewel-next-rewards'))", "dedicated Prestige page");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-jewel-page=journey]')?.click()");
+                                await WaitJewels("(()=>{const n=document.querySelector('[data-map-level]'),a=window.__jewelMenuRect,b=n?.getBoundingClientRect();return !!b&&n===window.__jewelMenuNode&&document.querySelector('[data-menu-page=journey]')&&Math.abs(a.x-b.x)<1&&Math.abs(a.y-b.y)<1&&Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1;})()", "journey identity and position survive menu switch");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-open-shop]')?.click()");
-                                await WaitJewels("Boolean(document.querySelector('[data-jewel-shop]')&&document.querySelector('[data-shop-item=\"gem-0-silver\"]')?.dataset.unlocked==='true'&&document.querySelector('[data-shop-item=\"gem-0-celestial\"]')?.dataset.unlocked==='false')", "atelier catalog and lifetime stars");
+                                await WaitJewels("Boolean(document.querySelector('[data-menu-page=atelier]')&&document.querySelector('[data-jewel-shop]')&&document.querySelector('[data-shop-item=\"gem-0-silver\"]')?.dataset.unlocked==='true'&&document.querySelector('[data-shop-item=\"gem-0-celestial\"]')?.dataset.unlocked==='false')", "atelier catalog and lifetime stars");
+                                await form.BrowserCore!.ExecuteScriptAsync("(()=>{const card=document.querySelector('[data-shop-item=\"gem-0-silver\"]'),panel=document.querySelector('.jewel-shop-preview');window.__jewelSelection={card,panel,rect:card.getBoundingClientRect().toJSON(),preview:panel.getBoundingClientRect().toJSON()};})()");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-shop-item=\"gem-0-celestial\"]')?.click()");
                                 await WaitJewels("Boolean(document.querySelector('[data-equip=\"gem-0-celestial\"]')?.disabled&&document.querySelector('.jewel-shop-hero-gem')?.naturalWidth>0)", "locked cosmetic preview");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-shop-item=\"gem-0-silver\"]')?.click()");
                                 await WaitJewels("Boolean(document.querySelector('[data-equip=\"gem-0-silver\"]')&&!document.querySelector('[data-equip=\"gem-0-silver\"]').disabled)", "unlocked silver preview");
+                                await WaitJewels("(()=>{const a=window.__jewelSelection,c=document.querySelector('[data-shop-item=\"gem-0-silver\"]'),p=document.querySelector('.jewel-shop-preview');if(c!==a.card||p!==a.panel)return false;const b=c.getBoundingClientRect(),r=p.getBoundingClientRect(),same=(x,y)=>['x','y','width','height'].every(k=>Math.abs(x[k]-y[k])<1);return same(a.rect,b)&&same(a.preview,r)&&getComputedStyle(c).transform==='none'&&getComputedStyle(c).transitionDuration==='0s';})()", "stable card and preview geometry during selection");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-equip=\"gem-0-silver\"]')?.click()");
                                 await WaitJewels("document.querySelector('[data-shop-item=\"gem-0-silver\"]')?.dataset.equipped==='true'", "native cosmetic selection");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-open-shop]')?.click()");
-                                await WaitJewels("Boolean(document.querySelector('.jewel-journey')&&document.querySelector('[data-cozy-toggle]'))", "return to journey");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-jewel-page=journey]')?.click()");
+                                await WaitJewels("Boolean(document.querySelector('[data-menu-page=journey]')&&document.querySelector('.jewel-journey')&&document.querySelector('[data-cozy-toggle]'))", "return to journey");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-journey-room=\"1\"]')?.click()");
                                 await WaitJewels("Boolean(document.querySelector('[data-selected-level=\"1\"]'))", "choose cozy level");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-cozy-toggle]')?.click()");
@@ -814,8 +821,8 @@ internal static class NativeShellWebSmoke
                                 await WaitJewels("Boolean(document.querySelector('[data-equip=\"gem-0-classic\"]')&&!document.querySelector('[data-equip=\"gem-0-classic\"]').disabled)", "default cosmetic available");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-equip=\"gem-0-classic\"]')?.click()");
                                 await WaitJewels("document.querySelector('[data-shop-item=\"gem-0-classic\"]')?.dataset.equipped==='true'", "default cosmetic restored");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-open-shop]')?.click()");
-                                await WaitJewels("Boolean(document.querySelector('.jewel-journey'))", "restore journey");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-jewel-page=journey]')?.click()");
+                                await WaitJewels("Boolean(document.querySelector('[data-menu-page=journey]'))", "restore journey");
                                 {
                                     await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.journey-room-select [data-journey-room=\"1\"]')?.click()");
                                     await WaitJewels("Boolean(document.querySelector('[data-map-level=\"1\"]')&&document.querySelector('[data-selected-level=\"1\"]'))", "restore first room");

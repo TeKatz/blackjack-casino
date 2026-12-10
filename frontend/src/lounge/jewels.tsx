@@ -2,7 +2,9 @@ import {memo,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {CSSProperties,PointerEvent} from 'react';
 import {adjacent,jewelReply,jewelColorGoals,defaultJewelCosmetics} from './jewelsBridge';
 import {RoyalJourney} from './RoyalJourney';
-import {JewelShop,PrestigeSummary} from './JewelShop';
+import {JewelShop} from './JewelShop';
+import {JewelMenuNavigation,RoyalPrestigePage} from './JewelMenu';
+import type {JewelMenuPage} from './JewelMenu';
 import {jewelVariantArt} from './jewelCosmeticArt';
 import {PowerMark,ObstacleMark,TerrainLayers,JewelEffects,sparksPerGem,powerNames,terrainNames,shapeNames} from './jewelMechanics';
 import type {JewelObstacle} from './jewelMechanics';
@@ -78,7 +80,6 @@ export function useJewelCommands(state:JewelState|null,language:Language,animati
 }
 type Commands=ReturnType<typeof useJewelCommands>;
 const BoardView=memo(function BoardView({board,terrain,mask,effects,treasure,removed,selected,invalid,animations,locked,onSelect,onSwap,language,cosmetics}:{board:Board;cosmetics:JewelCosmetics;terrain:JewelTerrain;mask:boolean[];effects:JewelEffect[];treasure:boolean;removed:number[];selected:number|null;invalid:Commands['invalid'];animations:boolean;locked:boolean;onSelect:(i:number)=>void;onSwap:(a:number,b:number)=>void;language:Language}){
- const [hover,setHover]=useState<number|null>(null);
  const removedSet=useMemo(()=>new Set(removed),[removed]);
  const particleCounts=useMemo(()=>new Map(removed.map((cell,index)=>[cell,sparksPerGem(removed.length,index)])),[removed]);
  const ref=useRef<HTMLDivElement>(null),positions=useRef(new Map<number,number>()),drag=useRef<{index:number;x:number;y:number}|null>(null),ignoreClick=useRef(false);
@@ -111,10 +112,10 @@ const BoardView=memo(function BoardView({board,terrain,mask,effects,treasure,rem
  function down(e:PointerEvent<HTMLButtonElement>,i:number){if(locked||!movable(i)||e.button!==0)return;drag.current={index:i,x:e.clientX,y:e.clientY};ignoreClick.current=false;e.currentTarget.setPointerCapture(e.pointerId);}
  function up(e:PointerEvent<HTMLButtonElement>){const d=drag.current;drag.current=null;if(!d||locked)return;const x=e.clientX-d.x,y=e.clientY-d.y;if(Math.max(Math.abs(x),Math.abs(y))<12)return;ignoreClick.current=true;const j=Math.abs(x)>Math.abs(y)?d.index+(x>0?1:-1):d.index+(y>0?8:-8);if(adjacent(d.index,j)&&movable(j))onSwap(d.index,j);}
  return <div ref={ref} className="jewel-board" data-testid="jewel-board" aria-label={language==='de'?'Edelstein-Spielfeld':'Gemstone board'} data-locked={locked} data-frame={cosmetics.frame} data-effect={cosmetics.effect}>
-  <div className="jewel-cells">{board.map((g,i)=><button type="button" key={i} data-cell={i} data-open={mask[i]} data-blocked={!movable(i)} data-color={g?.color} onPointerEnter={()=>{if(!locked&&movable(i))setHover(i);}} onPointerLeave={()=>setHover(null)} aria-label={(language==='de'?'Feld ':'Cell ')+(i+1)+(g?' '+(g.special?powerNames[g.special][language==='de'?1:0]:names[g.color][language==='de'?1:0]):'')+(terrain.chains[i]?(language==='de'?' · Kette':' · Chain'):'')} aria-pressed={selected===i} aria-disabled={locked||!movable(i)} tabIndex={movable(i)?0:-1} data-selected={selected===i} data-invalid={invalid&&(invalid.from===i||invalid.to===i)?invalid.key:undefined} onPointerDown={e=>down(e,i)} onPointerUp={up} onPointerCancel={()=>{drag.current=null;}} onClick={()=>{if(ignoreClick.current){ignoreClick.current=false;return;}if(!locked&&movable(i))onSelect(i);}}/>)}</div>
+  <div className="jewel-cells">{board.map((g,i)=><button type="button" key={i} data-cell={i} data-open={mask[i]} data-blocked={!movable(i)} data-color={g?.color} aria-label={(language==='de'?'Feld ':'Cell ')+(i+1)+(g?' '+(g.special?powerNames[g.special][language==='de'?1:0]:names[g.color][language==='de'?1:0]):'')+(terrain.chains[i]?(language==='de'?' · Kette':' · Chain'):'')} aria-pressed={selected===i} aria-disabled={locked||!movable(i)} tabIndex={movable(i)?0:-1} data-selected={selected===i} data-invalid={invalid&&(invalid.from===i||invalid.to===i)?invalid.key:undefined} onPointerDown={e=>down(e,i)} onPointerUp={up} onPointerCancel={()=>{drag.current=null;}} onClick={()=>{if(ignoreClick.current){ignoreClick.current=false;return;}if(!locked&&movable(i))onSelect(i);}}/>)}</div>
   <TerrainLayers terrain={terrain} mask={mask} treasure={treasure}/>
-  <div className="jewel-pieces" aria-hidden="true">{board.map((g,i)=>g&&<div key={g.id} data-gem={g.id} data-index={i} data-special={g.special||undefined} className="jewel-piece" style={{left:i%8*12.5+'%',top:Math.floor(i/8)*12.5+'%'} as CSSProperties}><div className={'jewel-piece-inner'+(removedSet.has(i)?' jewel-shatter':'')+(selected===i?' jewel-picked':'')+(hover===i&&!locked?' jewel-hover':'')} style={{'--gem-color':colors[g.color]} as CSSProperties}>
-  {g.special!=='treasure'&&g.special!=='crown'&&<JewelGem color={g.color} variant={cosmetics.gems[g.color]} glint={selected===i||(hover===i&&!locked)}/>}
+  <div className="jewel-pieces" aria-hidden="true">{board.map((g,i)=>g&&<div key={g.id} data-gem={g.id} data-index={i} data-special={g.special||undefined} className="jewel-piece" style={{left:i%8*12.5+'%',top:Math.floor(i/8)*12.5+'%'} as CSSProperties}><div className={'jewel-piece-inner'+(removedSet.has(i)?' jewel-shatter':'')+(selected===i?' jewel-picked':'')} style={{'--gem-color':colors[g.color]} as CSSProperties}>
+  {g.special!=='treasure'&&g.special!=='crown'&&<JewelGem color={g.color} variant={cosmetics.gems[g.color]}/>}
   {g.special&&<PowerMark kind={g.special}/>}
   {animations&&(particleCounts.get(i)??0)>0&&<div className="jewel-sparks">{Array.from({length:particleCounts.get(i)??0},(_,p)=><i key={p} style={{'--angle':p*45+'deg'} as CSSProperties}/>)}</div>}</div></div>)}</div>
   {animations&&effects.length>0&&<JewelEffects effects={effects} styleName={cosmetics.effect}/>}
@@ -138,13 +139,16 @@ export function JewelsScreen({state:s,commands:c,language,animations}:{state:Jew
  const [selected,setSelected]=useState<number|null>(null),[confirm,setConfirm]=useState<{level:number;cozy:boolean}|null>(null),[assetReady,setAssetReady]=useState(false),[assetError,setAssetError]=useState(false);
  useEffect(()=>{
   let active=true;const images=gemArt.map(src=>{const img=new Image();img.src=src;return img;});
+  // Decode the original art before gameplay; warm the cosmetic previews without blocking it.
+  const variants=['silver','obsidian','celestial'].flatMap(style=>gemArt.map((_,color)=>{const img=new Image();img.src=jewelVariantArt(color,style);return img;}));
+  void Promise.allSettled(variants.map(img=>img.decode()));
   void Promise.all(images.map(img=>img.decode())).then(()=>{if(active)setAssetReady(true);},()=>{if(active)setAssetError(true);});
   return()=>{active=false;};
  },[]);
- const [shopOpen,setShopOpen]=useState(false);
+ const [menuPage,setMenuPage]=useState<JewelMenuPage>('journey');
  const cosmetics=s.cosmetics??defaultJewelCosmetics;
  const run=s.run;
- useEffect(()=>{setSelected(null);setConfirm(null);if(s.screen==='game')setShopOpen(false);},[s.screen,run?.level,s.session]);
+ useEffect(()=>{setSelected(null);setConfirm(null);if(s.screen==='game')setMenuPage('journey');},[s.screen,run?.level,s.session]);
  const shownScore=c.frame?.score??run?.score??0;
 
  const level=run?.definition??null,finished=!!run&&run.result!=='playing'&&!c.pending;
@@ -169,9 +173,13 @@ export function JewelsScreen({state:s,commands:c,language,animations}:{state:Jew
  function select(i:number){if(locked||!canSelect(i))return;if(selected===null){c.unlockSound();c.playSound('select');setSelected(i);return;}if(selected===i){setSelected(null);return;}if(adjacent(selected,i))swap(selected,i);else {c.playSound('select');setSelected(i);}}
  function start(n:number,cozy=false){if(s.hasSaved)setConfirm({level:n,cozy});else c.send('jewels.start',{level:n,cozy});}
  return <section className="jewel-room" data-screen={s.screen} data-motion={animations}>
- <header className="jewel-heading"><div><small>THE MIDNIGHT CLUB · MATCH & SHINE</small><h1>Midnight Jewels</h1><p>{l('A quiet collection of brilliant moments.','Eine funkelnde Auszeit.')}</p></div><div className="jewel-heading-emblem"><JewelGem color={1} variant={cosmetics.gems[1]}/></div><span className="jewel-prototype">ROYAL JOURNEY · {s.levels.length} LEVELS</span>{s.screen==='menu'&&<div className="jewel-heading-prestige"><PrestigeSummary state={s} language={language}/><button className="jewel-atelier-toggle" data-open-shop aria-pressed={shopOpen} disabled={c.pending} onClick={()=>setShopOpen(!shopOpen)}>{shopOpen?l('← Journey','← Reise'):l('Royal Atelier · Shop','Royal Atelier · Shop')}</button></div>}</header>
+ <header className="jewel-heading"><div className="jewel-heading-brand"><div className="jewel-heading-emblem"><JewelGem color={1} variant={cosmetics.gems[1]}/></div><div><small>THE MIDNIGHT CLUB · MATCH & SHINE</small><h1>Midnight Jewels</h1><p>{l('A quiet collection of brilliant moments.','Eine funkelnde Auszeit.')}</p></div></div>{s.screen==='menu'?<JewelMenuNavigation page={menuPage} onChange={setMenuPage} language={language} busy={c.pending} state={s}/>:<span className="jewel-prototype">{run?.cozy?'COZY MODE · ∞':'ROYAL JOURNEY'} · {s.levels.length} LEVELS</span>}</header>
  {assetError&&<div role="alert" className="jewel-error">{l('The Royal Jewels artwork is missing. Please use a complete build.','Die Royal-Jewels-Grafiken fehlen. Bitte einen vollständigen Build verwenden.')}</div>}
- {s.screen==='menu'?(shopOpen?<JewelShop state={s} language={language} busy={c.pending} onEquip={item=>c.send('jewels.equip',{item})} onBack={()=>setShopOpen(false)} onPreviewSound={c.previewSound} error={c.error}/>:<RoyalJourney state={s} language={language} busy={c.pending||!assetReady} onStart={start} onResume={()=>c.send('jewels.resume')}/>)
+ {s.screen==='menu'?<div className="jewel-menu-workspace" data-menu-page={menuPage}>
+ <div className="jewel-menu-view" hidden={menuPage!=='journey'}><RoyalJourney state={s} language={language} busy={c.pending||!assetReady} onStart={start} onResume={()=>c.send('jewels.resume')}/></div>
+ <div className="jewel-menu-view" hidden={menuPage!=='prestige'}><RoyalPrestigePage state={s} language={language} onShop={()=>setMenuPage('atelier')}/></div>
+ <div className="jewel-menu-view" hidden={menuPage!=='atelier'}><JewelShop state={s} language={language} busy={c.pending} onEquip={item=>c.send('jewels.equip',{item})} onBack={()=>setMenuPage('journey')} onPreviewSound={c.previewSound} error={c.error}/></div>
+ </div>
  :run&&level&&terrain?<div className="jewel-play" data-chapter={level.room} data-campaign-chapter={level.chapter}>
  <aside className="jewel-panel jewel-goals"><small>{level.roomName}</small><h2>{String(level.number).padStart(2,'0')} · {level.name}</h2><div className="jewel-moves"><div className="jewel-moves-track" aria-hidden="true"><span style={{width:run.cozy?'100%':(run.moves/level.moves*100)+'%'}}/></div><small>{run.cozy?'COZY MODE':l('MOVES LEFT','VERBLEIBENDE ZÜGE')}</small><strong data-low={!run.cozy&&run.moves<=5}>{run.cozy?'∞':run.moves}</strong>{run.cozy&&<span className="jewel-cozy-run-note">{l('No stars · no record','Keine Sterne · kein Rekord')}</span>}</div><h3>{l('Objectives','Levelziele')}</h3><div className="jewel-objectives">
  {level.score>0&&<div className="jewel-objective"><span>{l('Score','Punkte')}</span><strong>{integer(shownScore)} / {integer(level.score)}</strong><progress value={Math.min(shownScore,level.score)} max={level.score}/></div>}

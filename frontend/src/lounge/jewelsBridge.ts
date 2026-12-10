@@ -70,3 +70,10 @@ export function jewelReply(v:unknown):JewelReply|null{
 export function adjacent(a:number,b:number){return a>=0&&b>=0&&a<64&&b<64&&Math.abs(Math.floor(a/8)-Math.floor(b/8))+Math.abs(a%8-b%8)===1;}
 
 export function jewelColorGoals(level:JewelLevel){return [level.diamonds??0,level.emeralds,level.rubies,level.sapphires,level.topaz??0,level.garnets??0].map((goal,color)=>({color,goal}));}
+
+// The native session revision covers board, career and cosmetic mutations.
+ // Keep the settled objects across periodic Lounge refreshes and ignore stale
+ // same-session snapshots. A new session always replaces the previous one.
+export function retainJewelSnapshot(previous:JewelState|null|undefined,incoming:JewelState|null|undefined){
+ return previous&&incoming&&previous.session===incoming.session&&previous.revision>=incoming.revision?previous:incoming;
+}
