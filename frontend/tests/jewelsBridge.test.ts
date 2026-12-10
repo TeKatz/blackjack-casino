@@ -1,10 +1,11 @@
 import {describe,it,expect} from 'vitest';
 import {adjacent,isJewelState,jewelReply,jewelColorGoals} from '../src/lounge/jewelsBridge';
+import type {JewelLevel} from '../src/lounge/jewelsBridge';
 const uuid='f3700365-661f-433d-8ae1-f3ebcda2331a';
 const board=Array.from({length:64},(_,i)=>({id:i+1,color:i%6}));
 const zeros=()=>Array<number>(64).fill(0);
 const terrain={frost:zeros(),chains:zeros(),marble:zeros(),seals:zeros()};
-const levels=Array.from({length:50},(_,i)=>({number:i+1,name:'Room',room:Math.floor(i/10)+1,roomName:'Room',chapter:1,chapterName:'Royal Collection',layoutName:'',palette:[0,1,2,3,4,5],moves:20,score:1800,emeralds:0,rubies:0,sapphires:0,shape:'classic',mask:Array<boolean>(64).fill(true),frostGoal:0,chainGoal:0,marbleGoal:0,sealGoal:0,treasureGoal:0}));
+const levels=Array.from({length:50},(_,i):JewelLevel=>({number:i+1,name:'Room',room:Math.floor(i/10)+1,roomName:'Room',chapter:1,chapterName:'Royal Collection',layoutName:'',palette:[0,1,2,3,4,5],moves:20,score:1800,emeralds:0,rubies:0,sapphires:0,shape:'classic',mask:Array<boolean>(64).fill(true),frostGoal:0,chainGoal:0,marbleGoal:0,sealGoal:0,treasureGoal:0}));
 const run={level:1,board,moves:20,score:0,collected:[0,0,0,0,0,0],bestChain:0,result:'playing',terrain,delivered:0,definition:levels[0]};
 const state={session:uuid,revision:0,screen:'game',hasSaved:true,unlocked:1,bestScores:Array<number>(50).fill(0),stars:Array<number>(50).fill(0),levels,run};
 describe('Midnight Jewels native protocol',()=>{
