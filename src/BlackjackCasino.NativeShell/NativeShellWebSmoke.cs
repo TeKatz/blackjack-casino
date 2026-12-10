@@ -312,6 +312,37 @@ internal static class NativeShellWebSmoke
                             }
                             if (!measured)
                                 throw new InvalidOperationException("Lobby secondary page QHD geometry: " + page.Nav + " at " + target.Width);
+                            if (page.Nav == "daily")
+                            {
+                                const string dailyProbe = """
+                                    (()=>{const panel=document.querySelector('.daily-premium'),
+                                      grid=panel?.querySelector('.daily-premium-rewards'),
+                                      claim=panel?.querySelector('.daily-premium-claim'),
+                                      cards=grid?[...grid.querySelectorAll('[data-daily-reward-day]')]:[];
+                                      if(!panel||!grid||!claim||cards.length!==7||cards.some(c=>c.hidden))return false;
+                                      const box=e=>e.getBoundingClientRect(),g=box(grid),p=box(panel),b=box(claim);
+                                      const inside=(a,z)=>a.left>=z.left-2&&a.right<=z.right+2&&a.top>=z.top-2&&a.bottom<=z.bottom+2;
+                                      const bounds=cards.map(box),font=parseFloat(getComputedStyle(cards[0].querySelector('.daily-premium-reward-amount')).fontSize);
+                                      if(innerWidth===1920)window.__dailyFhd={width:bounds[0].width,font};
+                                      const f=window.__dailyFhd;
+                                      return bounds.every((r,i)=>r.width>0&&r.height>0&&inside(r,g)
+                                        &&cards[i].scrollWidth<=cards[i].clientWidth+2
+                                        &&(i===0||r.left>=bounds[i-1].right-2))
+                                        &&inside(b,p)&&b.width>0&&b.height>0
+                                        &&claim.disabled===(panel.dataset.claimable!=='true')
+                                        &&(innerWidth===1920||!!f&&font>=f.font*1.17&&bounds[0].width>=f.width*1.15);
+                                    })()
+                                    """;
+                                bool dailyOk = false;
+                                for (int attempt = 0; attempt < 50; attempt++)
+                                {
+                                    if (await form.BrowserCore.ExecuteScriptAsync(dailyProbe) == "true")
+                                    { dailyOk = true; break; }
+                                    await Task.Delay(100);
+                                }
+                                if (!dailyOk)
+                                    throw new InvalidOperationException("Daily Login reward geometry or claim state failed at " + target.Width);
+                            }
                             if (page.Nav == "vault")
                             {
                                 // Check the actual engraved text bounds, not only the page heading.

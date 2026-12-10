@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "A refined Daily Login lounge",
+      "titleDe": "Ein edlerer täglicher Login",
+      "description": "The daily reward page has a new club medallion, a larger bonus display, seven detailed reward cards and clearer collection progress. Reward amounts and eligibility are unchanged.",
+      "descriptionDe": "Der tägliche Login bietet ein neues Club-Medaillon, eine größere Bonusanzeige, sieben detaillierte Belohnungskarten und eine klarere Fortschrittsanzeige. Belohnungen und Abholregeln bleiben unverändert."
+    }
+  ]
+}

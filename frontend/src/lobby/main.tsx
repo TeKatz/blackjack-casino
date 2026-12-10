@@ -22,6 +22,7 @@ import {EditorialHome} from './EditorialHome';
 import {LobbyModeArt} from './LobbyModeArt';
 import {useLobbyFilterMotion} from './LobbyFilterMotion';
 import {BankrollCounter,DailyClaimFlight,isConfirmedDailyClaim} from './DailyClaimEffects';
+import {DailyLogin} from './DailyLogin';
 import type {PendingDailyClaim,DailyClaimReceipt} from './DailyClaimEffects';
 import {stableLobbyTiles} from './lobbyTiles';
 import {GameLibrary} from './GameLibrary';
@@ -142,63 +143,6 @@ function GameTile({ mode, hidden, language, motionEnabled, onOpen, onSecondary }
     </div>
   </article>;
 }
-function DailyLogin({data,onClaim,onToggle,expanded}:{data:LobbySnapshot;onClaim:()=>void;onToggle:()=>void;expanded:boolean}) {
-  const de = data.language==='de';
-  const daily = data.dailyLogin;
-  return <section className="lobby-daily dashboard-daily" aria-label={de?'Tägliche Belohnungen':'Daily rewards'}>
-    <div className="daily-header">
-      
-      <span className="lobby-eyebrow">✦ {de?'DEIN MIDNIGHT CLUB':'THE MIDNIGHT CLUB'}</span>
-      <h2>{de?'Täglicher Login':'Daily Login'}</h2>
-      <p>{de?'Eine kleine Belohnung für deinen Besuch. Ohne Verlust von Serien: Die nächste Belohnung wartet auf dich.':
-        'A little something for stopping by. No streaks, no pressure. Your next reward always waits.'}</p>
-    </div>
-    <div className="daily-visual" aria-hidden="true">
-      <div className="daily-visual-copy">
-        <span>{de?'DEIN HEUTIGER BONUS':'TODAY AT THE CLUB'}</span>
-        <strong>{daily.canClaim?daily.activeReward:(de?'Bis morgen':'See you tomorrow')}</strong>
-      </div>
-    </div>
-    <div className="daily-cycle-heading">
-      <strong>{de?'7-Tage-Belohnungen':'7-day rewards'}</strong>
-      <span>{daily.totalClaims} {de?'Besuche belohnt':'claims earned'}</span>
-    </div>
-    <div className="daily-rewards" data-expanded={expanded}>
-      {daily.rewards.map(reward=>{
-        const completed = reward.day <= daily.cycleCompletedSteps;
-        const active = daily.canClaim && reward.day === daily.activeStep;
-        const claimedToday = daily.claimedToday && reward.day === daily.activeStep;
-        return <div key={reward.day} hidden={!expanded&&reward.day!==daily.activeStep&&reward.day!==daily.nextStep} data-daily-reward-day={reward.day} className={'daily-reward '+(active?'current ':completed?'claimed ':'upcoming ')+(reward.pack?'has-pack':'')}
-          aria-current={active?'step':undefined}>
-          <span className="daily-reward-top">
-            <b>{de?'Tag':'Day'} {reward.day}</b>
-            <span aria-hidden="true">{completed?'✓':active?'✦':reward.pack?'◆':'◇'}</span>
-          </span>
-          <strong className="daily-reward-bankroll">{reward.bankroll}</strong>
-          <small>◆ {reward.coins} {de?'Münzen':'coins'}</small>
-          {reward.pack&&<span className="daily-pack">{reward.pack} {de?'Paket':'pack'}</span>}
-          <span className="daily-reward-state">
-            {active?(de?'ABHOLBEREIT':'READY'):claimedToday?(de?'HEUTE ERHALTEN':'CLAIMED TODAY'):
-              completed?(de?'ERHALTEN':'CLAIMED'):(de?'ALS NÄCHSTES':'UP NEXT')}
-          </span>
-        </div>;
-      })}
-    </div>
-    <button className="dashboard-link daily-expand" type="button" aria-expanded={expanded} onClick={onToggle}>{expanded?(de?"Weniger anzeigen":"Show less"):(de?"Alle 7 Belohnungen":"All 7 rewards")} {expanded?"⌃":"⌄"}</button>
-    <div className="daily-footer">
-      <p>{daily.canClaim?
-        (de?'Tag '+daily.activeStep+' wartet auf dich.':'Day '+daily.activeStep+' is ready for you.'):
-        (de?'Für heute bereits abgeholt. Nächste Belohnung: '+daily.nextReward:
-          'Claimed today. Next visit: '+daily.nextReward)}</p>
-      <button type="button" className={'daily-claim '+(daily.canClaim?'ready':'claimed')}
-        onClick={onClaim} disabled={!daily.canClaim}>
-        <span aria-hidden="true">{daily.canClaim?'✦':'✓'}</span>
-        {daily.canClaim?(de?'BELOHNUNG ABHOLEN':'CLAIM REWARD'):
-          (de?'HEUTE ABGEHOLT':'CLAIMED TODAY')}
-      </button>
-    </div>
-  </section>;
-}
 function LobbyApp() {
   const [data,setData] = useState<LobbySnapshot>(fallbackLobby);
   const [shop,setShop] = useState<ShopSnapshot>(previewShop);
@@ -255,7 +199,7 @@ function LobbyApp() {
   const [newsOpen,setNewsOpen]=useState(false);
   const [newsShown,setNewsShown]=useState(false);
   const [settingsOpen,setSettingsOpen] = useState(false);
-  const [dailyOpen,setDailyOpen] = useState(false);
+  const [dailyOpen,setDailyOpen] = useState(true);
   const [lowMotion,setLowMotion] = useState(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const {gridRef,requestFilter,cancelFilterMotion}=useLobbyFilterMotion(
     filter,setFilter,!lowMotion && data.animationsEnabled);
@@ -706,9 +650,9 @@ function LobbyApp() {
           onOpen={openMode} onCategory={chooseNav} onProfile={()=>openRecords('profile')}
           onDaily={()=>chooseNav('daily')} onClaim={claimDaily} onChallenges={()=>openRecords('challenges')}/>}
         {dailyPage&&lobbyContentVisible&&<div className="editorial-daily-page">
-          <header className="editorial-page-heading"><div><small>THE MIDNIGHT CLUB · REWARDS</small><h1>{de?'Täglicher Login':'Daily Login'}</h1></div>
+          <header className="editorial-page-heading"><div><small>THE MIDNIGHT CLUB · {de?'BELOHNUNGEN':'REWARDS'}</small><h1>{de?'Täglicher Login':'Daily Login'}</h1></div>
           <button type="button" className="dashboard-link" onClick={()=>chooseNav('all')}>← {de?'Startseite':'Home'}</button></header>
-          <DailyLogin data={data} onClaim={claimDaily} expanded={dailyOpen} onToggle={()=>setDailyOpen(x=>!x)}/>
+          <DailyLogin data={data} onClaim={claimDaily} expanded={dailyOpen} onToggle={()=>setDailyOpen(x=>!x)} motionEnabled={!lowMotion&&data.animationsEnabled}/>
         </div>}
         {!home&&!dailyPage&&<header className="editorial-page-heading">
           <div><small>THE MIDNIGHT CLUB · COLLECTION</small><h1>{de?category?.de:category?.en}</h1>
