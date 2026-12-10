@@ -709,15 +709,23 @@ internal static class NativeShellWebSmoke
                                         if(await form.BrowserCore!.ExecuteScriptAsync(script)=="true")return;
                                         await Task.Delay(100);
                                     }
-                                    throw new InvalidOperationException("Midnight Jewels "+label+" at "+target.Width);
+                                    string diagnostics = await form.BrowserCore!.ExecuteScriptAsync("""
+                                        (()=>{const box=q=>{const e=document.querySelector(q);if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom,right:r.right,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight}};
+                                          return {viewport:[innerWidth,innerHeight],screen:document.querySelector('.jewel-room')?.getAttribute('data-screen'),gems:document.querySelectorAll('.jewel-board [data-gem]').length,cells:document.querySelectorAll('.jewel-board [data-cell]').length,locked:document.querySelector('.jewel-board')?.getAttribute('data-locked'),header:box('.chill-header'),content:box('.chill-content'),room:box('.jewel-room'),heading:box('.jewel-heading'),play:box('.jewel-play'),table:box('.jewel-table'),slot:box('.jewel-board-slot'),board:box('.jewel-board'),goals:box('.jewel-goals'),score:box('.jewel-score')};
+                                        })()
+                                        """);
+                                    throw new InvalidOperationException("Midnight Jewels "+label+" at "+target.Width+": "+diagnostics);
                                 }
                                 await WaitJewels("Boolean(document.querySelector('.jewel-room[data-screen=menu]') && document.querySelectorAll('.jewel-level').length===3 && !document.querySelector('[data-level=\"1\"]').disabled)", "menu and local asset load");
                                 await form.BrowserCore!.ExecuteScriptAsync("(()=>{const b=document.querySelector('.jewel-menu-panel .jewel-primary');(b.disabled?document.querySelector('[data-level=\"1\"]'):b).click()})()");
                                 await WaitJewels("""
                                     (()=>{const b=document.querySelector('.jewel-board'),g=document.querySelector('.jewel-goals'),s=document.querySelector('.jewel-score');
                                       if(!b||!g||!s||b.querySelectorAll('[data-gem]').length!==64||b.querySelectorAll('[data-cell]').length!==64)return false;
-                                      const r=b.getBoundingClientRect(),l=g.getBoundingClientRect(),rr=s.getBoundingClientRect();
-                                      return Math.abs(r.width-r.height)<2&&r.width>innerHeight*.53&&r.bottom<=innerHeight+2&&r.left>=l.right-2&&r.right<=rr.left+2&&rr.right<=innerWidth+2;
+                                      const slot=b.closest('.jewel-board-slot');if(!slot)return false;
+                                      const r=b.getBoundingClientRect(),l=g.getBoundingClientRect(),rr=s.getBoundingClientRect(),a=slot.getBoundingClientRect();
+                                      return Math.abs(r.width-r.height)<2&&r.width>innerHeight*.53&&r.bottom<=innerHeight+2&&r.left>=l.right-2&&r.right<=rr.left+2&&rr.right<=innerWidth+2
+                                        &&r.left>=a.left-2&&r.right<=a.right+2&&r.top>=a.top-2&&r.bottom<=a.bottom+2
+                                        &&Math.abs(r.width-Math.min(a.width,a.height))<2;
                                     })()
                                     ""","board geometry");
                                 if(target.Width==1920){
