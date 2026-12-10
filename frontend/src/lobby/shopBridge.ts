@@ -1,5 +1,5 @@
 /** All shop prices, permissions and balances are supplied by the native game. */
-export type ShopKind = 'Title'|'Frame'|'Portrait'|'CardSet'|'DiceSet';
+export type ShopKind = 'Title'|'Frame'|'Portrait'|'CardSet'|'DiceSet'|'ProfileBanner'|'ChessPieceSet'|'ChessBoard'|'MemberCard';
 export type ShopItem = {
   id: string; name: string; description: string; kind: ShopKind; visualVariant: string;
   price: number; shopAvailable: boolean; requiredPrestige: number; requiredSudokuLevel?:number;
@@ -31,7 +31,7 @@ export const previewShop: ShopSnapshot = {
 const obj=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const str=(x:unknown):x is string=>typeof x==='string';
 const num=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0;
-const kinds:ShopKind[]=['Title','Frame','Portrait','CardSet','DiceSet'];
+const kinds:ShopKind[]=['Title','Frame','Portrait','CardSet','DiceSet','ProfileBanner','ChessPieceSet','ChessBoard','MemberCard'];
 export function isShopSnapshot(x:unknown):x is ShopSnapshot {
   if(!obj(x)||!str(x.coins)||!num(x.prestige)||!num(x.total)||!num(x.owned)
     ||!Array.isArray(x.items)||x.items.length>2000||!Array.isArray(x.packs)||x.packs.length>10)return false;
@@ -62,7 +62,7 @@ export function onShopMessages(handle:(msg:ShopMessage)=>void):()=>void{
   return()=>host.removeEventListener('message',listener);
 }
 
-export type ShopFilter = 'All'|'CardSet'|'DiceSet'|'Portrait'|'Frame'|'Title';
+export type ShopFilter = 'All'|ShopKind;
 export type ShopStatus = 'all'|'forSale'|'affordable'|'owned'|'equipped'|'unowned'|'locked';
 export type ShopSort = 'recommended'|'cheap'|'expensive'|'name';
 export function filterShop(items:ShopItem[],type:ShopFilter,status:ShopStatus,query:string,sort:ShopSort):ShopItem[]{

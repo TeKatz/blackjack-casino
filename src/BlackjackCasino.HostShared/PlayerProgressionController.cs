@@ -484,6 +484,10 @@ internal sealed class PlayerProgressionController : IDisposable
         Profile.EquippedPortraitId = committed.EquippedPortraitId;
         Profile.EquippedCardSetId = committed.EquippedCardSetId;
         Profile.EquippedDiceSetId = committed.EquippedDiceSetId;
+        Profile.EquippedProfileBannerId = committed.EquippedProfileBannerId;
+        Profile.EquippedChessPieceSetId = committed.EquippedChessPieceSetId;
+        Profile.EquippedChessBoardId = committed.EquippedChessBoardId;
+        Profile.EquippedMemberCardId = committed.EquippedMemberCardId;
     }
 
     public void SaveAll()

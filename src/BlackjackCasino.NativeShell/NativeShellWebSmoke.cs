@@ -312,6 +312,31 @@ internal static class NativeShellWebSmoke
                             }
                             if (!measured)
                                 throw new InvalidOperationException("Lobby secondary page QHD geometry: " + page.Nav + " at " + target.Width);
+                            if (page.Nav == "shop")
+                            {
+                                foreach (var category in new[] { (Id: "ProfileBanner", Count: 16),
+                                    (Id: "ChessPieceSet", Count: 11), (Id: "ChessBoard", Count: 11),
+                                    (Id: "MemberCard", Count: 11) })
+                                {
+                                    string selector = "[data-cosmetic-category='" + category.Id + "']";
+                                    await form.BrowserCore.ExecuteScriptAsync("document.querySelector(\"" + selector + "\")?.click()");
+                                    string probe = "(()=>{const active=document.querySelector(\"" + selector
+                                        + "\");const previews=[...document.querySelectorAll('.shop-product .shop-catalog-art')];"
+                                        + "return active?.getAttribute('aria-pressed')==='true'&&previews.length==="
+                                        + category.Count + "&&previews.every(p=>p.dataset.shopKind==='" + category.Id
+                                        + "'&&p.getBoundingClientRect().width>0);})()";
+                                    bool categoryReady = false;
+                                    for (int attempt = 0; attempt < 50; attempt++)
+                                    {
+                                        if (await form.BrowserCore.ExecuteScriptAsync(probe) == "true")
+                                        { categoryReady = true; break; }
+                                        await Task.Delay(100);
+                                    }
+                                    if (!categoryReady)
+                                        throw new InvalidOperationException("Boutique cosmetic catalogue mismatch: " + category.Id);
+                                }
+                                await form.BrowserCore.ExecuteScriptAsync("document.querySelector('[data-cosmetic-category=All]')?.click()");
+                            }
                             if (page.Nav == "challenges")
                             {
                                 const string loungeChallenges = """

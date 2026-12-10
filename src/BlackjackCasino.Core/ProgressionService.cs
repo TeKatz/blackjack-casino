@@ -215,6 +215,18 @@ public sealed class ProgressionService
             case CosmeticKind.CardSet:
                 State.EquippedCardSetId = cosmetic.Id;
                 return true;
+            case CosmeticKind.ProfileBanner:
+                State.EquippedProfileBannerId = cosmetic.Id;
+                return true;
+            case CosmeticKind.ChessPieceSet:
+                State.EquippedChessPieceSetId = cosmetic.Id;
+                return true;
+            case CosmeticKind.ChessBoard:
+                State.EquippedChessBoardId = cosmetic.Id;
+                return true;
+            case CosmeticKind.MemberCard:
+                State.EquippedMemberCardId = cosmetic.Id;
+                return true;
             default:
                 return false;
         }
@@ -396,6 +408,10 @@ public sealed class ProgressionService
         EnsureOwned(CosmeticCatalog.DefaultPortraitId);
         EnsureOwned(CosmeticCatalog.DefaultCardSetId);
         EnsureOwned(CosmeticCatalog.DefaultDiceSetId);
+        EnsureOwned(CosmeticCatalog.DefaultProfileBannerId);
+        EnsureOwned(CosmeticCatalog.DefaultChessPieceSetId);
+        EnsureOwned(CosmeticCatalog.DefaultChessBoardId);
+        EnsureOwned(CosmeticCatalog.DefaultMemberCardId);
         State.ClaimedChallengeIds ??= [];
         State.ClaimedChallengeIds = State.ClaimedChallengeIds
             .Where(id => ChallengeRegistry.TryGet(id) is not null)
@@ -435,6 +451,22 @@ public sealed class ProgressionService
         {
             State.EquippedDiceSetId = CosmeticCatalog.DefaultDiceSetId;
         }
+
+        if (CosmeticCatalog.TryGet(State.EquippedProfileBannerId) is not { Kind: CosmeticKind.ProfileBanner }
+            || !State.OwnedCosmeticIds.Contains(State.EquippedProfileBannerId, StringComparer.Ordinal))
+            State.EquippedProfileBannerId = CosmeticCatalog.DefaultProfileBannerId;
+
+        if (CosmeticCatalog.TryGet(State.EquippedChessPieceSetId) is not { Kind: CosmeticKind.ChessPieceSet }
+            || !State.OwnedCosmeticIds.Contains(State.EquippedChessPieceSetId, StringComparer.Ordinal))
+            State.EquippedChessPieceSetId = CosmeticCatalog.DefaultChessPieceSetId;
+
+        if (CosmeticCatalog.TryGet(State.EquippedChessBoardId) is not { Kind: CosmeticKind.ChessBoard }
+            || !State.OwnedCosmeticIds.Contains(State.EquippedChessBoardId, StringComparer.Ordinal))
+            State.EquippedChessBoardId = CosmeticCatalog.DefaultChessBoardId;
+
+        if (CosmeticCatalog.TryGet(State.EquippedMemberCardId) is not { Kind: CosmeticKind.MemberCard }
+            || !State.OwnedCosmeticIds.Contains(State.EquippedMemberCardId, StringComparer.Ordinal))
+            State.EquippedMemberCardId = CosmeticCatalog.DefaultMemberCardId;
 
         if (SeasonCatalog.TryGet(State.ActiveSeasonId) is null)
         {

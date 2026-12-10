@@ -4,8 +4,9 @@ import {ProfileFrame,DicePreview,CosmeticTitle,portraitPath} from './Cosmetics';
 import {resolveCardSkin} from '../blackjack/cardSkins';
 import {shopMaterial,shopVisualTier} from './ShopVisualModel';
 import type {ShopItem} from './shopBridge';
+import {BannerArt,MemberCardArt,ChessSetPreview,ChessBoardPreview} from './BoutiqueCosmetics';
 
-export const ShopShowcase=memo(function ShopShowcase({item}:{item:ShopItem;motionEnabled?:boolean}){
+export const ShopShowcase=memo(function ShopShowcase({item,motionEnabled=false}:{item:ShopItem;motionEnabled?:boolean}){
  const skin=item.kind==='CardSet'?resolveCardSkin(item.visualVariant):null;
  const secret=item.id==='portrait-secret-guest';
  return <div className={'shop-catalog-art catalog-'+item.kind.toLowerCase()}
@@ -18,7 +19,7 @@ export const ShopShowcase=memo(function ShopShowcase({item}:{item:ShopItem;motio
    </div>:item.kind==='DiceSet'?<DicePreview variant={item.visualVariant}/>:item.kind==='Frame'?
       <ProfileFrame variant={item.visualVariant} large><span className="catalog-frame-crest" aria-hidden="true">♠</span></ProfileFrame>:
       item.kind==='Portrait'?<img src={portraitPath(item.visualVariant)} alt={item.name} loading="lazy" decoding="async" width={160} height={160}/>:
-      <div className="catalog-title"><small>THE MIDNIGHT CLUB</small><strong><CosmeticTitle variant={item.visualVariant}>{item.name}</CosmeticTitle></strong><span aria-hidden="true">✦</span></div>}
+      item.kind==='ProfileBanner'?<BannerArt variant={item.visualVariant} motion={motionEnabled}/>:item.kind==='MemberCard'?<MemberCardArt variant={item.visualVariant} name="CLUB MEMBER"/>:item.kind==='ChessPieceSet'?<ChessSetPreview variant={item.visualVariant}/>:item.kind==='ChessBoard'?<ChessBoardPreview variant={item.visualVariant}/>:<div className="catalog-title"><small>THE MIDNIGHT CLUB</small><strong><CosmeticTitle variant={item.visualVariant}>{item.name}</CosmeticTitle></strong><span aria-hidden="true">✦</span></div>}
    {secret&&<span className="catalog-exclusive">✦ EXCLUSIVE</span>}
  </div>;
 });

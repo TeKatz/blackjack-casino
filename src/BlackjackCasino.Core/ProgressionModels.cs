@@ -11,6 +11,10 @@ public enum CosmeticKind
     Portrait,
     CardSet,
     DiceSet,
+    ProfileBanner,
+    ChessPieceSet,
+    ChessBoard,
+    MemberCard,
 }
 
 public sealed record CosmeticDefinition(
@@ -75,6 +79,10 @@ public sealed class PlayerProfileState
     public string EquippedPortraitId { get; set; } = CosmeticCatalog.DefaultPortraitId;
     public string EquippedCardSetId { get; set; } = CosmeticCatalog.DefaultCardSetId;
     public string EquippedDiceSetId { get; set; } = CosmeticCatalog.DefaultDiceSetId;
+    public string EquippedProfileBannerId { get; set; } = CosmeticCatalog.DefaultProfileBannerId;
+    public string EquippedChessPieceSetId { get; set; } = CosmeticCatalog.DefaultChessPieceSetId;
+    public string EquippedChessBoardId { get; set; } = CosmeticCatalog.DefaultChessBoardId;
+    public string EquippedMemberCardId { get; set; } = CosmeticCatalog.DefaultMemberCardId;
     public List<string> OwnedCosmeticIds { get; set; } =
     [
         CosmeticCatalog.DefaultTitleId,
@@ -82,6 +90,10 @@ public sealed class PlayerProfileState
         CosmeticCatalog.DefaultPortraitId,
         CosmeticCatalog.DefaultCardSetId,
         CosmeticCatalog.DefaultDiceSetId,
+        CosmeticCatalog.DefaultProfileBannerId,
+        CosmeticCatalog.DefaultChessPieceSetId,
+        CosmeticCatalog.DefaultChessBoardId,
+        CosmeticCatalog.DefaultMemberCardId,
     ];
     public List<string> ClaimedChallengeIds { get; set; } = [];
     public ExpandedChallengeProgress ExpandedChallenges { get; set; } = new();

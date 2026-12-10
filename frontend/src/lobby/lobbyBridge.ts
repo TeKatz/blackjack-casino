@@ -18,7 +18,7 @@ export type LobbySnapshot = {
   nativePreview?: boolean;
   developerProfile?: boolean;
   dailyLogin: DailyLoginSnapshot;
- titleVariant?:string;portraitVariant?:string;frameVariant?:string;
+ titleVariant?:string;portraitVariant?:string;frameVariant?:string;bannerVariant?:string;memberCardVariant?:string;
   displayName: string; level: number; coins: string; prestige: number; title: string;
   bankroll: string; bankrollValue?:number; empireCredits: string; albumOwned: number; albumTotal: number; albumPacksReady: number;
   seasonTier: number; seasonNextTier: number; seasonExperience: number; seasonRequired: number;
@@ -46,7 +46,7 @@ export function isLobbySnapshot(x: unknown): x is LobbySnapshot {
   if (x.nativePreview !== undefined && typeof x.nativePreview !== 'boolean') return false;
   if (x.developerProfile !== undefined && typeof x.developerProfile !== 'boolean') return false;
   if(x.bankrollValue!==undefined&&(!numeric(x.bankrollValue)||x.bankrollValue<0))return false;
-  if (!['titleVariant','portraitVariant','frameVariant'].every(k=>x[k]===undefined||
+  if (!['titleVariant','portraitVariant','frameVariant','bannerVariant','memberCardVariant'].every(k=>x[k]===undefined||
     typeof x[k]==='string'&&/^[a-z0-9-]{1,100}$/.test(x[k] as string)))return false;
   if(x.installedVersion!==undefined&&(!string(x.installedVersion)||x.installedVersion.length>80))return false;
   if(x.gambitResume!==undefined&&typeof x.gambitResume!=='boolean')return false;

@@ -10,6 +10,11 @@ public static class CosmeticCatalog
 
     public const string DefaultDiceSetId = "diceset-ivory";
 
+    public const string DefaultProfileBannerId = "banner-classic";
+    public const string DefaultChessPieceSetId = "chess-pieces-classic";
+    public const string DefaultChessBoardId = "chess-board-classic";
+    public const string DefaultMemberCardId = "member-card-classic";
+
     private static readonly IReadOnlyList<CosmeticDefinition> Cosmetics =
     [
         new(DefaultTitleId, "Rookie", CosmeticKind.Title, 0, false, "The default title."),
@@ -171,6 +176,55 @@ public static class CosmeticCatalog
         new("title-neon-sovereign", "Neon Sovereign", CosmeticKind.Title, 0, false, "Neon Dynasty tier 100 title.", "title-dynasty-prism"),
         new("frame-dynasty-crown", "Dynasty Crown", CosmeticKind.Frame, 0, false, "The imperial frame: black glass, hot neon and a travelling gold crown-light. Neon Dynasty tier 110 frame.", "dynasty-crown"),
         new("portrait-neon-emperor", "Neon Emperor", CosmeticKind.Portrait, 0, false, "The final face of Neon Dynasty, framed in cyan, magenta and imperial gold. Tier 120 portrait.", "portrait-neon-emperor"),
+        new("banner-classic", "Club Classic", CosmeticKind.ProfileBanner, 0, false, "Original club design.", "banner-classic"),
+        new("banner-linen", "Linen Atelier", CosmeticKind.ProfileBanner, 750, true, "Fine linen and brushed brass.", "banner-linen"),
+        new("banner-walnut", "Walnut Heritage", CosmeticKind.ProfileBanner, 1100, true, "Polished walnut and hand-cut inlays.", "banner-walnut"),
+        new("banner-marble", "Marble Hall", CosmeticKind.ProfileBanner, 1500, true, "Ivory marble and silver mineral veins.", "banner-marble"),
+        new("banner-jade", "Jade Palace", CosmeticKind.ProfileBanner, 2000, true, "Carved jade with antique gold.", "banner-jade"),
+        new("banner-velvet", "Crimson Velvet", CosmeticKind.ProfileBanner, 2700, true, "Burgundy velvet and rose gold.", "banner-velvet"),
+        new("banner-sapphire", "Sapphire Tide", CosmeticKind.ProfileBanner, 3400, true, "Deep sapphire and polished silver.", "banner-sapphire"),
+        new("banner-obsidian", "Obsidian Royalty", CosmeticKind.ProfileBanner, 4800, true, "Black onyx with imperial gold.", "banner-obsidian"),
+        new("banner-amethyst", "Amethyst Court", CosmeticKind.ProfileBanner, 6000, true, "Amethyst facets and platinum filigree.", "banner-amethyst"),
+        new("banner-sakura", "Sakura Serenity", CosmeticKind.ProfileBanner, 7200, true, "Cherry blossoms and pale porcelain.", "banner-sakura"),
+        new("banner-neon", "Neon Dynasty", CosmeticKind.ProfileBanner, 9000, true, "Black chrome and electric cyan.", "banner-neon"),
+        new("banner-celestial", "Celestial Crown", CosmeticKind.ProfileBanner, 12500, true, "Starlight and violet crystal. Animated banner.", "banner-celestial"),
+        new("banner-aurora", "Aurora Veil", CosmeticKind.ProfileBanner, 14500, true, "Shifting polar light over deep teal. Animated banner.", "banner-aurora"),
+        new("banner-solar", "Solar Eclipse", CosmeticKind.ProfileBanner, 17000, true, "A golden corona over midnight glass. Animated banner.", "banner-solar"),
+        new("banner-moon", "Moonlit Observatory", CosmeticKind.ProfileBanner, 20000, true, "Silver moonlight and orbital engraving. Animated banner.", "banner-moon"),
+        new("banner-manor", "Midnight Manor", CosmeticKind.ProfileBanner, 24000, true, "Candlelit gothic tracery and aged copper. Animated banner.", "banner-manor"),
+        new("chess-pieces-classic", "Club Classic", CosmeticKind.ChessPieceSet, 0, false, "Original club design.", "chess-pieces-classic"),
+        new("chess-pieces-linen", "Linen Atelier Pieces", CosmeticKind.ChessPieceSet, 900, true, "Fine linen and brushed brass.", "chess-pieces-linen"),
+        new("chess-pieces-walnut", "Walnut Heritage Pieces", CosmeticKind.ChessPieceSet, 1400, true, "Polished walnut and hand-cut inlays.", "chess-pieces-walnut"),
+        new("chess-pieces-marble", "Marble Hall Pieces", CosmeticKind.ChessPieceSet, 2100, true, "Ivory marble and silver mineral veins.", "chess-pieces-marble"),
+        new("chess-pieces-jade", "Jade Palace Pieces", CosmeticKind.ChessPieceSet, 3000, true, "Carved jade with antique gold.", "chess-pieces-jade"),
+        new("chess-pieces-velvet", "Crimson Velvet Pieces", CosmeticKind.ChessPieceSet, 4200, true, "Burgundy velvet and rose gold.", "chess-pieces-velvet"),
+        new("chess-pieces-sapphire", "Sapphire Tide Pieces", CosmeticKind.ChessPieceSet, 5600, true, "Deep sapphire and polished silver.", "chess-pieces-sapphire"),
+        new("chess-pieces-obsidian", "Obsidian Royalty Pieces", CosmeticKind.ChessPieceSet, 7200, true, "Black onyx with imperial gold.", "chess-pieces-obsidian"),
+        new("chess-pieces-amethyst", "Amethyst Court Pieces", CosmeticKind.ChessPieceSet, 9200, true, "Amethyst facets and platinum filigree.", "chess-pieces-amethyst"),
+        new("chess-pieces-sakura", "Sakura Serenity Pieces", CosmeticKind.ChessPieceSet, 12000, true, "Cherry blossoms and pale porcelain.", "chess-pieces-sakura"),
+        new("chess-pieces-neon", "Neon Dynasty Pieces", CosmeticKind.ChessPieceSet, 16000, true, "Black chrome and electric cyan.", "chess-pieces-neon"),
+        new("chess-board-classic", "Club Classic", CosmeticKind.ChessBoard, 0, false, "Original club design.", "chess-board-classic"),
+        new("chess-board-linen", "Linen Atelier Board", CosmeticKind.ChessBoard, 650, true, "Fine linen and brushed brass.", "chess-board-linen"),
+        new("chess-board-walnut", "Walnut Heritage Board", CosmeticKind.ChessBoard, 1000, true, "Polished walnut and hand-cut inlays.", "chess-board-walnut"),
+        new("chess-board-marble", "Marble Hall Board", CosmeticKind.ChessBoard, 1600, true, "Ivory marble and silver mineral veins.", "chess-board-marble"),
+        new("chess-board-jade", "Jade Palace Board", CosmeticKind.ChessBoard, 2300, true, "Carved jade with antique gold.", "chess-board-jade"),
+        new("chess-board-velvet", "Crimson Velvet Board", CosmeticKind.ChessBoard, 3200, true, "Burgundy velvet and rose gold.", "chess-board-velvet"),
+        new("chess-board-sapphire", "Sapphire Tide Board", CosmeticKind.ChessBoard, 4500, true, "Deep sapphire and polished silver.", "chess-board-sapphire"),
+        new("chess-board-obsidian", "Obsidian Royalty Board", CosmeticKind.ChessBoard, 6000, true, "Black onyx with imperial gold.", "chess-board-obsidian"),
+        new("chess-board-amethyst", "Amethyst Court Board", CosmeticKind.ChessBoard, 8000, true, "Amethyst facets and platinum filigree.", "chess-board-amethyst"),
+        new("chess-board-sakura", "Sakura Serenity Board", CosmeticKind.ChessBoard, 10500, true, "Cherry blossoms and pale porcelain.", "chess-board-sakura"),
+        new("chess-board-neon", "Neon Dynasty Board", CosmeticKind.ChessBoard, 14000, true, "Black chrome and electric cyan.", "chess-board-neon"),
+        new("member-card-classic", "Club Classic", CosmeticKind.MemberCard, 0, false, "Original club design.", "member-card-classic"),
+        new("member-card-linen", "Linen Atelier Membership", CosmeticKind.MemberCard, 1000, true, "Fine linen and brushed brass.", "member-card-linen"),
+        new("member-card-walnut", "Walnut Heritage Membership", CosmeticKind.MemberCard, 1600, true, "Polished walnut and hand-cut inlays.", "member-card-walnut"),
+        new("member-card-marble", "Marble Hall Membership", CosmeticKind.MemberCard, 2400, true, "Ivory marble and silver mineral veins.", "member-card-marble"),
+        new("member-card-jade", "Jade Palace Membership", CosmeticKind.MemberCard, 3500, true, "Carved jade with antique gold.", "member-card-jade"),
+        new("member-card-velvet", "Crimson Velvet Membership", CosmeticKind.MemberCard, 4800, true, "Burgundy velvet and rose gold.", "member-card-velvet"),
+        new("member-card-sapphire", "Sapphire Tide Membership", CosmeticKind.MemberCard, 6500, true, "Deep sapphire and polished silver.", "member-card-sapphire"),
+        new("member-card-obsidian", "Obsidian Royalty Membership", CosmeticKind.MemberCard, 8500, true, "Black onyx with imperial gold.", "member-card-obsidian"),
+        new("member-card-amethyst", "Amethyst Court Membership", CosmeticKind.MemberCard, 11000, true, "Amethyst facets and platinum filigree.", "member-card-amethyst"),
+        new("member-card-sakura", "Sakura Serenity Membership", CosmeticKind.MemberCard, 15000, true, "Cherry blossoms and pale porcelain.", "member-card-sakura"),
+        new("member-card-neon", "Neon Dynasty Membership", CosmeticKind.MemberCard, 20000, true, "Black chrome and electric cyan.", "member-card-neon"),
     ];
 
     public static IReadOnlyList<CosmeticDefinition> All => Cosmetics;
@@ -179,6 +233,60 @@ public static class CosmeticCatalog
 
     public static string DisplayName(string id, bool german) =>
         id == "title-gambit-last-hand" && german ? "Letzte Hand" : Get(id).Name;
+
+    public static string Description(string id, bool german) => german ? id switch
+    {
+        "banner-classic" => "Originales Club-Design.",
+        "banner-linen" => "Feines Leinen und gebürstetes Messing.",
+        "banner-walnut" => "Polierter Nussbaum und geschnitzte Einlagen.",
+        "banner-marble" => "Elfenbeinmarmor und silberne Mineraladern.",
+        "banner-jade" => "Geschnitzte Jade mit Antikgold.",
+        "banner-velvet" => "Burgundersamt und Roségold.",
+        "banner-sapphire" => "Tiefer Saphir und poliertes Silber.",
+        "banner-obsidian" => "Schwarzer Onyx mit imperialem Gold.",
+        "banner-amethyst" => "Amethystfacetten und Platinfiligran.",
+        "banner-sakura" => "Kirschblüten und helles Porzellan.",
+        "banner-neon" => "Schwarzer Chrom und elektrisches Cyan.",
+        "banner-celestial" => "Sternenlicht und violetter Kristall. Animiertes Banner.",
+        "banner-aurora" => "Wanderndes Polarlicht über dunklem Petrol. Animiertes Banner.",
+        "banner-solar" => "Eine goldene Korona über Mitternachtsglas. Animiertes Banner.",
+        "banner-moon" => "Silbernes Mondlicht und orbitale Gravuren. Animiertes Banner.",
+        "banner-manor" => "Gotisches Maßwerk und gealtertes Kupfer. Animiertes Banner.",
+        "chess-pieces-classic" => "Originales Club-Design.",
+        "chess-pieces-linen" => "Feines Leinen und gebürstetes Messing.",
+        "chess-pieces-walnut" => "Polierter Nussbaum und geschnitzte Einlagen.",
+        "chess-pieces-marble" => "Elfenbeinmarmor und silberne Mineraladern.",
+        "chess-pieces-jade" => "Geschnitzte Jade mit Antikgold.",
+        "chess-pieces-velvet" => "Burgundersamt und Roségold.",
+        "chess-pieces-sapphire" => "Tiefer Saphir und poliertes Silber.",
+        "chess-pieces-obsidian" => "Schwarzer Onyx mit imperialem Gold.",
+        "chess-pieces-amethyst" => "Amethystfacetten und Platinfiligran.",
+        "chess-pieces-sakura" => "Kirschblüten und helles Porzellan.",
+        "chess-pieces-neon" => "Schwarzer Chrom und elektrisches Cyan.",
+        "chess-board-classic" => "Originales Club-Design.",
+        "chess-board-linen" => "Feines Leinen und gebürstetes Messing.",
+        "chess-board-walnut" => "Polierter Nussbaum und geschnitzte Einlagen.",
+        "chess-board-marble" => "Elfenbeinmarmor und silberne Mineraladern.",
+        "chess-board-jade" => "Geschnitzte Jade mit Antikgold.",
+        "chess-board-velvet" => "Burgundersamt und Roségold.",
+        "chess-board-sapphire" => "Tiefer Saphir und poliertes Silber.",
+        "chess-board-obsidian" => "Schwarzer Onyx mit imperialem Gold.",
+        "chess-board-amethyst" => "Amethystfacetten und Platinfiligran.",
+        "chess-board-sakura" => "Kirschblüten und helles Porzellan.",
+        "chess-board-neon" => "Schwarzer Chrom und elektrisches Cyan.",
+        "member-card-classic" => "Originales Club-Design.",
+        "member-card-linen" => "Feines Leinen und gebürstetes Messing.",
+        "member-card-walnut" => "Polierter Nussbaum und geschnitzte Einlagen.",
+        "member-card-marble" => "Elfenbeinmarmor und silberne Mineraladern.",
+        "member-card-jade" => "Geschnitzte Jade mit Antikgold.",
+        "member-card-velvet" => "Burgundersamt und Roségold.",
+        "member-card-sapphire" => "Tiefer Saphir und poliertes Silber.",
+        "member-card-obsidian" => "Schwarzer Onyx mit imperialem Gold.",
+        "member-card-amethyst" => "Amethystfacetten und Platinfiligran.",
+        "member-card-sakura" => "Kirschblüten und helles Porzellan.",
+        "member-card-neon" => "Schwarzer Chrom und elektrisches Cyan.",
+        _ => Get(id).Description,
+    } : Get(id).Description;
 
     public static CosmeticDefinition Get(string id) => Cosmetics.First(x => string.Equals(x.Id, id, StringComparison.Ordinal));
 

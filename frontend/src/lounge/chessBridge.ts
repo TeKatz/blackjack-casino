@@ -2,12 +2,12 @@ import {isRecord as record} from '../bridge/guards';
 export const chessDifficulties=['easy','normal','hard','expert'] as const;
 export type ChessDifficulty=typeof chessDifficulties[number];
 export type ChessAction='chess.new'|'chess.resume'|'chess.menu'|'chess.exit'|'chess.move'|'chess.ai'|'chess.claim'|'chess.resign';
-export type ChessState={session:string;revision:number;screen:'menu'|'game';hasSaved:boolean;difficulty:ChessDifficulty;board:string;white:boolean;check:boolean;king:string;result:'playing'|'win'|'loss'|'draw';reason:string;moves:{uci:string;san:string;captured:string}[];legal:string[];claim:string;claimMoves:string[];games:number;wins:number;losses:number;draws:number;bestStreak:number;mastery:number};
+export type ChessState={session:string;revision:number;pieceVariant?:string;boardVariant?:string;screen:'menu'|'game';hasSaved:boolean;difficulty:ChessDifficulty;board:string;white:boolean;check:boolean;king:string;result:'playing'|'win'|'loss'|'draw';reason:string;moves:{uci:string;san:string;captured:string}[];legal:string[];claim:string;claimMoves:string[];games:number;wins:number;losses:number;draws:number;bestStreak:number;mastery:number};
 const uci=(v:unknown):v is string=>typeof v==='string'&&/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(v);
 const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const guid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 export function isChessState(v:unknown):v is ChessState {
- if(!record(v)||!guid(v.session)||!count(v.revision)||!['menu','game'].includes(String(v.screen))
+ if(!record(v)||!guid(v.session)||!count(v.revision)||!['pieceVariant','boardVariant'].every(k=>v[k]===undefined||typeof v[k]==='string'&&/^[a-z0-9-]{1,80}$/.test(v[k] as string))||!['menu','game'].includes(String(v.screen))
   ||typeof v.hasSaved!=='boolean'||!chessDifficulties.some(d=>d===v.difficulty)||typeof v.board!=='string'
   ||!(v.board===''&&v.screen==='menu'||/^[PNBRQKpnbrqk.]{64}$/.test(v.board)&&v.board.split('K').length===2&&v.board.split('k').length===2)
   ||typeof v.white!=='boolean'||typeof v.check!=='boolean'||typeof v.king!=='string'||!/^([a-h][1-8])?$/.test(v.king)

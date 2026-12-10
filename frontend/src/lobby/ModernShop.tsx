@@ -17,10 +17,15 @@ const groups:{id:ShopFilter;en:string;de:string;icon:string}[]=[
   {id:'Portrait',en:'Portraits',de:'Porträts',icon:'◈'},
   {id:'Frame',en:'Frames',de:'Rahmen',icon:'▣'},
   {id:'Title',en:'Titles',de:'Titel',icon:'♛'},
+  {id:'ProfileBanner',en:'Banners',de:'Profilbanner',icon:'▰'},
+  {id:'ChessPieceSet',en:'Chess Pieces',de:'Schachfiguren',icon:'♞'},
+  {id:'ChessBoard',en:'Chess Boards',de:'Schachbretter',icon:'▦'},
+  {id:'MemberCard',en:'Club Cards',de:'Clubkarten',icon:'◇'},
 ];
 const labelKind=(kind:ShopKind,de:boolean)=>({
   CardSet:de?'Kartenset':'Card Set',DiceSet:de?'Würfelset':'Dice Set',
-  Portrait:de?'Porträt':'Portrait',Frame:de?'Rahmen':'Frame',Title:'Title',
+  Portrait:de?'Porträt':'Portrait',Frame:de?'Rahmen':'Frame',Title:de?'Titel':'Title',
+  ProfileBanner:de?'Profilbanner':'Profile Banner',ChessPieceSet:de?'Schachfiguren':'Chess Pieces',ChessBoard:de?'Schachbrett':'Chess Board',MemberCard:de?'Clubkarte':'Club Card',
 }[kind]);
 const CosmeticCard=memo(function CosmeticCard({item,de,pending,onPick,onInspect}:{
   item:ShopItem;de:boolean;pending:boolean;onPick:(item:ShopItem)=>void;onInspect:(id:string)=>void;
@@ -58,7 +63,7 @@ const CosmeticCard=memo(function CosmeticCard({item,de,pending,onPick,onInspect}
     </div>
   </article>;
 });
-export function ModernShop({shop,language,loaded,pending,onBack,onCosmetic,onPack,onAlbum}:Props){
+export function ModernShop({shop,language,loaded,pending,motionEnabled=false,onBack,onCosmetic,onPack,onAlbum}:Props){
   const de=language==='de';
   const [kind,setKind]=useState<ShopFilter>('All');
   const [status,setStatus]=useState<ShopStatus>('all');
@@ -125,7 +130,7 @@ export function ModernShop({shop,language,loaded,pending,onBack,onCosmetic,onPac
       {section==='cosmetics'?<>
       <div className="shop-filter-panel">
         <div className="shop-categories" role="group" aria-label={de?'Kosmetiktyp':'Cosmetic category'}>
-          {groups.map(g=><button key={g.id} type="button" aria-pressed={kind===g.id}
+          {groups.map(g=><button key={g.id} type="button" data-cosmetic-category={g.id} aria-pressed={kind===g.id}
             className={'shop-category '+(kind===g.id?'active':'')} onClick={()=>{setKind(g.id);resetPage();}}>
             <span aria-hidden="true">{g.icon}</span>{de?g.de:g.en}
           </button>)}
@@ -188,7 +193,7 @@ export function ModernShop({shop,language,loaded,pending,onBack,onCosmetic,onPac
       <section className="shop-confirm shop-detail" role="dialog" aria-modal="true" aria-labelledby="shop-detail-heading" onClick={e=>e.stopPropagation()}>
         <span className="shop-section-label">{labelKind(inspected.kind,de)}</span>
         <h2 id="shop-detail-heading">{inspected.name}</h2>
-        <ShopShowcase item={inspected}/>
+        <ShopShowcase key={inspected.id} item={inspected} motionEnabled={motionEnabled}/>
         <p>{inspected.description}</p>
         <p>{inspected.equipped?(de?'Ausgerüstet':'Equipped'):inspected.owned?(de?'In Sammlung':'In collection'):inspected.shopAvailable?'◆ '+inspected.price.toLocaleString('en-US'):(de?'Exklusive Belohnung':'Exclusive reward')}</p>
         <div className="shop-confirm-actions"><button type="button" autoFocus onClick={()=>setInspect(null)}>{de?'Schließen':'Close'}</button>

@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {PointerEvent as ReactPointerEvent} from 'react';
 import { createRoot } from 'react-dom/client';
 import {PlayerPortrait,CosmeticTitle,VaultIcon} from './Cosmetics';
+import {memberCardStyle} from './BoutiqueCosmetics';
 import {localizedSudokuTitleName} from './sudokuTitleLocalization';
 import {ModernNews} from './ModernNews';
 import {ExitPrompt} from './ExitPrompt';
@@ -536,7 +537,7 @@ function LobbyApp() {
         <button className="header-widget header-compact" onClick={()=>openProgression("Collector's Album")}>
           <span className="header-emoji">▤</span><span><small>ALBUM</small><b>{data.albumOwned} / {data.albumTotal}</b></span>
         </button>
-        <button className="header-widget profile-widget" onClick={()=>openRecords('profile')}>
+        <button className="header-widget profile-widget boutique-member-surface" style={memberCardStyle(data.memberCardVariant)} data-member-card={data.memberCardVariant} onClick={()=>openRecords('profile')}>
           <PlayerPortrait portrait={data.portraitVariant} frame={data.frameVariant}/><span><b>{data.displayName}</b>
           <small>LV {data.level} · ◆ {data.coins}</small><em><CosmeticTitle variant={data.titleVariant}>{localizedSudokuTitleName(data.title,data.language)}</CosmeticTitle></em></span>
           {data.prestige>0&&<PrestigeMark prestige={data.prestige} size="compact"/>}

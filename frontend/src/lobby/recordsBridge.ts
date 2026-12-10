@@ -29,7 +29,7 @@ export type PrestigeOutcome={success:boolean;message:string;prestige:number;leve
  reward:{prestige:number;coinsEarned:number}|null;};
 export type AccountSnapshot={
  displayName:string;level:number;prestige:number;coins:string;title:string;portraitId:string;
- titleVariant?:string;portraitVariant?:string;frameVariant?:string;
+ titleVariant?:string;portraitVariant?:string;frameVariant?:string;bannerVariant?:string;memberCardVariant?:string;
  equippedTitleId:string;equippedPortraitId:string;
  portraits:CosmeticIdentityOption[];titles:CosmeticIdentityOption[];
  profileExperience:string;playtime:string;ownedCosmetics:number;ownedCards:number;totalCards:number;
@@ -113,7 +113,7 @@ export function isVaultReward(x:unknown):x is VaultReward{
  return obj(x)&&['tier','baseAmount','bonusAmount','total','pack'].every(k=>str(x[k]));
 }
 export function isAccount(x:unknown):x is AccountSnapshot{
- if(!obj(x)||!['titleVariant','portraitVariant','frameVariant'].every(k=>x[k]===undefined||
+ if(!obj(x)||!['titleVariant','portraitVariant','frameVariant','bannerVariant','memberCardVariant'].every(k=>x[k]===undefined||
   str(x[k])&&/^[a-z0-9-]{1,100}$/.test(x[k] as string)))return false;
  if(!obj(x)||!['displayName','coins','title','portraitId','equippedTitleId','equippedPortraitId',
     'profileExperience','playtime','season','created'].every(k=>str(x[k]))

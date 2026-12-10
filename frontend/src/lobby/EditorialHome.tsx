@@ -7,6 +7,7 @@ import {LobbyHero} from './LobbyHero';
 import {LobbyModeArt,hasLobbyModeArt} from './LobbyModeArt';
 import type {LobbyArtFormat} from './LobbyModeArt';
 import {PlayerPortrait} from './Cosmetics';
+import {memberCardStyle} from './BoutiqueCosmetics';
 import {PrestigeMark} from './ModernAccount';
 import {NavIcon} from './NavIcon';
 
@@ -78,7 +79,7 @@ export function EditorialHome({data,modes,recent,motionEnabled,library,onOpen,on
     {library}<button type="button" className="editorial-outline" onClick={()=>onCategory('adventure')}>{de?'Welten entdecken':'Explore worlds'} <span aria-hidden="true">→</span></button>
    </LobbyHero>
    <aside className="editorial-member" aria-label={de?'Dein Club':'Your club'}>
-    <button type="button" className="editorial-profile" onClick={onProfile}>
+    <button type="button" className="editorial-profile boutique-member-surface" style={memberCardStyle(data.memberCardVariant)} data-member-card={data.memberCardVariant} onClick={onProfile}>
      <PlayerPortrait portrait={data.portraitVariant} frame={data.frameVariant}/>
      <span><small>{de?'CLUBMITGLIED':'CLUB MEMBER'}</small><strong>{data.displayName}</strong><span>LV {data.level} · {data.title}</span></span>
      {data.prestige>0&&<PrestigeMark prestige={data.prestige} size="compact"/>}<span className="editorial-chevron" aria-hidden="true">›</span>

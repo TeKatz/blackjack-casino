@@ -73,6 +73,8 @@ internal static class NativeLobbySnapshot
             TitleVariant = CosmeticCatalog.Get(player.EquippedTitleId).VisualVariant ?? "title-default",
             PortraitVariant = CosmeticCatalog.Get(player.EquippedPortraitId).VisualVariant ?? "portrait-house-guest",
             FrameVariant = CosmeticCatalog.Get(player.EquippedFrameId).VisualVariant ?? "classic",
+            BannerVariant = player.EquippedProfileBannerId,
+            MemberCardVariant = player.EquippedMemberCardId,
             Bankroll = Cash(session.Bankroll),
             BankrollValue = session.Bankroll,
             EmpireCredits = EmpireCreditsLabel(session),

@@ -33,6 +33,7 @@ internal sealed class NativeChessSession
         return new {
             Session=session,Revision=revision,Screen=playing?"game":"menu",
             HasSaved=g is {Result.Finished:false},Difficulty=g?.Difficulty??"normal",
+            PieceVariant=owner.Profile.EquippedChessPieceSetId,BoardVariant=owner.Profile.EquippedChessBoardId,
             Board=p is null?"":string.Concat(Enumerable.Range(0,64).Select(i=>p.Board[(i/8)*16+i%8])),
             White=p?.White??true,Check=p is not null&&ChessRules.InCheck(p),
             King=p is null?"":ChessRules.Square(p.Board.IndexOf(p.White?'K':'k')),
