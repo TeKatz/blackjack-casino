@@ -12,17 +12,32 @@ import {createExpansionTwoRun,rotateCircuit} from '../src/lobby/arcadeExpansionT
 const palette={top:'#e0b38b',bottom:'#87503b',pips:'#302a29',
  edge:'#f2ce9e',glow:null,engraved:true};
 describe('Quality package 3 visual contracts',()=>{
- it('gives each of the ten Lounge games its own vector illustration',()=>{
-  const paths=loungeIds.map(id=>{
-   const html=renderToStaticMarkup(<LoungePreview id={id}/>);
-   if(id==='nonograms'||id==='mahjong'){expect(html).toContain('<svg');expect(html).toContain('<rect');}
-   else expect(html).toContain('src="/lounge/art/'+id+'.svg"');
-   expect(html).toContain('aria-hidden="true"');
-   return html;
-  });
-  expect(new Set(paths).size).toBe(10);
-  expect(paths.find(x=>x.includes('tower-defense'))).toContain('lounge-bastion-preview');
-  expect(paths.find(x=>x.includes('minesweeper'))).toContain('lounge-sweep-preview');
+ it('gives every Lounge activity its own layered vector illustration in all card formats',()=>{
+  const motifs: Record<typeof loungeIds[number]|'chess',string> = {
+   sudoku:'art-flash',solitaire:'art-fan-left','word-search':'art-trace',memory:'art-pair',
+   jigsaw:'art-jigsaw','tales-backroom':'art-dice','tower-defense':'art-turret',
+   minesweeper:'art-flash',nonograms:'art-pixel',mahjong:'art-pair',chess:'art-knight',
+  };
+  const ids=[...loungeIds,'chess'] as const;
+  expect(loungeIds).toHaveLength(10);
+  for(const format of ['featured','standard','compact'] as const){
+   const scenes=ids.map(id=>{
+    const html=renderToStaticMarkup(<LoungePreview id={id} format={format}/>);
+    expect(html).toContain('data-art="'+id+'"');
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('<svg');
+    expect(html).not.toContain('<img');
+    expect(html).toContain(format==='compact'?'viewBox="0 0 320 120"':'viewBox="0 0 320 180"');
+    expect(html).toContain('preserveAspectRatio="xMidYMid meet"');
+    const scene=html.slice(html.indexOf('class="art-scene"'),html.lastIndexOf('</svg>'));
+    expect(scene).toContain(motifs[id]);
+    expect(scene).toMatch(/<(rect|path|circle|ellipse)\b/);
+    if(id==='tower-defense')expect(scene).toContain('art-projectile');
+    if(id==='chess')expect(scene).toContain('art-trace');
+    return scene;
+   });
+   expect(new Set(scenes).size).toBe(11);
+  }
  });
  it('renders SVG material illustrations rather than platform emoji on both Memory decks',()=>{
   for(const [deck,names] of [
