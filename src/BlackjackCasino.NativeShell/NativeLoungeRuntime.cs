@@ -86,7 +86,7 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
         Games = ModernLoungeCatalog.Create(id => id switch
         {
             "chess" => $"{Profile.Chess.Wins:N0} wins",
-            "jewels" => $"{Profile.Jewels.Stars.Sum():N0}/9 ★",
+            "jewels" => $"{Profile.Jewels.Stars.Sum():N0}/150 ★",
             "sudoku" => $"{Prefs.Sudoku.CompletedPuzzleIds.Count:N0} puzzles complete",
             "solitaire" => $"{Profile.Solitaire.Wins:N0} wins",
             "word-search" => $"{Prefs.WordSearch.CompletedGames.Count:N0} puzzles complete",

@@ -48,7 +48,7 @@ type GalleryId = LoungeId;
 type GameInfo = { id: GalleryId; category: Exclude<Filter,'all'>; title: Localized; subtitle: Localized;
   description: Localized; icon: string; decoration: string; };
 const catalog: GameInfo[] = [
-  {id:'jewels',category:'puzzles',title:{en:'Midnight Jewels',de:'Midnight Jewels'},subtitle:{en:'Every match shines',de:'Jedes Match funkelt'},description:{en:'Match brilliant gemstones, trigger cascades and discover three rooms in the first playable prototype.',de:'Kombiniere funkelnde Edelsteine, löse Kaskaden aus und entdecke drei Räume im ersten spielbaren Prototyp.'},icon:'◆',decoration:'MATCH · SHINE · CASCADE'},
+  {id:'jewels',category:'puzzles',title:{en:'Midnight Jewels',de:'Midnight Jewels'},subtitle:{en:'Every match shines',de:'Jedes Match funkelt'},description:{en:'Create royal powers, clear obstacles and master 50 levels across five luxurious rooms.',de:'Erschaffe königliche Spezialsteine, beseitige Hindernisse und meistere 50 Level in fünf edlen Räumen.'},icon:'◆',decoration:'MATCH · SHINE · CASCADE'},
   {id:'chess',category:'strategy',title:{en:'Midnight Chess',de:'Midnight Chess'},subtitle:{en:'Think ahead',de:'Denke voraus'},description:{en:'Play classic chess against four levels of offline AI. Your match is saved after every move.',de:'Spiele klassisches Schach gegen vier Offline-KI-Stufen. Jeder Zug wird gespeichert.'},icon:'♞',decoration:'THINK · PLAN · PLAY'},
   { id:'sudoku', category:'puzzles', title:{en:'Sudoku',de:'Sudoku'},
     subtitle:{en:'The quiet grid',de:'Das stille Raster'},

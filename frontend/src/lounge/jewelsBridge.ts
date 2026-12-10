@@ -1,9 +1,14 @@
 import {isRecord as record} from '../bridge/guards';
-export type Jewel={id:number;color:number};
+export const jewelLevelCount=50;
+export type JewelSpecial='beam-h'|'beam-v'|'nova'|'crown'|'seal'|'treasure';
+export type Jewel={id:number;color:number;special?:JewelSpecial|null|''};
 export type Board=(Jewel|null)[];
-export type JewelFrame={board:Board;removed:number[];score:number;collected:number[];chain:number;kind:'swap'|'clear'|'fall'|'shuffle'};
-export type JewelLevel={number:number;name:string;moves:number;score:number;emeralds:number;rubies:number;sapphires:number};
-export type JewelRun={level:number;board:Board;moves:number;score:number;collected:number[];bestChain:number;result:'playing'|'win'|'loss'};
+export type JewelTerrain={frost:number[];chains:number[];marble:number[];seals:number[]};
+export type JewelEffect={kind:string;origin:number;targets:number[]};
+export type JewelFrame={board:Board;removed:number[];score:number;collected:number[];chain:number;kind:'swap'|'clear'|'fall'|'shuffle';terrain:JewelTerrain;delivered:number;effects:JewelEffect[]};
+export type JewelShape='classic'|'cross'|'twin'|'diamond'|'vault'|'hourglass';
+export type JewelLevel={number:number;name:string;moves:number;score:number;emeralds:number;rubies:number;sapphires:number;room:number;roomName:string;shape:JewelShape;mask:boolean[];frostGoal:number;chainGoal:number;marbleGoal:number;sealGoal:number;treasureGoal:number};
+export type JewelRun={level:number;board:Board;moves:number;score:number;collected:number[];bestChain:number;result:'playing'|'win'|'loss';terrain:JewelTerrain;delivered:number};
 export type JewelState={session:string;revision:number;screen:'menu'|'game';hasSaved:boolean;unlocked:number;bestScores:number[];stars:number[];levels:JewelLevel[];run:JewelRun|null};
 export type JewelReply={requestId:string;success:boolean;message:string;revision:number;frames:JewelFrame[]};
 export type JewelAction='jewels.start'|'jewels.resume'|'jewels.menu'|'jewels.exit'|'jewels.swap';
@@ -11,15 +16,33 @@ const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v
 const bounded=(v:unknown,n:number)=>count(v)&&v<=n;
 const guid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 const counts=(v:unknown,n:number):v is number[]=>Array.isArray(v)&&v.length===n&&v.every(count);
-const board=(v:unknown):v is Board=>Array.isArray(v)&&v.length===64&&v.every(g=>record(g)&&count(g.id)&&g.id>0&&bounded(g.color,5))&&new Set(v.map(g=>g.id)).size===64;
-function run(v:unknown):v is JewelRun{return record(v)&&count(v.level)&&v.level>=1&&v.level<=3&&board(v.board)&&bounded(v.moves,30)&&count(v.score)&&counts(v.collected,6)&&bounded(v.bestChain,64)&&['playing','win','loss'].includes(String(v.result));}
+const kinds=['beam-h','beam-v','nova','crown','seal','treasure'];
+const shapes=['classic','cross','twin','diamond','vault','hourglass'];
+const effectKinds=['beam-h','beam-v','nova','crown','seal','cross','nova-nova','royal-cascade','seal-seal','crown-crown','create-beam-h','create-beam-v','create-nova','create-crown','create-seal'];
+const gem=(v:unknown):v is Jewel=>record(v)&&count(v.id)&&v.id>0&&bounded(v.color,5)&&(v.special===undefined||v.special===null||v.special===''||kinds.includes(String(v.special)));
+const board=(v:unknown):v is Board=>{
+ if(!Array.isArray(v)||v.length!==64||!v.every(g=>g===null||gem(g)))return false;
+ const ids=v.filter((g):g is Jewel=>g!==null).map(g=>g.id);
+ return new Set(ids).size===ids.length;
+};
+const layers=(v:unknown):v is number[]=>counts(v,64)&&v.every(n=>n<=3);
+const terrain=(v:unknown):v is JewelTerrain=>record(v)&&layers(v.frost)&&layers(v.chains)&&layers(v.marble)&&layers(v.seals);
+const effects=(v:unknown):v is JewelEffect[]=>Array.isArray(v)&&v.length<=256&&v.every(e=>record(e)&&effectKinds.includes(String(e.kind))&&bounded(e.origin,63)&&Array.isArray(e.targets)&&e.targets.length<=64&&e.targets.every(t=>bounded(t,63)));
+function level(v:unknown,i:number):v is JewelLevel{
+ return record(v)&&v.number===i+1&&typeof v.name==='string'&&v.room===Math.floor(i/10)+1&&typeof v.roomName==='string'&&shapes.includes(String(v.shape))&&Array.isArray(v.mask)&&v.mask.length===64&&v.mask.every(m=>typeof m==='boolean')&&v.mask.filter(Boolean).length>=24&&bounded(v.moves,60)&&[v.score,v.emeralds,v.rubies,v.sapphires,v.frostGoal,v.chainGoal,v.marbleGoal,v.sealGoal,v.treasureGoal].every(count);
+}
+function run(v:unknown,levels:JewelLevel[]):v is JewelRun{
+ if(!record(v)||!count(v.level)||v.level<1||v.level>jewelLevelCount||!board(v.board)||!terrain(v.terrain)||!bounded(v.moves,levels[v.level-1].moves)||!count(v.score)||!counts(v.collected,6)||!bounded(v.bestChain,64)||!count(v.delivered)||!['playing','win','loss'].includes(String(v.result)))return false;
+ const spec=levels[v.level-1],t=v.terrain,b=v.board;
+ return v.delivered+b.filter(g=>g?.special==='treasure').length===spec.treasureGoal&&b.every((g,i)=>spec.mask[i]&&t.marble[i]===0?g!==null:g===null)&&[t.frost,t.chains,t.marble,t.seals].every(a=>a.every((n,i)=>spec.mask[i]||n===0));
+}
 export function isJewelState(v:unknown):v is JewelState {
- return record(v)&&guid(v.session)&&count(v.revision)&&['menu','game'].includes(String(v.screen))&&typeof v.hasSaved==='boolean'&&count(v.unlocked)&&v.unlocked>=1&&v.unlocked<=3&&counts(v.bestScores,3)&&counts(v.stars,3)&&v.stars.every(n=>n<=3)&&Array.isArray(v.levels)&&v.levels.length===3&&v.levels.every((l,i)=>record(l)&&l.number===i+1&&typeof l.name==='string'&&bounded(l.moves,30)&&[l.score,l.emeralds,l.rubies,l.sapphires].every(count))&&(v.screen==='menu'?v.run===null:run(v.run));
+ return record(v)&&guid(v.session)&&count(v.revision)&&['menu','game'].includes(String(v.screen))&&typeof v.hasSaved==='boolean'&&count(v.unlocked)&&v.unlocked>=1&&v.unlocked<=jewelLevelCount&&counts(v.bestScores,jewelLevelCount)&&counts(v.stars,jewelLevelCount)&&v.stars.every(n=>n<=3)&&Array.isArray(v.levels)&&v.levels.length===jewelLevelCount&&v.levels.every(level)&&(v.screen==='menu'?v.run===null:run(v.run,v.levels as JewelLevel[]));
 }
 export function jewelReply(v:unknown):JewelReply|null{
  if(!record(v)||v.type!=='lounge.jewels.result'||!record(v.data))return null;
  const d=v.data;
- if(!guid(d.requestId)||typeof d.success!=='boolean'||typeof d.message!=='string'||!count(d.revision)||!Array.isArray(d.frames)||d.frames.length>131||!d.frames.every(f=>record(f)&&board(f.board)&&Array.isArray(f.removed)&&f.removed.length<=64&&f.removed.every(i=>bounded(i,63))&&count(f.score)&&counts(f.collected,6)&&bounded(f.chain,64)&&['swap','clear','fall','shuffle'].includes(String(f.kind))))return null;
+ if(!guid(d.requestId)||typeof d.success!=='boolean'||typeof d.message!=='string'||!count(d.revision)||!Array.isArray(d.frames)||d.frames.length>131||!d.frames.every(f=>record(f)&&board(f.board)&&Array.isArray(f.removed)&&f.removed.length<=64&&f.removed.every(i=>bounded(i,63))&&count(f.score)&&counts(f.collected,6)&&bounded(f.chain,64)&&['swap','clear','fall','shuffle'].includes(String(f.kind))&&terrain(f.terrain)&&count(f.delivered)&&effects(f.effects)))return null;
  return d as unknown as JewelReply;
 }
 export function adjacent(a:number,b:number){return a>=0&&b>=0&&a<64&&b<64&&Math.abs(Math.floor(a/8)-Math.floor(b/8))+Math.abs(a%8-b%8)===1;}

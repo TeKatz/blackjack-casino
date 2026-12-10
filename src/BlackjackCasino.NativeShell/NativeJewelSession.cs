@@ -13,8 +13,8 @@ internal sealed class NativeJewelSession(NativeCasinoRuntime owner)
     internal object Snapshot(){
         var career=owner.Profile.Jewels;var run=career.Active;
         return new{Session=session,Revision=revision,Screen=playing?"game":"menu",HasSaved=run is {Result:"playing"}&&run.Valid(),career.Unlocked,career.BestScores,career.Stars,
-            Run=playing&&run is not null?new{run.Level,run.Board,run.Moves,run.Score,run.Collected,run.BestChain,run.Result}:null,
-            Levels=JewelCampaign.Levels.Select(l=>new{l.Number,l.Name,l.Moves,l.Score,l.Emeralds,l.Rubies,l.Sapphires}).ToArray()};
+            Run=playing&&run is not null?new{run.Level,run.Board,run.Moves,run.Score,run.Collected,run.BestChain,run.Result,run.Terrain,run.Delivered}:null,
+            Levels=JewelCampaign.Levels.Select(l=>new{l.Number,l.Name,l.Moves,l.Score,l.Emeralds,l.Rubies,l.Sapphires,l.Room,l.RoomName,l.Shape,l.Mask,l.FrostGoal,l.ChainGoal,l.MarbleGoal,l.SealGoal,l.TreasureGoal}).ToArray()};
     }
     internal NativeLoungeReply? Execute(string payload,out bool exit){
         exit=false;if(payload.Length>2048)return null;
@@ -41,7 +41,7 @@ internal sealed class NativeJewelSession(NativeCasinoRuntime owner)
             var career=ManorPersistence.Clone(owner.Profile.Jewels);
             JewelFrame[] frames=[];
             if(action=="jewels.start"){
-                int level=Num("level");if(level<1||level>3||level>career.Unlocked)return Reply(false,"locked");
+                int level=Num("level");if(level<1||level>JewelCampaign.Count||level>career.Unlocked)return Reply(false,"locked");
                 career.Active=JewelRun.Start(level);
             }else if(action=="jewels.swap"){
                 if(!playing||career.Active is not {Result:"playing"} run||!run.Valid())return Reply(false,"no-game");

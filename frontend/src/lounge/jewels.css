@@ -134,3 +134,66 @@
 @media(max-width:700px){.jewel-play{grid-template-columns:1fr}.jewel-table{grid-row:1}.jewel-heading-emblem,.jewel-prototype{display:none}.jewel-hero h2{font-size:34px}}
 .jewel-room[data-motion=false] *{animation:none!important;transition:none!important}@media(prefers-reduced-motion:reduce){.jewel-room *{animation:none!important;transition:none!important}}
 
+
+/* Campaign chapter shelf: ten compact level cards, all five rooms selectable. */
+.jewel-menu-panel{gap:calc(10 * var(--ju));overflow-y:auto;scrollbar-width:thin}
+.jewel-chapters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(5 * var(--ju))}
+.jewel-room .jewel-chapters button{padding:calc(5 * var(--ju));display:grid;justify-items:center;gap:3px;min-width:0;background:#11251e;border-color:#96734660}
+.jewel-chapters .jewel-sprite{width:calc(36 * var(--ju));height:calc(36 * var(--ju))}
+.jewel-chapters button>span:not(.jewel-sprite){font-size:calc(11 * var(--ju));color:#f3e0bb}
+.jewel-chapters button>small{font-size:calc(9 * var(--ju));letter-spacing:0;white-space:nowrap}
+.jewel-room .jewel-chapters button[data-active=true]{border-color:#e8c98c;background:linear-gradient(145deg,#42543b,#20382b);box-shadow:inset 0 0 10px #cfb67522}
+.jewel-chapter-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#cdb992}
+.jewel-chapter-heading h3{font:calc(20 * var(--ju)) Georgia,serif;color:#f5e4c4}
+.jewel-chapter-heading span{font-size:calc(11 * var(--ju));white-space:nowrap}
+.jewel-level-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(calc(65 * var(--ju)),1fr));gap:calc(6 * var(--ju));flex:1;min-height:0}
+.jewel-room .jewel-level-grid .jewel-level{min-height:0;min-width:0;gap:calc(8 * var(--ju));padding:calc(7 * var(--ju));border-radius:5px}
+.jewel-room .jewel-level[data-room="4"]{--room:#b599d6;background:linear-gradient(105deg,#603d7844,transparent 48%),linear-gradient(145deg,#223a2e,#10251e)}
+.jewel-room .jewel-level[data-room="5"]{--room:#e7c576;background:linear-gradient(105deg,#88633044,transparent 48%),linear-gradient(145deg,#223a2e,#10251e)}
+.jewel-level-no{font:calc(20 * var(--ju)) Georgia,serif;color:#e3c88e;flex:none;min-width:calc(24 * var(--ju));text-align:center}
+.jewel-level-grid .jewel-level-info{gap:2px!important;flex:1}
+.jewel-level-grid .jewel-level strong{font-size:calc(15 * var(--ju));white-space:normal;line-height:1.15}
+.jewel-level-grid .jewel-level span{font-size:calc(10 * var(--ju));white-space:normal}
+.jewel-level-grid .jewel-level .jewel-stars{font-size:calc(13 * var(--ju));letter-spacing:.08em}
+.jewel-shape-preview{width:calc(30 * var(--ju));height:calc(30 * var(--ju));flex:none;opacity:.8}
+.jewel-level-grid .jewel-level:disabled{opacity:.42}
+.jewel-level-grid .jewel-level:nth-child(10){border-color:#d6b77c}
+/* Holes are recessed, not interactive. Underlays and overlays never intercept input. */
+.jewel-room .jewel-cells button[data-open=false]{background:#071410!important;border-color:#161f18!important;box-shadow:inset 0 0 12px #000b!important;pointer-events:none}
+.jewel-room .jewel-cells button[data-blocked=true]{cursor:default}
+.jewel-terrain{position:absolute;inset:0;pointer-events:none}
+.jewel-terrain-under{z-index:1}
+.jewel-terrain-over{z-index:3}
+.jewel-terrain>div{position:absolute;width:12.5%;height:12.5%}
+.jewel-obstacle-mark{display:block;width:100%;height:100%;pointer-events:none}
+.jewel-terrain .jewel-obstacle-mark{position:absolute;inset:0}
+.jewel-terrain-under .jewel-obstacle-mark{opacity:.9}
+.jewel-exit-mark{position:absolute;bottom:0;left:35%;width:30%;text-align:center;line-height:1;color:#f6d395;font-weight:bold;font-size:calc(18 * var(--ju));text-shadow:0 0 5px #fff1b7}
+.jewel-power-mark{display:block;width:100%;height:100%;pointer-events:none}
+.jewel-piece-inner .jewel-power-mark{position:absolute;inset:0;filter:drop-shadow(0 1px 3px #24170e)}
+.jewel-piece[data-special] .jewel-piece-inner{filter:drop-shadow(0 0 5px #f4cf7890)}
+.jewel-piece[data-special="crown"] .jewel-piece-inner,.jewel-piece[data-special="treasure"] .jewel-piece-inner{inset:8%}
+.jewel-effect-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;overflow:hidden}
+.jewel-hit-flare,.jewel-create-ring{transform-box:fill-box;transform-origin:center;animation:jewel-power-flare .42s ease-out both}
+.jewel-power-ray,.jewel-seal-trail{animation:jewel-power-ray .4s ease-out both;filter:drop-shadow(0 0 7px #ffe2a0)}
+@keyframes jewel-power-flare{0%{opacity:0;scale:.5}25%{opacity:.9;scale:1}100%{opacity:0;scale:1.2}}
+@keyframes jewel-power-ray{0%{opacity:.05}25%{opacity:1}100%{opacity:0}}
+.jewel-objectives{display:flex;flex-direction:column;gap:0;min-height:0}
+.jewel-objectives .jewel-objective{padding:calc(5 * var(--ju)) 0;gap:calc(4 * var(--ju))}
+.jewel-objectives .jewel-objective-gem .jewel-obstacle-mark{width:calc(24 * var(--ju));height:calc(24 * var(--ju));flex:none}
+.jewel-objectives .jewel-objective-gem .jewel-sprite{width:calc(26 * var(--ju));height:calc(26 * var(--ju))}
+.jewel-objective[data-done=true] strong{color:#8edbad}
+.jewel-objective[data-done=true] progress::-webkit-progress-value{background:linear-gradient(90deg,#46794e,#a5d595)}
+.jewel-mechanics-guide{display:grid;gap:calc(7 * var(--ju));padding-top:calc(8 * var(--ju));border-top:1px solid #a68b5838}
+.jewel-mechanics-guide>div{display:flex;gap:calc(8 * var(--ju));align-items:center}
+.jewel-mechanics-guide .jewel-power-mark{width:calc(32 * var(--ju));height:calc(32 * var(--ju));flex:none}
+.jewel-mechanics-guide>div>span{display:grid;gap:2px;min-width:0}
+.jewel-mechanics-guide b{font-size:calc(12 * var(--ju));color:#f0d7a1}
+.jewel-mechanics-guide small{font-size:calc(10 * var(--ju));letter-spacing:0;color:#a9b9ac;font-weight:400}
+.jewel-play[data-chapter="2"] .jewel-board{box-shadow:0 0 0 1px #e4c68e,0 0 0 5px #59303b,0 16px 45px #0009}
+.jewel-play[data-chapter="3"] .jewel-board{box-shadow:0 0 0 1px #e4c68e,0 0 0 5px #344867,0 16px 45px #0009}
+.jewel-play[data-chapter="4"] .jewel-board{box-shadow:0 0 0 1px #e4c68e,0 0 0 5px #503654,0 16px 45px #0009}
+.jewel-play[data-chapter="5"] .jewel-board{box-shadow:0 0 0 1px #f7da95,0 0 0 5px #97733f,0 16px 45px #0009}
+.jewel-room[data-motion=false] .jewel-effect-layer{display:none}
+@media(prefers-reduced-motion:reduce){.jewel-effect-layer{display:none}}
+@media(max-width:700px){.jewel-level-grid{grid-template-columns:1fr;grid-template-rows:auto;grid-auto-rows:minmax(65px,auto)}}
