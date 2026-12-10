@@ -5,7 +5,7 @@ import {galleryFormat,galleryPage,GALLERY_CAPACITY} from '../src/lounge/livingGa
 import {isLoungeId,loungeIds} from '../src/lounge/bridge';
 
 describe('Living Gallery',()=>{
- const games=[{id:'chess'},...loungeIds.map(id=>({id}))];
+ const games=loungeIds.map(id=>({id}));
  it('fits eleven activities in a complete six by three mosaic',()=>{
   const sizes=games.map((_,i)=>galleryFormat(i,games.length));
   expect(GALLERY_CAPACITY).toBe(11);
@@ -22,9 +22,9 @@ describe('Living Gallery',()=>{
   expect(last).toHaveLength(1);
   expect(galleryFormat(0,3)).toBe('standard');
  });
- it('renders all three formats for every game without enabling a chess route',()=>{
-  expect(isLoungeId('chess')).toBe(false);
-  for(const id of [...loungeIds,'chess'] as const)for(const format of ['featured','standard','compact'] as const){
+ it('renders all three formats for every game including the native chess route',()=>{
+  expect(isLoungeId('chess')).toBe(true);
+  for(const id of loungeIds)for(const format of ['featured','standard','compact'] as const){
    const svg=renderToStaticMarkup(<LoungePreview id={id} format={format}/>);
    expect(svg).toContain('data-art="'+id+'"');
    expect(svg).toContain('<svg');

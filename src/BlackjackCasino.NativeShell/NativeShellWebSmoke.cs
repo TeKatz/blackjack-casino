@@ -651,7 +651,7 @@ internal static class NativeShellWebSmoke
                                       if(!h||!g||!t)return false;
                                       const cards=[...g.querySelectorAll('.chill-card')];
                                       if(cards.length!==11||cards.filter(e=>e.classList.contains('gallery-featured')).length!==1||cards.filter(e=>e.classList.contains('gallery-standard')).length!==4||cards.filter(e=>e.classList.contains('gallery-compact')).length!==6)return false;
-                                      const chess=g.querySelector('.chill-chess');if(!chess||chess.getAttribute('aria-disabled')!=='true')return false;
+                                      const chess=g.querySelector('.chill-chess');if(!chess||chess.disabled)return false;
                                       const box=e=>e.getBoundingClientRect(),m={header:box(h).height,font:parseFloat(getComputedStyle(t).fontSize)};
                                       const r=box(g),fits=r.width>=innerWidth*.94&&cards.every(e=>{const c=box(e),body=box(e.querySelector('.chill-card-bottom'));
                                           return c.width>0&&c.height>0&&c.left>=0&&c.right<=innerWidth+2&&c.bottom<=innerHeight+2&&body.bottom<=c.bottom+2;});
@@ -670,6 +670,38 @@ internal static class NativeShellWebSmoke
                                 }
                                 if (!loungeOk)
                                     throw new InvalidOperationException("Chill Lounge header, catalog or QHD card bounds failed at " + target.Width);
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-chess')?.click()");
+                                async Task WaitChess(string script, string label)
+                                {
+                                    for (int attempt = 0; attempt < 100; attempt++)
+                                    {
+                                        if (await form.BrowserCore!.ExecuteScriptAsync(script) == "true") return;
+                                        await Task.Delay(100);
+                                    }
+                                    throw new InvalidOperationException("Midnight Chess " + label + " at " + target.Width);
+                                }
+                                await WaitChess("Boolean(document.querySelector('.chess-room[data-screen=menu]') && document.querySelectorAll('.chess-difficulties button').length===4)", "menu");
+                                // Resume the synthetic match on the second viewport; the first visit starts one.
+                                await form.BrowserCore!.ExecuteScriptAsync("(()=>{const b=[...document.querySelectorAll('.chess-menu-actions .chess-primary')];(b[0]?.disabled?b[1]:b[0])?.click()})()");
+                                await WaitChess("""
+                                    (()=>{const b=document.querySelector('.chess-board'),h=document.querySelector('.chess-history'),s=document.querySelector('.chess-side');
+                                      if(!b||!h||!s||b.querySelectorAll('.chess-square').length!==64||b.querySelectorAll('.chess-piece').length<2)return false;
+                                      const r=b.getBoundingClientRect(),hr=h.getBoundingClientRect(),sr=s.getBoundingClientRect();
+                                      return Math.abs(r.width-r.height)<2&&r.width>innerHeight*.53&&r.bottom<=innerHeight+2&&r.left>=sr.right-2&&r.right<=hr.left+2&&hr.right<=innerWidth+2;
+                                    })()
+                                    """, "board geometry");
+                                if (target.Width == 1920)
+                                {
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-square=e2]')?.click()");
+                                    await WaitChess("document.querySelector('[data-square=e4]')?.getAttribute('data-target')==='true'", "legal targets");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-square=e4]')?.click()");
+                                    await WaitChess("document.querySelectorAll('.chess-moves>div b').length>=2 && document.querySelector('.chess-moves>div b:last-child')?.textContent!=='—' && document.querySelector('[data-square=e4] .chess-piece')!==null", "native player and AI moves");
+                                }
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chess-open .chill-exit')?.click()");
+                                await WaitChess("Boolean(document.querySelector('.chess-room[data-screen=menu]'))", "save and return to menu");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chess-open .chill-exit')?.click()");
+                                await WaitChess("Boolean(document.querySelector('.chill-grid .chill-chess'))", "return to Lounge");
+                                Console.WriteLine("PASS: Midnight Chess native match and desktop layout at " + target.Width + "x" + target.Height);
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.mastery-entry')?.click()");
                                 const string masteryProbe = """
                                     (()=>{const shell=document.querySelector('.mastery-open'),header=shell?.querySelector('.chill-header'),
@@ -677,7 +709,7 @@ internal static class NativeShellWebSmoke
                                       list=page?.querySelector('.mastery-games'),exchange=page?.querySelector('.mastery-exchange'),
                                       claim=exchange?.querySelector('.mastery-claim'),heading=page?.querySelector('.mastery-heading'),
                                       cards=[...(list?.querySelectorAll('.mastery-game')??[])];
-                                      if(!shell||!header||!content||!page||!list||!exchange||!claim||!heading||cards.length!==10)return false;
+                                      if(!shell||!header||!content||!page||!list||!exchange||!claim||!heading||cards.length!==11)return false;
                                       const rect=e=>e.getBoundingClientRect(),hr=rect(header),lr=rect(list),er=rect(exchange);
                                       const inside=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1;
                                       const view={left:0,top:0,right:innerWidth,bottom:innerHeight};
@@ -699,7 +731,7 @@ internal static class NativeShellWebSmoke
                                     await Task.Delay(100);
                                 }
                                 if (!masteryOk)
-                                    throw new InvalidOperationException("Lounge Mastery header, ten career cards or Exchange geometry failed at " + target.Width);
+                                    throw new InvalidOperationException("Lounge Mastery header, eleven career cards or Exchange geometry failed at " + target.Width);
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.mastery-open .chill-exit')?.click()");
                                 bool masteryReturned = false;
                                 for (int attempt = 0; attempt < 40; attempt++)

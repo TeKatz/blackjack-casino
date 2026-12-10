@@ -283,6 +283,26 @@ public static class ExpandedChallengeCatalog
         Add("gambit-gauntlet-9", ChallengeCategory.MidnightGambit, "Deep Midnight", "Clear nine gauntlet stages in one run.", "Tiefe Mitternacht", "Bestehe neun Prüfungen in einem Lauf.", 9m, 1000, p => p.GambitRecords.BestGauntlet, true);
         Add("gambit-gauntlet-12", ChallengeCategory.MidnightGambit, "Beyond Midnight", "Complete all twelve gauntlet stages.", "Jenseits der Mitternacht", "Bestehe alle zwölf Prüfungen.", 1m, 1800, p => p.GambitRecords.GauntletWins, true, "title-gambit-beyond");
         Add("gambit-gauntlet-all-classes", ChallengeCategory.MidnightGambit, "Four Crowns", "Complete the gauntlet with each class.", "Vier Kronen", "Bestehe alle Prüfungen mit jeder Klasse.", 4m, 3500, p => p.GambitRecords.GauntletClassBest.Count(x=>x>=12), true, "title-gambit-four-crowns");
+        Add("chess-played-1", ChallengeCategory.Chess, "Completed games · 1", "Record 1 completed games.", "Abgeschlossene Partien · 1", "1 Abgeschlossene Partien erreichen.", 1m, 100, p => p.Chess.Completed, false);
+        Add("chess-played-10", ChallengeCategory.Chess, "Completed games · 10", "Record 10 completed games.", "Abgeschlossene Partien · 10", "10 Abgeschlossene Partien erreichen.", 10m, 300, p => p.Chess.Completed, false);
+        Add("chess-played-50", ChallengeCategory.Chess, "Completed games · 50", "Record 50 completed games.", "Abgeschlossene Partien · 50", "50 Abgeschlossene Partien erreichen.", 50m, 800, p => p.Chess.Completed, false);
+        Add("chess-played-200", ChallengeCategory.Chess, "Completed games · 200", "Record 200 completed games.", "Abgeschlossene Partien · 200", "200 Abgeschlossene Partien erreichen.", 200m, 2000, p => p.Chess.Completed, true);
+        Add("chess-wins-1", ChallengeCategory.Chess, "Victories · 1", "Record 1 victories.", "Siege · 1", "1 Siege erreichen.", 1m, 100, p => p.Chess.Wins, false);
+        Add("chess-wins-10", ChallengeCategory.Chess, "Victories · 10", "Record 10 victories.", "Siege · 10", "10 Siege erreichen.", 10m, 300, p => p.Chess.Wins, false);
+        Add("chess-wins-50", ChallengeCategory.Chess, "Victories · 50", "Record 50 victories.", "Siege · 50", "50 Siege erreichen.", 50m, 800, p => p.Chess.Wins, false);
+        Add("chess-wins-100", ChallengeCategory.Chess, "Victories · 100", "Record 100 victories.", "Siege · 100", "100 Siege erreichen.", 100m, 2000, p => p.Chess.Wins, true);
+        Add("chess-normal-1", ChallengeCategory.Chess, "Normal wins · 1", "Record 1 normal wins.", "Siege auf Normal · 1", "1 Siege auf Normal erreichen.", 1m, 100, p => p.Chess.NormalWins, false);
+        Add("chess-normal-10", ChallengeCategory.Chess, "Normal wins · 10", "Record 10 normal wins.", "Siege auf Normal · 10", "10 Siege auf Normal erreichen.", 10m, 300, p => p.Chess.NormalWins, true);
+        Add("chess-hard-1", ChallengeCategory.Chess, "Hard wins · 1", "Record 1 hard wins.", "Siege auf Schwer · 1", "1 Siege auf Schwer erreichen.", 1m, 100, p => p.Chess.HardWins, false);
+        Add("chess-hard-10", ChallengeCategory.Chess, "Hard wins · 10", "Record 10 hard wins.", "Siege auf Schwer · 10", "10 Siege auf Schwer erreichen.", 10m, 300, p => p.Chess.HardWins, true);
+        Add("chess-expert-1", ChallengeCategory.Chess, "Expert wins · 1", "Record 1 expert wins.", "Siege auf Experte · 1", "1 Siege auf Experte erreichen.", 1m, 100, p => p.Chess.ExpertWins, false);
+        Add("chess-expert-10", ChallengeCategory.Chess, "Expert wins · 10", "Record 10 expert wins.", "Siege auf Experte · 10", "10 Siege auf Experte erreichen.", 10m, 300, p => p.Chess.ExpertWins, true);
+        Add("chess-check-25", ChallengeCategory.Chess, "Checks delivered · 25", "Record 25 checks delivered.", "Schachgebote · 25", "25 Schachgebote erreichen.", 25m, 100, p => p.Chess.Checks, false);
+        Add("chess-check-100", ChallengeCategory.Chess, "Checks delivered · 100", "Record 100 checks delivered.", "Schachgebote · 100", "100 Schachgebote erreichen.", 100m, 300, p => p.Chess.Checks, true);
+        Add("chess-castle-10", ChallengeCategory.Chess, "Castling moves · 10", "Record 10 castling moves.", "Rochaden · 10", "10 Rochaden erreichen.", 10m, 100, p => p.Chess.Castles, true);
+        Add("chess-promotion-5", ChallengeCategory.Chess, "Pawn promotions · 5", "Record 5 pawn promotions.", "Bauernumwandlungen · 5", "5 Bauernumwandlungen erreichen.", 5m, 100, p => p.Chess.Promotions, false);
+        Add("chess-streak-5", ChallengeCategory.Chess, "Win streak · 5", "Reach 5 win streak in a row.", "Siegesserie · 5", "5 Siegesserie in Folge erreichen.", 5m, 100, p => p.Chess.BestStreak, false);
+        Add("chess-short-5", ChallengeCategory.Chess, "Wins in 30 moves or fewer · 5", "Record 5 wins in 30 moves or fewer.", "Siege in höchstens 30 Zügen · 5", "5 Siege in höchstens 30 Zügen erreichen.", 5m, 100, p => p.Chess.ShortWins, false);
         return entries;
     }
 

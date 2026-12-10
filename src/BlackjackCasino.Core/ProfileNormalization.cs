@@ -36,6 +36,8 @@ public static class ProfileNormalization
         state.Memory.Normalize();
         state.Minesweeper ??= new();
         state.Minesweeper.Normalize();
+        state.Chess ??= new();
+        state.Chess.Recorded ??= [];
         state.Jigsaw ??= new();
         state.Jigsaw.Normalize();
         state.Arcade ??= new();

@@ -15,7 +15,7 @@ const state = {version:1,language:'en',
   animationsEnabled:true,games};
 
 describe('Chill Lounge native navigation snapshot',()=>{
-  it('accepts the ten supported routes and their read-only statuses',()=>{
+  it('accepts the eleven supported routes and their read-only statuses',()=>{
     expect(isLoungeSnapshot(state)).toBe(true);
     expect(isLoungeSnapshot({...state,language:'de',games:games.map(g=>({...g,status:'Saved'}))})).toBe(true);
     expect(readLoungeSnapshot({type:'lounge.snapshot',data:state})).toEqual(state);
@@ -30,6 +30,7 @@ describe('Chill Lounge native navigation snapshot',()=>{
     expect(isLoungeId('tales-backroom')).toBe(true);
     expect(isLoungeId('tower-defense')).toBe(true);
     expect(isLoungeId('minesweeper')).toBe(true);
+    expect(isLoungeId('chess')).toBe(true);
     expect(isLoungeId('transfer-bankroll')).toBe(false);
   });
 });

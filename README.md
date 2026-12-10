@@ -29,7 +29,7 @@
 | Original slots | Midnight Reels, Midnight Manor, Sunset Ruby, Neon Vault, Nine Lives |
 | Adventures | Midnight Gambit, Midnight Hotline (ASTER), Midnight Valley |
 | Strategy and management | Midnight Merge, Casino Empire, Midnight Bastion |
-| Arcade & Chill Lounge | Skill games, Sudoku, Solitaire, Mahjong, Nonograms, Jigsaw and more |
+| Arcade & Chill Lounge | Skill games, Chess, Sudoku, Solitaire, Mahjong, Nonograms, Jigsaw and more |
 
 Discover [game guides and systems](https://github.com/TeKatz/blackjack-casino/blob/dev/docs/index.md).
 

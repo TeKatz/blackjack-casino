@@ -39,6 +39,7 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
     private ModernTowerDefenseService? tower;
     private ModernMinesweeperService? mine;
     private NativePuzzleStudio? studio;
+    private NativeChessSession? chess;
     private bool disposed;
 
     private AppPreferences Prefs => owner.Preferences;
@@ -56,6 +57,7 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
     {
         Version = ModernLoungeCatalog.SnapshotVersion,
         BoardOnly = boardOnly,
+        Chess = chess?.Snapshot(),
         Mastery = LoungeMastery.Snapshot(Profile.LoungeMastery),
         Session = sudokuSession.Id, Revision = sudokuSession.Revision,
         Sudoku = sudoku?.Snapshot(),
@@ -81,6 +83,7 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
         AnimationsEnabled = Prefs.Presentation("chill-lounge").AnimationsEnabled,
         Games = ModernLoungeCatalog.Create(id => id switch
         {
+            "chess" => $"{Profile.Chess.Wins:N0} wins",
             "sudoku" => $"{Prefs.Sudoku.CompletedPuzzleIds.Count:N0} puzzles complete",
             "solitaire" => $"{Profile.Solitaire.Wins:N0} wins",
             "word-search" => $"{Prefs.WordSearch.CompletedGames.Count:N0} puzzles complete",
@@ -102,6 +105,9 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
             throw new ArgumentOutOfRangeException(nameof(id));
         switch (id)
         {
+            case "chess":
+                chess ??= new NativeChessSession(owner);
+                break;
             case "nonograms":
             case "mahjong":
                 studio = new NativePuzzleStudio(owner,id);
@@ -269,7 +275,7 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
             switch (type)
             {
                 case "lounge.mastery.exchange" when sudoku is null && solitaire is null && wordSearch is null
-                    && memory is null && jigsaw is null && adventure is null && tower is null && mine is null && studio is null:
+                    && memory is null && jigsaw is null && adventure is null && tower is null && mine is null && studio is null && chess is null:
                     using (var doc = System.Text.Json.JsonDocument.Parse(payload))
                     {
                         var root = doc.RootElement;
@@ -282,6 +288,10 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
                         bool success = owner.ExchangeLoungeMastery(expected, points, out decimal payout);
                         return new("lounge.mastery.result", new { RequestId = id, Success = success, Payout = payout });
                     }
+                case "lounge.chess.command" when chess is not null:
+                    var chessReply = chess.Execute(payload, out bool exitChess);
+                    if (exitChess) chess = null;
+                    return chessReply;
                 case "lounge.puzzle-studio.command" when studio is not null:
                     var result = studio.Execute(payload,out bool exitStudio);
                     if(exitStudio)studio=null;

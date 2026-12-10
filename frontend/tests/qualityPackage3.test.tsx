@@ -18,8 +18,8 @@ describe('Quality package 3 visual contracts',()=>{
    jigsaw:'art-jigsaw','tales-backroom':'art-dice','tower-defense':'art-turret',
    minesweeper:'art-flash',nonograms:'art-pixel',mahjong:'art-pair',chess:'art-knight',
   };
-  const ids=[...loungeIds,'chess'] as const;
-  expect(loungeIds).toHaveLength(10);
+  const ids=loungeIds;
+  expect(loungeIds).toHaveLength(11);
   for(const format of ['featured','standard','compact'] as const){
    const scenes=ids.map(id=>{
     const html=renderToStaticMarkup(<LoungePreview id={id} format={format}/>);

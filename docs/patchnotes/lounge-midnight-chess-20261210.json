@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Chess",
+      "titleDe": "Midnight Chess",
+      "description": "Play offline chess against four AI levels, resume saved matches, review move history and earn Lounge Mastery. Twenty new challenges and dedicated statistics track your career.",
+      "descriptionDe": "Spiele offline Schach gegen vier KI-Stufen, setze Partien fort, prüfe den Zugverlauf und verdiene Lounge Mastery. Zwanzig neue Challenges und eigene Statistiken begleiten deine Karriere."
+    }
+  ]
+}

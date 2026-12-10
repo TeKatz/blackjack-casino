@@ -33,6 +33,7 @@ import {isSweepReply,issueSweepIntent} from './minesweeperBridge';
 import type {SweepIntent} from './minesweeperBridge';
 import {LoungePreview} from './LoungePreview';
 import {MasteryPanel} from './mastery';
+import {ChessScreen,useChessCommands} from './chess';
 import './lounge.css';
 import '../layout/qhd.css';
 import './loungeQhd.css';
@@ -42,11 +43,11 @@ import {galleryPage, galleryFormat, GALLERY_CAPACITY} from './livingGallery';
 type Language = 'de' | 'en';
 type Filter = 'all' | 'puzzles' | 'cards' | 'stories' | 'strategy';
 type Localized = { en: string; de: string };
-type GalleryId = LoungeId | 'chess';
+type GalleryId = LoungeId;
 type GameInfo = { id: GalleryId; category: Exclude<Filter,'all'>; title: Localized; subtitle: Localized;
   description: Localized; icon: string; decoration: string; };
 const catalog: GameInfo[] = [
-  {id:'chess',category:'strategy',title:{en:'Midnight Chess',de:'Midnight Chess'},subtitle:{en:'Think ahead',de:'Denke voraus'},description:{en:'A new strategy experience is taking shape. Chess gameplay is not available yet.',de:'Ein neues Strategiespiel entsteht. Schachpartien sind noch nicht verfügbar.'},icon:'♞',decoration:'THINK · PLAN · PLAY'},
+  {id:'chess',category:'strategy',title:{en:'Midnight Chess',de:'Midnight Chess'},subtitle:{en:'Think ahead',de:'Denke voraus'},description:{en:'Play classic chess against four levels of offline AI. Your match is saved after every move.',de:'Spiele klassisches Schach gegen vier Offline-KI-Stufen. Jeder Zug wird gespeichert.'},icon:'♞',decoration:'THINK · PLAN · PLAY'},
   { id:'sudoku', category:'puzzles', title:{en:'Sudoku',de:'Sudoku'},
     subtitle:{en:'The quiet grid',de:'Das stille Raster'},
     description:{en:'Six difficulties, daily puzzles and a saved game for every quiet moment.',
@@ -92,13 +93,13 @@ const catalog: GameInfo[] = [
 ];
 const words = {
  en: {club:'THE MIDNIGHT CLUB',back:'← Casino lobby',kicker:'A QUIETER CORNER',
- title:'Your time, your pace.',intro:'Take a seat away from the casino floor. Explore the gallery of offline games and discover what is coming next.',
+ title:'Your time, your pace.',intro:'Take a seat away from the casino floor. Eleven distinct ways to unwind, all available offline.',
  all:'All activities',puzzles:'Puzzles',cards:'Cards & memory',stories:'Adventures',strategy:'Strategy',
  play:'ENTER GAME',continued:'Your progress is preserved',loading:'Opening your lounge…',
  foot:'THE CHILL LOUNGE',note:'No entry fees. No rush. Save states and rewards stay with your existing profile.',
  version:'LOCAL · OFFLINE'},
  de: {club:'THE MIDNIGHT CLUB',back:'← Casino-Lobby',kicker:'EINE RUHIGERE ECKE',
- title:'Deine Zeit. Dein Tempo.',intro:'Eine kleine Auszeit vom Casino. Entdecke die Galerie der Offline-Spiele und kommende Aktivitäten.',
+ title:'Deine Zeit. Dein Tempo.',intro:'Eine kleine Auszeit vom Casino. Elf unterschiedliche Spiele, vollständig offline verfügbar.',
  all:'Alle Aktivitäten',puzzles:'Rätsel',cards:'Karten & Memory',stories:'Abenteuer',strategy:'Strategie',
  play:'SPIEL ÖFFNEN',continued:'Dein Fortschritt bleibt gespeichert',loading:'Deine Lounge wird geöffnet…',
  foot:'THE CHILL LOUNGE',note:'Keine Einsätze. Kein Zeitdruck. Spielstände und Belohnungen bleiben erhalten.',
@@ -258,7 +259,8 @@ function App() {
   return()=>window.clearTimeout(id);
  },[pending,solitairePending,wordSearchPending,memoryPending,jigsawPending,adventurePending,towerDefensePending,sweepPending,studioPending,snapshot?.language]);
  const language:Language=snapshot?.language??'en', t=words[language];
- const showingOverview=!!snapshot&&!snapshot.sudoku&&!snapshot.solitaire
+ const chessCommands=useChessCommands(snapshot?.chess??null,language);
+ const showingOverview=!!snapshot&&!snapshot.chess&&!snapshot.sudoku&&!snapshot.solitaire
    &&!snapshot.wordSearch&&!snapshot.memory&&!snapshot.jigsaw&&!snapshot.adventure
    &&!snapshot.towerDefense&&!snapshot.minesweeper&&!snapshot.studio;
  const filtered=useMemo(()=>catalog.filter(game=>filter==='all'||game.category===filter),[filter]);
@@ -319,7 +321,7 @@ function App() {
    setMemoryError('');
    setMemoryPending(issueMemoryIntent(snapshot.memorySession,snapshot.memoryRevision,intent));
  }
- return <main className={"chill-shell"+(snapshot?.boardOnly?" board-only":"")+(snapshot?.towerDefense?" bastion-open":"")+(snapshot?.minesweeper?" sweep-open":"")+(showingOverview?(masteryOpen?" mastery-open":" chill-home"):"")+(snapshot?.memory?.screen==='library'?" memory-library-open":"")+(snapshot?.jigsaw?.screen==="game"?" jigsaw-open":"")+(snapshot?.studio?.mode==="mahjong"&&snapshot.studio.screen==="game"?" mahjong-open":"")+(snapshot?.studio?.mode==="nonograms"?" nonogram-open":"")+(snapshot?.studio?.mode==="nonograms"&&snapshot.studio.screen==="game"&&snapshot.studio.size>=20?" nonogram-dense":"")} data-pending={!!(pending||solitairePending||wordSearchPending||memoryPending||jigsawPending||adventurePending||towerDefensePending||sweepPending)} data-motion={snapshot?.animationsEnabled??true}>
+ return <main className={"chill-shell"+(snapshot?.boardOnly?" board-only":"")+(snapshot?.towerDefense?" bastion-open":"")+(snapshot?.minesweeper?" sweep-open":"")+(snapshot?.chess?" chess-open":"")+(showingOverview?(masteryOpen?" mastery-open":" chill-home"):"")+(snapshot?.memory?.screen==='library'?" memory-library-open":"")+(snapshot?.jigsaw?.screen==="game"?" jigsaw-open":"")+(snapshot?.studio?.mode==="mahjong"&&snapshot.studio.screen==="game"?" mahjong-open":"")+(snapshot?.studio?.mode==="nonograms"?" nonogram-open":"")+(snapshot?.studio?.mode==="nonograms"&&snapshot.studio.screen==="game"&&snapshot.studio.size>=20?" nonogram-dense":"")} data-pending={!!(pending||solitairePending||wordSearchPending||memoryPending||jigsawPending||adventurePending||towerDefensePending||sweepPending)} data-motion={snapshot?.animationsEnabled??true}>
    <div className="chill-sparkles" aria-hidden="true"/>
    <header className="chill-header">
      <div className="chill-mark" aria-hidden="true">✦</div>
@@ -327,7 +329,8 @@ function App() {
      <span className="chill-local">{t.version}</span>
      {masteryOpen&&showingOverview&&snapshot?.mastery&&<div className="mastery-header-balances"><span>{language==='de'?'Lifetime':'Lifetime'} <b>{snapshot.mastery.total.toLocaleString(language)} MP</b></span><span>{language==='de'?'Verfügbar':'Available'} <b>{snapshot.mastery.available.toLocaleString(language)} MP</b></span></div>}
      {masteryGain>0&&!showingOverview&&<span className="mastery-gain" role="status">✦ +{masteryGain.toLocaleString(language)} MP</span>}
-     {masteryOpen&&showingOverview ? <button className="chill-exit" onClick={()=>setMasteryOpen(false)}>← Chill Lounge</button>
+     {snapshot?.chess ? <button className="chill-exit" disabled={chessCommands.pending} onClick={()=>chessCommands.send(snapshot.chess?.screen==='game'?'chess.menu':'chess.exit')}>{snapshot.chess.screen==='game'?(language==='de'?'← Schachmenü':'← Chess menu'):'← Chill Lounge'}</button>
+       : masteryOpen&&showingOverview ? <button className="chill-exit" onClick={()=>setMasteryOpen(false)}>← Chill Lounge</button>
        : snapshot?.studio ? <button className="chill-exit" aria-disabled={!!studioPending} onClick={()=>studioCommand({action:snapshot.studio?.screen==='game'?'studio.menu':'studio.exit'})}>{snapshot.studio.screen==='game'?(language==='de'?'← Levelauswahl':'← Level selection'):'← Chill Lounge'}</button>
        : snapshot?.minesweeper
        ? <button className="chill-exit" disabled={!!sweepPending}
@@ -379,7 +382,8 @@ function App() {
        : <button className="chill-exit" onClick={()=>sendLoungeCommand('lounge.close')}>{t.back}</button>}
    </header>
    <div className="chill-content">
-    {snapshot?.studio ? (snapshot.studio.mode==='nonograms'?<NonogramScreen state={snapshot.studio} language={language} pending={!!studioPending} acknowledged={studioAck} error={studioError} command={studioCommand}/>:<PuzzleStudioScreen state={snapshot.studio} language={language} pending={!!studioPending} error={studioError} command={studioCommand}/>)
+    {snapshot?.chess ? <ChessScreen key={snapshot.chess.session} state={snapshot.chess} language={language} commands={chessCommands} animations={snapshot.animationsEnabled}/>
+      : snapshot?.studio ? (snapshot.studio.mode==='nonograms'?<NonogramScreen state={snapshot.studio} language={language} pending={!!studioPending} acknowledged={studioAck} error={studioError} command={studioCommand}/>:<PuzzleStudioScreen state={snapshot.studio} language={language} pending={!!studioPending} error={studioError} command={studioCommand}/>)
       : snapshot?.minesweeper
       ? <MinesweeperScreen state={snapshot.minesweeper} language={language} pending={!!sweepPending}
           error={sweepError} command={sweepCommand} animations={snapshot.animationsEnabled}
@@ -427,7 +431,7 @@ function App() {
      </div>
      <section className="chill-grid living-gallery" data-filter={filter} data-mosaic={visible.length===GALLERY_CAPACITY} aria-label={t.all}>
        {visible.map((game,index)=><button key={game.id} type="button" className={'chill-card chill-'+game.id+' gallery-'+galleryFormat(index,visible.length)}
-         onClick={()=>{if(game.id!=='chess')open(game.id);}} disabled={!snapshot} aria-disabled={game.id==='chess'||undefined}
+         onClick={()=>open(game.id)} disabled={!snapshot}
          title={game.title[language]+' — '+game.description[language]}
          onPointerMove={e=>{if(snapshot?.animationsEnabled===false||e.pointerType==='touch'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=e.currentTarget.getBoundingClientRect();e.currentTarget.style.setProperty('--glow-x',`${(e.clientX-r.left)/r.width*100}%`);e.currentTarget.style.setProperty('--glow-y',`${(e.clientY-r.top)/r.height*100}%`);}}
          onPointerLeave={e=>{e.currentTarget.style.removeProperty('--glow-x');e.currentTarget.style.removeProperty('--glow-y');}}
@@ -442,8 +446,8 @@ function App() {
            <em>{game.subtitle[language]}</em>
            <span className="chill-description">{game.description[language]}</span>
            <span className="chill-card-bottom">
-             <span>{game.id==='chess'?(language==='de'?'In Entwicklung':'In development'):statusMap.get(game.id) || t.continued}</span>
-             <b>{game.id==='chess'?(language==='de'?'DEMNÄCHST':'COMING SOON'):t.play} <span aria-hidden="true">{game.id==='chess'?'✦':'→'}</span></b>
+             <span>{statusMap.get(game.id) || t.continued}</span>
+             <b>{t.play} <span aria-hidden="true">→</span></b>
            </span>
          </span>
        </button>)}

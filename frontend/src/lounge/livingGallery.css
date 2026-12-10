@@ -8,7 +8,7 @@
 .living-gallery .chill-card:is(:hover,:focus-visible)::before{opacity:1}
 .living-gallery .chill-card:is(:hover,:focus-visible){transform:translateY(-2px);border-color:#d6b779;box-shadow:0 10px 28px #0007,0 0 20px #d6b77920}
 .living-gallery .chill-card:focus-visible{outline:2px solid #f1d28e;outline-offset:-3px}
-.living-gallery .chill-chess{background:linear-gradient(145deg,#24473a,#0d271f);border-color:#9c895c;cursor:default}
+.living-gallery .chill-chess{background:linear-gradient(145deg,#24473a,#0d271f);border-color:#9c895c;cursor:pointer}
 .living-gallery .gallery-art{position:absolute;inset:0;width:100%;height:100%;display:block}
 .living-gallery .chill-card-art>.gallery-art{transform:none;filter:none}
 .living-gallery .chill-decoration{pointer-events:none}

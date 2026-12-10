@@ -56,6 +56,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         ChallengeCategory.Solitaire => "Solitaire",
         ChallengeCategory.TowerDefense => "Midnight Bastion",
         ChallengeCategory.Minesweeper => "Midnight Sweep",
+        ChallengeCategory.Chess => "Midnight Chess",
         ChallengeCategory.Mahjong => "Midnight Mahjong",
         ChallengeCategory.Nonograms => "Midnight Nonograms",
         ChallengeCategory.Poker => "Texas Hold'em",
@@ -159,9 +160,10 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         var adventure = profile.Adventure;
         var bastion = profile.TowerDefense;
         var sweep = profile.Minesweeper;
+        var chess = profile.Chess;
         long loungeCompletions = sudoku.CompletedPuzzles + variants.CompletedPuzzles + solitaire.Wins
             + wordSearch.CompletedPuzzles + memory.CompletedGames + jigsaw.CompletedGames + bastion.Victories
-            + sweep.Wins + sweep.Losses + runtime.Preferences.LoungePuzzles.Completed.Count;
+            + sweep.Wins + sweep.Losses + chess.Games + runtime.Preferences.LoungePuzzles.Completed.Count;
         decimal wagered = blackjack.TotalWagered + reels.TotalWagered + legacy.TotalWagered
             + vault.TotalWagered + nine.TotalWagered + manor.TotalWagered + dice.TotalWagered;
         decimal net = blackjack.NetProfit + reels.NetProfit + legacy.NetProfit
@@ -298,6 +300,18 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 RecordMetric("Milestones reached", RecordNumber(merge.MilestonesReached)),
                 RecordMetric("Highest item tier", RecordNumber(merge.HighestTierCreated)),
                 RecordMetric("Items spawned", RecordNumber(merge.ItemsSpawned))),
+            Activity("chess", "Midnight Chess",
+                RecordMetric("Completed matches", RecordNumber(chess.Games)),
+                RecordMetric("Games won", RecordNumber(chess.Wins)),
+                RecordMetric("Games lost", RecordNumber(chess.Losses)),
+                RecordMetric("Draws", RecordNumber(chess.Draws)),
+                RecordMetric("Win rate", RecordPercent(chess.Wins, chess.Games)),
+                RecordMetric("Easy / Normal / Hard / Expert wins", $"{chess.EasyWins:N0} / {chess.NormalWins:N0} / {chess.HardWins:N0} / {chess.ExpertWins:N0}"),
+                RecordMetric("Best win streak", RecordNumber(chess.BestStreak)),
+                RecordMetric("Checks delivered", RecordNumber(chess.Checks)),
+                RecordMetric("Pieces captured", RecordNumber(chess.Captures)),
+                RecordMetric("Castling moves", RecordNumber(chess.Castles)),
+                RecordMetric("Pawn promotions", RecordNumber(chess.Promotions))),
             Activity("minesweeper", "Midnight Sweep",
                 RecordMetric("Games won", RecordNumber(sweep.Wins)),
                 RecordMetric("Games lost", RecordNumber(sweep.Losses)),

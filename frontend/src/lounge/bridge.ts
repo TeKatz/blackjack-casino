@@ -1,9 +1,11 @@
 import {isMasterySnapshot} from './mastery';
+import {isChessState} from './chessBridge';
+import type {ChessState} from './chessBridge';
 import type {MasterySnapshot} from './mastery';
 import {isStudioState,studioGuid} from './puzzleStudioBridge';
 import type {StudioState} from './puzzleStudioBridge';
 import { isRecord as record } from '../bridge/guards';
-export const loungeIds = ['sudoku','solitaire','word-search','memory','jigsaw','tales-backroom','tower-defense','minesweeper','nonograms','mahjong'] as const;
+export const loungeIds = ['sudoku','solitaire','word-search','memory','jigsaw','tales-backroom','tower-defense','minesweeper','nonograms','mahjong','chess'] as const;
 export type LoungeId = typeof loungeIds[number];
 export type LoungeGame = { id: LoungeId; status: string | null };
 import { isSudokuState } from './sudokuBridge';
@@ -24,6 +26,7 @@ import type { TowerDefenseState } from './towerDefenseBridge';
 import type { SweepState } from './minesweeperBridge';
 export type LoungeSnapshot = {
   mastery?:MasterySnapshot;
+  chess?:ChessState|null;
   boardOnly?:boolean; version: 1; language: 'en' | 'de';
   session:string;revision:number;sudoku:SudokuState|null;
   solitaireSession:string;solitaireRevision:number;solitaire:SolitaireState|null;
@@ -65,6 +68,7 @@ export function isLoungeSnapshot(value: unknown): value is LoungeSnapshot {
     || typeof value.minesweeperSession!=='string'||!/^([\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12})$/i.test(value.minesweeperSession)
     || typeof value.minesweeperRevision!=='number'||!Number.isSafeInteger(value.minesweeperRevision)||value.minesweeperRevision<0
     || !(value.minesweeper===null||isSweepState(value.minesweeper))
+    || !(value.chess===undefined||value.chess===null||isChessState(value.chess))
     || !(value.studio===undefined||value.studio===null||isStudioState(value.studio))
     || (value.studioSession!==undefined&&!studioGuid(value.studioSession))
     || (value.studioRevision!==undefined&&(typeof value.studioRevision!=='number'||!Number.isSafeInteger(value.studioRevision)||value.studioRevision<0))

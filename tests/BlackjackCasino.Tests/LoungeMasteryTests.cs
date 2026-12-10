@@ -14,11 +14,11 @@ public sealed class LoungeMasteryTests
     [Fact]
     public void RegistryHasTenUniqueGamesAndAnEmptyProfileIsFree()
     {
-        Assert.Equal(10, LoungeMastery.Providers.Select(p => p.Id).Distinct().Count());
+        Assert.Equal(11, LoungeMastery.Providers.Select(p => p.Id).Distinct().Count());
         var profile = new PlayerProfileState();
         var state = LoungeMastery.Reconcile(profile.LoungeMastery, Sources(profile));
         Assert.Equal(0L, state.Total);
-        Assert.Equal(10, LoungeMastery.Snapshot(state).Games.Count);
+        Assert.Equal(11, LoungeMastery.Snapshot(state).Games.Count);
     }
     [Fact]
     public void HistoricalFactsAreImportedOnceAndNeverRevalued()

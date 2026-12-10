@@ -36,6 +36,7 @@ function MasteryEmblem({id}:{id:string}){
     minesweeper:'M16 3v5 M16 24v5 M3 16h5 M24 16h5 M7 7l4 4 M21 21l4 4 M25 7l-4 4 M11 21l-4 4 M16 9a7 7 0 1 0 0 14 7 7 0 0 0 0-14z',
     nonograms:'M5 5h22v22H5z M12 5v22 M20 5v22 M5 12h22 M5 20h22 M7 7h3v3H7z M14 14h4v4h-4z M22 22h3v3h-3z',
     mahjong:'M5 4h16v24H5z M23 8h5v20h-5 M9 10h8 M9 16h8 M9 22h8 M13 8v16',
+    chess:'M6 27h20v-4h-3l-2-5 4-6-7-8-2 5-7 6 3 3 5-2-4 7H6z',
     exchange:'M5 10h21l-5-5 M27 22H6l5 5 M26 10l-5 5 M6 22l5-5',
     crest:'M16 3 27 8v10c0 5-6 9-11 11C11 27 5 23 5 18V8z M10 15l4 4 8-8'
   };

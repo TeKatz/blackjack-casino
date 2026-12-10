@@ -90,6 +90,7 @@ public sealed class PlayerProfileState
     public AdventureMetaProgressState Adventure { get; set; } = new();
     public TdProgress TowerDefense { get; set; } = new();
     public SweepStatistics Minesweeper { get; set; } = new();
+    public Chess.ChessCareer Chess { get; set; } = new();
     public Kniffel.KniffelStatistics Kniffel { get; set; } = new();
     public Sudoku.SudokuStatistics Sudoku { get; set; } = new();
     public Sudoku.SudokuVariantStatistics SudokuVariants { get; set; } = new();

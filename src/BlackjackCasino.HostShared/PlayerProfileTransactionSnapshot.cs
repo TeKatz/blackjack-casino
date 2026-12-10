@@ -54,6 +54,7 @@ internal static class PlayerProfileTransactionSnapshot
             IndianRuby = source.IndianRuby,
             TowerDefense = source.TowerDefense,
             Minesweeper = source.Minesweeper,
+            Chess = source.Chess,
             Kniffel = source.Kniffel,
             Sudoku = source.Sudoku,
             SudokuCareer = source.SudokuCareer,

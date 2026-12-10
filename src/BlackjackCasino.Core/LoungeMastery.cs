@@ -83,6 +83,9 @@ public static class LoungeMastery
         new("minesweeper", "Midnight Sweep", "Midnight Sweep", Sweep),
         new("nonograms", "Midnight Nonograms", "Midnight Nonograms", s => Studio(s, "nonograms")),
         new("mahjong", "Midnight Mahjong", "Midnight Mahjong", s => Studio(s, "mahjong")),
+        new("chess", "Midnight Chess", "Midnight Chess", s =>
+            [M("easy",s.Profile.Chess.EasyWins,40),M("normal",s.Profile.Chess.NormalWins,90),
+             M("hard",s.Profile.Chess.HardWins,180),M("expert",s.Profile.Chess.ExpertWins,320)]),
     });
 
     private static IEnumerable<MasteryObservation> Sudoku(MasterySources s)
