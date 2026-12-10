@@ -3,7 +3,6 @@ import {HotlineTileArt,hotlineLobbyMode,HOTLINE_MODE_ID} from '../hotline/Hotlin
 import './poker.css';
 import {GambitScreen} from './GambitScreen';
 import {ValleyScreen,ValleyTileArt,valleyLobbyMode} from './ValleyScreen';
-import {GambitTileArt} from './GambitArt';
 import {finishModeBoot} from '../boot/finishModeBoot';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {PointerEvent as ReactPointerEvent} from 'react';
@@ -117,17 +116,13 @@ function GameTile({ mode, hidden, language, motionEnabled, onOpen, onSecondary }
       (mode.enabled?'':' unavailable')} onPointerMove={move} onPointerLeave={leave}>
     {mode.id==='midnight-valley'&&<div className="valley-construction-label" data-valley-construction>⚒ Under Construction</div>}
     <div className="game-art-window" data-mode-art={mode.id} aria-hidden="true">
-      {mode.id==='midnight-gambit'&&<GambitTileArt/>}
+      {mode.id==='midnight-gambit'&&<LobbyModeArt id={mode.id} format="tile"/>}
       {mode.id==='midnight-valley'&&<ValleyTileArt/>}
       {mode.id===HOTLINE_MODE_ID&&<HotlineTileArt/>}
       {mode.id==='indian-ruby'&&<SunsetLobbyArt/>}
       {mode.id==='texas-holdem'&&<div className="poker-tile-art"><span className="poker-card"><b>A</b>♠</span><span className="poker-card red"><b>K</b>♥</span><span className="poker-card"><b>Q</b>♣</span></div>}
       {mode.id==='roulette'&&<LobbyModeArt id={mode.id} format="tile"/>}
-      {mode.id===ARCADE_MODE_ID&&<div className="arcade-tile-scene">
-        <span className="arcade-tile-spark one"/><span className="arcade-tile-spark two"/>
-        <span className="arcade-tile-spark three"/>
-        <span className="arcade-tile-machine"><span>✦</span></span>
-      </div>}
+      {mode.id===ARCADE_MODE_ID&&<LobbyModeArt id={mode.id} format="tile"/>}
     </div>
     <div className="game-info">
       <div className="game-category">{categoryById[mode.id] || mode.category.toUpperCase()}</div>

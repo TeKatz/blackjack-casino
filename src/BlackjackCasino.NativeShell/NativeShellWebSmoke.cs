@@ -390,18 +390,25 @@ internal static class NativeShellWebSmoke
                     const hero=document.querySelector('.lobby-hero'),planes=hero?.querySelectorAll('img.lobby-hero-layer');
                     const arcade=document.querySelector('[data-testid=editorial-arcade] .keyart-plate');
                     if(!card||!back||!front||!hero||planes?.length!==4||!arcade)return false;
-                    const b=back.getBoundingClientRect(),f=front.getBoundingClientRect(),c=card.getBoundingClientRect();
-                    return b.width>0&&Math.abs(b.width/b.height-960/440)<.04&&Math.abs(b.width-f.width)<1
-                      &&Math.abs(b.height-f.height)<1&&b.width<=c.width+1&&b.height<=c.height+1
+                    const b=back.getBoundingClientRect(),f=front.getBoundingClientRect(),c=card.querySelector('.editorial-lounge-parallax').getBoundingClientRect();
+                    const cover=(r)=>r.left<=c.left+1&&r.top<=c.top+1&&r.right>=c.right-1&&r.bottom>=c.bottom-1;
+                    const bg=getComputedStyle(back),fg=getComputedStyle(front);
+                    const gambit=document.querySelector('.editorial-feature .keyart-midnight-gambit');
+                    const cast=gambit?.querySelectorAll('.gambit-pixel-portrait.ready canvas');
+                    return c.width>0&&c.height>0&&cover(b)&&cover(f)&&Math.abs(b.width-f.width)<1
+                      &&Math.abs(b.height-f.height)<1&&bg.backgroundSize==='cover'&&fg.backgroundSize==='cover'
+                      &&bg.backgroundPosition===fg.backgroundPosition
                       &&Array.from(planes).every(p=>p.naturalWidth===2172&&p.naturalHeight===724)
-                      &&arcade.getAttribute('src')?.endsWith('/arcade-games-tile.svg');})()
+                      &&arcade.complete&&arcade.naturalWidth>0&&arcade.getAttribute('src')?.endsWith('/arcade-games-tile.svg')
+                      &&gambit?.querySelector('.keyart-plate')?.getAttribute('src')==='/gambit/scenes/act-3-arena.svg'
+                      &&cast?.length===2&&Array.from(cast).every(p=>p.width>0&&p.height>0);})()
                     """);
                     if (spotlightGeometry == "true") break;
                     await Task.Delay(100);
                 }
                 if (spotlightGeometry != "true")
                     throw new InvalidOperationException("Editorial lounge planes, native hero images or arcade artwork are not correctly configured.");
-                Console.WriteLine("PASS: Lounge layers preserve aspect ratio and hero has isolated image planes.");
+                Console.WriteLine("PASS: Lounge parallax fills its card without distortion; hero planes, Gambit sprites and Arcade art load.");
                 await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('.lobby-nav [data-nav-icon=tables]')?.closest('button')?.click()");
                 await Task.Delay(250);

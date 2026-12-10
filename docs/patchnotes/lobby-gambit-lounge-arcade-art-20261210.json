@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Refined lobby game artwork",
+      "titleDe": "Überarbeitete Spielkacheln",
+      "description": "Midnight Gambit uses its in-game pixel art and scenery. Chill Lounge has richer illustrations and full-coverage parallax, while Arcade Games features more detailed cabinets.",
+      "descriptionDe": "Midnight Gambit nutzt Pixelgrafiken und Szenen aus dem Spiel. Die Chill Lounge erhält mehr Bilddetails und flächendeckende Parallax-Grafik, Arcade Games detailliertere Automaten."
+    }
+  ]
+}

@@ -28,6 +28,10 @@ React layout. **Nine Lives deliberately keeps the existing cat image**
 | Midnight Manor | Victorian haunted manor and moonlit fog |
 | Midnight Merge | Two chairs combining into a restored luxury chair |
 
+## Editorial and category artwork
+
+The Gambit spotlight and compact cards use the existing game scene plates, trimmed unit-atlas portraits and ability-atlas card art rather than separate vector characters. The same compact composition is used in the category catalog. The Chill Lounge retains its two shared parallax illustrations, with detailed furniture, nighttime windows and puzzle-table objects; the editorial spotlight uses matching cover geometry for both layers so it fills the whole card without stretching. Arcade's editorial and category cards share the detailed cabinet illustration, including distinctive game marquees, screen details and cabinet hardware.
+
 ## Animation, performance and accessibility
 
 The scene manager caches browser textures and clips sprites to live DOM thumbnail
