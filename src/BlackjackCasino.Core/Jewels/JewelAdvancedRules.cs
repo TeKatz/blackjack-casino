@@ -160,7 +160,8 @@ public sealed partial class JewelRun
         (Board[a],Board[b])=(Board[b],Board[a]);
         var groups=Groups(Patterns(Board));
         if(!direct&&groups.Count==0){(Board[a],Board[b])=(Board[b],Board[a]);return new(false,[],"no-match");}
-        Moves--;var frames=new List<JewelFrame>{AdvancedFrame("swap")};int chain=0;
+        if(!Cozy)Moves--;
+        if(MovesUsed<int.MaxValue)MovesUsed++;var frames=new List<JewelFrame>{AdvancedFrame("swap")};int chain=0;
         while(direct||groups.Count>0){
             chain++;BestChain=Math.Max(BestChain,chain);
             var hit=new HashSet<int>();var processed=new HashSet<int>();var reserved=new Dictionary<int,Jewel>();var effects=new List<JewelEffect>();
@@ -248,7 +249,7 @@ public sealed partial class JewelRun
             }
         }
         if(GoalReached())Result="win";
-        else if(Moves<=0)Result="loss";
+        else if(!Cozy&&Moves<=0)Result="loss";
         else if(Result=="playing"&&AvailableMove() is null){
             if(!FillAdvanced(mask))Result="loss";
             frames.Add(AdvancedFrame("shuffle",chain));
@@ -284,7 +285,7 @@ public sealed partial class JewelRun
             Collected is not {Length:6}||Collected.Any(n=>n<0)||Score<0||BestChain is <0 or >64||
             Result is not ("playing" or "win" or "loss"))return false;
         var spec=Spec;var mask=spec.Mask;var palette=spec.Colors;
-        if(Moves<0||Moves>spec.Moves||Delivered<0||Delivered>spec.TreasureGoal||!Terrain.Valid(spec))return false;
+        if(MovesUsed<0||Cozy&&(Moves!=spec.Moves||HarmonyEnabled)||Moves<0||Moves>spec.Moves||Delivered<0||Delivered>spec.TreasureGoal||!Terrain.Valid(spec))return false;
         var ids=new HashSet<int>();int treasures=0;
         for(int i=0;i<64;i++){
             var g=Board[i];bool open=mask[i]&&Terrain.Marble[i]==0;

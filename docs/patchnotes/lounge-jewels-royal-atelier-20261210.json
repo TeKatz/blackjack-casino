@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Jewels – Cozy Mode & Royal Atelier",
+      "titleDe": "Midnight Jewels – Cozy Mode & Royal Atelier",
+      "description": "Play any unlocked level with unlimited moves in Cozy Mode without earning stars or regular records. Permanent stars unlock ten Prestige ranks and 36 selectable cosmetic entries: individual jewel designs, frames, cascade effects and sound sets. Preview and equip unlocked items without spending stars or money.",
+      "descriptionDe": "Spiele jedes freigeschaltete Level im Cozy Mode mit unbegrenzten Zügen, ohne Sterne oder reguläre Rekorde zu erhalten. Dauerhaft verdiente Sterne schalten zehn Prestige-Ränge und 36 auswählbare Kosmetikeinträge frei: individuelle Edelsteindesigns, Rahmen, Kaskadeneffekte und Klangsets. Vorschau und Ausrüstung kosten keine Sterne und kein Geld."
+    }
+  ]
+}

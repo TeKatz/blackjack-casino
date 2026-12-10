@@ -11,6 +11,10 @@ public sealed partial class JewelRun
     public int NextId {get;set;}=1;
     public Jewel?[] Board {get;set;}=new Jewel?[64];
     public int Moves {get;set;}
+    public bool Cozy {get;set;}
+    public int MovesUsed {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int EarnedStars=>Result=="win"&&!Cozy?(Moves>=Spec.Moves/3?3:Moves>=3?2:1):0;
     public int Score {get;set;}
     public int[] Collected {get;set;}=new int[6];
     public int BestChain {get;set;}
@@ -28,17 +32,17 @@ public sealed partial class JewelRun
     public bool Advanced=>RulesVersion>=1||Level>=4;
     [System.Text.Json.Serialization.JsonIgnore]
     private bool PowersEnabled=>Level>=4;
-    public static JewelRun Start(int level,int priorFailures=0,bool harmony=true){
+    public static JewelRun Start(int level,int priorFailures=0,bool harmony=true,bool cozy=false){
         var spec=JewelCampaign.Get(level);
         int failures=Math.Clamp(priorFailures,0,20);
         JewelRun Create(uint seed){
-            var r=new JewelRun{Level=level,Moves=spec.Moves,RandomState=seed==0?1:seed,RulesVersion=JewelCampaign.CurrentRulesVersion,PriorFailures=failures,HarmonyEnabled=harmony};
+            var r=new JewelRun{Level=level,Moves=spec.Moves,RandomState=seed==0?1:seed,RulesVersion=JewelCampaign.CurrentRulesVersion,PriorFailures=failures,HarmonyEnabled=harmony&&!cozy,Cozy=cozy};
             r.StartAdvanced(spec);return r;
         }
         var baseline=Create(spec.Seed);
         // Retry openings may vary only if the alternate legal board has at least as
         // much measured opportunity as the authored-seed board. Never replace lessons.
-        if(harmony&&failures>=2&&level>8){
+        if(harmony&&!cozy&&failures>=2&&level>8){
             try{
                 var candidate=Create(unchecked(spec.Seed^(0x9E3779B9u*(uint)failures)));
                 var original=baseline.MeasureRefill(spec);var next=candidate.MeasureRefill(spec);
@@ -129,7 +133,7 @@ public sealed partial class JewelRun
         else if(FindMove(Board) is null){FillPlayable();frames.Add(Frame("shuffle",chain));}
         return new(true,frames.ToArray(),"");
     }
-    public bool Valid()=>RulesVersion is <0 or >JewelCampaign.CurrentRulesVersion||Level<1||Level>JewelCampaign.Count||RulesVersion==0&&Level>JewelCampaign.LegacyLevels.Length?false:Advanced?ValidAdvanced():Level is >=1 and <=3&&RandomState!=0&&NextId>0&&Board is {Length:64}&&Board.All(g=>g is {Color:>=0 and <=5,Id:>0}&&g.Id<NextId&&string.IsNullOrEmpty(g.Special))&&Board.Select(g=>g!.Id).Distinct().Count()==64&&Collected is {Length:6}&&Collected.All(x=>x>=0)&&Score>=0&&Moves>=0&&Moves<=Spec.Moves&&(Result is "playing" or "win" or "loss")&&Matches(Board).Length==0&&(Result!="playing"||Moves>0&&FindMove(Board) is not null);
+    public bool Valid()=>Cozy&&RulesVersion==0?false:RulesVersion is <0 or >JewelCampaign.CurrentRulesVersion||Level<1||Level>JewelCampaign.Count||RulesVersion==0&&Level>JewelCampaign.LegacyLevels.Length?false:Advanced?ValidAdvanced():Level is >=1 and <=3&&RandomState!=0&&NextId>0&&Board is {Length:64}&&Board.All(g=>g is {Color:>=0 and <=5,Id:>0}&&g.Id<NextId&&string.IsNullOrEmpty(g.Special))&&Board.Select(g=>g!.Id).Distinct().Count()==64&&Collected is {Length:6}&&Collected.All(x=>x>=0)&&Score>=0&&Moves>=0&&Moves<=Spec.Moves&&(Result is "playing" or "win" or "loss")&&Matches(Board).Length==0&&(Result!="playing"||Moves>0&&FindMove(Board) is not null);
 }
 public sealed class JewelCareer
 {
@@ -138,33 +142,40 @@ public sealed class JewelCareer
     public int[] BestScores {get;set;}=new int[JewelCampaign.Count];
     public int[] Stars {get;set;}=new int[JewelCampaign.Count];
     public int[] FailedAttempts {get;set;}=new int[JewelCampaign.Count];
+    public bool[] CozyCompleted {get;set;}=new bool[JewelCampaign.Count];
+    public JewelCosmetics Cosmetics {get;set;}=new();
     public void Normalize(){
-        var scores=new int[JewelCampaign.Count];var stars=new int[JewelCampaign.Count];var failures=new int[JewelCampaign.Count];
+        var scores=new int[JewelCampaign.Count];var stars=new int[JewelCampaign.Count];var failures=new int[JewelCampaign.Count];var cozy=new bool[JewelCampaign.Count];
         for(int i=0;i<scores.Length;i++){
             if(BestScores is not null&&i<BestScores.Length)scores[i]=Math.Max(0,BestScores[i]);
             if(Stars is not null&&i<Stars.Length)stars[i]=Math.Clamp(Stars[i],0,3);
+            if(CozyCompleted is not null&&i<CozyCompleted.Length)cozy[i]=CozyCompleted[i];
             if(FailedAttempts is not null&&i<FailedAttempts.Length)failures[i]=Math.Clamp(FailedAttempts[i],0,20);
         }
-        BestScores=scores;Stars=stars;FailedAttempts=failures;Unlocked=Math.Clamp(Unlocked,1,JewelCampaign.Count);
-        for(int i=0;i<stars.Length;i++)if(stars[i]>0)Unlocked=Math.Max(Unlocked,Math.Min(JewelCampaign.Count,i+2));
+        BestScores=scores;Stars=stars;FailedAttempts=failures;CozyCompleted=cozy;Cosmetics??=new();Cosmetics.Normalize(stars.Sum());Unlocked=Math.Clamp(Unlocked,1,JewelCampaign.Count);
+        for(int i=0;i<stars.Length;i++)if(stars[i]>0||cozy[i])Unlocked=Math.Max(Unlocked,Math.Min(JewelCampaign.Count,i+2));
         if(Active is not null)Active.Terrain??=new();
     }
-    public void StartAttempt(int level){
+    public void StartAttempt(int level,bool cozy=false){
         // Count a confirmed same-level restart after meaningful play, not a room
         // change, a cancelled confirmation or a restart immediately after opening.
-        if(Active is {Result:"playing"} previous&&previous.Level==level&&previous.Spec.Moves-previous.Moves>=3)
+        if(Active is {Result:"playing"} previous&&!previous.Cozy&&!cozy&&previous.Level==level&&previous.Spec.Moves-previous.Moves>=3)
             FailedAttempts[level-1]=Math.Min(20,FailedAttempts[level-1]+1);
-        Active=JewelRun.Start(level,FailedAttempts[level-1]);
+        Active=JewelRun.Start(level,cozy?0:FailedAttempts[level-1],!cozy,cozy);
     }
     public void Record(){
         if(Active is not {Result:"win" or "loss",ResultRecorded:false} r)return;
         int i=r.Level-1;
         if(i<0||i>=JewelCampaign.Count)return;
         r.ResultRecorded=true;
+        if(r.Cozy){
+            if(r.Result=="win"){CozyCompleted[i]=true;Unlocked=Math.Max(Unlocked,Math.Min(JewelCampaign.Count,r.Level+1));}
+            return;
+        }
         if(r.Result=="loss"){FailedAttempts[i]=Math.Min(20,FailedAttempts[i]+1);return;}
         FailedAttempts[i]=0;
         BestScores[i]=Math.Max(BestScores[i],r.Score);
-        int stars=r.Moves>=r.Spec.Moves/3?3:r.Moves>=3?2:1;
+        int stars=r.EarnedStars;
         Stars[i]=Math.Max(Stars[i],stars);
         Unlocked=Math.Max(Unlocked,Math.Min(JewelCampaign.Count,r.Level+1));
     }

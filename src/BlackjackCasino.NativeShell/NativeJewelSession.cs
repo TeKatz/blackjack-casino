@@ -17,8 +17,8 @@ internal sealed class NativeJewelSession(NativeCasinoRuntime owner)
     private static readonly object[] legacyCatalog=JewelCampaign.LegacyLevels.Select(LevelView).ToArray();
     internal object Snapshot(){
         var career=owner.Profile.Jewels;var run=career.Active;
-        return new{Session=session,Revision=revision,Screen=playing?"game":"menu",HasSaved=run is {Result:"playing"}&&run.Valid(),career.Unlocked,career.BestScores,career.Stars,
-            Run=playing&&run is not null?new{run.Level,run.Board,run.Moves,run.Score,run.Collected,run.BestChain,run.Result,run.Terrain,run.Delivered,Definition=(run.RulesVersion==0?legacyCatalog:currentCatalog)[run.Level-1]}:null,
+        return new{Session=session,Revision=revision,Screen=playing?"game":"menu",HasSaved=run is {Result:"playing"}&&run.Valid(),career.Unlocked,career.BestScores,career.Stars,career.CozyCompleted,career.Cosmetics,Shop=JewelPrestige.Items,Ranks=JewelPrestige.Ranks,
+            Run=playing&&run is not null?new{run.Level,run.Board,run.Moves,run.Cozy,run.MovesUsed,run.EarnedStars,run.Score,run.Collected,run.BestChain,run.Result,run.Terrain,run.Delivered,Definition=(run.RulesVersion==0?legacyCatalog:currentCatalog)[run.Level-1]}:null,
             Levels=currentCatalog};
     }
     internal NativeLoungeReply? Execute(string payload,out bool exit){
@@ -47,7 +47,14 @@ internal sealed class NativeJewelSession(NativeCasinoRuntime owner)
             JewelFrame[] frames=[];
             if(action=="jewels.start"){
                 int level=Num("level");if(level<1||level>JewelCampaign.Count||level>career.Unlocked)return Reply(false,"locked");
-                career.StartAttempt(level);
+                bool cozy=false;
+                if(r.TryGetProperty("cozy",out var modifier)){
+                    if(modifier.ValueKind is not (JsonValueKind.True or JsonValueKind.False))return Reply(false,"invalid-modifier");
+                    cozy=modifier.GetBoolean();
+                }
+                career.StartAttempt(level,cozy);
+            }else if(action=="jewels.equip"){
+                if(playing||!career.Cosmetics.Equip(Str("item"),career.Stars.Sum()))return Reply(false,"locked-cosmetic");
             }else if(action=="jewels.swap"){
                 if(!playing||career.Active is not {Result:"playing"} run||!run.Valid())return Reply(false,"no-game");
                 var turn=run.Swap(Num("from"),Num("to"));if(!turn.Accepted)return Reply(false,turn.Message);
@@ -55,7 +62,7 @@ internal sealed class NativeJewelSession(NativeCasinoRuntime owner)
             }else return Reply(false,"unknown");
             var candidate=ManorPersistence.Clone(owner.Profile);candidate.Jewels=career;
             owner.CommitLobbyAggregate(owner.Preferences with {Bankroll=owner.Bankroll},candidate);
-            playing=true;return Reply(true,"",frames);
+            if(action!="jewels.equip")playing=true;return Reply(true,"",frames);
         }catch(JsonException){return null;}
     }
 }

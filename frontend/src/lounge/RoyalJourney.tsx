@@ -1,6 +1,6 @@
 import {useState,useMemo} from 'react';
 import type {CSSProperties,FormEvent} from 'react';
-import {jewelColorGoals} from './jewelsBridge';
+import {jewelColorGoals,completedLevel} from './jewelsBridge';
 import type {JewelLevel,JewelState} from './jewelsBridge';
 import {ShapePreview,ObstacleMark,shapeNames,terrainNames} from './jewelMechanics';
 import type {JewelObstacle} from './jewelMechanics';
@@ -41,12 +41,13 @@ function LevelGoals({level,language}:{level:JewelLevel;language:Language}){
  {obstacles.filter(([,n])=>n>0).map(([kind,n])=><div key={kind}><ObstacleMark kind={kind}/><span>{terrainNames[kind][de?1:0]}</span><b>{n}</b></div>)}
  </div>;
 }
-export function RoyalJourney({state:s,language,busy,onStart,onResume}:{state:JewelState;language:Language;busy:boolean;onStart:(level:number)=>void;onResume:()=>void}){
+export function RoyalJourney({state:s,language,busy,onStart,onResume}:{state:JewelState;language:Language;busy:boolean;onStart:(level:number,cozy?:boolean)=>void;onResume:()=>void}){
  const de=language==='de',l=(en:string,ger:string)=>de?ger:en;
  const index=useMemo(()=>journeyIndex(s.levels),[s.levels]);
  const initial=s.levels[Math.max(0,Math.min(s.levels.length-1,s.unlocked-1))];
  const [chapterId,setChapterId]=useState(initial.chapter),[roomId,setRoomId]=useState(initial.room);
  const [selectedId,setSelectedId]=useState(initial.number),[page,setPage]=useState(Math.floor((initial.number-(index.find(c=>c.id===initial.chapter)?.rooms.find(r=>r.id===initial.room)?.levels[0].number??initial.number))/journeyPageSize));
+ const [cozy,setCozy]=useState(false);
  const [quick,setQuick]=useState(false),[jump,setJump]=useState(''),[jumpError,setJumpError]=useState(false);
  const chapter=index.find(c=>c.id===chapterId)??index[0],room=chapter.rooms.find(r=>r.id===roomId)??chapter.rooms[0];
  const pageCount=Math.ceil(room.levels.length/journeyPageSize),currentPage=Math.max(0,Math.min(page,pageCount-1));
@@ -93,13 +94,13 @@ export function RoyalJourney({state:s,language,busy,onStart,onResume}:{state:Jew
     <div className="journey-map-label">{l('ROYAL JOURNEY','ROYAL JOURNEY')} · {String(room.id).padStart(2,'0')}</div>
     {visible.map((v,i)=>{
       const locked=v.number>s.unlocked,stars=s.stars[v.number-1],current=v.number===s.unlocked,final=v.number===room.levels[room.levels.length-1].number;
-      return <button type="button" className="jewel-map-node" key={v.number} data-map-level={v.number} data-locked={locked} data-current={current} data-completed={stars>0} data-final={final} aria-pressed={selected.number===v.number} aria-label={`Level ${v.number}: ${v.name}, ${locked?l('locked','gesperrt'):`${stars}/3 ${l('stars','Sterne')}`}`} onClick={()=>setSelectedId(v.number)} style={{left:points[i].x+'%',top:points[i].y+'%'}}>
+      return <button type="button" className="jewel-map-node" key={v.number} data-map-level={v.number} data-locked={locked} data-current={current} data-completed={completedLevel(s,v.number)} data-cozy-completed={stars===0&&s.cozyCompleted?.[v.number-1]===true} data-final={final} aria-pressed={selected.number===v.number} aria-label={`Level ${v.number}: ${v.name}, ${locked?l('locked','gesperrt'):`${stars}/3 ${l('stars','Sterne')}`}`} onClick={()=>setSelectedId(v.number)} style={{left:points[i].x+'%',top:points[i].y+'%'}}>
        <span className="journey-node-medallion">{final&&<span className="journey-node-crown" aria-hidden="true">♛</span>}<strong>{String(v.number).padStart(2,'0')}</strong>{locked&&<svg className="journey-node-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M8 10V7a4 4 0 018 0v3" fill="none" stroke="currentColor" strokeWidth="2"/></svg>}</span>
-       <span className="journey-node-stars" aria-hidden="true">{'★'.repeat(stars)+'☆'.repeat(3-stars)}</span>
+       <span className="journey-node-stars" aria-hidden="true">{stars===0&&s.cozyCompleted?.[v.number-1]?'✓ ∞':'★'.repeat(stars)+'☆'.repeat(3-stars)}</span>
        {current&&!locked&&<span className="journey-node-next">{l('NEXT','WEITER')}</span>}
       </button>;
     })}
-    <div className="journey-map-caption"><span>{room.levels.filter(v=>s.stars[v.number-1]>0).length}/{room.levels.length} {l('completed','abgeschlossen')}</span><span>{roomStars}/{room.levels.length*3} ★</span></div>
+    <div className="journey-map-caption"><span>{room.levels.filter(v=>completedLevel(s,v.number)).length}/{room.levels.length} {l('completed','abgeschlossen')}</span><span>{roomStars}/{room.levels.length*3} ★</span></div>
    </div>
    <div className="journey-stage-foot"><button type="button" disabled={currentPage===0} onClick={()=>changePage(currentPage-1)}>← {l('Previous','Zurück')}</button><span>{visible[0].number}–{visible[visible.length-1].number} · {currentPage+1}/{pageCount}</span><button type="button" disabled={currentPage+1>=pageCount} onClick={()=>changePage(currentPage+1)}>{l('Next','Weiter')} →</button></div>
   </section>
@@ -111,13 +112,14 @@ export function RoyalJourney({state:s,language,busy,onStart,onResume}:{state:Jew
     {chapter.rooms.map((r,i)=><button type="button" key={r.id} data-journey-room={r.id} data-active={room.id===r.id} aria-pressed={room.id===r.id} onClick={()=>chooseRoom(r)} title={r.name}><img src={gemArt[roomGems[(r.id-1)%roomGems.length]]} alt=""/><span>{String(i+1).padStart(2,'0')}</span><small>{r.levels.reduce((n,v)=>n+s.stars[v.number-1],0)}/{r.levels.length*3} ★</small></button>)}
    </div>
    <div className="journey-view-switch"><button type="button" data-journey-view="map" aria-pressed={!quick} onClick={()=>setQuick(false)}>{l('Map','Karte')}</button><button type="button" data-journey-view="quick" aria-pressed={quick} onClick={()=>setQuick(true)}>{l('Quick navigation','Schnellnavigation')}</button></div>
-   {quick?<div className="jewel-level-grid">{visible.map(v=><button type="button" className="jewel-level" key={v.number} data-level={v.number} data-room={v.room} data-completed={s.stars[v.number-1]>0} disabled={v.number>s.unlocked||busy} onClick={()=>onStart(v.number)} title={v.name}><div className="jewel-level-no">{String(v.number).padStart(2,'0')}</div><div className="jewel-level-info"><strong>{v.name}</strong><span>{v.moves} {l('moves','Züge')} · {layoutLabel(v,language)}</span><span className="jewel-stars">{'★'.repeat(s.stars[v.number-1])+'☆'.repeat(3-s.stars[v.number-1])}</span></div><ShapePreview mask={v.mask}/></button>)}</div>:
+   <button type="button" className="jewel-cozy-toggle" data-cozy-toggle aria-pressed={cozy} onClick={()=>setCozy(!cozy)} disabled={busy}><span className="jewel-cozy-symbol">∞</span><span><strong>Cozy Mode</strong><small>{l('Unlimited moves · no stars or records','Unbegrenzte Züge · keine Sterne oder Rekorde')}</small></span><i aria-hidden="true"/></button>
+   {quick?<div className="jewel-level-grid">{visible.map(v=><button type="button" className="jewel-level" key={v.number} data-level={v.number} data-room={v.room} data-completed={completedLevel(s,v.number)} data-cozy-completed={s.stars[v.number-1]===0&&s.cozyCompleted?.[v.number-1]===true} disabled={v.number>s.unlocked||busy} onClick={()=>onStart(v.number,cozy)} title={v.name}><div className="jewel-level-no">{String(v.number).padStart(2,'0')}</div><div className="jewel-level-info"><strong>{v.name}</strong><span>{cozy?'∞':v.moves} {l('moves','Züge')} · {layoutLabel(v,language)}</span><span className="jewel-stars">{s.stars[v.number-1]===0&&s.cozyCompleted?.[v.number-1]?'✓ ∞':'★'.repeat(s.stars[v.number-1])+'☆'.repeat(3-s.stars[v.number-1])}</span></div><ShapePreview mask={v.mask}/></button>)}</div>:
     <div className="journey-level-detail" data-selected-level={selected.number}>
-     <div className="journey-detail-heading"><div><small>LEVEL {String(selected.number).padStart(3,'0')}</small><h3>{selected.name}</h3><span>{layoutLabel(selected,language)} · {selected.moves} {l('moves','Züge')}</span></div><ShapePreview mask={selected.mask}/></div>
-     <div className="journey-detail-meta"><span className="jewel-stars">{'★'.repeat(s.stars[selected.number-1])+'☆'.repeat(3-s.stars[selected.number-1])}</span><span>{l('Best','Rekord')}: {integer(s.bestScores[selected.number-1])}</span></div>
+     <div className="journey-detail-heading"><div><small>LEVEL {String(selected.number).padStart(3,'0')}</small><h3>{selected.name}</h3><span>{layoutLabel(selected,language)} · {cozy?'∞':selected.moves} {l('moves','Züge')}</span></div><ShapePreview mask={selected.mask}/></div>
+     <div className="journey-detail-meta"><span className="jewel-stars">{s.cozyCompleted?.[selected.number-1]&&s.stars[selected.number-1]===0?'✓ ∞ · ':''}{'★'.repeat(s.stars[selected.number-1])+'☆'.repeat(3-s.stars[selected.number-1])}</span><span>{l('Best','Rekord')}: {integer(s.bestScores[selected.number-1])}</span></div>
      <div className="journey-palette" aria-label={l('Available jewel colors','Verfügbare Edelsteinfarben')}>{selected.palette.map(c=><img key={c} src={gemArt[c]} alt={gemNames[c][de?1:0]}/>)}</div>
      <LevelGoals level={selected} language={language}/>
-     <button className="jewel-primary jewel-start-selected" disabled={selected.number>s.unlocked||busy} onClick={()=>onStart(selected.number)}>{selected.number>s.unlocked?l('Locked','Gesperrt'):s.stars[selected.number-1]>0?l('Replay level','Level erneut spielen'):l('Play level','Level spielen')} {selected.number>s.unlocked?'':'→'}</button>
+     <button className="jewel-primary jewel-start-selected" disabled={selected.number>s.unlocked||busy} onClick={()=>onStart(selected.number,cozy)}>{selected.number>s.unlocked?l('Locked','Gesperrt'):cozy?l('Play Cozy','Cozy spielen'):completedLevel(s,selected.number)?l('Replay level','Level erneut spielen'):l('Play level','Level spielen')} {selected.number>s.unlocked?'':'→'}</button>
     </div>}
    <form className="journey-jump" onSubmit={jumpTo}><label htmlFor="journey-level-jump">{l('Jump to level','Zu Level springen')}</label><input id="journey-level-jump" type="number" min="1" max={s.levels.length} value={jump} onChange={e=>{setJump(e.target.value);setJumpError(false);}} placeholder={`1–${s.levels.length}`} aria-invalid={jumpError}/><button type="submit">{l('Go','Los')}</button></form>
    {jumpError&&<p role="alert">{l('Choose an existing level.','Wähle ein vorhandenes Level.')}</p>}
