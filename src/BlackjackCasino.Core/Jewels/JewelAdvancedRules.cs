@@ -96,6 +96,14 @@ public sealed partial class JewelRun
         };
         foreach(var (cell,color) in lesson)Board[cell]=New(color);
         if(Level==8){Board[27]=new(NextId++,1,"beam-h");Board[28]=new(NextId++,2,"nova");}
+        foreach(var token in spec.OpeningPowers.Split(' ',StringSplitOptions.RemoveEmptyEntries)){
+            var parts=token.Split(':');
+            if(parts.Length!=3||!int.TryParse(parts[0],out int i)||i<0||i>=64||!int.TryParse(parts[1],out int color)||
+                !mask[i]||!spec.Colors.Contains(color)||Board[i] is not null||Terrain.Marble[i]>0||Terrain.Chains[i]>0||
+                parts[2] is not ("beam-h" or "beam-v" or "nova" or "crown" or "seal"))
+                throw new InvalidOperationException("Invalid authored jewel power: "+spec.Number+" "+token);
+            Board[i]=new(NextId++,color,parts[2]);
+        }
         if(!FillAdvanced(mask,true))throw new InvalidOperationException("No playable initial jewel board: "+Level);
     }
     // Preserve stationary chains, relics and existing special jewels during a dead-board reshuffle.
@@ -134,7 +142,7 @@ public sealed partial class JewelRun
         int layers=Terrain.Frost[i]+Terrain.Chains[i]+Terrain.Marble[i]+Terrain.Seals[i];
         if(layers>0)return 100+layers*10;
         if(g is null)return -1;
-        if(g.Color==1&&Collected[1]<spec.Emeralds||g.Color==2&&Collected[2]<spec.Rubies||g.Color==3&&Collected[3]<spec.Sapphires)return 70;
+        if(Collected[g.Color]<spec.ColorGoal(g.Color))return 70;
         int y=i/8,x=i%8;
         for(int r=0;r<y;r++)if(IsTreasure(Board[r*8+x]))return 80;
         return IsPower(g)?30:10;

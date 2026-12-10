@@ -717,6 +717,11 @@ internal static class NativeShellWebSmoke
                                     throw new InvalidOperationException("Midnight Jewels "+label+" at "+target.Width+": "+diagnostics);
                                 }
                                 await WaitJewels("Boolean(document.querySelector('.jewel-room[data-screen=menu]')&&document.querySelectorAll('.journey-room-select [data-journey-room]').length===5&&document.querySelectorAll('.jewel-map-node').length===10&&document.querySelector('[data-journey-view=map]')?.getAttribute('aria-pressed')==='true')", "default Royal Journey map");
+                                await WaitJewels("document.querySelector('#journey-chapter')?.options.length===2", "two campaign chapters");
+                                await form.BrowserCore!.ExecuteScriptAsync("(()=>{const s=document.querySelector('#journey-chapter');s.value='2';s.dispatchEvent(new Event('change',{bubbles:true}));})()");
+                                await WaitJewels("Boolean(document.querySelector('.jewel-journey[data-campaign-chapter=\"2\"]')&&document.querySelector('[data-map-level=\"51\"]')&&document.querySelector('[data-map-level=\"60\"]')&&document.querySelector('.jewel-start-selected').disabled&&document.querySelector('.journey-level-detail').textContent.includes('Sandstone Arrival'))", "locked Lost Dynasty preview");
+                                await form.BrowserCore!.ExecuteScriptAsync("(()=>{const s=document.querySelector('#journey-chapter');s.value='1';s.dispatchEvent(new Event('change',{bubbles:true}));})()");
+                                await WaitJewels("Boolean(document.querySelector('[data-journey-room=\"1\"]')&&document.querySelector('.jewel-journey[data-campaign-chapter=\"1\"]'))", "return to original chapter");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-journey-room=\"1\"]')?.click()");
                                 await WaitJewels("Boolean(document.querySelector('[data-map-level=\"1\"]') && document.querySelectorAll('.jewel-map-node').length===10 && document.querySelector('[data-selected-level=\"1\"]'))", "first room path");
                                 await WaitJewels("""

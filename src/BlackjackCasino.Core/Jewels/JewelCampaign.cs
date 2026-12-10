@@ -3,8 +3,11 @@ namespace BlackjackCasino.Core.Jewels;
 // The original three room IDs, seeds, goals and rules remain compatible with prototype saves.
 // All following levels have explicitly authored layouts, objectives and fixed seeds.
 public sealed record JewelLevel(int Number,string Name,int Moves,int Score,int Emeralds,int Rubies,int Sapphires,uint Seed,
-    int Room=1,string Shape="classic",string Frost="",string Chains="",string Marble="",string Seals="",string Treasures="",string Layout="",string Palette="012345",string LayoutName="")
+    int Room=1,string Shape="classic",string Frost="",string Chains="",string Marble="",string Seals="",string Treasures="",string Layout="",string Palette="012345",string LayoutName="",int Diamonds=0,int Topaz=0,int Garnets=0,string OpeningPowers="")
 {
+    public int ColorGoal(int color)=>color switch {0=>Diamonds,1=>Emeralds,2=>Rubies,3=>Sapphires,4=>Topaz,5=>Garnets,_=>0};
+    public int Chapter=>(Room-1)/5+1;
+    public string ChapterName=>JewelCampaign.Chapters[Chapter-1];
     public int[] Colors=>Palette.Select(c=>c-'0').ToArray();
     public bool[] Mask => Layout.Length==64?Layout.Select(c=>c=='1').ToArray():Enumerable.Range(0,64).Select(i=>{
         int x=i%8,y=i/8;
@@ -38,7 +41,8 @@ public sealed record JewelLevel(int Number,string Name,int Moves,int Score,int E
 public static class JewelCampaign
 {
     public static int Count=>Levels.Length;
-    public static readonly string[] Rooms=["The Emerald Room","The Ruby Chamber","The Sapphire Suite","The Amethyst Gallery","The Royal Vault"];
+    public static readonly string[] Chapters=["Royal Collection","The Lost Dynasty"];
+    public static readonly string[] Rooms=["The Emerald Room","The Ruby Chamber","The Sapphire Suite","The Amethyst Gallery","The Royal Vault","The Sandstone Court","The Obsidian Archive","The Sunstone Sanctuary","The Forgotten Treasury","The Pharaoh’s Hall"];
     public static readonly JewelLevel[] LegacyLevels=[
         new(1,"First Light",20,1800,0,0,0,0xF137AEu),
         new(2,"Ruby Trial",23,0,18,18,0,0xA925B1u),
@@ -145,6 +149,8 @@ public static class JewelCampaign
         LegacyLevels[47] with {Layout="0111111001111110001111000001100000011000001111000111111011111111",LayoutName="Golden hour",Palette="012345",Moves=37,Score=3600,Emeralds=0,Rubies=12,Sapphires=0},
         LegacyLevels[48] with {Layout="0011110011111111111111111111111111111111111111111111111101111110",LayoutName="Grand collection",Palette="012345",Moves=44,Score=4500,Emeralds=14,Rubies=0,Sapphires=14},
         LegacyLevels[49] with {Layout="0011110000111100111111111111111111111111111111110011110000111100",LayoutName="Royal test",Palette="012345",Moves=48,Score=5500,Emeralds=14,Rubies=14,Sapphires=14}
+,
+        ..JewelDynasty.Levels
     ];
     public static JewelLevel Get(int level,int version=CurrentRulesVersion)=>version==0?LegacyLevels[level-1]:Levels[level-1];
 }

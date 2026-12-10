@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {adjacent,isJewelState,jewelReply} from '../src/lounge/jewelsBridge';
+import {adjacent,isJewelState,jewelReply,jewelColorGoals} from '../src/lounge/jewelsBridge';
 const uuid='f3700365-661f-433d-8ae1-f3ebcda2331a';
 const board=Array.from({length:64},(_,i)=>({id:i+1,color:i%6}));
 const zeros=()=>Array<number>(64).fill(0);
@@ -44,5 +44,13 @@ describe('Midnight Jewels native protocol',()=>{
   expect(jewelReply({type:'lounge.jewels.result',data:{...data,frames:[{...frame,effects:[{kind:'unknown',origin:0,targets:[0]}]}]}})).toBeNull();
   expect(jewelReply({type:'lounge.jewels.result',data:{...data,frames:[{...frame,effects:[{kind:'beam-h',origin:64,targets:[0]}]}]}})).toBeNull();
   expect(adjacent(7,8)).toBe(false);expect(adjacent(8,16)).toBe(true);expect(adjacent(0,1)).toBe(true);expect(adjacent(0,63)).toBe(false);
+ });
+ it('validates extended color collection targets and exposes all six colors',()=>{
+  const dynasty={...levels[0],diamonds:14,topaz:20,garnets:22};
+  expect(jewelColorGoals(dynasty).map(g=>g.goal)).toEqual([14,0,0,0,20,22]);
+  const catalog=[dynasty,...levels.slice(1)];
+  expect(isJewelState({...state,screen:'menu',run:null,levels:catalog})).toBe(true);
+  expect(isJewelState({...state,screen:'menu',run:null,levels:[{...dynasty,topaz:-1},...levels.slice(1)]})).toBe(false);
+  expect(isJewelState({...state,screen:'menu',run:null,levels:[{...dynasty,garnets:'22'},...levels.slice(1)]})).toBe(false);
  });
 });

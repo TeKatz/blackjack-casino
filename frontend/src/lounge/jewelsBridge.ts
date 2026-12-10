@@ -8,7 +8,7 @@ export type JewelTerrain={frost:number[];chains:number[];marble:number[];seals:n
 export type JewelEffect={kind:string;origin:number;targets:number[]};
 export type JewelFrame={board:Board;removed:number[];score:number;collected:number[];chain:number;kind:'swap'|'clear'|'fall'|'shuffle';terrain:JewelTerrain;delivered:number;effects:JewelEffect[]};
 export type JewelShape='classic'|'cross'|'twin'|'diamond'|'vault'|'hourglass';
-export type JewelLevel={number:number;name:string;moves:number;score:number;emeralds:number;rubies:number;sapphires:number;room:number;roomName:string;chapter:number;chapterName:string;shape:JewelShape;mask:boolean[];layoutName:string;palette:number[];frostGoal:number;chainGoal:number;marbleGoal:number;sealGoal:number;treasureGoal:number};
+export type JewelLevel={number:number;name:string;moves:number;score:number;emeralds:number;rubies:number;sapphires:number;diamonds?:number;topaz?:number;garnets?:number;room:number;roomName:string;chapter:number;chapterName:string;shape:JewelShape;mask:boolean[];layoutName:string;palette:number[];frostGoal:number;chainGoal:number;marbleGoal:number;sealGoal:number;treasureGoal:number};
 export type JewelRun={level:number;board:Board;moves:number;score:number;collected:number[];bestChain:number;result:'playing'|'win'|'loss';terrain:JewelTerrain;delivered:number;definition:JewelLevel};
 export type JewelState={session:string;revision:number;screen:'menu'|'game';hasSaved:boolean;unlocked:number;bestScores:number[];stars:number[];levels:JewelLevel[];run:JewelRun|null};
 export type JewelReply={requestId:string;success:boolean;message:string;revision:number;frames:JewelFrame[]};
@@ -30,7 +30,7 @@ const layers=(v:unknown):v is number[]=>counts(v,64)&&v.every(n=>n<=3);
 const terrain=(v:unknown):v is JewelTerrain=>record(v)&&layers(v.frost)&&layers(v.chains)&&layers(v.marble)&&layers(v.seals);
 const effects=(v:unknown):v is JewelEffect[]=>Array.isArray(v)&&v.length<=256&&v.every(e=>record(e)&&effectKinds.includes(String(e.kind))&&bounded(e.origin,63)&&Array.isArray(e.targets)&&e.targets.length<=64&&e.targets.every(t=>bounded(t,63)));
 function level(v:unknown,i:number):v is JewelLevel{
- return record(v)&&v.number===i+1&&typeof v.name==='string'&&count(v.room)&&v.room>=1&&typeof v.roomName==='string'&&count(v.chapter)&&v.chapter>=1&&typeof v.chapterName==='string'&&typeof v.layoutName==='string'&&Array.isArray(v.palette)&&v.palette.length>=4&&v.palette.length<=6&&v.palette.every(n=>bounded(n,5))&&new Set(v.palette).size===v.palette.length&&shapes.includes(String(v.shape))&&Array.isArray(v.mask)&&v.mask.length===64&&v.mask.every(m=>typeof m==='boolean')&&v.mask.filter(Boolean).length>=24&&bounded(v.moves,60)&&[v.score,v.emeralds,v.rubies,v.sapphires,v.frostGoal,v.chainGoal,v.marbleGoal,v.sealGoal,v.treasureGoal].every(count);
+ return record(v)&&v.number===i+1&&typeof v.name==='string'&&count(v.room)&&v.room>=1&&typeof v.roomName==='string'&&count(v.chapter)&&v.chapter>=1&&typeof v.chapterName==='string'&&typeof v.layoutName==='string'&&Array.isArray(v.palette)&&v.palette.length>=4&&v.palette.length<=6&&v.palette.every(n=>bounded(n,5))&&new Set(v.palette).size===v.palette.length&&shapes.includes(String(v.shape))&&Array.isArray(v.mask)&&v.mask.length===64&&v.mask.every(m=>typeof m==='boolean')&&v.mask.filter(Boolean).length>=24&&bounded(v.moves,60)&&[v.score,v.emeralds,v.rubies,v.sapphires,v.diamonds??0,v.topaz??0,v.garnets??0,v.frostGoal,v.chainGoal,v.marbleGoal,v.sealGoal,v.treasureGoal].every(count);
 }
 function run(v:unknown,levels:JewelLevel[]):v is JewelRun{
  if(!record(v)||!count(v.level)||v.level<1||v.level>levels.length||!board(v.board)||!terrain(v.terrain)||!level(v.definition,v.level-1)||!bounded(v.moves,v.definition.moves)||!count(v.score)||!counts(v.collected,6)||!bounded(v.bestChain,64)||!count(v.delivered)||!['playing','win','loss'].includes(String(v.result)))return false;
@@ -51,3 +51,5 @@ export function jewelReply(v:unknown):JewelReply|null{
  return d as unknown as JewelReply;
 }
 export function adjacent(a:number,b:number){return a>=0&&b>=0&&a<64&&b<64&&Math.abs(Math.floor(a/8)-Math.floor(b/8))+Math.abs(a%8-b%8)===1;}
+
+export function jewelColorGoals(level:JewelLevel){return [level.diamonds??0,level.emeralds,level.rubies,level.sapphires,level.topaz??0,level.garnets??0].map((goal,color)=>({color,goal}));}

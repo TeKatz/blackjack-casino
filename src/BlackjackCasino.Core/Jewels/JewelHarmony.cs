@@ -25,6 +25,7 @@ public sealed partial class JewelRun
         return new[]{
             Ratio(spec.Score-Score,spec.Score),Ratio(spec.Emeralds-Collected[1],spec.Emeralds),
             Ratio(spec.Rubies-Collected[2],spec.Rubies),Ratio(spec.Sapphires-Collected[3],spec.Sapphires),
+            Ratio(spec.Diamonds-Collected[0],spec.Diamonds),Ratio(spec.Topaz-Collected[4],spec.Topaz),Ratio(spec.Garnets-Collected[5],spec.Garnets),
             Ratio(Terrain.Frost.Sum(),spec.FrostGoal),Ratio(Terrain.Chains.Sum(),spec.ChainGoal),
             Ratio(Terrain.Marble.Sum(),spec.MarbleGoal),Ratio(Terrain.Seals.Sum(),spec.SealGoal),
             Ratio(spec.TreasureGoal-Delivered,spec.TreasureGoal)

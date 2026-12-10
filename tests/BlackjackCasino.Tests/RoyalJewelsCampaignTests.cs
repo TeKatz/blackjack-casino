@@ -4,13 +4,16 @@ namespace BlackjackCasino.Tests;
 public sealed class RoyalJewelsCampaignTests
 {
     public static IEnumerable<object[]> AllLevels()=>Enumerable.Range(1,JewelCampaign.Count).Select(n=>new object[]{n});
+    public static IEnumerable<object[]> OriginalLevels()=>Enumerable.Range(1,50).Select(n=>new object[]{n});
     public static IEnumerable<object[]> AdvancedLevels()=>Enumerable.Range(4,JewelCampaign.Count-3).Select(n=>new object[]{n});
 
     [Fact]
-    public void CampaignHasFiveTenLevelChaptersAndSixDistinctShapes(){
-        Assert.Equal(50,JewelCampaign.Levels.Length);
-        Assert.Equal(Enumerable.Range(1,50),JewelCampaign.Levels.Select(x=>x.Number));
-        Assert.Equal(5,JewelCampaign.Rooms.Length);
+    public void CampaignHasTwoChaptersWithFiveTenLevelRoomsEach(){
+        Assert.Equal(100,JewelCampaign.Levels.Length);
+        Assert.Equal(Enumerable.Range(1,100),JewelCampaign.Levels.Select(x=>x.Number));
+        Assert.Equal(10,JewelCampaign.Rooms.Length);
+        Assert.Equal(new[]{"Royal Collection","The Lost Dynasty"},JewelCampaign.Chapters);
+        Assert.All(JewelCampaign.Levels.GroupBy(l=>l.Chapter),g=>Assert.Equal(50,g.Count()));
         Assert.All(JewelCampaign.Levels.GroupBy(l=>l.Room),g=>Assert.Equal(10,g.Count()));
         Assert.Equal(6,JewelCampaign.Levels.Select(l=>l.Shape).Distinct().Count());
         Assert.Equal(10,JewelCampaign.Levels.Take(10).Select(l=>l.Layout).Distinct().Count());
@@ -18,7 +21,9 @@ public sealed class RoyalJewelsCampaignTests
         Assert.Contains(JewelCampaign.Levels,l=>l.Colors.Length==4);
         Assert.Contains(JewelCampaign.Levels,l=>l.Colors.Length==5);
         Assert.Contains(JewelCampaign.Levels,l=>l.Colors.Length==6);
-        Assert.Equal(50,JewelCampaign.Levels.Select(l=>l.Seed).Distinct().Count());
+        Assert.Equal(100,JewelCampaign.Levels.Select(l=>l.Seed).Distinct().Count());
+        Assert.Equal(50,JewelCampaign.LegacyLevels.Length);
+        Assert.Equal(25,JewelCampaign.Levels.Skip(50).Count(l=>l.OpeningPowers.Length>0));
     }
     [Theory]
     [MemberData(nameof(AllLevels))]
@@ -70,7 +75,7 @@ public sealed class RoyalJewelsCampaignTests
     public void OldProgressIsExtendedWithoutLosingStarsOrAnAttempt(){
         var run=JewelRun.StartLegacy(3);var move=run.AvailableMove()!;run.Swap(move[0],move[1]);
         var old=new JewelCareer{Unlocked=3,Stars=[3,2,1],BestScores=[1900,2100,3900],Active=run};
-        old.Normalize();Assert.Equal(50,old.Stars.Length);Assert.Equal(50,old.BestScores.Length);
+        old.Normalize();Assert.Equal(100,old.Stars.Length);Assert.Equal(100,old.BestScores.Length);
         Assert.Equal(new[]{3,2,1},old.Stars.Take(3));Assert.Equal(new[]{1900,2100,3900},old.BestScores.Take(3));
         Assert.Equal(4,old.Unlocked);Assert.Same(run,old.Active);Assert.True(old.Active!.Valid());
     }
@@ -91,14 +96,14 @@ public sealed class RoyalJewelsCampaignTests
     private static double Utility(JewelRun r,JewelLevel s,int policy){
         int depth=r.Board.Select((g,i)=>g?.Special=="treasure"?i/8:0).Sum();
         int powers=r.Board.Count(g=>g is not null&&!string.IsNullOrEmpty(g.Special)&&g.Special!="treasure");
-        int colors=Math.Min(r.Collected[1],s.Emeralds)+Math.Min(r.Collected[2],s.Rubies)+Math.Min(r.Collected[3],s.Sapphires);
+        int colors=Enumerable.Range(0,6).Sum(i=>Math.Min(r.Collected[i],s.ColorGoal(i)));
         return (r.Result=="win"?1e9:0)-(r.Result=="loss"?1e8:0)-r.Terrain.Remaining*(policy==1?2800:5000)
             +r.Delivered*(policy==1?38000:22000)+depth*(policy==1?4500:1800)+colors*(policy==2?1400:350)
             +Math.Min(r.Score,s.Score)*.35+powers*(policy==2?700:90)+r.Score*.001;
     }
     [Theory]
-    [MemberData(nameof(AllLevels))]
-    public void EachNewLevelHasAWinningRouteUnderNativeRules(int level){
+    [MemberData(nameof(OriginalLevels))]
+    public void OriginalFiftyLevelsHaveWinningRoutesUnderNativeRules(int level){
         var spec=JewelCampaign.Get(level);
         for(int policy=0;policy<3;policy++){
             var run=JewelRun.Start(level,0,false);
@@ -181,5 +186,49 @@ public sealed class RoyalJewelsCampaignTests
         career.Active.Moves-=3;career.StartAttempt(1);Assert.Equal(2,career.FailedAttempts[0]);Assert.Equal(2,career.Active!.PriorFailures);
         career.Active.Result="win";career.Active.Score=1800;career.Record();
         Assert.Equal(0,career.FailedAttempts[0]);Assert.Equal(2,career.Unlocked);
+    }
+
+    [Fact]
+    public void CompletedFirstChapterUnlocksDynastyWithoutResettingExistingProgress(){
+        var run=JewelRun.Start(50,2);
+        var career=new JewelCareer{Active=run,Unlocked=50,Stars=Enumerable.Repeat(3,50).ToArray(),
+            BestScores=Enumerable.Range(1,50).Select(i=>i*100).ToArray(),FailedAttempts=Enumerable.Repeat(2,50).ToArray()};
+        career.Normalize();
+        Assert.Equal(51,career.Unlocked);
+        Assert.Equal(150,career.Stars.Sum());Assert.Equal(5000,career.BestScores[49]);Assert.Equal(2,career.FailedAttempts[49]);
+        Assert.Equal(0,career.Stars[50]);Assert.Equal(0,career.BestScores[50]);Assert.Equal(0,career.FailedAttempts[50]);
+        Assert.Same(run,career.Active);Assert.True(run.Valid());
+        career.StartAttempt(51);Assert.Equal(51,career.Active!.Level);Assert.True(career.Active.Valid());
+    }
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void AllNewColorGoalsAreAuthoritative(int color){
+        var spec=JewelCampaign.Levels.Skip(50).First(l=>l.ColorGoal(color)>0);
+        var run=JewelRun.Start(spec.Number,0,false);
+        run.Score=spec.Score;run.Collected=Enumerable.Range(0,6).Select(spec.ColorGoal).ToArray();
+        run.Terrain=new JewelTerrain();run.Delivered=spec.TreasureGoal;
+        Assert.True(run.GoalReached());
+        run.Collected[color]--;
+        Assert.False(run.GoalReached());
+    }
+    [Fact]
+    public void DynastyDefinitionsHaveValidMasksAndPreserveAuthoredOpeningPowers(){
+        foreach(var spec in JewelCampaign.Levels.Skip(50)){
+            Assert.Equal(64,spec.Layout.Length);
+            Assert.InRange(spec.Mask.Count(x=>x),24,64);
+            Assert.InRange(spec.Colors.Length,4,6);
+            Assert.All(Enumerable.Range(0,6).Where(i=>spec.ColorGoal(i)>0),i=>Assert.Contains(i,spec.Colors));
+            var terrain=spec.InitialTerrain();
+            var run=JewelRun.Start(spec.Number,0,false);
+            Assert.True(run.Valid());
+            foreach(var token in spec.OpeningPowers.Split(' ',StringSplitOptions.RemoveEmptyEntries)){
+                var parts=token.Split(':');int i=int.Parse(parts[0]);
+                Assert.Equal(int.Parse(parts[1]),run.Board[i]!.Color);
+                Assert.Equal(parts[2],run.Board[i]!.Special);
+                Assert.Equal(0,terrain.Chains[i]);Assert.Equal(0,terrain.Marble[i]);
+            }
+        }
     }
 }

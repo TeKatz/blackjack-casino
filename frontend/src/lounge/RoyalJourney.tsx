@@ -1,5 +1,6 @@
 import {useState,useMemo} from 'react';
 import type {CSSProperties,FormEvent} from 'react';
+import {jewelColorGoals} from './jewelsBridge';
 import type {JewelLevel,JewelState} from './jewelsBridge';
 import {ShapePreview,ObstacleMark,shapeNames,terrainNames} from './jewelMechanics';
 import type {JewelObstacle} from './jewelMechanics';
@@ -9,8 +10,8 @@ type Language='en'|'de';
 type Room={id:number;name:string;chapter:number;levels:JewelLevel[]};
 type Chapter={id:number;name:string;rooms:Room[]};
 export const journeyPageSize=10;
-const roomColors=['#78bc91','#d77c90','#86b5e5','#ba9ade','#e6c27a'];
-const roomGems=[1,2,3,4,5];
+const roomColors=['#78bc91','#d77c90','#86b5e5','#ba9ade','#e6c27a','#d7bb8b','#91a3ba','#f3be58','#55b8ac','#d4a0b7'];
+const roomGems=[1,2,3,4,5,0,3,5,1,4];
 export function journeyIndex(levels:JewelLevel[]):Chapter[]{
  const chapters:Chapter[]=[];
  for(const level of levels){
@@ -36,7 +37,7 @@ function LevelGoals({level,language}:{level:JewelLevel;language:Language}){
  const obstacles:[JewelObstacle,number][]=[['frost',level.frostGoal],['chains',level.chainGoal],['marble',level.marbleGoal],['seals',level.sealGoal],['treasure',level.treasureGoal]];
  return <div className="journey-goals">
  {level.score>0&&<div><span className="journey-goal-symbol">✦</span><span>{de?'Punkte':'Score'}</span><b>{integer(level.score)}</b></div>}
- {[[1,level.emeralds],[2,level.rubies],[3,level.sapphires]].filter(([,n])=>n>0).map(([color,n])=><div key={color}><img src={gemArt[color]} alt=""/><span>{gemNames[color][de?1:0]}</span><b>{n}</b></div>)}
+ {jewelColorGoals(level).filter(g=>g.goal>0).map(({color,goal:n})=><div key={color}><img src={gemArt[color]} alt=""/><span>{gemNames[color][de?1:0]}</span><b>{n}</b></div>)}
  {obstacles.filter(([,n])=>n>0).map(([kind,n])=><div key={kind}><ObstacleMark kind={kind}/><span>{terrainNames[kind][de?1:0]}</span><b>{n}</b></div>)}
  </div>;
 }
@@ -76,15 +77,16 @@ export function RoyalJourney({state:s,language,busy,onStart,onResume}:{state:Jew
   goTo(s.levels[n-1]);setJump('');
  }
  const segment=(i:number)=>{const a=points[i],b=points[i+1];if(a.y===b.y)return `M${a.x*10} ${a.y*6} L${b.x*10} ${b.y*6}`;const edge=a.x>50?975:25;return `M${a.x*10} ${a.y*6} C${edge} ${a.y*6},${edge} ${b.y*6},${b.x*10} ${b.y*6}`;};
- return <div className="jewel-menu jewel-journey" style={{'--journey-accent':accent} as CSSProperties}>
+ return <div className="jewel-menu jewel-journey" data-campaign-chapter={chapter.id} style={{'--journey-accent':accent} as CSSProperties}>
   <section className="jewel-journey-stage">
-   <div className="journey-stage-heading"><div><small>{l('CHAPTER','KAPITEL')} {String(chapter.id).padStart(2,'0')} · {chapter.name}</small><h2>{room.name}</h2><p>{l('Follow the gilded path. Every jewel brings you closer to the next chamber.','Folge dem goldenen Pfad. Jedes Level bringt dich der nächsten Kammer näher.')}</p></div><img src={gemArt[roomGems[(room.id-1)%roomGems.length]]} alt=""/></div>
+   <div className="journey-stage-heading"><div><small>{l('CHAPTER','KAPITEL')} {String(chapter.id).padStart(2,'0')} · {chapter.name}</small><h2>{room.name}</h2><p>{chapter.id===2?l('Discover the lost halls, ancient treasures and the legacy of the dynasty.','Entdecke vergessene Hallen, antike Schätze und das Vermächtnis der Dynastie.'):l('Follow the gilded path. Every jewel brings you closer to the next chamber.','Folge dem goldenen Pfad. Jedes Level bringt dich der nächsten Kammer näher.')}</p></div><img src={gemArt[roomGems[(room.id-1)%roomGems.length]]} alt=""/></div>
    <div className="journey-map-plate" data-journey-map data-room={room.id}>
     <svg className="journey-map-background" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
      <defs><pattern id="journey-damask" width="70" height="70" patternUnits="userSpaceOnUse"><path d="M35 2L68 35 35 68 2 35Z M35 13L57 35 35 57 13 35Z" fill="none" stroke="#dac18b" strokeOpacity=".07"/></pattern><linearGradient id="journey-path-gold" x2="1" y2="1"><stop stopColor="#f8e0a7"/><stop offset="1" stopColor="#ae8647"/></linearGradient></defs>
      <rect x="14" y="14" width="972" height="572" rx="14" fill="url(#journey-damask)" stroke="#ae915d" strokeOpacity=".65" strokeWidth="2"/>
      <rect x="24" y="24" width="952" height="552" rx="9" fill="none" stroke="#ae915d" strokeOpacity=".26"/>
      <path d="M50 95V50H95M905 50H950V95M50 505V550H95M905 550H950V505" stroke="#e0c58a" strokeOpacity=".55" fill="none" strokeWidth="3"/>
+     {chapter.id===2&&<g opacity=".22" stroke="var(--journey-accent)" fill="none" strokeWidth="2"><path d="M52 170V62H150M850 62H948V170M52 430V538H150M850 538H948V430"/><path d="M370 330L500 218 630 330H370ZM410 330V375H590V330M440 375V330M480 375V330M520 375V330M560 375V330"/><circle cx="500" cy="200" r="20"/><path d="M500 164V150M464 200H450M536 200H550M475 175L465 165M525 175L535 165"/></g>}
      <g opacity=".24" stroke="var(--journey-accent)" fill="none"><path d="M500 20L520 42 500 64 480 42Z M500 536L520 558 500 580 480 558Z"/><circle cx="500" cy="300" r="95" strokeWidth="2"/><circle cx="500" cy="300" r="80" strokeDasharray="3 8"/><path d="M500 226L574 300 500 374 426 300Z"/></g>
      {visible.slice(0,-1).map((v,i)=><g key={v.number}><path d={segment(i)} stroke="#061711" strokeWidth="18" strokeLinecap="round" fill="none"/><path d={segment(i)} stroke={visible[i+1].number<=s.unlocked?'url(#journey-path-gold)':'#827754'} strokeWidth={visible[i+1].number<=s.unlocked?5:3} strokeDasharray={visible[i+1].number<=s.unlocked?undefined:'6 10'} strokeLinecap="round" fill="none"/></g>)}
     </svg>

@@ -33,4 +33,13 @@ describe('Royal Journey scalable navigation',()=>{
   }
   expect(journeyPoints(10)[4].x).toBe(journeyPoints(10)[5].x);
  });
+ it('renders the second chapter with its own theme and new color goals',()=>{
+  const state=fixture(100,51);
+  state.levels[50]={...state.levels[50],chapterName:'The Lost Dynasty',roomName:'The Sandstone Court',name:'Sandstone Arrival',diamonds:16,topaz:18,garnets:20};
+  const markup=renderToStaticMarkup(<RoyalJourney state={state} language="en" busy={false} onStart={()=>{}} onResume={()=>{}}/>);
+  expect(markup).toContain('data-campaign-chapter="2"');
+  expect(markup).toContain('The Lost Dynasty');expect(markup).toContain('The Sandstone Court');
+  expect(markup).toContain('data-map-level="51"');expect(markup).toContain('data-map-level="60"');
+  expect(markup).toContain('data-selected-level="51"');expect(markup).toContain('Diamond');expect(markup).toContain('Violet Topaz');expect(markup).toContain('Golden Garnet');
+ });
 });

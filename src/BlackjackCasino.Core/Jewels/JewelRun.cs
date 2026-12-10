@@ -94,7 +94,7 @@ public sealed partial class JewelRun
     }
     public bool GoalReached(){
         var spec=Spec;
-        return Score>=spec.Score&&Collected[1]>=spec.Emeralds&&Collected[2]>=spec.Rubies&&Collected[3]>=spec.Sapphires&&(!Advanced||Terrain.Remaining==0&&Delivered>=spec.TreasureGoal);
+        return Score>=spec.Score&&Collected[1]>=spec.Emeralds&&Collected[2]>=spec.Rubies&&Collected[3]>=spec.Sapphires&&Collected[0]>=spec.Diamonds&&Collected[4]>=spec.Topaz&&Collected[5]>=spec.Garnets&&(!Advanced||Terrain.Remaining==0&&Delivered>=spec.TreasureGoal);
     }
     private JewelFrame Frame(string kind,int chain=0,int[]? removed=null)=>new((Jewel?[])Board.Clone(),removed??[],Score,(int[])Collected.Clone(),chain,kind,Terrain.Copy(),Delivered,[]);
     public JewelTurn Swap(int a,int b){

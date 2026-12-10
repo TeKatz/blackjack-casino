@@ -291,3 +291,16 @@
 @keyframes jewel-projectile-flight{from{transform:translate(0,0)}to{transform:translate(var(--seal-x),var(--seal-y))}}
 @media(prefers-reduced-motion:reduce){.jewel-shatter,.jewel-sparks i{animation:none!important}}
 .jewel-room[data-motion=false] .jewel-shatter{animation:none!important}
+
+/* The Lost Dynasty — warm sandstone, midnight lapis and antique gold. */
+.jewel-journey[data-campaign-chapter="2"] .jewel-journey-stage{background:radial-gradient(ellipse at 48% 20%,#745d3233,transparent 65%),linear-gradient(145deg,#29332c,#151f22)}
+.jewel-journey[data-campaign-chapter="2"] .journey-map-plate{background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--journey-accent) 20%,#30342b),#101e24 77%);border-color:#c4a476;box-shadow:inset 0 0 45px #0009,inset 0 0 0 5px #242b26}
+.jewel-journey[data-campaign-chapter="2"] .journey-menu-panel,.jewel-play[data-campaign-chapter="2"] .jewel-panel{background:radial-gradient(ellipse at top,#c29e4b18,transparent 50%),linear-gradient(155deg,#30362c,#142326 70%)}
+.jewel-play[data-campaign-chapter="2"] .jewel-board{background:radial-gradient(ellipse at center,#353c32,#101d24 86%);border-image:linear-gradient(135deg,#f8dfa8,#aa8654 27%,#543d29 48%,#d1b07a 69%,#84643c) 1}
+.jewel-play[data-campaign-chapter="2"] .jewel-cells button[data-open=true]{background:radial-gradient(ellipse at 50% 34%,#3b4136,#222f30 76%)}
+.jewel-play[data-campaign-chapter="2"] .jewel-cells button[data-open=true][data-selected=true]{background:radial-gradient(ellipse,#746344,#374338)}
+.jewel-room .jewel-level[data-room="6"]{--room:#d7bb8b}
+.jewel-room .jewel-level[data-room="7"]{--room:#91a3ba}
+.jewel-room .jewel-level[data-room="8"]{--room:#f3be58}
+.jewel-room .jewel-level[data-room="9"]{--room:#55b8ac}
+.jewel-room .jewel-level[data-room="10"]{--room:#d4a0b7}
