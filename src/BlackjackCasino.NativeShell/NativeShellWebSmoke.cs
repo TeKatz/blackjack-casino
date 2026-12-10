@@ -650,13 +650,15 @@ internal static class NativeShellWebSmoke
                                       t=document.querySelector('.chill-card-body strong');
                                       if(!h||!g||!t)return false;
                                       const cards=[...g.querySelectorAll('.chill-card')];
-                                      if(cards.length!==10)return false;
+                                      if(cards.length!==11||cards.filter(e=>e.classList.contains('gallery-featured')).length!==1||cards.filter(e=>e.classList.contains('gallery-standard')).length!==4||cards.filter(e=>e.classList.contains('gallery-compact')).length!==6)return false;
+                                      const chess=g.querySelector('.chill-chess');if(!chess||chess.getAttribute('aria-disabled')!=='true')return false;
                                       const box=e=>e.getBoundingClientRect(),m={header:box(h).height,font:parseFloat(getComputedStyle(t).fontSize)};
-                                      if(innerWidth===1920){window.__loungeFhd=m;return true;}
-                                      const b=window.__loungeFhd,r=box(g);
-                                      return !!b&&m.header>=b.header*1.18&&m.font>=b.font*1.18
-                                        &&r.width>=innerWidth*.94&&cards.every(e=>{const c=box(e);
-                                          return c.width>0&&c.height>0&&c.left>=0&&c.right<=innerWidth+2&&c.bottom<=innerHeight+2;});
+                                      const r=box(g),fits=r.width>=innerWidth*.94&&cards.every(e=>{const c=box(e),body=box(e.querySelector('.chill-card-bottom'));
+                                          return c.width>0&&c.height>0&&c.left>=0&&c.right<=innerWidth+2&&c.bottom<=innerHeight+2&&body.bottom<=c.bottom+2;});
+                                      const separated=cards.every((a,i)=>cards.slice(i+1).every(b=>{const x=box(a),y=box(b);return x.right<=y.left+2||y.right<=x.left+2||x.bottom<=y.top+2||y.bottom<=x.top+2;}));
+                                      if(innerWidth===1920){window.__loungeFhd=m;return fits&&separated;}
+                                      const b=window.__loungeFhd;
+                                      return !!b&&m.header>=b.header*1.18&&m.font>=b.font*1.18&&fits&&separated;
                                     })()
                                     """;
                                 bool loungeOk = false;

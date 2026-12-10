@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "The Living Gallery",
+      "titleDe": "Die Living Gallery",
+      "description": "The Lounge now presents large, standard and compact game cards with individual animated illustrations and a selectable highlight. Midnight Chess appears as a preview; it is not playable yet.",
+      "descriptionDe": "Die Lounge zeigt große, normale und kompakte Kacheln mit individuellen animierten Illustrationen und wählbarem Highlight. Midnight Chess erscheint als Vorschau; es ist noch nicht spielbar."
+    }
+  ]
+}

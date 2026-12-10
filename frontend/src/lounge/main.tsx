@@ -36,13 +36,17 @@ import {MasteryPanel} from './mastery';
 import './lounge.css';
 import '../layout/qhd.css';
 import './loungeQhd.css';
+import './livingGallery.css';
+import {galleryPage, galleryFormat, GALLERY_CAPACITY} from './livingGallery';
 
 type Language = 'de' | 'en';
 type Filter = 'all' | 'puzzles' | 'cards' | 'stories' | 'strategy';
 type Localized = { en: string; de: string };
-type GameInfo = { id: LoungeId; category: Exclude<Filter,'all'>; title: Localized; subtitle: Localized;
+type GalleryId = LoungeId | 'chess';
+type GameInfo = { id: GalleryId; category: Exclude<Filter,'all'>; title: Localized; subtitle: Localized;
   description: Localized; icon: string; decoration: string; };
 const catalog: GameInfo[] = [
+  {id:'chess',category:'strategy',title:{en:'Midnight Chess',de:'Midnight Chess'},subtitle:{en:'Think ahead',de:'Denke voraus'},description:{en:'A new strategy experience is taking shape. Chess gameplay is not available yet.',de:'Ein neues Strategiespiel entsteht. Schachpartien sind noch nicht verfügbar.'},icon:'♞',decoration:'THINK · PLAN · PLAY'},
   { id:'sudoku', category:'puzzles', title:{en:'Sudoku',de:'Sudoku'},
     subtitle:{en:'The quiet grid',de:'Das stille Raster'},
     description:{en:'Six difficulties, daily puzzles and a saved game for every quiet moment.',
@@ -88,13 +92,13 @@ const catalog: GameInfo[] = [
 ];
 const words = {
  en: {club:'THE MIDNIGHT CLUB',back:'← Casino lobby',kicker:'A QUIETER CORNER',
- title:'Your time, your pace.',intro:'Take a seat away from the casino floor. Ten distinct ways to unwind, all available offline.',
+ title:'Your time, your pace.',intro:'Take a seat away from the casino floor. Explore the gallery of offline games and discover what is coming next.',
  all:'All activities',puzzles:'Puzzles',cards:'Cards & memory',stories:'Adventures',strategy:'Strategy',
  play:'ENTER GAME',continued:'Your progress is preserved',loading:'Opening your lounge…',
  foot:'THE CHILL LOUNGE',note:'No entry fees. No rush. Save states and rewards stay with your existing profile.',
  version:'LOCAL · OFFLINE'},
  de: {club:'THE MIDNIGHT CLUB',back:'← Casino-Lobby',kicker:'EINE RUHIGERE ECKE',
- title:'Deine Zeit. Dein Tempo.',intro:'Eine kleine Auszeit vom Casino. Zehn unterschiedliche Spiele, vollständig offline verfügbar.',
+ title:'Deine Zeit. Dein Tempo.',intro:'Eine kleine Auszeit vom Casino. Entdecke die Galerie der Offline-Spiele und kommende Aktivitäten.',
  all:'Alle Aktivitäten',puzzles:'Rätsel',cards:'Karten & Memory',stories:'Abenteuer',strategy:'Strategie',
  play:'SPIEL ÖFFNEN',continued:'Dein Fortschritt bleibt gespeichert',loading:'Deine Lounge wird geöffnet…',
  foot:'THE CHILL LOUNGE',note:'Keine Einsätze. Kein Zeitdruck. Spielstände und Belohnungen bleiben erhalten.',
@@ -103,6 +107,11 @@ const words = {
 function App() {
  const [snapshot,setSnapshot]=useState<LoungeSnapshot|null>(null);
  const [filter,setFilter]=useState<Filter>('all');
+ const [page,setPage]=useState(0);
+ const [featured,setFeatured]=useState<GalleryId>(()=>{
+   try {const saved=localStorage.getItem('lounge.gallery.featured');return catalog.some(g=>g.id===saved)?saved as GalleryId:'chess';} catch {return 'chess';}
+ });
+ function chooseFeatured(id:GalleryId){setFeatured(id);setPage(0);try{localStorage.setItem('lounge.gallery.featured',id);}catch{/* preference is optional */}}
  const [masteryOpen,setMasteryOpen]=useState(false);
  const [masteryGain,setMasteryGain]=useState(0);
  const lastMastery=useRef<number|null>(null);
@@ -253,6 +262,8 @@ function App() {
    &&!snapshot.wordSearch&&!snapshot.memory&&!snapshot.jigsaw&&!snapshot.adventure
    &&!snapshot.towerDefense&&!snapshot.minesweeper&&!snapshot.studio;
  const filtered=useMemo(()=>catalog.filter(game=>filter==='all'||game.category===filter),[filter]);
+ const visible=galleryPage(filtered,featured,page);
+ const pages=Math.max(1,Math.ceil(filtered.length/GALLERY_CAPACITY));
  const statusMap=useMemo(()=>new Map<LoungeId,string|null>((snapshot?.games??[]).map(game=>[game.id,game.status] as const)),[snapshot]);
  const groups: {id:Filter;name:string}[]=[
    {id:'all',name:t.all},{id:'puzzles',name:t.puzzles},
@@ -408,15 +419,22 @@ function App() {
      </section>
      <div className="chill-filter" role="group" aria-label={language==='de'?'Aktivitäten filtern':'Filter activities'}>
        {groups.map(group=><button key={group.id} className={filter===group.id?'selected':''}
-         aria-pressed={filter===group.id} onClick={()=>setFilter(group.id)}>{group.name}</button>)}
+         aria-pressed={filter===group.id} onClick={()=>{setFilter(group.id);setPage(0);}}>{group.name}</button>)}
+       <div className="gallery-tools">
+         {filter==='all'&&<label className="gallery-feature-select">{language==='de'?'Highlight':'Featured'} <select aria-label={language==='de'?'Highlight wählen':'Choose featured game'} value={featured} onChange={e=>chooseFeatured(e.target.value as GalleryId)}>{catalog.map(g=><option key={g.id} value={g.id}>{g.title[language]}</option>)}</select></label>}
+         {pages>1&&<div className="gallery-pagination"><button type="button" aria-label={language==='de'?'Vorherige Seite':'Previous page'} disabled={page===0} onClick={()=>setPage(p=>Math.max(0,p-1))}>←</button><span aria-live="polite">{page+1} / {pages}</span><button type="button" aria-label={language==='de'?'Nächste Seite':'Next page'} disabled={page>=pages-1} onClick={()=>setPage(p=>Math.min(pages-1,p+1))}>→</button></div>}
+       </div>
      </div>
-     <section className="chill-grid" data-filter={filter} aria-label={t.all}>
-       {filtered.map((game,index)=><button key={game.id} className={'chill-card chill-'+game.id}
-         onClick={()=>open(game.id)} disabled={!snapshot}
-         style={{animationDelay: String(index*55)+'ms'}}>
+     <section className="chill-grid living-gallery" data-filter={filter} data-mosaic={visible.length===GALLERY_CAPACITY} aria-label={t.all}>
+       {visible.map((game,index)=><button key={game.id} type="button" className={'chill-card chill-'+game.id+' gallery-'+galleryFormat(index,visible.length)}
+         onClick={()=>{if(game.id!=='chess')open(game.id);}} disabled={!snapshot} aria-disabled={game.id==='chess'||undefined}
+         title={game.title[language]+' — '+game.description[language]}
+         onPointerMove={e=>{if(snapshot?.animationsEnabled===false||e.pointerType==='touch'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=e.currentTarget.getBoundingClientRect();e.currentTarget.style.setProperty('--glow-x',`${(e.clientX-r.left)/r.width*100}%`);e.currentTarget.style.setProperty('--glow-y',`${(e.clientY-r.top)/r.height*100}%`);}}
+         onPointerLeave={e=>{e.currentTarget.style.removeProperty('--glow-x');e.currentTarget.style.removeProperty('--glow-y');}}
+         style={{animationDelay: String(index*30)+'ms'}}>
          <span className="chill-card-art" aria-hidden="true">
            <span className="chill-decoration">{game.decoration}</span>
-           <LoungePreview id={game.id}/>
+           <LoungePreview id={game.id} format={galleryFormat(index,visible.length)}/>
          </span>
          <span className="chill-card-body">
            <span className="chill-card-category">{groups.find(g=>g.id===game.category)?.name}</span>
@@ -424,8 +442,8 @@ function App() {
            <em>{game.subtitle[language]}</em>
            <span className="chill-description">{game.description[language]}</span>
            <span className="chill-card-bottom">
-             <span>{statusMap.get(game.id) || t.continued}</span>
-             <b>{t.play} <span aria-hidden="true">→</span></b>
+             <span>{game.id==='chess'?(language==='de'?'In Entwicklung':'In development'):statusMap.get(game.id) || t.continued}</span>
+             <b>{game.id==='chess'?(language==='de'?'DEMNÄCHST':'COMING SOON'):t.play} <span aria-hidden="true">{game.id==='chess'?'✦':'→'}</span></b>
            </span>
          </span>
        </button>)}

@@ -1,14 +1,62 @@
+import {useId} from 'react';
 import type {LoungeId} from './bridge';
+import type {GalleryFormat} from './livingGallery';
 
-/** Eight independent, scalable editorial illustrations. No duplicate icon mosaics. */
-export function LoungePreview({id}:{id:LoungeId}){
- if(id==='nonograms'||id==='mahjong')return <svg viewBox="0 0 320 116" width="100%" height="100%" aria-hidden="true">
-  <rect x="76" y="8" width="168" height="100" rx="8" fill="#17382e" stroke="#d3ba7b"/>
-  {id==='nonograms'?Array.from({length:40},(_,i)=><rect key={i} x={112+(i%8)*12} y={28+Math.floor(i/8)*12} width="11" height="11" rx="1" fill={i%8<=Math.floor(i/8)+1?'#87c6a5':'#e5e2c6'}/>):
-   Array.from({length:15},(_,i)=><g key={i}><rect x={97+(i%5)*25} y={20+Math.floor(i/5)*26} width="22" height="24" rx="3" fill="#f3e5bf" stroke="#bfa773"/><text x={108+(i%5)*25} y={36+Math.floor(i/5)*26} textAnchor="middle" fill={i%2?'#9e342b':'#27634b'} fontSize="13">{['東','●','萬','發','│'][i%5]}</text></g>)}
+type ArtId=LoungeId|'chess';
+const palettes:Record<ArtId,[string,string,string]>={
+ sudoku:['#173c3b','#527c70','#b7ddbe'],solitaire:['#382b40','#895c69','#e2a8a0'],
+ 'word-search':['#193b43','#466f71','#b7d5c9'],memory:['#342d48','#735570','#ddafbd'],
+ jigsaw:['#173b3b','#69877b','#e2d29a'],'tales-backroom':['#332a2b','#89644c','#e7ba8a'],
+ 'tower-defense':['#20392f','#668367','#e1bf80'],minesweeper:['#142e49','#43677e','#a6d9e3'],
+ nonograms:['#173d38','#497b6d','#a9dbbc'],mahjong:['#1b3930','#65846b','#d5d9a8'],
+ chess:['#102b25','#55765d','#f4ce81'],
+};
+const ivory='#f3e5bf',ink='#153e38',gold='#d8b576';
+const cells=(n:number)=>Array.from({length:n},(_,i)=>i);
+function Board({n=8,size=112}:{n?:number;size?:number}){
+ const step=size/n;
+ return <g><rect x={-size/2-5} y={-size/2-5} width={size+10} height={size+10} rx="4" fill="#132b27" stroke={gold}/>
+ {cells(n*n).map(i=><rect key={i} x={-size/2+(i%n)*step} y={-size/2+Math.floor(i/n)*step} width={step} height={step} fill={(i%n+Math.floor(i/n))%2?'#37605a':ivory}/>)}</g>;
+}
+function Card({rank,suit,x,y,angle=0,back=false}:{rank:string;suit:string;x:number;y:number;angle?:number;back?:boolean}){
+ return <g transform={`translate(${x} ${y}) rotate(${angle})`}><rect x="-27" y="-38" width="54" height="76" rx="5" fill={back?'#183a47':ivory} stroke={gold} strokeWidth="2"/><rect x="-23" y="-34" width="46" height="68" rx="3" fill="none" stroke={back?gold:'#b7a380'} opacity=".65"/><text x="-19" y="-19" fill={suit==='♥'?'#9b4050':ink} fontSize="13" fontFamily="Georgia">{back?'':rank}</text><text x="0" y="12" fontSize="32" fill={back?gold:suit==='♥'?'#9b4050':ink} textAnchor="middle">{back?'✦':suit}</text></g>;
+}
+function Tile({x,y,mark}:{x:number;y:number;mark:string}){
+ return <g transform={`translate(${x} ${y})`}><rect x="-15" y="-18" width="30" height="40" rx="4" fill="#8d9f71" stroke="#304c3b"/><rect x="-15" y="-22" width="30" height="39" rx="4" fill={ivory} stroke={gold}/><text x="0" y="5" textAnchor="middle" fill={mark==='●'?'#a14649':ink} fontSize="19">{mark}</text></g>;
+}
+function Piece({kind,color=ivory}:{kind:'knight'|'king'|'pawn';color?:string}){
+ return <g fill={color} stroke="#8c784d" strokeWidth="1.2" strokeLinejoin="round">
+ <ellipse cx="0" cy="3" rx="25" ry="7" fill="#071c18" opacity=".45"/>
+ <path d="M-23 0 Q-26 -7 -19 -10 L-15 -15 H15 L19 -10 Q26 -7 23 0Z"/>
+ {kind==='knight'?<path d="M-15 -15 Q-17 -34 -3 -48 L-16 -45 L-23 -52 L-13 -65 L-3 -74 L0 -87 L8 -77 Q34 -62 20 -36 L13 -15Z"/>:kind==='king'?<><path d="M-14 -15 Q-4 -41 -10 -60 L-23 -79 Q0 -88 23 -79 L10 -60 Q4 -41 14 -15Z"/><path d="M-4 -82V-96H-14V-104H-4V-114H4V-104H14V-96H4V-82Z"/></>:<><path d="M-15 -15 Q-5 -32 -8 -44 H8 Q5 -32 15 -15Z"/><circle cy="-54" r="13"/></>}
+ <path d="M-16 -15H16M-19 -9H19" fill="none" stroke={gold}/>
+ {kind==='knight'&&<><circle cx="-8" cy="-64" r="2" fill={ink}/><path d="M8 -75Q26 -58 12 -35" stroke={gold} fill="none" strokeWidth="3"/></>}
+ </g>;
+}
+function Scene({id}:{id:ArtId}){
+ switch(id){
+ case 'chess':return <><g transform="translate(0 29) scale(1 .46) rotate(-8)"><Board size={174}/><rect x="-43.5" y="-21.75" width="21.75" height="21.75" fill={gold} opacity=".7" className="art-flash"/></g><g transform="translate(-65 23) scale(.8)"><Piece kind="king" color="#315d51"/></g><g transform="translate(70 34) scale(.75)"><Piece kind="pawn"/></g><g transform="translate(2 51)"><g className="art-knight"><Piece kind="knight"/></g></g><path d="M-28 34 Q-12 -14 38 -7" fill="none" stroke={gold} strokeDasharray="4 5" className="art-trace"/></>;
+ case 'sudoku':return <g transform="rotate(-8)"><rect x="-67" y="-67" width="134" height="134" rx="6" fill={ivory} stroke={gold} strokeWidth="3"/>{cells(81).map(i=><g key={i}><rect x={-58+i%9*13} y={-58+Math.floor(i/9)*13} width="13" height="13" fill={Math.floor(i/9)===4?'#b8d5b1':'none'} stroke="#668579" strokeWidth=".55"/>{(i*7%11<5||Math.floor(i/9)===4)&&<text x={-51.5+i%9*13} y={-48+Math.floor(i/9)*13} textAnchor="middle" fontSize="10" fill={ink} className={Math.floor(i/9)===4?'art-flash':undefined}>{(i*3+Math.floor(i/9))%9+1}</text>}</g>)}{[3,6].map(i=><path key={i} d={`M${-58+i*13} -58V59M-58 ${-58+i*13}H59`} stroke={ink} strokeWidth="1.5"/>)}</g>;
+ case 'solitaire':return <><g className="art-fan-left"><Card rank="A" suit="♠" x={-38} y={1} angle={-19}/></g><Card rank="Q" suit="♥" x={0} y={-7}/><g className="art-fan-right"><Card rank="K" suit="♣" x={38} y={4} angle={19}/></g></>;
+ case 'word-search':return <g transform="rotate(-5)"><rect x="-92" y="-59" width="184" height="118" rx="5" fill={ivory} stroke={gold} strokeWidth="3"/>{['NIGHTROSE','WORLDSOFT','SOLITAIRE','MOONLIGHT','ARTIFACTS','CANDLELIT','SHADOWSKY'].map((word,r)=><g key={word}>{word.split('').map((ch,c)=><text key={c} x={-75+c*19} y={-39+r*15} fill={ink} fontFamily="Georgia" fontSize="12" textAnchor="middle">{ch}</text>)}</g>)}<ellipse cx="1" cy="2" rx="86" ry="10" stroke="#a64b51" strokeWidth="2.5" fill="none" className="art-trace"/></g>;
+ case 'memory':return <><Card rank="" suit="♥" x={-87} y={4} angle={-8} back/><g className="art-pair"><Card rank="" suit="♥" x={-29} y={-5} angle={5}/></g><Card rank="" suit="♥" x={29} y={4} angle={-5} back/><g className="art-pair"><Card rank="" suit="♥" x={87} y={-5} angle={8}/></g></>;
+ case 'jigsaw':return <g transform="rotate(-4)"><rect x="-94" y="-55" width="188" height="110" rx="4" fill="#719ca0" stroke={ivory} strokeWidth="4"/><circle cx="53" cy="-28" r="18" fill="#f1d497"/><path d="M-94 15L-53 -22 -12 7 28 -12 94 18V55H-94Z" fill="#3c685b"/><path d="M-94 37Q-40 12 0 35T94 34V55H-94Z" fill="#a2ad80"/><path d="M-31 -55V-20q20 -12 20 2t-20 2V55M32 -55V-16q-20 -9 -20 5t20 4V55M-94 0H-54q-10 18 5 18t8 -18H94" fill="none" stroke="#284b48" strokeWidth="2"/><g className="art-jigsaw"><path d="M32 0H94V55H32V35q-18 10 -18 -4t18 -5Z" fill="#a2ad80" stroke={ivory} strokeWidth="2"/><path d="M48 13L75 5 94 18V32L65 23Z" fill="#3c685b"/></g></g>;
+ case 'tales-backroom':return <><g transform="rotate(-10)"><rect x="-93" y="-51" width="111" height="119" rx="4" fill="#805d43" stroke={gold}/><rect x="-85" y="-45" width="99" height="106" fill={ivory}/>{cells(7).map(i=><path key={i} d={`M-75 ${-30+i*12}H3`} stroke="#b6a486"/>)}</g><g transform="translate(37 7)"><g className="art-dice"><path d="M0 -51L46 -25 45 25 0 51 -46 25 -46 -25Z" fill="#255358" stroke={gold} strokeWidth="2"/><path d="M0 -51L-22 26 45 25 0 -51 22 -26 -46 -25 0 51 22 -26" fill="none" stroke="#8bb4ac"/><text y="11" textAnchor="middle" fill={ivory} fontFamily="Georgia" fontSize="30">20</text></g></g></>;
+ case 'tower-defense':return <><path d="M-160 50Q-65 78 -52 -20T55 -25Q95 45 160 -38" fill="none" stroke="#c6a879" strokeWidth="32"/><path d="M-160 50Q-65 78 -52 -20T55 -25Q95 45 160 -38" stroke="#e6c997" strokeDasharray="5 7" fill="none"/>{[-72,47].map((x,i)=><g key={x} transform={`translate(${x} ${i?-38:29})`}><circle r="30" fill="#183a33" stroke={gold} strokeDasharray="3 4"/><circle r="19" fill="#355b50" stroke={gold} strokeWidth="2"/><g className="art-turret"><rect x="-6" y="-27" width="12" height="29" rx="3" fill={ivory} stroke={gold}/><circle r="9" fill="#bba372"/></g></g>)}<circle cx="12" cy="15" r="4" fill={gold} className="art-projectile"/></>;
+ case 'minesweeper':return <g transform="rotate(-8)">{cells(48).map(i=><g key={i}><rect x={-96+i%8*24} y={-67+Math.floor(i/8)*22} width="22" height="20" rx="3" fill={i%5===0?'#142d43':'#52788b'} stroke="#9ebfc7" className={i%5===0?'art-flash':undefined}/>{i%5===0&&<text x={-85+i%8*24} y={-53+Math.floor(i/8)*22} textAnchor="middle" fill={ivory} fontSize="12">{i%3+1}</text>}{[7,22,39].includes(i)&&<path d={`M${-89+i%8*24} ${-51+Math.floor(i/8)*22}v-12l10 4-10 4`} stroke={gold} fill="none" strokeWidth="2"/>}</g>)}</g>;
+ case 'nonograms':return <g transform="rotate(-5)"><rect x="-80" y="-66" width="160" height="132" rx="7" fill="#142f2b" stroke={gold}/>{cells(48).map(i=><rect key={i} x={-64+i%8*16} y={-47+Math.floor(i/8)*16} width="14" height="14" rx="2" fill={i%8<=Math.floor(i/8)+1?'#8fceaa':'#e3debf'} className={i%8<=Math.floor(i/8)+1?'art-pixel':undefined} style={{animationDelay:(i%8)*45+'ms'}}/>)}</g>;
+ case 'mahjong':return <g transform="rotate(-6)">{cells(12).map(i=><g key={i} className={i===5||i===10?'art-pair':undefined}><Tile x={-70+i%4*46} y={-43+Math.floor(i/4)*43} mark={['東','●','萬','發'][i%4]}/></g>)}</g>;
+ }
+}
+export function LoungePreview({id,format='standard'}:{id:ArtId;format?:GalleryFormat}){
+ const unique=useId(),[dark,mid,accent]=palettes[id];
+ const gradient=unique+'-wash',light=unique+'-light';
+ return <svg className="gallery-art" data-art={id} viewBox={format==='compact'?'65 10 190 160':'0 0 320 180'} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <defs><linearGradient id={gradient} x2="1" y2="1"><stop stopColor={dark}/><stop offset="1" stopColor={mid}/></linearGradient><radialGradient id={light}><stop stopColor={accent} stopOpacity=".35"/><stop offset="1" stopColor={accent} stopOpacity="0"/></radialGradient></defs>
+ <rect width="320" height="180" fill={`url(#${gradient})`}/><ellipse cx="170" cy="67" rx="150" ry="105" fill={`url(#${light})`}/>
+ <g fill="none" stroke={accent} opacity=".2"><ellipse cx="160" cy="90" rx="142" ry="66" transform="rotate(-12 160 90)"/><ellipse cx="160" cy="90" rx="132" ry="75" transform="rotate(18 160 90)"/></g>
+ {cells(9).map(i=><circle key={i} cx={(i*73+17)%320} cy={(i*41+12)%175} r={i%3===0?1.5:.7} fill={accent} opacity=".5"/>)}
+ <g transform="translate(160 89)"><g className="art-scene"><Scene id={id}/></g></g>
+ <path d="M16 20h12M16 20v12M304 20h-12M304 20v12M16 160h12M16 160v-12M304 160h-12M304 160v-12" fill="none" stroke={accent} opacity=".6"/>
  </svg>;
- const className=id==='tower-defense'?'lounge-bastion-preview':
-   id==='minesweeper'?'lounge-sweep-preview':'lounge-editorial-preview';
- return <img className={className} src={'/lounge/art/'+id+'.svg'} alt=""
-   aria-hidden="true" draggable={false} decoding="async"/>;
 }
