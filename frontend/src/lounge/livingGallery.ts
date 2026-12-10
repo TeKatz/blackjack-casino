@@ -1,5 +1,5 @@
-/** Presentation only: a chess preview never becomes a native LoungeId. */
-export const GALLERY_CAPACITY=11;
+/** Full desktop mosaics occupy exactly eighteen grid cells. */
+export const GALLERY_CAPACITY=12;
 export type GalleryFormat='featured'|'standard'|'compact';
 export function galleryPage<T extends {id:string}>(games:readonly T[],featured:string,page:number):T[]{
  const preferred=games.find(game=>game.id===featured);
@@ -9,5 +9,5 @@ export function galleryPage<T extends {id:string}>(games:readonly T[],featured:s
  return ordered.slice(start,start+GALLERY_CAPACITY);
 }
 export function galleryFormat(index:number,count:number):GalleryFormat{
- return count===GALLERY_CAPACITY?(index===0?'featured':index<5?'standard':'compact'):'standard';
+ return count===11||count===12?(index===0?'featured':index<(count===12?4:5)?'standard':'compact'):'standard';
 }

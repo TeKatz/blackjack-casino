@@ -1,0 +1,56 @@
+using System.Text.Json;
+using BlackjackCasino.Core.Jewels;
+using BlackjackCasino.HostShared;
+
+namespace BlackjackCasino.NativeShell;
+internal sealed class NativeJewelSession(NativeCasinoRuntime owner)
+{
+    private readonly string session=Guid.NewGuid().ToString("D");
+    private readonly Dictionary<string,JewelReply> receipts=new(StringComparer.Ordinal);
+    private long revision;
+    private bool playing;
+    internal sealed record JewelReply(string RequestId,bool Success,string Message,long Revision,JewelFrame[] Frames);
+    internal object Snapshot(){
+        var career=owner.Profile.Jewels;var run=career.Active;
+        return new{Session=session,Revision=revision,Screen=playing?"game":"menu",HasSaved=run is {Result:"playing"}&&run.Valid(),career.Unlocked,career.BestScores,career.Stars,
+            Run=playing&&run is not null?new{run.Level,run.Board,run.Moves,run.Score,run.Collected,run.BestChain,run.Result}:null,
+            Levels=JewelCampaign.Levels.Select(l=>new{l.Number,l.Name,l.Moves,l.Score,l.Emeralds,l.Rubies,l.Sapphires}).ToArray()};
+    }
+    internal NativeLoungeReply? Execute(string payload,out bool exit){
+        exit=false;if(payload.Length>2048)return null;
+        try{
+            using var doc=JsonDocument.Parse(payload);var r=doc.RootElement;if(r.ValueKind!=JsonValueKind.Object)return null;
+            string? Str(string name)=>r.TryGetProperty(name,out var e)&&e.ValueKind==JsonValueKind.String?e.GetString():null;
+            int Num(string name)=>r.TryGetProperty(name,out var e)&&e.ValueKind==JsonValueKind.Number&&e.TryGetInt32(out int n)?n:-1;
+            if(Str("type")!="lounge.jewels.command"||Num("version")!=1||Str("session")!=session||!r.TryGetProperty("expectedRevision",out var rev)||rev.ValueKind!=JsonValueKind.Number||!rev.TryGetInt64(out long expected))return null;
+            var id=Str("requestId");if(!Guid.TryParseExact(id,"D",out _))return null;
+            if(receipts.TryGetValue(id!,out var old))return new("lounge.jewels.result",old);
+            NativeLoungeReply Reply(bool success,string message,JewelFrame[]? frames=null){
+                if(success)revision++;
+                var reply=new JewelReply(id!,success,message,revision,frames??[]);
+                if(receipts.Count>=64)receipts.Remove(receipts.Keys.First());receipts[id!]=reply;return new("lounge.jewels.result",reply);
+            }
+            if(expected!=revision)return Reply(false,"stale");
+            var action=Str("action");
+            if(action=="jewels.exit"){exit=true;return Reply(true,"");}
+            if(action=="jewels.menu"){playing=false;return Reply(true,"");}
+            if(action=="jewels.resume"){
+                if(owner.Profile.Jewels.Active is not {Result:"playing"} saved||!saved.Valid())return Reply(false,"no-save");
+                playing=true;return Reply(true,"");
+            }
+            var career=ManorPersistence.Clone(owner.Profile.Jewels);
+            JewelFrame[] frames=[];
+            if(action=="jewels.start"){
+                int level=Num("level");if(level<1||level>3||level>career.Unlocked)return Reply(false,"locked");
+                career.Active=JewelRun.Start(level);
+            }else if(action=="jewels.swap"){
+                if(!playing||career.Active is not {Result:"playing"} run||!run.Valid())return Reply(false,"no-game");
+                var turn=run.Swap(Num("from"),Num("to"));if(!turn.Accepted)return Reply(false,turn.Message);
+                frames=turn.Frames;career.Record();
+            }else return Reply(false,"unknown");
+            var candidate=ManorPersistence.Clone(owner.Profile);candidate.Jewels=career;
+            owner.CommitLobbyAggregate(owner.Preferences with {Bankroll=owner.Bankroll},candidate);
+            playing=true;return Reply(true,"",frames);
+        }catch(JsonException){return null;}
+    }
+}

@@ -21,6 +21,7 @@ internal static class ModernLoungeCatalog
         "nonograms",
         "mahjong",
         "chess",
+        "jewels",
     ];
 
     internal static IReadOnlyList<ModernLoungeGame> Create(Func<string, string?> status)

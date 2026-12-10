@@ -6,21 +6,22 @@ import {isLoungeId,loungeIds} from '../src/lounge/bridge';
 
 describe('Living Gallery',()=>{
  const games=loungeIds.map(id=>({id}));
- it('fits eleven activities in a complete six by three mosaic',()=>{
+ it('fits twelve activities in a complete six by three mosaic',()=>{
   const sizes=games.map((_,i)=>galleryFormat(i,games.length));
-  expect(GALLERY_CAPACITY).toBe(11);
+  expect(GALLERY_CAPACITY).toBe(12);
   expect(sizes.filter(s=>s==='featured')).toHaveLength(1);
-  expect(sizes.filter(s=>s==='standard')).toHaveLength(4);
-  expect(sizes.filter(s=>s==='compact')).toHaveLength(6);
+  expect(sizes.filter(s=>s==='standard')).toHaveLength(3);
+  expect(sizes.filter(s=>s==='compact')).toHaveLength(8);
   expect(sizes.reduce((sum,s)=>sum+(s==='featured'?4:s==='standard'?2:1),0)).toBe(18);
  });
  it('keeps stable order, promotes the chosen game and paginates without duplicates',()=>{
   const extended=[...games,{id:'future'}];
   expect(galleryPage(extended,'mahjong',0)[0].id).toBe('mahjong');
   const first=galleryPage(extended,'mahjong',0),last=galleryPage(extended,'mahjong',1);
-  expect(new Set([...first,...last].map(g=>g.id)).size).toBe(12);
+  expect(new Set([...first,...last].map(g=>g.id)).size).toBe(13);
   expect(last).toHaveLength(1);
   expect(galleryFormat(0,3)).toBe('standard');
+  expect(Array.from({length:11},(_,i)=>galleryFormat(i,11)).filter(s=>s==='standard')).toHaveLength(4);
  });
  it('renders all three formats for every game including the native chess route',()=>{
   expect(isLoungeId('chess')).toBe(true);

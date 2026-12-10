@@ -66,3 +66,9 @@
  .living-gallery .chill-card:is(:hover,:focus-visible) .art-scene,.living-gallery .chill-card:is(:hover,:focus-visible) .art-fan-left,.living-gallery .chill-card:is(:hover,:focus-visible) .art-fan-right,.living-gallery .chill-card:is(:hover,:focus-visible) .art-pair,.living-gallery .chill-card:is(:hover,:focus-visible) .art-jigsaw,.living-gallery .chill-card:is(:hover,:focus-visible) .art-dice,.living-gallery .chill-card:is(:hover,:focus-visible) .art-turret{transform:none}
  .living-gallery .chill-card::before{opacity:0!important}
 }
+
+.living-gallery .chill-jewels{border-color:#a88b53;background:linear-gradient(145deg,#2c4c35,#0f2a22)}
+.gallery-art .art-jewel{transform-box:fill-box;transform-origin:center;transition:transform .35s ease,filter .35s ease}
+.living-gallery .chill-card:is(:hover,:focus-visible) .art-jewel{transform:translateY(-5px) scale(1.08);filter:drop-shadow(0 0 7px #ffe4a380)}
+.chill-shell[data-motion=false] .living-gallery .art-jewel{transform:none;transition:none}
+@media(prefers-reduced-motion:reduce){.living-gallery .art-jewel{transform:none!important;transition:none!important}}

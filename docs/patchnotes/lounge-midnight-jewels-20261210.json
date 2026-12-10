@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Jewels prototype",
+      "titleDe": "Midnight Jewels – Prototyp",
+      "description": "Discover three offline Match-3 rooms with animated gemstones, cascading matches, stars, saved attempts and a dedicated result screen. No lives or wait times.",
+      "descriptionDe": "Entdecke drei Offline-Match-3-Räume mit animierten Edelsteinen, Kaskaden, Sternen, gespeicherten Versuchen und eigenem Ergebnisbildschirm. Keine Leben oder Wartezeiten."
+    }
+  ]
+}

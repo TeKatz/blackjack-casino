@@ -16,10 +16,10 @@ describe('Quality package 3 visual contracts',()=>{
   const motifs: Record<typeof loungeIds[number]|'chess',string> = {
    sudoku:'art-flash',solitaire:'art-fan-left','word-search':'art-trace',memory:'art-pair',
    jigsaw:'art-jigsaw','tales-backroom':'art-dice','tower-defense':'art-turret',
-   minesweeper:'art-flash',nonograms:'art-pixel',mahjong:'art-pair',chess:'art-knight',
+   minesweeper:'art-flash',nonograms:'art-pixel',mahjong:'art-pair',chess:'art-knight',jewels:'art-jewel',
   };
   const ids=loungeIds;
-  expect(loungeIds).toHaveLength(11);
+  expect(loungeIds).toHaveLength(12);
   for(const format of ['featured','standard','compact'] as const){
    const scenes=ids.map(id=>{
     const html=renderToStaticMarkup(<LoungePreview id={id} format={format}/>);
@@ -34,9 +34,10 @@ describe('Quality package 3 visual contracts',()=>{
     expect(scene).toMatch(/<(rect|path|circle|ellipse)\b/);
     if(id==='tower-defense')expect(scene).toContain('art-projectile');
     if(id==='chess')expect(scene).toContain('art-trace');
+    if(id==='jewels')expect(scene).toContain('/jewels/gemstones_128.png');
     return scene;
    });
-   expect(new Set(scenes).size).toBe(11);
+   expect(new Set(scenes).size).toBe(12);
   }
  });
  it('renders SVG material illustrations rather than platform emoji on both Memory decks',()=>{

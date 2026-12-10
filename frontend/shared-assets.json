@@ -2606,5 +2606,13 @@
   {
     "source": "src/BlackjackCasino.Assets/LobbyHero/hero-front.png",
     "target": "frontend/public/lobby/art/hero-front.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Jewels/gemstones_128.png",
+    "target": "frontend/public/jewels/gemstones_128.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Jewels/ding.ogg",
+    "target": "frontend/public/jewels/ding.ogg"
   }
 ]

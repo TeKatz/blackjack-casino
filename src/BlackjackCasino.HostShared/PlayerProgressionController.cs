@@ -443,6 +443,7 @@ internal sealed class PlayerProgressionController : IDisposable
     {
         Profile.LoungeMastery = committed.LoungeMastery;
         Profile.Chess = committed.Chess;
+        Profile.Jewels = committed.Jewels;
         Profile.Kniffel = committed.Kniffel;
         Profile.Sudoku = committed.Sudoku;
         Profile.SudokuCareer = committed.SudokuCareer;

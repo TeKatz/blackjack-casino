@@ -502,6 +502,22 @@
       "sourcePaths": [
         "src/BlackjackCasino.Assets/Music/*.wav"
       ]
+    },
+    {
+      "area": "Midnight Jewels",
+      "title": "Rotating Jewels",
+      "author": "KillGorack",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/rotating-jewels",
+      "asset": "Jewels/",
+      "changes": "Original 128px-per-frame sprite atlas and OGG chime, byte-identical to the owner-supplied media; no re-encoding. Animation frame selection and in-game lighting only.",
+      "required": false,
+      "identity": "sha256-identical-to-owner-upload",
+      "sourcePaths": [
+        "src/BlackjackCasino.Assets/Jewels/gemstones_128.png",
+        "src/BlackjackCasino.Assets/Jewels/ding.ogg"
+      ]
     }
   ],
   "projectArtwork": [

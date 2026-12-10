@@ -22,6 +22,7 @@ internal sealed partial class NativeShellForm
         ModernTowerDefenseReply r => r.Success,
         ModernMinesweeperReply r => r.Success,
         NativeChessSession.ChessReply r => r.Success,
+        NativeJewelSession.JewelReply r => r.Success,
         _ => false,
     };
 

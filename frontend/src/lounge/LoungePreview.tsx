@@ -10,6 +10,7 @@ const palettes:Record<ArtId,[string,string,string]>={
  'tower-defense':['#20392f','#668367','#e1bf80'],minesweeper:['#142e49','#43677e','#a6d9e3'],
  nonograms:['#173d38','#497b6d','#a9dbbc'],mahjong:['#1b3930','#65846b','#d5d9a8'],
  chess:['#102b25','#55765d','#f4ce81'],
+ jewels:['#102f28','#638a58','#f4d68e'],
 };
 const ivory='#f3e5bf',ink='#153e38',gold='#d8b576';
 const cells=(n:number)=>Array.from({length:n},(_,i)=>i);
@@ -35,6 +36,7 @@ function Piece({kind,color=ivory}:{kind:'knight'|'king'|'pawn';color?:string}){
 }
 function Scene({id}:{id:ArtId}){
  switch(id){
+ case 'jewels':return <><g transform="rotate(-8)"><rect x="-89" y="-60" width="178" height="120" rx="8" fill="#132f26" stroke={gold} strokeWidth="2"/>{cells(15).map(i=><rect key={i} x={-82+i%5*33} y={-51+Math.floor(i/5)*34} width="30" height="31" rx="3" fill="#395e49" stroke="#98aa79" strokeOpacity=".3"/>)}</g>{[{x:-55,y:6,c:0},{x:-5,y:-23,c:1},{x:48,y:9,c:2}].map((p,i)=><g key={i} transform={`translate(${p.x} ${p.y})`}><g className="art-jewel"><svg x="-31" y="-31" width="62" height="62" viewBox={`0 ${p.c*128} 128 128`} overflow="hidden"><image href="/jewels/gemstones_128.png" width="2048" height="768"/></svg><path d="M-24 -20l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#fff4cb" opacity=".8" className="art-flash"/></g></g>)}</>;
  case 'chess':return <><g transform="translate(0 29) scale(1 .46) rotate(-8)"><Board size={174}/><rect x="-43.5" y="-21.75" width="21.75" height="21.75" fill={gold} opacity=".7" className="art-flash"/></g><g transform="translate(-65 23) scale(.8)"><Piece kind="king" color="#315d51"/></g><g transform="translate(70 34) scale(.75)"><Piece kind="pawn"/></g><g transform="translate(2 51)"><g className="art-knight"><Piece kind="knight"/></g></g><path d="M-28 34 Q-12 -14 38 -7" fill="none" stroke={gold} strokeDasharray="4 5" className="art-trace"/></>;
  case 'sudoku':return <g transform="rotate(-8)"><rect x="-67" y="-67" width="134" height="134" rx="6" fill={ivory} stroke={gold} strokeWidth="3"/>{cells(81).map(i=><g key={i}><rect x={-58+i%9*13} y={-58+Math.floor(i/9)*13} width="13" height="13" fill={Math.floor(i/9)===4?'#b8d5b1':'none'} stroke="#668579" strokeWidth=".55"/>{(i*7%11<5||Math.floor(i/9)===4)&&<text x={-51.5+i%9*13} y={-48+Math.floor(i/9)*13} textAnchor="middle" fontSize="10" fill={ink} className={Math.floor(i/9)===4?'art-flash':undefined}>{(i*3+Math.floor(i/9))%9+1}</text>}</g>)}{[3,6].map(i=><path key={i} d={`M${-58+i*13} -58V59M-58 ${-58+i*13}H59`} stroke={ink} strokeWidth="1.5"/>)}</g>;
  case 'solitaire':return <><g className="art-fan-left"><Card rank="A" suit="♠" x={-38} y={1} angle={-19}/></g><Card rank="Q" suit="♥" x={0} y={-7}/><g className="art-fan-right"><Card rank="K" suit="♣" x={38} y={4} angle={19}/></g></>;

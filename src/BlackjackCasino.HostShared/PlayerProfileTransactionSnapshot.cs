@@ -55,6 +55,7 @@ internal static class PlayerProfileTransactionSnapshot
             TowerDefense = source.TowerDefense,
             Minesweeper = source.Minesweeper,
             Chess = source.Chess,
+            Jewels = source.Jewels,
             Kniffel = source.Kniffel,
             Sudoku = source.Sudoku,
             SudokuCareer = source.SudokuCareer,

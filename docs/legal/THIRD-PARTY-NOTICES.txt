@@ -5,6 +5,11 @@ Die folgenden Hinweise lizenzieren nicht das Gesamtspiel.
 
 ASSET CREDITS / ASSET-NACHWEISE
 
+Midnight Jewels: Rotating Jewels — KillGorack
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://opengameart.org/content/rotating-jewels
+Changes / notes: Original 128px-per-frame sprite atlas and OGG chime, byte-identical to the owner-supplied media; no re-encoding.
+
 Midnight Gambit: Game-Icons — Lorc
 License: CC-BY-3.0 — https://creativecommons.org/licenses/by/3.0/
 Source: https://github.com/game-icons/icons/tree/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc

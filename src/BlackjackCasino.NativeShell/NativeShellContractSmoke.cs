@@ -219,6 +219,8 @@ internal static class NativeShellContractSmoke
                         Session: "studioSession", Revision: "studioRevision", Action: "studio.exit"),
                     (Id: "mahjong", Type: "lounge.puzzle-studio.command", Prefix: "studio",
                         Session: "studioSession", Revision: "studioRevision", Action: "studio.exit"),
+                    (Id: "chess", Type: "lounge.chess.command", Prefix: "chess", Session: "session", Revision: "revision", Action: "chess.exit"),
+                    (Id: "jewels", Type: "lounge.jewels.command", Prefix: "jewels", Session: "session", Revision: "revision", Action: "jewels.exit"),
                 })
                 {
                     session.OpenLoungeGame(game.Id);
@@ -227,13 +229,14 @@ internal static class NativeShellContractSmoke
                     var current = snapshot.RootElement;
                     if (current.GetProperty(game.Prefix).ValueKind != System.Text.Json.JsonValueKind.Object)
                         throw new InvalidOperationException("Native Lounge missing active game: " + game.Id);
+                    var envelope = game.Id is "chess" or "jewels" ? current.GetProperty(game.Prefix) : current;
                     string commandJson = System.Text.Json.JsonSerializer.Serialize(new
                     {
                         type = game.Type,
                         version = 1,
                         requestId = Guid.NewGuid().ToString("D"),
-                        session = current.GetProperty(game.Session).GetString(),
-                        expectedRevision = current.GetProperty(game.Revision).GetInt64(),
+                        session = envelope.GetProperty(game.Session).GetString(),
+                        expectedRevision = envelope.GetProperty(game.Revision).GetInt64(),
                         action = game.Action,
                     });
                     NativeLoungeReply? reply = session.ApplyLounge(game.Type, commandJson);

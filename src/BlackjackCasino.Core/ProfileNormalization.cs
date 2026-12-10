@@ -38,6 +38,11 @@ public static class ProfileNormalization
         state.Minesweeper.Normalize();
         state.Chess ??= new();
         state.Chess.Recorded ??= [];
+        state.Jewels ??= new();
+        state.Jewels.Unlocked = Math.Clamp(state.Jewels.Unlocked,1,3);
+        if(state.Jewels.BestScores is not {Length:3}) state.Jewels.BestScores = new int[3];
+        if(state.Jewels.Stars is not {Length:3}) state.Jewels.Stars = new int[3];
+        for(int i=0;i<3;i++){state.Jewels.BestScores[i]=Math.Max(0,state.Jewels.BestScores[i]);state.Jewels.Stars[i]=Math.Clamp(state.Jewels.Stars[i],0,3);}
         state.Jigsaw ??= new();
         state.Jigsaw.Normalize();
         state.Arcade ??= new();

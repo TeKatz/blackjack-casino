@@ -205,14 +205,14 @@ internal sealed partial class NativeShellForm
                 case "lounge.sudoku.command" or "lounge.solitaire.command" or
                     "lounge.word-search.command" or "lounge.memory.command" or
                     "lounge.jigsaw.command" or "lounge.adventure.command" or
-                    "lounge.tower-defense.command" or "lounge.minesweeper.command" or "lounge.puzzle-studio.command" or "lounge.chess.command"
+                    "lounge.tower-defense.command" or "lounge.minesweeper.command" or "lounge.puzzle-studio.command" or "lounge.chess.command" or "lounge.jewels.command"
                     when activeMode == "chill-lounge" && listening && ready:
                 {
                     NativeLoungeReply? reply = runtime.ApplyLounge(
                         message!, args.WebMessageAsJson);
                     // Studio input stays locked until the authoritative board
                     // arrives; send it before acknowledging the command.
-                    bool studioAction = message is "lounge.puzzle-studio.command" or "lounge.chess.command";
+                    bool studioAction = message is "lounge.puzzle-studio.command" or "lounge.chess.command" or "lounge.jewels.command";
                     if (studioAction) RefreshGameSnapshot();
                     if (reply is not null)
                     {
@@ -455,7 +455,7 @@ internal sealed partial class NativeShellForm
                 or "lounge.sudoku.command" or "lounge.solitaire.command"
                 or "lounge.word-search.command" or "lounge.memory.command"
                 or "lounge.jigsaw.command" or "lounge.adventure.command"
-                or "lounge.tower-defense.command" or "lounge.minesweeper.command" or "lounge.puzzle-studio.command" or "lounge.chess.command")
+                or "lounge.tower-defense.command" or "lounge.minesweeper.command" or "lounge.puzzle-studio.command" or "lounge.chess.command" or "lounge.jewels.command")
                 hostAudio.Update(activeMode, runtime.Preferences);
             else if (ready && activeMode == "midnight-dice" && message == "midnight-dice.command"
                 && root.TryGetProperty("action", out JsonElement diceAction)

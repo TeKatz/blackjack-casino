@@ -650,7 +650,7 @@ internal static class NativeShellWebSmoke
                                       t=document.querySelector('.chill-card-body strong');
                                       if(!h||!g||!t)return false;
                                       const cards=[...g.querySelectorAll('.chill-card')];
-                                      if(cards.length!==11||cards.filter(e=>e.classList.contains('gallery-featured')).length!==1||cards.filter(e=>e.classList.contains('gallery-standard')).length!==4||cards.filter(e=>e.classList.contains('gallery-compact')).length!==6)return false;
+                                      if(cards.length!==12||cards.filter(e=>e.classList.contains('gallery-featured')).length!==1||cards.filter(e=>e.classList.contains('gallery-standard')).length!==3||cards.filter(e=>e.classList.contains('gallery-compact')).length!==8)return false;
                                       const chess=g.querySelector('.chill-chess');if(!chess||chess.disabled)return false;
                                       const box=e=>e.getBoundingClientRect(),m={header:box(h).height,font:parseFloat(getComputedStyle(t).fontSize)};
                                       const r=box(g),fits=r.width>=innerWidth*.94&&cards.every(e=>{const c=box(e),body=box(e.querySelector('.chill-card-bottom'));
@@ -702,6 +702,36 @@ internal static class NativeShellWebSmoke
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chess-open .chill-exit')?.click()");
                                 await WaitChess("Boolean(document.querySelector('.chill-grid .chill-chess'))", "return to Lounge");
                                 Console.WriteLine("PASS: Midnight Chess native match and desktop layout at " + target.Width + "x" + target.Height);
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-jewels')?.click()");
+                                async Task WaitJewels(string script,string label)
+                                {
+                                    for(int attempt=0;attempt<120;attempt++){
+                                        if(await form.BrowserCore!.ExecuteScriptAsync(script)=="true")return;
+                                        await Task.Delay(100);
+                                    }
+                                    throw new InvalidOperationException("Midnight Jewels "+label+" at "+target.Width);
+                                }
+                                await WaitJewels("Boolean(document.querySelector('.jewel-room[data-screen=menu]') && document.querySelectorAll('.jewel-level').length===3 && !document.querySelector('[data-level=\"1\"]').disabled)", "menu and local asset load");
+                                await form.BrowserCore!.ExecuteScriptAsync("(()=>{const b=document.querySelector('.jewel-menu-panel .jewel-primary');(b.disabled?document.querySelector('[data-level=\"1\"]'):b).click()})()");
+                                await WaitJewels("""
+                                    (()=>{const b=document.querySelector('.jewel-board'),g=document.querySelector('.jewel-goals'),s=document.querySelector('.jewel-score');
+                                      if(!b||!g||!s||b.querySelectorAll('[data-gem]').length!==64||b.querySelectorAll('[data-cell]').length!==64)return false;
+                                      const r=b.getBoundingClientRect(),l=g.getBoundingClientRect(),rr=s.getBoundingClientRect();
+                                      return Math.abs(r.width-r.height)<2&&r.width>innerHeight*.53&&r.bottom<=innerHeight+2&&r.left>=l.right-2&&r.right<=rr.left+2&&rr.right<=innerWidth+2;
+                                    })()
+                                    ""","board geometry");
+                                if(target.Width==1920){
+                                    var move=BlackjackCasino.Core.Jewels.JewelRun.FindMove(BlackjackCasino.Core.Jewels.JewelRun.Start(1).Board)!;
+                                    await form.BrowserCore!.ExecuteScriptAsync($"document.querySelector('[data-cell=\\\"{move[0]}\\\"]').click()");
+                                    await WaitJewels($"document.querySelector('[data-cell=\\\"{move[0]}\\\"]')?.getAttribute('data-selected')==='true'","selection");
+                                    await form.BrowserCore!.ExecuteScriptAsync($"document.querySelector('[data-cell=\\\"{move[1]}\\\"]').click()");
+                                    await WaitJewels("document.querySelector('.jewel-moves strong')?.textContent==='19' && document.querySelector('.jewel-board')?.getAttribute('data-locked')==='false' && document.querySelectorAll('[data-gem]').length===64","native swap and cascade");
+                                }
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewels-open .chill-exit')?.click()");
+                                await WaitJewels("Boolean(document.querySelector('.jewel-room[data-screen=menu]') && !document.querySelector('.jewel-menu-panel .jewel-primary').disabled)","saved attempt");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewels-open .chill-exit')?.click()");
+                                await WaitJewels("Boolean(document.querySelector('.chill-grid .chill-jewels'))","return to Lounge");
+                                Console.WriteLine("PASS: Midnight Jewels native cascade and desktop layout at "+target.Width+"x"+target.Height);
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.mastery-entry')?.click()");
                                 const string masteryProbe = """
                                     (()=>{const shell=document.querySelector('.mastery-open'),header=shell?.querySelector('.chill-header'),

@@ -716,3 +716,7 @@ frontend/.vite/
 /frontend/public/lobby/art/hero-seating.png
 /frontend/public/lobby/art/hero-table.png
 /frontend/public/lobby/art/hero-front.png
+
+# Midnight Jewels: canonical unmodified CC0 atlas and sound
+/frontend/public/jewels/gemstones_128.png
+/frontend/public/jewels/ding.ogg
