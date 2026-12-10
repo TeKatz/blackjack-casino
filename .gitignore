@@ -717,6 +717,12 @@ frontend/.vite/
 /frontend/public/lobby/art/hero-table.png
 /frontend/public/lobby/art/hero-front.png
 
-# Midnight Jewels: canonical unmodified CC0 atlas and sound
+# Midnight Jewels: retired browser aliases and canonical Royal Jewels art
 /frontend/public/jewels/gemstones_128.png
 /frontend/public/jewels/ding.ogg
+/frontend/public/jewels/royal-diamond.svg
+/frontend/public/jewels/royal-emerald.svg
+/frontend/public/jewels/royal-ruby.svg
+/frontend/public/jewels/royal-sapphire.svg
+/frontend/public/jewels/royal-topaz.svg
+/frontend/public/jewels/royal-garnet.svg

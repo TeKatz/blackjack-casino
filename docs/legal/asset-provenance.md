@@ -8,7 +8,7 @@ The repository remains publicly readable. The [proprietary project license](../.
 | Lobby hero parallax plates | [Artwork source and composition notes](../../src/BlackjackCasino.Assets/LobbyHero/README.md) |
 | Empire room illustrations | [Original art and prompt notes](../../src/BlackjackCasino.Assets/Empire/README.md) |
 | Shop portrait artwork | [Portrait sources](../../src/BlackjackCasino.Assets/Portraits/README.md) |
-| Midnight Jewels | [Rotating Jewels CC0 media and SHA-256 evidence](../../src/BlackjackCasino.Assets/Jewels/README.md) |
+| Midnight Jewels | [Original Royal Jewels vector art and synthesized audio](../../src/BlackjackCasino.Assets/Jewels/README.md) |
 | Nine Lives art | [Original symbol artwork](../../src/BlackjackCasino.Assets/NineLives/README.md) |
 | Synthesized music and soundfont | [Music notes](../../src/BlackjackCasino.Assets/Music/README.md), [GeneralUser GS license](../../src/BlackjackCasino.Assets/Music/GeneralUser-GS-license.txt) |
 | Midnight Valley UI | [Pixemith original asset manifest](../../src/BlackjackCasino.Assets/Valley/Pixemith/manifest.json), [CC0 license included in upload](../../src/BlackjackCasino.Assets/Valley/Pixemith/LICENSE.txt), [original source](https://arslaneren-dev.itch.io/free-pixel-ui-pack) |

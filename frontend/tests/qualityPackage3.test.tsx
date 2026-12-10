@@ -34,7 +34,7 @@ describe('Quality package 3 visual contracts',()=>{
     expect(scene).toMatch(/<(rect|path|circle|ellipse)\b/);
     if(id==='tower-defense')expect(scene).toContain('art-projectile');
     if(id==='chess')expect(scene).toContain('art-trace');
-    if(id==='jewels')expect(scene).toContain('/jewels/gemstones_128.png');
+    if(id==='jewels'){expect(scene).toContain('/jewels/royal-diamond.svg');expect(scene).toContain('/jewels/royal-emerald.svg');expect(scene).toContain('/jewels/royal-ruby.svg');}
     return scene;
    });
    expect(new Set(scenes).size).toBe(12);

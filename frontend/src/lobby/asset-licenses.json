@@ -502,22 +502,6 @@
       "sourcePaths": [
         "src/BlackjackCasino.Assets/Music/*.wav"
       ]
-    },
-    {
-      "area": "Midnight Jewels",
-      "title": "Rotating Jewels",
-      "author": "KillGorack",
-      "license": "CC0-1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://opengameart.org/content/rotating-jewels",
-      "asset": "Jewels/",
-      "changes": "Original 128px-per-frame sprite atlas and OGG chime, byte-identical to the owner-supplied media; no re-encoding. Animation frame selection and in-game lighting only.",
-      "required": false,
-      "identity": "sha256-identical-to-owner-upload",
-      "sourcePaths": [
-        "src/BlackjackCasino.Assets/Jewels/gemstones_128.png",
-        "src/BlackjackCasino.Assets/Jewels/ding.ogg"
-      ]
     }
   ],
   "projectArtwork": [
@@ -567,6 +551,17 @@
       "evidence": "The project owner confirms taking both photographs with their own phone and grants permission to use them commercially in The Midnight Club.",
       "permissionScope": "Commercial use and distribution of these photographs as part of The Midnight Club; no standalone public-domain or open-license grant.",
       "snapshotCommit": "428e434a5d181a58125d84fcd0cc4d89da24ac08"
+    },
+    {
+      "paths": [
+        "Jewels/royal-*.svg",
+        "frontend/src/lounge/royalJewelsArt.ts",
+        "frontend/src/lounge/royalJewelsSound.ts"
+      ],
+      "status": "Original project-authored SVG artwork and code-synthesized audio, implemented with ChatGPT assistance; no imported images or sound samples",
+      "generator": "ChatGPT (OpenAI), programmatic vector artwork and Web Audio synthesis",
+      "evidence": "Six canonical static SVG drawings with distinct native color identities, gold mount geometry and original gradients. Audio produced from oscillator envelopes at runtime; no audio samples.",
+      "rightsNote": "Project artwork and source code under the repository license; not an external asset pack."
     }
   ]
 }

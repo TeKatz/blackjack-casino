@@ -28,9 +28,17 @@ for (const { source, target } of entries) {
 // Remove only explicitly retired generated files, never arbitrary public art.
 const retired = JSON.parse(readFileSync(new URL('../retired-artwork.json', import.meta.url), 'utf8'));
 let removed = 0;
-for (const { source, target } of retired) {
-  if (!/^frontend\/public\/lobby\/art\/[a-z-]+\.(png|jpg)$/.test(target) ||
-      targets.has(target) || !entries.some(entry => entry.source === source))
+for (const { source, target, removedSource } of retired) {
+  const hasSource = entries.some(entry => entry.source === source);
+  // Whole-source retirement is deliberately restricted to the two replaced Jewels files.
+  const retiredJewels = removedSource === true &&
+    ['gemstones_128.png', 'ding.ogg'].some(name =>
+      source === 'src/BlackjackCasino.Assets/Jewels/' + name &&
+      target === 'frontend/public/jewels/' + name) &&
+    !hasSource && !existsSync(resolve(root, source));
+  const retiredDuplicate = removedSource !== true &&
+    /^frontend\/public\/lobby\/art\/[a-z-]+\.(png|jpg)$/.test(target) && hasSource;
+  if (targets.has(target) || !(retiredJewels || retiredDuplicate))
     throw new Error('Invalid retired artwork mapping: ' + target);
   const output = resolve(root, target);
   if (!existsSync(output)) continue;

@@ -2608,11 +2608,27 @@
     "target": "frontend/public/lobby/art/hero-front.png"
   },
   {
-    "source": "src/BlackjackCasino.Assets/Jewels/gemstones_128.png",
-    "target": "frontend/public/jewels/gemstones_128.png"
+    "source": "src/BlackjackCasino.Assets/Jewels/royal-diamond.svg",
+    "target": "frontend/public/jewels/royal-diamond.svg"
   },
   {
-    "source": "src/BlackjackCasino.Assets/Jewels/ding.ogg",
-    "target": "frontend/public/jewels/ding.ogg"
+    "source": "src/BlackjackCasino.Assets/Jewels/royal-emerald.svg",
+    "target": "frontend/public/jewels/royal-emerald.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Jewels/royal-ruby.svg",
+    "target": "frontend/public/jewels/royal-ruby.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Jewels/royal-sapphire.svg",
+    "target": "frontend/public/jewels/royal-sapphire.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Jewels/royal-topaz.svg",
+    "target": "frontend/public/jewels/royal-topaz.svg"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Jewels/royal-garnet.svg",
+    "target": "frontend/public/jewels/royal-garnet.svg"
   }
 ]

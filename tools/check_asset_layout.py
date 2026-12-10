@@ -32,7 +32,13 @@ def main():
     for entry in retired:
         target = entry["target"]
         assert target not in targets and target not in tracked and "/" + target in ignore, target
-        assert entry["source"] in by_source, target
+        if entry.get("removedSource") is True:
+            assert any(entry["source"] == f"src/BlackjackCasino.Assets/Jewels/{name}" and
+                       target == f"frontend/public/jewels/{name}"
+                       for name in ("gemstones_128.png", "ding.ogg")), target
+            assert entry["source"] not in by_source and entry["source"] not in tracked and not (ROOT / entry["source"]).exists(), target
+        else:
+            assert entry["source"] in by_source, target
         if args.generated:
             assert not (ROOT / target).exists(), target
     obsolete_urls = {entry["target"].removeprefix("frontend/public") for entry in retired}

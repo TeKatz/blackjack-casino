@@ -716,11 +716,13 @@ internal static class NativeShellWebSmoke
                                         """);
                                     throw new InvalidOperationException("Midnight Jewels "+label+" at "+target.Width+": "+diagnostics);
                                 }
-                                await WaitJewels("Boolean(document.querySelector('.jewel-room[data-screen=menu]') && document.querySelectorAll('.jewel-level').length===3 && !document.querySelector('[data-level=\"1\"]').disabled)", "menu and local asset load");
+                                await WaitJewels("Boolean(document.querySelector('.jewel-room[data-screen=menu]') && document.querySelectorAll('.jewel-level').length===3 && !document.querySelector('[data-level=\"1\"]').disabled)", "menu and Royal Jewels vector asset load");
                                 await form.BrowserCore!.ExecuteScriptAsync("(()=>{const b=document.querySelector('.jewel-menu-panel .jewel-primary');(b.disabled?document.querySelector('[data-level=\"1\"]'):b).click()})()");
                                 await WaitJewels("""
                                     (()=>{const b=document.querySelector('.jewel-board'),g=document.querySelector('.jewel-goals'),s=document.querySelector('.jewel-score');
                                       if(!b||!g||!s||b.querySelectorAll('[data-gem]').length!==64||b.querySelectorAll('[data-cell]').length!==64)return false;
+                                      const art=[...b.querySelectorAll('[data-gem] img')];
+                                      if(art.length!==64||!art.every(i=>i.complete&&i.naturalWidth>0&&i.getAttribute('src')?.startsWith('/jewels/royal-')&&i.getAttribute('src')?.endsWith('.svg')))return false;
                                       const slot=b.closest('.jewel-board-slot');if(!slot)return false;
                                       const r=b.getBoundingClientRect(),l=g.getBoundingClientRect(),rr=s.getBoundingClientRect(),a=slot.getBoundingClientRect();
                                       return Math.abs(r.width-r.height)<2&&r.width>innerHeight*.53&&r.bottom<=innerHeight+2&&r.left>=l.right-2&&r.right<=rr.left+2&&rr.right<=innerWidth+2

@@ -46,5 +46,15 @@
   {
     "source": "src/BlackjackCasino.Assets/Empire/high-limit-slots.png",
     "target": "frontend/public/lobby/art/reels.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Jewels/gemstones_128.png",
+    "target": "frontend/public/jewels/gemstones_128.png",
+    "removedSource": true
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Jewels/ding.ogg",
+    "target": "frontend/public/jewels/ding.ogg",
+    "removedSource": true
   }
 ]

@@ -24,13 +24,17 @@ test('materializes exact browser bytes, is idempotent and fails closed on stale 
     write(source, bytes);
     manifest(targets.map(target => ({ source, target })));
     const retired = 'frontend/public/lobby/art/old.png';
-    write('frontend/retired-artwork.json', JSON.stringify([{ source, target: retired }]));
+    const removedSource = 'src/BlackjackCasino.Assets/Jewels/ding.ogg';
+    const removedTarget = 'frontend/public/jewels/ding.ogg';
+    write('frontend/retired-artwork.json', JSON.stringify([{ source, target: retired }, {source:removedSource,target:removedTarget,removedSource:true}]));
     write(retired, bytes);
+    write(removedTarget, bytes);
     assert.notEqual(run('--check').status, 0);
     const first = run();
     assert.equal(first.status, 0, first.stderr);
     assert.match(first.stdout, /2 refreshed/);
     assert.equal(existsSync(join(root, retired)), false);
+    assert.equal(existsSync(join(root, removedTarget)), false);
     for (const target of targets) assert.deepEqual(readFileSync(join(root, target)), bytes);
     const second = run();
     assert.equal(second.status, 0, second.stderr);
