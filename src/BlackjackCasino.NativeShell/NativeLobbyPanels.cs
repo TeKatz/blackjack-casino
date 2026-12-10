@@ -57,6 +57,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         ChallengeCategory.TowerDefense => "Midnight Bastion",
         ChallengeCategory.Minesweeper => "Midnight Sweep",
         ChallengeCategory.Chess => "Midnight Chess",
+        ChallengeCategory.Jewels => "Midnight Jewels",
         ChallengeCategory.Mahjong => "Midnight Mahjong",
         ChallengeCategory.Nonograms => "Midnight Nonograms",
         ChallengeCategory.Poker => "Texas Hold'em",

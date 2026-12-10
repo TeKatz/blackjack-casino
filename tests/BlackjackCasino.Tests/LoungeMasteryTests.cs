@@ -12,13 +12,13 @@ public sealed class LoungeMasteryTests
     private static MasterySources Sources(PlayerProfileState p, PuzzleStudioProgress? studio = null) =>
         new(p, [], [], studio ?? new());
     [Fact]
-    public void RegistryHasTenUniqueGamesAndAnEmptyProfileIsFree()
+    public void RegistryHasTwelveUniqueGamesAndAnEmptyProfileIsFree()
     {
-        Assert.Equal(11, LoungeMastery.Providers.Select(p => p.Id).Distinct().Count());
+        Assert.Equal(12, LoungeMastery.Providers.Select(p => p.Id).Distinct().Count());
         var profile = new PlayerProfileState();
         var state = LoungeMastery.Reconcile(profile.LoungeMastery, Sources(profile));
         Assert.Equal(0L, state.Total);
-        Assert.Equal(11, LoungeMastery.Snapshot(state).Games.Count);
+        Assert.Equal(12, LoungeMastery.Snapshot(state).Games.Count);
     }
     [Fact]
     public void HistoricalFactsAreImportedOnceAndNeverRevalued()

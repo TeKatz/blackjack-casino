@@ -4,7 +4,7 @@ The Chill Lounge overview opens a dedicated career and Exchange page. Every regi
 
 ## Presentation
 
-The premium cabinet keeps the Lounge header and both mastery balances visible. The eleven current careers and Exchange fit the full desktop viewport at FHD/QHD, with independent career-list overflow for future providers and a content-only scroll fallback at smaller window sizes. Game emblems use fixed-box vectors and unknown providers receive a generic crest. Native WebView2 regression checks the desktop geometry and return navigation; manual visual acceptance remains separate.
+The premium cabinet keeps the Lounge header and both mastery balances visible. The twelve current careers and Exchange fit the full desktop viewport at FHD/QHD, with independent career-list overflow for future providers and a content-only scroll fallback at smaller window sizes. Game emblems use fixed-box vectors and unknown providers receive a generic crest. Native WebView2 regression checks the desktop geometry and return navigation; manual visual acceptance remains separate.
 
 ## Providers and balancing
 
@@ -16,6 +16,7 @@ The native C# registry owns stable game and observation keys. Providers read aut
 - Memory: all five difficulties (15–165 MP), perfect-run bonus from matching receipts.
 - Jigsaw: eight sizes (30–2,400 MP).
 - Midnight Chess: wins against Easy / Normal / Hard / Expert award 40 / 90 / 180 / 320 MP; no points for draws, losses or resignations.
+- Midnight Jewels: 30 MP per new permanent campaign star (30/60/90 MP for a first one-/two-/three-star clear). Upgrading a level grants only the additional stars; Cozy clears grant none. Existing earned stars count once, with up to 9,000 MP for the current 100 levels.
 - Midnight Sweep: three difficulties (35/95/200 MP), no-scan and fast expert wins.
 - Nonograms: all five raster sizes, one-time per puzzle, additional durable hintless/clean quality flags.
 - Mahjong: individual layout size and tier, one-time per layout, hintless/flawless flags.

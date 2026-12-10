@@ -57,9 +57,9 @@ public sealed class MidnightChessTests
         }
     }
     [Fact]
-    public void TwentyCentralChallengesAndMasteryAreRegistered()
+    public void TwentyFiveCentralChallengesAndMasteryAreRegistered()
     {
-        Assert.Equal(20,ExpandedChallengeCatalog.All.Count(x=>x.Category==ChallengeCategory.Chess));
+        Assert.Equal(25,ExpandedChallengeCatalog.All.Count(x=>x.Category==ChallengeCategory.Chess));
         Assert.Contains(LoungeMastery.Providers,p=>p.Id=="chess");
     }
 }

@@ -312,6 +312,24 @@ internal static class NativeShellWebSmoke
                             }
                             if (!measured)
                                 throw new InvalidOperationException("Lobby secondary page QHD geometry: " + page.Nav + " at " + target.Width);
+                            if (page.Nav == "challenges")
+                            {
+                                const string loungeChallenges = """
+                                    (()=>{const category=id=>document.querySelector('[data-challenge-category="'+id+'"]');
+                                      const chess=category('Midnight Chess'),jewels=category('Midnight Jewels');
+                                      return !!chess&&!!jewels&&chess.querySelector('small')?.textContent.includes('/25')
+                                        &&jewels.querySelector('small')?.textContent.includes('/25');})()
+                                    """;
+                                bool categoriesReady = false;
+                                for (int attempt = 0; attempt < 50; attempt++)
+                                {
+                                    if (await form.BrowserCore.ExecuteScriptAsync(loungeChallenges) == "true")
+                                    { categoriesReady = true; break; }
+                                    await Task.Delay(100);
+                                }
+                                if (!categoriesReady)
+                                    throw new InvalidOperationException("Chess/Jewels global challenge categories did not expose 25 goals each.");
+                            }
                             if (page.Nav == "daily")
                             {
                                 const string dailyProbe = """
@@ -874,7 +892,7 @@ internal static class NativeShellWebSmoke
                                       list=page?.querySelector('.mastery-games'),exchange=page?.querySelector('.mastery-exchange'),
                                       claim=exchange?.querySelector('.mastery-claim'),heading=page?.querySelector('.mastery-heading'),
                                       cards=[...(list?.querySelectorAll('.mastery-game')??[])];
-                                      if(!shell||!header||!content||!page||!list||!exchange||!claim||!heading||cards.length!==11)return false;
+                                      if(!shell||!header||!content||!page||!list||!exchange||!claim||!heading||cards.length!==12||!list.querySelector('[data-mastery-game=jewels]'))return false;
                                       const rect=e=>e.getBoundingClientRect(),hr=rect(header),lr=rect(list),er=rect(exchange);
                                       const inside=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1;
                                       const view={left:0,top:0,right:innerWidth,bottom:innerHeight};
@@ -896,7 +914,7 @@ internal static class NativeShellWebSmoke
                                     await Task.Delay(100);
                                 }
                                 if (!masteryOk)
-                                    throw new InvalidOperationException("Lounge Mastery header, eleven career cards or Exchange geometry failed at " + target.Width);
+                                    throw new InvalidOperationException("Lounge Mastery header, twelve career cards or Exchange geometry failed at " + target.Width);
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.mastery-open .chill-exit')?.click()");
                                 bool masteryReturned = false;
                                 for (int attempt = 0; attempt < 40; attempt++)

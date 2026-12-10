@@ -84,5 +84,5 @@
 @media(max-width:650px){.mastery-games{grid-template-columns:1fr}.chill-hero:has(.mastery-entry){flex-direction:column;align-items:stretch;gap:10px}.mastery-entry{flex:auto}.mastery-gain{display:none}.mastery-crest{width:48px}}
 @media(prefers-reduced-motion:reduce){.mastery-entry,.mastery-page button{transition:none!important}}
 
-/* Eleven careers fit without reducing type sizes at the target desktop resolutions. */
+/* Twelve careers fit without reducing type sizes at the target desktop resolutions. */
 @media(min-width:1440px) and (min-height:900px){.mastery-games{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(calc(92 * var(--mu)),1fr)}}

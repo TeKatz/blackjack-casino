@@ -1,6 +1,6 @@
 # Permanent Challenge expansion
 
-The unified registry contains 666 permanent challenges: 556 pre-existing goals and 110 new ones. Six previously missing areas (Roulette, Sunset Ruby, Casino Empire, Scratchcards, Midnight Descent, Collection Album), additional skill goals and a Mastery category are included. Ten exclusive, non-shop titles use existing title presentation variants. All new challenge names and descriptions are available in German and English.
+The unified registry contains 875 permanent challenge definitions, including retained historical goals. The original expansion added six previously missing areas (Roulette, Sunset Ruby, Casino Empire, Scratchcards, Midnight Descent, Collection Album), additional skill goals and a Mastery category are included. Ten exclusive, non-shop titles use existing title presentation variants. All new challenge names and descriptions are available in German and English.
 
 ## Progress and compatibility
 
@@ -21,3 +21,7 @@ Daily/weekly rotations, hidden achievements, separate profile showcases and new 
 ## Retired Descent challenges
 
 Descent is no longer a playable casino mode. The native challenge registry retains historical IDs and saved facts for existing claims and earned rewards. Incomplete Descent goals are excluded from the lobby challenge board; the standalone game no longer imports progress into the casino. World Traveler requires the eleven remaining original modes, with its original reward ID retained.
+
+## Midnight Chess and Midnight Jewels
+
+Midnight Chess has 25 central challenges, preserving all 20 original IDs and adding milestones for Easy wins, captures, checkmates, moves and draws. Action counters exclude resigned games. Midnight Jewels has 25 challenges based on distinct starred levels, permanent stars, three-star clears, fully cleared rooms and chapters, and normal-mode best scores. Historical best results count immediately. Cozy clears unlock content but do not grant challenge progress for these starred goals. Replays improve only existing best results; normal claim and claim-all rules apply.

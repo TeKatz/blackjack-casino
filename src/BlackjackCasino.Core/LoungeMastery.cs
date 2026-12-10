@@ -86,6 +86,9 @@ public static class LoungeMastery
         new("chess", "Midnight Chess", "Midnight Chess", s =>
             [M("easy",s.Profile.Chess.EasyWins,40),M("normal",s.Profile.Chess.NormalWins,90),
              M("hard",s.Profile.Chess.HardWins,180),M("expert",s.Profile.Chess.ExpertWins,320)]),
+        // Finite campaign: only new permanent stars grant MP, never repeated clears or Cozy wins.
+        new("jewels", "Midnight Jewels", "Midnight Jewels", s =>
+            [M("campaign-stars", Jewels.JewelProgress.Stars(s.Profile.Jewels), 30)]),
     });
 
     private static IEnumerable<MasteryObservation> Sudoku(MasterySources s)

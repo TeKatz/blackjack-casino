@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Chess and Jewels challenge careers",
+      "titleDe": "Challenge-Karrieren für Chess und Jewels",
+      "description": "Midnight Chess and Midnight Jewels now have 25 permanent challenges each. Jewels also has a Lounge Mastery career, awarding 30 MP per new permanent star. Previously earned stars and recorded chess progress count.",
+      "descriptionDe": "Midnight Chess und Midnight Jewels haben jetzt jeweils 25 dauerhafte Challenges. Jewels erhält zusätzlich eine Lounge-Mastery-Karriere mit 30 MP je neuem permanenten Stern. Bereits erspielte Sterne und erfasste Schachfortschritte zählen."
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BlackjackCasino.Core;
 using BlackjackCasino.Core.Jewels;
 using BlackjackCasino.HostShared;
 
@@ -61,6 +62,12 @@ internal sealed class NativeJewelSession(NativeCasinoRuntime owner)
                 frames=turn.Frames;career.Record();
             }else return Reply(false,"unknown");
             var candidate=ManorPersistence.Clone(owner.Profile);candidate.Jewels=career;
+            // Commit newly earned stars and mastery watermarks in the same profile transaction.
+            // Avoid reconciling all other providers on every ordinary swap.
+            if(JewelProgress.Stars(career)>JewelProgress.Stars(owner.Profile.Jewels))
+                candidate.LoungeMastery=LoungeMastery.Reconcile(candidate.LoungeMastery,
+                    new MasterySources(candidate,owner.Preferences.Memory.CompletedGames,owner.Preferences.WordSearch.CompletedGames,owner.Preferences.LoungePuzzles),
+                    LoungeMastery.Providers.Where(p=>p.Id=="jewels"));
             owner.CommitLobbyAggregate(owner.Preferences with {Bankroll=owner.Bankroll},candidate);
             if(action!="jewels.equip")playing=true;return Reply(true,"",frames);
         }catch(JsonException){return null;}
