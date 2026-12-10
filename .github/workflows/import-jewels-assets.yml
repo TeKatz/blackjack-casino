@@ -1,0 +1,43 @@
+name: Import Midnight Jewels assets once
+on:
+  push:
+    branches: [dev]
+    paths: ['.github/workflows/import-jewels-assets.yml']
+permissions:
+  contents: write
+jobs:
+  import-verified-media:
+    if: github.repository == 'TeKatz/blackjack-casino' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Import byte-identical CC0 assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p src/BlackjackCasino.Assets/Jewels
+          python - <<'PY'
+          import hashlib, io, pathlib, urllib.request, zipfile
+          root = pathlib.Path('src/BlackjackCasino.Assets/Jewels')
+          def get(url, digest):
+              req = urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0 (The Midnight Club asset import)'})
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  data = resp.read(25_000_000)
+              if hashlib.sha256(data).hexdigest() != digest:
+                  raise RuntimeError('Source asset SHA-256 mismatch: ' + url)
+              return data
+          archive = get('https://opengameart.org/sites/default/files/gemstones.zip','5604682db98fb47e55a328263bd4b5ab1da117635b07c54a3cd0496c70d5b341')
+          with zipfile.ZipFile(io.BytesIO(archive)) as z:
+              atlas = z.read('gemstones_128.png')
+          assert hashlib.sha256(atlas).hexdigest() == '578f0206cbb1f1a8b6878537f3fabe47a40e6dc6edf46052d60812ad5ca46fa0'
+          audio = get('https://opengameart.org/sites/default/files/ding_1.ogg','e523219fc0938caa570e5e2f0eaa9951eb603bddd80d4ea2d8142bad5a51d4af')
+          (root/'gemstones_128.png').write_bytes(atlas)
+          (root/'ding.ogg').write_bytes(audio)
+          PY
+          git add src/BlackjackCasino.Assets/Jewels/gemstones_128.png src/BlackjackCasino.Assets/Jewels/ding.ogg
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Import verified CC0 Rotating Jewels sprite atlas and sound"
+          git push origin HEAD:refs/heads/dev
