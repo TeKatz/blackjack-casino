@@ -51,12 +51,14 @@ function Scene({id}:{id:ArtId}){
 export function LoungePreview({id,format='standard'}:{id:ArtId;format?:GalleryFormat}){
  const unique=useId(),[dark,mid,accent]=palettes[id];
  const gradient=unique+'-wash',light=unique+'-light';
- return <svg className="gallery-art" data-art={id} viewBox={format==='compact'?'65 10 190 160':'0 0 320 180'} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ const compact=format==='compact',height=compact?120:180;
+ const sceneScale=compact?.72:format==='featured'?1.1:1;
+ return <svg className="gallery-art" style={{background:`linear-gradient(135deg,${dark},${mid})`}} data-art={id} viewBox={`0 0 320 ${height}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
  <defs><linearGradient id={gradient} x2="1" y2="1"><stop stopColor={dark}/><stop offset="1" stopColor={mid}/></linearGradient><radialGradient id={light}><stop stopColor={accent} stopOpacity=".35"/><stop offset="1" stopColor={accent} stopOpacity="0"/></radialGradient></defs>
- <rect width="320" height="180" fill={`url(#${gradient})`}/><ellipse cx="170" cy="67" rx="150" ry="105" fill={`url(#${light})`}/>
+ <rect width="320" height={height} fill={`url(#${gradient})`}/><ellipse cx="170" cy="67" rx="150" ry="105" fill={`url(#${light})`}/>
  <g fill="none" stroke={accent} opacity=".2"><ellipse cx="160" cy="90" rx="142" ry="66" transform="rotate(-12 160 90)"/><ellipse cx="160" cy="90" rx="132" ry="75" transform="rotate(18 160 90)"/></g>
- {cells(9).map(i=><circle key={i} cx={(i*73+17)%320} cy={(i*41+12)%175} r={i%3===0?1.5:.7} fill={accent} opacity=".5"/>)}
- <g transform="translate(160 89)"><g className="art-scene"><Scene id={id}/></g></g>
- <path d="M16 20h12M16 20v12M304 20h-12M304 20v12M16 160h12M16 160v-12M304 160h-12M304 160v-12" fill="none" stroke={accent} opacity=".6"/>
+ {cells(9).map(i=><circle key={i} cx={(i*73+17)%320} cy={(i*41+12)%(height-5)} r={i%3===0?1.5:.7} fill={accent} opacity=".5"/>)}
+ <g transform={`translate(160 ${height/2}) scale(${sceneScale})`}><g className="art-scene"><Scene id={id}/></g></g>
+ <path d={`M16 20h12M16 20v12M304 20h-12M304 20v12M16 ${height-20}h12M16 ${height-20}v-12M304 ${height-20}h-12M304 ${height-20}v-12`} fill="none" stroke={accent} opacity=".6"/>
  </svg>;
 }
