@@ -10,11 +10,12 @@ internal sealed class NativeJewelSession(NativeCasinoRuntime owner)
     private long revision;
     private bool playing;
     internal sealed record JewelReply(string RequestId,bool Success,string Message,long Revision,JewelFrame[] Frames);
+    private static object LevelView(JewelLevel l)=>new{l.Number,l.Name,l.Moves,l.Score,l.Emeralds,l.Rubies,l.Sapphires,l.Room,l.RoomName,l.Shape,l.Mask,l.LayoutName,Palette=l.Colors,l.FrostGoal,l.ChainGoal,l.MarbleGoal,l.SealGoal,l.TreasureGoal,Chapter=(l.Room-1)/5+1,ChapterName=(l.Room-1)/5==0?"Royal Collection":"Chapter "+((l.Room-1)/5+1)};
     internal object Snapshot(){
         var career=owner.Profile.Jewels;var run=career.Active;
         return new{Session=session,Revision=revision,Screen=playing?"game":"menu",HasSaved=run is {Result:"playing"}&&run.Valid(),career.Unlocked,career.BestScores,career.Stars,
-            Run=playing&&run is not null?new{run.Level,run.Board,run.Moves,run.Score,run.Collected,run.BestChain,run.Result,run.Terrain,run.Delivered}:null,
-            Levels=JewelCampaign.Levels.Select(l=>new{l.Number,l.Name,l.Moves,l.Score,l.Emeralds,l.Rubies,l.Sapphires,l.Room,l.RoomName,l.Shape,l.Mask,l.FrostGoal,l.ChainGoal,l.MarbleGoal,l.SealGoal,l.TreasureGoal}).ToArray()};
+            Run=playing&&run is not null?new{run.Level,run.Board,run.Moves,run.Score,run.Collected,run.BestChain,run.Result,run.Terrain,run.Delivered,Definition=LevelView(run.Spec)}:null,
+            Levels=JewelCampaign.Levels.Select(LevelView).ToArray()};
     }
     internal NativeLoungeReply? Execute(string payload,out bool exit){
         exit=false;if(payload.Length>2048)return null;
@@ -42,7 +43,7 @@ internal sealed class NativeJewelSession(NativeCasinoRuntime owner)
             JewelFrame[] frames=[];
             if(action=="jewels.start"){
                 int level=Num("level");if(level<1||level>JewelCampaign.Count||level>career.Unlocked)return Reply(false,"locked");
-                career.Active=JewelRun.Start(level);
+                career.StartAttempt(level);
             }else if(action=="jewels.swap"){
                 if(!playing||career.Active is not {Result:"playing"} run||!run.Valid())return Reply(false,"no-game");
                 var turn=run.Swap(Num("from"),Num("to"));if(!turn.Accepted)return Reply(false,turn.Message);

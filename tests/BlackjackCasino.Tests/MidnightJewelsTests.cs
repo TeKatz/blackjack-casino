@@ -7,16 +7,16 @@ public sealed class MidnightJewelsTests
     [InlineData(2)]
     [InlineData(3)]
     public void InitialBoardsAreDeterministicMatchFreeAndPlayable(int level){
-        var a=JewelRun.Start(level);var b=JewelRun.Start(level);
+        var a=JewelRun.StartLegacy(level);var b=JewelRun.StartLegacy(level);
         Assert.True(a.Valid());Assert.Equal(a.Board,b.Board);Assert.Empty(JewelRun.Matches(a.Board));Assert.NotNull(JewelRun.FindMove(a.Board));
-        Assert.False(a.Swap(0,63).Accepted);Assert.Equal(JewelCampaign.Get(level).Moves,a.Moves);
+        Assert.False(a.Swap(0,63).Accepted);Assert.Equal(JewelCampaign.Get(level,0).Moves,a.Moves);
     }
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
     public void AuthoredLevelHasWinningPath(int level){
-        var run=JewelRun.Start(level);
+        var run=JewelRun.StartLegacy(level);
         while(run.Result=="playing"){
             JewelRun? best=null;
             int utility=-1;
@@ -24,7 +24,7 @@ public sealed class MidnightJewelsTests
                 if(j<0)continue;
                 var copy=System.Text.Json.JsonSerializer.Deserialize<JewelRun>(System.Text.Json.JsonSerializer.Serialize(run))!;
                 if(!copy.Swap(i,j).Accepted)continue;
-                var spec=JewelCampaign.Get(level);
+                var spec=JewelCampaign.Get(level,0);
                 int value=(copy.Score-run.Score)+500*(Math.Min(copy.Collected[1],spec.Emeralds)+Math.Min(copy.Collected[2],spec.Rubies)+Math.Min(copy.Collected[3],spec.Sapphires));
                 if(copy.Result=="win")value+=1000000;
                 if(value>utility){utility=value;best=copy;}
@@ -36,7 +36,7 @@ public sealed class MidnightJewelsTests
     }
     [Fact]
     public void ValidSwapCostsOneMoveAndProducesStableUniqueIdentities(){
-        var run=JewelRun.Start(1);var move=JewelRun.FindMove(run.Board)!;
+        var run=JewelRun.StartLegacy(1);var move=JewelRun.FindMove(run.Board)!;
         var turn=run.Swap(move[0],move[1]);
         Assert.True(turn.Accepted);Assert.Equal(19,run.Moves);Assert.Equal("swap",turn.Frames[0].Kind);
         Assert.Contains(turn.Frames,f=>f.Kind=="clear");Assert.Contains(turn.Frames,f=>f.Kind=="fall");Assert.True(run.Valid());Assert.True(run.Score>0);

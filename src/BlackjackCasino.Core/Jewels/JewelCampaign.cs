@@ -3,9 +3,10 @@ namespace BlackjackCasino.Core.Jewels;
 // The original three room IDs, seeds, goals and rules remain compatible with prototype saves.
 // All following levels have explicitly authored layouts, objectives and fixed seeds.
 public sealed record JewelLevel(int Number,string Name,int Moves,int Score,int Emeralds,int Rubies,int Sapphires,uint Seed,
-    int Room=1,string Shape="classic",string Frost="",string Chains="",string Marble="",string Seals="",string Treasures="")
+    int Room=1,string Shape="classic",string Frost="",string Chains="",string Marble="",string Seals="",string Treasures="",string Layout="",string Palette="012345",string LayoutName="")
 {
-    public bool[] Mask => Enumerable.Range(0,64).Select(i=>{
+    public int[] Colors=>Palette.Select(c=>c-'0').ToArray();
+    public bool[] Mask => Layout.Length==64?Layout.Select(c=>c=='1').ToArray():Enumerable.Range(0,64).Select(i=>{
         int x=i%8,y=i/8;
         return Shape switch {
             "cross"=>x is >=2 and <=5||y is >=2 and <=5,
@@ -36,9 +37,9 @@ public sealed record JewelLevel(int Number,string Name,int Moves,int Score,int E
 }
 public static class JewelCampaign
 {
-    public const int Count=50;
+    public static int Count=>Levels.Length;
     public static readonly string[] Rooms=["The Emerald Room","The Ruby Chamber","The Sapphire Suite","The Amethyst Gallery","The Royal Vault"];
-    public static readonly JewelLevel[] Levels=[
+    public static readonly JewelLevel[] LegacyLevels=[
         new(1,"First Light",20,1800,0,0,0,0xF137AEu),
         new(2,"Ruby Trial",23,0,18,18,0,0xA925B1u),
         new(3,"Sapphire Trial",26,3500,0,20,20,0x72A991u),
@@ -90,7 +91,62 @@ public static class JewelCampaign
         new(49,"The Grand Collection",40,4500,14,0,14,0x549C49u,5,Treasures:"26 29 35",Frost:"34 37",Chains:"18 21",Marble:"43:2 44",Seals:"42 45"),
         new(50,"The Royal Test",44,5500,14,14,14,0x550D50u,5,"cross",Treasures:"19 20 25 30",Frost:"11 12 43 44",Chains:"18 21 42 45",Marble:"27:2 28 35 36:2",Seals:"26 29:2 34:2 37")
     ];
-    public static JewelLevel Get(int level)=>Levels[level-1];
+    // Explicit, independently authored cell masks; the engine's logical coordinate system stays 8×8.
+    // The old definitions remain solely for finishing already saved version-zero attempts.
+    public const int CurrentRulesVersion=1;
+    public static readonly JewelLevel[] Levels=[
+        LegacyLevels[0] with {Layout="0000000001111110011111100111111001111110011111100111111000000000",LayoutName="Pocket salon",Palette="0123",Moves=16,Score=1400,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[1] with {Layout="0000000011111111111111111111111111111111111111111111111100000000",LayoutName="Ruby ribbon",Palette="12345",Moves=23,Score=0,Emeralds=16,Rubies=16,Sapphires=0},
+        LegacyLevels[2] with {Layout="0111111001111110011111100111111001111110011111100111111000000000",LayoutName="Sapphire alcove",Palette="0123",Moves=26,Score=2800,Emeralds=0,Rubies=16,Sapphires=16},
+        LegacyLevels[3] with {Layout="0000000001111110111111111111111111111111111111110111111000000000",LayoutName="Beam gallery",Palette="0123",Moves=22,Score=2600,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[4] with {Layout="0011110001111110111111111111111101111110011111100011110000000000",LayoutName="Crown arch",Palette="01234",Moves=24,Score=3100,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[5] with {Layout="0110011011111111111111110111111000111100011111101111111101100110",LayoutName="Nova wings",Palette="0123",Moves=25,Score=2900,Emeralds=14,Rubies=0,Sapphires=0},
+        LegacyLevels[6] with {Layout="0011110000111100001111000111111001111110011111100011110000000000",LayoutName="Seal garden",Palette="0123",Moves=24,Score=2800,Emeralds=0,Rubies=14,Sapphires=0},
+        LegacyLevels[7] with {Layout="1110011111111111111111111111111111111111111111111111111111100111",LayoutName="Fireworks hall",Palette="0123",Moves=21,Score=4500,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[8] with {Layout="1111100011111100111111101111111101111111001111110001111100001111",LayoutName="Emerald staircase",Palette="01235",Moves=28,Score=3000,Emeralds=22,Rubies=0,Sapphires=12},
+        LegacyLevels[9] with {Layout="1001100111011011111111111111111101111110011111100011110000111100",LayoutName="Emerald crown",Palette="012345",Moves=32,Score=5000,Emeralds=18,Rubies=18,Sapphires=0},
+        LegacyLevels[10] with {Layout="0111111011111111111111111111111111111111111111111111111101111110",LayoutName="Gilded corners",Palette="012345",Moves=27,Score=2000,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[11] with {Layout="0011110000111100111111111111111111111111111111110011110000111100",LayoutName="Cross",Palette="012345",Moves=28,Score=2400,Emeralds=0,Rubies=12,Sapphires=0},
+        LegacyLevels[12] with {Layout="0011110011111111111111111111111111111111111111111111111100111100",LayoutName="Scarlet alcoves",Palette="01235",Moves=32,Score=0,Emeralds=0,Rubies=22,Sapphires=0},
+        LegacyLevels[13] with {Layout="1110011111100111111001111111111111111111111001111110011111100111",LayoutName="Twin chambers",Palette="012345",Moves=30,Score=2700,Emeralds=12,Rubies=0,Sapphires=0},
+        LegacyLevels[14] with {Layout="0110011011111111111111111111111111111111111111111111111101100110",LayoutName="Golden lattice",Palette="012345",Moves=29,Score=2700,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[15] with {Layout="0000000000111100011111101111111111111111011111100011110000011000",LayoutName="Ruby heart",Palette="012345",Moves=31,Score=2600,Emeralds=0,Rubies=18,Sapphires=0},
+        LegacyLevels[16] with {Layout="1111111111111111110000111100001111000011110000111111111111111111",LayoutName="Open vault",Palette="012345",Moves=36,Score=3000,Emeralds=0,Rubies=0,Sapphires=12},
+        LegacyLevels[17] with {Layout="1111111101111110001111000001100000011000001111000111111011111111",LayoutName="Gilded hourglass",Palette="012345",Moves=31,Score=2800,Emeralds=0,Rubies=16,Sapphires=0},
+        LegacyLevels[18] with {Layout="0111111001111110111111111111111111111111111111111111111101011010",LayoutName="Scarlet shield",Palette="01235",Moves=32,Score=4200,Emeralds=0,Rubies=20,Sapphires=0},
+        LegacyLevels[19] with {Layout="0001100000111100111111111111111111111111111111110011110000011000",LayoutName="Ruby gates",Palette="012345",Moves=34,Score=4600,Emeralds=14,Rubies=18,Sapphires=0},
+        LegacyLevels[20] with {Layout="0011110011111111111111111111111111111111111111111111111101111110",LayoutName="Frosted window",Palette="012345",Moves=28,Score=2000,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[21] with {Layout="0111111001111110111111111111111111111111111111110111111001111110",LayoutName="Winter glass",Palette="01235",Moves=30,Score=2600,Emeralds=0,Rubies=0,Sapphires=14},
+        LegacyLevels[22] with {Layout="0010010000111100111111111111111111111111111111110011110000100100",LayoutName="Crystal cross",Palette="012345",Moves=30,Score=2500,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[23] with {Layout="0110011011111111111111111111111111111111111111111111111101111110",LayoutName="Cold embrace",Palette="01235",Moves=31,Score=0,Emeralds=12,Rubies=0,Sapphires=18},
+        LegacyLevels[24] with {Layout="0001100000111100011111101111111111111111011111100011110000011000",LayoutName="Frozen diamond",Palette="012345",Moves=32,Score=2800,Emeralds=0,Rubies=0,Sapphires=14},
+        LegacyLevels[25] with {Layout="0110011011100111111001111111111111111111111001111110011101100110",LayoutName="Blue passage",Palette="012345",Moves=32,Score=2900,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[26] with {Layout="0111111011111111110000111100001111000011110000111111111101111110",LayoutName="Icebound vault",Palette="012345",Moves=34,Score=3100,Emeralds=0,Rubies=0,Sapphires=12},
+        LegacyLevels[27] with {Layout="1111111101111110001111000001100000011000001111000111111011111111",LayoutName="Falling snow",Palette="012345",Moves=33,Score=2800,Emeralds=0,Rubies=0,Sapphires=16},
+        LegacyLevels[28] with {Layout="0111111011111111111111110111111001111110111111111111111101111110",LayoutName="Sapphire mosaic",Palette="012345",Moves=34,Score=4000,Emeralds=0,Rubies=14,Sapphires=14},
+        LegacyLevels[29] with {Layout="0001100000111100111111111111111111111111111111110011110000111100",LayoutName="Sapphire test",Palette="012345",Moves=35,Score=4600,Emeralds=0,Rubies=0,Sapphires=18},
+        LegacyLevels[30] with {Layout="0111111001111110111111111111111111111111111111111111111101111110",LayoutName="Marble salon",Palette="012345",Moves=29,Score=2000,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[31] with {Layout="0111111011111111111111111111111111111111111111110111111001111110",LayoutName="Velvet imprint",Palette="012345",Moves=30,Score=2400,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[32] with {Layout="0001100000111100111111111111111111111111111111110011110000100100",LayoutName="Pillared cross",Palette="012345",Moves=32,Score=2800,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[33] with {Layout="0110011011111111111111111111111111111111111111111111111101100110",LayoutName="Purple salon",Palette="012345",Moves=32,Score=0,Emeralds=14,Rubies=12,Sapphires=0},
+        LegacyLevels[34] with {Layout="0110011011100111111001111111111111111111111001111110011111100111",LayoutName="Twin relics",Palette="012345",Moves=33,Score=2600,Emeralds=0,Rubies=0,Sapphires=12},
+        LegacyLevels[35] with {Layout="0001100000111100011111101111111111111111011111100011110000000000",LayoutName="Mosaic of stone",Palette="012345",Moves=33,Score=2900,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[36] with {Layout="0111111011111111110000111100001111000011110000111111111111111111",LayoutName="Velvet vault",Palette="012345",Moves=35,Score=3100,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[37] with {Layout="1110011101111110001111000001100000011000001111000111111011111111",LayoutName="Purple hour",Palette="012345",Moves=34,Score=3200,Emeralds=0,Rubies=14,Sapphires=0},
+        LegacyLevels[38] with {Layout="0111111011111111011111101111111111111111111111111111111101111110",LayoutName="Crown and marble",Palette="012345",Moves=35,Score=3600,Emeralds=12,Rubies=0,Sapphires=0},
+        LegacyLevels[39] with {Layout="0010010000111100111111111111111111111111111111110011110000111100",LayoutName="Amethyst test",Palette="012345",Moves=37,Score=4300,Emeralds=0,Rubies=14,Sapphires=14},
+        LegacyLevels[40] with {Layout="0111111011111111111111111111111111111111111111111111111101111110",LayoutName="First relic",Palette="012345",Moves=31,Score=2100,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[41] with {Layout="0111111001111110111111111111111111111111111111111111111101111110",LayoutName="Treasures below",Palette="012345",Moves=33,Score=2600,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[42] with {Layout="0011110000111100111111111111111111111111111111110011110000111100",LayoutName="Cross treasury",Palette="012345",Moves=35,Score=2800,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[43] with {Layout="0110011011100111111001111111111111111111111001111110011101100110",LayoutName="Twin treasures",Palette="012345",Moves=35,Score=3000,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[44] with {Layout="0001100000111100011111101111111111111111011111100011110000011000",LayoutName="Diamond relic",Palette="012345",Moves=40,Score=3000,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[45] with {Layout="0111111011111111111111110111111011111111111111111111111101111110",LayoutName="Frosted fortune",Palette="012345",Moves=36,Score=3200,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[46] with {Layout="1111111111111111110000111100001111000011110000111111111111111111",LayoutName="Gates of marble",Palette="012345",Moves=40,Score=3500,Emeralds=0,Rubies=0,Sapphires=0},
+        LegacyLevels[47] with {Layout="0111111001111110001111000001100000011000001111000111111011111111",LayoutName="Golden hour",Palette="012345",Moves=37,Score=3600,Emeralds=0,Rubies=12,Sapphires=0},
+        LegacyLevels[48] with {Layout="0011110011111111111111111111111111111111111111111111111101111110",LayoutName="Grand collection",Palette="012345",Moves=44,Score=4500,Emeralds=14,Rubies=0,Sapphires=14},
+        LegacyLevels[49] with {Layout="0011110000111100111111111111111111111111111111110011110000111100",LayoutName="Royal test",Palette="012345",Moves=48,Score=5500,Emeralds=14,Rubies=14,Sapphires=14}
+    ];
+    public static JewelLevel Get(int level,int version=CurrentRulesVersion)=>version==0?LegacyLevels[level-1]:Levels[level-1];
 }
 public sealed class JewelTerrain
 {

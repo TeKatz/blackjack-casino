@@ -16,7 +16,7 @@ public sealed partial class JewelRun
         if(i>=8)yield return i-8;
         if(i<56)yield return i+8;
     }
-    private static List<Pattern> Patterns(Jewel?[] board){
+    private List<Pattern> Patterns(Jewel?[] board){
         var matches=new List<Pattern>();
         for(int axis=0;axis<2;axis++)for(int line=0;line<8;line++){
             int At(int p)=>axis==0?line*8+p:p*8+line;
@@ -26,7 +26,7 @@ public sealed partial class JewelRun
                 if(color>=0&&p-first>=3)matches.Add(new(axis==0?"h":"v",Enumerable.Range(first,p-first).Select(At).ToArray()));
             }
         }
-        for(int y=0;y<7;y++)for(int x=0;x<7;x++){
+        if(PowersEnabled)for(int y=0;y<7;y++)for(int x=0;x<7;x++){
             int i=y*8+x,c=ColorOf(board[i]);
             if(c>=0&&ColorOf(board[i+1])==c&&ColorOf(board[i+8])==c&&ColorOf(board[i+9])==c)
                 matches.Add(new("square",[i,i+1,i+8,i+9]));
@@ -95,6 +95,7 @@ public sealed partial class JewelRun
     // Retry without retaining movable specials only for a capped cascade with pre-existing matches.
     private bool FillAdvanced(bool[] mask,bool initial=false){
         var before=(Jewel?[])Board.Clone();
+        var palette=Spec.Colors;
         Jewel?[]? stable=null;
         for(int attempt=0;attempt<192;attempt++){
             Board=new Jewel?[64];
@@ -104,10 +105,10 @@ public sealed partial class JewelRun
             }
             for(int i=0;i<64;i++){
                 if(!mask[i]||Terrain.Marble[i]>0||Board[i] is not null)continue;
-                int[] allowed=Enumerable.Range(0,6).Where(c=>
+                int[] allowed=palette.Where(c=>
                     !(i%8>=2&&ColorOf(Board[i-1])==c&&ColorOf(Board[i-2])==c)&&
                     !(i>=16&&ColorOf(Board[i-8])==c&&ColorOf(Board[i-16])==c)&&
-                    !(i>=9&&i%8>0&&ColorOf(Board[i-1])==c&&ColorOf(Board[i-8])==c&&ColorOf(Board[i-9])==c)).ToArray();
+                    !(PowersEnabled&&i>=9&&i%8>0&&ColorOf(Board[i-1])==c&&ColorOf(Board[i-8])==c&&ColorOf(Board[i-9])==c)).ToArray();
                 Board[i]=New(allowed[Random(allowed.Length)]);
             }
             if(Patterns(Board).Count!=0)continue;
@@ -139,7 +140,7 @@ public sealed partial class JewelRun
         new((Jewel?[])Board.Clone(),removed??[],Score,(int[])Collected.Clone(),chain,kind,Terrain.Copy(),Delivered,effects??[]);
     private JewelTurn SwapAdvanced(int a,int b){
         if(Result!="playing"||!Adjacent(a,b)||!CanSwap(a)||!CanSwap(b))return new(false,[],"illegal");
-        var spec=JewelCampaign.Get(Level);var mask=spec.Mask;
+        var spec=Spec;var mask=spec.Mask;
         var first=Board[a]!;var second=Board[b]!;bool direct=Direct(first,second);
         (Board[a],Board[b])=(Board[b],Board[a]);
         var groups=Groups(Patterns(Board));
@@ -191,7 +192,7 @@ public sealed partial class JewelRun
             }
             foreach(var group in groups){
                 Add(group.Cells);
-                if(group.Special is null)continue;
+                if(!PowersEnabled||group.Special is null)continue;
                 var candidates=group.Cells.Where(i=>Board[i] is { } g&&string.IsNullOrEmpty(g.Special)&&Terrain.Chains[i]==0).ToArray();
                 if(candidates.Length==0)continue;
                 int anchor=chain==1&&candidates.Contains(b)?b:chain==1&&candidates.Contains(a)?a:candidates[0];
@@ -220,7 +221,7 @@ public sealed partial class JewelRun
             frames.Add(AdvancedFrame("clear",chain,removed,effects.ToArray()));
             foreach(int i in removed)Board[i]=null;
             foreach(var (i,g) in reserved)Board[i]=g;
-            Fall(mask);
+            Fall(mask,chain);
             frames.Add(AdvancedFrame("fall",chain));
             groups=Groups(Patterns(Board));
             if(chain>=64&&groups.Count>0){
@@ -240,7 +241,9 @@ public sealed partial class JewelRun
     }
     // Each uninterrupted mask segment has an exit at its lowest active cell. Marble and chains
     // divide gravity temporarily; they do not create premature treasure exits.
-    private void Fall(bool[] mask){
+    private void Fall(bool[] mask,int chain){
+        var palette=Spec.Colors;
+        var fresh=new List<int>();
         for(int col=0;col<8;col++){
             int y=7;
             while(y>=0){
@@ -255,22 +258,23 @@ public sealed partial class JewelRun
                 while(exit&&gems.Count>0&&IsTreasure(gems[0])){Delivered++;Score+=150;gems.RemoveAt(0);}
                 int dest=bottom;
                 foreach(var g in gems)Board[dest--*8+col]=g;
-                while(dest>=top)Board[dest--*8+col]=New(Random(6));
+                while(dest>=top){int i=dest--*8+col;Board[i]=New(palette[Random(palette.Length)]);fresh.Add(i);}
             }
         }
+        if(chain==1)BalanceRefill(fresh,palette);
     }
     private bool ValidAdvanced(){
-        if(Level<4||Level>JewelCampaign.Count||RandomState==0||NextId<=0||Board is not {Length:64}||Terrain is null||
+        if(Level<1||Level>JewelCampaign.Count||RandomState==0||PriorFailures is <0 or >20||HelpedRefills<0||NextId<=0||Board is not {Length:64}||Terrain is null||
             Collected is not {Length:6}||Collected.Any(n=>n<0)||Score<0||BestChain is <0 or >64||
             Result is not ("playing" or "win" or "loss"))return false;
-        var spec=JewelCampaign.Get(Level);var mask=spec.Mask;
+        var spec=Spec;var mask=spec.Mask;var palette=spec.Colors;
         if(Moves<0||Moves>spec.Moves||Delivered<0||Delivered>spec.TreasureGoal||!Terrain.Valid(spec))return false;
         var ids=new HashSet<int>();int treasures=0;
         for(int i=0;i<64;i++){
             var g=Board[i];bool open=mask[i]&&Terrain.Marble[i]==0;
             if(!open){if(g is not null)return false;continue;}
             if(g is null||g.Id<=0||g.Id>=NextId||!ids.Add(g.Id)||g.Color is <0 or >5||
-                !(string.IsNullOrEmpty(g.Special)||IsPower(g)||IsTreasure(g)))return false;
+                !(string.IsNullOrEmpty(g.Special)||IsPower(g)||IsTreasure(g))||(!IsTreasure(g)&&!palette.Contains(g.Color))||(!PowersEnabled&&IsPower(g)))return false;
             if(IsTreasure(g)){treasures++;if(Terrain.Chains[i]>0)return false;}
         }
         if(treasures+Delivered!=spec.TreasureGoal)return false;

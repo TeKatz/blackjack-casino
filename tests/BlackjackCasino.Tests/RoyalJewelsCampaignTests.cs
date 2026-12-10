@@ -13,6 +13,11 @@ public sealed class RoyalJewelsCampaignTests
         Assert.Equal(5,JewelCampaign.Rooms.Length);
         Assert.All(JewelCampaign.Levels.GroupBy(l=>l.Room),g=>Assert.Equal(10,g.Count()));
         Assert.Equal(6,JewelCampaign.Levels.Select(l=>l.Shape).Distinct().Count());
+        Assert.Equal(10,JewelCampaign.Levels.Take(10).Select(l=>l.Layout).Distinct().Count());
+        Assert.True(JewelCampaign.Levels.Select(l=>l.Layout).Distinct().Count()>=40);
+        Assert.Contains(JewelCampaign.Levels,l=>l.Colors.Length==4);
+        Assert.Contains(JewelCampaign.Levels,l=>l.Colors.Length==5);
+        Assert.Contains(JewelCampaign.Levels,l=>l.Colors.Length==6);
         Assert.Equal(50,JewelCampaign.Levels.Select(l=>l.Seed).Distinct().Count());
     }
     [Theory]
@@ -63,7 +68,7 @@ public sealed class RoyalJewelsCampaignTests
     }
     [Fact]
     public void OldProgressIsExtendedWithoutLosingStarsOrAnAttempt(){
-        var run=JewelRun.Start(3);var move=run.AvailableMove()!;run.Swap(move[0],move[1]);
+        var run=JewelRun.StartLegacy(3);var move=run.AvailableMove()!;run.Swap(move[0],move[1]);
         var old=new JewelCareer{Unlocked=3,Stars=[3,2,1],BestScores=[1900,2100,3900],Active=run};
         old.Normalize();Assert.Equal(50,old.Stars.Length);Assert.Equal(50,old.BestScores.Length);
         Assert.Equal(new[]{3,2,1},old.Stars.Take(3));Assert.Equal(new[]{1900,2100,3900},old.BestScores.Take(3));
@@ -81,7 +86,7 @@ public sealed class RoyalJewelsCampaignTests
     private static JewelRun Copy(JewelRun r)=>new(){
         Level=r.Level,RandomState=r.RandomState,NextId=r.NextId,Board=(Jewel?[])r.Board.Clone(),
         Moves=r.Moves,Score=r.Score,Collected=(int[])r.Collected.Clone(),BestChain=r.BestChain,Result=r.Result,
-        Terrain=r.Terrain.Copy(),Delivered=r.Delivered
+        Terrain=r.Terrain.Copy(),Delivered=r.Delivered,RulesVersion=r.RulesVersion,HarmonyEnabled=r.HarmonyEnabled,PriorFailures=r.PriorFailures,HelpedRefills=r.HelpedRefills,ResultRecorded=r.ResultRecorded
     };
     private static double Utility(JewelRun r,JewelLevel s,int policy){
         int depth=r.Board.Select((g,i)=>g?.Special=="treasure"?i/8:0).Sum();
@@ -92,11 +97,11 @@ public sealed class RoyalJewelsCampaignTests
             +Math.Min(r.Score,s.Score)*.35+powers*(policy==2?700:90)+r.Score*.001;
     }
     [Theory]
-    [MemberData(nameof(AdvancedLevels))]
+    [MemberData(nameof(AllLevels))]
     public void EachNewLevelHasAWinningRouteUnderNativeRules(int level){
         var spec=JewelCampaign.Get(level);
         for(int policy=0;policy<3;policy++){
-            var run=JewelRun.Start(level);
+            var run=JewelRun.Start(level,0,false);
             while(run.Result=="playing"){
                 JewelRun? best=null;double value=double.NegativeInfinity;
                 for(int a=0;a<64;a++)foreach(int b in new[]{a%8<7?a+1:-1,a<56?a+8:-1}){
@@ -110,5 +115,71 @@ public sealed class RoyalJewelsCampaignTests
             if(run.Result=="win")return;
         }
         Assert.Fail($"No winning path found for campaign level {level} ({spec.Name}).");
+    }
+
+    [Fact]
+    public void HistoricalAdvancedBoardResumesWithItsOwnVersionedDefinition(){
+        var run=JewelRun.StartLegacy(13);
+        var move=run.AvailableMove()!;Assert.True(run.Swap(move[0],move[1]).Accepted);
+        var json=System.Text.Json.Nodes.JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(run))!.AsObject();
+        json.Remove("RulesVersion");json.Remove("HarmonyEnabled");json.Remove("PriorFailures");
+        var saved=System.Text.Json.JsonSerializer.Deserialize<JewelRun>(json.ToJsonString())!;
+        Assert.Equal(0,saved.RulesVersion);Assert.False(saved.HarmonyEnabled);Assert.True(saved.Valid());
+        Assert.Equal(JewelCampaign.Get(13,0).Mask,saved.Spec.Mask);
+        Assert.NotEqual(JewelCampaign.Get(13).Mask,saved.Spec.Mask);
+        var next=saved.AvailableMove()!;
+        Assert.True(saved.Swap(next[0],next[1]).Accepted);Assert.True(saved.Valid());
+    }
+    [Theory]
+    [InlineData(20,18,0,1.0,0)]
+    [InlineData(20,7,0,.8,3)]
+    [InlineData(20,7,0,.2,0)]
+    [InlineData(20,19,4,.9,3)]
+    [InlineData(20,0,20,1.0,0)]
+    [InlineData(20,10,20,0.0,0)]
+    public void HarmonyPressureIsSupportOnlyAndBounded(int total,int moves,int failures,double remaining,int expected){
+        Assert.Equal(expected,JewelHarmony.Pressure(total,moves,failures,remaining));
+    }
+    [Fact]
+    public void HarmonyPreservesExistingPiecesAndIsDeterministicAcrossSaveReload(){
+        bool found=false;
+        for(int level=1;level<=3&&!found;level++){
+            var source=JewelRun.Start(level,4);
+            for(int a=0;a<64&&!found;a++)foreach(int b in new[]{a%8<7?a+1:-1,a<56?a+8:-1}){
+                if(b<0)continue;
+                var assisted=Copy(source);var baseline=Copy(source);baseline.HarmonyEnabled=false;
+                var first=assisted.Swap(a,b);var plain=baseline.Swap(a,b);
+                Assert.Equal(plain.Accepted,first.Accepted);
+                if(!first.Accepted)continue;
+                Assert.Equal(baseline.Moves,assisted.Moves);
+                var actual=first.Frames.First(f=>f.Kind=="fall");var original=plain.Frames.First(f=>f.Kind=="fall");
+                Assert.Equal(original.Score,actual.Score);Assert.Equal(original.Collected,actual.Collected);
+                Assert.Equal(original.Delivered,actual.Delivered);
+                for(int i=0;i<64;i++){
+                    var existing=original.Board[i];
+                    if(existing is not null&&existing.Id<source.NextId)Assert.Equal(existing,actual.Board[i]);
+                    Assert.Equal(existing?.Id,actual.Board[i]?.Id);
+                }
+                if(assisted.HelpedRefills==0)continue;
+                found=true;
+                var reloaded=System.Text.Json.JsonSerializer.Deserialize<JewelRun>(System.Text.Json.JsonSerializer.Serialize(source))!;
+                Assert.True(reloaded.Swap(a,b).Accepted);
+                Assert.Equal(assisted.Board,reloaded.Board);Assert.Equal(assisted.RandomState,reloaded.RandomState);
+                Assert.Equal(assisted.Score,reloaded.Score);Assert.Equal(assisted.HelpedRefills,reloaded.HelpedRefills);
+                Assert.True(assisted.Valid());
+                break;
+            }
+        }
+        Assert.True(found,"Expected at least one beneficial candidate on the authored retry boards.");
+    }
+    [Fact]
+    public void AttemptHistoryIsLocalToLevelAndRecordedOnlyOnce(){
+        var career=new JewelCareer();career.StartAttempt(1);
+        var r=career.Active!;r.Result="loss";r.Moves=0;
+        career.Record();career.Record();Assert.Equal(1,career.FailedAttempts[0]);Assert.Equal(0,career.FailedAttempts[1]);
+        career.StartAttempt(1);Assert.Equal(1,career.Active!.PriorFailures);
+        career.Active.Moves-=3;career.StartAttempt(1);Assert.Equal(2,career.FailedAttempts[0]);Assert.Equal(2,career.Active!.PriorFailures);
+        career.Active.Result="win";career.Active.Score=1800;career.Record();
+        Assert.Equal(0,career.FailedAttempts[0]);Assert.Equal(2,career.Unlocked);
     }
 }

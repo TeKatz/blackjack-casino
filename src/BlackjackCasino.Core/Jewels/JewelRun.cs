@@ -17,9 +17,40 @@ public sealed partial class JewelRun
     public string Result {get;set;}="playing";
     public JewelTerrain Terrain {get;set;}=new();
     public int Delivered {get;set;}
-    public bool Advanced=>Level>=4;
-    public static JewelRun Start(int level){
+    // Missing version in historical saves means version zero, not the current layout.
+    public int RulesVersion {get;set;}
+    public int PriorFailures {get;set;}
+    public bool HarmonyEnabled {get;set;}
+    public bool ResultRecorded {get;set;}
+    public int HelpedRefills {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore]
+    public JewelLevel Spec=>JewelCampaign.Get(Level,RulesVersion);
+    public bool Advanced=>RulesVersion>=1||Level>=4;
+    [System.Text.Json.Serialization.JsonIgnore]
+    private bool PowersEnabled=>Level>=4;
+    public static JewelRun Start(int level,int priorFailures=0,bool harmony=true){
         var spec=JewelCampaign.Get(level);
+        int failures=Math.Clamp(priorFailures,0,20);
+        JewelRun Create(uint seed){
+            var r=new JewelRun{Level=level,Moves=spec.Moves,RandomState=seed==0?1:seed,RulesVersion=JewelCampaign.CurrentRulesVersion,PriorFailures=failures,HarmonyEnabled=harmony};
+            r.StartAdvanced(spec);return r;
+        }
+        var baseline=Create(spec.Seed);
+        // Retry openings may vary only if the alternate legal board has at least as
+        // much measured opportunity as the authored-seed board. Never replace lessons.
+        if(harmony&&failures>=2&&level>8){
+            try{
+                var candidate=Create(unchecked(spec.Seed^(0x9E3779B9u*(uint)failures)));
+                var original=baseline.MeasureRefill(spec);var next=candidate.MeasureRefill(spec);
+                if(next.Immediate>=original.Immediate&&next.BestMove>=original.BestMove&&next.Mobility>=original.Mobility&&
+                    (next.BestMove>original.BestMove||next.Mobility>original.Mobility))return candidate;
+            }catch(InvalidOperationException){/* retain the validated authored opening */}
+        }
+        return baseline;
+    }
+    // Historical deterministic engine and definitions, retained for migration and regression tests.
+    public static JewelRun StartLegacy(int level){
+        var spec=JewelCampaign.Get(level,0);
         var run=new JewelRun{Level=level,Moves=spec.Moves,RandomState=spec.Seed};
         if(run.Advanced)run.StartAdvanced(spec);else run.FillPlayable();
         return run;
@@ -62,7 +93,7 @@ public sealed partial class JewelRun
         return null;
     }
     public bool GoalReached(){
-        var spec=JewelCampaign.Get(Level);
+        var spec=Spec;
         return Score>=spec.Score&&Collected[1]>=spec.Emeralds&&Collected[2]>=spec.Rubies&&Collected[3]>=spec.Sapphires&&(!Advanced||Terrain.Remaining==0&&Delivered>=spec.TreasureGoal);
     }
     private JewelFrame Frame(string kind,int chain=0,int[]? removed=null)=>new((Jewel?[])Board.Clone(),removed??[],Score,(int[])Collected.Clone(),chain,kind,Terrain.Copy(),Delivered,[]);
@@ -98,7 +129,7 @@ public sealed partial class JewelRun
         else if(FindMove(Board) is null){FillPlayable();frames.Add(Frame("shuffle",chain));}
         return new(true,frames.ToArray(),"");
     }
-    public bool Valid()=>Advanced?ValidAdvanced():Level is >=1 and <=3&&RandomState!=0&&NextId>0&&Board is {Length:64}&&Board.All(g=>g is {Color:>=0 and <=5,Id:>0}&&g.Id<NextId&&string.IsNullOrEmpty(g.Special))&&Board.Select(g=>g!.Id).Distinct().Count()==64&&Collected is {Length:6}&&Collected.All(x=>x>=0)&&Score>=0&&Moves>=0&&Moves<=JewelCampaign.Get(Level).Moves&&(Result is "playing" or "win" or "loss")&&Matches(Board).Length==0&&(Result!="playing"||Moves>0&&FindMove(Board) is not null);
+    public bool Valid()=>RulesVersion is <0 or >JewelCampaign.CurrentRulesVersion||Level<1||Level>JewelCampaign.Count||RulesVersion==0&&Level>JewelCampaign.LegacyLevels.Length?false:Advanced?ValidAdvanced():Level is >=1 and <=3&&RandomState!=0&&NextId>0&&Board is {Length:64}&&Board.All(g=>g is {Color:>=0 and <=5,Id:>0}&&g.Id<NextId&&string.IsNullOrEmpty(g.Special))&&Board.Select(g=>g!.Id).Distinct().Count()==64&&Collected is {Length:6}&&Collected.All(x=>x>=0)&&Score>=0&&Moves>=0&&Moves<=Spec.Moves&&(Result is "playing" or "win" or "loss")&&Matches(Board).Length==0&&(Result!="playing"||Moves>0&&FindMove(Board) is not null);
 }
 public sealed class JewelCareer
 {
@@ -106,21 +137,34 @@ public sealed class JewelCareer
     public int Unlocked {get;set;}=1;
     public int[] BestScores {get;set;}=new int[JewelCampaign.Count];
     public int[] Stars {get;set;}=new int[JewelCampaign.Count];
+    public int[] FailedAttempts {get;set;}=new int[JewelCampaign.Count];
     public void Normalize(){
-        var scores=new int[JewelCampaign.Count];var stars=new int[JewelCampaign.Count];
+        var scores=new int[JewelCampaign.Count];var stars=new int[JewelCampaign.Count];var failures=new int[JewelCampaign.Count];
         for(int i=0;i<scores.Length;i++){
             if(BestScores is not null&&i<BestScores.Length)scores[i]=Math.Max(0,BestScores[i]);
             if(Stars is not null&&i<Stars.Length)stars[i]=Math.Clamp(Stars[i],0,3);
+            if(FailedAttempts is not null&&i<FailedAttempts.Length)failures[i]=Math.Clamp(FailedAttempts[i],0,20);
         }
-        BestScores=scores;Stars=stars;Unlocked=Math.Clamp(Unlocked,1,JewelCampaign.Count);
+        BestScores=scores;Stars=stars;FailedAttempts=failures;Unlocked=Math.Clamp(Unlocked,1,JewelCampaign.Count);
         for(int i=0;i<stars.Length;i++)if(stars[i]>0)Unlocked=Math.Max(Unlocked,Math.Min(JewelCampaign.Count,i+2));
         if(Active is not null)Active.Terrain??=new();
     }
+    public void StartAttempt(int level){
+        // Count a confirmed same-level restart after meaningful play, not a room
+        // change, a cancelled confirmation or a restart immediately after opening.
+        if(Active is {Result:"playing"} previous&&previous.Level==level&&previous.Spec.Moves-previous.Moves>=3)
+            FailedAttempts[level-1]=Math.Min(20,FailedAttempts[level-1]+1);
+        Active=JewelRun.Start(level,FailedAttempts[level-1]);
+    }
     public void Record(){
-        if(Active is not {Result:"win"} r)return;
+        if(Active is not {Result:"win" or "loss",ResultRecorded:false} r)return;
         int i=r.Level-1;
+        if(i<0||i>=JewelCampaign.Count)return;
+        r.ResultRecorded=true;
+        if(r.Result=="loss"){FailedAttempts[i]=Math.Min(20,FailedAttempts[i]+1);return;}
+        FailedAttempts[i]=0;
         BestScores[i]=Math.Max(BestScores[i],r.Score);
-        int stars=r.Moves>=JewelCampaign.Get(r.Level).Moves/3?3:r.Moves>=3?2:1;
+        int stars=r.Moves>=r.Spec.Moves/3?3:r.Moves>=3?2:1;
         Stars[i]=Math.Max(Stars[i],stars);
         Unlocked=Math.Max(Unlocked,Math.Min(JewelCampaign.Count,r.Level+1));
     }

@@ -716,15 +716,26 @@ internal static class NativeShellWebSmoke
                                         """);
                                     throw new InvalidOperationException("Midnight Jewels "+label+" at "+target.Width+": "+diagnostics);
                                 }
-                                await WaitJewels("Boolean(document.querySelector('.jewel-room[data-screen=menu]') && document.querySelectorAll('.jewel-chapters [data-chapter]').length===5 && document.querySelectorAll('.jewel-level').length===10)", "five-room campaign menu");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewel-chapters [data-chapter=\"1\"]')?.click()");
-                                await WaitJewels("Boolean(document.querySelector('[data-level=\"1\"]') && !document.querySelector('[data-level=\"1\"]').disabled && document.querySelectorAll('.jewel-level').length===10)", "first ten levels and Royal Jewels art");
-                                await form.BrowserCore!.ExecuteScriptAsync("(()=>{const b=document.querySelector('.jewel-menu-panel .jewel-primary');(b.disabled?document.querySelector('[data-level=\"1\"]'):b).click()})()");
+                                await WaitJewels("Boolean(document.querySelector('.jewel-room[data-screen=menu]')&&document.querySelectorAll('.journey-room-select [data-journey-room]').length===5&&document.querySelectorAll('.jewel-map-node').length===10&&document.querySelector('[data-journey-view=map]')?.getAttribute('aria-pressed')==='true')", "default Royal Journey map");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-journey-room=\"1\"]')?.click()");
+                                await WaitJewels("Boolean(document.querySelector('[data-map-level=\"1\"]') && document.querySelectorAll('.jewel-map-node').length===10 && document.querySelector('[data-selected-level=\"1\"]'))", "first room path");
+                                await WaitJewels("""
+                                    (()=>{const plate=document.querySelector('.journey-map-plate'),panel=document.querySelector('.journey-menu-panel'),stage=document.querySelector('.jewel-journey-stage');
+                                      if(!plate||!panel||!stage)return false;
+                                      const a=plate.getBoundingClientRect(),p=panel.getBoundingClientRect(),g=stage.getBoundingClientRect(),nodes=[...plate.querySelectorAll('.jewel-map-node')];
+                                      return nodes.length===10&&a.width>innerWidth*.34&&a.height>innerHeight*.28&&g.right<=p.left+2&&p.right<=innerWidth+2&&p.bottom<=innerHeight+2&&nodes.every(n=>{const b=n.getBoundingClientRect();return b.width>30&&b.height>30&&b.left>=a.left&&b.right<=a.right&&b.top>=a.top&&b.bottom<=a.bottom;});
+                                    })()
+                                    ""","map and node geometry");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-journey-view=quick]')?.click()");
+                                await WaitJewels("document.querySelectorAll('.jewel-level-grid .jewel-level').length===10 && !document.querySelector('[data-level=\"1\"]').disabled", "retained quick navigation");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-journey-view=map]')?.click()");
+                                await WaitJewels("Boolean(document.querySelector('[data-selected-level=\"1\"]')&&!document.querySelector('.jewel-start-selected').disabled)", "map selected level");
+                                await form.BrowserCore!.ExecuteScriptAsync("(()=>{const b=document.querySelector('.jewel-resume');(b.disabled?document.querySelector('.jewel-start-selected'):b).click()})()");
                                 await WaitJewels("""
                                     (()=>{const b=document.querySelector('.jewel-board'),g=document.querySelector('.jewel-goals'),s=document.querySelector('.jewel-score');
-                                      if(!b||!g||!s||b.querySelectorAll('[data-gem]').length!==64||b.querySelectorAll('[data-cell]').length!==64)return false;
+                                      if(!b||!g||!s||b.querySelectorAll('[data-gem]').length!==36||b.querySelectorAll('[data-cell]').length!==64||b.querySelectorAll('[data-open=false]').length!==28)return false;
                                       const art=[...b.querySelectorAll('[data-gem] img')];
-                                      if(art.length!==64||!art.every(i=>i.complete&&i.naturalWidth>0&&i.getAttribute('src')?.startsWith('/jewels/royal-')&&i.getAttribute('src')?.endsWith('.svg')))return false;
+                                      if(art.length!==36||!art.every(i=>i.complete&&i.naturalWidth>0&&i.getAttribute('src')?.startsWith('/jewels/royal-')&&i.getAttribute('src')?.endsWith('.svg')))return false;
                                       const slot=b.closest('.jewel-board-slot');if(!slot)return false;
                                       const r=b.getBoundingClientRect(),l=g.getBoundingClientRect(),rr=s.getBoundingClientRect(),a=slot.getBoundingClientRect();
                                       return Math.abs(r.width-r.height)<2&&r.width>innerHeight*.53&&r.bottom<=innerHeight+2&&r.left>=l.right-2&&r.right<=rr.left+2&&rr.right<=innerWidth+2
@@ -733,18 +744,20 @@ internal static class NativeShellWebSmoke
                                     })()
                                     ""","board geometry");
                                 if(target.Width==1920){
-                                    var move=BlackjackCasino.Core.Jewels.JewelRun.FindMove(BlackjackCasino.Core.Jewels.JewelRun.Start(1).Board)!;
+                                    var move=BlackjackCasino.Core.Jewels.JewelRun.Start(1).AvailableMove()!;
                                     await form.BrowserCore!.ExecuteScriptAsync($"document.querySelector('[data-cell=\\\"{move[0]}\\\"]').click()");
                                     await WaitJewels($"document.querySelector('[data-cell=\\\"{move[0]}\\\"]')?.getAttribute('data-selected')==='true'","selection");
                                     await form.BrowserCore!.ExecuteScriptAsync($"document.querySelector('[data-cell=\\\"{move[1]}\\\"]').click()");
-                                    await WaitJewels("document.querySelector('.jewel-moves strong')?.textContent==='19' && document.querySelector('.jewel-board')?.getAttribute('data-locked')==='false' && document.querySelectorAll('[data-gem]').length===64","native swap and cascade");
+                                    await WaitJewels("document.querySelector('.jewel-moves strong')?.textContent==='15' && document.querySelector('.jewel-board')?.getAttribute('data-locked')==='false' && document.querySelectorAll('[data-gem]').length===36","native swap and cascade");
                                 }
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewels-open .chill-exit')?.click()");
-                                await WaitJewels("Boolean(document.querySelector('.jewel-room[data-screen=menu]') && !document.querySelector('.jewel-menu-panel .jewel-primary').disabled)","saved attempt");
+                                await WaitJewels("Boolean(document.querySelector('.jewel-room[data-screen=menu]') && !document.querySelector('.jewel-resume').disabled)","saved attempt");
                                 // Synthetic profile unlocks the campaign; actual player progression is untouched.
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewel-chapters [data-chapter=\"2\"]')?.click()");
-                                await WaitJewels("Boolean(document.querySelector('[data-level=\"12\"]') && !document.querySelector('[data-level=\"12\"]').disabled)", "second chapter");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-level=\"12\"]')?.click()");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.journey-room-select [data-journey-room=\"2\"]')?.click()");
+                                await WaitJewels("Boolean(document.querySelector('[data-map-level=\"12\"]') && document.querySelectorAll('.jewel-map-node').length===10)", "second room path");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-map-level=\"12\"]')?.click()");
+                                await WaitJewels("Boolean(document.querySelector('[data-selected-level=\"12\"]')&&!document.querySelector('.jewel-start-selected').disabled)", "level twelve details");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewel-start-selected')?.click()");
                                 await WaitJewels("Boolean(document.querySelector('.jewel-overlay .jewel-primary'))", "replace saved test attempt");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewel-overlay .jewel-primary')?.click()");
                                 await WaitJewels("""
@@ -763,12 +776,12 @@ internal static class NativeShellWebSmoke
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewels-open .chill-exit')?.click()");
                                 await WaitJewels("Boolean(document.querySelector('.jewel-room[data-screen=menu]'))", "advanced board return");
                                 if(target.Width==1920){
-                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewel-chapters [data-chapter=\"1\"]')?.click()");
-                                    await WaitJewels("Boolean(document.querySelector('[data-level=\"1\"]'))", "restore first chapter");
-                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-level=\"1\"]')?.click()");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.journey-room-select [data-journey-room=\"1\"]')?.click()");
+                                    await WaitJewels("Boolean(document.querySelector('[data-map-level=\"1\"]')&&document.querySelector('[data-selected-level=\"1\"]'))", "restore first room");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewel-start-selected')?.click()");
                                     await WaitJewels("Boolean(document.querySelector('.jewel-overlay .jewel-primary'))", "restore test attempt confirmation");
                                     await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewel-overlay .jewel-primary')?.click()");
-                                    await WaitJewels("document.querySelector('.jewel-board')?.getAttribute('data-locked')==='false' && document.querySelector('.jewel-moves strong')?.textContent==='20'", "restored classic board");
+                                    await WaitJewels("document.querySelector('.jewel-board')?.getAttribute('data-locked')==='false' && document.querySelector('.jewel-moves strong')?.textContent==='16'", "restored pocket board");
                                     await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewels-open .chill-exit')?.click()");
                                     await WaitJewels("Boolean(document.querySelector('.jewel-room[data-screen=menu]'))", "restored menu");
                                 }
