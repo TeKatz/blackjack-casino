@@ -11,11 +11,15 @@ internal sealed class NativeJewelSession(NativeCasinoRuntime owner)
     private bool playing;
     internal sealed record JewelReply(string RequestId,bool Success,string Message,long Revision,JewelFrame[] Frames);
     private static object LevelView(JewelLevel l)=>new{l.Number,l.Name,l.Moves,l.Score,l.Emeralds,l.Rubies,l.Sapphires,l.Room,l.RoomName,l.Shape,l.Mask,l.LayoutName,Palette=l.Colors,l.FrostGoal,l.ChainGoal,l.MarbleGoal,l.SealGoal,l.TreasureGoal,Chapter=(l.Room-1)/5+1,ChapterName=(l.Room-1)/5==0?"Royal Collection":"Chapter "+((l.Room-1)/5+1)};
+    // Immutable catalog presentation is built once, rather than parsing every
+    // level's masks, obstacle layers and palette again after each swap.
+    private static readonly object[] currentCatalog=JewelCampaign.Levels.Select(LevelView).ToArray();
+    private static readonly object[] legacyCatalog=JewelCampaign.LegacyLevels.Select(LevelView).ToArray();
     internal object Snapshot(){
         var career=owner.Profile.Jewels;var run=career.Active;
         return new{Session=session,Revision=revision,Screen=playing?"game":"menu",HasSaved=run is {Result:"playing"}&&run.Valid(),career.Unlocked,career.BestScores,career.Stars,
-            Run=playing&&run is not null?new{run.Level,run.Board,run.Moves,run.Score,run.Collected,run.BestChain,run.Result,run.Terrain,run.Delivered,Definition=LevelView(run.Spec)}:null,
-            Levels=JewelCampaign.Levels.Select(LevelView).ToArray()};
+            Run=playing&&run is not null?new{run.Level,run.Board,run.Moves,run.Score,run.Collected,run.BestChain,run.Result,run.Terrain,run.Delivered,Definition=(run.RulesVersion==0?legacyCatalog:currentCatalog)[run.Level-1]}:null,
+            Levels=currentCatalog};
     }
     internal NativeLoungeReply? Execute(string payload,out bool exit){
         exit=false;if(payload.Length>2048)return null;

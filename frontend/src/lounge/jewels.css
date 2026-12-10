@@ -270,3 +270,24 @@
 .jewel-room .jewel-cells button[data-open=false]{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 .jewel-board{background:radial-gradient(ellipse at center,#183329,#091a14 86%)}
 @media(max-width:1050px){.jewel-room .jewel-map-node{width:clamp(34px,9vw,63px)}}
+
+/* Large power chains: a bounded, composited effect layer, no per-ray blur filters. */
+.jewel-piece{will-change:auto}
+.jewel-board{contain:layout paint}
+.jewel-piece-inner .jewel-sprite,.jewel-piece-inner .jewel-power-mark{filter:none}
+.jewel-piece[data-special] .jewel-piece-inner{filter:none}
+.jewel-piece[data-special] .jewel-piece-inner::before{content:"";position:absolute;inset:10%;border-radius:50%;background:radial-gradient(ellipse,#f4cf782e,transparent 70%);pointer-events:none}
+.jewel-piece-inner .jewel-sprite:not(.jewel-glint)::after{content:none}
+.jewel-piece-inner{transition:scale .18s}
+.jewel-picked,.jewel-hover{filter:none!important}
+.jewel-picked::after,.jewel-hover::after{content:"";position:absolute;inset:4%;border:1px solid #fff3c199;border-radius:20%;box-shadow:0 0 8px #f3cf7755;pointer-events:none}
+.jewel-shatter{animation:jewel-shatter-light .24s ease both}
+@keyframes jewel-shatter-light{0%{scale:1;opacity:1}32%{scale:1.13;opacity:.95}100%{scale:.45;opacity:0}}
+.jewel-sparks i{box-shadow:none}
+.jewel-effect-layer{animation:jewel-effect-batch-fade .42s ease-out both}
+@keyframes jewel-effect-batch-fade{0%{opacity:.12}22%{opacity:1}100%{opacity:0}}
+.jewel-effect-batch{pointer-events:none}
+.jewel-seal-projectile{animation:jewel-projectile-flight .32s ease-out both;transform-box:view-box}
+@keyframes jewel-projectile-flight{from{transform:translate(0,0)}to{transform:translate(var(--seal-x),var(--seal-y))}}
+@media(prefers-reduced-motion:reduce){.jewel-shatter,.jewel-sparks i{animation:none!important}}
+.jewel-room[data-motion=false] .jewel-shatter{animation:none!important}

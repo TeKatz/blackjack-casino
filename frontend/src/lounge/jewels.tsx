@@ -1,8 +1,8 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {memo,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {CSSProperties,PointerEvent} from 'react';
 import {adjacent,jewelReply} from './jewelsBridge';
 import {RoyalJourney} from './RoyalJourney';
-import {PowerMark,ObstacleMark,TerrainLayers,JewelEffects,ShapePreview,powerNames,terrainNames,shapeNames} from './jewelMechanics';
+import {PowerMark,ObstacleMark,TerrainLayers,JewelEffects,sparksPerGem,powerNames,terrainNames,shapeNames} from './jewelMechanics';
 import type {JewelObstacle} from './jewelMechanics';
 import type {JewelAction,JewelState,JewelFrame,Board,JewelTerrain,JewelSpecial,JewelEffect,JewelLevel} from './jewelsBridge';
 import {gemArt,gemColors,gemNames} from './royalJewelsArt';
@@ -13,14 +13,13 @@ type Language='en'|'de';
 type Fields={level?:number;from?:number;to?:number};
 const colors=gemColors,names=gemNames;
 const integer=(n:number)=>Math.max(0,Math.round(n)).toLocaleString();
-export function JewelGem({color,glint=false}:{color:number;glint?:boolean}){
+export const JewelGem=memo(function JewelGem({color,glint=false}:{color:number;glint?:boolean}){
  return <span aria-hidden="true" className={'jewel-sprite'+(glint?' jewel-glint':'')} style={{'--gem-image':`url("${gemArt[color]}")`,'--gem-color':colors[color]} as CSSProperties}><img src={gemArt[color]} alt="" draggable={false}/></span>;
-}
+});
 export function useJewelCommands(state:JewelState|null,language:Language,animations:boolean,sound:boolean){
  const latest=useRef(state);latest.current=state;
  const request=useRef<string|null>(null),timer=useRef<number|null>(null),timeout=useRef<number|null>(null),generation=useRef(0);
  const [pending,setPending]=useState(false),[frame,setFrame]=useState<JewelFrame|null>(null),[error,setError]=useState(''),[invalid,setInvalid]=useState<{from:number;to:number;key:number}|null>(null);
- const [score,setScore]=useState<number|null>(null);
  const soundRef=useRef<RoyalJewelSound|null>(null);
  const motion=useRef(animations);motion.current=animations;
  const soundEnabled=useRef(sound);soundEnabled.current=sound;
@@ -33,7 +32,7 @@ export function useJewelCommands(state:JewelState|null,language:Language,animati
  useEffect(()=>()=>{soundRef.current?.dispose();soundRef.current=null;},[state?.session]);
  const fields=useRef<Fields>({});
  const de=language==='de';
- function stop(){generation.current++;if(timer.current!==null)window.clearTimeout(timer.current);if(timeout.current!==null)window.clearTimeout(timeout.current);timer.current=timeout.current=null;request.current=null;setFrame(null);setScore(null);setPending(false);}
+ function stop(){generation.current++;if(timer.current!==null)window.clearTimeout(timer.current);if(timeout.current!==null)window.clearTimeout(timeout.current);timer.current=timeout.current=null;request.current=null;setFrame(null);setPending(false);}
  useEffect(()=>{stop();setError('');setInvalid(null);return()=>{generation.current++;if(timer.current!==null)clearTimeout(timer.current);if(timeout.current!==null)clearTimeout(timeout.current);};},[state?.session]);
  useEffect(()=>{
   const webview=window.chrome?.webview;
@@ -51,7 +50,7 @@ export function useJewelCommands(state:JewelState|null,language:Language,animati
    function advance(i:number){
     if(token!==generation.current)return;
     if(i>=frames.length){stop();return;}
-    const f=frames[i];setFrame(f);setScore(f.score);
+    const f=frames[i];setFrame(f);
     if(f.kind==='swap')playSound('swap');
     if(f.kind==='clear')playSound('match',Math.min(6,f.chain+(f.effects.some(e=>!e.kind.startsWith('create-'))?2:0)));
     timer.current=window.setTimeout(()=>advance(i+1),f.kind==='swap'?240:f.kind==='clear'?(f.effects.length?440:240):f.kind==='fall'?300:400);
@@ -71,18 +70,26 @@ export function useJewelCommands(state:JewelState|null,language:Language,animati
   timeout.current=window.setTimeout(()=>{stop();setError(de?'Spielstand wird neu geladen.':'Refreshing saved game.');window.chrome?.webview?.postMessage({type:'lounge.ready',version:1});},10000);
   return true;
  }
- return {send,pending,frame,error,invalid,score,playSound,unlockSound};
+ return {send,pending,frame,error,invalid,playSound,unlockSound};
 }
 type Commands=ReturnType<typeof useJewelCommands>;
-function BoardView({board,terrain,mask,effects,treasure,removed,selected,invalid,animations,locked,onSelect,onSwap,language}:{board:Board;terrain:JewelTerrain;mask:boolean[];effects:JewelEffect[];treasure:boolean;removed:number[];selected:number|null;invalid:Commands['invalid'];animations:boolean;locked:boolean;onSelect:(i:number)=>void;onSwap:(a:number,b:number)=>void;language:Language}){
+const BoardView=memo(function BoardView({board,terrain,mask,effects,treasure,removed,selected,invalid,animations,locked,onSelect,onSwap,language}:{board:Board;terrain:JewelTerrain;mask:boolean[];effects:JewelEffect[];treasure:boolean;removed:number[];selected:number|null;invalid:Commands['invalid'];animations:boolean;locked:boolean;onSelect:(i:number)=>void;onSwap:(a:number,b:number)=>void;language:Language}){
  const [hover,setHover]=useState<number|null>(null);
+ const removedSet=useMemo(()=>new Set(removed),[removed]);
+ const particleCounts=useMemo(()=>new Map(removed.map((cell,index)=>[cell,sparksPerGem(removed.length,index)])),[removed]);
  const ref=useRef<HTMLDivElement>(null),positions=useRef(new Map<number,number>()),drag=useRef<{index:number;x:number;y:number}|null>(null),ignoreClick=useRef(false);
  useLayoutEffect(()=>{
   const previous=positions.current,next=new Map<number,number>();
-  for(let i=0;i<64;i++){const gem=board[i];if(!gem)continue;next.set(gem.id,i);const el=ref.current?.querySelector<HTMLElement>('[data-gem="'+gem.id+'"]');if(!el)continue;
-   const old=previous.get(gem.id);
+  const animate=animations&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const elements=new Map<number,HTMLElement>();
+  ref.current?.querySelectorAll<HTMLElement>('[data-gem]').forEach(el=>elements.set(Number(el.dataset.gem),el));
+  for(let i=0;i<64;i++){
+   const gem=board[i];if(!gem)continue;next.set(gem.id,i);
+   const old=previous.get(gem.id),el=elements.get(gem.id);
+   if(!el||old===i&&animate)continue;
    el.getAnimations().forEach(a=>a.cancel());
-   if(animations&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&previous.size&&old!==i){const dx=old===undefined?0:(old%8-i%8)*100,dy=old===undefined?-110*(1+Math.floor(i/8)):(Math.floor(old/8)-Math.floor(i/8))*100;
+   if(animate&&previous.size&&old!==i){
+    const dx=old===undefined?0:(old%8-i%8)*100,dy=old===undefined?-110*(1+Math.floor(i/8)):(Math.floor(old/8)-Math.floor(i/8))*100;
     el.animate([{transform:'translate('+dx+'%,'+dy+'%)',opacity:old===undefined?0:1},{transform:'translate(0,0)',opacity:1}],{duration:old===undefined?270:220,easing:'cubic-bezier(.15,.7,.25,1)'});
    }
   }
@@ -100,20 +107,31 @@ function BoardView({board,terrain,mask,effects,treasure,removed,selected,invalid
  function down(e:PointerEvent<HTMLButtonElement>,i:number){if(locked||!movable(i)||e.button!==0)return;drag.current={index:i,x:e.clientX,y:e.clientY};ignoreClick.current=false;e.currentTarget.setPointerCapture(e.pointerId);}
  function up(e:PointerEvent<HTMLButtonElement>){const d=drag.current;drag.current=null;if(!d||locked)return;const x=e.clientX-d.x,y=e.clientY-d.y;if(Math.max(Math.abs(x),Math.abs(y))<12)return;ignoreClick.current=true;const j=Math.abs(x)>Math.abs(y)?d.index+(x>0?1:-1):d.index+(y>0?8:-8);if(adjacent(d.index,j)&&movable(j))onSwap(d.index,j);}
  return <div ref={ref} className="jewel-board" data-testid="jewel-board" aria-label={language==='de'?'Edelstein-Spielfeld':'Gemstone board'} data-locked={locked}>
-  <div className="jewel-cells">{board.map((g,i)=><button type="button" key={i} data-cell={i} data-open={mask[i]} data-blocked={!movable(i)} data-color={g?.color} onPointerEnter={()=>{if(movable(i))setHover(i);}} onPointerLeave={()=>setHover(null)} aria-label={(language==='de'?'Feld ':'Cell ')+(i+1)+(g?' '+(g.special?powerNames[g.special][language==='de'?1:0]:names[g.color][language==='de'?1:0]):'')+(terrain.chains[i]?(language==='de'?' · Kette':' · Chain'):'')} aria-pressed={selected===i} aria-disabled={locked||!movable(i)} tabIndex={movable(i)?0:-1} data-selected={selected===i} data-invalid={invalid&&(invalid.from===i||invalid.to===i)?invalid.key:undefined} onPointerDown={e=>down(e,i)} onPointerUp={up} onPointerCancel={()=>{drag.current=null;}} onClick={()=>{if(ignoreClick.current){ignoreClick.current=false;return;}if(!locked&&movable(i))onSelect(i);}}/>)}</div>
+  <div className="jewel-cells">{board.map((g,i)=><button type="button" key={i} data-cell={i} data-open={mask[i]} data-blocked={!movable(i)} data-color={g?.color} onPointerEnter={()=>{if(!locked&&movable(i))setHover(i);}} onPointerLeave={()=>setHover(null)} aria-label={(language==='de'?'Feld ':'Cell ')+(i+1)+(g?' '+(g.special?powerNames[g.special][language==='de'?1:0]:names[g.color][language==='de'?1:0]):'')+(terrain.chains[i]?(language==='de'?' · Kette':' · Chain'):'')} aria-pressed={selected===i} aria-disabled={locked||!movable(i)} tabIndex={movable(i)?0:-1} data-selected={selected===i} data-invalid={invalid&&(invalid.from===i||invalid.to===i)?invalid.key:undefined} onPointerDown={e=>down(e,i)} onPointerUp={up} onPointerCancel={()=>{drag.current=null;}} onClick={()=>{if(ignoreClick.current){ignoreClick.current=false;return;}if(!locked&&movable(i))onSelect(i);}}/>)}</div>
   <TerrainLayers terrain={terrain} mask={mask} treasure={treasure}/>
-  <div className="jewel-pieces" aria-hidden="true">{board.map((g,i)=>g&&<div key={g.id} data-gem={g.id} data-index={i} data-special={g.special||undefined} className="jewel-piece" style={{left:i%8*12.5+'%',top:Math.floor(i/8)*12.5+'%'} as CSSProperties}><div className={'jewel-piece-inner'+(removed.includes(i)?' jewel-shatter':'')+(selected===i?' jewel-picked':'')+(hover===i&&!locked?' jewel-hover':'')} style={{'--gem-color':colors[g.color]} as CSSProperties}>
+  <div className="jewel-pieces" aria-hidden="true">{board.map((g,i)=>g&&<div key={g.id} data-gem={g.id} data-index={i} data-special={g.special||undefined} className="jewel-piece" style={{left:i%8*12.5+'%',top:Math.floor(i/8)*12.5+'%'} as CSSProperties}><div className={'jewel-piece-inner'+(removedSet.has(i)?' jewel-shatter':'')+(selected===i?' jewel-picked':'')+(hover===i&&!locked?' jewel-hover':'')} style={{'--gem-color':colors[g.color]} as CSSProperties}>
   {g.special!=='treasure'&&g.special!=='crown'&&<JewelGem color={g.color} glint={selected===i||(hover===i&&!locked)}/>}
   {g.special&&<PowerMark kind={g.special}/>}
-  {removed.includes(i)&&<div className="jewel-sparks">{Array.from({length:8},(_,p)=><i key={p} style={{'--angle':p*45+'deg'} as CSSProperties}/>)}</div>}</div></div>)}</div>
+  {animations&&(particleCounts.get(i)??0)>0&&<div className="jewel-sparks">{Array.from({length:particleCounts.get(i)??0},(_,p)=><i key={p} style={{'--angle':p*45+'deg'} as CSSProperties}/>)}</div>}</div></div>)}</div>
   {animations&&effects.length>0&&<JewelEffects effects={effects}/>}
 
  </div>;
-}
+});
+// Isolate frame-by-frame score updates from the board, terrain, and power effects.
+const AnimatedJewelScore=memo(function AnimatedJewelScore({score,animations,active}:{score:number;animations:boolean;active:boolean}){
+ const [display,setDisplay]=useState(score),current=useRef(score);
+ useEffect(()=>{
+  if(!animations||window.matchMedia('(prefers-reduced-motion: reduce)').matches){current.current=score;setDisplay(score);return;}
+  let raf=0;const start=performance.now(),from=current.current;
+  if(from===score)return;
+  function step(now:number){const t=Math.min(1,(now-start)/230);const next=Math.round(from+(score-from)*(1-(1-t)**3));current.current=next;setDisplay(next);if(t<1)raf=requestAnimationFrame(step);}
+  raf=requestAnimationFrame(step);return()=>cancelAnimationFrame(raf);
+ },[score,animations]);
+ return <strong className="jewel-score-value" data-active={active}>{integer(display)}</strong>;
+});
 export function JewelsScreen({state:s,commands:c,language,animations}:{state:JewelState;commands:Commands;language:Language;animations:boolean}){
  const de=language==='de',l=(en:string,ger:string)=>de?ger:en;
  const [selected,setSelected]=useState<number|null>(null),[confirm,setConfirm]=useState<number|null>(null),[assetReady,setAssetReady]=useState(false),[assetError,setAssetError]=useState(false);
- const [displayScore,setDisplayScore]=useState(0),displayScoreRef=useRef(0);
  useEffect(()=>{
   let active=true;const images=gemArt.map(src=>{const img=new Image();img.src=src;return img;});
   void Promise.all(images.map(img=>img.decode())).then(()=>{if(active)setAssetReady(true);},()=>{if(active)setAssetError(true);});
@@ -122,7 +140,7 @@ export function JewelsScreen({state:s,commands:c,language,animations}:{state:Jew
  const run=s.run;
  useEffect(()=>{setSelected(null);setConfirm(null);},[s.screen,run?.level,s.session]);
  const shownScore=c.frame?.score??run?.score??0;
- useEffect(()=>{if(!animations||window.matchMedia('(prefers-reduced-motion: reduce)').matches){displayScoreRef.current=shownScore;setDisplayScore(shownScore);return;}let raf=0;const start=performance.now(),from=displayScoreRef.current;function step(now:number){const t=Math.min(1,(now-start)/230);const next=Math.round(from+(shownScore-from)*(1-(1-t)**3));displayScoreRef.current=next;setDisplayScore(next);if(t<1)raf=requestAnimationFrame(step);}raf=requestAnimationFrame(step);return()=>cancelAnimationFrame(raf);},[shownScore,animations]);
+
  const level=run?.definition??null,finished=!!run&&run.result!=='playing'&&!c.pending;
  const locked=c.pending||finished||!assetReady;
  const resultSound=useRef('');
@@ -155,7 +173,7 @@ export function JewelsScreen({state:s,commands:c,language,animations}:{state:Jew
  {objectives.filter(o=>o.goal>0).map(o=><div key={o.kind} className="jewel-objective" data-done={o.done>=o.goal}><span className="jewel-objective-gem"><ObstacleMark kind={o.kind}/>{terrainNames[o.kind][de?1:0]}</span><strong>{Math.min(o.done,o.goal)} / {o.goal}</strong><progress value={Math.min(o.done,o.goal)} max={o.goal}/></div>)}
  </div><button disabled={c.pending} onClick={()=>setConfirm(run.level)}>{l('Restart level','Level neu starten')}</button><p className="jewel-note">{l('Progress is saved after every accepted move.','Fortschritt wird nach jedem gültigen Zug gespeichert.')}</p></aside>
  <div className="jewel-table"><div className="jewel-table-cap"><span>✦</span><small>{l('THE ROYAL JEWEL TABLE','DIE KÖNIGLICHE JUWELENTAFEL')}</small><span>✦</span></div><div className="jewel-board-slot">{shownBoard.length===64&&<BoardView board={shownBoard} terrain={terrain} mask={level.mask} effects={c.frame?.effects??[]} treasure={level.treasureGoal>0} removed={c.frame?.removed??[]} selected={selected} invalid={c.invalid} animations={animations} locked={locked} onSelect={select} onSwap={swap} language={language}/>}</div><div className="jewel-table-foot"><span>{l('Match 3 or more','Mindestens 3 kombinieren')}</span><span>{level.layoutName||shapeNames[level.shape][de?1:0]} · {level.palette.length} {l('colors','Farben')}</span></div></div>
- <aside className="jewel-panel jewel-score"><small>{l('YOUR SCORE','DEINE PUNKTE')}</small><strong className="jewel-score-value" data-active={!!c.frame?.chain}>{integer(displayScore)}</strong><div className="jewel-combo" data-active={!!c.frame?.chain} key={c.frame?.kind==='clear'?c.frame.chain:'stable'}><small>{l('CASCADE','KASKADE')}</small><strong>{c.frame?.chain?('×'+c.frame.chain):'—'}</strong><span>{c.frame?.kind==='shuffle'?l('New combinations','Neue Kombinationen'):c.frame?.chain&&c.frame.chain>1?l('Brilliant!','Brillant!'):l('Build a chain','Starte eine Kette')}</span></div><div className="jewel-record"><small>{l('Best chain','Beste Kaskade')}</small><strong>×{run.bestChain}</strong></div><div className="jewel-record"><small>{l('Personal best','Persönlicher Rekord')}</small><strong>{integer(s.bestScores[run.level-1])}</strong></div>{level.number>=4&&<div className="jewel-mechanics-guide"><h3>{l('Royal powers','Königliche Kräfte')}</h3>{([{kind:'beam-h',en:'4 in a line · row/column',de:'4 in Reihe · Zeile/Spalte'},{kind:'nova',en:'T or L · blast',de:'T oder L · Explosion'},{kind:'crown',en:'5 in a line · color clear',de:'5 in Reihe · Farbe räumen'},{kind:'seal',en:'2 × 2 · seek a goal',de:'2 × 2 · Zieltreffer'}] as {kind:JewelSpecial;en:string;de:string}[]).map(p=><div key={p.kind}><PowerMark kind={p.kind}/><span><b>{powerNames[p.kind][de?1:0]}</b><small>{de?p.de:p.en}</small></span></div>)}<p>{l('Swap two powers to combine their effects.','Tausche zwei Spezialsteine für kombinierte Effekte.')}</p></div>}<p role="status" className="jewel-feedback">{c.error|| (c.pending?l('Resolving matches…','Kombinationen werden aufgelöst…'):l('Choose two adjacent gems.','Wähle zwei benachbarte Steine.'))}</p></aside>
+ <aside className="jewel-panel jewel-score"><small>{l('YOUR SCORE','DEINE PUNKTE')}</small><AnimatedJewelScore score={shownScore} animations={animations} active={!!c.frame?.chain}/><div className="jewel-combo" data-active={!!c.frame?.chain} key={c.frame?.kind==='clear'?c.frame.chain:'stable'}><small>{l('CASCADE','KASKADE')}</small><strong>{c.frame?.chain?('×'+c.frame.chain):'—'}</strong><span>{c.frame?.kind==='shuffle'?l('New combinations','Neue Kombinationen'):c.frame?.chain&&c.frame.chain>1?l('Brilliant!','Brillant!'):l('Build a chain','Starte eine Kette')}</span></div><div className="jewel-record"><small>{l('Best chain','Beste Kaskade')}</small><strong>×{run.bestChain}</strong></div><div className="jewel-record"><small>{l('Personal best','Persönlicher Rekord')}</small><strong>{integer(s.bestScores[run.level-1])}</strong></div>{level.number>=4&&<div className="jewel-mechanics-guide"><h3>{l('Royal powers','Königliche Kräfte')}</h3>{([{kind:'beam-h',en:'4 in a line · row/column',de:'4 in Reihe · Zeile/Spalte'},{kind:'nova',en:'T or L · blast',de:'T oder L · Explosion'},{kind:'crown',en:'5 in a line · color clear',de:'5 in Reihe · Farbe räumen'},{kind:'seal',en:'2 × 2 · seek a goal',de:'2 × 2 · Zieltreffer'}] as {kind:JewelSpecial;en:string;de:string}[]).map(p=><div key={p.kind}><PowerMark kind={p.kind}/><span><b>{powerNames[p.kind][de?1:0]}</b><small>{de?p.de:p.en}</small></span></div>)}<p>{l('Swap two powers to combine their effects.','Tausche zwei Spezialsteine für kombinierte Effekte.')}</p></div>}<p role="status" className="jewel-feedback">{c.error|| (c.pending?l('Resolving matches…','Kombinationen werden aufgelöst…'):l('Choose two adjacent gems.','Wähle zwei benachbarte Steine.'))}</p></aside>
  </div>:null}
  {confirm!==null&&<div className="jewel-overlay"><div className="jewel-dialog" role="dialog" aria-modal="true" aria-label={l('Restart level','Level neu starten')}><h2>{l('Start a new attempt?','Neuen Versuch beginnen?')}</h2><p>{l('The current attempt will be replaced. Completed rooms and stars stay saved.','Der aktuelle Versuch wird ersetzt. Abgeschlossene Räume und Sterne bleiben gespeichert.')}</p><button className="jewel-primary" onClick={()=>{c.send('jewels.start',{level:confirm});setConfirm(null);}}>{l('Start','Starten')} →</button><button onClick={()=>setConfirm(null)}>{l('Cancel','Abbrechen')}</button></div></div>}
  {finished&&run&&<div className="jewel-overlay"><div className="jewel-dialog jewel-result" data-result={run.result} role="dialog" aria-modal="true" aria-label={l('Level result','Levelergebnis')}><div className="jewel-result-emblem"><JewelGem color={run.result==='win'?0:2}/></div><small>{run.result==='win'?l('LEVEL COMPLETE','LEVEL ABGESCHLOSSEN'):(run.moves===0?l('NO MOVES LEFT','KEINE ZÜGE ÜBRIG'):l('NO MOVES AVAILABLE','KEINE KOMBINATION MÖGLICH'))}</small><h2>{run.result==='win'?l('Brilliant work!','Brillante Arbeit!'):l('Try again.','Versuche es erneut.')}</h2><strong className="jewel-result-stars">{run.result==='win'?'★'.repeat(run.moves>=level!.moves/3?3:run.moves>=3?2:1):'◇'}</strong><p className="jewel-result-room">{level?.name}</p><div className="jewel-result-metrics"><div><small>{l('Score','Punkte')}</small><strong>{integer(run.score)}</strong></div><div><small>{l('Best cascade','Beste Kaskade')}</small><strong>×{run.bestChain}</strong></div><div><small>{l('Moves left','Restzüge')}</small><strong>{run.moves}</strong></div></div>{run.result==='win'&&run.level<s.levels.length&&<button className="jewel-primary" onClick={()=>c.send('jewels.start',{level:run.level+1})}>{l('Next level','Nächstes Level')} →</button>}<button onClick={()=>c.send('jewels.start',{level:run.level})}>{l('Play again','Erneut spielen')}</button><button onClick={()=>c.send('jewels.menu')}>{l('Room selection','Raumauswahl')}</button></div></div>}

@@ -35,33 +35,29 @@ public sealed partial class JewelRun
     private RefillQuality MeasureRefill(JewelLevel spec){
         // A cheap one-ply opportunity estimate, not a prediction or a guaranteed victory.
         // Count each impacted cell once; favor remaining objectives and accessible special setups.
-        var targets=new int[64];
+        Span<int> targets=stackalloc int[64];
         for(int i=0;i<64;i++){
             int goal=TargetPriority(i,spec);
-            int nearMarble=Neighbors(i).Count(j=>Terrain.Marble[j]>0);
+            int nearMarble=(i%8>0&&Terrain.Marble[i-1]>0?1:0)+(i%8<7&&Terrain.Marble[i+1]>0?1:0)+
+                (i>=8&&Terrain.Marble[i-8]>0?1:0)+(i<56&&Terrain.Marble[i+8]>0?1:0);
             targets[i]=goal>=100?22+nearMarble*9:goal==80?18+nearMarble*9:goal==70?14+nearMarble*9:3+nearMarble*9;
         }
-        int Value(List<Pattern> patterns){
-            if(patterns.Count==0)return 0;
-            var cells=new HashSet<int>();int bonus=0;
-            foreach(var p in patterns){
-                cells.UnionWith(p.Cells);
-                if(PowersEnabled&&p.Cells.Length>=4)bonus+=p.Cells.Length>=5?12:7;
-            }
-            return cells.Sum(i=>targets[i])+bonus;
-        }
-        int immediate=Value(Patterns(Board)),best=0,mobility=0;
+        Span<int> colors=stackalloc int[64];
+        for(int i=0;i<64;i++)colors[i]=ColorOf(Board[i]);
+        int immediate=JewelMatchScan.Measure(colors,targets,PowersEnabled),best=0,mobility=0;
         for(int a=0;a<64;a++){
             if(!CanSwap(a))continue;
-            foreach(int b in new[]{a%8<7?a+1:-1,a<56?a+8:-1}){
+            for(int axis=0;axis<2;axis++){
+                int b=axis==0?(a%8<7?a+1:-1):(a<56?a+8:-1);
                 if(!CanSwap(b))continue;
                 int value;
                 if(Direct(Board[a],Board[b]))value=36+targets[a]+targets[b];
                 else{
-                    if(ColorOf(Board[a])==ColorOf(Board[b]))continue;
-                    (Board[a],Board[b])=(Board[b],Board[a]);
-                    value=Value(Patterns(Board));
-                    (Board[a],Board[b])=(Board[b],Board[a]);
+                    if(colors[a]==colors[b])continue;
+                    int first=colors[a],second=colors[b];
+                    colors[a]=second;colors[b]=first;
+                    value=JewelMatchScan.Measure(colors,targets,PowersEnabled);
+                    colors[a]=first;colors[b]=second;
                 }
                 if(value>0){mobility++;best=Math.Max(best,value);}
             }

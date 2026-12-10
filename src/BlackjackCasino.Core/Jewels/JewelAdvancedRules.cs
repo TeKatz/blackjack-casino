@@ -56,19 +56,26 @@ public sealed partial class JewelRun
         return result;
     }
     private bool CanSwap(int i)=>i>=0&&i<64&&Board[i] is not null&&!IsTreasure(Board[i])&&Terrain.Chains[i]==0&&Terrain.Marble[i]==0;
+    private bool HasAdvancedMatch(){
+        Span<int> colors=stackalloc int[64];
+        for(int i=0;i<64;i++)colors[i]=ColorOf(Board[i]);
+        return JewelMatchScan.HasMatch(colors,PowersEnabled);
+    }
     private bool LegalAdvanced(int a,int b){
         if(!Adjacent(a,b)||!CanSwap(a)||!CanSwap(b))return false;
         if(Direct(Board[a],Board[b]))return true;
         if(ColorOf(Board[a])==ColorOf(Board[b]))return false;
         (Board[a],Board[b])=(Board[b],Board[a]);
-        bool legal=Patterns(Board).Count>0;
+        bool legal=HasAdvancedMatch();
         (Board[a],Board[b])=(Board[b],Board[a]);
         return legal;
     }
     public int[]? AvailableMove(){
         if(!Advanced)return FindMove(Board);
-        for(int a=0;a<64;a++)foreach(int b in new[]{a%8<7?a+1:-1,a<56?a+8:-1})
-            if(LegalAdvanced(a,b))return [a,b];
+        for(int a=0;a<64;a++){
+            if(a%8<7&&LegalAdvanced(a,a+1))return [a,a+1];
+            if(a<56&&LegalAdvanced(a,a+8))return [a,a+8];
+        }
         return null;
     }
     private void StartAdvanced(JewelLevel spec){
@@ -111,7 +118,7 @@ public sealed partial class JewelRun
                     !(PowersEnabled&&i>=9&&i%8>0&&ColorOf(Board[i-1])==c&&ColorOf(Board[i-8])==c&&ColorOf(Board[i-9])==c)).ToArray();
                 Board[i]=New(allowed[Random(allowed.Length)]);
             }
-            if(Patterns(Board).Count!=0)continue;
+            if(HasAdvancedMatch())continue;
             stable=(Jewel?[])Board.Clone();
             if(AvailableMove() is not null)return true;
         }
@@ -129,7 +136,7 @@ public sealed partial class JewelRun
         if(g is null)return -1;
         if(g.Color==1&&Collected[1]<spec.Emeralds||g.Color==2&&Collected[2]<spec.Rubies||g.Color==3&&Collected[3]<spec.Sapphires)return 70;
         int y=i/8,x=i%8;
-        if(Enumerable.Range(0,y).Any(r=>IsTreasure(Board[r*8+x])))return 80;
+        for(int r=0;r<y;r++)if(IsTreasure(Board[r*8+x]))return 80;
         return IsPower(g)?30:10;
     }
     private int[] Targets(bool[] mask,JewelLevel spec,HashSet<int> hit,int origin,int count=1){
@@ -202,7 +209,8 @@ public sealed partial class JewelRun
             }
             // Every affected existing power may fire once, including powers hit by another power.
             while(true){
-                int i=hit.Order().FirstOrDefault(j=>!processed.Contains(j)&&IsPower(Board[j]),-1);
+                int i=-1;
+                for(int j=0;j<64;j++)if(hit.Contains(j)&&!processed.Contains(j)&&IsPower(Board[j])){i=j;break;}
                 if(i<0)break;
                 processed.Add(i);var g=Board[i]!;Power(g.Special!,i,g.Color);
             }
@@ -278,7 +286,7 @@ public sealed partial class JewelRun
             if(IsTreasure(g)){treasures++;if(Terrain.Chains[i]>0)return false;}
         }
         if(treasures+Delivered!=spec.TreasureGoal)return false;
-        if(Result=="playing")return Moves>0&&!GoalReached()&&Patterns(Board).Count==0&&AvailableMove() is not null;
+        if(Result=="playing")return Moves>0&&!GoalReached()&&!HasAdvancedMatch()&&AvailableMove() is not null;
         return Result=="win"?GoalReached():!GoalReached();
     }
 }

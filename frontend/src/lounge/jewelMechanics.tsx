@@ -25,15 +25,41 @@ export function TerrainLayers({terrain,mask,treasure}: {terrain:JewelTerrain;mas
  {treasure&&(i>=56||!mask[i+8])&&<span className="jewel-exit-mark">⌄</span>}</>}
  </div>:null)}</div></>;
 }
-export function JewelEffects({effects}:{effects:JewelEffect[]}){
+// Batch every struck cell and ray into a handful of paths. All target cells remain
+// represented; only the number of independently animated flying seals is bounded.
+export const jewelVisualBudget={particles:48,projectiles:8,raySegments:128} as const;
+export function sparksPerGem(count:number,index=0){return count<=0?0:Math.min(8,Math.floor(jewelVisualBudget.particles/count)+(index<jewelVisualBudget.particles%count?1:0));}
+export function jewelEffectGeometry(effects:JewelEffect[]){
  const x=(i:number)=>(i%8+.5)*100,y=(i:number)=>(Math.floor(i/8)+.5)*100;
- const hits=[...new Set(effects.flatMap(e=>e.targets))];
+ const circle=(i:number,r:number)=>`M${x(i)-r} ${y(i)}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`;
+ const hits=new Set<number>(),creates=new Set<number>(),rays=new Map<string,Set<string>>(),seals=new Map<string,{from:number;to:number}>();
+ let rayCount=0;
+ const rainbow=['#f5c27b','#f49cab','#a5e3b0','#acccf6','#d9b3f5'];
+ for(const e of effects){
+  for(const i of e.targets)hits.add(i);
+  if(e.kind.startsWith('create-')){creates.add(e.origin);continue;}
+  for(const [j,i] of e.targets.entries()){
+   if(i===e.origin)continue;
+   const color=e.kind.includes('crown')?rainbow[j%5]:'#ffe4a0';
+   let paths=rays.get(color);if(!paths){paths=new Set();rays.set(color,paths);}
+   const low=Math.min(e.origin,i),high=Math.max(e.origin,i);
+   const path=`M${x(low)} ${y(low)}L${x(high)} ${y(high)}`;
+   if(rayCount<jewelVisualBudget.raySegments&&!paths.has(path)){paths.add(path);rayCount++;}
+   if(e.kind.includes('seal')&&seals.size<jewelVisualBudget.projectiles)seals.set(e.origin+':'+i,{from:e.origin,to:i});
+  }
+ }
+ return {hits:[...hits].map(i=>circle(i,39)).join(' '),creates:[...creates].map(i=>circle(i,40)).join(' '),
+  rays:[...rays].filter(([,paths])=>paths.size>0).map(([color,paths])=>({color,d:[...paths].join(' ')})),seals:[...seals.values()].map(({from,to})=>({x:x(from),y:y(from),dx:x(to)-x(from),dy:y(to)-y(from)}))};
+}
+export function JewelEffects({effects}:{effects:JewelEffect[]}){
+ const g=jewelEffectGeometry(effects);
  return <svg className="jewel-effect-layer" viewBox="0 0 800 800" aria-hidden="true">
- {hits.map(i=><circle key={i} className="jewel-hit-flare" cx={x(i)} cy={y(i)} r="39" fill="#e8c37b55" stroke="#fff2b5" strokeWidth="3"/>)}
- {effects.slice(0,48).map((e,k)=><g key={k}>
- {e.kind.startsWith('create-')?<circle className="jewel-create-ring" cx={x(e.origin)} cy={y(e.origin)} r="40" fill="none" stroke="#fff3ba" strokeWidth="5"/>:
- e.targets.slice(0,32).map((i,j)=><g key={j}><line className={e.kind.includes('seal')?'jewel-seal-trail':'jewel-power-ray'} x1={x(e.origin)} y1={y(e.origin)} x2={x(i)} y2={y(i)} stroke={e.kind.includes('crown')?['#f5c27b','#f49cab','#a5e3b0','#acccf6','#d9b3f5'][j%5]:'#ffe4a0'} strokeWidth={e.kind.includes('seal')?2:4} strokeLinecap="round"/>{e.kind.includes('seal')&&<circle r="9" fill="#fff5c3"><animateMotion dur=".32s" path={`M${x(e.origin)} ${y(e.origin)} L${x(i)} ${y(i)}`} fill="freeze"/></circle>}</g>)}
- </g>)}
+ <g className="jewel-effect-batch">
+ {g.hits&&<path d={g.hits} fill="#e8c37b55" stroke="#fff2b5" strokeWidth="3"/>}
+ {g.rays.map(r=><g key={r.color}><path d={r.d} stroke={r.color} strokeWidth="10" strokeOpacity=".2" fill="none" strokeLinecap="round"/><path d={r.d} stroke={r.color} strokeWidth="3" fill="none" strokeLinecap="round"/></g>)}
+ {g.creates&&<path d={g.creates} fill="none" stroke="#fff3ba" strokeWidth="5"/>}
+ </g>
+ {g.seals.map((p,i)=><g key={i} transform={`translate(${p.x} ${p.y})`}><circle className="jewel-seal-projectile" r="9" fill="#fff5c3" style={{'--seal-x':p.dx+'px','--seal-y':p.dy+'px'} as CSSProperties}/></g>)}
  </svg>;
 }
 export function ShapePreview({mask}:{mask:boolean[]}){

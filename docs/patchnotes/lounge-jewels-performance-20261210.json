@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Midnight Jewels – Power chain performance",
+      "titleDe": "Midnight Jewels – Kaskaden-Performance",
+      "description": "Large royal power combinations use batched light effects, bounded particles and projectiles, isolated score animation and allocation-free match evaluation to reduce rendering and native calculation overhead without changing gameplay.",
+      "descriptionDe": "Große Spezialstein-Kombinationen nutzen gebündelte Lichteffekte, begrenzte Splitter und Projektile, eine isolierte Punkteanimation und allokationsfreie Match-Bewertungen. Das reduziert Rendering- und Berechnungsaufwand, ohne die Spiellogik zu verändern."
+    }
+  ]
+}
