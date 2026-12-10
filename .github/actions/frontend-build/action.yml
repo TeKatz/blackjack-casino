@@ -20,10 +20,15 @@ runs:
       if: inputs.run-tests == 'true'
       shell: pwsh
       working-directory: frontend
+      env:
+        npm_config_ignore_scripts: 'true'
       run: npm test
     - name: Type-check and build React/PixiJS
       shell: pwsh
       working-directory: frontend
+      env:
+        # npm ci already synchronized all assets via postinstall; avoid repeated pre-hooks.
+        npm_config_ignore_scripts: 'true'
       run: npm run build
     - name: Verify generated artwork
       shell: pwsh

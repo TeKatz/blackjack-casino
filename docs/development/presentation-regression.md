@@ -20,6 +20,8 @@ The player-facing casino runs in the native WinForms/WebView2 host using **local
 
 ## Automated evidence
 
+The shared CI workflow owns the frontend and Windows presentation regression; the Development publisher invokes it rather than running a second frontend or native build. Native runtime logs, packaged artwork evidence and .NET test results are available from the same run. Audio audition rendering is an on-demand developer task, not a per-commit gate.
+
 - Frontend test/build, including `frontend` layout components.
 - Windows `--web-smoke` validates real native WebView2 startup, F11, lobby tile DOM identity, game pages and return navigation.
 - Native `--smoke` validates protocol and player-data recovery, alongside .NET unit tests.

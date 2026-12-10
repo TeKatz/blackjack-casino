@@ -9,7 +9,7 @@
 | `feature/*`, `fix/*` | Exceptional, explicitly approved branches; no routine development or direct in-app updates |
 | `vX.Y.Z` tags | Opt-in Stable release workflow from reviewed integration code |
 
-The Development workflow has a **single `dev` push filter and matching job-level guard**. It runs tests and Windows runtime smokes, assembles artifacts and verifies the published package. A build that fails does not create a valid Development update. The installed update-manifest path is unchanged:
+The Development workflow has a **single `dev` push filter and matching job-level guard**. It invokes the shared `ci.yml` pipeline once, then publishes its exact validated Windows candidate only after all invoked checks succeed. Ordinary `dev` pushes do not launch a duplicate CI run. Documentation-only pushes retain repository validation; explicit dispatch runs full validation. Stable retains an independent tagged release build. A build that fails does not create a valid Development update. The installed update-manifest path is unchanged:
 
 `https://github.com/TeKatz/blackjack-casino/releases/download/development/update-manifest.json`
 

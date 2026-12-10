@@ -10,7 +10,7 @@
 
 **Availability (November 2026):** The public Releases list currently offers the `development` pre-release, not a newly tagged native Stable build. The `main` source now contains the native host cutover; an explicit tagged build and release validation are still required before advertising a new native Stable version.
 
-The Development workflow in `.github/workflows/development-release.yml` has matching **`dev` push filter and job-level guard**. A failed CI/job/package verification is not a published Development update. The published in-app manifest remains:
+The Development workflow in `.github/workflows/development-release.yml` has matching **`dev` push filter and job-level guard**. The publisher calls the reusable `ci.yml` workflow, which runs repository validation before Windows build/test/package validation and the change-dependent Gambit Balance Lab. The publication job consumes only the verified candidate from the same run and rechecks the `dev` head, version, SHA-256 and size before modifying the mutable release. Unambiguously non-packaged documentation-only pushes run the repository checks without publishing a new package, but only if no unpublished production changes remain relative to the published Development commit. Development runs are serialized to avoid canceling release replacement halfway through; obsolete candidates cannot publish. Manual Development dispatch forces full validation. A failed CI/job/package verification is not a published Development update. The published in-app manifest remains:
 
 `https://github.com/TeKatz/blackjack-casino/releases/download/development/update-manifest.json`
 

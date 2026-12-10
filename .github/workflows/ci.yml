@@ -1,35 +1,131 @@
 name: CI
 
 on:
+  # dev uses Development Release as the sole orchestrator, preserving its version counter.
   push:
-    branches: [main, dev, "feature/**", "feat/**", "fix/**", "migration/**"]
+    branches: [main, "feature/**", "feat/**", "fix/**", "migration/**"]
   pull_request:
     branches: [main, dev]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      development:
+        type: boolean
+        default: false
+    outputs:
+      version:
+        description: Validated candidate version (empty for documentation-only pushes)
+        value: ${{ jobs.build-test.outputs.version }}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ inputs.development && 'development' || 'preview' }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  build-test:
-    runs-on: windows-latest
-    timeout-minutes: 35
+  repository-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      build: ${{ steps.scope.outputs.build }}
+      balance: ${{ steps.scope.outputs.balance }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Classify changes (fail open to full validation)
+        id: scope
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT: ${{ github.event_name }}
+          AFTER: ${{ github.sha }}
+          DEVELOPMENT: ${{ inputs.development && 'true' || 'false' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess
+          build = True
+          balance = True
+          try:
+              event = os.environ["EVENT"]
+              before = os.environ["BASE_SHA"] if event == "pull_request" else os.environ["BEFORE"]
+              after = os.environ["AFTER"]
+              if event in ("push", "pull_request") and re.fullmatch(r"[0-9a-f]{40}", before) and before != "0" * 40:
+                  if subprocess.call(["git", "cat-file", "-e", before + "^{commit}"], stderr=subprocess.DEVNULL):
+                      subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", before], check=True)
+                  paths = subprocess.check_output(["git", "diff", "--no-renames", "--name-only", "-z", before, after]).decode("utf-8").split("\0")
+                  paths = [path for path in paths if path]
+                  # A documentation-only push must not skip unpublished code after an
+                  # earlier failed/superseded release. Compare to the published SHA.
+                  if os.environ["DEVELOPMENT"] == "true":
+                      published = subprocess.check_output(
+                          ["gh", "release", "view", "development", "--json", "targetCommitish", "--jq", ".targetCommitish"],
+                          text=True).strip()
+                      if not re.fullmatch(r"[0-9a-f]{40}", published):
+                          raise ValueError("No exact published Development SHA")
+                      if subprocess.call(["git", "cat-file", "-e", published + "^{commit}"], stderr=subprocess.DEVNULL):
+                          subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", published], check=True)
+                      paths = [path for path in subprocess.check_output(
+                          ["git", "diff", "--no-renames", "--name-only", "-z", published, after]).decode("utf-8").split("\0") if path]
+                  # Only unambiguously non-packaged documentation may skip Windows.
+                  build = not paths or not all(path in ("README.md", "AGENTS.md", "CONTRIBUTING.md") or
+                      re.fullmatch(r"docs/development/[^/]+\.md", path) for path in paths)
+                  balance = build and (not paths or any(
+                      path.startswith(("src/BlackjackCasino.Core/Gambit/", "tools/GambitBalanceLab/")) or
+                      path in (".github/workflows/gambit-balance-lab.yml", ".github/workflows/ci.yml",
+                               "Directory.Build.props", "Directory.Packages.props", "global.json")
+                      for path in paths))
+          except (OSError, ValueError, subprocess.SubprocessError) as error:
+              print(f"Change classification unavailable: {error}; running full validation")
+              build = balance = True
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"build={str(build).lower()}", file=output)
+              print(f"balance={str(balance).lower()}", file=output)
+          print(f"Windows build: {build}; Gambit simulation: {balance}")
+          PY
 
+      - name: Repository documentation and release guard
+        run: python3 tools/check_repo_contract.py
+      - name: Canonical artwork and tracked build hygiene
+        run: python3 tools/check_asset_layout.py
+      - name: Validate Valley approved library and batch interchange fixture
+        run: |
+          python3 tools/compile_valley_assets.py src/BlackjackCasino.Assets/Valley/approved.json
+          python3 tools/compile_valley_assets.py frontend/tests/fixtures/valley-batch.json
+      - name: Verify Valley UI asset provenance and dimensions
+        run: python3 tools/check_valley_ui_assets.py
+      - name: Player patchnote generation self-test
+        run: python3 tools/test_player_news.py
+      - name: Package size report self-test
+        run: python3 tools/test_report_package.py
+      - name: Native production host, package and updater contract
+        run: python3 tools/check_native_cutover.py
+      - name: Casino music importer URL and destination self-test
+        run: python3 tools/import_casino_music.py --self-test
+
+  gambit-balance:
+    needs: repository-contract
+    if: needs.repository-contract.outputs.balance == 'true'
+    uses: ./.github/workflows/gambit-balance-lab.yml
+    with:
+      seeds: 10
+
+  build-test:
+    needs: repository-contract
+    if: needs.repository-contract.outputs.build == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Repository documentation and release guard
-        run: python tools/check_repo_contract.py
-
-      - name: Shared asset source and tracked-file hygiene
-        run: python tools/check_asset_layout.py
-
-      - name: NativeShell-only cutover architecture and packaging gate
-        run: python tools/check_native_cutover.py
+        with:
+          fetch-depth: 0
 
       - name: Build and test casino frontend
         uses: ./.github/actions/frontend-build
@@ -47,35 +143,54 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Resolve preview version
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
+      - name: Resolve build version
+        id: version
         shell: pwsh
+        env:
+          DEVELOPMENT: ${{ inputs.development && 'true' || 'false' }}
         run: |
           [xml]$props = Get-Content Directory.Build.props
           $baseVersion = [string]$props.Project.PropertyGroup.VersionPrefix
           if ([string]::IsNullOrWhiteSpace($baseVersion)) {
             throw "Directory.Build.props does not define VersionPrefix."
           }
-          "PREVIEW_VERSION=$baseVersion-dev.0" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $version = if ($env:DEVELOPMENT -eq 'true') { "$baseVersion-dev.${{ github.run_number }}" } else { "$baseVersion-dev.0" }
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
-      - name: Localization resource parity
-        run: python tools/check_localization.py
-
-      - name: Native German content coverage
-        run: python tools/check_localization_coverage.py --strict-shell
-
-      - name: Adventure localization sanity checks
-        run: python tools/check_adventure_localization.py
+      - name: Generate player patchnotes from previous published Development
+        if: inputs.development
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $raw = gh release view development --json targetCommitish
+          if ($LASTEXITCODE -ne 0 -or !$raw) { throw "Cannot resolve the previous published Development commit." }
+          $previous = [string](($raw | ConvertFrom-Json).targetCommitish)
+          if ([string]::IsNullOrWhiteSpace($previous)) { throw "Missing previous Development commit." }
+          # Re-running the already published commit must not replace its original
+          # change history with an empty HEAD..HEAD comparison.
+          if ($previous -eq "${{ github.sha }}") {
+            $notesDir = Join-Path $env:RUNNER_TEMP 'previous-development-news'
+            New-Item -ItemType Directory -Force -Path $notesDir | Out-Null
+            gh release download development --dir $notesDir --pattern release-notes.json --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Cannot recover the existing Development changelog." }
+            $oldNotes = Get-Content (Join-Path $notesDir 'release-notes.json') -Raw | ConvertFrom-Json
+            if ($oldNotes.sourceCommit -ne $previous -or $oldNotes.channel -ne 'development') { throw "Previous Development changelog identity mismatch." }
+            $previous = [string]$oldNotes.previousCommit
+          }
+          python tools/generate_release_notes.py --version $env:VERSION --channel development --previous-ref "$previous" --output-json artifacts/release-notes.json --output-markdown artifacts/release-notes.md
+          if ($LASTEXITCODE -ne 0) { throw "Patchnote generation failed." }
+          "PlayerNewsFile=$(Join-Path $PWD 'artifacts/release-notes.json')" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Versioned release-notes smoke
+        if: ${{ !inputs.development }}
         shell: pwsh
         run: |
-          python tools/test_player_news.py
-          if ($LASTEXITCODE -ne 0) { throw "Patchnote generator tests failed." }
-          python tools/generate_release_notes.py --version 0.10.1-dev.0 --channel development --output-json artifacts/release-notes-ci.json --output-markdown artifacts/release-notes-ci.md
+          python tools/generate_release_notes.py --version $env:VERSION --channel development --output-json artifacts/release-notes-ci.json --output-markdown artifacts/release-notes-ci.md
           if ($LASTEXITCODE -ne 0) { throw "Patchnote generation failed." }
           $notes = Get-Content artifacts/release-notes-ci.json -Raw | ConvertFrom-Json
-          if ($notes.version -ne "0.10.1-dev.0" -or $notes.channel -ne "development" -or $notes.changes.Count -lt 1) {
+          if ($notes.version -ne "$env:VERSION" -or $notes.channel -ne "development" -or $notes.changes.Count -lt 1) {
             throw "Generated changelog has incorrect version, channel, or missing entries."
           }
           if (!(Test-Path artifacts/release-notes-ci.md)) { throw "Missing Markdown changelog." }
@@ -96,11 +211,21 @@ jobs:
             }
           }
 
-      - name: Verify generated asset layout
-        run: python tools/check_asset_layout.py --generated
+
+      - name: Localization resource parity
+        run: python tools/check_localization.py
+
+      - name: Native German content coverage
+        run: python tools/check_localization_coverage.py --strict-shell
+
+      - name: Adventure localization sanity checks
+        run: python tools/check_adventure_localization.py
 
       - name: Collection artwork coverage
         run: python -X warn_default_encoding -W error::EncodingWarning tools/check_collection_art.py --check-generated
+
+      - name: Shared asset integrity
+        run: python tools/check_asset_layout.py --generated
 
       - name: Empire artwork integrity
         run: python -X warn_default_encoding -W error::EncodingWarning tools/check_empire_art.py
@@ -109,10 +234,18 @@ jobs:
         run: dotnet restore BlackjackCasino.sln
 
       - name: Build
-        run: dotnet build BlackjackCasino.sln --configuration Release --no-restore
+        run: dotnet build BlackjackCasino.sln --configuration Release --no-restore -p:Version=${{ env.VERSION }}
 
-      - name: Test
-        run: dotnet test BlackjackCasino.sln --configuration Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults
+      - name: Test full .NET suite
+        run: dotnet test BlackjackCasino.sln --configuration Release --no-build --logger trx --results-directory TestResults ${{ github.ref == 'refs/heads/main' && '--collect:"XPlat Code Coverage"' || '' }}
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: TestResults
+          if-no-files-found: ignore
 
       - name: WPF-free native shell protocol and storage smoke
         run: dotnet run --project src/BlackjackCasino.NativeShell/BlackjackCasino.NativeShell.csproj --configuration Release --no-build -- --smoke
@@ -120,8 +253,10 @@ jobs:
       - name: Historical save migration and rollback safety rehearsal
         run: dotnet run --project tools/NativeMigrationDiagnostics/BlackjackCasino.MigrationDiagnostics.csproj --configuration Release --no-build -- --rehearsal-smoke
 
-      - name: Native Windows real-WebView2 startup, routes and lobby regression
+      - name: Native WebView2 runtime, hover, focus and lobby regression
         shell: pwsh
+        env:
+          CASINO_EXPECT_RELEASE_NEWS: ${{ inputs.development && '1' || '' }}
         run: |
           New-Item -ItemType Directory -Path artifacts/native-runtime-smoke -Force | Out-Null
           dotnet run --project src/BlackjackCasino.NativeShell/BlackjackCasino.NativeShell.csproj --configuration Release --no-build -- --web-smoke 2>&1 |
@@ -137,29 +272,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Modern Blackjack controller regression
-        run: dotnet test tests/BlackjackCasino.Tests/BlackjackCasino.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~BlackjackTableControllerTests"
-
-      - name: Render audio audition tracks
-        run: dotnet run --project tools/AudioRender --configuration Release -- artifacts/audio-review
-
-      - name: Upload audio review
-        uses: actions/upload-artifact@v7
-        with:
-          name: casino-audio-review
-          path: artifacts/audio-review
-          retention-days: 14
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results
-          path: TestResults
-          if-no-files-found: ignore
-
-      - name: Publish preview updater
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
+      - name: Publish updater
         shell: pwsh
         run: |
           dotnet publish src/BlackjackCasino.Updater/BlackjackCasino.Updater.csproj `
@@ -168,11 +281,10 @@ jobs:
             --self-contained true `
             -p:PublishSingleFile=true `
             -p:DebugType=None `
-            -p:Version=$env:PREVIEW_VERSION `
-            --output artifacts/preview-updater
+            -p:Version=$env:VERSION `
+            --output artifacts/updater
 
-      - name: Publish native Windows casino and old-updater-compatible entrypoint
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
+      - name: Publish native Windows casino
         shell: pwsh
         run: |
           dotnet publish src/BlackjackCasino.NativeShell/BlackjackCasino.NativeShell.csproj `
@@ -181,38 +293,58 @@ jobs:
             --self-contained true `
             -p:PublishSingleFile=true `
             -p:DebugType=None `
-            -p:Version=$env:PREVIEW_VERSION `
-            --output artifacts/preview-app
+            -p:Version=$env:VERSION `
+            --output artifacts/app
+
+          # A pre-cutover updater still requires Desktop.exe to be in the
+          # incoming ZIP. This tiny WinForms shim is NOT WPF and delegates to
+          # NativeShell; old shortcuts and atomic recovery remain functional.
           dotnet publish src/BlackjackCasino.CompatLauncher/BlackjackCasino.CompatLauncher.csproj `
             --configuration Release `
             --runtime win-x64 `
             --self-contained true `
             -p:PublishSingleFile=true `
             -p:DebugType=None `
-            -p:Version=$env:PREVIEW_VERSION `
+            -p:Version=$env:VERSION `
             --output artifacts/compat-launcher
-          Copy-Item artifacts/compat-launcher/BlackjackCasino.Desktop.exe artifacts/preview-app/BlackjackCasino.Desktop.exe
-          New-Item -ItemType Directory -Path artifacts/preview-app/tools/updater -Force | Out-Null
-          Copy-Item artifacts/preview-updater/BlackjackCasino.Updater.exe artifacts/preview-app/tools/updater/BlackjackCasino.Updater.exe
+          Copy-Item artifacts/compat-launcher/BlackjackCasino.Desktop.exe artifacts/app/BlackjackCasino.Desktop.exe
+          New-Item -ItemType Directory -Path artifacts/app/tools/updater -Force | Out-Null
+          Copy-Item artifacts/updater/BlackjackCasino.Updater.exe artifacts/app/tools/updater/BlackjackCasino.Updater.exe
 
-      - name: Exclude offline migration tools from preview package
+      - name: Verify native package and frontend inventory
         shell: pwsh
         run: |
-          if (Test-Path artifacts/preview-app/BlackjackCasino.MigrationDiagnostics.exe) {
-            throw "Offline WPF migration diagnostics must not ship with the casino."
+          foreach ($page in @("lobby.html", "blackjack.html", "roulette.html", "poker.html",
+              "empire.html", "lounge.html", "reels.html", "indian-ruby.html", "neon-vault.html",
+              "nine-lives.html", "midnight-merge.html", "midnight-dice.html", "index.html")) {
+            if (!(Test-Path "artifacts/app/ModernFrontend/$page")) {
+              throw "NativeShell package lacks: $page"
+            }
+          }
+          foreach ($asset in @("index.html", "index.js", "index.wasm", "index.pck")) {
+            if (!(Test-Path "artifacts/app/ModernFrontend/manor3d/$asset")) {
+              throw "NativeShell package lacks Manor 3D: $asset"
+            }
+          }
+          foreach ($file in @("BlackjackCasino.NativeShell.exe", "BlackjackCasino.Desktop.exe",
+              "tools/updater/BlackjackCasino.Updater.exe")) {
+            if (!(Test-Path "artifacts/app/$file")) { throw "Native package lacks: $file" }
+          }
+          if (Test-Path artifacts/app/MidnightIndustries) { throw "Retired game must not be packaged" }
+          if (Test-Path artifacts/app/MidnightDescent) { throw "Retired game must not be packaged" }
+          if (Test-Path artifacts/app/BlackjackCasino.MigrationDiagnostics.exe) {
+            throw "The offline migration diagnostic executable must not be packaged."
+          }
+          if (Test-Path artifacts/app/native-development-default.flag) {
+            throw "Obsolete WPF redirection marker must not ship with the native release."
           }
 
-      - name: Verify retired standalone games are absent
+      - name: Exercise packaged casino and Gambit in actual WebView2
         shell: pwsh
+        env:
+          CASINO_EXPECT_RELEASE_NEWS: ${{ inputs.development && '1' || '' }}
         run: |
-          if (Test-Path artifacts/preview-app/MidnightIndustries) { throw "Retired game must not be packaged" }
-          if (Test-Path artifacts/preview-app/MidnightDescent) { throw "Retired game must not be packaged" }
-
-
-      - name: Exercise the packaged casino and Gambit story entry in WebView2
-        shell: pwsh
-        run: |
-          $app = (Resolve-Path artifacts/preview-app/BlackjackCasino.NativeShell.exe).Path
+          $app = (Resolve-Path artifacts/app/BlackjackCasino.NativeShell.exe).Path
           $process = Start-Process -FilePath $app -ArgumentList '--web-smoke' -Wait -PassThru -NoNewWindow
           if ($process.ExitCode -ne 0) { throw "Packaged WebView2 smoke failed ($($process.ExitCode))." }
 
@@ -220,60 +352,105 @@ jobs:
         run: |
           python tools/test_native_license_notices.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tools/native_license_notices.py artifacts/preview-app
+          python tools/native_license_notices.py artifacts/app
 
-      - name: Verify native browser artwork and game asset packaging
+      - name: Verify published native artwork and licensed soundtracks
         shell: pwsh
-        run: ./tools/verify_published_artwork.ps1 -AppDirectory artifacts/preview-app -OutputDirectory artifacts/published-artwork-smoke
+        run: ./tools/verify_published_artwork.ps1 -AppDirectory artifacts/app -OutputDirectory artifacts/published-artwork-smoke
 
-      - name: Upload packaged native artwork evidence
+      - name: Upload native packaged artwork evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: native-packaged-artwork
+          name: published-artwork-smoke
           path: artifacts/published-artwork-smoke
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Upload Windows preview
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
+      - name: Package development build
+        if: inputs.development
+        shell: pwsh
+        run: |
+          $appVersion = (Get-Item "artifacts/app/BlackjackCasino.NativeShell.exe").VersionInfo.ProductVersion.Split('+')[0]
+          if ($appVersion -ne $env:VERSION) {
+            throw "Packaged application version $appVersion does not match manifest version $env:VERSION."
+          }
+          $package = Join-Path $PWD "artifacts/blackjack-casino-win-x64.zip"
+          Compress-Archive -Path "artifacts/app/*" -DestinationPath $package -CompressionLevel Optimal
+
+          $hash = (Get-FileHash -Path $package -Algorithm SHA256).Hash
+          $size = (Get-Item $package).Length
+          $repo = "${{ github.repository }}"
+
+          $manifest = [ordered]@{
+            schemaVersion = 1
+            version = $env:VERSION
+            channel = "development"
+            publishedAt = (Get-Date).ToUniversalTime().ToString("o")
+            minimumUpdaterVersion = "0.1.0-preview.1"
+            package = [ordered]@{
+              # Version-specific CDN cache key: the Development release tag
+              # is mutable and the asset keeps its name after replacement.
+              # A stale cached manifest must never silently select another build.
+              url = "https://github.com/$repo/releases/download/development/blackjack-casino-win-x64.zip?revision=$env:VERSION"
+              sha256 = $hash
+              sizeBytes = $size
+            }
+            notesUrl = "https://github.com/$repo/releases/tag/development"
+          }
+
+          $manifest | ConvertTo-Json -Depth 5 | Set-Content -Path "artifacts/update-manifest.json" -Encoding utf8NoBOM
+          "$hash  blackjack-casino-win-x64.zip" | Set-Content -Path "artifacts/blackjack-casino-win-x64.zip.sha256" -Encoding ascii
+
+      - name: Verify installed and published player patchnotes
+        if: inputs.development
+        run: python tools/generate_release_notes.py --version $env:VERSION --channel development --output-json artifacts/release-notes.json --verify-package artifacts/blackjack-casino-win-x64.zip
+
+      - name: Verify release license notices
+        if: inputs.development
+        run: python tools/check_release_licenses.py artifacts/blackjack-casino-win-x64.zip
+
+      - name: Measure release package contents
+        if: inputs.development
+        run: python tools/report_package.py artifacts/blackjack-casino-win-x64.zip --output artifacts/package-size-report.json --verify-artwork
+
+      - name: Upload package size evidence
+        if: inputs.development
         uses: actions/upload-artifact@v7
         with:
-          name: blackjack-casino-preview-win-x64
-          path: artifacts/preview-app
+          name: package-size-report
+          path: artifacts/package-size-report.json
           if-no-files-found: error
           retention-days: 14
 
-  published-artwork:
-    runs-on: windows-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - name: Build local frontend
-        uses: ./.github/actions/frontend-build
-        with:
-          run-tests: 'false'
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
-      - name: Publish actual single-file NativeShell
-        run: dotnet publish src/BlackjackCasino.NativeShell/BlackjackCasino.NativeShell.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -o artifacts/single-file-app
-      - name: Publish backward-compatible WPF-free legacy-name shim
-        shell: pwsh
-        run: |
-          dotnet publish src/BlackjackCasino.CompatLauncher/BlackjackCasino.CompatLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -o artifacts/compat-shim
-          Copy-Item artifacts/compat-shim/BlackjackCasino.Desktop.exe artifacts/single-file-app/BlackjackCasino.Desktop.exe
-      - name: Collect native notices for artwork-only publish
-        run: python tools/native_license_notices.py artifacts/single-file-app --without-updater
-
-      - name: Decode and hash packaged React artwork
-        shell: pwsh
-        run: ./tools/verify_published_artwork.ps1 -AppDirectory artifacts/single-file-app -OutputDirectory artifacts/single-file-artwork-smoke
-      - name: Upload packaged native artwork regression
-        if: always()
+      - name: Upload validated Development candidate
+        if: inputs.development
         uses: actions/upload-artifact@v7
         with:
-          name: single-file-artwork-regression
-          path: artifacts/single-file-artwork-smoke
-          if-no-files-found: ignore
+          name: development-candidate
+          path: |
+            artifacts/blackjack-casino-win-x64.zip
+            artifacts/blackjack-casino-win-x64.zip.sha256
+            artifacts/update-manifest.json
+            artifacts/release-notes.json
+            artifacts/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Windows preview
+        if: ${{ !inputs.development }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blackjack-casino-preview-win-x64
+          path: artifacts/app
+          if-no-files-found: error
           retention-days: 14
+
+      - name: Upload frontend production output for manual inspection
+        if: github.event_name == 'workflow_dispatch' && !inputs.development
+        uses: actions/upload-artifact@v7
+        with:
+          name: modern-manor-frontend
+          path: frontend/dist
+          if-no-files-found: error
+          retention-days: 7

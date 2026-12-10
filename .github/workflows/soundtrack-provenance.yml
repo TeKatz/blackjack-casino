@@ -1,15 +1,11 @@
 name: Soundtrack provenance comparison
 
 on:
-  push:
-    branches: [dev]
-    paths:
-      - .github/workflows/soundtrack-provenance.yml
-      - tools/compare_soundtracks.py
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: soundtrack-provenance
@@ -36,6 +32,8 @@ jobs:
           path: docs/legal/audio-comparison.json
           if-no-files-found: error
       - name: Record actual comparison results on dev
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -44,3 +42,4 @@ jobs:
           git commit -m "docs: record soundtrack audio comparison evidence"
           # Non-force push: never overwrite intervening project changes.
           git push origin HEAD:refs/heads/dev
+          gh workflow run development-release.yml --ref dev

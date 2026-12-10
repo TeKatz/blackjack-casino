@@ -6,257 +6,54 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
+# Serialize publication: never interrupt a run while replacing the mutable
+# release. GitHub keeps only the newest pending run; obsolete candidates cannot publish.
 concurrency:
   group: development-release-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  publish-development:
-    # Only dev can publish the mutable Development channel; no other branch may replace its release.
+  validate:
     if: github.ref == 'refs/heads/dev'
+    uses: ./.github/workflows/ci.yml
+    with:
+      development: true
+
+  publish-development:
+    needs: validate
+    if: github.ref == 'refs/heads/dev' && needs.validate.outputs.version != ''
     runs-on: windows-latest
-    # Includes frontend/.NET tests, real native WinForms/WebView2 runtime smokes,
-    # direct NativeShell publish and an updater/checksum round trip.
-    timeout-minutes: 60
-
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.validate.outputs.version }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
         with:
-          fetch-depth: 0
+          name: development-candidate
+          path: artifacts
 
-      - name: Build and test casino frontend
-        uses: ./.github/actions/frontend-build
-
-      # Export after Vite rebuilds dist, and before MSBuild globs package it.
-      - name: Cache pinned Godot Windows toolchain
-        uses: ./.github/actions/godot-toolchain-cache
-
-      - name: Import, smoke-test and export Godot Manor bonus for WebView2
-        shell: pwsh
-        run: ./tools/build_manor_bonus_web.ps1 -OutputDirectory frontend/dist/manor3d
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Resolve development version
-        shell: pwsh
-        run: |
-          [xml]$props = Get-Content Directory.Build.props
-          $baseVersion = [string]$props.Project.PropertyGroup.VersionPrefix
-          if ([string]::IsNullOrWhiteSpace($baseVersion)) {
-            throw "Directory.Build.props does not define VersionPrefix."
-          }
-          $version = "$baseVersion-dev.${{ github.run_number }}"
-          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
-
-      - name: Generate player patchnotes from previous published Development
+      - name: Verify exact candidate before publication
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $raw = gh release view development --json targetCommitish
-          if ($LASTEXITCODE -ne 0 -or !$raw) { throw "Cannot resolve the previous published Development commit." }
-          $previous = [string](($raw | ConvertFrom-Json).targetCommitish)
-          if ([string]::IsNullOrWhiteSpace($previous)) { throw "Missing previous Development commit." }
-          # Re-running the already published commit must not replace its original
-          # change history with an empty HEAD..HEAD comparison.
-          if ($previous -eq "${{ github.sha }}") {
-            $notesDir = Join-Path $env:RUNNER_TEMP 'previous-development-news'
-            New-Item -ItemType Directory -Force -Path $notesDir | Out-Null
-            gh release download development --dir $notesDir --pattern release-notes.json --clobber
-            if ($LASTEXITCODE -ne 0) { throw "Cannot recover the existing Development changelog." }
-            $oldNotes = Get-Content (Join-Path $notesDir 'release-notes.json') -Raw | ConvertFrom-Json
-            if ($oldNotes.sourceCommit -ne $previous -or $oldNotes.channel -ne 'development') { throw "Previous Development changelog identity mismatch." }
-            $previous = [string]$oldNotes.previousCommit
+          $current = gh api "repos/${{ github.repository }}/git/ref/heads/dev" --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $current -ne "${{ github.sha }}") {
+            throw "Refusing to publish an obsolete Development candidate."
           }
-          python tools/test_player_news.py
-          if ($LASTEXITCODE -ne 0) { throw "Patchnote generator tests failed." }
-          python tools/generate_release_notes.py --version $env:VERSION --channel development --previous-ref "$previous" --output-json artifacts/release-notes.json --output-markdown artifacts/release-notes.md
-          if ($LASTEXITCODE -ne 0) { throw "Patchnote generation failed." }
-          "PlayerNewsFile=$(Join-Path $PWD 'artifacts/release-notes.json')" | Out-File -FilePath $env:GITHUB_ENV -Append
-
-      - name: Repository documentation and release guard
-        run: python tools/check_repo_contract.py
-
-      - name: Localization resource parity
-        run: python tools/check_localization.py
-
-      - name: Native German content coverage
-        run: python tools/check_localization_coverage.py --strict-shell
-
-      - name: Adventure localization sanity checks
-        run: python tools/check_adventure_localization.py
-
-      - name: Collection artwork coverage
-        run: python -X warn_default_encoding -W error::EncodingWarning tools/check_collection_art.py --check-generated
-
-      - name: Shared asset integrity
-        run: python tools/check_asset_layout.py --generated
-
-      - name: Restore
-        run: dotnet restore BlackjackCasino.sln
-
-      - name: Build
-        run: dotnet build BlackjackCasino.sln --configuration Release --no-restore -p:Version=${{ env.VERSION }}
-
-      - name: Test
-        run: dotnet test BlackjackCasino.sln --configuration Release --no-build
-
-      - name: WPF-free native shell protocol and storage smoke
-        run: dotnet run --project src/BlackjackCasino.NativeShell/BlackjackCasino.NativeShell.csproj --configuration Release --no-build -- --smoke
-
-      - name: Historical save migration and rollback safety rehearsal
-        run: dotnet run --project tools/NativeMigrationDiagnostics/BlackjackCasino.MigrationDiagnostics.csproj --configuration Release --no-build -- --rehearsal-smoke
-
-      - name: Native host migration and isolated storage regression
-        env:
-          CASINO_EXPECT_RELEASE_NEWS: '1'
-        run: dotnet run --project src/BlackjackCasino.NativeShell/BlackjackCasino.NativeShell.csproj --configuration Release --no-build -- --web-smoke
-
-      - name: Native-only production cutover contract
-        run: python tools/check_native_cutover.py
-
-      - name: Publish updater
-        shell: pwsh
-        run: |
-          dotnet publish src/BlackjackCasino.Updater/BlackjackCasino.Updater.csproj `
-            --configuration Release `
-            --runtime win-x64 `
-            --self-contained true `
-            -p:PublishSingleFile=true `
-            -p:DebugType=None `
-            -p:Version=$env:VERSION `
-            --output artifacts/updater
-
-      - name: Publish native Windows casino
-        shell: pwsh
-        run: |
-          dotnet publish src/BlackjackCasino.NativeShell/BlackjackCasino.NativeShell.csproj `
-            --configuration Release `
-            --runtime win-x64 `
-            --self-contained true `
-            -p:PublishSingleFile=true `
-            -p:DebugType=None `
-            -p:Version=$env:VERSION `
-            --output artifacts/app
-
-          # A pre-cutover updater still requires Desktop.exe to be in the
-          # incoming ZIP. This tiny WinForms shim is NOT WPF and delegates to
-          # NativeShell; old shortcuts and atomic recovery remain functional.
-          dotnet publish src/BlackjackCasino.CompatLauncher/BlackjackCasino.CompatLauncher.csproj `
-            --configuration Release `
-            --runtime win-x64 `
-            --self-contained true `
-            -p:PublishSingleFile=true `
-            -p:DebugType=None `
-            -p:Version=$env:VERSION `
-            --output artifacts/compat-launcher
-          Copy-Item artifacts/compat-launcher/BlackjackCasino.Desktop.exe artifacts/app/BlackjackCasino.Desktop.exe
-          New-Item -ItemType Directory -Path artifacts/app/tools/updater -Force | Out-Null
-          Copy-Item artifacts/updater/BlackjackCasino.Updater.exe artifacts/app/tools/updater/BlackjackCasino.Updater.exe
-
-      - name: Verify native package and frontend inventory
-        shell: pwsh
-        run: |
-          foreach ($page in @("lobby.html", "blackjack.html", "roulette.html", "poker.html",
-              "empire.html", "lounge.html", "reels.html", "indian-ruby.html", "neon-vault.html",
-              "nine-lives.html", "midnight-merge.html", "midnight-dice.html", "index.html")) {
-            if (!(Test-Path "artifacts/app/ModernFrontend/$page")) {
-              throw "NativeShell package lacks: $page"
-            }
+          $manifest = Get-Content artifacts/update-manifest.json -Raw | ConvertFrom-Json
+          $notes = Get-Content artifacts/release-notes.json -Raw | ConvertFrom-Json
+          $package = Get-Item artifacts/blackjack-casino-win-x64.zip
+          $hash = (Get-FileHash $package.FullName -Algorithm SHA256).Hash
+          $checksum = (Get-Content artifacts/blackjack-casino-win-x64.zip.sha256 -Raw).Split(' ')[0]
+          if ($notes.sourceCommit -ne "${{ github.sha }}" -or $notes.version -ne $env:VERSION -or $notes.channel -ne "development" -or $manifest.version -ne $env:VERSION -or $manifest.channel -ne "development" -or $manifest.package.sha256 -ne $hash -or $checksum -ne $hash -or $manifest.package.sizeBytes -ne $package.Length) {
+            throw "Development artifact identity or integrity mismatch."
           }
-          foreach ($asset in @("index.html", "index.js", "index.wasm", "index.pck")) {
-            if (!(Test-Path "artifacts/app/ModernFrontend/manor3d/$asset")) {
-              throw "NativeShell package lacks Manor 3D: $asset"
-            }
-          }
-          foreach ($file in @("BlackjackCasino.NativeShell.exe", "BlackjackCasino.Desktop.exe",
-              "tools/updater/BlackjackCasino.Updater.exe")) {
-            if (!(Test-Path "artifacts/app/$file")) { throw "Native package lacks: $file" }
-          }
-          if (Test-Path artifacts/app/MidnightIndustries) { throw "Retired game must not be packaged" }
-          if (Test-Path artifacts/app/MidnightDescent) { throw "Retired game must not be packaged" }
-          if (Test-Path artifacts/app/BlackjackCasino.MigrationDiagnostics.exe) {
-            throw "The offline migration diagnostic executable must not be packaged."
-          }
-          if (Test-Path artifacts/app/native-development-default.flag) {
-            throw "Obsolete WPF redirection marker must not ship with the native release."
-          }
-
-      - name: Collect exact native runtime and SDK notices
-        run: |
-          python tools/test_native_license_notices.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tools/native_license_notices.py artifacts/app
-
-      - name: Verify published native artwork and licensed soundtracks
-        shell: pwsh
-        run: ./tools/verify_published_artwork.ps1 -AppDirectory artifacts/app -OutputDirectory artifacts/published-artwork-smoke
-
-      - name: Upload native packaged artwork evidence
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: published-artwork-smoke
-          path: artifacts/published-artwork-smoke
-          if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Package development build
-        shell: pwsh
-        run: |
-          $appVersion = (Get-Item "artifacts/app/BlackjackCasino.NativeShell.exe").VersionInfo.ProductVersion.Split('+')[0]
-          if ($appVersion -ne $env:VERSION) {
-            throw "Packaged application version $appVersion does not match manifest version $env:VERSION."
-          }
-          $package = Join-Path $PWD "artifacts/blackjack-casino-win-x64.zip"
-          Compress-Archive -Path "artifacts/app/*" -DestinationPath $package -CompressionLevel Optimal
-
-          $hash = (Get-FileHash -Path $package -Algorithm SHA256).Hash
-          $size = (Get-Item $package).Length
-          $repo = "${{ github.repository }}"
-
-          $manifest = [ordered]@{
-            schemaVersion = 1
-            version = $env:VERSION
-            channel = "development"
-            publishedAt = (Get-Date).ToUniversalTime().ToString("o")
-            minimumUpdaterVersion = "0.1.0-preview.1"
-            package = [ordered]@{
-              # Version-specific CDN cache key: the Development release tag
-              # is mutable and the asset keeps its name after replacement.
-              # A stale cached manifest must never silently select another build.
-              url = "https://github.com/$repo/releases/download/development/blackjack-casino-win-x64.zip?revision=$env:VERSION"
-              sha256 = $hash
-              sizeBytes = $size
-            }
-            notesUrl = "https://github.com/$repo/releases/tag/development"
-          }
-
-          $manifest | ConvertTo-Json -Depth 5 | Set-Content -Path "artifacts/update-manifest.json" -Encoding utf8NoBOM
-          "$hash  blackjack-casino-win-x64.zip" | Set-Content -Path "artifacts/blackjack-casino-win-x64.zip.sha256" -Encoding ascii
-
-      - name: Verify installed and published player patchnotes
-        run: python tools/generate_release_notes.py --version $env:VERSION --channel development --output-json artifacts/release-notes.json --verify-package artifacts/blackjack-casino-win-x64.zip
-
-      - name: Verify release license notices
-        run: python tools/check_release_licenses.py artifacts/blackjack-casino-win-x64.zip
-
-      - name: Measure release package contents
-        run: python tools/report_package.py artifacts/blackjack-casino-win-x64.zip --output artifacts/package-size-report.json --verify-artwork
-
-      - name: Upload package size evidence
-        uses: actions/upload-artifact@v7
-        with:
-          name: package-size-report
-          path: artifacts/package-size-report.json
-          if-no-files-found: error
-          retention-days: 14
 
       - name: Publish mutable development channel
         shell: pwsh

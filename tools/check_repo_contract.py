@@ -124,21 +124,19 @@ def main() -> int:
             if target not in importer_source:
                 problems.append(f"Music importer must target Development publisher: {target}")
 
-    # Every active development code path needs CI on ordinary branch pushes.
+    # Ordinary dev pushes call the consolidated CI from the guarded publisher.
     if filter_match:
-        active_branch = filter_match.group(1)
-        for path in (
-            ".github/workflows/ci.yml",
-            ".github/workflows/repository-hygiene.yml",
-            ".github/workflows/modern-frontend.yml",
-            ".github/workflows/presentation-regression.yml",
-            ".github/workflows/godot-manor.yml",
-        ):
-            candidate = ROOT / path
-            if candidate.is_file():
-                config = candidate.read_text(encoding="utf-8")
-                if not re.search(r"(?m)^\s*branches:\s*\[[^\n]*\b" + re.escape(active_branch) + r"\b", config):
-                    problems.append(f"{path}: missing Development branch {active_branch!r} push trigger")
+        ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        if "workflow_call:" not in ci or "uses: ./.github/workflows/ci.yml" not in workflow:
+            problems.append("Development must invoke the reusable CI pipeline")
+        if "needs: validate" not in workflow or "name: development-candidate" not in workflow:
+            problems.append("Development publication must depend on validated CI artifacts")
+        if not re.search(r"(?m)^\s*branches:\s*\[[^\n]*\bmain\b", ci):
+            problems.append("CI must cover the integration branch")
+        for obsolete in ("repository-hygiene.yml", "modern-frontend.yml",
+                         "presentation-regression.yml", "godot-manor.yml"):
+            if (ROOT / ".github/workflows" / obsolete).exists():
+                problems.append(f"Redundant standalone workflow: {obsolete}")
 
     # Custom lobby illustrations are static image resources, not DOM-generated
     # placeholders. Validate every pair during ordinary repository-contract CI.

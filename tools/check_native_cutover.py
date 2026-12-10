@@ -85,7 +85,10 @@ def main():
     launcher = read("src/BlackjackCasino.HostShared/UpdaterLauncher.cs")
     require('startInfo.ArgumentList.Add("BlackjackCasino.NativeShell.exe")' in launcher,
             "Updater must restart the actual NativeShell executable")
-    for workflow in (".github/workflows/development-release.yml", ".github/workflows/release.yml"):
+    publisher = read(".github/workflows/development-release.yml")
+    require("uses: ./.github/workflows/ci.yml" in publisher and "needs: validate" in publisher,
+            "Development must use the tested shared CI package")
+    for workflow in (".github/workflows/ci.yml", ".github/workflows/release.yml"):
         content = read(workflow)
         require("dotnet publish src/BlackjackCasino.NativeShell/" in content,
                 f"{workflow}: NativeShell missing from release")
