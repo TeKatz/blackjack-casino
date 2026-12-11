@@ -62,7 +62,7 @@ public sealed class AdaptiveVideoSlotTests
         var grid = new[] {
             IndianRubySymbol.Ace, IndianRubySymbol.King, IndianRubySymbol.Queen, IndianRubySymbol.Jack, IndianRubySymbol.Ten,
             IndianRubySymbol.King, IndianRubySymbol.Queen, IndianRubySymbol.Jack, IndianRubySymbol.Ten, IndianRubySymbol.Ace,
-            IndianRubySymbol.Queen, IndianRubySymbol.Jack, IndianRubySymbol.Ten, IndianRubySymbol.Ace, IndianRubySymbol.Elephant };
+            IndianRubySymbol.Spices, IndianRubySymbol.Jack, IndianRubySymbol.Ten, IndianRubySymbol.Ace, IndianRubySymbol.Elephant };
         IndianRubySpinResult original = Ruby(200, grid).Spin(100);
         IndianRubySpinResult result = Ruby(200, grid).Spin(100, Eligible);
         Assert.Equal(0m, original.Payout);
