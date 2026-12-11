@@ -1,5 +1,6 @@
 // Finite, spatially overlapping galaxy reservoirs. All mass is exact integer
 // milli-units; independent shells can be captured and swallowed concurrently.
+import {abilities,evolutionIndex,matterType,matterTypes,milestoneBonus} from './singularityContent';
 export const GALAXY_MASS=10n**63n;
 export const INITIAL_MASS=1000;
 export const OFFLINE_MS=8*3600*1000;
@@ -27,7 +28,7 @@ function targetSeconds(exponent:number){
 }
 export const bands=Array.from({length:58},(_,i)=>{
  const exponent=i+3,end=10n**BigInt(exponent+3),start=i===0?0n:10n**BigInt(exponent+2);
- return {exponent,size:end-start,radius:12+i*4.7,spread:7.5,region:regions.findIndex(r=>exponent<=r.end),count:500+i*57};
+ return {exponent,size:end-start,radius:12+i*4.7,spread:7.5,region:regions.findIndex(r=>exponent<=r.end),type:matterType(exponent),count:500+i*57};
 });
 export const PARTICLE_COUNT=bands.reduce((n,b)=>n+b.count,0);
 export const research=[
@@ -38,16 +39,16 @@ export const research=[
  {id:'tides',name:['Tidal disruption','Gezeitenzerstörung'],description:['Stronger deformation of incoming streams','Stärkere Verformung und Zerlegung der Materieströme'],base:1e5,growth:22,unlock:1e6,max:40},
  {id:'auto',name:['Automatic gravity pulse','Automatischer Gravitationsimpuls'],description:['Activate pulses on cooldown, including offline','Impulse bei Abklingende, auch offline'],base:1e7,growth:1,unlock:1e8,max:1},
 ] as const;
-export type State={version:3;absorbed:string;disk:string;swallowed:string[];captured:string[];energy:number;levels:number[];savedAt:number;pulseUntil:number;cooldownUntil:number;seconds:number;lastCapture:number;lastAbsorption:number};
-export const fresh=(now:number):State=>({version:3,absorbed:'0',disk:'0',swallowed:bands.map(()=> '0'),captured:bands.map(()=> '0'),energy:0,levels:research.map(()=>0),savedAt:now,pulseUntil:0,cooldownUntil:0,seconds:0,lastCapture:0,lastAbsorption:0});
+export type State={version:3;absorbed:string;disk:string;swallowed:string[];captured:string[];energy:number;levels:number[];savedAt:number;pulseUntil:number;cooldownUntil:number;seconds:number;lastCapture:number;lastAbsorption:number;abilityUntil:number[];abilityCooldown:number[];anomalyRegion:number;peakAbsorption:number};
+export const fresh=(now:number):State=>({version:3,absorbed:'0',disk:'0',swallowed:bands.map(()=> '0'),captured:bands.map(()=> '0'),energy:0,levels:research.map(()=>0),savedAt:now,pulseUntil:0,cooldownUntil:0,seconds:0,lastCapture:0,lastAbsorption:0,abilityUntil:abilities.map(()=>0),abilityCooldown:abilities.map(()=>0),anomalyRegion:0,peakAbsorption:0});
 export function normalize(raw:unknown,now:number):State{
  if(!raw||typeof raw!=='object'||(raw as Partial<State>).version!==3)return fresh(now);
  const s=raw as Partial<State>,a=bands.map((b,i)=>ledger(Array.isArray(s.swallowed)?s.swallowed[i]:null,b.size)),d=bands.map((b,i)=>ledger(Array.isArray(s.captured)?s.captured[i]:null,b.size-a[i]));
  const absorbed=a.reduce((n,v)=>n+v,0n),disk=d.reduce((n,v)=>n+v,0n);
- return {version:3,absorbed:absorbed.toString(),disk:disk.toString(),swallowed:a.map(String),captured:d.map(String),energy:safe(s.energy,toMass(absorbed)*5),
+ return {version:3,absorbed:absorbed.toString(),disk:disk.toString(),swallowed:a.map(String),captured:d.map(String),energy:safe(s.energy,toMass(absorbed)*8),
  levels:research.map((r,i)=>Math.floor(safe(Array.isArray(s.levels)?s.levels[i]:0,r.max))),
  savedAt:typeof s.savedAt==='number'&&Number.isFinite(s.savedAt)?Math.min(now,Math.max(0,s.savedAt)):now,
- pulseUntil:safe(s.pulseUntil,now+12000),cooldownUntil:safe(s.cooldownUntil,now+45000),seconds:safe(s.seconds,1e12),lastCapture:safe(s.lastCapture,1e60),lastAbsorption:safe(s.lastAbsorption,1e60)};
+ pulseUntil:safe(s.pulseUntil,now+12000),cooldownUntil:safe(s.cooldownUntil,now+45000),seconds:safe(s.seconds,1e12),lastCapture:safe(s.lastCapture,1e60),lastAbsorption:safe(s.lastAbsorption,1e60),abilityUntil:abilities.map((v,i)=>safe(s.abilityUntil?.[i],now+v.duration*1000)),abilityCooldown:abilities.map((v,i)=>safe(s.abilityCooldown?.[i],now+v.cooldown*1000)),anomalyRegion:Math.floor(safe(s.anomalyRegion,regions.length-1)),peakAbsorption:Math.max(safe(s.peakAbsorption,1e60),safe(s.lastAbsorption,1e60))};
 }
 export const absorbedMass=(s:State)=>toMass(BigInt(s.absorbed));
 export const blackHoleMass=(s:State)=>INITIAL_MASS+absorbedMass(s);
@@ -59,12 +60,16 @@ export function bandFraction(s:State,i:number,includeDisk=false){return fraction
 export function regionFraction(s:State,i:number){let n=0,d=0;for(let j=0;j<bands.length;j++)if(bands[j].region===i){n+=bandFraction(s,j)*bands[j].count;d+=bands[j].count;}return n/d;}
 export function overallFraction(s:State){return fraction(BigInt(s.absorbed),GALAXY_MASS);}
 export function objectsRemaining(s:State){return bands.reduce((n,b,i)=>n+b.count-Math.floor(bandFraction(s,i)*b.count),0);}
+export function matterProgress(s:State,type:number){let total=0,cleared=0;for(let i=0;i<bands.length;i++)if(bands[i].type===type){total+=bands[i].count;cleared+=Math.floor(bandFraction(s,i)*bands[i].count);}return {total,cleared};}
+export function abilityActive(s:State,i:number,at=s.savedAt){return (s.abilityUntil[i]??0)>at;}
+export function activateAbility(s:State,i:number,now:number,region=0):State{if(!Number.isInteger(i)||i<0||i>=abilities.length||completed(s)||blackHoleMass(s)<abilities[i].mass||now<(s.abilityCooldown[i]??0))return s;return {...s,abilityUntil:s.abilityUntil.map((v,j)=>j===i?now+abilities[i].duration*1000:v),abilityCooldown:s.abilityCooldown.map((v,j)=>j===i?now+abilities[i].cooldown*1000:v),anomalyRegion:i===3?Math.floor(safe(region,regions.length-1)):s.anomalyRegion};}
+function bonusReach(mass:number,wave:boolean,chain:boolean){return (wave?16:0)+(chain?22:0)+(evolutionIndex(mass)>=5?6:0);}
 export function fieldRadiusFor(mass:number,levels:number[],active=false){return Math.min(315,22+4.7*Math.max(0,Math.log10(mass)-3)+50*(1-Math.exp(-levels[0]/15))+(active?11:0));}
-export function fieldRadius(s:State){return fieldRadiusFor(blackHoleMass(s),s.levels,s.savedAt<s.pulseUntil);}
-export function horizonRadius(s:State){return Math.min(119,2.4+1.55*Math.max(0,Math.log10(blackHoleMass(s))-3)+24*(1-Math.exp(-s.levels[2]/18)));}
+export function fieldRadius(s:State){return Math.min(315,fieldRadiusFor(blackHoleMass(s),s.levels,s.savedAt<s.pulseUntil)+bonusReach(blackHoleMass(s),abilityActive(s,0),abilityActive(s,4)));}
+export function horizonRadius(s:State){return Math.min(126,2.4+1.55*Math.max(0,Math.log10(blackHoleMass(s))-3)+24*(1-Math.exp(-s.levels[2]/18))+evolutionIndex(blackHoleMass(s))*.85);}
 export function orbitSpeed(s:State){return 1+.08*s.levels[1];}
 export function reachWeight(radius:number,i:number){const b=bands[i];return Math.round(1000*Math.max(0,Math.min(1,(radius-(b.radius-b.spread))/(2*b.spread))));}
-export function affectedObjects(s:State){const field=fieldRadius(s);return bands.reduce((n,b,i)=>n+Math.round(b.count*(1-bandFraction(s,i,true))*reachWeight(field,i)/1000),0);}
+export function affectedObjects(s:State){const field=fieldRadius(s);return bands.reduce((n,b,i)=>n+Math.round(b.count*(1-bandFraction(s,i,true))*Math.min(1000,reachWeight(field,i)+(abilityActive(s,3)&&b.region===s.anomalyRegion?550:0))/1000),0);}
 function budgetRate(mass:number,levels:number[],pulse:boolean){
  const log=Math.log10(mass),base=Math.max(2,mass*Math.LN10/targetSeconds(Math.max(3,Math.floor(log)+1)));
  // Additive, diminishing bonuses prevent stacked research from collapsing
@@ -74,9 +79,10 @@ function budgetRate(mass:number,levels:number[],pulse:boolean){
  const tides=.30*(1-Math.exp(-levels[4]/6))+.005*levels[4];
  return base*(1+reach+drag+tides)*(pulse?1.8:1);
 }
+export function potentialCaptureRate(s:State){return budgetRate(blackHoleMass(s),s.levels,s.savedAt<s.pulseUntil)*milestoneBonus(blackHoleMass(s),PARTICLE_COUNT-objectsRemaining(s)).capture*(abilityActive(s,4)?1.5:1)*(abilityActive(s,2)?1.18:1);}
 export function captureRate(s:State){return s.lastCapture;}
 export function absorptionRate(s:State){return s.lastAbsorption;}
-export function processingCapacity(s:State){return budgetRate(blackHoleMass(s),s.levels,false)*(1.2+.085*s.levels[2]);}
+export function processingCapacity(s:State){return budgetRate(blackHoleMass(s),s.levels,false)*(1.2+.085*s.levels[2])*(abilityActive(s,1)?3:1)*(evolutionIndex(blackHoleMass(s))>=6?1.12:1);}
 export function researchCost(s:State,i:number){return research[i].base*research[i].growth**s.levels[i];}
 export function researchUnlocked(s:State,i:number){return blackHoleMass(s)>=research[i].unlock;}
 export function buy(s:State,i:number):State{
@@ -108,23 +114,30 @@ export function advance(s:State,now:number):State{
  const a=s.swallowed.map(BigInt),d=s.captured.map(BigInt);
  let absorbed=BigInt(s.absorbed),disk=BigInt(s.disk),energy=s.energy,seconds=s.seconds,pulseUntil=s.pulseUntil,cooldownUntil=s.cooldownUntil,lastCapture=0,lastAbsorption=0;
  const levels=s.levels,efficiency=1+.08*levels[3];
+ let peak=s.peakAbsorption,cleared=PARTICLE_COUNT-objectsRemaining(s);
+ const countFor=(i:number)=>Math.floor(fraction(a[i],bands[i].size)*bands[i].count);
  while(t+1000<=now&&absorbed<GALAXY_MASS){
   if(levels[5]>0&&t>=cooldownUntil){pulseUntil=t+12000;cooldownUntil=t+45000;}
-  const mass=INITIAL_MASS+toMass(absorbed),pulse=t<pulseUntil,field=fieldRadiusFor(mass,levels,pulse),rate=budgetRate(mass,levels,pulse);
+  const mass=INITIAL_MASS+toMass(absorbed),pulse=t<pulseUntil,wave=abilityActive(s,0,t),overdrive=abilityActive(s,1,t),tidal=abilityActive(s,2,t),anomaly=abilityActive(s,3,t),chain=abilityActive(s,4,t),evolution=evolutionIndex(mass),bonuses=milestoneBonus(mass,cleared);
+  const field=Math.min(315,fieldRadiusFor(mass,levels,pulse)+bonusReach(mass,wave,chain)),rate=budgetRate(mass,levels,pulse)*bonuses.capture*(chain?1.5:1)*(tidal?1.18:1);
   const indices:number[]=[],weights:number[]=[];
   for(let i=0;i<bands.length;i++){
-   const w=reachWeight(field,i);if(!w)break;
-   if(a[i]+d[i]<bands[i].size){indices.push(i);weights.push(w);}
+   const b=bands[i],type=matterTypes[b.type],local=reachWeight(field,i),remote=anomaly&&b.region===s.anomalyRegion?550:0;
+   if(!local&&!remote){if(!anomaly)break;continue;}
+   const resistance=tidal&&type.resistance>1?1+(type.resistance-1)*.25:type.resistance;
+   const w=Math.max(1,Math.round((local+remote)/resistance));
+   if(a[i]+d[i]<b.size){indices.push(i);weights.push(w);}
   }
   const incoming=distribute(units(rate),indices,weights,i=>bands[i].size-a[i]-d[i],(i,v)=>{d[i]+=v;});
   disk+=incoming;
   const drainIndices:number[]=[],drainWeights:number[]=[];
   if(disk>0n)for(let i=0;i<d.length;i++)if(d[i]>0n){drainIndices.push(i);drainWeights.push(Math.max(1,Math.round(Number(d[i])*100000/Number(disk))));}
-  const capacity=budgetRate(mass,levels,false)*(1.2+.085*levels[2]);
-  const drain=distribute(units(Math.min(capacity,Math.max(.001,rate*.35,toMass(disk)/10))),drainIndices,drainWeights,i=>d[i],(i,v)=>{d[i]-=v;a[i]+=v;});
-  absorbed+=drain;disk-=drain;energy+=toMass(drain)*efficiency;
-  lastCapture=toMass(incoming);lastAbsorption=toMass(drain);
+  const capacity=budgetRate(mass,levels,false)*(1.2+.085*levels[2])*(overdrive?3:1)*(evolution>=6?1.12:1);
+  let earned=0;
+  const drain=distribute(units(Math.min(capacity,Math.max(.001,rate*.35,toMass(disk)/(overdrive?3:10)))),drainIndices,drainWeights,i=>d[i],(i,v)=>{const before=countFor(i);d[i]-=v;a[i]+=v;cleared+=countFor(i)-before;earned+=toMass(v)*matterTypes[bands[i].type].energy;});
+  absorbed+=drain;disk-=drain;energy+=earned*efficiency*bonuses.energy;
+  lastCapture=toMass(incoming);lastAbsorption=toMass(drain);peak=Math.max(peak,lastAbsorption);
   t+=1000;seconds++;
  }
- return {...s,absorbed:String(absorbed),disk:String(disk),swallowed:a.map(String),captured:d.map(String),energy,seconds,pulseUntil,cooldownUntil,lastCapture,lastAbsorption,savedAt:absorbed===GALAXY_MASS?now:t};
+ return {...s,absorbed:String(absorbed),disk:String(disk),swallowed:a.map(String),captured:d.map(String),energy,seconds,pulseUntil,cooldownUntil,lastCapture,lastAbsorption,peakAbsorption:peak,savedAt:absorbed===GALAXY_MASS?now:t};
 }

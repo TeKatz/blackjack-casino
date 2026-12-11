@@ -1,24 +1,27 @@
-import {bands,bandFraction,fieldRadius,horizonRadius,orbitSpeed,regions,PARTICLE_COUNT,diskMass,blackHoleMass} from './singularityModel';
+import {bands,bandFraction,fieldRadius,horizonRadius,orbitSpeed,regions,PARTICLE_COUNT,diskMass,blackHoleMass,abilityActive} from './singularityModel';
 import type {State} from './singularityModel';
+import {matterTypes,evolutions,evolutionIndex} from './singularityContent';
 
 // Stable GPU vertices: radius, angle, mass-reservoir index, rank, size,
 // brightness, and RGB. No per-frame particle allocations or geometry rebuilds.
 export const STAR_STRIDE=9;
+const regionRanges=regions.map((_,i)=>[bands.findIndex(b=>b.region===i),bands.length-1-[...bands].reverse().findIndex(b=>b.region===i)] as const);
 const random=(i:number)=>{const x=Math.sin(i*12.9898+78.233)*43758.5453;return x-Math.floor(x);};
 const clamp=(v:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,v));
 export function generateGalaxy(){
  const data=new Float32Array(PARTICLE_COUNT*STAR_STRIDE);
  let offset=0,seed=1;
  for(let i=0;i<bands.length;i++){
-  const b=bands[i],color=regions[b.region].color;
+  const b=bands[i],color=regions[b.region].color,type=matterTypes[b.type];
   for(let j=0;j<b.count;j++,seed++){
    const rank=(j+.5)/b.count,r=Math.max(4,b.radius+(rank*2-1)*b.spread),arm=j%4;
    // Dense winding arms, irregular clusters, and scattered inter-arm matter.
    const diffuse=random(seed*13)<.19;
    const a=diffuse?random(seed*17)*Math.PI*2:arm*Math.PI/2+r*.024+(random(seed*7)-.5)*(.24+.27*r/285)+.075*Math.sin(r*.38+arm*2);
-   const bright=random(seed*5),size=.52+Math.pow(bright,5)*1.6;
+   const bright=random(seed*5),size=(.52+Math.pow(bright,5)*1.6)*(j%13===0?type.size:1);
    const tint=random(seed*3),red=((color>>16)&255)/255,green=((color>>8)&255)/255,blue=(color&255)/255;
-   data.set([r,a,i,rank,size,bright,red*(.84+.16*tint),green*(.83+.17*tint),blue],offset);
+   const blend=j%13===0?.75:.14,tc=type.color;
+   data.set([r,a,i,rank,size,bright,red*(.84+.16*tint)*(1-blend)+((tc>>16)&255)/255*blend,green*(.83+.17*tint)*(1-blend)+((tc>>8)&255)/255*blend,blue*(1-blend)+(tc&255)/255*blend],offset);
    offset+=STAR_STRIDE;
   }
  }
@@ -32,6 +35,7 @@ in vec3 aColor;
 uniform vec2 uFractions[58];
 uniform vec2 uViewport;
 uniform float uScale,uTime,uField,uHorizon,uDrag,uTides,uPixelRatio,uPulse;
+uniform vec2 uAnomalyRange;
 out vec3 vColor;
 out float vAlpha;
 void main(){
@@ -40,7 +44,7 @@ void main(){
  float rank=aOrbit.w,r=aOrbit.x,angle=aOrbit.y;
  if(rank<=f.x){gl_Position=vec4(3.,3.,0.,1.);gl_PointSize=1.;vAlpha=0.;vColor=aColor;return;}
  float bound=step(rank,f.y);
- float influence=clamp((uField-r+3.)/12.,0.,1.);
+ float influence=max(clamp((uField-r+3.)/12.,0.,1.),.65*step(uAnomalyRange.x,aOrbit.z)*step(aOrbit.z,uAnomalyRange.y));
  float orbit=.085*pow(48./max(12.,r),.92);
  float phase=uTime*orbit+influence*.25*(uDrag-1.)*sin(uTime*orbit*1.5+angle);
  float inflow=clamp((f.y-rank)/max(.0000001,f.y-f.x),0.,1.);
@@ -97,7 +101,7 @@ export function createGalaxyRenderer(glCanvas:HTMLCanvasElement,overlay:HTMLCanv
     const loc=gl.getAttribLocation(program,name);if(loc<0)throw Error('attribute unavailable');
     gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,count,gl.FLOAT,false,STAR_STRIDE*4,start*4);
    }
-   for(const n of ['uFractions[0]','uViewport','uScale','uTime','uField','uHorizon','uDrag','uTides','uPixelRatio','uPulse'])uniforms[n]=gl.getUniformLocation(program,n);
+   for(const n of ['uFractions[0]','uViewport','uScale','uTime','uField','uHorizon','uDrag','uTides','uPixelRatio','uPulse','uAnomalyRange'])uniforms[n]=gl.getUniformLocation(program,n);
    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.clearColor(.012,.014,.028,1);gpu=true;glCanvas.style.visibility='visible';onMode('gpu');
   }catch{release();gpu=false;glCanvas.style.visibility='hidden';onMode('fallback');}
  }
@@ -111,14 +115,15 @@ export function createGalaxyRenderer(glCanvas:HTMLCanvasElement,overlay:HTMLCanv
  }
  function draw(s:State,time:number,zoom:number,motion:boolean,flash:number){
   if(disposed)return;
-  const horizon=horizonRadius(s),field=fieldRadius(s),drag=orbitSpeed(s),tides=s.levels[4],pulse=s.savedAt<s.pulseUntil;
+  const horizon=horizonRadius(s),field=fieldRadius(s),drag=orbitSpeed(s),tides=s.levels[4]+(abilityActive(s,2)?14:0),pulse=s.savedAt<s.pulseUntil;
+  const anomaly=abilityActive(s,3),first=anomaly?regionRanges[s.anomalyRegion][0]:99,last=anomaly?regionRanges[s.anomalyRegion][1]:-1;
   scale=Math.min(width/610,height/520)*zoom;
   for(let i=0;i<bands.length;i++){fractions[i*2]=bandFraction(s,i);fractions[i*2+1]=bandFraction(s,i,true);}
   if(gpu&&gl&&program&&vao){
    gl.viewport(0,0,glCanvas.width,glCanvas.height);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);gl.bindVertexArray(vao);
    gl.uniform2fv(uniforms['uFractions[0]'],fractions);gl.uniform2f(uniforms.uViewport,glCanvas.width,glCanvas.height);
    gl.uniform1f(uniforms.uScale,scale*dpr);gl.uniform1f(uniforms.uTime,time);gl.uniform1f(uniforms.uField,field);gl.uniform1f(uniforms.uHorizon,horizon);
-   gl.uniform1f(uniforms.uDrag,drag);gl.uniform1f(uniforms.uTides,tides);gl.uniform1f(uniforms.uPixelRatio,dpr);gl.uniform1f(uniforms.uPulse,pulse?1:0);
+   gl.uniform1f(uniforms.uDrag,drag);gl.uniform1f(uniforms.uTides,tides);gl.uniform1f(uniforms.uPixelRatio,dpr);gl.uniform1f(uniforms.uPulse,pulse?1:0);gl.uniform2f(uniforms.uAnomalyRange,first,last);
    gl.drawArrays(gl.POINTS,0,PARTICLE_COUNT);
   }
   ctx!.setTransform(dpr,0,0,dpr,0,0);ctx!.clearRect(0,0,width,height);
@@ -128,7 +133,7 @@ export function createGalaxyRenderer(glCanvas:HTMLCanvasElement,overlay:HTMLCanv
    for(let j=0;j<PARTICLE_COUNT;j+=10){
     const o=j*STAR_STRIDE,r=vertices[o],angle=vertices[o+1],band=vertices[o+2],rank=vertices[o+3],size=vertices[o+4],bright=vertices[o+5],a=fractions[band*2],b=fractions[band*2+1];
     if(rank<=a)continue;
-    const bound=rank<=b,influence=clamp((field-r+3)/12,0,1),orbit=.085*Math.pow(48/Math.max(12,r),.92),phase=time*orbit+influence*.25*(drag-1)*Math.sin(time*orbit*1.5+angle),inflow=bound?clamp((b-rank)/Math.max(.0000001,b-a),0,1):0;
+    const bound=rank<=b,influence=Math.max(clamp((field-r+3)/12,0,1),band>=first&&band<=last?.65:0),orbit=.085*Math.pow(48/Math.max(12,r),.92),phase=time*orbit+influence*.25*(drag-1)*Math.sin(time*orbit*1.5+angle),inflow=bound?clamp((b-rank)/Math.max(.0000001,b-a),0,1):0;
     const eccentric=r*(1-Math.min(.46,influence*(.12+(pulse?.05:0)+.022*tides))*(.5+.5*Math.sin(angle+phase*1.6)));
     const radius=bound?r+(horizon+1.6-r)*(.15+.85*inflow):eccentric,theta=angle+phase+(bound?inflow*(2.4+.22*drag):0)+influence*.35*Math.sin(phase*1.5+rank*18);
     ctx!.fillStyle='rgba('+Math.round(vertices[o+6]*255)+','+Math.round(vertices[o+7]*255)+','+Math.round(vertices[o+8]*255)+','+(.27+.5*bright)+')';
@@ -138,14 +143,17 @@ export function createGalaxyRenderer(glCanvas:HTMLCanvasElement,overlay:HTMLCanv
   const ring=(r:number,y:number,color:string,w:number)=>{ctx!.beginPath();ctx!.ellipse(0,0,r,r*y,0,0,Math.PI*2);ctx!.strokeStyle=color;ctx!.lineWidth=w;ctx!.stroke();};
   if(field<315)ring(field,.83,pulse?'rgba(255,195,132,.60)':'rgba(171,160,240,.29)',pulse?1.1:.65);
   if(flash>0&&motion)ring(field*(1+.12*(1-flash)),.83,'rgba(226,192,255,'+flash*.72+')',1.3);
-  const glow=Math.min(1,Math.log10(1+diskMass(s))/Math.max(1,Math.log10(blackHoleMass(s))));
+  if(abilityActive(s,0))ring(field*(.66+.34*(motion?(time*.6)%1:1)),.83,'rgba(151,204,255,.55)',1.3);
+  if(abilityActive(s,4)){ring(field*.88,.83,'rgba(221,160,255,.5)',1.5);ring(field,.83,'rgba(221,160,255,.5)',1.5);}
+  if(anomaly&&first>=0&&last>=0){ring(bands[first].radius,.83,'rgba(124,239,221,.55)',1.2);ring(bands[last].radius,.83,'rgba(124,239,221,.55)',1.2);}
+  const glow=Math.min(1,Math.log10(1+diskMass(s))/Math.max(1,Math.log10(blackHoleMass(s)))+(abilityActive(s,1)?.35:0));
   if(glow>0){
    const g=ctx!.createRadialGradient(0,0,Math.max(0,horizon*.65),0,0,horizon+10+glow*9);
    g.addColorStop(0,'rgba(255,160,75,0)');g.addColorStop(.45,'rgba(255,166,96,'+(.08+glow*.23)+')');g.addColorStop(1,'rgba(133,83,225,0)');
    ctx!.fillStyle=g;ctx!.beginPath();ctx!.arc(0,0,horizon+10+glow*9,0,Math.PI*2);ctx!.fill();
    for(let j=0;j<4;j++)ring(horizon+2+j*2,.83,'rgba(255,186,113,'+(.12+glow*.34)*(1-j*.2)+')',.8);
   }
-  ctx!.fillStyle='#020207';ctx!.beginPath();ctx!.arc(0,0,horizon,0,Math.PI*2);ctx!.fill();ring(horizon,1,'rgba(255,213,167,.9)',.85);
+  ctx!.fillStyle='#020207';ctx!.beginPath();ctx!.arc(0,0,horizon,0,Math.PI*2);ctx!.fill();ring(horizon,1,evolutions[evolutionIndex(blackHoleMass(s))].color,1.05);
  }
  return {resize,draw,dispose(){disposed=true;glCanvas.removeEventListener('webglcontextlost',lost);glCanvas.removeEventListener('webglcontextrestored',restored);release();}};
 }

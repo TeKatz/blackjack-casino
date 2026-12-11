@@ -976,6 +976,13 @@ internal static class NativeShellWebSmoke
                                 await WaitMahjong("document.querySelector('.singularity-screen')?.dataset.sgSandbox==='true'", "developer sandbox starts");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-speed=\"0\"]')?.click();document.querySelector('[data-sg-mass-preset=\"60\"]')?.click()");
                                 await WaitMahjong("document.querySelector('.singularity-screen')?.dataset.sgObjects==='0'", "developer finite galaxy completion preset");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-mass-preset=\"6\"]')?.click();document.querySelector('[data-sg-dev-toggle]')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('[data-sg-evolution=\"1\"]')&&Number(document.querySelector('[data-sg-goals]')?.dataset.sgGoals)>0&&document.querySelector('[data-sg-tab=abilities]'))", "progression evolution and milestones");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-tab=abilities]')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('[data-sg-ability=wave]:not(:disabled)')&&document.querySelector('[data-sg-ability=overdrive]'))", "unlocked cosmic abilities");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-ability=wave]')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('.sg-ability[data-active=true] [data-sg-ability=wave]:disabled'))", "gravity wave activation");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-dev-toggle]')?.click()");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-sandbox-end]')?.click()");
                                 await WaitMahjong("(()=>{const n=document.querySelector('.singularity-screen');return n?.dataset.sgSandbox==='false'&&Number(n.dataset.sgObjects)>100000;})()", "developer sandbox restores original galaxy");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.singularity-open .chill-exit')?.click()");
