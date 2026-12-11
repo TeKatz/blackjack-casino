@@ -55,7 +55,8 @@ public sealed class AdaptiveNeonVaultTests
             jackpot.Concat([5000]).ToArray(),
             scatter.Concat([5000]).ToArray(),
             nearMiss.Concat([5000]).ToArray(),
-            NoMatchGrid().Concat([100,0,0,0]).ToArray(),
+            // Blackout selects cells 0, 1, 2; middle reels 1 and 2 each need an expansion roll.
+            NoMatchGrid().Concat([100,0,0,0,0,99]).ToArray(),
             NoMatchGrid().Concat([600]).ToArray() })
         {
             var a = Machine(200, draws).Spin(100);
