@@ -25,3 +25,7 @@ Gravity Wave extends the field; Accretion Overdrive speeds disk processing; Tida
 Long-term balance and actual Windows FPS/layout require playtesting. No prestige or global rewards.
 
 Numerical verification: after 60 simulated seconds, mass 1,210.655, 43 cleared parcels and three milestones. The unboosted model completed in 426.07 simulated hours; a scripted buyer using all available abilities every 15 seconds completed in 110.06 hours. These are simulation outcomes, not real playtimes. Research is grouped by gravity, accretion and automation, with predicted capacity/reach changes shown before purchase. Capacity is a theoretical budget, not guaranteed actual absorption.
+
+## 04.1 — Focus UI
+
+The main desktop view uses a viewport-sized three-column layout. Left: current evolution, one primary mass objective, one secondary parcel objective and long-term cleared-parcel progress. Center: persistent live galaxy with a direct ability dock (pulse and all unlocked abilities), no ability submenu. Right: research first, with dedicated milestones and galaxy/atlas views; only the selected content is displayed. Research affordability is highlighted and purchase feedback also appears over the galaxy. Offline gains are a dismissible temporary overlay. Only the detail panel scrolls on desktop; low-height/narrow windows retain a scrollable fallback. The simulation, geometry, balances, saved state and sandbox are unchanged. Existing numbers and regional progress remain in Galaxy. Layout and animation require Windows visual testing.

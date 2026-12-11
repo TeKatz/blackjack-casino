@@ -1,4 +1,7 @@
 import {describe,it,expect} from 'vitest';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {Mission,AbilityPanel} from '../src/lounge/singularityProgress';
 import {activatePulse,advance,affectedObjects,bandFraction,bands,blackHoleMass,buy,completed,fieldRadius,fresh,GALAXY_MASS,normalize,objectsRemaining,OFFLINE_MS,PARTICLE_COUNT,remainingMass,researchCost} from '../src/lounge/singularityModel';
 import {generateGalaxy,STAR_STRIDE} from '../src/lounge/singularityGalaxy';
 import {abilities,evolutions,evolutionIndex,goalCount,massGoals,matterTypes,milestoneBonus,objectGoals} from '../src/lounge/singularityContent';
@@ -32,4 +35,10 @@ describe('Dopaminspritze content',()=>{
  it('locks abilities by mass and honours duration and cooldown',()=>{const s=fresh(0);expect(activateAbility(s,0,0)).toBe(s);const ready=devMassPreset(s,6,0),wave=activateAbility(ready,0,0);expect(abilityActive(wave,0)).toBe(true);expect(fieldRadius(wave)).toBeGreaterThan(fieldRadius(ready));expect(activateAbility(wave,0,1000)).toBe(wave);expect(abilityActive(wave,0,8000)).toBe(false);expect(activateAbility(wave,0,35000)).not.toBe(wave);});
  it('overdrive increases processing and the anomaly captures actual remote matter',()=>{const s=devMassPreset(fresh(0),12,0),over=activateAbility(s,1,0);expect(processingCapacity(over)).toBeCloseTo(processingCapacity(s)*3);const anomaly=activateAbility(s,3,0,4);const after=advance(anomaly,1000);expect(after.captured.some((v,i)=>bands[i].region===4&&BigInt(v)>0n)).toBe(true);expect(after.swallowed.map(BigInt).reduce((a,b)=>a+b,0n)).toBe(BigInt(after.absorbed));expect(after.captured.map(BigInt).reduce((a,b)=>a+b,0n)).toBe(BigInt(after.disk));});
  it('runs timed effects identically offline and online and conserves finite reserves',()=>{let s=devMassPreset(fresh(0),20,0);for(let i=0;i<abilities.length;i++)s=activateAbility(s,i,0,4);const a=advance(s,60000);let b=s;for(let i=1;i<=60;i++)b=advance(b,i*1000);expect(a).toEqual(b);expect(a.peakAbsorption).toBeGreaterThan(0);bands.forEach((v,i)=>expect(BigInt(a.swallowed[i])+BigInt(a.captured[i])).toBeLessThanOrEqual(v.size));});
+});
+
+describe('Singularity focus interface',()=>{
+ const fmt=(n:number)=>String(n);
+ it('renders the primary and secondary objectives without the full milestone history',()=>{const html=renderToStaticMarkup(createElement(Mission,{view:fresh(0),language:'en',fmt,onGoals:()=>{}}));expect(html).toContain('NEXT OBJECTIVE');expect(html).toContain('SIDE OBJECTIVE');expect(html).toContain('1100');expect(html).toContain('data-sg-evolution="0"');expect(html).not.toContain('sg-goal-history');});
+ it('puts unlocked abilities in the command deck and does not render locked controls',()=>{const render=(exponent:number)=>renderToStaticMarkup(createElement(AbilityPanel,{view:devMassPreset(fresh(0),exponent,0),language:'en',fmt,onActivate:()=>{},children:createElement('button',null,'Gravity pulse')}));const initial=render(3);expect(initial).toContain('Gravity pulse');expect(initial).not.toContain('data-sg-ability="wave"');const later=render(6);expect(later).toContain('data-sg-ability="wave"');expect(later).toContain('data-sg-ability="overdrive"');expect(later).not.toContain('data-sg-ability="anomaly"');const endgame=render(45);expect(endgame).toContain('data-sg-ability="anomaly"');expect(endgame).toContain('data-sg-ability="chain"');});
 });

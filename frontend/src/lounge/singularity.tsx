@@ -6,7 +6,7 @@ import {devFundResearch,devGrantEnergy,devMassPreset,devMaxResearch,devResearchL
 import type {FrameStats} from './singularityDev';
 import {abilities,evolutionIndex,evolutions,goalCount,massGoals,objectGoals} from './singularityContent';
 import {activateAbility,potentialCaptureRate} from './singularityModel';
-import {AnimatedNumber,AbilityPanel,Atlas,EvolutionSummary,Goals,formatNumber} from './singularityProgress';
+import {AnimatedNumber,AbilityPanel,Atlas,Mission,Goals,formatNumber} from './singularityProgress';
 import type {NumberFormat} from './singularityProgress';
 
 type Props={profileKey:string;language:'de'|'en';animations:boolean};
@@ -14,8 +14,9 @@ const percent=(n:number,lang:'de'|'en')=>n===0?'0%':n===1?'100%':n*100<.01?(n*10
 function read(key:string){const now=Date.now();try{return normalize(JSON.parse(localStorage.getItem(key)??'null'),now);}catch{return fresh(now);}}
 export function SingularityScreen({profileKey,language,animations}:Props){
  const key='midnight.singularity.v3.'+profileKey,de=language==='de',tr=(en:string,ger:string)=>de?ger:en;
- const [format,setFormat]=useState<NumberFormat>('scientific'),[tab,setTab]=useState<'research'|'abilities'|'goals'|'atlas'>('research');
+ const [format,setFormat]=useState<NumberFormat>('scientific'),[tab,setTab]=useState<'research'|'goals'|'atlas'>('research');
  const fmt=(n:number,_language:'de'|'en'=language)=>formatNumber(n,language,format);
+ const [offlineVisible,setOfflineVisible]=useState(true);
  const [initial]=useState(()=>{const s=read(key),next=advance(s,Date.now());return {state:next,offline:Math.max(0,absorbedMass(next)-absorbedMass(s))};});
  const state=useRef(initial.state),[view,setView]=useState(initial.state);
  const [storageError,setStorageError]=useState(false),[renderMode,setRenderMode]=useState<'gpu'|'fallback'|'error'|'loading'>('loading'),[zoom,setZoom]=useState(false);
@@ -53,7 +54,7 @@ export function SingularityScreen({profileKey,language,animations}:Props){
  function metric(s:State,i:number){switch(i){case 0:return fieldRadius(s);case 1:return potentialCaptureRate(s);case 2:return processingCapacity(s);case 3:return 1+.08*s.levels[3];case 4:return potentialCaptureRate(s);default:return s.levels[5];}}
  function purchase(i:number){
   const before=advance(state.current,simNow()),after=buy(before,i);
-  if(after!==before){setFeedback({index:i,before:metric(before,i),after:metric(after,i),affectedBefore:affectedObjects(before),affectedAfter:affectedObjects(after)});flash.current=performance.now();}
+  if(after!==before){setFeedback({index:i,before:metric(before,i),after:metric(after,i),affectedBefore:affectedObjects(before),affectedAfter:affectedObjects(after)});setCelebration({id:++celebrationId.current,text:research[i].name[de?1:0]+' · Lv '+after.levels[i],detail:i===0?fmt(affectedObjects(before))+' → '+fmt(affectedObjects(after))+' '+tr('objects in reach','Objekte im Einzugsfeld'):fmt(metric(before,i))+' → '+fmt(metric(after,i))+(i===1||i===2||i===4?'/s':i===3?'×':'')});flash.current=performance.now();}
   update(after,true);
  }
  useEffect(()=>{
@@ -94,21 +95,24 @@ export function SingularityScreen({profileKey,language,animations}:Props){
  },[]);
  const done=completed(view),remaining=remainingMass(view),cooldown=Math.max(0,Math.ceil((view.cooldownUntil-view.savedAt)/1000)),active=view.pulseUntil>view.savedAt;
  const count=objectsRemaining(view),affected=affectedObjects(view),cleared=1-count/PARTICLE_COUNT;
- const nextAbility=abilities.find(a=>blackHoleMass(view)<a.mass);
  const mass=blackHoleMass(view),milestones=goalCount(mass,massGoals)+goalCount(PARTICLE_COUNT-count,objectGoals),evolution=evolutionIndex(mass),unlocked=abilities.filter(a=>mass>=a.mass).length;
  const [celebration,setCelebration]=useState<{id:number;text:string;detail:string}|null>(null),prev=useRef({milestones,evolution,unlocked,sandbox,count}),celebrationId=useRef(0);
- useEffect(()=>{const old=prev.current;prev.current={milestones,evolution,unlocked,sandbox,count};if(old.sandbox!==sandbox||count>old.count||milestones<old.milestones){setCelebration(null);return;}if(evolution>old.evolution||unlocked>old.unlocked||milestones>old.milestones){const text=evolution>old.evolution?evolutions[evolution].name[de?1:0]:unlocked>old.unlocked?abilities[unlocked-1].name[de?1:0]:tr('Milestone achieved','Meilenstein erreicht');const detail=(milestones>old.milestones?'+'+(milestones-old.milestones)+' '+tr('permanent milestones','permanente Meilensteine')+' · ':'')+(unlocked>old.unlocked?tr('New ability unlocked','Neue Fähigkeit freigeschaltet'):tr('Your singularity grows','Deine Singularität wächst'));setCelebration({id:++celebrationId.current,text,detail});flash.current=performance.now();}},[milestones,evolution,unlocked,sandbox,count,language]);
+ useEffect(()=>{const old=prev.current;prev.current={milestones,evolution,unlocked,sandbox,count};if(old.sandbox!==sandbox||count>old.count||milestones<old.milestones){setCelebration(null);return;}if(evolution>old.evolution||unlocked>old.unlocked||milestones>old.milestones){const text=evolution>old.evolution?evolutions[evolution].name[de?1:0]:unlocked>old.unlocked?abilities[unlocked-1].name[de?1:0]:tr('Milestone achieved','Meilenstein erreicht');const detail=unlocked>old.unlocked?tr('New ability unlocked','Neue Fähigkeit freigeschaltet'):milestones>old.milestones?('+'+(milestones-old.milestones)+' '+tr('permanent milestone rewards','dauerhafte Meilensteinboni')):tr('Evolution complete','Evolution abgeschlossen');setCelebration({id:++celebrationId.current,text,detail});flash.current=performance.now();}},[milestones,evolution,unlocked,sandbox,count,language]);
  useEffect(()=>{if(!celebration)return;const timer=window.setTimeout(()=>setCelebration(null),4500);return()=>window.clearTimeout(timer);},[celebration]);
- useEffect(()=>{if(tab==='abilities'&&!unlocked)setTab('research');if(tab==='atlas'&&mass<1500)setTab('research');},[tab,unlocked,mass]);
+ useEffect(()=>{if(!initial.offline)return;const timer=window.setTimeout(()=>setOfflineVisible(false),6500);return()=>window.clearTimeout(timer);},[initial.offline]);
+ const availableResearch=research.map((r,i)=>({r,i,cost:researchCost(view,i)})).filter(({r,i})=>researchUnlocked(view,i)&&view.levels[i]<r.max);
+ const affordable=availableResearch.filter(r=>view.energy>=r.cost).length,nextResearch=availableResearch.reduce<(typeof availableResearch)[number]|undefined>((best,r)=>!best||r.cost<best.cost?r:best,undefined);
  return <section className="singularity-screen" data-sg-absorbed={view.absorbed} data-sg-renderer={renderMode} data-sg-objects={count} data-sg-sandbox={sandbox}>
-  <div className="singularity-top"><div><p className="sg-kicker">DEVELOPMENT · 04 / DOPAMINSPRITZE</p><h1>Midnight Singularity</h1><p>{tr('An entire galaxy against one tiny singularity.','Eine ganze Galaxie gegen eine winzige Singularität.')}</p></div><div className="sg-metrics"><div><small>{tr('Black hole mass','Schwarzlochmasse')}</small><strong data-sg-mass><AnimatedNumber value={mass} language={language} format={format} animate={animations}/></strong></div><div><small>{tr('Absorption / s','Absorption / s')}</small><strong><AnimatedNumber value={absorptionRate(view)} language={language} format={format} animate={animations} prefix="+"/></strong></div><div><small>{tr('Accretion energy','Akkretionsenergie')}</small><strong><AnimatedNumber value={view.energy} language={language} format={format} animate={animations}/></strong></div></div></div>
-  {initial.offline>0&&<p className="sg-notice">{tr('Absorbed while away','In Abwesenheit absorbiert')}: +{fmt(initial.offline,language)}</p>}
+  <div className="singularity-top"><div><p className="sg-kicker">DEVELOPMENT · 04.1 / FOCUS</p><h1>Midnight Singularity</h1></div><div className="sg-metrics"><div><small>{tr('Black hole mass','Schwarzlochmasse')}</small><strong data-sg-mass><AnimatedNumber value={mass} language={language} format={format} animate={animations}/></strong></div><div><small>{tr('Absorption / s','Absorption / s')}</small><strong><AnimatedNumber value={absorptionRate(view)} language={language} format={format} animate={animations} prefix="+"/></strong></div><div><small>{tr('Accretion energy','Akkretionsenergie')}</small><strong><AnimatedNumber value={view.energy} language={language} format={format} animate={animations}/></strong></div></div></div>
   {storageError&&<p role="alert" className="sg-notice">{tr('Local save unavailable. Progress may be lost.','Lokaler Spielstand nicht verfügbar. Fortschritt kann verloren gehen.')}</p>}
-  <div className="sg-layout">
+  <div className="sg-layout" data-sg-layout="focus">
+   <Mission view={view} language={language} fmt={fmt} onGoals={()=>setTab('goals')}/>
+   <div className="sg-center">
    <div className="sg-observatory">
     <div className="sg-space" ref={host} aria-label={tr('Finite galaxy simulation','Endliche Galaxiesimulation')}><canvas ref={starCanvas}/><canvas ref={overlay} className="sg-overlay"/></div>
     <div className="sg-space-label"><span>◉ {done?tr('Galaxy consumed','Galaxie absorbiert'):tr('Entire galaxy · live observation','Gesamte Galaxie · Live-Beobachtung')}</span><div className="sg-tools"><button className="sg-zoom" type="button" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{zoom?tr('Galaxy view','Galaxieansicht'):tr('Focus on core','Kernansicht')}</button><button className="sg-zoom sg-dev-toggle" type="button" data-sg-dev-toggle aria-expanded={devOpen} onClick={toggleDev}>DEV · F9</button></div></div>
     <div className="sg-field-readout"><small>{tr('Remaining matter parcels','Verbleibende Materieobjekte')}</small><strong>{count.toLocaleString(language)} <span>/ {PARTICLE_COUNT.toLocaleString(language)}</span></strong><small>{affected.toLocaleString(language)} {tr('within gravitational reach','im gravitativen Einzugsfeld')}</small></div>
+    {offlineVisible&&initial.offline>0&&<button type="button" className="sg-offline-toast" onClick={()=>setOfflineVisible(false)}>{tr('While away','In Abwesenheit')}: +{fmt(initial.offline)} <span>×</span></button>}
     {celebration&&<div key={celebration.id} className="sg-celebration" role="status" data-motion={animations}><span>✦</span><div><strong>{celebration.text}</strong><small>{celebration.detail}</small></div></div>}
     {absorptionRate(view)>0&&animations&&(!sandbox||speed>0)&&<div className="sg-accretion-gain" key={view.savedAt}>+{fmt(absorptionRate(view))} {tr('mass','Masse')}</div>}
     {showFps&&<div className="sg-fps-overlay" data-sg-fps={stats?Math.round(stats.fps):0}><strong>{stats?Math.round(stats.fps):'—'} FPS</strong><small>{stats?stats.frameMs.toFixed(1)+' ms/frame':'—'} · {renderMode==='gpu'?'WebGL2':renderMode}</small></div>}
@@ -131,33 +135,33 @@ export function SingularityScreen({profileKey,language,animations}:Props){
     </section>}
     {renderMode==='fallback'&&<small className="sg-render-mode">{tr('Reduced rendering density','Reduzierte Darstellungsdichte')}</small>}
     {renderMode==='error'&&<p className="sg-render-error">{tr('Rendering unavailable. Accretion continues.','Rendering nicht verfügbar. Akkretion läuft weiter.')}</p>}
-    <div className="sg-pulse"><button onClick={pulse} disabled={done||cooldown>0}>{active?tr('Gravity pulse active','Gravitationsimpuls aktiv'):cooldown?tr('Recharge','Aufladen')+' · '+cooldown+'s':tr('Gravity pulse','Gravitationsimpuls')} <b>×1.8</b></button><small>{tr('12 seconds of wider attraction · 45 second cooldown','12 Sekunden erweitertes Einzugsfeld · 45 Sekunden Abklingzeit')}</small></div>
    </div>
-   <aside className="sg-panel">
+   <AbilityPanel view={view} language={language} fmt={fmt} onActivate={triggerAbility}>
+    <div className="sg-pulse sg-command" data-ready={!done&&cooldown===0} data-active={active}><button type="button" title={tr('12s wider attraction · 45s cooldown','12s erweitertes Einzugsfeld · 45s Abklingzeit')} onClick={pulse} disabled={done||cooldown>0}><span className="sg-command-icon" aria-hidden="true">◈</span><span className="sg-command-text"><strong>{tr('Gravity pulse','Gravitationsimpuls')}</strong><small>{active?tr('Active','Aktiv'):cooldown?tr('Recharge','Aufladen'):tr('READY','BEREIT')}</small></span><b>{active?Math.ceil((view.pulseUntil-view.savedAt)/1000)+'s':cooldown?cooldown+'s':'×1.8'}</b></button><progress aria-label={tr('Pulse cooldown','Impulsabklingzeit')} max={45} value={Math.max(0,45-cooldown)}/></div>
+   </AbilityPanel>
+   </div>
+   <aside className="sg-panel" data-sg-panel={tab}>
+    <nav className="sg-content-tabs" aria-label={tr('Progression panels','Fortschrittsmenüs')}>
+     <button type="button" data-sg-tab="research" aria-pressed={tab==='research'} onClick={()=>setTab('research')}>{tr('Research','Forschung')}{affordable>0&&!done&&<b>{affordable}</b>}</button>
+     <button type="button" data-sg-tab="goals" aria-pressed={tab==='goals'} onClick={()=>setTab('goals')}>{tr('Milestones','Ziele')}</button>
+     <button type="button" data-sg-tab="atlas" aria-pressed={tab==='atlas'} onClick={()=>setTab('atlas')}>{tr('Galaxy','Galaxie')}</button>
+    </nav>
+    <div className="sg-panel-body">
+    {tab==='atlas'&&<>
     <div className="sg-panel-title"><h2>{tr('The galaxy','Die Galaxie')}</h2><select aria-label={tr('Number format','Zahlenformat')} value={format} onChange={e=>setFormat(e.target.value as NumberFormat)}><option value="scientific">1.00e+9</option><option value="suffix">1B</option></select></div>
     <div className="sg-galaxy-stats"><div><small>{tr('Initial available mass','Ursprüngliche Materie')}</small><strong>1.00e+60</strong></div><div><small>{tr('Uncaptured matter','Ungebundene Materie')}</small><strong>{fmt(remaining,language)}</strong></div><div><small>{tr('Accretion disk','Akkretionsscheibe')}</small><strong>{fmt(diskMass(view),language)}</strong></div><div><small>{tr('Mass absorbed','Masse absorbiert')}</small><strong>{percent(overallFraction(view),language)}</strong></div></div>
     <div className="sg-progress"><div><span>{tr('Visible galaxy cleared','Sichtbare Galaxie geleert')}</span><b>{percent(cleared,language)}</b></div><progress max={1} value={cleared}/><small>{tr('Capture','Einfang')}: {fmt(captureRate(view),language)}/s · {tr('Disk capacity','Scheibenkapazität')}: {fmt(processingCapacity(view),language)}/s</small></div>
-    <details className="sg-region-details"><summary>{tr('Galactic regions','Galaktische Regionen')}</summary><div className="sg-regions">{regions.map((r,j)=><div key={r.end} data-active={regionFraction(view,j)>0&&regionFraction(view,j)<1}><span style={{color:'#'+r.color.toString(16)}}>●</span><span>{r.name[de?1:0]}</span><progress max={1} value={regionFraction(view,j)}/><small>{percent(regionFraction(view,j),language)}</small></div>)}</div></details>
-    <EvolutionSummary view={view} language={language} fmt={fmt}/>
-    {tab!=='goals'&&<Goals view={view} language={language} fmt={fmt}/>}
-    {nextAbility&&<div className="sg-next-unlock">✦ {tr('Next ability','Nächste Fähigkeit')}: <strong>{nextAbility.name[de?1:0]}</strong> · {fmt(nextAbility.mass)}</div>}
-    <nav className="sg-content-tabs" aria-label={tr('Progression panels','Fortschrittsmenüs')}>
-     <button type="button" aria-pressed={tab==='research'} onClick={()=>setTab('research')}>{tr('Research','Forschung')}</button>
-     {unlocked>0&&<button type="button" data-sg-tab="abilities" aria-pressed={tab==='abilities'} onClick={()=>setTab('abilities')}>{tr('Abilities','Fähigkeiten')} <b>{abilities.filter((a,i)=>mass>=a.mass&&view.abilityCooldown[i]<=view.savedAt).length}</b></button>}
-     <button type="button" aria-pressed={tab==='goals'} onClick={()=>setTab('goals')}>{tr('Milestones','Ziele')}</button>
-     {mass>=1500&&<button type="button" aria-pressed={tab==='atlas'} onClick={()=>setTab('atlas')}>{tr('Atlas','Atlas')}</button>}
-    </nav>
-    {tab==='abilities'&&<AbilityPanel view={view} language={language} fmt={fmt} onActivate={triggerAbility}/>}
+    <details className="sg-region-details" open><summary>{tr('Galactic regions','Galaktische Regionen')}</summary><div className="sg-regions">{regions.map((r,j)=><div key={r.end} data-active={regionFraction(view,j)>0&&regionFraction(view,j)<1}><span style={{color:'#'+r.color.toString(16)}}>●</span><span>{r.name[de?1:0]}</span><progress max={1} value={regionFraction(view,j)}/><small>{percent(regionFraction(view,j),language)}</small></div>)}</div></details>
+    {mass>=1500&&<Atlas view={view} language={language} fmt={fmt}/>}</>}
     {tab==='goals'&&<Goals view={view} language={language} fmt={fmt} full/>}
-    {tab==='atlas'&&<Atlas view={view} language={language} fmt={fmt}/>}
-    {tab==='research'&&<><h2>{tr('Gravitational evolution','Gravitative Evolution')}</h2>
-    <div className="sg-feedback" role="status">{feedback?<><strong>{research[feedback.index].name[de?1:0]}</strong><span>{feedback.index===0?feedback.affectedBefore.toLocaleString(language)+' → '+feedback.affectedAfter.toLocaleString(language)+' '+tr('objects in reach','Objekte im Einzugsfeld'):fmt(feedback.before,language)+' → '+fmt(feedback.after,language)}</span></>:<span>{tr('Research alters the existing galaxy, not the number of generators.','Forschung verändert die vorhandene Galaxie, nicht die Anzahl von Generatoren.')}</span>}</div>
+    {tab==='research'&&<><div className="sg-research-heading"><h2>{tr('Make gravity stronger','Verstärke die Gravitation')}</h2><small>{done?tr('Galaxy complete','Galaxie abgeschlossen'):affordable>0?affordable+' '+tr('upgrades available','Upgrades verfügbar'):tr('Gather energy for your next upgrade','Sammle Energie für dein nächstes Upgrade')}</small>{!done&&!affordable&&nextResearch&&<div className="sg-next-research"><span>{nextResearch.r.name[de?1:0]}</span><b>{fmt(view.energy)} / {fmt(nextResearch.cost)}</b><progress aria-label={tr('Energy for next upgrade','Energie für nächstes Upgrade')} max={1} value={Math.min(1,view.energy/nextResearch.cost)}/></div>}</div>
+    <div className="sg-feedback" role="status">{feedback?<><strong>{research[feedback.index].name[de?1:0]}</strong><span>{feedback.index===0?feedback.affectedBefore.toLocaleString(language)+' → '+feedback.affectedAfter.toLocaleString(language)+' '+tr('objects in reach','Objekte im Einzugsfeld'):fmt(feedback.before,language)+' → '+fmt(feedback.after,language)}</span></>:<span>{tr('Select an upgrade to strengthen your singularity.','Wähle ein Upgrade für deine Singularität.')}</span>}</div>
     {([{name:tr('Gravity','Gravitation'),indices:[0,1,4]},{name:tr('Accretion','Akkretion'),indices:[2,3]},{name:tr('Automation','Automatisierung'),indices:[5]}]).map(group=>{const visible=group.indices.filter(j=>researchUnlocked(view,j)||j<=3);return visible.length>0&&<div className="sg-research-branch" key={group.name}><small>{group.name}</small>{visible.map(j=>{const r=research[j],locked=!researchUnlocked(view,j),price=researchCost(view,j),maxed=view.levels[j]>=r.max;
  const preview={...view,levels:view.levels.map((v,i)=>i===j?Math.min(r.max,v+1):v)};
  const from=j===0?affectedObjects(view):metric(view,j),to=j===0?affectedObjects(preview):metric(preview,j),unit=j===0?tr(' objects',' Objekte'):j===1||j===2||j===4?'/s':j===3?'×':'';
- return <button key={r.id} className="sg-upgrade" disabled={done||locked||maxed||view.energy<price} onClick={()=>purchase(j)}><span className="sg-dot research"/><span><strong>{r.name[de?1:0]} <em>Lv {view.levels[j]}</em></strong><small>{locked?tr('Unlock at mass ','Freischaltung ab Masse ')+fmt(r.unlock,language):r.description[de?1:0]}</small>{!locked&&!maxed&&<small className="sg-upgrade-preview">{fmt(from)} → {fmt(to)}{unit}</small>}</span><b>{maxed?'MAX':fmt(price,language)}</b></button>})}</div>})}
+ return <button key={r.id} className="sg-upgrade" data-ready={!done&&!locked&&!maxed&&view.energy>=price} data-sg-research={r.id} disabled={done||locked||maxed||view.energy<price} onClick={()=>purchase(j)}><span className="sg-dot research"/><span><strong>{r.name[de?1:0]} <em>Lv {view.levels[j]}</em></strong><small>{locked?tr('Unlock at mass ','Freischaltung ab Masse ')+fmt(r.unlock,language):r.description[de?1:0]}</small>{!locked&&!maxed&&<small className="sg-upgrade-preview">{fmt(from)} → {fmt(to)}{unit}</small>}</span><b>{maxed?'MAX':fmt(price,language)}</b></button>})}</div>})}
     </>}
-    <p className="sg-foot">{tr('Finite matter · no stakes · up to 8 hours offline per visit','Endliche Materie · keine Einsätze · bis zu 8 Stunden offline je Besuch')}</p>
+    </div>
    </aside>
   </div>
  </section>;
