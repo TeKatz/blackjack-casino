@@ -63,7 +63,7 @@ public static class SlotMachineRules
 
 public sealed class SlotSpinResult
 {
-    internal SlotSpinResult(decimal bet, decimal before, int first, int second, int third)
+    internal SlotSpinResult(decimal bet, decimal before, int first, int second, int third, decimal? naturalPayout = null)
     {
         SpinId = Guid.NewGuid();
         CompletedAt = DateTimeOffset.UtcNow;
@@ -73,6 +73,7 @@ public sealed class SlotSpinResult
         Symbols = Array.AsReadOnly(Stops.Select(SlotMachineRules.SymbolAt).ToArray());
         Multiplier = SlotMachineRules.PayoutMultiplier(Symbols[0], Symbols[1], Symbols[2]);
         Payout = checked(bet * Multiplier);
+        NaturalPayout = naturalPayout;
         BankrollAfter = checked(before - bet + Payout);
     }
 
@@ -85,6 +86,9 @@ public sealed class SlotSpinResult
     public IReadOnlyList<SlotSymbol> Symbols { get; }
     public int Multiplier { get; }
     public decimal Payout { get; }
+    /// <summary>Original payout for an opted-in adaptive spin; null for baseline callers.</summary>
+    public decimal? NaturalPayout { get; }
+    public bool Assisted => NaturalPayout.HasValue && Payout > NaturalPayout.Value;
     public decimal Net => Payout - Bet;
 }
 
@@ -92,6 +96,8 @@ public sealed class SlotSpinResult
 public sealed class SlotMachineSession
 {
     private readonly Func<int, int> nextStop;
+    private static readonly int[] CherryStops = Enumerable.Range(0, SlotMachineRules.ReelStops)
+        .Where(stop => SlotMachineRules.SymbolAt(stop) == SlotSymbol.Cherry).ToArray();
 
     public SlotMachineSession(decimal bankroll, Func<int, int>? nextStop = null)
     {
@@ -102,7 +108,9 @@ public sealed class SlotMachineSession
 
     public decimal Bankroll { get; private set; }
 
-    public SlotSpinResult Spin(decimal bet)
+    public SlotSpinResult Spin(decimal bet) => Spin(bet, null);
+
+    public SlotSpinResult Spin(decimal bet, AdaptiveSlotBalanceState? balance)
     {
         if (bet < SlotMachineRules.MinimumBet || bet > SlotMachineRules.MaximumBet || decimal.Round(bet, 2) != bet)
         {
@@ -119,7 +127,18 @@ public sealed class SlotMachineSession
         {
             _ = SlotMachineRules.SymbolAt(stop);
         }
-        var result = new SlotSpinResult(bet, Bankroll, stops[0], stops[1], stops[2]);
+        decimal? naturalPayout = null;
+        if (balance is not null)
+        {
+            naturalPayout = bet * SlotMachineRules.PayoutMultiplier(
+                SlotMachineRules.SymbolAt(stops[0]), SlotMachineRules.SymbolAt(stops[1]), SlotMachineRules.SymbolAt(stops[2]));
+            // Reuse the sampled positions to select valid Cherry stops. No synthetic credit,
+            // additional paid spin, or modification of an existing payout is needed.
+            if (AdaptiveSlotBalanceService.ShouldAssist(balance, Bankroll, bet, naturalPayout.Value))
+                for (int i = 0; i < stops.Length; i++)
+                    stops[i] = CherryStops[stops[i] % CherryStops.Length];
+        }
+        var result = new SlotSpinResult(bet, Bankroll, stops[0], stops[1], stops[2], naturalPayout);
         Bankroll = result.BankrollAfter;
         return result;
     }

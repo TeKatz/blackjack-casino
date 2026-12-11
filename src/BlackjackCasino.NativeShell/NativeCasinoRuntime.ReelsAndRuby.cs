@@ -76,7 +76,9 @@ internal sealed partial class NativeCasinoRuntime
                     if (reelsBet < SlotMachineRules.MinimumBet ||
                         reelsBet > SlotMachineRules.MaximumBet || reelsBet > reelsMachine.Bankroll)
                         return (false, "Select an affordable wager.");
-                    SlotSpinResult spin = reelsMachine.Spin(reelsBet);
+                    // Pass the current profile snapshot on each paid spin; reopening the page
+                    // or replacing a profile transaction must not reset its balance history.
+                    SlotSpinResult spin = reelsMachine.Spin(reelsBet, Profile.Slots.AdaptiveBalance ?? new AdaptiveSlotBalanceState());
                     table.Session.ResetBankroll(spin.BankrollAfter);
                     reelsAward = new SlotProgression(progression.Service).Process(spin);
                     reelsLastSpin = spin;

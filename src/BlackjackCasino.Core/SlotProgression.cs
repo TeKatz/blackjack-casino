@@ -9,6 +9,8 @@ public class SlotStatistics
     public decimal TotalReturned { get; set; }
     public decimal BiggestPayout { get; set; }
     public decimal NetProfit => TotalReturned - TotalWagered;
+    // Only the opted-in Midnight Reels engine populates this state in version 1.
+    public AdaptiveSlotBalanceState? AdaptiveBalance { get; set; }
 }
 
 public sealed class NeonVaultStatistics : SlotStatistics
@@ -44,7 +46,12 @@ public sealed class SlotProgression(ProgressionService progression)
     public ProgressionAward Process(SlotSpinResult spin)
     {
         ArgumentNullException.ThrowIfNull(spin);
-        return ProcessCore(progression.State.Slots, spin.SpinId, spin.CompletedAt, spin.Bet, spin.Payout, spin.Net);
+        SlotStatistics stats = progression.State.Slots;
+        ProgressionAward award = ProcessCore(stats, spin.SpinId, spin.CompletedAt, spin.Bet, spin.Payout, spin.Net);
+        if (award != ProgressionAward.None && spin.NaturalPayout is decimal naturalPayout)
+            stats.AdaptiveBalance = AdaptiveSlotBalanceService.Record(
+                stats.AdaptiveBalance ?? new(), spin.Bet, naturalPayout, spin.Payout);
+        return award;
     }
 
     public ProgressionAward Process(NeonVaultSpinResult spin)
