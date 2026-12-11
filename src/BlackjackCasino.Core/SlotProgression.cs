@@ -64,6 +64,11 @@ public sealed class SlotProgression(ProgressionService progression)
             return award;
         }
 
+        if (spin.NaturalPayout is decimal naturalPayout)
+            stats.AdaptiveBalance = spin.IsFreeSpin
+                ? AdaptiveSlotBalanceService.RecordFreeReturn(stats.AdaptiveBalance ?? new(), naturalPayout)
+                : AdaptiveSlotBalanceService.Record(stats.AdaptiveBalance ?? new(), spin.Stake, naturalPayout, spin.Payout);
+
         stats.PaidSpins += spin.IsFreeSpin ? 0 : 1;
         stats.FreeSpins += spin.IsFreeSpin ? 1 : 0;
         stats.FreeSpinSessions += !spin.IsFreeSpin && spin.FreeSpinsAwarded > 0 ? 1 : 0;

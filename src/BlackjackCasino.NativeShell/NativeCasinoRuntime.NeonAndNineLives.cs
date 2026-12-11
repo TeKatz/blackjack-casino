@@ -69,7 +69,7 @@ internal sealed partial class NativeCasinoRuntime
                 case "spin":
                     if (!neonMachine.BonusActive && neonBet > neonMachine.Bankroll)
                         return (false, "Place an affordable wager.");
-                    NeonVaultSpinResult result = neonMachine.Spin(neonBet);
+                    NeonVaultSpinResult result = neonMachine.Spin(neonBet, Profile.NeonVault.AdaptiveBalance ?? new AdaptiveSlotBalanceState());
                     table.Session.ResetBankroll(result.BankrollAfter);
                     neonAward = new SlotProgression(progression.Service).Process(result);
                     neonLastSpin = result;

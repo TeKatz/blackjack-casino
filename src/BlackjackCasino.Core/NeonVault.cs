@@ -244,8 +244,10 @@ public sealed class NeonVaultSpinResult
         int freeSpinsAwarded,
         int freeSpinsRemaining,
         int vaultEnergyAfter,
-        bool freeSpin)
+        bool freeSpin,
+        decimal? naturalPayout = null)
     {
+        NaturalPayout = naturalPayout;
         SpinId = Guid.NewGuid();
         CompletedAt = DateTimeOffset.UtcNow;
         Bet = bet;
@@ -291,6 +293,8 @@ public sealed class NeonVaultSpinResult
     public decimal ScatterPayout { get; }
     public decimal JackpotPayout { get; }
     public decimal Payout { get; }
+    public decimal? NaturalPayout { get; }
+    public bool Assisted => NaturalPayout.HasValue && Payout > NaturalPayout.Value;
     public decimal Net => Payout - Stake;
     public int WaysWon { get; }
     public int FreeSpinsAwarded { get; }
@@ -331,7 +335,9 @@ public sealed class NeonVaultSession
         Bankroll = value;
     }
 
-    public NeonVaultSpinResult Spin(decimal requestedBet)
+    public NeonVaultSpinResult Spin(decimal requestedBet) => Spin(requestedBet, null);
+
+    public NeonVaultSpinResult Spin(decimal requestedBet, AdaptiveSlotBalanceState? balance)
     {
         bool freeSpin = FreeSpinsRemaining > 0;
         decimal bet = freeSpin ? bonusBet : requestedBet;
@@ -343,10 +349,12 @@ public sealed class NeonVaultSession
 
         decimal before = Bankroll;
         decimal stake = freeSpin ? 0m : bet;
-        if (freeSpin)
-        {
-            FreeSpinsRemaining--;
-        }
+        // Stage bonus state locally; a failed draw or candidate evaluation cannot
+        // consume a free spin or change the energy/override state.
+        int nextFreeSpins = FreeSpinsRemaining - (freeSpin ? 1 : 0);
+        int nextVaultEnergy = VaultEnergy;
+        bool nextSecurityOverride = securityOverrideArmed;
+        decimal nextBonusBet = bonusBet;
 
         var baseGrid = new NeonVaultSymbol[NeonVaultRules.Cells];
         for (int i = 0; i < baseGrid.Length; i++)
@@ -360,11 +368,11 @@ public sealed class NeonVaultSession
         {
             if (!freeSpin)
             {
-                bonusBet = bet;
-                VaultEnergy = 0;
-                securityOverrideArmed = false;
+                nextBonusBet = bet;
+                nextVaultEnergy = 0;
+                nextSecurityOverride = false;
             }
-            FreeSpinsRemaining += awarded;
+            nextFreeSpins += awarded;
         }
 
         int eventRoll = Next(10_000);
@@ -373,9 +381,9 @@ public sealed class NeonVaultSession
 
         var working = baseGrid.ToArray();
         int? securityOverrideReel = null;
-        if (freeSpin && securityOverrideArmed)
+        if (freeSpin && nextSecurityOverride)
         {
-            securityOverrideArmed = false;
+            nextSecurityOverride = false;
             securityOverrideReel = Next(NeonVaultRules.Reels);
             FillReelWithWilds(working, securityOverrideReel.Value);
         }
@@ -407,25 +415,42 @@ public sealed class NeonVaultSession
         decimal jackpotPayout = checked(bet * NeonVaultRules.JackpotMultiplier(jackpot));
 
         decimal payout = checked(waysPayout + scatterPayout + jackpotPayout);
-        Bankroll = checked(before - stake + payout);
+        decimal? naturalPayout = balance is null ? null : payout;
+        // Only ordinary paid spins are eligible. Preserve every feature cell and
+        // all natural feature/anticipation events, even when they return zero.
+        if (balance is not null && !freeSpin && awarded == 0 &&
+            jackpot == NeonVaultJackpot.None && blackout == NeonVaultBlackout.None &&
+            nearMiss == NeonVaultNearMiss.None && expanded.Count == 0 &&
+            securityOverrideReel is null &&
+            AdaptiveSlotBalanceService.ShouldAssist(balance, before, bet, payout))
+        {
+            var improved = FindWaysRecovery(baseGrid, bet, balance);
+            if (improved is not null)
+            {
+                baseGrid = improved;
+                working = improved.ToArray();
+                (waysMultiplier, waysWon) = NeonVaultRules.EvaluateWays(working);
+                waysPayout = checked(bet * waysMultiplier);
+            }
+        }
 
         if (freeSpin)
         {
             int wilds = working.Count(x => x == NeonVaultSymbol.Wild);
-            VaultEnergy += wilds;
-            if (VaultEnergy >= NeonVaultRules.VaultEnergyTarget && FreeSpinsRemaining > 0)
+            nextVaultEnergy += wilds;
+            if (nextVaultEnergy >= NeonVaultRules.VaultEnergyTarget && nextFreeSpins > 0)
             {
-                VaultEnergy -= NeonVaultRules.VaultEnergyTarget;
-                securityOverrideArmed = true;
+                nextVaultEnergy -= NeonVaultRules.VaultEnergyTarget;
+                nextSecurityOverride = true;
             }
         }
         else if (awarded == 0)
         {
-            VaultEnergy = 0;
-            securityOverrideArmed = false;
+            nextVaultEnergy = 0;
+            nextSecurityOverride = false;
         }
 
-        return new NeonVaultSpinResult(
+        var result = new NeonVaultSpinResult(
             bet,
             stake,
             before,
@@ -443,9 +468,69 @@ public sealed class NeonVaultSession
             jackpotPayout,
             waysWon,
             awarded,
-            FreeSpinsRemaining,
-            VaultEnergy,
-            freeSpin);
+            nextFreeSpins,
+            nextVaultEnergy,
+            freeSpin,
+            naturalPayout);
+
+        // Only a fully constructed final result changes the live session.
+        Bankroll = result.BankrollAfter;
+        FreeSpinsRemaining = nextFreeSpins;
+        VaultEnergy = nextVaultEnergy;
+        securityOverrideArmed = nextSecurityOverride;
+        bonusBet = nextBonusBet;
+        return result;
+    }
+
+    // Ways pay by matching multiplicities on consecutive reels, not by a
+    // fixed payline. Try a bounded 5 * 3 * 4 * 4 set of ordinary-symbol grids.
+    // No additional RNG, no changed special cells, no fabricated payout.
+    private static NeonVaultSymbol[]? FindWaysRecovery(NeonVaultSymbol[] original,
+        decimal bet, AdaptiveSlotBalanceState balance)
+    {
+        decimal cap = Math.Min(5m * bet, Math.Max(0m, balance.UnrecoveredLoss) + bet);
+        NeonVaultSymbol[]? best = null;
+        decimal bestPayout = bet;
+        int bestChanges = int.MaxValue;
+        foreach (var definition in NeonVaultRules.Symbols)
+        {
+            if (definition.ThreeReels <= 0m) continue;
+            NeonVaultSymbol target = definition.Symbol;
+            for (int length = 3; length <= NeonVaultRules.Reels; length++)
+            for (int count = 1; count <= NeonVaultRules.Rows; count++)
+            for (int offset = 0; offset < NeonVaultRules.Rows; offset++)
+            {
+                var candidate = original.ToArray();
+                int changes = 0;
+                for (int reel = 0; reel < length; reel++)
+                {
+                    int matches = 0;
+                    for (int row = 0; row < NeonVaultRules.Rows; row++)
+                    {
+                        var symbol = candidate[NeonVaultRules.Index(row, reel)];
+                        if (symbol == target || symbol == NeonVaultSymbol.Wild) matches++;
+                    }
+                    for (int step = 0; step < NeonVaultRules.Rows && matches < count; step++)
+                    {
+                        int cell = NeonVaultRules.Index((offset + step) % NeonVaultRules.Rows, reel);
+                        var symbol = candidate[cell];
+                        if (symbol == target || symbol is NeonVaultSymbol.Wild or NeonVaultSymbol.Scatter or NeonVaultSymbol.VaultKey)
+                            continue;
+                        candidate[cell] = target;
+                        matches++;
+                        changes++;
+                    }
+                }
+                if (changes == 0) continue;
+                decimal amount = bet * NeonVaultRules.EvaluateWays(candidate).Multiplier;
+                if (amount <= bet || amount > cap || amount < bestPayout ||
+                    (amount == bestPayout && changes >= bestChanges)) continue;
+                best = candidate;
+                bestPayout = amount;
+                bestChanges = changes;
+            }
+        }
+        return best;
     }
 
     private void ApplyBlackout(NeonVaultSymbol[] grid, NeonVaultBlackout blackout, List<int> changed, ref int? fullReel)
