@@ -2,6 +2,8 @@ import {useEffect,useRef,useState} from 'react';
 import {activatePulse,advance,absorbedMass,absorptionRate,affectedObjects,blackHoleMass,buy,captureRate,completed,diskMass,fieldRadius,fresh,horizonRadius,normalize,objectsRemaining,orbitSpeed,overallFraction,PARTICLE_COUNT,processingCapacity,regions,regionFraction,remainingMass,research,researchCost,researchUnlocked} from './singularityModel';
 import {createGalaxyRenderer} from './singularityGalaxy';
 import type {State} from './singularityModel';
+import {devFundResearch,devGrantEnergy,devMassPreset,devMaxResearch,devResearchLevel,frameStats} from './singularityDev';
+import type {FrameStats} from './singularityDev';
 
 type Props={profileKey:string;language:'de'|'en';animations:boolean};
 const fmt=(n:number,lang:'de'|'en')=>n>=1e6||(n>0&&n<.01)?n.toExponential(2):n.toLocaleString(lang,{maximumFractionDigits:n<100?2:0});
@@ -12,21 +14,46 @@ export function SingularityScreen({profileKey,language,animations}:Props){
  const [initial]=useState(()=>{const s=read(key),next=advance(s,Date.now());return {state:next,offline:Math.max(0,absorbedMass(next)-absorbedMass(s))};});
  const state=useRef(initial.state),[view,setView]=useState(initial.state);
  const [storageError,setStorageError]=useState(false),[renderMode,setRenderMode]=useState<'gpu'|'fallback'|'error'|'loading'>('loading'),[zoom,setZoom]=useState(false);
+ const [devOpen,setDevOpen]=useState(false),[showFps,setShowFps]=useState(false),[fpsLimit,setFpsLimit]=useState(30),[stats,setStats]=useState<FrameStats|null>(null);
+ const [sandbox,setSandbox]=useState(false),[speed,setSpeed]=useState(1),[researchIndex,setResearchIndex]=useState(0);
+ const backup=useRef<State|null>(null),clock=useRef({now:0,real:0,speed:1}),limit=useRef(30),monitor=useRef(false);
+ limit.current=fpsLimit;monitor.current=devOpen||showFps;
  const [feedback,setFeedback]=useState<{index:number;before:number;after:number;affectedBefore:number;affectedAfter:number}|null>(null);
  const host=useRef<HTMLDivElement>(null),starCanvas=useRef<HTMLCanvasElement>(null),overlay=useRef<HTMLCanvasElement>(null),motion=useRef(animations),zoomRef=useRef(zoom),flash=useRef(0);motion.current=animations;zoomRef.current=zoom;
- function persist(){try{localStorage.setItem(key,JSON.stringify(state.current));setStorageError(false);}catch{setStorageError(true);}}
+ function persist(){if(backup.current)return;try{localStorage.setItem(key,JSON.stringify(state.current));setStorageError(false);}catch{setStorageError(true);}}
  function update(next:State,save=false){state.current=next;setView(next);if(save)persist();}
- function pulse(){const now=Date.now(),s=advance(state.current,now),next=activatePulse(s,now);if(next!==s)flash.current=performance.now();update(next,true);}
+ function simNow(){
+  const real=Date.now();if(!backup.current)return real;
+  const c=clock.current;c.now+=Math.max(0,Math.min(1000,real-c.real))*c.speed;c.real=real;return c.now;
+ }
+ function pulse(){const now=simNow(),s=advance(state.current,now),next=activatePulse(s,now);if(next!==s)flash.current=performance.now();update(next,true);}
+ function enterSandbox(){
+  if(backup.current)return;
+  const now=Date.now(),original=advance(state.current,now);update(original,true);
+  backup.current=original;clock.current={now,real:now,speed:1};setSpeed(1);setSandbox(true);setFeedback(null);
+ }
+ function leaveSandbox(){
+  const original=backup.current;if(!original)return;
+  backup.current=null;clock.current.speed=1;setSpeed(1);setSandbox(false);setFeedback(null);
+  update(advance(original,Date.now()),true);
+ }
+ function devChange(change:(s:State,now:number)=>State){
+  if(!backup.current)return;const now=simNow();update(change(advance(state.current,now),now));setFeedback(null);flash.current=performance.now();
+ }
+ function changeSpeed(value:number){if(!backup.current)return;const now=simNow();update(advance(state.current,now));clock.current.speed=value;setSpeed(value);}
+ function jump(seconds:number){if(!backup.current)return;const now=simNow()+seconds*1000;clock.current.now=now;update(advance(state.current,now));}
+ function toggleDev(){setDevOpen(v=>!v);}
+ useEffect(()=>{const keydown=(e:KeyboardEvent)=>{if(e.code==='F9'&&!e.repeat){e.preventDefault();setDevOpen(v=>!v);}};window.addEventListener('keydown',keydown);return()=>window.removeEventListener('keydown',keydown);},[]);
  function metric(s:State,i:number){switch(i){case 0:return fieldRadius(s);case 1:return orbitSpeed(s);case 2:return horizonRadius(s);case 3:return 1+.08*s.levels[3];case 4:return 1+.025*s.levels[4];default:return s.levels[5];}}
  function purchase(i:number){
-  const before=advance(state.current,Date.now()),after=buy(before,i);
+  const before=advance(state.current,simNow()),after=buy(before,i);
   if(after!==before){setFeedback({index:i,before:metric(before,i),after:metric(after,i),affectedBefore:affectedObjects(before),affectedAfter:affectedObjects(after)});flash.current=performance.now();}
   update(after,true);
  }
  useEffect(()=>{
   let lastSave=Date.now();
-  const tick=()=>{const now=Date.now();const next=advance(state.current,now);if(next!==state.current){state.current=next;setView(next);}if(now-lastSave>=5000){lastSave=now;persist();}};
-  const checkpoint=()=>{state.current=advance(state.current,Date.now());try{localStorage.setItem(key,JSON.stringify(state.current));}catch{/* surfaced by periodic save */}};
+  const tick=()=>{const now=Date.now();const next=advance(state.current,simNow());if(next!==state.current){state.current=next;setView(next);}if(now-lastSave>=5000){lastSave=now;persist();}};
+  const checkpoint=()=>{if(backup.current)return;state.current=advance(state.current,Date.now());try{localStorage.setItem(key,JSON.stringify(state.current));}catch{/* surfaced by periodic save */}};
   const timer=window.setInterval(tick,200);
   window.addEventListener('pagehide',checkpoint);document.addEventListener('visibilitychange',checkpoint);persist();
   return()=>{window.clearInterval(timer);window.removeEventListener('pagehide',checkpoint);document.removeEventListener('visibilitychange',checkpoint);checkpoint();};
@@ -37,13 +64,23 @@ export function SingularityScreen({profileKey,language,animations}:Props){
   try{renderer=createGalaxyRenderer(stars,front,setRenderMode);}catch{setRenderMode('error');return;}
   const resize=()=>renderer.resize(target.clientWidth,target.clientHeight,window.devicePixelRatio||1);
   const observer=new ResizeObserver(resize);observer.observe(target);resize();
-  let elapsed=0,scale=1,last=performance.now(),frame=0,lastDraw=0;
+  let elapsed=0,scale=1,last=performance.now(),frame=0,nextDraw=0,sampleStart=last,draws=0,callbacks=0,drawMs=0,previousCap=-1;
   const tick=(now:number)=>{
    const dt=Math.min(.1,(now-last)/1000);last=now;
    if(motion.current)elapsed+=dt;
    const s=state.current,goal=zoomRef.current?Math.max(1,270/Math.max(55,fieldRadius(s)+20)):1;
    scale=motion.current?scale+(goal-scale)*Math.min(1,dt*4):goal;
-   if(now-lastDraw>=1000/(motion.current?30:8)){lastDraw=now;renderer.draw(s,elapsed,scale,motion.current,flash.current?Math.max(0,1-(now-flash.current)/1100):0);}
+   const cap=motion.current?limit.current:8,interval=cap>0?1000/cap:0;
+   if(previousCap!==cap){previousCap=cap;nextDraw=now;}
+   callbacks++;
+   if(!interval||now+.25>=nextDraw){
+    const start=performance.now();
+    renderer.draw(s,elapsed,scale,motion.current,flash.current?Math.max(0,1-(now-flash.current)/1100):0);
+    draws++;drawMs+=performance.now()-start;
+    // Keep cadence without accumulating backlog or missing every second v-sync.
+    nextDraw=interval?Math.max(nextDraw+interval,now+interval-(interval*.5)):now;
+   }
+   if(now-sampleStart>=1000){if(monitor.current)setStats(frameStats(now-sampleStart,draws,callbacks,drawMs));sampleStart=now;draws=0;callbacks=0;drawMs=0;}
    frame=requestAnimationFrame(tick);
   };
   frame=requestAnimationFrame(tick);
@@ -51,15 +88,33 @@ export function SingularityScreen({profileKey,language,animations}:Props){
  },[]);
  const done=completed(view),remaining=remainingMass(view),cooldown=Math.max(0,Math.ceil((view.cooldownUntil-view.savedAt)/1000)),active=view.pulseUntil>view.savedAt;
  const count=objectsRemaining(view),affected=affectedObjects(view),cleared=1-count/PARTICLE_COUNT;
- return <section className="singularity-screen" data-sg-absorbed={view.absorbed} data-sg-renderer={renderMode} data-sg-objects={count}>
+ return <section className="singularity-screen" data-sg-absorbed={view.absorbed} data-sg-renderer={renderMode} data-sg-objects={count} data-sg-sandbox={sandbox}>
   <div className="singularity-top"><div><p className="sg-kicker">DEVELOPMENT PROTOTYPE · 03 / THE GREAT COLLAPSE</p><h1>Midnight Singularity</h1><p>{tr('An entire galaxy against one tiny singularity.','Eine ganze Galaxie gegen eine winzige Singularität.')}</p></div><div className="sg-metrics"><div><small>{tr('Black hole mass','Schwarzlochmasse')}</small><strong data-sg-mass>{fmt(blackHoleMass(view),language)}</strong></div><div><small>{tr('Absorption / s','Absorption / s')}</small><strong>+{fmt(absorptionRate(view),language)}</strong></div><div><small>{tr('Accretion energy','Akkretionsenergie')}</small><strong>{fmt(view.energy,language)}</strong></div></div></div>
   {initial.offline>0&&<p className="sg-notice">{tr('Absorbed while away','In Abwesenheit absorbiert')}: +{fmt(initial.offline,language)}</p>}
   {storageError&&<p role="alert" className="sg-notice">{tr('Local save unavailable. Progress may be lost.','Lokaler Spielstand nicht verfügbar. Fortschritt kann verloren gehen.')}</p>}
   <div className="sg-layout">
    <div className="sg-observatory">
     <div className="sg-space" ref={host} aria-label={tr('Finite galaxy simulation','Endliche Galaxiesimulation')}><canvas ref={starCanvas}/><canvas ref={overlay} className="sg-overlay"/></div>
-    <div className="sg-space-label"><span>◉ {done?tr('Galaxy consumed','Galaxie absorbiert'):tr('Entire galaxy · live observation','Gesamte Galaxie · Live-Beobachtung')}</span><button className="sg-zoom" type="button" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{zoom?tr('Galaxy view','Galaxieansicht'):tr('Focus on core','Kernansicht')}</button></div>
+    <div className="sg-space-label"><span>◉ {done?tr('Galaxy consumed','Galaxie absorbiert'):tr('Entire galaxy · live observation','Gesamte Galaxie · Live-Beobachtung')}</span><div className="sg-tools"><button className="sg-zoom" type="button" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{zoom?tr('Galaxy view','Galaxieansicht'):tr('Focus on core','Kernansicht')}</button><button className="sg-zoom sg-dev-toggle" type="button" data-sg-dev-toggle aria-expanded={devOpen} onClick={toggleDev}>DEV · F9</button></div></div>
     <div className="sg-field-readout"><small>{tr('Remaining matter parcels','Verbleibende Materieobjekte')}</small><strong>{count.toLocaleString(language)} <span>/ {PARTICLE_COUNT.toLocaleString(language)}</span></strong><small>{affected.toLocaleString(language)} {tr('within gravitational reach','im gravitativen Einzugsfeld')}</small></div>
+    {showFps&&<div className="sg-fps-overlay" data-sg-fps={stats?Math.round(stats.fps):0}><strong>{stats?Math.round(stats.fps):'—'} FPS</strong><small>{stats?stats.frameMs.toFixed(1)+' ms/frame':'—'} · {renderMode==='gpu'?'WebGL2':renderMode}</small></div>}
+    {sandbox&&<div className="sg-sandbox-banner">{tr('TEST MODE · save protected','TESTMODUS · Spielstand geschützt')} · ×{speed}</div>}
+    {devOpen&&<section className="sg-dev-panel" aria-label="Singularity developer tools">
+     <header><div><small>DEVELOPER TOOLS</small><h3>{tr('Diagnostics & sandbox','Diagnose & Testmodus')}</h3></div><button type="button" onClick={()=>setDevOpen(false)} aria-label={tr('Close tools','Tools schließen')}>×</button></header>
+     <div className="sg-dev-metrics"><div><small>{tr('Rendered FPS','Gerenderte FPS')}</small><strong data-sg-dev-fps>{stats?Math.round(stats.fps):'—'}</strong></div><div><small>Browser rAF/s</small><strong>{stats?Math.round(stats.raf):'—'}</strong></div><div><small>{tr('CPU draw time','CPU-Zeichenzeit')}</small><strong>{stats?stats.cpuMs.toFixed(2)+' ms':'—'}</strong></div><div><small>{tr('Frame interval','Frame-Intervall')}</small><strong>{stats?stats.frameMs.toFixed(1)+' ms':'—'}</strong></div></div>
+     <div className="sg-dev-line"><label><input type="checkbox" checked={showFps} onChange={e=>setShowFps(e.target.checked)}/> FPS overlay</label><label>FPS limit <select value={fpsLimit} onChange={e=>setFpsLimit(Number(e.target.value))}><option value={30}>30</option><option value={60}>60</option><option value={0}>{tr('Uncapped','Unbegrenzt')}</option></select></label></div>
+     <p className="sg-dev-hint">{renderMode==='gpu'?'WebGL2 · '+PARTICLE_COUNT.toLocaleString(language)+' '+tr('submitted vertices','übergebene Vertices'):renderMode==='fallback'?'Canvas2D · '+Math.ceil(PARTICLE_COUNT/10).toLocaleString(language)+' '+tr('sampled vertices','Stützpunkte'):renderMode} · {tr('CPU time excludes GPU completion.','CPU-Zeit ohne GPU-Abschluss.')} {!animations&&tr('Reduced motion: 8 FPS limit.','Animationen aus: 8-FPS-Limit.')}</p>
+     <div className="sg-dev-divider"/>
+     {!sandbox?<><p>{tr('Test changes are temporary. Your real save stays intact.','Teständerungen sind temporär. Dein echter Spielstand bleibt erhalten.')}</p><button className="sg-dev-primary" data-sg-sandbox-start type="button" onClick={enterSandbox}>{tr('Start test mode','Testmodus starten')}</button></>:<>
+      <div className="sg-dev-line"><strong>{tr('Isolated test session','Isolierte Testsitzung')}</strong><button className="sg-dev-danger" data-sg-sandbox-end type="button" onClick={leaveSandbox}>{tr('Restore real save','Echten Spielstand laden')}</button></div>
+      <h4>{tr('Simulation speed','Simulationsgeschwindigkeit')}</h4><div className="sg-dev-buttons">{[0,1,10,60,300].map(v=><button type="button" key={v} data-sg-speed={v} aria-pressed={speed===v} onClick={()=>changeSpeed(v)}>{v===0?tr('Pause','Pause'):'×'+v}</button>)}</div>
+      <div className="sg-dev-buttons">{[60,600,3600].map((v,i)=><button type="button" key={v} onClick={()=>jump(v)}>+{['1 min','10 min','1 h'][i]}</button>)}<button type="button" onClick={()=>devChange((_s,now)=>fresh(now))}>{tr('Fresh galaxy','Neue Galaxie')}</button></div>
+      <h4>{tr('Black hole mass presets','Schwarzlochmasse testen')}</h4><div className="sg-dev-buttons">{[3,6,15,30,45,59,60].map(exp=><button type="button" key={exp} data-sg-mass-preset={exp} onClick={()=>devChange((s,now)=>devMassPreset(s,exp,now))}>{exp===60?tr('Finish','Ende'):<>10<sup>{exp}</sup></>}</button>)}</div>
+      <h4>{tr('Energy & research','Energie & Forschung')}</h4><div className="sg-dev-buttons"><button type="button" data-sg-grant-energy onClick={()=>devChange(s=>devGrantEnergy(s,1e6))}>+1M</button><button type="button" onClick={()=>devChange(s=>devGrantEnergy(s,1e60))}>+1e60</button><button type="button" onClick={()=>devChange(devFundResearch)}>{tr('Fund upgrades','Upgrades finanzieren')}</button><button type="button" onClick={()=>devChange(devMaxResearch)}>{tr('Max research','Max. Forschung')}</button></div>
+      <div className="sg-dev-line"><select aria-label={tr('Research selection','Forschung auswählen')} value={researchIndex} onChange={e=>setResearchIndex(Number(e.target.value))}>{research.map((r,i)=><option key={r.id} value={i}>{r.name[de?1:0]}</option>)}</select><button type="button" onClick={()=>devChange(s=>devResearchLevel(s,researchIndex,s.levels[researchIndex]-1))}>−</button><strong>Lv {view.levels[researchIndex]}</strong><button type="button" onClick={()=>devChange(s=>devResearchLevel(s,researchIndex,s.levels[researchIndex]+1))}>+</button></div>
+      <div className="sg-dev-buttons"><button type="button" onClick={()=>devChange(s=>({...s,cooldownUntil:0,pulseUntil:0}))}>{tr('Reset pulse cooldown','Impuls sofort bereit')}</button></div>
+     </>}
+    </section>}
     {renderMode==='fallback'&&<small className="sg-render-mode">{tr('Reduced rendering density','Reduzierte Darstellungsdichte')}</small>}
     {renderMode==='error'&&<p className="sg-render-error">{tr('Rendering unavailable. Accretion continues.','Rendering nicht verfügbar. Akkretion läuft weiter.')}</p>}
     <div className="sg-pulse"><button onClick={pulse} disabled={done||cooldown>0}>{active?tr('Gravity pulse active','Gravitationsimpuls aktiv'):cooldown?tr('Recharge','Aufladen')+' · '+cooldown+'s':tr('Gravity pulse','Gravitationsimpuls')} <b>×1.8</b></button><small>{tr('12 seconds of wider attraction · 45 second cooldown','12 Sekunden erweitertes Einzugsfeld · 45 Sekunden Abklingzeit')}</small></div>

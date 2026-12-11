@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {activatePulse,advance,affectedObjects,bandFraction,bands,blackHoleMass,buy,completed,fieldRadius,fresh,GALAXY_MASS,normalize,objectsRemaining,OFFLINE_MS,PARTICLE_COUNT,remainingMass,researchCost} from '../src/lounge/singularityModel';
 import {generateGalaxy,STAR_STRIDE} from '../src/lounge/singularityGalaxy';
+import {devMassPreset,devGrantEnergy,devFundResearch,devResearchLevel,devMaxResearch,devJump,frameStats} from '../src/lounge/singularityDev';
 describe('Midnight Singularity spatial galaxy',()=>{
  it('generates exactly one deterministic GPU vertex per original parcel',()=>{const a=generateGalaxy(),b=generateGalaxy();expect(a.length).toBe(PARTICLE_COUNT*STAR_STRIDE);expect(a.every(Number.isFinite)).toBe(true);expect(a.every((v,i)=>v===b[i])).toBe(true);expect(a[2]).toBe(0);expect(a[a.length-STAR_STRIDE+2]).toBe(57);});
  it('starts with exact finite mass and over 100,000 visible parcels',()=>{const s=fresh(0);expect(blackHoleMass(s)).toBe(1000);expect(remainingMass(s)).toBe(1e60);expect(bands.reduce((n,b)=>n+b.size,0n)).toBe(GALAXY_MASS);expect(PARTICLE_COUNT).toBeGreaterThan(100000);expect(objectsRemaining(s)).toBe(PARTICLE_COUNT);});
@@ -12,4 +13,11 @@ describe('Midnight Singularity spatial galaxy',()=>{
  it('finishes the last milli-unit without respawning any matter',()=>{const s=normalize({...fresh(0),swallowed:bands.map((b,i)=>String(b.size-(i===57?1n:0n)))},0);const a=advance(s,30000);expect(completed(a)).toBe(true);expect(a.disk).toBe('0');expect(a.absorbed).toBe(String(GALAXY_MASS));expect(objectsRemaining(a)).toBe(0);expect(advance(a,60000).absorbed).toBe(a.absorbed);});
  it('normalizes shell balances and ignores older incompatible saves',()=>{expect(normalize({version:2,absorbed:'100'},100)).toEqual(fresh(100));const s=normalize({...fresh(0),swallowed:[String(bands[0].size-2n)],captured:['999'],energy:Infinity,levels:[999],savedAt:999},100);expect(s.disk).toBe('2');expect(s.energy).toBe(0);expect(s.levels[0]).toBe(45);expect(s.savedAt).toBe(100);});
  it('late galaxy remains a long-term objective even without a hard sequence gate',()=>{const s=advance(fresh(0),OFFLINE_MS);expect(completed(s)).toBe(false);expect(objectsRemaining(s)).toBeGreaterThan(PARTICLE_COUNT*.7);});
+});
+
+describe('Singularity developer sandbox helpers',()=>{
+ it('constructs exact mass presets without mutating the original save',()=>{const s=advance(fresh(0),10000),before=JSON.stringify(s);for(const exponent of [3,6,15,30,45,59,60]){const next=devMassPreset(s,exponent,20000);expect(next.swallowed.map(BigInt).reduce((a,b)=>a+b,0n)).toBe(BigInt(next.absorbed));expect(next.disk).toBe('0');expect(BigInt(next.absorbed)).toBe(exponent===60?GALAXY_MASS:10n**BigInt(exponent+3)-1000000n);expect(next.savedAt).toBe(20000);}expect(JSON.stringify(s)).toBe(before);});
+ it('funds upgrades and clamps individual cheat levels without changing matter',()=>{const s=fresh(0),funded=devFundResearch(s);expect(funded.energy).toBeGreaterThan(0);expect(devGrantEnergy(s,Infinity)).toBe(s);const next=devResearchLevel(funded,0,999);expect(next.levels[0]).toBe(45);expect(devResearchLevel(next,0,-1).levels[0]).toBe(0);expect(devMaxResearch(next).levels).toEqual([45,45,42,40,40,1]);expect(next.absorbed).toBe(s.absorbed);});
+ it('uses the existing simulation for bounded time jumps',()=>{const s=fresh(0);expect(devJump(s,0,60)).toEqual(advance(s,60000));expect(devJump(s,0,999999)).toEqual(advance(s,3600000));});
+ it('measures completed draws separately from browser callbacks',()=>{expect(frameStats(2000,60,120,90)).toEqual({fps:30,raf:60,cpuMs:1.5,frameMs:1000/30});expect(frameStats(1000,0,60,0)).toEqual({fps:0,raf:60,cpuMs:0,frameMs:0});});
 });
