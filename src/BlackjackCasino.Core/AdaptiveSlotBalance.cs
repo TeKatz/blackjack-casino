@@ -34,6 +34,21 @@ public static class AdaptiveSlotBalanceService
             || (state.NonProfitSpins >= DrySpinThreshold && state.UnrecoveredLoss >= bet * DryDeficitStakes);
     }
 
+    // Individual recovery tuning for the two higher-volatility video slots.
+    // Other engines continue using ShouldAssist and its original zero-return thresholds.
+    internal static bool ShouldAssistNetLoss(AdaptiveSlotBalanceState state, decimal bankroll,
+        decimal bet, decimal naturalPayout, int walletStakes, int drySpins, int dryDeficitStakes)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (bet <= 0m || bankroll < bet || naturalPayout < 0m || naturalPayout >= bet)
+            return false;
+
+        // A smaller absolute deficit is sufficient for earlier recovery; the existing
+        // candidate cap of deficit + stake prevents converting it into a new net gain.
+        return (bankroll <= bet * walletStakes && state.UnrecoveredLoss >= bet * 2m)
+            || (state.NonProfitSpins >= drySpins && state.UnrecoveredLoss >= bet * dryDeficitStakes);
+    }
+
     /// <summary>Find a real ordinary-line outcome, with no added or removed feature symbols.
     /// Candidates are evaluated without mutating game state or consuming additional RNG.
     /// The caller commits only the chosen grid. No candidate can return more than 5x.</summary>

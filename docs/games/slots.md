@@ -28,3 +28,6 @@ If the local browser fails, NativeShell offers its native recovery/lobby flow. *
 Automated regression covers weighted stops, payouts, insufficient funds, replay protection, updates to shared progression and native WebView2 routing. On Windows hardware, review reel alignment, mouse/keyboard interaction, sounds, DPI, accessibility options and save/reopen.
 
 The full original paytable analysis and earlier renderer/host transition are in the [historical Reels notes](https://github.com/TeKatz/blackjack-casino/blob/cf2e7fd2eab90d60b26eec4b2f724f96494783c4/docs/archive/midnight-reels-history.md). See [presentation checks](../development/presentation-regression.md) and [architecture](../development/architecture.md).
+
+
+Nine Lives and Neon Vault use individual V2 net-loss recovery policies (including partial returns) documented on their respective pages. Midnight Reels, Sunset Ruby and Midnight Manor retain the original thresholds and zero-return eligibility.

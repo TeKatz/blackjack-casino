@@ -422,7 +422,8 @@ public sealed class NeonVaultSession
             jackpot == NeonVaultJackpot.None && blackout == NeonVaultBlackout.None &&
             nearMiss == NeonVaultNearMiss.None && expanded.Count == 0 &&
             securityOverrideReel is null &&
-            AdaptiveSlotBalanceService.ShouldAssist(balance, before, bet, payout))
+            AdaptiveSlotBalanceService.ShouldAssistNetLoss(balance, before, bet, payout,
+                walletStakes: 5, drySpins: 6, dryDeficitStakes: 3))
         {
             var improved = FindWaysRecovery(baseGrid, bet, balance);
             if (improved is not null)

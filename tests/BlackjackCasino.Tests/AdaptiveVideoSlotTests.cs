@@ -29,6 +29,30 @@ public sealed class AdaptiveVideoSlotTests
     }
 
     [Fact]
+    public void NineLivesPartialNetLossRecoversEarlierWithoutChangingBreakEvenOrProfit()
+    {
+        int[] rolls = [0,0,0,690,810,890,280,510,970];
+        var natural = Nine(400, rolls).Spin(100);
+        Assert.Equal(75m, natural.Payout);
+        var history = new AdaptiveSlotBalanceState { UnrecoveredLoss = 200 };
+        var assisted = Nine(400, rolls).Spin(100, history);
+        Assert.True(assisted.Assisted);
+        Assert.Equal(75m, assisted.NaturalPayout!.Value);
+        Assert.True(assisted.Payout > 100m && assisted.Payout <= 300m);
+        Assert.Equal(400m - 100m + assisted.Payout, assisted.BankrollAfter);
+        Assert.Equal(natural.Grid[8], assisted.Grid[8]);
+        Assert.False(Nine(401, rolls).Spin(100, history).Assisted);
+        Assert.False(Nine(400, rolls).Spin(100, history with { UnrecoveredLoss = 199 }).Assisted);
+        var dry = new AdaptiveSlotBalanceState { UnrecoveredLoss = 400, NonProfitSpins = 8 };
+        Assert.True(Nine(2000, rolls).Spin(100, dry).Assisted);
+        Assert.False(Nine(2000, rolls).Spin(100, dry with { NonProfitSpins = 7 }).Assisted);
+        int[] profitable = [280,280,280,690,810,890,280,510,970];
+        var win = Nine(400, profitable).Spin(100, history);
+        Assert.True(win.Payout > 100m);
+        Assert.False(win.Assisted);
+    }
+
+    [Fact]
     public void NineLivesNaturalFrenzyAndBonusSpinsRemainIdentical()
     {
         int[] frenzy = Enumerable.Repeat(890, 9).ToArray();

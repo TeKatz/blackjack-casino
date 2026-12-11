@@ -291,7 +291,7 @@ function App(){
          </div>
          <p>{t.bonusNote}</p><p>{t.frenzyNote}</p>
          {paytableOpen&&<div className="nine-detail" data-testid="nine-lives-paytable-details">
-           <p>{s.language==='de'?'Adaptive Spielgeld-Unterstützung aktiv; natürliche Gewinne und Bonus-Spins bleiben unverändert.':'Adaptive play-money assistance enabled; natural wins and bonus spins are unchanged.'}</p>
+           <p>{s.language==='de'?'Adaptive Spielgeld-Unterstützung aktiv; Nettoverluste können verbessert werden. Nettogewinne und Bonus-Spins bleiben unverändert.':'Adaptive play-money assistance enabled; net losses may be improved. Net wins and bonus spins are unchanged.'}</p>
            <strong>{t.lines}</strong>
            {s.paylines.map((line,i)=><div key={i}>#{i+1}: {line.map(cell=>cell+1).join(' → ')}</div>)}
          </div>}

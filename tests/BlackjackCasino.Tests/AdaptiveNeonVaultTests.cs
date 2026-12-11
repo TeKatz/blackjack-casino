@@ -149,9 +149,33 @@ public sealed class AdaptiveNeonVaultTests
     {
         var draws = NoMatchGrid().Concat([5000]);
         Assert.Null(Machine(200, draws).Spin(100).NaturalPayout);
-        var spin = Machine(200, draws).Spin(100, new AdaptiveSlotBalanceState { UnrecoveredLoss = 399 });
+        var spin = Machine(200, draws).Spin(100, new AdaptiveSlotBalanceState { UnrecoveredLoss = 199 });
         Assert.False(spin.Assisted);
         Assert.Equal(0m, spin.Payout);
+    }
+
+    [Fact]
+    public void PartialNetLossIsEligibleEarlierButRefundsAndProfitsAreNot()
+    {
+        int[] grid = NoMatchGrid();
+        // One Pulse on the second and third reels, no Pulse on fourth: four ways at 0.15 * 0.019.
+        grid[1] = grid[2] = 0;
+        var draws = grid.Concat([5000]).ToArray();
+        var original = Machine(500, draws).Spin(100);
+        Assert.True(original.Payout > 0m && original.Payout < 100m);
+        var history = new AdaptiveSlotBalanceState { UnrecoveredLoss = 200 };
+        var assisted = Machine(500, draws).Spin(100, history);
+        Assert.True(assisted.Assisted);
+        Assert.Equal(original.Payout, assisted.NaturalPayout!.Value);
+        Assert.True(assisted.Payout > 100m && assisted.Payout <= 300m);
+        Assert.Equal(500m - 100m + assisted.Payout, assisted.BankrollAfter);
+        Assert.False(Machine(501, draws).Spin(100, history).Assisted);
+        Assert.False(Machine(500, draws).Spin(100, history with { UnrecoveredLoss = 199 }).Assisted);
+        var dry = new AdaptiveSlotBalanceState { UnrecoveredLoss = 300, NonProfitSpins = 6 };
+        Assert.True(Machine(2000, draws).Spin(100, dry).Assisted);
+        Assert.False(Machine(2000, draws).Spin(100, dry with { NonProfitSpins = 5 }).Assisted);
+        var profit = Machine(500, Enumerable.Repeat(0,20).Concat([5000])).Spin(100, history);
+        Assert.False(profit.Assisted);
     }
 
     private static void AssertSameOutcome(NeonVaultSpinResult a, NeonVaultSpinResult b)

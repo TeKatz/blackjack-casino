@@ -440,7 +440,7 @@ function VaultApp(){
            <span>{item.threeReels}×</span><span>{item.fourReels}×</span><span>{item.fiveReels}×</span></div>)}
        </div>
        <p>{t.explain}</p><p>{t.featureExplain}</p>
-       <p>{s.language==='de'?'Adaptive Spielgeld-Unterstützung aktiv; natürliche Gewinne und Bonusfunktionen bleiben unverändert.':'Adaptive play-money assistance enabled; natural wins and bonus features are unchanged.'}</p>
+       <p>{s.language==='de'?'Adaptive Spielgeld-Unterstützung aktiv; Nettoverluste können verbessert werden. Nettogewinne und Bonusfunktionen bleiben unverändert.':'Adaptive play-money assistance enabled; net losses may be improved. Net wins and bonus features are unchanged.'}</p>
      </section>
    </div>}
  </div>;
