@@ -186,6 +186,8 @@ public sealed record NineLivesSpinResult(
     bool FullGridFrenzy,
     decimal Payout)
 {
+    public decimal? NaturalPayout { get; init; }
+    public bool Assisted => NaturalPayout.HasValue && Payout > NaturalPayout.Value;
     public decimal Net => Payout - Stake;
     public decimal TotalMultiplier => Bet == 0m ? 0m : Payout / Bet;
 }
@@ -218,7 +220,9 @@ public sealed class NineLivesSession
         Bankroll = value;
     }
 
-    public NineLivesSpinResult Spin(decimal requestedBet)
+    public NineLivesSpinResult Spin(decimal requestedBet) => Spin(requestedBet, null);
+
+    public NineLivesSpinResult Spin(decimal requestedBet, AdaptiveSlotBalanceState? balance)
     {
         bool bonusSpin = BonusSpinsRemaining > 0;
         decimal bet = bonusSpin ? bonusBet : requestedBet;
@@ -230,11 +234,6 @@ public sealed class NineLivesSession
 
         decimal before = Bankroll;
         decimal stake = bonusSpin ? 0m : bet;
-        if (bonusSpin)
-        {
-            BonusSpinsRemaining--;
-        }
-
         var grid = new NineLivesSymbol[NineLivesRules.Cells];
         for (int i = 0; i < grid.Length; i++)
         {
@@ -258,20 +257,39 @@ public sealed class NineLivesSession
 
         int bonusCount = grid.Count(symbol => symbol == NineLivesSymbol.Bonus);
         int awarded = bonusCount >= 3 ? NineLivesRules.BonusSpins : 0;
-        if (awarded > 0)
-        {
-            if (!bonusSpin)
-            {
-                bonusBet = bet;
-            }
-            BonusSpinsRemaining += awarded;
-        }
-
         (decimal lineMultiplier, IReadOnlyList<int> winningLines, IReadOnlySet<int> winningCells) = NineLivesRules.Evaluate(grid);
         bool fullGrid = NineLivesRules.IsFullGridFrenzy(grid);
         decimal multiplier = fullGrid ? Math.Max(NineLivesRules.FullGridMultiplier, lineMultiplier) : lineMultiplier;
         decimal payout = checked(bet * multiplier);
-        Bankroll = checked(before - stake + payout);
+        decimal? naturalPayout = balance is null ? null : payout;
+        if (balance is not null && !bonusSpin && awarded == 0 && pounceCell is null &&
+            AdaptiveSlotBalanceService.ShouldAssist(balance, before, bet, payout))
+        {
+            var improved = AdaptiveSlotBalanceService.FindRecoveryGrid(
+                grid, bet, balance, NineLivesRules.Lines,
+                new[] { NineLivesSymbol.Yarn, NineLivesSymbol.Fishbone, NineLivesSymbol.Bell, NineLivesSymbol.TabbyCat },
+                symbol => symbol is NineLivesSymbol.Wild or NineLivesSymbol.Bonus,
+                candidate => NineLivesRules.IsFullGridFrenzy(candidate) ? bet * NineLivesRules.FullGridMultiplier
+                    : bet * NineLivesRules.Evaluate(candidate).Multiplier, 3);
+            if (improved is not null)
+            {
+                grid = improved;
+                (lineMultiplier, winningLines, winningCells) = NineLivesRules.Evaluate(grid);
+                fullGrid = NineLivesRules.IsFullGridFrenzy(grid);
+                multiplier = fullGrid ? Math.Max(NineLivesRules.FullGridMultiplier, lineMultiplier) : lineMultiplier;
+                payout = checked(bet * multiplier);
+            }
+        }
+
+        // All evaluation and candidate selection is complete before changing live state.
+        decimal after = checked(before - stake + payout);
+        if (bonusSpin) BonusSpinsRemaining--;
+        if (awarded > 0)
+        {
+            if (!bonusSpin) bonusBet = bet;
+            BonusSpinsRemaining += awarded;
+        }
+        Bankroll = after;
 
         return new NineLivesSpinResult(
             Guid.NewGuid(),
@@ -289,7 +307,7 @@ public sealed class NineLivesSession
             BonusSpinsRemaining,
             bonusSpin,
             fullGrid,
-            payout);
+            payout) { NaturalPayout = naturalPayout };
     }
 
     private static void ValidateBet(decimal bet)

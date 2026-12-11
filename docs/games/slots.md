@@ -9,13 +9,13 @@
 - Matching symbols and the special two-Cherries result pay according to the in-game paytable. The C# engine, not the animations, chooses the stops and payout.
 - The last stake, player statistics, sound and animation settings persist across sessions.
 
-## Adaptive balance (Midnight Reels only)
+## Adaptive balance (Midnight Reels)
 
 The original independent-reel mathematical return is 97.0458984375%; it is a baseline, not the effective return with assistance active. The native runtime opts in on paid Reels spins. Assistance changes only a zero-payout outcome to three Cherries (5× including stake), before wallet settlement. Natural wins and stake refunds remain untouched.
 
 Version 1 uses the actual unrecovered play-money deficit, not points that can be multiplied by increasing a stake. A loss can be assisted when the wallet has at most two current stakes remaining and the previous deficit is at least four current stakes, or after at least 16 consecutive non-profit spins with a previous deficit of at least eight current stakes. The deficit is reduced by actual net profits (never used to force losses), and the counter resets on profit. These are experimental balance thresholds, not a guarantee against insolvency. Assistance does not create jackpot outcomes or introduce near-misses. No extra spin or progression event is generated.
 
-`SlotStatistics.AdaptiveBalance` persists the opted-in spin count, total wagers, original and effective payouts, assistance count, unrecovered deficit and capped non-profit counter with the player profile; old profiles begin with fresh assistance history. Other slot engines remain unchanged. Baseline callers of `SlotMachineSession.Spin(bet)` retain their original unassisted behavior for tests and mathematical analysis. The separate `Spin(bet, balance)` overload is used by NativeShell.
+`SlotStatistics.AdaptiveBalance` persists the opted-in spin count, total wagers, original and effective payouts, assistance count, unrecovered deficit and capped non-profit counter with the player profile; old profiles begin with fresh assistance history. Nine Lives and Sunset Ruby also opt in using their own histories and line-evaluated adapters; Neon Vault and Midnight Manor remain unchanged. Baseline callers of `SlotMachineSession.Spin(bet)` retain their original unassisted behavior for tests and mathematical analysis. The separate `Spin(bet, balance)` overload is used by NativeShell.
 
 ## Fair settlement and recovery
 

@@ -157,7 +157,7 @@ internal sealed partial class NativeCasinoRuntime
                 case "spin":
                     if (!nineMachine.BonusActive && nineBet > nineMachine.Bankroll)
                         return (false, "Place an affordable wager.");
-                    NineLivesSpinResult result = nineMachine.Spin(nineBet);
+                    NineLivesSpinResult result = nineMachine.Spin(nineBet, Profile.NineLives.AdaptiveBalance ?? new AdaptiveSlotBalanceState());
                     table.Session.ResetBankroll(result.BankrollAfter);
                     nineAward = new SlotProgression(progression.Service).Process(result);
                     nineLastSpin = result;

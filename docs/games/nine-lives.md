@@ -52,3 +52,9 @@ The cabinet and meters respond to each newly revealed native result: green for p
 ### Jewel-lit full-width reel inlay
 
 The shared reel surface now fills the lateral space with symmetrical engraved metal fans and a continuous jewel-toned light gradient keyed to each of the eight original symbols. One original static vector texture is reused for every panel; it is not a separate scene or an idle-only illustration. CSS sizes both side inlays from the remaining space beside the square image, keeping the picture contained and centered. The same template and computed style apply to settled and moving tiles, with no new animation loops or blur filters. The native layout smoke retains its existing symbol bounds and additionally checks the inlay on wide tiles.
+
+
+## Adaptive play-money balance
+
+The native runtime opts into the shared `AdaptiveSlotBalanceService` on paid spins. It uses the same critical-wallet (at most two stakes with at least four stakes of unrecovered loss) and dry-run (16 non-profit paid spins with at least eight stakes of unrecovered loss) thresholds as Midnight Reels. Only zero-return base spins are eligible. A valid ordinary-line outcome must return more than the stake but at most 5x the stake and must fit the absolute unrecovered-loss budget. Otherwise the natural outcome stands. No natural payout is reduced, no feature symbols are introduced or removed, and no extra stake or progression event is created. The per-slot history survives profile saves; the unassisted overload remains available for baseline tests. Original symbol weights are not effective assisted odds.
+Nine Lives preserves Wild and Bonus cells; Pounce events, natural bonus triggers, free spins, retriggers and Full Grid Frenzy are never assisted. Unmodified free-spin payouts reduce the deficit and are included in natural/effective return without counting as paid spins.

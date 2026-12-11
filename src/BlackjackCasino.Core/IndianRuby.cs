@@ -132,6 +132,8 @@ public sealed record IndianRubySpinResult(
     IReadOnlyList<int> WinningLines,
     bool ElephantBonus, decimal BasePayout, decimal BonusPayout)
 {
+    public decimal? NaturalPayout { get; init; }
+    public bool Assisted => NaturalPayout.HasValue && Payout > NaturalPayout.Value;
     public decimal Stake => Bet;
     public decimal Payout => BasePayout + BonusPayout;
     public decimal Net => Payout - Bet;
@@ -157,7 +159,9 @@ public sealed class IndianRubySession
         Bankroll = amount;
     }
 
-    public IndianRubySpinResult Spin(decimal bet)
+    public IndianRubySpinResult Spin(decimal bet) => Spin(bet, null);
+
+    public IndianRubySpinResult Spin(decimal bet, AdaptiveSlotBalanceState? balance)
     {
         if (!IndianRubyRules.Bets.Contains(bet) || bet > Bankroll)
             throw new InvalidOperationException("Select an affordable Sunset Ruby wager.");
@@ -185,11 +189,31 @@ public sealed class IndianRubySession
             : (0m, Array.Empty<int>());
         decimal basePayout = decimal.Round((bet / 10m) * baseMultiplier, 2, MidpointRounding.AwayFromZero);
         decimal bonusPayout = decimal.Round((bet / 10m) * bonusMultiplier, 2, MidpointRounding.AwayFromZero);
+        decimal? naturalPayout = balance is null ? null : basePayout + bonusPayout;
+        if (balance is not null && !bonus &&
+            AdaptiveSlotBalanceService.ShouldAssist(balance, Bankroll, bet, basePayout))
+        {
+            var improved = AdaptiveSlotBalanceService.FindRecoveryGrid(
+                baseGrid, bet, balance, IndianRubyRules.Lines,
+                new[] { IndianRubySymbol.Queen, IndianRubySymbol.Jack, IndianRubySymbol.Ten,
+                    IndianRubySymbol.Ace, IndianRubySymbol.King, IndianRubySymbol.Spices,
+                    IndianRubySymbol.Vase, IndianRubySymbol.Necklace },
+                symbol => symbol is IndianRubySymbol.Elephant or IndianRubySymbol.Ruby,
+                candidate => decimal.Round((bet / 10m) * IndianRubyRules.Evaluate(candidate).Multiplier,
+                    2, MidpointRounding.AwayFromZero), 3);
+            if (improved is not null)
+            {
+                baseGrid = improved;
+                final = (IndianRubySymbol[])improved.Clone();
+                (baseMultiplier, baseLines) = IndianRubyRules.Evaluate(baseGrid);
+                basePayout = decimal.Round((bet / 10m) * baseMultiplier, 2, MidpointRounding.AwayFromZero);
+            }
+        }
         decimal before = Bankroll;
         decimal after = checked(before - bet + basePayout + bonusPayout);
         Bankroll = after;
         return new IndianRubySpinResult(Guid.NewGuid(), DateTimeOffset.UtcNow, bet,
             before, after, baseGrid, final, held, baseLines.Concat(bonusLines).Distinct().ToArray(),
-            bonus, basePayout, bonusPayout);
+            bonus, basePayout, bonusPayout) { NaturalPayout = naturalPayout };
     }
 }

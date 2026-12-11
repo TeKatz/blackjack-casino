@@ -9,7 +9,7 @@ public class SlotStatistics
     public decimal TotalReturned { get; set; }
     public decimal BiggestPayout { get; set; }
     public decimal NetProfit => TotalReturned - TotalWagered;
-    // Only the opted-in Midnight Reels engine populates this state in version 1.
+    // Only opted-in slot engines populate their own adaptive history.
     public AdaptiveSlotBalanceState? AdaptiveBalance { get; set; }
 }
 
@@ -80,10 +80,14 @@ public sealed class SlotProgression(ProgressionService progression)
     public ProgressionAward Process(IndianRubySpinResult spin)
     {
         ArgumentNullException.ThrowIfNull(spin);
-        ProgressionAward award = ProcessCore(progression.State.IndianRuby, spin.SpinId, spin.CompletedAt,
+        SlotStatistics stats = progression.State.IndianRuby;
+        ProgressionAward award = ProcessCore(stats, spin.SpinId, spin.CompletedAt,
             spin.Stake, spin.Payout, spin.Net);
         if (award != ProgressionAward.None)
         {
+            if (spin.NaturalPayout is decimal naturalPayout)
+                stats.AdaptiveBalance = AdaptiveSlotBalanceService.Record(
+                    stats.AdaptiveBalance ?? new(), spin.Stake, naturalPayout, spin.Payout);
             ExpandedChallengeProgress facts = progression.State.ExpandedChallenges;
             progression.State.ExpandedChallenges = facts with
             {
@@ -103,6 +107,11 @@ public sealed class SlotProgression(ProgressionService progression)
         {
             return award;
         }
+
+        if (spin.NaturalPayout is decimal naturalPayout)
+            stats.AdaptiveBalance = spin.IsBonusSpin
+                ? AdaptiveSlotBalanceService.RecordFreeReturn(stats.AdaptiveBalance ?? new(), naturalPayout)
+                : AdaptiveSlotBalanceService.Record(stats.AdaptiveBalance ?? new(), spin.Stake, naturalPayout, spin.Payout);
 
         stats.PaidSpins += spin.IsBonusSpin ? 0 : 1;
         stats.BonusSpins += spin.IsBonusSpin ? 1 : 0;

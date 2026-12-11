@@ -23,8 +23,8 @@ function SunsetRulesView({state,language,close}:Props){
   bonusRuby:'Rubin pro freiem Bonusfeld (nur Walzen 2–4)',
   explanation:'Alle Faktoren gelten pro Gewinnlinie. Der Einsatz wird durch 10 Linien geteilt. Rubine ersetzen reguläre Gewinnsymbole und verdoppeln den entsprechenden Liniengewinn.',
   activation:'Mindestens zwei echte Elefanten auf der ursprünglichen 5×3-Matrix lösen den Bonus aus. Bereits angezeigte Elefanten und Rubine bleiben stehen. Alle anderen Felder drehen einmal erneut und zeigen nur Elefant, Rubin oder Leer. Ein Rubin im Bonus kann Elefantenlinien vervollständigen.',
-  note:'Wichtig: Das sind Wahrscheinlichkeiten pro Symbolposition der aktuell implementierten Test-Gewichtung, nicht die offizielle Original-Slot-RTP. Gewinnkombinationen und Bonuswahrscheinlichkeit hängen von allen 15 unabhängigen Symbolziehungen ab.',
-  near:'Near Miss: Nur die Animation reagiert auf einen einzelnen tatsächlich gezogenen Elefanten. Das Ergebnis und die Chance auf den Bonus bleiben unverändert.',
+  note:'Dies sind die ursprünglichen Symbolgewichte, nicht der effektive RTP. Adaptive Spielgeld-Unterstützung kann einen Verlustspin zu einem regulären Liniengewinn verbessern. Natürliche Gewinne und der Elefanten-Bonus bleiben unverändert.',
+  near:'Near Miss: Nur die Animation reagiert auf einen einzelnen tatsächlich gezogenen Elefanten. Die Animation selbst verändert weder das Ergebnis noch die Bonuschance.',
   close:'Zurück zum Spiel',heads:'TREFFER VON LINKS',tips:'WILD ×2 · 10 LINIEN · 5 WALZEN'
  }:{
   title:'SUNSET RUBY · GAME RULES',sub:'Symbols, paytable & actual prototype probabilities',
@@ -34,8 +34,8 @@ function SunsetRulesView({state,language,close}:Props){
   bonusRuby:'Ruby per free bonus cell (reels 2–4 only)',
   explanation:'All multipliers apply per winning line. The total stake is divided over 10 lines. A ruby replaces regular paying symbols and doubles that line win.',
   activation:'At least two real elephants on the original 5×3 grid trigger the bonus. Existing elephants and rubies are held. Other positions respin once and show only Elephant, Ruby or Blank. A bonus Ruby can help complete elephant lines.',
-  note:'These are per-cell odds from this prototype’s implemented symbol weights, NOT the retail game’s RTP. Winning patterns and bonus odds depend on all 15 independent symbol draws.',
-  near:'Near misses only affect animation after a genuinely drawn single elephant. Game outcomes and bonus probability are unchanged.',
+  note:'These are the original per-cell weights, not the effective RTP. Adaptive play-money assistance can improve a losing spin into a valid line win. Natural wins and the Elephant Bonus are unchanged.',
+  near:'Near misses only affect animation after a genuinely drawn single elephant. The animation itself does not change outcomes or bonus probability.',
   close:'Back to game',heads:'MATCHES FROM LEFT',tips:'WILD ×2 · 10 LINES · 5 REELS'
  };
  return <div className="ruby-rules-backdrop" onMouseDown={event=>{

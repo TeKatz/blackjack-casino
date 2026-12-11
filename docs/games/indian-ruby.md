@@ -56,3 +56,9 @@ The result is a first playable, not a mathematically verified retail clone.
 - The wager panel keeps its stable memoized React component and gains an engraved glass amount, brass increment/decrement keys and nine static stake markers. Disabled states do not dim/recreate the entire panel.
 - Winning reel cells get independent light borders, reflective gold sweeps, accent sparkles and a subtle symbol lift. Animations are decorative and never alter native outcomes. Reduced-motion preferences retain static highlights without loops.
 - The Windows WebView2 regression now verifies nonoverlapping title rows, bounded wallet width and the stable nine-marker wager UI. Vitest ensures glints appear only on winning cells.
+
+
+## Adaptive play-money balance
+
+The native runtime opts into the shared `AdaptiveSlotBalanceService` on paid spins. It uses the same critical-wallet (at most two stakes with at least four stakes of unrecovered loss) and dry-run (16 non-profit paid spins with at least eight stakes of unrecovered loss) thresholds as Midnight Reels. Only zero-return base spins are eligible. A valid ordinary-line outcome must return more than the stake but at most 5x the stake and must fit the absolute unrecovered-loss budget. Otherwise the natural outcome stands. No natural payout is reduced, no feature symbols are introduced or removed, and no extra stake or progression event is created. The per-slot history survives profile saves; the unassisted overload remains available for baseline tests. Original symbol weights are not effective assisted odds.
+Sunset Ruby preserves Elephant and Ruby cells and never assists an Elephant Bonus spin, even if its payout is zero. Base and final grid, lines and payout are recalculated together before settlement.

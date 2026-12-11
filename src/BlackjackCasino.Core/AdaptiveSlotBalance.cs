@@ -34,6 +34,58 @@ public static class AdaptiveSlotBalanceService
             || (state.NonProfitSpins >= DrySpinThreshold && state.UnrecoveredLoss >= bet * DryDeficitStakes);
     }
 
+    /// <summary>Find a real ordinary-line outcome, with no added or removed feature symbols.
+    /// Candidates are evaluated without mutating game state or consuming additional RNG.
+    /// The caller commits only the chosen grid. No candidate can return more than 5x.</summary>
+    internal static T[]? FindRecoveryGrid<T>(T[] original, decimal bet, AdaptiveSlotBalanceState state,
+        IEnumerable<IReadOnlyList<int>> lines, IEnumerable<T> ordinarySymbols, Func<T, bool> isProtected,
+        Func<T[], decimal> payout, int minMatch) where T : struct, Enum
+    {
+        decimal cap = Math.Min(5m * bet, state.UnrecoveredLoss + bet);
+        T[]? best = null;
+        decimal bestPayout = bet;
+        int bestChanges = int.MaxValue;
+        foreach (var line in lines)
+        {
+            for (int length = minMatch; length <= line.Count; length++)
+            foreach (T symbol in ordinarySymbols)
+            {
+                var candidate = (T[])original.Clone();
+                int changes = 0;
+                for (int i = 0; i < length; i++)
+                {
+                    int cell = line[i];
+                    if (isProtected(candidate[cell]) || EqualityComparer<T>.Default.Equals(candidate[cell], symbol))
+                        continue;
+                    candidate[cell] = symbol;
+                    changes++;
+                }
+                if (changes == 0) continue;
+                decimal amount = payout(candidate);
+                if (amount <= bet || amount > cap || amount < bestPayout ||
+                    (amount == bestPayout && changes >= bestChanges)) continue;
+                best = candidate;
+                bestPayout = amount;
+                bestChanges = changes;
+            }
+        }
+        return best;
+    }
+
+    /// <summary>Unmodified free spins contribute their actual return to the same RTP
+    /// and deficit ledger, without adding paid spins, wager or dry-spin count.</summary>
+    internal static AdaptiveSlotBalanceState RecordFreeReturn(AdaptiveSlotBalanceState state, decimal payout)
+    {
+        if (payout < 0m) throw new ArgumentOutOfRangeException(nameof(payout));
+        return state with
+        {
+            NaturalReturned = state.NaturalReturned + payout,
+            EffectiveReturned = state.EffectiveReturned + payout,
+            UnrecoveredLoss = Math.Max(0m, state.UnrecoveredLoss - payout),
+            NonProfitSpins = payout > 0m ? 0 : state.NonProfitSpins,
+        };
+    }
+
     internal static AdaptiveSlotBalanceState Record(AdaptiveSlotBalanceState state, decimal bet,
         decimal naturalPayout, decimal effectivePayout)
     {

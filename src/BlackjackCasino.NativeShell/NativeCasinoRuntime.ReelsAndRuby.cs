@@ -162,7 +162,7 @@ internal sealed partial class NativeCasinoRuntime
                 case "spin":
                     if (rubyBet > rubyMachine.Bankroll)
                         return (false, "Insufficient play money.");
-                    IndianRubySpinResult result = rubyMachine.Spin(rubyBet);
+                    IndianRubySpinResult result = rubyMachine.Spin(rubyBet, Profile.IndianRuby.AdaptiveBalance ?? new AdaptiveSlotBalanceState());
                     table.Session.ResetBankroll(result.BankrollAfter);
                     rubyAward = new SlotProgression(progression.Service).Process(result);
                     CasinoVaultService.SyncFromStatistics(Profile);
