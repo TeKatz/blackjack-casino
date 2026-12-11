@@ -47,9 +47,10 @@ import {galleryPage, galleryFormat, GALLERY_CAPACITY} from './livingGallery';
 type Language = 'de' | 'en';
 type Filter = 'all' | 'puzzles' | 'cards' | 'stories' | 'strategy';
 type Localized = { en: string; de: string };
-type GalleryId = LoungeId;
+type GalleryId = LoungeId | 'singularity';
 type GameInfo = { id: GalleryId; category: Exclude<Filter,'all'>; title: Localized; subtitle: Localized;
   description: Localized; icon: string; decoration: string; };
+const singularityGame: GameInfo = {id:'singularity',category:'strategy',title:{en:'Midnight Singularity',de:'Midnight Singularity'},subtitle:{en:'Build a living galaxy',de:'Erschaffe eine lebendige Galaxie'},description:{en:'Attract matter, grow a galaxy and unlock increasingly powerful cosmic structures. Developer prototype.',de:'Ziehe Materie an, erschaffe eine Galaxie und schalte immer mächtigere kosmische Strukturen frei. Entwickler-Prototyp.'},icon:'◉',decoration:'DEV · GRAVITY · GROWTH'};
 const catalog: GameInfo[] = [
   {id:'jewels',category:'puzzles',title:{en:'Midnight Jewels',de:'Midnight Jewels'},subtitle:{en:'Every match shines',de:'Jedes Match funkelt'},description:{en:'Follow the Royal Journey from the Royal Collection into the Lost Dynasty. Master 100 varied levels.',de:'Folge der Royal Journey von der Royal Collection in die Lost Dynasty und meistere 100 abwechslungsreiche Level.'},icon:'◆',decoration:'MATCH · SHINE · CASCADE'},
   {id:'chess',category:'strategy',title:{en:'Midnight Chess',de:'Midnight Chess'},subtitle:{en:'Think ahead',de:'Denke voraus'},description:{en:'Play classic chess against four levels of offline AI. Your match is saved after every move.',de:'Spiele klassisches Schach gegen vier Offline-KI-Stufen. Jeder Zug wird gespeichert.'},icon:'♞',decoration:'THINK · PLAN · PLAY'},
@@ -116,7 +117,7 @@ function App() {
  const [filter,setFilter]=useState<Filter>('all');
  const [page,setPage]=useState(0);
  const [featured,setFeatured]=useState<GalleryId>(()=>{
-   try {const saved=localStorage.getItem('lounge.gallery.featured');return catalog.some(g=>g.id===saved)?saved as GalleryId:'chess';} catch {return 'chess';}
+   try {const saved=localStorage.getItem('lounge.gallery.featured');return (saved==='singularity'||catalog.some(g=>g.id===saved))?saved as GalleryId:'chess';} catch {return 'chess';}
  });
  function chooseFeatured(id:GalleryId){setFeatured(id);setPage(0);try{localStorage.setItem('lounge.gallery.featured',id);}catch{/* preference is optional */}}
  const [masteryOpen,setMasteryOpen]=useState(false);
@@ -272,15 +273,17 @@ function App() {
  const showingOverview=!!snapshot&&!showingSingularity&&!snapshot.jewels&&!snapshot.chess&&!snapshot.sudoku&&!snapshot.solitaire
    &&!snapshot.wordSearch&&!snapshot.memory&&!snapshot.jigsaw&&!snapshot.adventure
    &&!snapshot.towerDefense&&!snapshot.minesweeper&&!snapshot.studio;
- const filtered=useMemo(()=>catalog.filter(game=>filter==='all'||game.category===filter),[filter]);
- const visible=galleryPage(filtered,featured,page);
+ const availableCatalog=useMemo(()=>singularityKey?[singularityGame,...catalog]:catalog,[singularityKey]);
+ const effectiveFeatured=availableCatalog.some(game=>game.id===featured)?featured:'chess';
+ const filtered=useMemo(()=>availableCatalog.filter(game=>filter==='all'||game.category===filter),[filter,availableCatalog]);
+ const visible=galleryPage(filtered,effectiveFeatured,page);
  const pages=Math.max(1,Math.ceil(filtered.length/GALLERY_CAPACITY));
  const statusMap=useMemo(()=>new Map<LoungeId,string|null>((snapshot?.games??[]).map(game=>[game.id,game.status] as const)),[snapshot]);
  const groups: {id:Filter;name:string}[]=[
    {id:'all',name:t.all},{id:'puzzles',name:t.puzzles},
    {id:'cards',name:t.cards},{id:'stories',name:t.stories},{id:'strategy',name:t.strategy},
  ];
- function open(id:LoungeId) { if(snapshot && isLoungeId(id))sendLoungeCommand('lounge.open',id); }
+ function open(id:GalleryId) { if(id==='singularity'){if(showingOverview&&singularityKey)setSingularityOpen(true);return;} if(snapshot && isLoungeId(id))sendLoungeCommand('lounge.open',id); }
  function studioCommand(intent:StudioIntent):boolean{
    // Use the last received native revision, not the last rendered revision.
    const latest=studioSnapshotRef.current;
@@ -428,20 +431,17 @@ function App() {
        <div className="chill-hero-copy">
          <p className="chill-kicker">{t.kicker}</p>
          <h1 id="chill-title">{t.title}</h1>
-         <p className="chill-intro">{t.intro}</p>
+         <p className="chill-intro">{singularityKey?(language==='de'?'Dreizehn Aktivitäten inklusive Entwickler-Prototyp.':'Thirteen activities including a developer prototype.'):t.intro}</p>
        </div>
-       <div className="singularity-hero-actions">
-       {singularityKey&&<button className="singularity-entry" type="button" onClick={()=>setSingularityOpen(true)}><span aria-hidden="true">◉</span><span><strong>Midnight Singularity</strong><small>{language==='de'?'DEV · Galaxie-Incremental':'DEV · Galaxy incremental'}</small></span><span aria-hidden="true">→</span></button>}
        <button className="mastery-entry" type="button" disabled={!snapshot?.mastery} onClick={()=>setMasteryOpen(true)}>
          <span aria-hidden="true">✦</span><span><strong>Lounge Mastery</strong><small>{(snapshot?.mastery?.available??0).toLocaleString(language)} MP · {language==='de'?'Karriere & Umtausch':'Career & Exchange'}</small></span><span aria-hidden="true">→</span>
        </button>
-       </div>
      </section>
      <div className="chill-filter" role="group" aria-label={language==='de'?'Aktivitäten filtern':'Filter activities'}>
        {groups.map(group=><button key={group.id} className={filter===group.id?'selected':''}
          aria-pressed={filter===group.id} onClick={()=>{setFilter(group.id);setPage(0);}}>{group.name}</button>)}
        <div className="gallery-tools">
-         {filter==='all'&&<label className="gallery-feature-select">{language==='de'?'Highlight':'Featured'} <select aria-label={language==='de'?'Highlight wählen':'Choose featured game'} value={featured} onChange={e=>chooseFeatured(e.target.value as GalleryId)}>{catalog.map(g=><option key={g.id} value={g.id}>{g.title[language]}</option>)}</select></label>}
+         {filter==='all'&&<label className="gallery-feature-select">{language==='de'?'Highlight':'Featured'} <select aria-label={language==='de'?'Highlight wählen':'Choose featured game'} value={effectiveFeatured} onChange={e=>chooseFeatured(e.target.value as GalleryId)}>{availableCatalog.map(g=><option key={g.id} value={g.id}>{g.title[language]}</option>)}</select></label>}
          {pages>1&&<div className="gallery-pagination"><button type="button" aria-label={language==='de'?'Vorherige Seite':'Previous page'} disabled={page===0} onClick={()=>setPage(p=>Math.max(0,p-1))}>←</button><span aria-live="polite">{page+1} / {pages}</span><button type="button" aria-label={language==='de'?'Nächste Seite':'Next page'} disabled={page>=pages-1} onClick={()=>setPage(p=>Math.min(pages-1,p+1))}>→</button></div>}
        </div>
      </div>
@@ -462,7 +462,7 @@ function App() {
            <em>{game.subtitle[language]}</em>
            <span className="chill-description">{game.description[language]}</span>
            <span className="chill-card-bottom">
-             <span>{statusMap.get(game.id) || t.continued}</span>
+             <span>{game.id==='singularity'?(language==='de'?'DEV · Prototyp':'DEV · Prototype'):statusMap.get(game.id) || t.continued}</span>
              <b>{t.play} <span aria-hidden="true">→</span></b>
            </span>
          </span>
