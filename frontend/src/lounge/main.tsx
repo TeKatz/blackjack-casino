@@ -36,6 +36,8 @@ import {MasteryPanel} from './mastery';
 import {ChessScreen,useChessCommands} from './chess';
 import {JewelsScreen,useJewelCommands} from './jewels';
 import {retainJewelSnapshot} from './jewelsBridge';
+import {SingularityScreen} from './singularity';
+import './singularity.css';
 import './lounge.css';
 import '../layout/qhd.css';
 import './loungeQhd.css';
@@ -110,6 +112,7 @@ const words = {
 };
 function App() {
  const [snapshot,setSnapshot]=useState<LoungeSnapshot|null>(null);
+ const [singularityOpen,setSingularityOpen]=useState(false);
  const [filter,setFilter]=useState<Filter>('all');
  const [page,setPage]=useState(0);
  const [featured,setFeatured]=useState<GalleryId>(()=>{
@@ -264,7 +267,9 @@ function App() {
  const language:Language=snapshot?.language??'en', t=words[language];
  const chessCommands=useChessCommands(snapshot?.chess??null,language);
  const jewelCommands=useJewelCommands(snapshot?.jewels??null,language,snapshot?.animationsEnabled??true,snapshot?.soundEnabled??true);
- const showingOverview=!!snapshot&&!snapshot.jewels&&!snapshot.chess&&!snapshot.sudoku&&!snapshot.solitaire
+ const singularityKey=snapshot?.singularityProfileKey;
+ const showingSingularity=singularityOpen&&!!singularityKey&&!snapshot?.boardOnly;
+ const showingOverview=!!snapshot&&!showingSingularity&&!snapshot.jewels&&!snapshot.chess&&!snapshot.sudoku&&!snapshot.solitaire
    &&!snapshot.wordSearch&&!snapshot.memory&&!snapshot.jigsaw&&!snapshot.adventure
    &&!snapshot.towerDefense&&!snapshot.minesweeper&&!snapshot.studio;
  const filtered=useMemo(()=>catalog.filter(game=>filter==='all'||game.category===filter),[filter]);
@@ -325,7 +330,7 @@ function App() {
    setMemoryError('');
    setMemoryPending(issueMemoryIntent(snapshot.memorySession,snapshot.memoryRevision,intent));
  }
- return <main className={"chill-shell"+(snapshot?.boardOnly?" board-only":"")+(snapshot?.towerDefense?" bastion-open":"")+(snapshot?.minesweeper?" sweep-open":"")+(snapshot?.chess?" chess-open":"")+(snapshot?.jewels?" jewels-open":"")+(showingOverview?(masteryOpen?" mastery-open":" chill-home"):"")+(snapshot?.memory?.screen==='library'?" memory-library-open":"")+(snapshot?.jigsaw?.screen==="game"?" jigsaw-open":"")+(snapshot?.studio?.mode==="mahjong"&&snapshot.studio.screen==="game"?" mahjong-open":"")+(snapshot?.studio?.mode==="nonograms"?" nonogram-open":"")+(snapshot?.studio?.mode==="nonograms"&&snapshot.studio.screen==="game"&&snapshot.studio.size>=20?" nonogram-dense":"")} data-pending={!!(pending||solitairePending||wordSearchPending||memoryPending||jigsawPending||adventurePending||towerDefensePending||sweepPending)} data-motion={snapshot?.animationsEnabled??true}>
+ return <main className={"chill-shell"+(snapshot?.boardOnly?" board-only":"")+(snapshot?.towerDefense?" bastion-open":"")+(snapshot?.minesweeper?" sweep-open":"")+(snapshot?.chess?" chess-open":"")+(snapshot?.jewels?" jewels-open":"")+(showingSingularity?" singularity-open":"")+(showingOverview?(masteryOpen?" mastery-open":" chill-home"):"")+(snapshot?.memory?.screen==='library'?" memory-library-open":"")+(snapshot?.jigsaw?.screen==="game"?" jigsaw-open":"")+(snapshot?.studio?.mode==="mahjong"&&snapshot.studio.screen==="game"?" mahjong-open":"")+(snapshot?.studio?.mode==="nonograms"?" nonogram-open":"")+(snapshot?.studio?.mode==="nonograms"&&snapshot.studio.screen==="game"&&snapshot.studio.size>=20?" nonogram-dense":"")} data-pending={!!(pending||solitairePending||wordSearchPending||memoryPending||jigsawPending||adventurePending||towerDefensePending||sweepPending)} data-motion={snapshot?.animationsEnabled??true}>
    <div className="chill-sparkles" aria-hidden="true"/>
    <header className="chill-header">
      <div className="chill-mark" aria-hidden="true">✦</div>
@@ -333,7 +338,8 @@ function App() {
      <span className="chill-local">{t.version}</span>
      {masteryOpen&&showingOverview&&snapshot?.mastery&&<div className="mastery-header-balances"><span>{language==='de'?'Lifetime':'Lifetime'} <b>{snapshot.mastery.total.toLocaleString(language)} MP</b></span><span>{language==='de'?'Verfügbar':'Available'} <b>{snapshot.mastery.available.toLocaleString(language)} MP</b></span></div>}
      {masteryGain>0&&!showingOverview&&<span className="mastery-gain" role="status">✦ +{masteryGain.toLocaleString(language)} MP</span>}
-     {snapshot?.jewels ? <button className="chill-exit" disabled={jewelCommands.pending} onClick={()=>jewelCommands.send(snapshot.jewels?.screen==='game'?'jewels.menu':'jewels.exit')}>{snapshot.jewels.screen==='game'?(language==='de'?'← Raumauswahl':'← Room selection'):'← Chill Lounge'}</button>
+     {showingSingularity ? <button className="chill-exit" onClick={()=>setSingularityOpen(false)}>← Chill Lounge</button>
+       : snapshot?.jewels ? <button className="chill-exit" disabled={jewelCommands.pending} onClick={()=>jewelCommands.send(snapshot.jewels?.screen==='game'?'jewels.menu':'jewels.exit')}>{snapshot.jewels.screen==='game'?(language==='de'?'← Raumauswahl':'← Room selection'):'← Chill Lounge'}</button>
        : snapshot?.chess ? <button className="chill-exit" disabled={chessCommands.pending} onClick={()=>chessCommands.send(snapshot.chess?.screen==='game'?'chess.menu':'chess.exit')}>{snapshot.chess.screen==='game'?(language==='de'?'← Schachmenü':'← Chess menu'):'← Chill Lounge'}</button>
        : masteryOpen&&showingOverview ? <button className="chill-exit" onClick={()=>setMasteryOpen(false)}>← Chill Lounge</button>
        : snapshot?.studio ? <button className="chill-exit" aria-disabled={!!studioPending} onClick={()=>studioCommand({action:snapshot.studio?.screen==='game'?'studio.menu':'studio.exit'})}>{snapshot.studio.screen==='game'?(language==='de'?'← Levelauswahl':'← Level selection'):'← Chill Lounge'}</button>
@@ -387,7 +393,8 @@ function App() {
        : <button className="chill-exit" onClick={()=>sendLoungeCommand('lounge.close')}>{t.back}</button>}
    </header>
    <div className="chill-content">
-    {snapshot?.jewels ? <JewelsScreen key={snapshot.jewels.session} state={snapshot.jewels} language={language} commands={jewelCommands} animations={snapshot.animationsEnabled}/>
+    {showingSingularity&&singularityKey ? <SingularityScreen key={singularityKey} profileKey={singularityKey} language={language} animations={snapshot?.animationsEnabled??true}/>
+      : snapshot?.jewels ? <JewelsScreen key={snapshot.jewels.session} state={snapshot.jewels} language={language} commands={jewelCommands} animations={snapshot.animationsEnabled}/>
       : snapshot?.chess ? <ChessScreen key={snapshot.chess.session} state={snapshot.chess} language={language} commands={chessCommands} animations={snapshot.animationsEnabled}/>
       : snapshot?.studio ? (snapshot.studio.mode==='nonograms'?<NonogramScreen state={snapshot.studio} language={language} pending={!!studioPending} acknowledged={studioAck} error={studioError} command={studioCommand}/>:<PuzzleStudioScreen state={snapshot.studio} language={language} pending={!!studioPending} error={studioError} command={studioCommand}/>)
       : snapshot?.minesweeper
@@ -423,9 +430,12 @@ function App() {
          <h1 id="chill-title">{t.title}</h1>
          <p className="chill-intro">{t.intro}</p>
        </div>
+       <div className="singularity-hero-actions">
+       {singularityKey&&<button className="singularity-entry" type="button" onClick={()=>setSingularityOpen(true)}><span aria-hidden="true">◉</span><span><strong>Midnight Singularity</strong><small>{language==='de'?'DEV · Galaxie-Incremental':'DEV · Galaxy incremental'}</small></span><span aria-hidden="true">→</span></button>}
        <button className="mastery-entry" type="button" disabled={!snapshot?.mastery} onClick={()=>setMasteryOpen(true)}>
          <span aria-hidden="true">✦</span><span><strong>Lounge Mastery</strong><small>{(snapshot?.mastery?.available??0).toLocaleString(language)} MP · {language==='de'?'Karriere & Umtausch':'Career & Exchange'}</small></span><span aria-hidden="true">→</span>
        </button>
+       </div>
      </section>
      <div className="chill-filter" role="group" aria-label={language==='de'?'Aktivitäten filtern':'Filter activities'}>
        {groups.map(group=><button key={group.id} className={filter===group.id?'selected':''}

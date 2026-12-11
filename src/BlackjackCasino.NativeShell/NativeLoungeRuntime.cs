@@ -58,6 +58,9 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
     {
         Version = ModernLoungeCatalog.SnapshotVersion,
         BoardOnly = boardOnly,
+        SingularityProfileKey = owner.DeveloperProfile && !boardOnly
+            ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(owner.ProfileDirectory)))
+            : null,
         Chess = chess?.Snapshot(),
         Jewels = jewels?.Snapshot(),
         Mastery = LoungeMastery.Snapshot(Profile.LoungeMastery),
