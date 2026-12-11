@@ -20,7 +20,7 @@ public sealed class AdaptiveNeonVaultTests
         Assert.True(assisted.Assisted);
         Assert.Equal(0m, assisted.NaturalPayout!.Value);
         Assert.True(assisted.Payout > 100m);
-        Assert.True(assisted.Payout <= 500m);
+        Assert.True(assisted.Payout <= 300m);
         Assert.Equal(NeonVaultSymbol.VaultKey, assisted.BaseGrid[19]);
         Assert.Equal(NeonVaultSymbol.Scatter, assisted.BaseGrid[14]);
         Assert.Equal(original.BaseGrid.Count(x => x == NeonVaultSymbol.VaultKey), assisted.BaseGrid.Count(x => x == NeonVaultSymbol.VaultKey));

@@ -43,9 +43,9 @@ public sealed class AdaptiveVideoSlotTests
         Assert.Equal(natural.Grid[8], assisted.Grid[8]);
         Assert.False(Nine(401, rolls).Spin(100, history).Assisted);
         Assert.False(Nine(400, rolls).Spin(100, history with { UnrecoveredLoss = 199 }).Assisted);
-        var dry = new AdaptiveSlotBalanceState { UnrecoveredLoss = 400, NonProfitSpins = 8 };
+        var dry = new AdaptiveSlotBalanceState { UnrecoveredLoss = 200, NonProfitSpins = 5 };
         Assert.True(Nine(2000, rolls).Spin(100, dry).Assisted);
-        Assert.False(Nine(2000, rolls).Spin(100, dry with { NonProfitSpins = 7 }).Assisted);
+        Assert.False(Nine(2000, rolls).Spin(100, dry with { NonProfitSpins = 4 }).Assisted);
         int[] profitable = [280,280,280,690,810,890,280,510,970];
         var win = Nine(400, profitable).Spin(100, history);
         Assert.True(win.Payout > 100m);

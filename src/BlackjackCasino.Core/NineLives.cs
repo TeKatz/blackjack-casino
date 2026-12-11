@@ -264,7 +264,7 @@ public sealed class NineLivesSession
         decimal? naturalPayout = balance is null ? null : payout;
         if (balance is not null && !bonusSpin && awarded == 0 && pounceCell is null &&
             AdaptiveSlotBalanceService.ShouldAssistNetLoss(balance, before, bet, payout,
-                walletStakes: 4, drySpins: 8, dryDeficitStakes: 4))
+                walletStakes: 4, drySpins: 5, dryDeficitStakes: 2))
         {
             var improved = AdaptiveSlotBalanceService.FindRecoveryGrid(
                 grid, bet, balance, NineLivesRules.Lines,

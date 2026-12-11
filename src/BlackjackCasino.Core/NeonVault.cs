@@ -489,7 +489,7 @@ public sealed class NeonVaultSession
     private static NeonVaultSymbol[]? FindWaysRecovery(NeonVaultSymbol[] original,
         decimal bet, AdaptiveSlotBalanceState balance)
     {
-        decimal cap = Math.Min(5m * bet, Math.Max(0m, balance.UnrecoveredLoss) + bet);
+        decimal cap = Math.Min(3m * bet, Math.Max(0m, balance.UnrecoveredLoss) + bet);
         NeonVaultSymbol[]? best = null;
         decimal bestPayout = bet;
         int bestChanges = int.MaxValue;
