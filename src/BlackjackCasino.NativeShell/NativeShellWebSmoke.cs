@@ -967,6 +967,8 @@ internal static class NativeShellWebSmoke
                                 await WaitMahjong("Boolean(document.querySelector('.chill-singularity')&&document.querySelectorAll('.chill-grid .chill-card').length===1)", "developer prototype tile");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-singularity')?.click()");
                                 await WaitMahjong("Boolean(document.querySelector('.singularity-screen .sg-pulse button')&&document.querySelector('.singularity-open .chill-exit'))", "Singularity prototype entry");
+                                await form.BrowserCore!.ExecuteScriptAsync("window.__singularityMass=document.querySelector('[data-sg-absorbed]')?.dataset.sgAbsorbed;document.querySelector('.sg-pulse button:not(:disabled)')?.click()");
+                                await WaitMahjong("(()=>{const n=document.querySelector('[data-sg-absorbed]');return !!n&&typeof window.__singularityMass==='string'&&BigInt(n.dataset.sgAbsorbed)>BigInt(window.__singularityMass)&&document.querySelectorAll('.sg-regions progress').length===5;})()", "finite galaxy absorption and region indicators");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.singularity-open .chill-exit')?.click()");
                                 await WaitMahjong("Boolean(document.querySelector('.chill-singularity'))", "Singularity return");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=all]')?.click()");

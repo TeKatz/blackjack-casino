@@ -1,47 +1,40 @@
 import {useEffect,useRef,useState} from 'react';
 import {Application,Graphics} from 'pixi.js';
-import {advance,buy,cost,fresh,makeDust,normalize,production,pulseValue,recover,stepDust,structures,upgrade,upgradeCost,earn,MAX_PENDING} from './singularityModel';
-import type {State,Dust} from './singularityModel';
+import {activatePulse,advance,absorbedMass,bandFraction,bandIndex,bands,blackHoleMass,buy,captureRate,completed,diskMass,fieldRadius,fresh,horizonRadius,normalize,overallFraction,processingCapacity,regions,regionFraction,remainingMass,research,researchCost,researchUnlocked} from './singularityModel';
+import type {State} from './singularityModel';
 
 type Props={profileKey:string;language:'de'|'en';animations:boolean};
-const palette=[0x88baff,0x9f99ff,0xffd297,0xffa6c8,0x80e5e0,0xd3c2ff];
-const fmt=(n:number,lang:'de'|'en')=>n>=1e6?n.toExponential(2):n.toLocaleString(lang,{maximumFractionDigits:n<100?1:0});
+const fmt=(n:number,lang:'de'|'en')=>n>=1e6||(n>0&&n<.01)?n.toExponential(2):n.toLocaleString(lang,{maximumFractionDigits:n<100?2:0});
+const percent=(n:number,lang:'de'|'en')=>n===0?'0%':n===1?'100%':n*100<.01?(n*100).toExponential(2)+'%':Math.min(99.99,n*100).toLocaleString(lang,{maximumFractionDigits:2})+'%';
+const random=(i:number)=>{const x=Math.sin(i*12.9898+78.233)*43758.5453;return x-Math.floor(x);};
+const MARKERS=18;
+const stars=bands.flatMap((b,i)=>Array.from({length:MARKERS},(_,j)=>{
+ const seed=i*MARKERS+j+1,r=22+i*4.65+random(seed*11)*4.5;
+ const arm=j%3,a=arm*2*Math.PI/3+r*.027+(random(seed*7)-.5)*(.35+(.5*i/58));
+ return {band:i,rank:j,r,a,size:.65+random(seed*3)*1.55,bright:random(seed*5),color:regions[b.region].color};
+}));
 function read(key:string){const now=Date.now();try{return normalize(JSON.parse(localStorage.getItem(key)??'null'),now);}catch{return fresh(now);}}
 export function SingularityScreen({profileKey,language,animations}:Props){
- const key='midnight.singularity.v1.'+profileKey;
- const de=language==='de',tr=(en:string,ger:string)=>de?ger:en;
- const [initial]=useState(()=>{const s=read(key),next=recover(s,Date.now());return {state:next,offline:Math.max(0,next.total-s.total)};});
+ const key='midnight.singularity.v2.'+profileKey,de=language==='de',tr=(en:string,ger:string)=>de?ger:en;
+ const [initial]=useState(()=>{const s=read(key),next=advance(s,Date.now());return {state:next,offline:Math.max(0,absorbedMass(next)-absorbedMass(s))};});
  const state=useRef(initial.state),[view,setView]=useState(initial.state);
- const [storageError,setStorageError]=useState(false),[renderError,setRenderError]=useState(false);
- const host=useRef<HTMLDivElement>(null),spawn=useRef<((value:number)=>boolean)|null>(null);
- const motion=useRef(animations);motion.current=animations;
- const pendingCount=useRef(0);
+ const [storageError,setStorageError]=useState(false),[renderError,setRenderError]=useState(false),[zoom,setZoom]=useState(false);
+ const host=useRef<HTMLDivElement>(null),motion=useRef(animations),zoomRef=useRef(zoom);motion.current=animations;zoomRef.current=zoom;
  function persist(){try{localStorage.setItem(key,JSON.stringify(state.current));setStorageError(false);}catch{setStorageError(true);}}
  function update(next:State,save=false){state.current=next;setView(next);if(save)persist();}
- function capture(value:number){pendingCount.current=Math.max(0,pendingCount.current-1);const s=state.current;state.current={...earn(s,value),pending:Math.max(0,s.pending-value)};}
- function pulse(){
-  const s=advance(state.current,Date.now()),value=pulseValue(s);
-  if(pendingCount.current>=MAX_PENDING)return;
-  if(spawn.current?.(value)){pendingCount.current++;update({...s,pending:s.pending+value},true);}
-  else update(earn(s,value),true);
- }
+ function pulse(){const now=Date.now();update(activatePulse(advance(state.current,now),now),true);}
  useEffect(()=>{
   let lastSave=Date.now();
   const tick=()=>{const now=Date.now();state.current=advance(state.current,now);setView(state.current);if(now-lastSave>=5000){lastSave=now;persist();}};
   const checkpoint=()=>{state.current=advance(state.current,Date.now());try{localStorage.setItem(key,JSON.stringify(state.current));}catch{/* surfaced by periodic save */}};
-  const timer=window.setInterval(tick,125);
-  window.addEventListener('pagehide',checkpoint);
-  document.addEventListener('visibilitychange',checkpoint);
-  persist();
+  const timer=window.setInterval(tick,200);
+  window.addEventListener('pagehide',checkpoint);document.addEventListener('visibilitychange',checkpoint);persist();
   return()=>{window.clearInterval(timer);window.removeEventListener('pagehide',checkpoint);document.removeEventListener('visibilitychange',checkpoint);checkpoint();};
  },[key]);
  useEffect(()=>{
   const target=host.current;if(!target)return;
   let disposed=false,initialized=false,app:Application|undefined,observer:ResizeObserver|undefined;
-  const particles:Dust[]=[];
-  let elapsed=0,acc=0,auto=0;
-  // Fixed simulation space. Display resolution changes only projection.
-  const background=Array.from({length:260},(_,i)=>({x:((Math.sin(i*12.9898+1)*43758.5453)%1+1)%1,y:((Math.sin(i*78.233+4)*12543.214)%1+1)%1,r:i%13===0?1.4:.65}));
+  let elapsed=0,displayScale=1;
   async function start(){
    try{
     app=new Application();
@@ -49,53 +42,69 @@ export function SingularityScreen({profileKey,language,animations}:Props){
     initialized=true;
     if(disposed){app.destroy(true,{children:true});return;}
     target!.appendChild(app.canvas);
-    const scene=new Graphics(),stars=new Graphics();app.stage.addChild(stars,scene);
-    function resize(){if(!app||disposed)return;app.renderer.resize(Math.max(1,target!.clientWidth),Math.max(1,target!.clientHeight));stars.clear();for(const p of background)stars.circle(p.x*app.screen.width,p.y*app.screen.height,p.r).fill({color:0xb6c9ff,alpha:p.r>1?.65:.27});}
+    const background=new Graphics(),scene=new Graphics();app.stage.addChild(background,scene);
+    function resize(){if(!app||disposed)return;app.renderer.resize(Math.max(1,target!.clientWidth),Math.max(1,target!.clientHeight));background.clear();for(let i=0;i<180;i++)background.circle(random(i*7+1)*app.screen.width,random(i*13+2)*app.screen.height,i%17===0?1.15:.5).fill({color:0xb6c9ff,alpha:i%17===0?.34:.12});}
     observer=new ResizeObserver(resize);observer.observe(target!);resize();
-    spawn.current=(value)=>{if(!motion.current)return false;const a=Math.random()*Math.PI*2;particles.push(makeDust(a,125+Math.random()*65,value));return true;};
-    app.ticker.maxFPS=60;
+    app.ticker.maxFPS=30;
     app.ticker.add(ticker=>{
      if(!app||disposed)return;
-     const s=state.current,rate=production(s),horizon=17+Math.min(13,Math.log10(1+s.total)*2);
-     const dt=Math.min(.1,ticker.deltaMS/1000);acc+=dt;auto+=dt*Math.min(22,Math.log2(1+rate)*2);
-     if(!motion.current){for(const p of particles)if(p.value>0)capture(p.value);particles.length=0;acc=0;auto=0;}
-     else{
-      while(auto>=1){auto--;if(particles.length<200)particles.push(makeDust(Math.random()*Math.PI*2,145+Math.random()*115));}
-      while(acc>=1/60){acc-=1/60;elapsed+=1/60;for(let i=particles.length-1;i>=0;i--){const p=particles[i];const hit=stepDust(p,1/60,300000+Math.min(240000,s.gravity*12000),horizon);if(hit||p.age>22||Math.hypot(p.x,p.y)>500){if(p.value>0)capture(p.value);particles.splice(i,1);}}}
+     const s=state.current,i=bandIndex(s),horizon=horizonRadius(s),field=fieldRadius(s),active=s.savedAt<s.pulseUntil;
+     const dt=Math.min(.1,ticker.deltaMS/1000);if(motion.current)elapsed+=dt;
+     const goal=zoomRef.current?Math.max(1,270/Math.max(60,field+25)):1;
+     displayScale=motion.current?displayScale+(goal-displayScale)*Math.min(1,dt*4):goal;
+     const scale=Math.min(app.screen.width/620,app.screen.height/570)*displayScale;
+     scene.clear();scene.position.set(app.screen.width/2,app.screen.height/2);scene.scale.set(scale);
+     const fractions=bands.map((_,j)=>bandFraction(s,j)),captured=bands.map((_,j)=>bandFraction(s,j,true));
+     // Seeded, stable galaxy markers. Each marker represents a finite share of
+     // one mass band. No marker is replenished. Partial capture traces inspiral.
+     for(const p of stars){
+      const swallowed=fractions[p.band]*MARKERS-p.rank,drawn=captured[p.band]*MARKERS-p.rank;
+      if(swallowed>=1)continue;
+      const inward=Math.max(0,Math.min(1,drawn));
+      const r=p.r*(1-inward)+(horizon+4)*inward;
+      const a=p.a+elapsed*.13*Math.pow(50/Math.max(20,p.r),1.25)+inward*(2.7+Math.min(1.8,s.levels[1]*.04));
+      const x=Math.cos(a)*r,y=Math.sin(a)*r*.82;
+      const alpha=(.45+p.bright*.5)*(1-Math.max(0,swallowed)*.7);
+      if(inward>0&&p.band===i){scene.moveTo(x,y).lineTo(Math.cos(a-.10)*(r+5),Math.sin(a-.10)*(r+5)*.82).stroke({color:p.color,width:.9,alpha:.4});}
+      // Tidal research depicts an incoming mass parcel breaking into a stream;
+      // fragments are a rendering of its existing ledger share, not new mass.
+      if(inward>0&&inward<1&&s.levels[4]>0&&bands[p.band].exponent>=7){for(let k=1;k<=Math.min(5,1+Math.floor(s.levels[4]/8));k++){const f=inward*k*.035;scene.circle(Math.cos(a-f)*(r+k*1.6),Math.sin(a-f)*(r+k*1.6)*.82,Math.max(.5,p.size*.42)).fill({color:p.color,alpha:.5/(1+k*.12)});}}
+      if(p.bright>.86)scene.circle(x,y,p.size*2.5).fill({color:p.color,alpha:.055});
+      scene.circle(x,y,p.size).fill({color:p.color,alpha});
      }
-     const scale=Math.min(app.screen.width/620,app.screen.height/620),cx=app.screen.width/2,cy=app.screen.height/2;
-     scene.clear();scene.position.set(cx,cy);scene.scale.set(scale);
-     for(let i=0;i<8;i++)scene.ellipse(0,0,horizon+7+i*3,(horizon+7+i*3)*.65).stroke({color:i<3?0xffba70:0x9a6cff,width:2,alpha:.23-i*.02});
-     for(let tier=0;tier<structures.length;tier++){
-      const count=s.levels[tier];if(!count)continue;
-      const r=65+tier*35,c=palette[tier],n=Math.min(48,count*(tier===5?5:3));
-      scene.ellipse(0,0,r,r*.79).stroke({color:c,width:.7,alpha:.14});
-      for(let j=0;j<n;j++){
-       const a=j/n*Math.PI*2+elapsed*(.25/(1+tier*.35)),spiral=tier===5?j/n*35:0;
-       const x=Math.cos(a)*(r+spiral),y=Math.sin(a)*(r+spiral)*.79,sz=tier===0?1.3:tier===1?2:tier===2?3.5:tier===3?4.5:2.5;
-       scene.circle(x,y,sz*2.7).fill({color:c,alpha:.09});scene.circle(x,y,sz).fill({color:c,alpha:.88});
-      }
-     }
-     for(const p of particles){const c=p.value>0?0xffe6ad:0x8db6ff;scene.moveTo(p.x,p.y).lineTo(p.x-p.vx*.085,p.y-p.vy*.085).stroke({color:c,width:1,alpha:.35});scene.circle(p.x,p.y,p.value>0?2.3:1.25).fill({color:c,alpha:.9});}
-     scene.circle(0,0,horizon+2).stroke({color:0xffc48a,width:2,alpha:.85});scene.circle(0,0,horizon).fill(0x020208);
+     if(i>=0){scene.circle(0,0,field).stroke({color:active?0xffd49b:0x9c9bdf,width:active?1.7:.6,alpha:active?.58:.19});}
+     if(active&&motion.current){const f=field*(.72+.28*Math.sin(elapsed*3)**2);scene.circle(0,0,f).stroke({color:0xd9c0ff,width:1,alpha:.27});}
+     const glow=Math.min(1,Math.log10(1+diskMass(s))/Math.max(1,Math.log10(blackHoleMass(s))));
+     for(let j=0;j<7;j++)scene.ellipse(0,0,horizon+4+j*2.8,(horizon+4+j*2.8)*.83).stroke({color:j<3?0xffc087:0x9a6cff,width:1.6,alpha:(.10+glow*.23)*(1-j*.1)});
+     scene.circle(0,0,horizon+1.5).stroke({color:0xffc48a,width:1.3,alpha:.8});scene.circle(0,0,horizon).fill(0x020208);
     });
-   }catch{if(!disposed){setRenderError(true);spawn.current=null;}if(initialized&&app){app.destroy(true,{children:true});app=undefined;}}
+   }catch{if(!disposed)setRenderError(true);if(initialized&&app){app.destroy(true,{children:true});app=undefined;}}
   }
   void start();
-  return()=>{disposed=true;spawn.current=null;observer?.disconnect();if(initialized&&app)app.destroy(true,{children:true});};
+  return()=>{disposed=true;observer?.disconnect();if(initialized&&app)app.destroy(true,{children:true});};
  },[]);
- const rate=production(view),tier=structures.reduce((max,g,i)=>view.levels[i]>0?i:max,-1);
- return <section className="singularity-screen">
-  <div className="singularity-top"><div><p className="sg-kicker">DEVELOPMENT PROTOTYPE · 01</p><h1>Midnight Singularity</h1><p>{tr('From a single black hole to a living galaxy.','Vom einzelnen Schwarzen Loch zur lebendigen Galaxie.')}</p></div><div className="sg-metrics"><div><small>{tr('Matter','Materie')}</small><strong>{fmt(view.matter,language)}</strong></div><div><small>{tr('Production / s','Produktion / s')}</small><strong>+{fmt(rate,language)}</strong></div><div><small>{tr('Lifetime matter','Materie gesamt')}</small><strong>{fmt(view.total,language)}</strong></div></div></div>
-  {initial.offline>0&&<p className="sg-notice">{tr('Recovered matter while away','Materie seit dem letzten Besuch')}: +{fmt(initial.offline,language)}</p>}
+ const i=bandIndex(view),done=completed(view),band=i<0?bands[bands.length-1]:bands[i],fraction=done?1:bandFraction(view,i);
+ const remaining=remainingMass(view),cooldown=Math.max(0,Math.ceil((view.cooldownUntil-view.savedAt)/1000)),active=view.pulseUntil>view.savedAt;
+ return <section className="singularity-screen" data-sg-absorbed={view.absorbed}>
+  <div className="singularity-top"><div><p className="sg-kicker">DEVELOPMENT PROTOTYPE · 02 / GALACTIC COLLAPSE</p><h1>Midnight Singularity</h1><p>{tr('One galaxy. Finite matter. An inevitable collapse.','Eine Galaxie. Endliche Materie. Ein unaufhaltsamer Kollaps.')}</p></div><div className="sg-metrics"><div><small>{tr('Black hole mass','Schwarzlochmasse')}</small><strong data-sg-mass>{fmt(blackHoleMass(view),language)}</strong></div><div><small>{tr('Capture / s','Einfangrate / s')}</small><strong>+{fmt(captureRate(view),language)}</strong></div><div><small>{tr('Accretion energy','Akkretionsenergie')}</small><strong>{fmt(view.energy,language)}</strong></div></div></div>
+  {initial.offline>0&&<p className="sg-notice">{tr('Absorbed while away','In Abwesenheit absorbiert')}: +{fmt(initial.offline,language)}</p>}
   {storageError&&<p role="alert" className="sg-notice">{tr('Local save unavailable. Progress may be lost.','Lokaler Spielstand nicht verfügbar. Fortschritt kann verloren gehen.')}</p>}
   <div className="sg-layout">
-   <div className="sg-observatory"><div className="sg-space" ref={host} aria-label={tr('Galaxy simulation','Galaxiesimulation')}/><div className="sg-space-label"><span>◉ {tr('Singularity','Singularität')}</span><span>{tier<0?tr('Empty space','Leerer Raum'):structures[tier].name[de?1:0]}</span></div>{renderError&&<p className="sg-render-error">{tr('Rendering unavailable. Economy remains playable.','Rendering nicht verfügbar. Die Progression bleibt spielbar.')}</p>}<div className="sg-pulse"><button onClick={pulse} disabled={pendingCount.current>=MAX_PENDING}>{tr('Attract matter','Materie anziehen')} <b>+{fmt(pulseValue(view),language)}</b></button><small>{tr('Dust yields matter when it reaches the event horizon.','Staub liefert Materie am Ereignishorizont.')} {view.pending>0?' · '+fmt(view.pending,language)+' '+tr('incoming','im Anflug'):''}</small></div></div>
-   <aside className="sg-panel"><h2>{tr('Build your galaxy','Baue deine Galaxie')}</h2><p>{tr('Every 10 structures of a type doubles their output.','Je 10 Strukturen einer Art verdoppeln deren Produktion.')}</p>
-   {structures.map((g,i)=>{const locked=view.total<g.unlock,price=cost(view,i);return <button key={g.id} className="sg-upgrade" disabled={locked||view.matter<price||view.levels[i]>=250} onClick={()=>update(buy(advance(state.current,Date.now()),i),true)}><span className="sg-dot" style={{background:'#'+palette[i].toString(16)}}/><span><strong>{g.name[de?1:0]} <em>×{view.levels[i]}</em></strong><small>{locked?tr('Unlock at ','Freischaltung bei ')+fmt(g.unlock,language):'+'+fmt(g.rate*2**Math.floor(view.levels[i]/10)*1.28**view.gravity,language)+'/s · '+tr('next milestone: ','nächster Meilenstein: ')+(10-view.levels[i]%10)}</small></span><b>{fmt(price,language)}</b></button>})}
-   <h2>{tr('Research','Forschung')}</h2>
-   {(['focus','gravity'] as const).map(kind=><button key={kind} className="sg-upgrade" disabled={view[kind]>=80||view.matter<upgradeCost(view,kind)||(kind==='gravity'&&!view.levels[0])} onClick={()=>update(upgrade(advance(state.current,Date.now()),kind),true)}><span className="sg-dot research"/><span><strong>{kind==='focus'?tr('Matter density','Materiedichte'):tr('Gravitational lens','Gravitationslinse')} <em>Lv {view[kind]}</em></strong><small>{kind==='focus'?tr('+70% matter per pulse','+70% Materie pro Impuls'):tr('+28% passive output','+28% passive Produktion')}</small></span><b>{fmt(upgradeCost(view,kind),language)}</b></button>)}
-   <p className="sg-foot">{tr('No stakes · local prototype save · up to 8 hours offline progress','Keine Einsätze · lokaler Prototyp-Spielstand · bis zu 8 Stunden Offline-Fortschritt')}</p></aside>
+   <div className="sg-observatory">
+    <div className="sg-space" ref={host} aria-label={tr('Finite galaxy simulation','Endliche Galaxiesimulation')}/>
+    <div className="sg-space-label"><span>◉ {done?tr('Galaxy consumed','Galaxie absorbiert'):regions[band.region].name[de?1:0]}</span><button className="sg-zoom" type="button" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{zoom?tr('Galaxy view','Galaxieansicht'):tr('Focus on core','Kernansicht')}</button></div>
+    {renderError&&<p className="sg-render-error">{tr('Rendering unavailable. Accretion continues.','Rendering nicht verfügbar. Akkretion läuft weiter.')}</p>}
+    <div className="sg-pulse"><button onClick={pulse} disabled={done||cooldown>0}>{active?tr('Gravity pulse active','Gravitationsimpuls aktiv'):cooldown?tr('Recharge','Aufladen')+' · '+cooldown+'s':tr('Gravity pulse','Gravitationsimpuls')} <b>×2.25</b></button><small>{tr('12 seconds of stronger attraction · 45 second cooldown','12 Sekunden stärkere Anziehung · 45 Sekunden Abklingzeit')}</small></div>
+   </div>
+   <aside className="sg-panel">
+    <h2>{tr('The galaxy','Die Galaxie')}</h2>
+    <div className="sg-galaxy-stats"><div><small>{tr('Initial available mass','Ursprüngliche Materie')}</small><strong>1.00e+60</strong></div><div><small>{tr('Uncaptured matter','Ungebundene Materie')}</small><strong>{fmt(remaining,language)}</strong></div><div><small>{tr('Accretion disk','Akkretionsscheibe')}</small><strong>{fmt(diskMass(view),language)}</strong></div><div><small>{tr('Absorbed','Absorbiert')}</small><strong>{percent(overallFraction(view),language)}</strong></div></div>
+    <div className="sg-progress"><div><span>{tr('Mass band','Massenstufe')} {done?58:i+1}/58 · 10<sup>{band.exponent}</sup></span><b>{percent(fraction,language)}</b></div><progress max={1} value={fraction}/><small>{done?tr('All matter absorbed.','Gesamte Materie absorbiert.'):tr('Disk processing capacity: ','Scheibenverarbeitung: ')+fmt(processingCapacity(view),language)+'/s'}</small></div>
+    <div className="sg-regions">{regions.map((r,j)=><div key={r.end} data-active={!done&&j===band.region}><span style={{color:'#'+r.color.toString(16)}}>●</span><span>{r.name[de?1:0]}</span><progress max={1} value={regionFraction(view,j)}/><small>{percent(regionFraction(view,j),language)}</small></div>)}</div>
+    <h2>{tr('Gravitational evolution','Gravitative Evolution')}</h2>
+    {research.map((r,j)=>{const locked=!researchUnlocked(view,j),price=researchCost(view,j),maxed=view.levels[j]>=r.max;return <button key={r.id} className="sg-upgrade" disabled={done||locked||maxed||view.energy<price} onClick={()=>update(buy(advance(state.current,Date.now()),j),true)}><span className="sg-dot research"/><span><strong>{r.name[de?1:0]} <em>Lv {view.levels[j]}</em></strong><small>{locked?tr('Unlock at mass ','Freischaltung ab Masse ')+fmt(r.unlock,language):r.description[de?1:0]}</small></span><b>{maxed?'MAX':fmt(price,language)}</b></button>})}
+    <p className="sg-foot">{tr('Finite matter · no stakes · up to 8 hours offline per visit','Endliche Materie · keine Einsätze · bis zu 8 Stunden offline je Besuch')}</p>
+   </aside>
   </div>
  </section>;
 }
