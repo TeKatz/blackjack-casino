@@ -960,6 +960,18 @@ internal static class NativeShellWebSmoke
                                     }
                                     throw new InvalidOperationException("Mahjong " + label + " at " + target.Width);
                                 }
+                                // Developer-only prototype must have an explicit entry without displacing any
+                                // of the twelve regular games from the default gallery.
+                                await WaitMahjong("Boolean(document.querySelector('.chill-mahjong')&&document.querySelector('.chill-nonograms')&&document.querySelector('[data-gallery-filter=development]'))", "regular gallery and developer filter");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=development]')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('.chill-singularity')&&document.querySelectorAll('.chill-grid .chill-card').length===1)", "developer prototype tile");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-singularity')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('.singularity-screen .sg-pulse button')&&document.querySelector('.singularity-open .chill-exit'))", "Singularity prototype entry");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.singularity-open .chill-exit')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('.chill-singularity'))", "Singularity return");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=all]')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('.chill-mahjong')&&document.querySelectorAll('.chill-grid .chill-card').length===12)", "regular gallery restored");
+                                Console.WriteLine("PASS: developer Singularity entry and regular Lounge gallery at "+target.Width+"x"+target.Height);
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-mahjong')?.click()");
                                 await WaitMahjong("Boolean(document.querySelector('.mahjong-library'))", "level selection");
                                 for (int level = 0; level < 30; level++)

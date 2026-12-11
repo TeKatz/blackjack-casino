@@ -23,6 +23,14 @@ describe('Living Gallery',()=>{
   expect(galleryFormat(0,3)).toBe('standard');
   expect(Array.from({length:11},(_,i)=>galleryFormat(i,11)).filter(s=>s==='standard')).toHaveLength(4);
  });
+ it('appends the developer prototype without moving a regular game off the first page',()=>{
+  const extended=[...games,{id:'singularity'}];
+  for(const featured of loungeIds){
+   expect(new Set(galleryPage(extended,featured,0).map(g=>g.id))).toEqual(new Set(loungeIds));
+   expect(galleryPage(extended,featured,1).map(g=>g.id)).toEqual(['singularity']);
+  }
+  expect(renderToStaticMarkup(<LoungePreview id="singularity" format="standard"/>)).toContain('data-art="singularity"');
+ });
  it('renders all three formats for every game including the native chess route',()=>{
   expect(isLoungeId('chess')).toBe(true);
   for(const id of loungeIds)for(const format of ['featured','standard','compact'] as const){

@@ -45,12 +45,12 @@ import './livingGallery.css';
 import {galleryPage, galleryFormat, GALLERY_CAPACITY} from './livingGallery';
 
 type Language = 'de' | 'en';
-type Filter = 'all' | 'puzzles' | 'cards' | 'stories' | 'strategy';
+type Filter = 'all' | 'puzzles' | 'cards' | 'stories' | 'strategy' | 'development';
 type Localized = { en: string; de: string };
 type GalleryId = LoungeId | 'singularity';
 type GameInfo = { id: GalleryId; category: Exclude<Filter,'all'>; title: Localized; subtitle: Localized;
   description: Localized; icon: string; decoration: string; };
-const singularityGame: GameInfo = {id:'singularity',category:'strategy',title:{en:'Midnight Singularity',de:'Midnight Singularity'},subtitle:{en:'Build a living galaxy',de:'Erschaffe eine lebendige Galaxie'},description:{en:'Attract matter, grow a galaxy and unlock increasingly powerful cosmic structures. Developer prototype.',de:'Ziehe Materie an, erschaffe eine Galaxie und schalte immer mächtigere kosmische Strukturen frei. Entwickler-Prototyp.'},icon:'◉',decoration:'DEV · GRAVITY · GROWTH'};
+const singularityGame: GameInfo = {id:'singularity',category:'development',title:{en:'Midnight Singularity',de:'Midnight Singularity'},subtitle:{en:'Build a living galaxy',de:'Erschaffe eine lebendige Galaxie'},description:{en:'Attract matter, grow a galaxy and unlock increasingly powerful cosmic structures. Developer prototype.',de:'Ziehe Materie an, erschaffe eine Galaxie und schalte immer mächtigere kosmische Strukturen frei. Entwickler-Prototyp.'},icon:'◉',decoration:'DEV · GRAVITY · GROWTH'};
 const catalog: GameInfo[] = [
   {id:'jewels',category:'puzzles',title:{en:'Midnight Jewels',de:'Midnight Jewels'},subtitle:{en:'Every match shines',de:'Jedes Match funkelt'},description:{en:'Follow the Royal Journey from the Royal Collection into the Lost Dynasty. Master 100 varied levels.',de:'Folge der Royal Journey von der Royal Collection in die Lost Dynasty und meistere 100 abwechslungsreiche Level.'},icon:'◆',decoration:'MATCH · SHINE · CASCADE'},
   {id:'chess',category:'strategy',title:{en:'Midnight Chess',de:'Midnight Chess'},subtitle:{en:'Think ahead',de:'Denke voraus'},description:{en:'Play classic chess against four levels of offline AI. Your match is saved after every move.',de:'Spiele klassisches Schach gegen vier Offline-KI-Stufen. Jeder Zug wird gespeichert.'},icon:'♞',decoration:'THINK · PLAN · PLAY'},
@@ -273,15 +273,17 @@ function App() {
  const showingOverview=!!snapshot&&!showingSingularity&&!snapshot.jewels&&!snapshot.chess&&!snapshot.sudoku&&!snapshot.solitaire
    &&!snapshot.wordSearch&&!snapshot.memory&&!snapshot.jigsaw&&!snapshot.adventure
    &&!snapshot.towerDefense&&!snapshot.minesweeper&&!snapshot.studio;
- const availableCatalog=useMemo(()=>singularityKey?[singularityGame,...catalog]:catalog,[singularityKey]);
- const effectiveFeatured=availableCatalog.some(game=>game.id===featured)?featured:'chess';
- const filtered=useMemo(()=>availableCatalog.filter(game=>filter==='all'||game.category===filter),[filter,availableCatalog]);
+ const availableCatalog=useMemo(()=>singularityKey?[...catalog,singularityGame]:catalog,[singularityKey]);
+ const effectiveFeatured=catalog.some(game=>game.id===featured)?featured:'chess';
+ const effectiveFilter=filter==='development'&&!singularityKey?'all':filter;
+ const filtered=useMemo(()=>availableCatalog.filter(game=>effectiveFilter==='all'||game.category===effectiveFilter),[effectiveFilter,availableCatalog]);
  const visible=galleryPage(filtered,effectiveFeatured,page);
  const pages=Math.max(1,Math.ceil(filtered.length/GALLERY_CAPACITY));
  const statusMap=useMemo(()=>new Map<LoungeId,string|null>((snapshot?.games??[]).map(game=>[game.id,game.status] as const)),[snapshot]);
  const groups: {id:Filter;name:string}[]=[
    {id:'all',name:t.all},{id:'puzzles',name:t.puzzles},
    {id:'cards',name:t.cards},{id:'stories',name:t.stories},{id:'strategy',name:t.strategy},
+   ...(singularityKey?[{id:'development' as const,name:language==='de'?'Entwicklung · DEV':'Development · DEV'}]:[]),
  ];
  function open(id:GalleryId) { if(id==='singularity'){if(showingOverview&&singularityKey)setSingularityOpen(true);return;} if(snapshot && isLoungeId(id))sendLoungeCommand('lounge.open',id); }
  function studioCommand(intent:StudioIntent):boolean{
@@ -438,14 +440,14 @@ function App() {
        </button>
      </section>
      <div className="chill-filter" role="group" aria-label={language==='de'?'Aktivitäten filtern':'Filter activities'}>
-       {groups.map(group=><button key={group.id} className={filter===group.id?'selected':''}
-         aria-pressed={filter===group.id} onClick={()=>{setFilter(group.id);setPage(0);}}>{group.name}</button>)}
+       {groups.map(group=><button key={group.id} data-gallery-filter={group.id} className={effectiveFilter===group.id?'selected':''}
+         aria-pressed={effectiveFilter===group.id} onClick={()=>{setFilter(group.id);setPage(0);}}>{group.name}</button>)}
        <div className="gallery-tools">
-         {filter==='all'&&<label className="gallery-feature-select">{language==='de'?'Highlight':'Featured'} <select aria-label={language==='de'?'Highlight wählen':'Choose featured game'} value={effectiveFeatured} onChange={e=>chooseFeatured(e.target.value as GalleryId)}>{availableCatalog.map(g=><option key={g.id} value={g.id}>{g.title[language]}</option>)}</select></label>}
+         {effectiveFilter==='all'&&<label className="gallery-feature-select">{language==='de'?'Highlight':'Featured'} <select aria-label={language==='de'?'Highlight wählen':'Choose featured game'} value={effectiveFeatured} onChange={e=>chooseFeatured(e.target.value as GalleryId)}>{catalog.map(g=><option key={g.id} value={g.id}>{g.title[language]}</option>)}</select></label>}
          {pages>1&&<div className="gallery-pagination"><button type="button" aria-label={language==='de'?'Vorherige Seite':'Previous page'} disabled={page===0} onClick={()=>setPage(p=>Math.max(0,p-1))}>←</button><span aria-live="polite">{page+1} / {pages}</span><button type="button" aria-label={language==='de'?'Nächste Seite':'Next page'} disabled={page>=pages-1} onClick={()=>setPage(p=>Math.min(pages-1,p+1))}>→</button></div>}
        </div>
      </div>
-     <section className="chill-grid living-gallery" data-filter={filter} data-mosaic={visible.length===11||visible.length===GALLERY_CAPACITY} aria-label={t.all}>
+     <section className="chill-grid living-gallery" data-filter={effectiveFilter} data-mosaic={visible.length===11||visible.length===GALLERY_CAPACITY} aria-label={t.all}>
        {visible.map((game,index)=><button key={game.id} type="button" className={'chill-card chill-'+game.id+' gallery-'+galleryFormat(index,visible.length)}
          onClick={()=>open(game.id)} disabled={!snapshot}
          title={game.title[language]+' — '+game.description[language]}
