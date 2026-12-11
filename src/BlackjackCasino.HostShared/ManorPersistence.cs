@@ -78,7 +78,8 @@ internal sealed class ManorPersistence(string directory)
             || (s.LastModernCommandId is { } commandId && commandId.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_')))
             || s.Bankroll<0 || checkpoint.Preferences.Bankroll!=s.Bankroll || s.FreeSpinsRemaining is <0 or >20
             || s.CycleReturned<0 || s.CycleReturned>s.Bet*ManorRules.MaximumCycleMultiplier
-            || s.Statistics is null || checkpoint.Profile.Manor is null)
+            || s.Statistics is null || checkpoint.Profile.Manor is null
+            || (s.CycleAssistance.HasValue && (!s.CycleActive || s.CycleAssistance.Value!=0m)))
             throw new InvalidDataException("Invalid Manor financial state.");
         if(s.LastSpin is {} spin)
         {

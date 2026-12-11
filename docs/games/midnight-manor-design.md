@@ -78,3 +78,8 @@ Reel stops add a brief moonlight impact and mechanical bounce; spinning reels ca
 ## Acceptance boundary
 
 The modern Manor is the single game-menu entry in Development. The release workflow validates frontend tests, C# transaction tests, the real Windows WebView2 host and the classic Manor engine smoke before publishing. Manual audio, monitor scaling, camera transitions and long-session performance checks remain separate. The stable branch and release channel are unchanged; see [Development delivery](../development/development-update-delivery.md) for current build and version policy.
+
+
+## Adaptive play-money balance
+
+The shared adaptive balance service is enabled by ManorController for new paid cycles. Only otherwise zero-return base spins without a free-spin or Manor Run trigger may be improved. The adapter searches legal five-reel stop combinations using the current paytable, with identical positions for every Wild, Scatter and Bonus symbol. It never writes arbitrary cells or changes the payout table. It accepts a valid net win of at most 5x stake within the actual unrecovered-loss budget, or leaves the natural spin unchanged. No extra random draw, wager, feature, or progression award is created. Free spins, manual/automatic Manor Runs and practice are untouched. A nullable pending-cycle marker travels in the existing atomic checkpoint, so only newly tracked cycles are counted exactly once on final completion, including all feature returns. Legacy in-flight cycles resolve under their existing paytable and are not retroactively tracked. The history is persisted with the player's Manor statistics. The original theoretical reference return describes the unassisted game, not effective assisted return.

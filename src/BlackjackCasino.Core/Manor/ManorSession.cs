@@ -19,6 +19,7 @@ public sealed class ManorStatistics
     public long CashOuts { get; set; }
     public decimal BestManorMultiplier { get; set; }
     public Guid LastAwardedCycle { get; set; }
+    public AdaptiveSlotBalanceState? AdaptiveBalance { get; set; }
 }
 
 public sealed class ManorSessionState
@@ -33,6 +34,9 @@ public sealed class ManorSessionState
     public decimal Bet { get; set; }=25;
     public Guid CycleId { get; set; }
     public decimal CycleReturned { get; set; }
+    // Null identifies an untracked/legacy cycle; zero identifies a natural tracked cycle.
+    // A positive delta is possible only for a feature-free paid spin, which settles immediately.
+    public decimal? CycleAssistance { get; set; }
     public bool CycleActive { get; set; }
     public bool BonusTriggered { get; set; }
     public int FreeSpinsRemaining { get; set; }
@@ -45,7 +49,7 @@ public sealed class ManorSessionState
 }
 
 /// <summary>Every method is a synchronous financial/state transition, independent of presentation timers.</summary>
-public sealed class ManorSession(ManorSessionState state,Func<int,int>? rng=null)
+public sealed class ManorSession(ManorSessionState state,Func<int,int>? rng=null,bool adaptiveBalance=false)
 {
     public ManorSessionState State { get; }=state;
     public bool HasRun => State.Run is { Status:ManorRunStatus.Hunting };
@@ -59,11 +63,17 @@ public sealed class ManorSession(ManorSessionState state,Func<int,int>? rng=null
         // Prove enough decimal headroom for every permitted future feature before debiting.
         if(State.Bankroll>decimal.MaxValue-bet*ManorRules.MaximumCycleMultiplier) throw new OverflowException("Bankroll exceeds the supported range.");
         ManorSpin result=Draw(bet,false,ManorRules.CurrentPaytableVersion);
+        decimal naturalPayout=result.Payout;
+        if(adaptiveBalance && result.Doors<2 && ManorRules.FreeSpinCount(result.Scatters)==0
+            && State.Statistics.AdaptiveBalance is {} history
+            && AdaptiveSlotBalanceService.ShouldAssist(history,State.Bankroll,bet,naturalPayout))
+            result=ManorAdaptiveBalance.FindRecovery(result,bet,history) ?? result;
         ManorRunState? run=result.Doors>=2 ? ManorRun.Create(result.Doors,ManorRules.Draw(rng,16)).State : null;
         State.Bet=bet;
         State.PaytableVersion=ManorRules.CurrentPaytableVersion;
         State.CycleId=Guid.NewGuid();
         State.CycleReturned=0;
+        State.CycleAssistance=adaptiveBalance ? result.Payout-naturalPayout : null;
         State.CycleActive=true;
         State.BonusTriggered=run is not null;
         State.FreeSpinsRemaining=ManorRules.FreeSpinCount(result.Scatters);
@@ -138,7 +148,16 @@ public sealed class ManorSession(ManorSessionState state,Func<int,int>? rng=null
     }
     private void FinishCycleIfNeeded()
     {
-        if(HasRun || State.FreeSpinsRemaining>0) return;
+        if(!State.CycleActive || HasRun || State.FreeSpinsRemaining>0) return;
+        // Settle one complete paid cycle, not each free spin or room decision.
+        // The pending marker survives checkpoint/reopen and is consumed only once.
+        if(State.CycleAssistance is decimal assistance)
+        {
+            State.Statistics.AdaptiveBalance=AdaptiveSlotBalanceService.Record(
+                State.Statistics.AdaptiveBalance ?? new(),State.Bet,
+                State.CycleReturned-assistance,State.CycleReturned);
+            State.CycleAssistance=null;
+        }
         State.CycleActive=false;
         State.Statistics.BiggestWin=Math.Max(State.Statistics.BiggestWin,State.CycleReturned);
         State.Statistics.BigWins+=State.CycleReturned>=State.Bet*ManorRules.BigWinMultiplier ? 1 : 0;

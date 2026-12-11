@@ -37,7 +37,7 @@ internal sealed class ManorController
             RoutineProfileTransactionArea.Manor);
         ManorSessionState next=ManorPersistence.Clone(State);
         next.Statistics=profile.Manor;
-        var machine=new ManorSession(next,rng);
+        var machine=new ManorSession(next,rng,adaptiveBalance:true);
         action(machine);
         // Advance the durable optimistic-concurrency token only after a valid transition.
         next.Revision=checked(next.Revision+1);

@@ -59,6 +59,7 @@ export function ManorHelp({ language, rules, cycleActive, onClose }: Props) {
         <div className="manor-rules-copy">
           <p>{t(language, 'helpStake')}</p>
           <p>{t(language, 'helpWin')}</p>
+          <p>{language === 'de' ? 'Adaptive Spielgeld-Unterstützung aktiv: Nur erfolglose Basisspins können verbessert werden. Natürliche Gewinne, Freispiele und Manor Runs bleiben unverändert.' : 'Adaptive play-money assistance enabled: only losing base spins may be improved. Natural wins, free spins and Manor Runs remain unchanged.'}</p>
           <h3>{t(language, 'helpCredits')}</h3>
           <div className="manor-paytable-scroll" tabIndex={0}>
             <table className="manor-paytable">
