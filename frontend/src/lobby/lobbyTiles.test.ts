@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {matchesLobbyFilter,stableLobbyTiles} from './lobbyTiles';
 
-const ids=['blackjack','roulette','kniffel','chill-lounge','casino-empire',
+const ids=['blackjack','roulette','kniffel','chill-lounge','midnight-district','casino-empire',
   'midnight-reels','neon-vault','nine-lives','midnight-manor',
   'indian-ruby','midnight-merge','arcade-games','midnight-gambit'] as const;
 const modes=ids.map(id=>({id}));
@@ -25,7 +25,7 @@ describe('lobby tile filter stability',()=>{
     expect(matchesLobbyFilter('arcade-games','adventure')).toBe(false);
     expect(matchesLobbyFilter('midnight-descent','adventure')).toBe(false);
     expect(visibleIds('tables')).toEqual(['blackjack','roulette','kniffel']);
-    expect(visibleIds('relax')).toEqual(['chill-lounge']);
+    expect(visibleIds('relax')).toEqual(['chill-lounge','midnight-district']);
     expect(visibleIds('empire')).toEqual(['casino-empire','midnight-merge']);
     expect(visibleIds('all')).toEqual(ids);
     expect(matchesLobbyFilter('neon-vault','slots')).toBe(true);

@@ -61,15 +61,32 @@ test('materializes exact browser bytes, is idempotent and fails closed on stale 
 });
 
 // File-level checks run in Node, not the browser-only TypeScript project.
-test('all registered lobby modes ship distinct compact and wide SVG plates', () => {
+test('all registered lobby modes ship offline artwork in their declared format', () => {
   const frontend = fileURLToPath(new URL('../', import.meta.url));
   const registry = readFileSync(join(frontend, 'src/lobby/LobbyModeArt.tsx'), 'utf8');
   const declared = registry.match(/export const LOBBY_ART_IDS\s*=\s*(\[[^\n]+\])\s*as const/);
   assert.ok(declared, 'Artwork registry must declare its mode IDs');
   const ids = JSON.parse(declared[1]);
   assert.equal(new Set(ids).size, ids.length);
-  assert.equal(ids.length, 16);
+  assert.equal(ids.length, 17);
+  assert.ok(ids.includes('midnight-district'));
   for (const id of ids) {
+    if (id === 'midnight-district') {
+      const root = join(frontend, 'public/district');
+      const png = Buffer.from([137,80,78,71,13,10,26,10]);
+      for (const [pack, models] of [['suburban',['building-type-a','building-type-b','building-type-c','tree-small']],['roads',['road-straight']]]) {
+        assert.match(readFileSync(join(root,pack,'License.txt'),'utf8'), /Creative Commons Zero|CC0/i);
+        assert.deepEqual(readFileSync(join(root,pack,'Textures/colormap.png')).subarray(0,8),png);
+        for (const model of models) {
+          const obj=readFileSync(join(root,pack,model+'.obj'),'utf8');
+          assert.match(obj,/^v\s/m); assert.match(obj,/^vt\s/m); assert.match(obj,/^f\s/m);
+          assert.match(readFileSync(join(root,pack,model+'.mtl'),'utf8'),/map_Kd\s+Textures\/colormap\.png/);
+          assert.deepEqual(readFileSync(join(root,pack,'previews',model+'.png')).subarray(0,8),png);
+        }
+      }
+      assert.notDeepEqual(readFileSync(join(root,'suburban/previews/building-type-a.png')),readFileSync(join(root,'suburban/previews/building-type-b.png')));
+      continue;
+    }
     const tile = readFileSync(join(frontend, 'public/lobby/keyart-formats', id + '-tile.svg'), 'utf8');
     const wide = readFileSync(join(frontend, 'public/lobby/keyart-formats', id + '-wide.svg'), 'utf8');
     assert.match(tile, /viewBox="0 0 640 480"/, id + ' compact dimensions');

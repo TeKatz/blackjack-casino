@@ -9,6 +9,7 @@
 | Tables and slots | [Blackjack](games/blackjack.md), [Texas Hold'em](games/texas-holdem.md), [Midnight Dice](games/kniffel.md), [Midnight Reels](games/slots.md), [Midnight Manor](games/midnight-manor-design.md), [3D bonus](games/manor-godot-bonus.md), [Manor math](games/midnight-manor-math.md), [Sunset Ruby](games/indian-ruby.md), [Neon Vault](games/neon-vault.md), [Nine Lives](games/nine-lives.md), [Scratchcards](games/scratchcards.md) |
 | Adventure | [Midnight Gambit](games/midnight-gambit/gameplay.md), [balance](games/midnight-gambit/balance-and-compatibility.md), [story](games/midnight-gambit/story.md), [assets](games/midnight-gambit/assets.md), [Midnight Valley](games/midnight-valley-prototype.md) |
 | Strategy | [Casino Empire](games/casino-empire.md), [Midnight Merge](games/midnight-merge-foundation.md), [Midnight Bastion](games/midnight-bastion.md) |
+| Relaxed | [Midnight District](games/midnight-district.md) |
 | Chill Lounge | [Midnight Jewels](games/midnight-jewels.md), [Midnight Chess](games/midnight-chess.md), [Sudoku](games/sudoku.md), [Jigsaw](games/jigsaw.md), [Solitaire](games/solitaire-modernization.md), [Word Search](games/word-search-modernization.md), [Memory](games/memory-modernization.md), [Midnight Sweep](games/midnight-sweep.md), [Midnight Nonograms](games/midnight-nonograms.md), [Tales from the Backroom](games/adventure-engine.md), [Dead Man's Hand](games/dead-mans-hand.md) |
 
 ## Shared systems

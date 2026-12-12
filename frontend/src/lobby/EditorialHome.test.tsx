@@ -1,16 +1,17 @@
 import {describe,it,expect} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {EditorialHome,selectEditorialModes,FEATURE_INTERVAL_MS} from './EditorialHome';
+import {districtLobbyMode} from './district/DistrictScreen';
 import {fallbackLobby} from './lobbyBridge';
 describe('editorial home',()=>{
  it('uses the requested ten-second feature interval',()=>expect(FEATURE_INTERVAL_MS).toBe(10000));
- const modes=fallbackLobby.modes;
+ const modes=[...fallbackLobby.modes,districtLobbyMode('en')];
  const callbacks={onOpen:()=>{},onCategory:()=>{},onProfile:()=>{},onDaily:()=>{},onClaim:()=>{},onChallenges:()=>{}};
  it('curates featured and recent routes without inventing a campaign',()=>{
   const selected=selectEditorialModes(modes,['chill-lounge','blackjack','unknown','roulette','blackjack','midnight-reels','neon-vault'],true);
   expect(selected.resume.map(m=>m.id)).toEqual(['blackjack','roulette','midnight-reels']);
   expect(selected.featured.every(m=>m.enabled)).toBe(true);
-  expect(selected.relaxed[0]?.id).toBe('chill-lounge');
+  expect(selected.relaxed.map(m=>m.id)).toEqual(['chill-lounge','midnight-district']);
  });
  it('renders the arcade spotlight, restored lounge art and member details without duplicating news',()=>{
   const data={...fallbackLobby,displayName:'Test Member',news:[{title:'Actual news',description:'Actual details',accent:'#ffffff'}]};
@@ -19,7 +20,7 @@ describe('editorial home',()=>{
   expect(html).toContain('Featured Tonight');expect(html).toContain('Explore Worlds');expect(html).toContain('Find games');
   expect(html).toContain('data-daily-reward-day="1"');expect(html).not.toContain('data-lobby-id');
   for(const id of ['tables','slots','adventure','empire'])expect(html).toContain('editorial-art-world-'+id);
-  expect(html).toContain('data-lounge-parallax');expect(html).toContain('editorial-lounge-back');expect(html).toContain('editorial-lounge-front');
+  expect(html).toContain('data-testid="editorial-district"');expect(html).toContain('data-lounge-parallax');expect(html).toContain('editorial-lounge-back');expect(html).toContain('editorial-lounge-front');
   expect(html.match(/<img[^>]*class="lobby-hero-layer lobby-hero-layer-/g)).toHaveLength(4);
   for(const [plane,file] of [['back','hero-room.png'],['mid','hero-seating.png'],['table','hero-table.png'],['front','hero-front.png']]){
    const tag=html.match(new RegExp('<img[^>]*class="lobby-hero-layer lobby-hero-layer-'+plane+'"[^>]*>'))?.[0];
