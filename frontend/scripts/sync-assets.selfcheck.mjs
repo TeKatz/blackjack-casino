@@ -86,16 +86,48 @@ test('registered lobby artwork exists offline and satisfies its own format contr
 });
 test('District model packs contain licensed geometry, materials and textures',()=>{
  const root=join(frontend,'public/district');
- for(const pack of readdirSync(root,{withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>e.name)){
-  assert.match(readFileSync(join(root,pack,'License.txt'),'utf8'),/Creative Commons Zero|CC0/i);
-  assert.deepEqual(readFileSync(join(root,pack,'Textures/colormap.png')).subarray(0,8),png);
-  const files=readdirSync(join(root,pack)).filter(name=>name.endsWith('.obj'));
-  assert.ok(files.length>0);
-  for(const file of files){
-   const obj=readFileSync(join(root,pack,file),'utf8');
-   assert.match(obj,/^v\s/m);assert.match(obj,/^vt\s/m);assert.match(obj,/^f\s/m);
-   assert.match(readFileSync(join(root,pack,file.replace(/\.obj$/,'.mtl')),'utf8'),/map_Kd\s+Textures\/colormap\.png/i);
+ const checkPack=(dir,materialType,models)=>{
+  assert.match(readFileSync(join(dir,'License.txt'),'utf8'),/Creative Commons Zero|CC0/i);
+  assert.ok(['colormap','mtl-colors'].includes(materialType),'Unknown material format: '+dir);
+  if(materialType==='colormap')assert.deepEqual(readFileSync(join(dir,'Textures/colormap.png')).subarray(0,8),png);
+  const files=readdirSync(dir).filter(name=>name.endsWith('.obj'));
+  assert.ok(files.length>0,dir);
+  if(models){
+   assert.deepEqual(files.sort(),models.map(m=>m.obj).sort(),dir+' manifest geometry');
+   assert.equal(new Set(models.map(m=>m.id)).size,models.length,dir+' unique IDs');
   }
-  for(const file of readdirSync(join(root,pack,'previews')).filter(name=>name.endsWith('.png')))assert.deepEqual(readFileSync(join(root,pack,'previews',file)).subarray(0,8),png);
+  for(const file of files){
+   const obj=readFileSync(join(dir,file),'utf8');
+   assert.match(obj,/^v\s/m);assert.match(obj,/^vt\s/m);assert.match(obj,/^f\s/m);
+   const name=file.slice(0,-4),mtl=readFileSync(join(dir,name+'.mtl'),'utf8');
+   if(materialType==='colormap')assert.match(mtl,/map_Kd\s+Textures\/colormap\.png/i);
+   else {
+    assert.match(mtl,/^newmtl\s/m);assert.match(mtl,/^Kd\s+[\d.eE+-]+\s+[\d.eE+-]+\s+[\d.eE+-]+/m);
+    assert.doesNotMatch(mtl,/^map_Kd\s/m);
+   }
+   if(models){
+    const entry=models.find(m=>m.obj===file);
+    assert.equal(entry.id,name);assert.equal(entry.mtl,name+'.mtl');assert.equal(entry.preview,'previews/'+name+'.png');
+    assert.deepEqual(readFileSync(join(dir,entry.preview)).subarray(0,8),png);
+   }
+  }
+  for(const file of readdirSync(join(dir,'previews')).filter(name=>name.endsWith('.png')))assert.deepEqual(readFileSync(join(dir,'previews',file)).subarray(0,8),png);
+ };
+ // Legacy runtime packs retain the original texture contract. The imported library
+ // has its own manifest and nested, versioned pack directories.
+ for(const pack of readdirSync(root,{withFileTypes:true}).filter(e=>e.isDirectory()&&e.name!=='kenney').map(e=>e.name))
+  checkPack(join(root,pack),'colormap');
+ const library=join(root,'kenney'),manifest=JSON.parse(readFileSync(join(library,'manifest.json'),'utf8'));
+ assert.equal(manifest.format,1);
+ assert.ok(Array.isArray(manifest.packs)&&manifest.packs.length>0);
+ const packs=readdirSync(library,{withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>e.name).sort();
+ assert.deepEqual(packs,manifest.packs.map(p=>p.pack).sort());
+ let count=0;
+ for(const pack of manifest.packs){
+  assert.match(pack.pack,/^[a-z0-9-]+\d+\.\d+$/);
+  assert.ok(Array.isArray(pack.models)&&pack.models.length>0);
+  checkPack(join(library,pack.pack),pack.material_type,pack.models);
+  count+=pack.models.length;
  }
+ assert.equal(count,manifest.model_count);
 });

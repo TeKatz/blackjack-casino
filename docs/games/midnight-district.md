@@ -1,4 +1,4 @@
-# Midnight District — Building Identity (0.10.1)
+# Midnight District — Kenney Content Expansion (0.10.2)
 
 Independent offline WebGL city builder in Relaxed. The casino balance, rewards and RNG are untouched. Kenney City Kit Suburban, Roads, Commercial, Industrial and Car Kit models are bundled locally under CC0.
 
@@ -80,8 +80,10 @@ Coverage uses bounded, speed-weighted traversal of the actual road network, then
 
 Police, fire and health response vehicles make representative trips from operational facilities to their assigned residential service areas. They share the existing traffic agent budget, lanes and intersection reservations, get priority among waiting approaches without overriding reservations, and can be delayed or cancelled. Vehicles reuse tinted CC0 car/van models and flashing beacons. The reported average is actual completed driving time, not estimated route time. Schools do not spawn buses. No disaster, crime, illness or death simulation; response trips are representative, not individual incident records. No new save schema or dependencies.
 
-## Building Identity (0.10.1)
+## Kenney Content Expansion (0.10.2) — asset library and building identity correction
 
-Six original low-poly models replace the repeated Kenney building meshes for the police station, fire station, hospital, school, crop farm and warehouse. Police has a blue civic office and patrol parking; fire has three apparatus doors and a tower; hospital has a taller medical wing, entrance canopy and medical crosses; school has pitched roofs and a courtyard; farm has a red barn, silo and farmyard; warehouse has loading bays and container details. Their OBJ geometry, shared palette PNG and matching rendered catalog previews are bundled offline in `frontend/public/district/identity`. These are original project assets, not additional imported Kenney models. Source generator: `frontend/tools/generate-district-identity.mjs`.
+The seven user-supplied original Kenney packs are imported unchanged in `frontend/public/district/kenney`, with 724 OBJ models, corresponding MTLs, original preview PNGs, original CC0 notices, textures where applicable and a manifest with hashes. Nature Kit uses per-material diffuse colors rather than an image atlas. It is included in the library but not yet bound to the texture-only runtime renderer.
 
-Farm fields retain their eight existing logical field tiles and rotate with the farm; crop height and color variations and visible furrows improve field identity. All six building IDs, prices, capacity, rank, jobs, recipes, road access, service coverage and saved state remain unchanged. Models are loaded by the same WebGL mesh pipeline, share a texture, and remain instanced by building ID. No new external dependencies. Different building functions should use distinguishable silhouettes rather than only color variants.
+The unauthorized custom identity models have been removed. Six existing building types now use distinct, visually selected original Kenney models from the imported library: police (Commercial 2.1 building-e), fire station (Industrial 2.0 building-p), hospital (Commercial 2.1 building-m), school (Commercial 2.1 building-k), farm (Industrial 2.0 building-i), warehouse (Industrial 2.0 building-j). These generic original buildings are assigned municipal or agricultural roles; they are not purpose-built police, medical or school assets. Existing lot markings, service coverage and farm footprint remain. Prices, IDs, rank, capacity, recipes and save format are unchanged. Only the six selected original models are added to the existing renderer load list through their building definitions, not the entire library. Further library integration is separate work.
+
+The asset self-check validates legacy texture packs and the manifest-driven versioned library, including the Nature Kit's MTL colors, original license notices and previews.
