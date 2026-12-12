@@ -1,0 +1,68 @@
+import {cellKey,gatewayCells,frontageCells,isAccessRoad,networkCity} from './districtModel';
+import type {Lot} from './districtModel';
+import {GOODS,marketProfile,nodeStock,inputTarget,initialMarket,settleShipment} from './districtMarket';
+import type {Shipment,Good} from './districtMarket';
+import {findRoute,routeTime,trafficGraph} from './districtTraffic';
+import type {TrafficGraph,FreightTrip} from './districtTraffic';
+import type {World} from './districtEconomy';
+const CAPACITY=12;
+type Stop={lot:Lot;roads:string[];key:string|null};
+const stopCache=new WeakMap<TrafficGraph,Map<string,Stop>>();
+function stops(g:TrafficGraph,w:World){
+ let result=stopCache.get(g);if(result)return result;
+ result=new Map();for(const n of marketProfile(w.city).nodes){const roads=frontageCells(n.lot).map(cellKey).filter(k=>{const r=g.roads.get(k);return !!r&&isAccessRoad(r.kind);});if(roads.length)result.set(n.key,{lot:n.lot,roads,key:n.key});}
+ stopCache.set(g,result);return result;
+}
+export function hasExternalFreight(w:World):boolean{
+ const graph=trafficGraph(networkCity(w.city,w.size)),components=new Set(gatewayCells(w.size).map(cellKey).flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];}));
+ return [...stops(graph,w).values()].some(s=>s.roads.some(k=>components.has(graph.roads.get(k)!.component)));
+}
+function bestRoute(graph:TrafficGraph,from:Stop,to:Stop):readonly string[]|null{
+ let best:readonly string[]|null=null,time=Infinity;
+ for(const a of from.roads)for(const b of to.roads){if(a===b)continue;const route=findRoute(graph,a,b);if(!route||route.length<2)continue;const cost=routeTime(graph,route);if(cost<time){best=route;time=cost;}}
+ return best;
+}
+export class FreightDispatcher{
+ private cursor=0;
+ next(w:World,graph:TrafficGraph,active:readonly Shipment[]):FreightTrip|null{
+  const state=w.market??initialMarket(),p=marketProfile(w.city),access=stops(graph,w);
+  const external:Stop[]=gatewayCells(w.size).flatMap(c=>{const key=cellKey(c),r=graph.roads.get(key);return r?[{key:null,lot:{...c,kind:r.kind,rotation:0},roads:[key]}]:[];});
+  // Reserve quantities from each source and destination until its truck arrives or is cancelled.
+  const outgoing=new Map<string,number>(),incoming=new Map<string,number>();
+  for(const a of active){if(a.from!==null){const k=a.from+'|'+a.good;outgoing.set(k,(outgoing.get(k)??0)+a.amount);}if(a.to!==null){const k=a.to+'|'+a.good;incoming.set(k,(incoming.get(k)??0)+a.amount);}}
+  const candidates=p.nodes.filter(n=>access.has(n.key)),available=(n:typeof candidates[number],g:Good)=>Math.max(0,nodeStock(state,n.key,n.lot.kind).output[g]-(outgoing.get(n.key+'|'+g)??0));
+  const needed=(n:typeof candidates[number],g:Good)=>{const inv=nodeStock(state,n.key,n.lot.kind),channel=n.recipe.warehouse?'output':'input';return Math.max(0,inputTarget(n.lot.kind,g)-inv[channel][g]-(incoming.get(n.key+'|'+g)??0));};
+  const order=(from:Stop,to:Stop,good:Good,amount:number):FreightTrip|null=>{
+   const route=bestRoute(graph,from,to);if(!route)return null;
+   // Use actual graph lots for gateway endpoints, so road edits can invalidate the trip.
+   const endpoint=(s:Stop,key:string):Lot=>s.key===null?{...graph.roads.get(key)!.cell,kind:graph.roads.get(key)!.kind,rotation:0}:s.lot;
+   const origin=endpoint(from,route[0]),destination=endpoint(to,route[route.length-1]);
+   return {origin,destination,route,kind:'truck',cargo:{from:from.key,to:to.key,fromKind:from.key===null?null:origin.kind,toKind:to.key===null?null:destination.kind,good,amount}};
+  };
+  if(!candidates.length)return null;
+  const suppliers=new Map<Good,typeof candidates>();for(const g of GOODS)suppliers.set(g,candidates.filter(n=>available(n,g)>=3));
+  const start=this.cursor++%candidates.length,scan=Math.min(24,candidates.length);
+  // First: feed local processors and retailers. Try nearby suppliers before the outside highway.
+  for(let i=0;i<scan;i++){
+   const to=candidates[(start+i)%candidates.length];if(to.recipe.warehouse)continue;
+   for(const g of GOODS){const room=needed(to,g),target=inputTarget(to.lot.kind,g);if(!target||room<Math.min(6,target*.5))continue;
+    const sources=suppliers.get(g)!.filter(n=>n.key!==to.key).sort((a,b)=>Math.abs(a.lot.x-to.lot.x)+Math.abs(a.lot.z-to.lot.z)-Math.abs(b.lot.x-to.lot.x)-Math.abs(b.lot.z-to.lot.z));
+    for(const from of sources.slice(0,12)){const result=order(access.get(from.key)!,access.get(to.key)!,g,Math.min(CAPACITY,room,available(from,g)));if(result)return result;}
+    for(const from of external){const result=order(from,access.get(to.key)!,g,Math.min(CAPACITY,room));if(result)return result;}
+   }
+  }
+  // Second: use reachable warehouses as buffers, or export surplus if a truck can reach the edge.
+  for(let i=0;i<scan;i++){
+   const from=candidates[(start+i)%candidates.length];
+   for(const g of GOODS){const qty=available(from,g);if(qty<8)continue;
+    if(!from.recipe.warehouse){const stores=candidates.filter(n=>n.recipe.warehouse&&needed(n,g)>=8).sort((a,b)=>Math.abs(a.lot.x-from.lot.x)+Math.abs(a.lot.z-from.lot.z)-Math.abs(b.lot.x-from.lot.x)-Math.abs(b.lot.z-from.lot.z));
+     for(const to of stores.slice(0,8)){const result=order(access.get(from.key)!,access.get(to.key)!,g,Math.min(CAPACITY,qty,needed(to,g)));if(result)return result;}}
+    if(qty>=Math.min(from.recipe.capacity*.55,16))for(const to of external){const result=order(access.get(from.key)!,to,g,Math.min(CAPACITY,qty));if(result)return result;}
+   }
+  }
+  return null;
+ }
+}
+export function receiveFreight(w:World,cargo:Shipment):World{
+ const state=w.market??initialMarket(),next=settleShipment(w.city,state,cargo);return next===state?w:{...w,market:next};
+}

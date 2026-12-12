@@ -1,33 +1,41 @@
-import {cellKey,isRoad} from './districtModel';
-import type {City,Kind} from './districtModel';
+import {cellKey,isRoad,at} from './districtModel';
+import type {City,Kind,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 export const GOODS=['food','consumer','materials','industrial'] as const;
 export type Good=typeof GOODS[number];
 export type Stock=Record<Good,number>;
 export type Taxes={residential:number;commercial:number;industrial:number};
-export type MarketState={stock:Stock;taxes:Taxes};
 export const defaultTaxes:Taxes={residential:10,commercial:10,industrial:10};
-const stock=(food=0,consumer=0,materials=0,industrial=0):Stock=>({food,consumer,materials,industrial});
+export const stock=(food=0,consumer=0,materials=0,industrial=0):Stock=>({food,consumer,materials,industrial});
+export type Inventory={kind:Kind;input:Stock;output:Stock};
+type Rates={production:Stock;use:Stock;sold:Stock;imports:Stock;exports:Stock;delivered:Stock};
+const rates=():Rates=>({production:stock(),use:stock(),sold:stock(),imports:stock(),exports:stock(),delivered:stock()});
+type Trade={imports:Stock;exports:Stock;delivered:Stock};
+const trade=():Trade=>({imports:stock(),exports:stock(),delivered:stock()});
+export type MarketState={stock:Stock;taxes:Taxes;nodes?:Record<string,Inventory>;rates?:Rates;pending?:Trade};
 export const initialMarket=():MarketState=>({stock:stock(),taxes:{...defaultTaxes}});
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
-const definitions:Partial<Record<Kind,{output:Stock;input:Stock;storage:number}>>={
- workshop:{output:stock(12,9,0,0),input:stock(0,0,0,3),storage:8},
- warehouse:{output:stock(),input:stock(),storage:120},
- factory:{output:stock(0,28,30,0),input:stock(0,0,0,12),storage:20},
- logistics:{output:stock(),input:stock(),storage:240},
- 'large-factory':{output:stock(0,40,70,55),input:stock(0,0,10,0),storage:45},
- tank:{output:stock(),input:stock(),storage:35}
+export const recipes:Partial<Record<Kind,{output:Stock;input:Stock;capacity:number;warehouse?:boolean}>>={
+ farm:{output:stock(36),input:stock(),capacity:64},
+ workshop:{output:stock(0,18,0,9),input:stock(9),capacity:36},
+ warehouse:{output:stock(),input:stock(),capacity:120,warehouse:true},
+ factory:{output:stock(0,28,30),input:stock(0,0,0,12),capacity:60},
+ logistics:{output:stock(),input:stock(),capacity:240,warehouse:true},
+ 'large-factory':{output:stock(0,40,70,55),input:stock(0,0,10),capacity:90},
+ tank:{output:stock(),input:stock(),capacity:35,warehouse:true},
+ shop:{output:stock(),input:stock(),capacity:40}
 };
 const roadCosts:Partial<Record<Kind,number>>={'country-road':.12,road:.24,avenue:.65,highway:1.2};
 const price:Stock=stock(1.3,2.1,1.8,2.6);
-type Profile={output:Stock;input:Stock;storage:number;retail:number;offices:number;maintenance:number;logistics:number;jobs:number};
+type Node={lot:Lot;key:string;recipe:NonNullable<typeof recipes[Kind]>;access:number;bonus:number};
+type Profile={nodes:Node[];retail:number;offices:number;maintenance:number;jobs:number;storage:number};
 const profiles=new WeakMap<City,Profile>();
-function profile(city:City):Profile{
+export function marketProfile(city:City):Profile{
  const old=profiles.get(city);if(old)return old;
- const layout=analyzeCity(city),p:Profile={output:stock(),input:stock(),storage:40,retail:0,offices:0,maintenance:0,logistics:0,jobs:0};
+ const layout=analyzeCity(city),p:Profile={nodes:[],retail:0,offices:0,maintenance:0,jobs:0,storage:0};
  for(const lot of city){
-  const n=layout.lots.get(cellKey(lot))!,access=n.roads?1:.5,def=definitions[lot.kind];p.jobs+=jobsFor(lot.kind);
-  if(def){const scale=access*(1+n.industrialBonus);for(const g of GOODS){p.output[g]+=def.output[g]*scale;p.input[g]+=def.input[g]*scale;}p.storage+=def.storage*access;if(lot.kind==='warehouse'||lot.kind==='logistics')p.logistics+=access*(lot.kind==='warehouse'?1:2.5);}
+  const n=layout.lots.get(cellKey(lot))!,access=n.roads?1:.5,recipe=recipes[lot.kind];p.jobs+=jobsFor(lot.kind);
+  if(recipe){p.nodes.push({lot,key:cellKey(lot),recipe,access,bonus:lot.kind==='farm'?1:1+n.industrialBonus});p.storage+=recipe.capacity;}
   if(lot.kind==='shop')p.retail+=32*access;
   if(lot.kind==='office')p.offices+=jobsFor(lot.kind)*access;
   if(isRoad(lot.kind))p.maintenance+=roadCosts[lot.kind]??0;
@@ -35,39 +43,84 @@ function profile(city:City):Profile{
  }
  profiles.set(city,p);return p;
 }
+export function nodeStock(state:MarketState,key:string,kind:Kind):Inventory{
+ const old=state.nodes?.[key];return old?.kind===kind?old:{kind,input:stock(),output:stock()};
+}
+export type Shipment={from:string|null;to:string|null;fromKind:Kind|null;toKind:Kind|null;good:Good;amount:number};
+export function inputTarget(kind:Kind,g:Good):number{
+ const r=recipes[kind];if(!r)return 0;
+ if(kind==='shop')return g==='food'||g==='consumer'?r.capacity:0;
+ if(r.warehouse)return r.capacity;
+ return r.input[g]>0?Math.min(r.capacity,Math.max(12,r.input[g]*2)):0;
+}
+// Cargo remains reserved in its origin's output until the truck completes its route.
+// This makes cancelled trips and reloading an old save lossless, without persisting vehicle agents.
+export function settleShipment(city:City,state:MarketState,c:Shipment):MarketState{
+ if(!Number.isFinite(c.amount)||c.amount<=0||c.from===c.to||c.from===null&&c.to===null)return state;
+ const get=(k:string|null)=>{if(k===null)return undefined;const [x,z]=k.split(':').map(Number);return at(city,{x,z});};
+ const from=get(c.from),to=get(c.to);
+ if(c.from!==null&&(!from||from.kind!==c.fromKind)||c.to!==null&&(!to||to.kind!==c.toKind))return state;
+ const src=from?nodeStock(state,c.from!,from.kind):null,dst=to?nodeStock(state,c.to!,to.kind):null;
+ if(src&&src.output[c.good]+1e-8<c.amount)return state;
+ const destChannel=to&&recipes[to.kind]?.warehouse?'output':'input';
+ if(dst&&to&&dst[destChannel][c.good]+c.amount>inputTarget(to.kind,c.good)+1e-8)return state;
+ const nodes={...state.nodes},pending=state.pending??trade(),nextPending={imports:{...pending.imports},exports:{...pending.exports},delivered:{...pending.delivered}};
+ if(src&&c.from!==null)nodes[c.from]={...src,output:{...src.output,[c.good]:Math.max(0,src.output[c.good]-c.amount)}};
+ if(dst&&c.to!==null)nodes[c.to]={...dst,[destChannel]:{...dst[destChannel],[c.good]:dst[destChannel][c.good]+c.amount}};
+ if(c.from===null)nextPending.imports[c.good]+=c.amount;
+ else if(c.to===null)nextPending.exports[c.good]+=c.amount;
+ else if(!recipes[from!.kind]?.warehouse)nextPending.delivered[c.good]+=c.amount;
+ return {...state,nodes,pending:nextPending};
+}
 export type Flow={production:number;industrialUse:number;demand:number;sold:number;imports:number;exports:number;stock:number;capacity:number;change:number};
 export type Finance={residential:number;commercial:number;industrial:number;exports:number;imports:number;maintenance:number;grant:number;support:number;revenue:number;expenses:number;net:number};
 export type MarketReport={goods:Record<Good,Flow>;finance:Finance;demand:{residential:number;commercial:number;industrial:number};coverage:number;staffing:number;retailCapacity:number;storage:number;industryIncome:number;commerceIncome:number};
-export function marketReport(city:City,population:number,capacity:number,workers:number,employed:number,state:MarketState=initialMarket(),happiness=65):MarketReport{
- const p=profile(city),staffing=p.jobs?clamp(employed/p.jobs):0;
- const foodDemand=population*.32,consumerDemand=population*.22,retailCapacity=p.retail*staffing;
- const retailDemand=foodDemand+consumerDemand,localRatio=retailDemand?clamp(retailCapacity/retailDemand):0;
- const demand=stock(foodDemand,consumerDemand,0,0),sold=stock(foodDemand*localRatio,consumerDemand*localRatio,0,0),goods={} as Record<Good,Flow>;
- let exportValue=0,importValue=0,productionValue=0,salesValue=0,localSupply=0;
- for(const g of GOODS){
-  const production=p.output[g]*staffing,industrialUse=p.input[g]*staffing,need=industrialUse+sold[g],current=state.stock[g],limit=Math.max(p.storage,current);
-  const deficit=Math.max(0,need-production),draw=Math.min(current,deficit),imports=deficit-draw;
-  const surplus=Math.max(0,production-need),room=Math.max(0,p.storage-current);
-  const retained=Math.min(room,surplus*.40),exports=surplus-retained+Math.min(Math.max(0,current-p.storage*.75),Math.max(0,current-draw));
-  const change=production+imports-need-exports;
-  goods[g]={production,industrialUse,demand:demand[g]+industrialUse,sold:sold[g],imports,exports,stock:current,capacity:limit,change};
-  exportValue+=exports*price[g]*.65;importValue+=imports*price[g];productionValue+=production*price[g];salesValue+=sold[g]*price[g]*1.3;localSupply+=Math.min(need,production+draw);
- }
- const coverage=retailDemand?localRatio:1,tradeNeed=GOODS.reduce((n,g)=>n+goods[g].industrialUse+goods[g].sold,0),localShare=tradeNeed?clamp(localSupply/tradeNeed):1;
- const taxes=state.taxes,residential=population*1.5*taxes.residential/10,commercial=(salesValue*.55+p.offices*staffing*1.6)*taxes.commercial/10,industrial=(productionValue*.48+p.logistics*staffing*7)*taxes.industrial/10;
- const exports=exportValue*.25,imports=importValue*.20,maintenance=p.maintenance,grant=60;
+function finances(p:Profile,population:number,staffing:number,taxes:Taxes,r:Rates):Finance{
+ let sales=0,delivery=0,ex=0,im=0;
+ for(const g of GOODS){sales+=r.sold[g]*price[g]*1.3;delivery+=r.delivered[g]*price[g];ex+=r.exports[g]*price[g]*.65;im+=r.imports[g]*price[g];}
+ const residential=population*1.5*taxes.residential/10,commercial=(sales*.55+p.offices*staffing*1.6)*taxes.commercial/10,industrial=delivery*.48*taxes.industrial/10,exports=ex*.25,imports=im*.20,maintenance=p.maintenance,grant=60;
  const revenue0=residential+commercial+industrial+exports+grant,expenses=imports+maintenance,support=Math.max(0,15-(revenue0-expenses)),revenue=revenue0+support;
- const finance={residential,commercial,industrial,exports,imports,maintenance,grant,support,revenue,expenses,net:revenue-expenses};
+ return {residential,commercial,industrial,exports,imports,maintenance,grant,support,revenue,expenses,net:revenue-expenses};
+}
+export function marketReport(city:City,population:number,capacity:number,workers:number,employed:number,state:MarketState=initialMarket(),happiness=65):MarketReport{
+ const p=marketProfile(city),staffing=p.jobs?clamp(employed/p.jobs):0,r=state.rates??rates(),goods={} as Record<Good,Flow>;
+ const foodDemand=population*.32,consumerDemand=population*.22,demand=stock(foodDemand,consumerDemand),current=stock();
+ for(const n of p.nodes){const inv=nodeStock(state,n.key,n.lot.kind);for(const g of GOODS){demand[g]+=n.recipe.input[g]*staffing*n.access*n.bonus;current[g]+=inv.input[g]+inv.output[g];}}
+ for(const g of GOODS)goods[g]={production:r.production[g],industrialUse:r.use[g],demand:demand[g],sold:r.sold[g],imports:r.imports[g],exports:r.exports[g],stock:current[g]+state.stock[g],capacity:Math.max(1,p.storage*2),change:r.production[g]+r.imports[g]-r.use[g]-r.sold[g]-r.exports[g]};
+ const retailDemand=foodDemand+consumerDemand,coverage=retailDemand?clamp((r.sold.food+r.sold.consumer)/retailDemand):1,finance=finances(p,population,staffing,state.taxes,r);
+ const shortage=GOODS.reduce((v,g)=>v+Math.max(0,demand[g]-r.production[g]),0),totalDemand=GOODS.reduce((v,g)=>v+demand[g],0);
  const vacancy=capacity?clamp((capacity-population)/capacity):0;
- return {goods,finance,coverage,staffing,retailCapacity,storage:p.storage,industryIncome:industrial,commerceIncome:commercial,
-  demand:{residential:Math.round(clamp((1-vacancy)*.65+(happiness/100)*.20+(workers?employed/workers:.5)*.15)*100),
-   commercial:Math.round(clamp(population?1-localRatio:0)*100),industrial:Math.round(clamp((tradeNeed?1-localShare:population/100)*.72+(workers?Math.max(0,workers-employed)/workers:0)*.28)*100)}};
+ return {goods,finance,coverage,staffing,retailCapacity:p.retail*staffing,storage:Math.max(1,p.storage*2),industryIncome:finance.industrial,commerceIncome:finance.commercial,demand:{residential:Math.round(clamp((1-vacancy)*.65+happiness/100*.20+(workers?employed/workers:.5)*.15)*100),commercial:Math.round((1-coverage)*100),industrial:Math.round(clamp((totalDemand?shortage/totalDemand:0)*.72+(workers?Math.max(0,workers-employed)/workers:0)*.28)*100)}};
 }
-export function advanceMarket(state:MarketState,report:MarketReport,seconds:number):MarketState{
- const next=stock();for(const g of GOODS){const f=report.goods[g];next[g]=clamp(state.stock[g]+f.change*seconds/60,0,f.capacity);}return {stock:next,taxes:state.taxes};
+export function stepMarket(city:City,population:number,employed:number,state:MarketState,seconds:number):{state:MarketState;cash:number}{
+ const p=marketProfile(city),staffing=p.jobs?clamp(employed/p.jobs):0,dt=seconds/60,actual=rates(),nodes:Record<string,Inventory>={},legacy={...state.stock};
+ const pending=state.pending??trade();
+ for(const g of GOODS){actual.imports[g]=pending.imports[g]/dt;actual.exports[g]=pending.exports[g]/dt;actual.delivered[g]=pending.delivered[g]/dt;}
+ for(const n of p.nodes){
+  const old=nodeStock(state,n.key,n.lot.kind),inv:Inventory={kind:n.lot.kind,input:{...old.input},output:{...old.output}};
+  if(n.recipe.warehouse)for(const g of GOODS){const q=Math.min(legacy[g],Math.max(0,n.recipe.capacity-inv.output[g]));inv.output[g]+=q;legacy[g]-=q;}
+  if(n.lot.kind==='shop'){
+   const fraction=p.retail?32*n.access/p.retail:0,desired=stock(population*.32*fraction,population*.22*fraction),maxSales=32*n.access*staffing;
+   const scale=clamp(maxSales/Math.max(.000001,desired.food+desired.consumer));
+   for(const g of GOODS){const sold=Math.min(inv.input[g],desired[g]*scale*dt);inv.input[g]-=sold;actual.sold[g]+=sold/dt;}
+  }else if(!n.recipe.warehouse){
+   let factor=staffing*n.access*n.bonus;
+   for(const g of GOODS){if(n.recipe.input[g])factor=Math.min(factor,inv.input[g]/(n.recipe.input[g]*dt));if(n.recipe.output[g])factor=Math.min(factor,Math.max(0,n.recipe.capacity-inv.output[g])/(n.recipe.output[g]*dt));}
+   for(const g of GOODS){const use=n.recipe.input[g]*factor*dt,out=n.recipe.output[g]*factor*dt;inv.input[g]=Math.max(0,inv.input[g]-use);inv.output[g]+=out;actual.use[g]+=use/dt;actual.production[g]+=out/dt;}
+  }
+  nodes[n.key]=inv;
+ }
+ const previous=state.rates??rates(),smooth=rates(),weight=1-Math.exp(-seconds/15);
+ for(const k of Object.keys(smooth) as (keyof Rates)[])for(const g of GOODS)smooth[k][g]=previous[k][g]+(actual[k][g]-previous[k][g])*weight;
+ return {state:{stock:legacy,taxes:state.taxes,nodes,rates:smooth,pending:trade()},cash:finances(p,population,staffing,state.taxes,actual).net*dt};
 }
+const validStock=(v:unknown):v is Stock=>!!v&&typeof v==='object'&&GOODS.every(g=>Number.isFinite((v as Stock)[g])&&(v as Stock)[g]>=0&&(v as Stock)[g]<=1e9);
 export function decodeMarket(raw:unknown):MarketState|null{
- if(!raw||typeof raw!=='object')return null;const r=raw as Partial<MarketState>;
- if(!r.stock||!r.taxes||!GOODS.every(g=>Number.isFinite(r.stock![g])&&r.stock![g]>=0&&r.stock![g]<=1e9)||!(['residential','commercial','industrial'] as const).every(k=>Number.isInteger(r.taxes![k])&&r.taxes![k]>=5&&r.taxes![k]<=15))return null;
- return {stock:{food:r.stock.food,consumer:r.stock.consumer,materials:r.stock.materials,industrial:r.stock.industrial},taxes:{residential:r.taxes.residential,commercial:r.taxes.commercial,industrial:r.taxes.industrial}};
+ if(!raw||typeof raw!=='object')return null;const r=raw as MarketState;
+ if(!validStock(r.stock)||!r.taxes||!(['residential','commercial','industrial'] as const).every(k=>Number.isInteger(r.taxes[k])&&r.taxes[k]>=5&&r.taxes[k]<=15))return null;
+ const result:MarketState={stock:{...r.stock},taxes:{...r.taxes}};
+ if(r.nodes!==undefined){if(!r.nodes||typeof r.nodes!=='object'||Array.isArray(r.nodes)||Object.keys(r.nodes).length>14400)return null;const nodes:Record<string,Inventory>={};for(const [k,v] of Object.entries(r.nodes)){if(!/^\d{1,3}:\d{1,3}$/.test(k)||!v||!recipes[v.kind]||!validStock(v.input)||!validStock(v.output))return null;nodes[k]={kind:v.kind,input:{...v.input},output:{...v.output}};}result.nodes=nodes;}
+ if(r.rates!==undefined){if(!r.rates||!(Object.keys(rates()) as (keyof Rates)[]).every(k=>validStock(r.rates![k])))return null;result.rates=r.rates;}
+ if(r.pending!==undefined){if(!r.pending||!(Object.keys(trade()) as (keyof Trade)[]).every(k=>validStock(r.pending![k])))return null;result.pending=r.pending;}
+ return result;
 }

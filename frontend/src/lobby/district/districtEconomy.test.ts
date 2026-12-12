@@ -1,6 +1,9 @@
 import {describe,it,expect} from 'vitest';
 import {build,buildRoad,planRoad,changeTax,canExpand,decodeWorld,expand,initialWorld,loadWorld,metrics,saveWorld,tick} from './districtEconomy';
-import {BUILDINGS,roadShape,roadMask,cellKey,groundCell,cameraBasis} from './districtModel';
+import {FreightDispatcher,receiveFreight} from './districtFreight';
+import {DistrictTraffic,trafficGraph} from './districtTraffic';
+import {networkCity} from './districtModel';
+import {roadShape,roadMask,cellKey,groundCell,cameraBasis} from './districtModel';
 describe('District foundations',()=>{
  it('charges only successful construction and refunds less than cost',()=>{
   const w=initialWorld('career',41721,12),a=build(w,{x:2,z:2},'house-a');
@@ -62,14 +65,36 @@ describe('Living Economy and road planning',()=>{
   const blocked=build(w,{x:3,z:2},'house-a');expect(buildRoad(blocked,start,end,'road')).toBe(blocked);
   expect(planRoad(blocked,start,end,'road',true).valid).toBe(true);
  });
- it('links output, inputs, stocks, retail and tax settings without risking insolvency',()=>{
+ it('requires actual deliveries before retail or industrial revenues and persists farm stocks',()=>{
   let w=initialWorld('sandbox',41721,12);
-  for(const [x,z,k] of [[1,1,'house-g'],[2,1,'workshop'],[3,1,'shop'],[4,1,'warehouse']] as const)w=build(w,{x,z},k);
-  w={...w,population:60};const m=metrics(w).market;
-  expect(m.goods.food.production).toBeGreaterThan(0);expect(m.goods.industrial.imports).toBeGreaterThan(0);
-  expect(m.goods.food.sold).toBeGreaterThan(0);expect(m.storage).toBeGreaterThan(40);
-  expect(m.finance.net).toBeGreaterThanOrEqual(15);
-  const taxed=changeTax(w,'residential',15);expect(metrics(taxed).market.finance.residential).toBeGreaterThan(m.finance.residential);
-  const next=tick(taxed,5);expect(next.market).toBeDefined();expect(decodeWorld(JSON.stringify(next),'sandbox')).toEqual(next);
+  for(const [x,z,k] of [[1,1,'house-g'],[4,4,'farm'],[8,4,'shop'],[8,6,'warehouse']] as const)w=build(w,{x,z},k);
+  w={...w,population:60};expect(w.city.filter(l=>l.kind==='farm'||l.kind==='farm-field')).toHaveLength(9);
+  for(let i=0;i<10;i++)w=tick(w,5);
+  expect(metrics(w).market.goods.food.production).toBeGreaterThan(0);
+  expect(metrics(w).market.goods.food.sold).toBe(0);
+  expect(metrics(w).industryIncome).toBe(0);
+  const cargo={from:'4:4',to:'8:4',fromKind:'farm',toKind:'shop',good:'food',amount:3} as const;
+  const delivered=receiveFreight(w,cargo);expect(delivered).not.toBe(w);
+  const next=tick(delivered,5);expect(metrics(next).market.goods.food.sold).toBeGreaterThan(0);
+  expect(metrics(next).industryIncome).toBeGreaterThan(0);
+  expect(decodeWorld(JSON.stringify(next),'sandbox')).toEqual(next);
+  expect(build(w,{x:3,z:3},'erase').city.some(l=>l.kind==='farm'||l.kind==='farm-field')).toBe(false);
+  expect(metrics(changeTax(w,'residential',15)).market.finance.residential).toBeGreaterThan(metrics(w).market.finance.residential);
  });
+});
+
+it('moves farm output on real shared-lane truck routes and blocks outside trade without a gateway route',()=>{
+ let w=initialWorld('sandbox',41721,12);
+ for(const [x,z,k] of [[0,0,'house-g'],[3,3,'farm'],[8,3,'shop']] as const)w=build(w,{x,z},k);
+ w={...w,population:60};
+ for(let i=0;i<20;i++)w=tick(w,5);
+ const dispatcher=new FreightDispatcher();
+ expect(dispatcher.next(w,trafficGraph(networkCity(w.city,w.size)),[])).toBeNull();
+ for(let x=1;x<=9;x++)w=build(w,{x,z:5},'road');
+ w=build(w,{x:8,z:4},'road');
+ const network=networkCity(w.city,w.size),graph=trafficGraph(network);
+ const trip=dispatcher.next(w,graph,[]);expect(trip?.cargo.from).toBe('3:3');expect(trip?.cargo.to).toBe('8:3');expect(trip?.route.length).toBeGreaterThan(1);
+ const sim=new DistrictTraffic();let completed=0;
+ for(let i=0;i<1200&&!completed;i++)sim.advance(i*100,network,60,true,false,{next:(g,active)=>dispatcher.next(w,g,active),arrived:cargo=>{w=receiveFreight(w,cargo);completed++;}},false);
+ expect(completed).toBeGreaterThan(0);expect(w.market?.nodes?.['8:3']?.input.food).toBeGreaterThan(0);
 });

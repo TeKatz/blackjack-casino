@@ -146,3 +146,5 @@
 .district-road-preview{position:absolute;bottom:4.7em;left:50%;transform:translateX(-50%);display:grid;gap:3px;max-width:90%;width:max-content;padding:9px 14px;border:1px solid #87cba0;border-radius:9px;background:#132a29ed;color:#d4ead7;text-align:center;pointer-events:none;z-index:3}
 .district-road-preview[data-valid=false]{border-color:#dc887e;color:#ffd2c9}.district-road-preview small{font-size:.77em;color:#b9c9c0}
 @media(max-width:680px){.district-market-goods,.district-market-ledger{grid-template-columns:1fr}.district-market-summary strong{font-size:1.15em}}
+
+.district-freight-note{position:absolute;top:3.1em;right:.75em;padding:.35em .6em;border:1px solid #6f7152;border-radius:8px;background:#282c22e8;color:#e5d6a5;font-size:.78em;pointer-events:none}

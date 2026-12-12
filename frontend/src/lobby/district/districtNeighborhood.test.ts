@@ -29,11 +29,11 @@ describe('District neighborhoods',()=>{
   expect(lotDetails(a).filter(d=>d.surface==='industrialFence')).toHaveLength(3);
   expect(lotDetails(a)[0].surface).toBe('concrete');expect(lotDetails(a,true)[0].surface).toBe('industrialZone');
  });
- it('industrial production needs residents and gets a bounded logistics bonus',()=>{
+ it('industrial production requires inputs and logistics clustering remains bounded',()=>{
   let w=add(initialWorld('sandbox',41721,12),4,4,'factory');expect(metrics(w).industryIncome).toBe(0);
   w=add(w,4,5,'road');w=add(w,0,0,'house-g');w={...w,population:80};
-  const base=metrics(w);expect(base.jobs).toBe(jobsFor('factory'));expect(base.industryIncome).toBeGreaterThan(0);
-  w=add(w,5,4,'tank');expect(metrics(w).industryIncome).toBeGreaterThan(base.industryIncome);expect(metrics(w).jobs).toBe(base.jobs);
+  const base=metrics(w);expect(base.jobs).toBe(jobsFor('factory'));expect(base.industryIncome).toBe(0);
+  w=add(w,5,4,'tank');expect(metrics(w).industryIncome).toBe(0);expect(n(w,4,4).industrialBonus).toBeGreaterThan(0);expect(metrics(w).jobs).toBe(base.jobs);
   expect(n(w,4,4).industrialBonus).toBeLessThanOrEqual(.4);
  });
  it('industry lowers nearby happiness without eviction; nature mitigates it',()=>{

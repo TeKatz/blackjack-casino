@@ -16,6 +16,8 @@ export const BUILDINGS=[
  {id:'house-e',pack:'suburban',file:'building-type-e',en:'Garden residence',de:'Gartenresidenz',category:'residential',cost:680,capacity:24,rank:1},
  {id:'house-f',pack:'suburban',file:'building-type-f',en:'Residential block',de:'Wohnblock',category:'residential',cost:1250,capacity:48,rank:3},
  {id:'house-g',pack:'suburban',file:'building-type-g',en:'Grand residence',de:'Große Residenz',category:'residential',cost:2400,capacity:80,rank:4},
+ {id:'farm',pack:'industrial',file:'building-k',en:'Crop farm (3 × 3)',de:'Ackerbau (3 × 3)',category:'industrial',cost:900,capacity:0,rank:0},
+ {id:'farm-field',pack:'industrial',file:'building-k',en:'Farm field',de:'Ackerfläche',category:'industrial',cost:0,capacity:0,rank:0},
  {id:'workshop',pack:'industrial',file:'building-h',en:'Workshop',de:'Werkstatt',category:'industrial',cost:450,capacity:0,rank:1},
  {id:'warehouse',pack:'industrial',file:'building-k',en:'Warehouse',de:'Lagerhalle',category:'industrial',cost:650,capacity:0,rank:1},
  {id:'factory',pack:'industrial',file:'building-d',en:'Factory',de:'Fabrik',category:'industrial',cost:1100,capacity:0,rank:2},
@@ -33,7 +35,7 @@ export const ROAD_MODELS=[
  {id:'road-intersection',pack:'roads',file:'road-intersection'},
  {id:'road-crossroad',pack:'roads',file:'road-crossroad'},
 ] as const;
-export const MODELS=[...BUILDINGS.filter(b=>b.pack!=='roads'||b.id==='road'),...ROAD_MODELS];
+export const MODELS=[...BUILDINGS.filter(b=>b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS];
 export type Kind=typeof BUILDINGS[number]['id'];
 export type RoadKind='country-road'|'road'|'avenue'|'highway';
 export const isRoad=(kind:Kind):kind is RoadKind=>kind==='road'||kind==='country-road'||kind==='avenue'||kind==='highway';
@@ -55,6 +57,21 @@ export function editCity(city:City,cell:Cell,kind:Kind|'erase',rotation=0,size=G
  if(kind==='erase')return existing?city.filter(l=>l!==existing):city;
  if(existing||!BUILDINGS.some(b=>b.id===kind))return city;
  return [...city,{...cell,kind,rotation:((Math.trunc(rotation)%4)+4)%4}];
+}
+export const farmCells=(c:Cell):Cell[]=>Array.from({length:9},(_,i)=>({x:c.x+i%3-1,z:c.z+Math.floor(i/3)-1}));
+export function farmAnchor(city:City,c:Cell):Lot|undefined{return farmCells(c).map(p=>at(city,p)).find(l=>l?.kind==='farm');}
+export function frontageCells(l:Lot):Cell[]{
+ if(l.kind!=='farm')return NEIGHBORS.map(d=>({x:l.x+d.x,z:l.z+d.z}));
+ const cells:Cell[]=[];for(let i=-1;i<=1;i++){cells.push({x:l.x+i,z:l.z-2},{x:l.x+i,z:l.z+2},{x:l.x-2,z:l.z+i},{x:l.x+2,z:l.z+i});}return cells;
+}
+export const gatewayCells=(size:number):Cell[]=>Array.from({length:9},(_,i)=>({x:Math.floor(size/2)-4+i,z:0}));
+export const isGateway=(c:Cell,size:number)=>c.z===0&&Math.abs(c.x-Math.floor(size/2))<=4;
+const networks=new WeakMap<City,Map<number,City>>();
+export function networkCity(city:City,size:number):City{
+ let cache=networks.get(city);if(!cache){cache=new Map();networks.set(city,cache);}
+ const old=cache.get(size);if(old)return old;
+ const roads:Lot[]=gatewayCells(size).filter(c=>!at(city,c)).map(c=>({...c,kind:'highway',rotation:0}));
+ const result=[...city,...roads];cache.set(size,result);return result;
 }
 export function cameraBasis(turn:number){const a=Math.PI/4+turn*Math.PI/2;return [Math.cos(a),Math.sin(a)] as const;}
 export function groundCell(px:number,py:number,width:number,height:number,turn:number,scale:number,size=GRID,panX=0,panY=0):Cell|null{
