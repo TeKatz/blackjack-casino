@@ -1,15 +1,18 @@
 import {asset,MODELS,GRID,cellKey,cameraBasis,parseObj,roadMask,roadShape} from './districtModel';
 import type {City,Cell,Kind} from './districtModel';
+import {BUILD_MS,REMOVE_MS,REJECT_MS,buildPose,removePose,clamp01,ease} from './districtMotion';
+import type {BuildEffect,Rejection} from './districtMotion';
 type Mesh={buffer:WebGLBuffer;count:number;texture:WebGLTexture};
 const vertex=`
 attribute vec3 aPos;attribute vec2 aUV;attribute vec3 aNormal;
-uniform vec2 uOffset,uRotation,uCamera,uScale,uPan;
+uniform vec2 uOffset,uRotation,uCamera,uScale,uPan,uModel;
 varying vec2 vUV;varying float vLight;
 void main(){
- vec2 xz=vec2(aPos.x*uRotation.x-aPos.z*uRotation.y,aPos.x*uRotation.y+aPos.z*uRotation.x)+uOffset;
+ vec2 xz=vec2(aPos.x*uRotation.x-aPos.z*uRotation.y,aPos.x*uRotation.y+aPos.z*uRotation.x)*uModel.x+uOffset;
+ float y=aPos.y*uModel.x+uModel.y;
  float x=xz.x*uCamera.x-xz.y*uCamera.y;
  float z=xz.x*uCamera.y+xz.y*uCamera.x;
- gl_Position=vec4(x*uScale.x+uPan.x,(aPos.y*.866-z*.5)*uScale.y+uPan.y,-(aPos.y*.5+z*.866)/48.,1.);
+ gl_Position=vec4(x*uScale.x+uPan.x,(y*.866-z*.5)*uScale.y+uPan.y,-(y*.5+z*.866)/48.,1.);
  vec3 n=vec3(aNormal.x*uRotation.x-aNormal.z*uRotation.y,aNormal.y,aNormal.x*uRotation.y+aNormal.z*uRotation.x);
  vLight=.63+.37*max(0.,dot(normalize(n),normalize(vec3(-.5,1.,.75))));
  vUV=aUV;
@@ -17,8 +20,8 @@ void main(){
 const fragment=`
 precision mediump float;
 varying vec2 vUV;varying float vLight;
-uniform sampler2D uTexture;uniform vec3 uColor;
-void main(){vec4 tex=texture2D(uTexture,vUV);gl_FragColor=vec4(tex.rgb*uColor*vLight,1.);}
+uniform sampler2D uTexture;uniform vec3 uColor;uniform float uAlpha;
+void main(){vec4 tex=texture2D(uTexture,vUV);gl_FragColor=vec4(tex.rgb*uColor*vLight,uAlpha);}
 `;
 function compile(gl:WebGLRenderingContext,type:number,source:string){
  const s=gl.createShader(type);if(!s)throw Error('Shader unavailable');
@@ -32,6 +35,7 @@ export class DistrictRenderer{
  private textures:WebGLTexture[]=[];
  private buffers:WebGLBuffer[]=[];
  private ground:Mesh;
+ private groundBatches=new Map<number,[Mesh,Mesh]>();
  private disposed=false;
  private uniforms:Record<string,WebGLUniformLocation|null>={};
  private attributes:number[];
@@ -42,7 +46,7 @@ export class DistrictRenderer{
   gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)??'Link error');
   this.attributes=['aPos','aUV','aNormal'].map(name=>gl.getAttribLocation(program,name));
-  for(const name of ['uOffset','uRotation','uCamera','uScale','uPan','uTexture','uColor'])this.uniforms[name]=gl.getUniformLocation(program,name);
+  for(const name of ['uOffset','uRotation','uCamera','uScale','uPan','uTexture','uColor','uModel','uAlpha'])this.uniforms[name]=gl.getUniformLocation(program,name);
   const white=this.texture();gl.bindTexture(gl.TEXTURE_2D,white);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
   const plane=[[-.49,0,-.49],[.49,0,-.49],[.49,0,.49],[-.49,0,-.49],[.49,0,.49],[-.49,0,.49]].flatMap(v=>[...v,0,0,0,1,0]);
   this.ground=this.mesh(new Float32Array(plane),white);
@@ -57,13 +61,21 @@ export class DistrictRenderer{
   for(const {pack,image} of images){const gl=this.gl,t=this.texture();gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);textures.set(pack,t);}
   for(const model of data)this.meshes.set(model.id,this.mesh(model.mesh,textures.get(model.pack)!));
  }
- private draw(mesh:Mesh,x:number,z:number,rotation:number,color:readonly [number,number,number],size:number){
+ private draw(mesh:Mesh,x:number,z:number,rotation:number,color:readonly [number,number,number],size:number,scale=1,lift=0,alpha=1){
   const gl=this.gl,u=this.uniforms;gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
   for(let i=0;i<3;i++){const loc=this.attributes[i];if(loc<0)continue;gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,[3,2,3][i],gl.FLOAT,false,32,[0,12,20][i]);}
   gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.uniform2f(u.uOffset,x-size/2+.5,z-size/2+.5);
-  const a=rotation*Math.PI/2;gl.uniform2f(u.uRotation,Math.cos(a),Math.sin(a));gl.uniform3f(u.uColor,...color);gl.drawArrays(gl.TRIANGLES,0,mesh.count);
+  const a=rotation*Math.PI/2;gl.uniform2f(u.uRotation,Math.cos(a),Math.sin(a));gl.uniform3f(u.uColor,...color);gl.uniform2f(u.uModel,scale,lift);gl.uniform1f(u.uAlpha,alpha);gl.drawArrays(gl.TRIANGLES,0,mesh.count);
  }
- render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true){
+ private terrain(size:number):[Mesh,Mesh]{
+  const cached=this.groundBatches.get(size);if(cached)return cached;
+  const groups:[number[],number[]]=[[],[]];
+  const plane=[[-.49,0,-.49],[.49,0,-.49],[.49,0,.49],[-.49,0,-.49],[.49,0,.49],[-.49,0,.49]];
+  for(let z=0;z<size;z++)for(let x=0;x<size;x++)for(const p of plane)groups[(x+z)%2].push(p[0]+x-size/2+.5,0,p[2]+z-size/2+.5,0,0,0,1,0);
+  const batches:[Mesh,Mesh]=[this.mesh(new Float32Array(groups[0]),this.ground.texture),this.mesh(new Float32Array(groups[1]),this.ground.texture)];
+  this.groundBatches.set(size,batches);return batches;
+ }
+ render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0){
   if(this.disposed)return;
   const gl=this.gl,canvas=this.canvas,rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
   const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
@@ -71,16 +83,45 @@ export class DistrictRenderer{
   const scale=boardScale(rect.width,rect.height,zoom,size)*dpr,[c,s]=cameraBasis(turn),u=this.uniforms;
   gl.viewport(0,0,w,h);gl.clearColor(.055,.085,.12,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(this.program);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uTexture,0);gl.uniform2f(u.uCamera,c,s);gl.uniform2f(u.uScale,2*scale/w,2*scale/h);gl.uniform2f(u.uPan,2*panX*dpr/w,-2*panY*dpr/h);
   const occupiedCells=new Set(city.map(cellKey)),roads=new Set(city.filter(l=>l.kind==='road').map(cellKey));
-  for(let z=0;z<size;z++)for(let x=0;x<size;x++){
-   const selected=hover?.x===x&&hover.z===z,occupied=occupiedCells.has(cellKey({x,z}));
-   const color:readonly [number,number,number]=selected?(erase?occupied?[.74,.26,.23]:[.42,.45,.46]:!allowed?[.75,.34,.25]:[.43,.79,.53]):(x+z)%2?[.27,.39,.33]:[.30,.43,.36];
-   this.draw(this.ground,x,z,0,color,size);
+  const [light,dark]=this.terrain(size),center=size/2-.5;
+  this.draw(light,center,center,0,[.30,.43,.36],size);
+  this.draw(dark,center,center,0,[.27,.39,.33],size);
+  if(hover){
+   const occupied=occupiedCells.has(cellKey(hover));
+   const color:readonly [number,number,number]=erase?occupied?[.74,.26,.23]:[.42,.45,.46]:!allowed?[.75,.34,.25]:[.43,.79,.53];
+   this.draw(this.ground,hover.x,hover.z,0,color,size,1,.003);
   }
-  for(const lot of city){const shape=lot.kind==='road'?roadShape(roadMask(lot,roads),lot.rotation):{id:lot.kind,rotation:lot.rotation};const mesh=this.meshes.get(shape.id);if(mesh)this.draw(mesh,lot.x,lot.z,shape.rotation,[.93,.96,1],size);}
+  if(rejection&&now-rejection.start<REJECT_MS){
+   const t=clamp01((now-rejection.start)/REJECT_MS);
+   this.draw(this.ground,rejection.cell.x,rejection.cell.z,0,[.76,.24+.2*t,.22],size,.98,.006);
+  }
+  const buildingEffects=new Map(effects.filter(e=>e.kind==='build').map(e=>[cellKey(e.lot),e]));
+  for(const lot of city){
+   const shape=lot.kind==='road'?roadShape(roadMask(lot,roads),lot.rotation):{id:lot.kind,rotation:lot.rotation};
+   const mesh=this.meshes.get(shape.id);if(!mesh)continue;
+   const effect=buildingEffects.get(cellKey(lot));
+   const pose=effect?buildPose((now-effect.start)/BUILD_MS):{scale:1,lift:0};
+   this.draw(mesh,lot.x,lot.z,shape.rotation,[.93,.96,1],size,pose.scale,pose.lift);
+  }
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+  for(const effect of effects){
+   const t=clamp01((now-effect.start)/(effect.kind==='build'?BUILD_MS:REMOVE_MS));
+   if(t>=1)continue;
+   const {lot}=effect;
+   if(effect.kind==='remove'&&!occupiedCells.has(cellKey(lot))){
+    const mesh=this.meshes.get(effect.model),pose=removePose(t);
+    if(mesh)this.draw(mesh,lot.x,lot.z,effect.rotation,[.94,.84,.71],size,pose.scale,pose.lift,pose.alpha);
+   }
+   for(let i=0;i<6;i++){
+    const a=i*Math.PI/3,dist=.24+.39*ease(t),alpha=(1-t)*.65;
+    this.draw(this.ground,lot.x+Math.cos(a)*dist,lot.z+Math.sin(a)*dist,0,effect.kind==='build'?[.77,.91,.72]:[.86,.72,.56],size,.09*(1-.5*t),.04+.18*Math.sin(t*Math.PI),alpha);
+   }
+  }
   if(hover&&kind&&kind!=='erase'&&!occupiedCells.has(cellKey(hover))){
    const shape=kind==='road'?roadShape(roadMask(hover,roads),rotation):{id:kind,rotation};const mesh=this.meshes.get(shape.id);
-   if(mesh)this.draw(mesh,hover.x,hover.z,shape.rotation,allowed?[.72,1,.77]:[1,.42,.42],size);
+   if(mesh)this.draw(mesh,hover.x,hover.z,shape.rotation,allowed?[.78,1,.83]:[1,.49,.49],size,1,.015,.68);
   }
+  gl.depthMask(true);gl.disable(gl.BLEND);
  }
  dispose(){this.disposed=true;for(const b of this.buffers)this.gl.deleteBuffer(b);for(const t of this.textures)this.gl.deleteTexture(t);this.gl.deleteProgram(this.program);}
 }

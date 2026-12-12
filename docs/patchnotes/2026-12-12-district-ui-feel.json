@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Midnight District: UI & Feel",
+      "titleDe": "Midnight District: UI & Feel",
+      "description": "More room for your city: compact HUD, collapsible building catalog, a camera dock and an Escape pause menu. Smooth rotation, zoom, construction and demolition effects make building more responsive.",
+      "descriptionDe": "Mehr Platz für deine Stadt: kompaktes HUD, einklappbarer Baukatalog, Kameraleiste und Escape-Pausenmenü. Weiche Drehungen, Zoom sowie Bau- und Abrisseffekte sorgen für besseres Spielgefühl."
+    }
+  ]
+}

@@ -1,32 +1,86 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {LobbyMode} from '../lobbyBridge';
-import {asset,at,BUILDINGS,DISTRICT_MODE_ID,groundCell,GRID,RANKS} from './districtModel';
+import {asset,at,BUILDINGS,DISTRICT_MODE_ID,groundCell,GRID,RANKS,cellKey,roadMask,roadShape} from './districtModel';
 import type {Category,Cell,Kind} from './districtModel';
 import {building,build,canExpand,expand,expansionCost,initialWorld,loadWorld,metrics,placement,saveWorld,tick,unlocked} from './districtEconomy';
 import type {Mode,World} from './districtEconomy';
 import {boardScale,DistrictRenderer} from './districtRenderer';
+import {defaultView,centeredView,sameView,interpolateView,CAMERA_MS,BUILD_MS,REMOVE_MS,REJECT_MS,projectCell} from './districtMotion';
+import type {View,BuildEffect,Rejection} from './districtMotion';
 import './district.css';
 export function districtLobbyMode(language:'de'|'en'):LobbyMode{return {id:DISTRICT_MODE_ID,title:'Midnight District',category:language==='de'?'Entspannt':'Relaxed games',description:language==='de'?'Baue deine eigene kleine Stadt. Ganz ohne Zeitdruck.':'Build your own little city, one block at a time.',enabled:true,secondary:false};}
 export function DistrictTileArt(){return <div className="district-tile" aria-hidden="true">{[0,1,2,3].map(i=><img key={i} src={asset(BUILDINGS[i],true)} alt="" draggable={false}/>)}</div>;}
-type Props={language:'de'|'en';onBack:()=>void};
+function AnimatedValue({value,format,motion}:{value:number;format:(v:number)=>string;motion:boolean}){
+ const ref=useRef<HTMLSpanElement>(null),current=useRef(value);
+ useEffect(()=>{
+  if(!motion){current.current=value;if(ref.current)ref.current.textContent=format(value);return;}
+  const from=current.current,start=performance.now();let frame=0;
+  const draw=(now:number)=>{const t=Math.min(1,(now-start)/260);current.current=from+(value-from)*(1-Math.pow(1-t,3));if(ref.current)ref.current.textContent=format(current.current);if(t<1)frame=requestAnimationFrame(draw);};
+  frame=requestAnimationFrame(draw);return()=>cancelAnimationFrame(frame);
+ },[value,motion,format]);
+ return <span className="district-animated-value" ref={ref}>{format(current.current)}</span>;
+}
+function Meter({value,max,label}:{value:number;max:number;label:string}){return <div className="district-meter" role="progressbar" aria-label={label} aria-valuenow={Math.floor(Math.min(max,value))} aria-valuemin={0} aria-valuemax={max}><i style={{width:Math.min(100,Math.max(0,value/max*100))+'%'}}/></div>;}
+type Props={language:'de'|'en';onBack:()=>void;motionEnabled?:boolean};
 const categories=[{id:'residential',en:'Homes',de:'Wohnen'},{id:'commercial',en:'Business',de:'Gewerbe'},{id:'infrastructure',en:'Roads',de:'Straßen'},{id:'nature',en:'Nature',de:'Natur'}] as const;
-type Pan={x:number;y:number};
-const zero:Pan={x:0,y:0};
-export function DistrictScreen({language,onBack}:Props){
+
+export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
  const t=(en:string,ger:string)=>language==='de'?ger:en;
  const [saves,setSaves]=useState(()=>({career:loadWorld('career'),sandbox:loadWorld('sandbox')}));
  const [world,setWorld]=useState<World>(()=>initialWorld('career'));
  const [playing,setPlaying]=useState(false),[paused,setPaused]=useState(false);
- const [category,setCategory]=useState<Category>('residential'),[kind,setKind]=useState<Kind|'erase'>('house-a'),[rotation,setRotation]=useState(0),[turn,setTurn]=useState(0),[zoom,setZoom]=useState(1),[pan,setPan]=useState<Pan>(zero),[hover,setHover]=useState<Cell|null>(null);
+ const [category,setCategory]=useState<Category>('residential'),[kind,setKind]=useState<Kind|'erase'>('house-a'),[rotation,setRotation]=useState(0),[hover,setHover]=useState<Cell|null>(null);
+ const [soundEnabled,setSoundEnabled]=useState(false);
+ const audio=useRef<AudioContext|null>(null);
+ useEffect(()=>()=>{void audio.current?.close().catch(()=>{});audio.current=null;},[]);
+ const sound=(removed:boolean)=>{if(!soundEnabled)return;try{const ctx=audio.current??(audio.current=new AudioContext());if(ctx.state==='suspended')void ctx.resume().catch(()=>{});const osc=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;osc.type='sine';osc.frequency.setValueAtTime(removed?330:440,now);osc.frequency.exponentialRampToValueAtTime(removed?180:660,now+.085);gain.gain.setValueAtTime(.001,now);gain.gain.exponentialRampToValueAtTime(.035,now+.012);gain.gain.exponentialRampToValueAtTime(.001,now+.12);osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+.13);osc.onended=()=>{osc.disconnect();gain.disconnect();};}catch{/* Audio is optional. */}};
+ const [catalogOpen,setCatalogOpen]=useState(true),[menuOpen,setMenuOpen]=useState(false),[settingsOpen,setSettingsOpen]=useState(false),[localMotion,setLocalMotion]=useState(true),[saveNotice,setSaveNotice]=useState('');
+ const motion=motionEnabled&&localMotion;
+ const view=useRef<View>({...defaultView}),target=useRef<View>({...defaultView}),transition=useRef<{from:View;to:View;start:number}|null>(null);
+ const effects=useRef<BuildEffect[]>([]),rejection=useRef<Rejection|null>(null),frame=useRef(0);
+ const feedback=useRef<{id:number;cell:Cell;label:string;positive:boolean;start:number}[]>([]),feedbackId=useRef(0);
+ const feedbackLayer=useRef<HTMLDivElement>(null),menuResume=useRef<HTMLButtonElement>(null);
+ const [messages,setMessages]=useState<{id:number;cell:Cell;label:string;positive:boolean;start:number}[]>([]);
  const [status,setStatus]=useState<'loading'|'ready'|'error'>('loading');
  const [saveError,setSaveError]=useState(false),[rankNotice,setRankNotice]=useState<number|null>(null);
  const canvas=useRef<HTMLCanvasElement>(null),renderer=useRef<DistrictRenderer|null>(null),drag=useRef<{id:number;x:number;y:number}|null>(null);
- const worldRef=useRef(world);worldRef.current=world;
+ const worldRef=useRef(world);
  const previousRank=useRef(world.rank);
  const m=useMemo(()=>metrics(world),[world]);
  const permit=hover?placement(world,hover,kind):'outside';
- const drawState=useRef({world,hover,turn,zoom,pan,kind,rotation,permit});drawState.current={world,hover,turn,zoom,pan,kind,rotation,permit};
- const redraw=()=>{const s=drawState.current;renderer.current?.render(s.world.city,s.hover,s.turn,s.zoom,s.kind==='erase',s.world.size,s.pan.x,s.pan.y,s.kind,s.rotation,s.permit==='ok');};
+ const drawState=useRef({world,hover,kind,rotation,permit,motion,menuOpen,catalogOpen});drawState.current={world,hover,kind,rotation,permit,motion,menuOpen,catalogOpen};
+ const redraw=()=>{
+  if(!renderer.current||frame.current)return;
+  frame.current=requestAnimationFrame(function draw(now){
+   frame.current=0;
+   const r=renderer.current;if(!r)return;
+   const s=drawState.current,tr=transition.current;
+   if(tr){const t=(now-tr.start)/CAMERA_MS;view.current=t>=1?tr.to:interpolateView(tr.from,tr.to,t);if(t>=1)transition.current=null;}
+   effects.current=effects.current.filter(e=>now-e.start<(e.kind==='build'?BUILD_MS:REMOVE_MS));
+   if(rejection.current&&now-rejection.current.start>=REJECT_MS)rejection.current=null;
+   const v=view.current;
+   r.render(s.world.city,s.menuOpen||!s.catalogOpen?null:s.hover,v.turn,v.zoom,s.kind==='erase',s.world.size,v.panX,v.panY,s.kind,s.rotation,s.permit==='ok',effects.current,rejection.current,now);
+   const rect=canvas.current?.getBoundingClientRect();
+   if(rect&&feedbackLayer.current){
+    for(const node of Array.from(feedbackLayer.current.children) as HTMLElement[]){
+     const msg=feedback.current.find(m=>m.id===Number(node.dataset.effectId));if(!msg)continue;
+     const t=Math.max(0,Math.min(1,(now-msg.start)/780)),p=projectCell(msg.cell,s.world.size,rect.width,rect.height,boardScale(rect.width,rect.height,v.zoom,s.world.size),v);
+     node.style.left=p.x+'px';node.style.top=(p.y-22-(s.motion?42*t:0))+'px';node.style.opacity=String(t<.7?1:(1-t)/.3);
+    }
+   }
+   const next=feedback.current.filter(m=>now-m.start<780);
+   if(next.length!==feedback.current.length){feedback.current=next;setMessages(next);}
+   if(transition.current||effects.current.length||rejection.current||feedback.current.length)redraw();
+  });
+ };
+ const moveView=(next:View,animate=true)=>{
+  if(sameView(target.current,next)&& (animate||sameView(view.current,next)))return;
+  target.current=next;
+  if(motion&&animate){transition.current={from:{...view.current},to:next,start:performance.now()};}
+  else {view.current=next;transition.current=null;}
+  redraw();
+ };
+ useEffect(()=>{if(!motion){view.current=target.current;transition.current=null;effects.current=[];rejection.current=null;redraw();}},[motion]);
  useEffect(()=>{
   if(!playing||!canvas.current)return;
   const abort=new AbortController();let r:DistrictRenderer|null=null;let observer:ResizeObserver|null=null;
@@ -34,15 +88,15 @@ export function DistrictScreen({language,onBack}:Props){
   try{r=new DistrictRenderer(canvas.current);renderer.current=r;observer=new ResizeObserver(redraw);observer.observe(canvas.current);r.load(abort.signal).then(()=>{if(!abort.signal.aborted){setStatus('ready');redraw();}}).catch(()=>{if(!abort.signal.aborted)setStatus('error');});redraw();}
   catch{setStatus('error');}
   const el=canvas.current;const lost=(event:Event)=>{event.preventDefault();setStatus('error');};el.addEventListener('webglcontextlost',lost);
-  return()=>{abort.abort();observer?.disconnect();el.removeEventListener('webglcontextlost',lost);r?.dispose();renderer.current=null;drag.current=null;};
+  return()=>{abort.abort();observer?.disconnect();el.removeEventListener('webglcontextlost',lost);r?.dispose();renderer.current=null;drag.current=null;cancelAnimationFrame(frame.current);frame.current=0;transition.current=null;effects.current=[];rejection.current=null;feedback.current=[];};
  },[playing]);
- useEffect(redraw,[world.city,world.size,hover,turn,zoom,pan,kind,rotation,permit,status]);
+ useEffect(redraw,[world.city,world.size,hover,kind,rotation,permit,status,menuOpen,catalogOpen,messages]);
  useEffect(()=>{
-  if(!playing||paused||status!=='ready')return;
+  if(!playing||paused||menuOpen||status!=='ready')return;
   let last=performance.now();
-  const id=window.setInterval(()=>{const now=performance.now(),seconds=(now-last)/1000;last=now;setWorld(w=>tick(w,seconds));},1000);
+  const id=window.setInterval(()=>{const now=performance.now(),seconds=(now-last)/1000;last=now;const next=tick(worldRef.current,seconds);worldRef.current=next;setWorld(next);},1000);
   return()=>window.clearInterval(id);
- },[playing,paused,status]);
+ },[playing,paused,status,menuOpen]);
  useEffect(()=>{
   if(!playing)return;
   setSaveError(!saveWorld(world));
@@ -50,34 +104,71 @@ export function DistrictScreen({language,onBack}:Props){
   previousRank.current=world.rank;
  },[world,playing]);
  useEffect(()=>{if(rankNotice===null)return;const id=window.setTimeout(()=>setRankNotice(null),5000);return()=>window.clearTimeout(id);},[rankNotice]);
- const changeZoom=(d:number)=>setZoom(v=>Math.max(.7,Math.min(3,Math.round((v+d)*10)/10)));
+ useEffect(()=>{
+  if(!playing)return;
+  const onKey=(e:KeyboardEvent)=>{if(e.key!=='Escape'||e.repeat)return;e.preventDefault();e.stopImmediatePropagation();if(settingsOpen)setSettingsOpen(false);else setMenuOpen(open=>!open);};
+  window.addEventListener('keydown',onKey,true);return()=>window.removeEventListener('keydown',onKey,true);
+ },[playing,settingsOpen]);
+ useEffect(()=>{if(menuOpen){setHover(null);menuResume.current?.focus();}else if(playing)canvas.current?.focus({preventScroll:true});},[menuOpen,playing,settingsOpen]);
+ useEffect(()=>{if(!saveNotice)return;const id=window.setTimeout(()=>setSaveNotice(''),2300);return()=>window.clearTimeout(id);},[saveNotice]);
+ const changeZoom=(d:number)=>moveView({...target.current,zoom:Math.max(.7,Math.min(3,Math.round((target.current.zoom+d)*10)/10))});
  const rotate=()=>setRotation(v=>(v+1)%4);
- const resetCamera=()=>{setTurn(0);setZoom(1);setPan(zero);setHover(null);};
+ const rotateCamera=(d:number)=>{setHover(null);moveView({...target.current,turn:target.current.turn+d});};
+ const resetCamera=(animate=true)=>{moveView(centeredView(target.current.turn),animate);setHover(null);};
+ const clearEffects=()=>{effects.current=[];feedback.current=[];rejection.current=null;setMessages([]);};
  const begin=(mode:Mode, fresh=false)=>{
   if(fresh&&saves[mode]&&!window.confirm(t('Replace this city? This cannot be undone.','Diese Stadt ersetzen? Das kann nicht rückgängig gemacht werden.')))return;
-  const next=(!fresh&&saves[mode])||initialWorld(mode);previousRank.current=next.rank;setWorld(next);setPaused(false);setRankNotice(null);setKind('house-a');setCategory('residential');setRotation(0);resetCamera();setPlaying(true);
+  const next=(!fresh&&saves[mode])||initialWorld(mode);previousRank.current=next.rank;worldRef.current=next;setWorld(next);setPaused(false);setMenuOpen(false);setSettingsOpen(false);setRankNotice(null);setKind('house-a');setCategory('residential');setRotation(0);setCatalogOpen(true);clearEffects();view.current={...defaultView};target.current={...defaultView};transition.current=null;setHover(null);setPlaying(true);
  };
- const menu=()=>{const w=worldRef.current;setSaveError(!saveWorld(w));setSaves(old=>({...old,[w.mode]:w}));setPlaying(false);setHover(null);setRankNotice(null);};
- const cellAt=(e:{clientX:number;clientY:number})=>{const r=canvas.current?.getBoundingClientRect();return r?groundCell(e.clientX-r.left,e.clientY-r.top,r.width,r.height,turn,boardScale(r.width,r.height,zoom,world.size),world.size,pan.x,pan.y):null;};
+ const persist=()=>{const w=worldRef.current,ok=saveWorld(w);setSaveError(!ok);setSaves(old=>({...old,[w.mode]:w}));return ok;};
+ const menu=()=>{persist();setPlaying(false);setMenuOpen(false);setSettingsOpen(false);setHover(null);setRankNotice(null);clearEffects();};
+ const leave=()=>{if(persist())onBack();else if(window.confirm(t('Saving failed. Leave anyway?','Speichern fehlgeschlagen. Trotzdem verlassen?')))onBack();};
+ const saveNow=()=>setSaveNotice(persist()?t('City saved','Stadt gespeichert'):t('Saving failed','Speichern fehlgeschlagen'));
+ const cellAt=(e:{clientX:number;clientY:number})=>{const r=canvas.current?.getBoundingClientRect(),v=view.current;return r?groundCell(e.clientX-r.left,e.clientY-r.top,r.width,r.height,v.turn,boardScale(r.width,r.height,v.zoom,world.size),world.size,v.panX,v.panY):null;};
  const updateHover=(cell:Cell|null)=>setHover(old=>old?.x===cell?.x&&old?.z===cell?.z?old:cell);
- const place=(cell:Cell|null)=>{if(status==='ready'&&cell)setWorld(old=>build(old,cell,kind,rotation));};
- const money=(n:number)=>'$'+Math.floor(n).toLocaleString(language==='de'?'de-DE':'en-US');
+ const place=(cell:Cell|null)=>{
+  if(status!=='ready'||!cell||menuOpen||!catalogOpen)return;
+  const before=worldRef.current,next=build(before,cell,kind,rotation),now=performance.now();
+  if(next===before){if(motion){rejection.current={cell,start:now};redraw();}return;}
+  const removed=kind==='erase',lot=at(removed?before.city:next.city,cell);
+  if(lot&&motion){
+   const roads=new Set((removed?before.city:next.city).filter(l=>l.kind==='road').map(cellKey));
+   const shape=lot.kind==='road'?roadShape(roadMask(lot,roads),lot.rotation):{id:lot.kind,rotation:lot.rotation};
+   effects.current=[...effects.current.filter(e=>cellKey(e.lot)!==cellKey(cell)),{kind:removed?'remove':'build',lot,start:now,model:shape.id,rotation:shape.rotation}].slice(-24);
+  }
+  const delta=next.cash-before.cash,label=before.mode==='sandbox'?(removed?t('Removed','Abgerissen'):t('Built','Gebaut')):(delta>=0?'+':'−')+money(Math.abs(delta));
+  feedback.current=[...feedback.current,{id:++feedbackId.current,cell,label,positive:removed,start:now}].slice(-12);setMessages(feedback.current);
+  worldRef.current=next;setWorld(next);sound(removed);redraw();
+ };
+ const money=useMemo(()=>(n:number)=>'$'+Math.floor(n).toLocaleString(language==='de'?'de-DE':'en-US'),[language]);
+ const populationLabel=useMemo(()=>(n:number)=>Math.floor(n).toLocaleString(language==='de'?'de-DE':'en-US'),[language]);
  const nextRank=RANKS[world.rank+1],currentRank=RANKS[world.rank];
  const selected=kind==='erase'?null:building(kind),occupied=hover&&at(world.city,hover);
  const labels={ok:t('Ready to build','Baubereit'),occupied:t('Occupied','Belegt'),outside:t('Select a plot','Feld auswählen'),empty:t('Empty plot','Leeres Feld'),locked:t('Rank locked','Rang erforderlich'),funds:t('Not enough funds','Zu wenig Kapital')};
- return <section className="district-screen" aria-label="Midnight District">
-  <header className="district-header"><button type="button" onClick={()=>playing?menu():onBack()}>← {playing?t('Main menu','Hauptmenü'):t('Casino lobby','Casino-Lobby')}</button><strong>MIDNIGHT DISTRICT</strong><span className="district-muted">FOUNDATIONS · 0.2</span></header>
+ return <section className="district-screen" data-playing={playing} data-motion={motion} aria-label="Midnight District">
+  {!playing&&<header className="district-header"><button type="button" onClick={()=>playing?menu():onBack()}>← {playing?t('Main menu','Hauptmenü'):t('Casino lobby','Casino-Lobby')}</button><strong>MIDNIGHT DISTRICT</strong><span className="district-muted">UI &amp; FEEL · 0.3</span></header>}
   {!playing?<main className="district-menu"><div><small className="district-muted">{t('YOUR CITY. YOUR PACE.','DEINE STADT. DEIN TEMPO.')}</small><h1>Midnight<br/>District</h1><p>{t('Build a quiet neighborhood and watch it grow into a city. Play with a treasury and milestones or create freely in the sandbox.','Baue ein ruhiges Viertel und sieh zu, wie daraus eine Stadt wird. Spiele mit Stadtkasse und Meilensteinen oder gestalte frei im Sandbox-Modus.')}</p><div className="district-menu-actions">{(['career','sandbox'] as const).map(mode=><div className="district-mode-choice" key={mode}><button type="button" className={mode==='career'?'district-primary':''} onClick={()=>begin(mode)}><strong>{mode==='career'?t('Career','Karriere'):t('Sandbox','Sandbox')}</strong><span>{saves[mode]?t('Continue city','Stadt fortsetzen'):t('Build a city','Stadt bauen')}</span></button>{saves[mode]&&<button type="button" onClick={()=>begin(mode,true)}>{t('New','Neu')}</button>}</div>)}<button type="button" onClick={onBack}>{t('Back to lobby','Zurück zur Lobby')}</button></div><p className="district-muted">{t('Separate autosaves for career and sandbox. The simulation pauses when you leave.','Getrennte automatische Spielstände für Karriere und Sandbox. Die Simulation pausiert beim Verlassen.')}</p>{saveError&&<p role="alert">{t('Saving failed. Check local storage.','Speichern fehlgeschlagen. Prüfe den lokalen Speicher.')}</p>}</div><div className="district-menu-art"><DistrictTileArt/></div></main>:
-  <><div className="district-hud" aria-label={t('City statistics','Stadtstatistik')}><div><small>{t('Treasury','Stadtkasse')}</small><strong className="district-cash">{world.mode==='sandbox'?'∞':money(world.cash)}</strong><span>+{money(m.income)} / min</span></div><div><small>{t('Population','Einwohner')}</small><strong>{Math.floor(world.population).toLocaleString()} <em>/ {m.capacity}</em></strong><span>+{m.growth.toFixed(1)} / min</span></div><div><small>{t('Happiness','Zufriedenheit')}</small><strong>{m.happiness}%</strong><progress max={100} value={m.happiness}/></div><div><small>{t('City rank','Stadtrang')}</small><strong>{world.mode==='sandbox'?'Sandbox':currentRank[language]}</strong>{nextRank&&world.mode==='career'?<><progress max={nextRank.population} value={Math.min(nextRank.population,world.population)}/><span>{nextRank[language]} · {nextRank.population}</span></>:<span>{t('Build at your pace','Baue in deinem Tempo')}</span>}</div><button type="button" aria-pressed={paused} onClick={()=>setPaused(v=>!v)}>{paused?'▶ '+t('Resume','Fortsetzen'):'Ⅱ '+t('Pause','Pause')}</button></div>
-  <main className="district-workspace"><div className="district-board"><canvas ref={canvas} tabIndex={0} aria-label={t('City building grid','Stadt-Bauraster')} onContextMenu={e=>e.preventDefault()} onPointerMove={e=>{const d=drag.current;if(d?.id===e.pointerId){const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;setPan(p=>({x:p.x+dx,y:p.y+dy}));}else updateHover(cellAt(e));}} onPointerLeave={()=>updateHover(null)} onPointerDown={e=>{if(e.button===1||e.button===2){e.preventDefault();drag.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);updateHover(null);}else if(e.button===0){const cell=cellAt(e);updateHover(cell);place(cell);}}} onPointerUp={e=>{if(drag.current?.id===e.pointerId){drag.current=null;if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}}} onPointerCancel={()=>{drag.current=null;}} onWheel={e=>changeZoom(e.deltaY<0?.1:-.1)} onKeyDown={e=>{if(e.key.toLowerCase()==='r'){e.preventDefault();rotate();}if(e.key==='Enter'||e.key===' '){e.preventDefault();place(hover);}const moves:Record<string,Cell>={ArrowLeft:{x:-1,z:0},ArrowRight:{x:1,z:0},ArrowUp:{x:0,z:-1},ArrowDown:{x:0,z:1}};const move=moves[e.key];if(move){e.preventDefault();setHover(old=>({x:Math.min(world.size-1,Math.max(0,(old?.x??5)+move.x)),z:Math.min(world.size-1,Math.max(0,(old?.z??5)+move.z))}));}}}/>
+  <><div className="district-hud" aria-label={t('City statistics','Stadtstatistik')}><div><small>{t('Treasury','Stadtkasse')}</small><strong className="district-cash">{world.mode==='sandbox'?'∞':<AnimatedValue value={world.cash} format={money} motion={motion}/>}</strong><span>+{money(m.income)} / min</span></div><div><small>{t('Population','Einwohner')}</small><strong><AnimatedValue value={world.population} format={n=>Math.floor(n).toLocaleString(language==='de'?'de-DE':'en-US')} motion={motion}/> <em>/ {m.capacity}</em></strong><span>+{m.growth.toFixed(1)} / min</span></div><div><small>{t('Happiness','Zufriedenheit')}</small><strong>{m.happiness}%</strong><Meter max={100} value={m.happiness} label={t('Happiness','Zufriedenheit')}/></div><div><small>{t('City rank','Stadtrang')}</small><strong>{world.mode==='sandbox'?'Sandbox':currentRank[language]}</strong>{nextRank&&world.mode==='career'?<><Meter max={nextRank.population} value={world.population} label={t('Rank progress','Rangfortschritt')}/><span>{nextRank[language]} · {nextRank.population}</span></>:<span>{t('Build at your pace','Baue in deinem Tempo')}</span>}</div><div className="district-hud-actions"><button type="button" aria-pressed={paused} onClick={()=>setPaused(v=>!v)}>{paused?'▶ '+t('Resume','Fortsetzen'):'Ⅱ '+t('Pause','Pause')}</button><button type="button" onClick={()=>setMenuOpen(true)} aria-label={t('Pause menu','Pausenmenü')}>☰ <kbd>Esc</kbd></button></div></div>
+  <main className="district-workspace"><div className="district-board"><canvas ref={canvas} tabIndex={0} aria-label={t('City building grid','Stadt-Bauraster')} onContextMenu={e=>e.preventDefault()} onPointerMove={e=>{const d=drag.current;if(d?.id===e.pointerId){const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;moveView({...view.current,panX:view.current.panX+dx,panY:view.current.panY+dy},false);}else if(catalogOpen)updateHover(cellAt(e));}} onPointerLeave={()=>updateHover(null)} onPointerDown={e=>{if(menuOpen)return;if(e.button===1||e.button===2){e.preventDefault();drag.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);updateHover(null);}else if(e.button===0){const cell=cellAt(e);updateHover(cell);place(cell);}}} onPointerUp={e=>{if(drag.current?.id===e.pointerId){drag.current=null;if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}}} onPointerCancel={()=>{drag.current=null;}} onWheel={e=>changeZoom(e.deltaY<0?.1:-.1)} onKeyDown={e=>{if(menuOpen)return;if(e.key.toLowerCase()==='r'){e.preventDefault();rotate();}if(e.key==='Enter'||e.key===' '){e.preventDefault();place(hover);}const moves:Record<string,Cell>={ArrowLeft:{x:-1,z:0},ArrowRight:{x:1,z:0},ArrowUp:{x:0,z:-1},ArrowDown:{x:0,z:1}};const move=moves[e.key];if(move){e.preventDefault();setHover(old=>({x:Math.min(world.size-1,Math.max(0,(old?.x??5)+move.x)),z:Math.min(world.size-1,Math.max(0,(old?.z??5)+move.z))}));}}}/>
+  <div className="district-feedback" ref={feedbackLayer} aria-hidden="true">{messages.map(msg=><span key={msg.id} data-effect-id={msg.id} data-positive={msg.positive}>{msg.label}</span>)}</div>
   <div className="district-board-note">{world.size} × {world.size} · {world.city.length}/{world.size*world.size} {t('lots used','Felder belegt')}<br/><span className="district-muted">{hover?String(hover.x+1)+' / '+String(hover.z+1)+' · '+(occupied?building(occupied.kind)[language]:labels[permit]):labels.outside}</span></div>
   {rankNotice!==null&&<div className="district-rank-toast" role="status"><small>{t('CITY RANK UP','NEUER STADTRANG')}</small><strong>{RANKS[rankNotice][language]}</strong><span>{t('New building options are available.','Neue Baumöglichkeiten sind verfügbar.')}</span></div>}
-  {status!=='ready'&&<div className="district-board-status" role="status">{status==='loading'?t('Loading Kenney models…','Kenney-Modelle werden geladen…'):t('Unable to load 3D graphics. Return to the main menu to retry.','3D-Grafik konnte nicht geladen werden. Kehre zum Hauptmenü zurück und versuche es erneut.')}</div>}</div>
-  <aside className="district-tools"><div><h2>{t('Build catalog','Baukatalog')}</h2><span className="district-muted">{t('Roads speed up growth; greenery boosts capacity.','Straßen fördern Zuzug; Grünflächen erhöhen Wohnraum.')}</span></div><div className="district-tabs">{categories.map(c=><button type="button" key={c.id} aria-pressed={category===c.id} onClick={()=>{setCategory(c.id);const b=BUILDINGS.find(b=>b.category===c.id&&unlocked(world,b.id));if(b)setKind(b.id);}}>{c[language]}</button>)}</div>
-  <div className="district-catalog">{BUILDINGS.filter(b=>b.category===category).map(b=>{const locked=!unlocked(world,b.id);return <button type="button" key={b.id} aria-pressed={kind===b.id} disabled={locked} onClick={()=>setKind(b.id)}><img src={asset(b,true)} alt=""/><span>{b[language]}</span><small>{locked?RANKS[b.rank][language]:world.mode==='sandbox'?t('Free','Gratis'):money(b.cost)}</small></button>})}<button type="button" aria-pressed={kind==='erase'} onClick={()=>setKind('erase')}><span style={{fontSize:'2em'}}>×</span>{t('Remove','Abreißen')}</button></div>
+  {status!=='ready'&&<div className="district-board-status" role="status">{status==='loading'?t('Loading Kenney models…','Kenney-Modelle werden geladen…'):t('Unable to load 3D graphics. Return to the main menu to retry.','3D-Grafik konnte nicht geladen werden. Kehre zum Hauptmenü zurück und versuche es erneut.')}</div>}<div className="district-camera-dock"><button type="button" onClick={()=>rotateCamera(-1)} aria-label={t('Rotate city left','Stadt links drehen')}>↶ 90°</button><button type="button" onClick={()=>rotateCamera(1)} aria-label={t('Rotate city right','Stadt rechts drehen')}>↷ 90°</button><span className="district-dock-divider"/><button type="button" onClick={()=>changeZoom(-.1)} aria-label={t('Zoom out','Herauszoomen')}>−</button><button type="button" onClick={()=>changeZoom(.1)} aria-label={t('Zoom in','Hineinzoomen')}>+</button><button type="button" onClick={()=>resetCamera()}>{t('Center','Zentrieren')}</button>{!catalogOpen&&<button type="button" onClick={()=>{setCatalogOpen(true);canvas.current?.focus({preventScroll:true});}}>{t('Build','Bauen')} ›</button>}</div></div>
+  {catalogOpen&&<aside className="district-tools"><div className="district-tools-heading"><h2>{t('Build catalog','Baukatalog')}</h2><button type="button" onClick={()=>{setCatalogOpen(false);setHover(null);canvas.current?.focus({preventScroll:true});}} aria-label={t('Hide build catalog','Baukatalog ausblenden')}>›</button></div><div className="district-tabs">{categories.map(c=><button type="button" key={c.id} aria-pressed={category===c.id} onClick={()=>{setCategory(c.id);const b=BUILDINGS.find(b=>b.category===c.id&&unlocked(world,b.id));if(b)setKind(b.id);else setKind('erase');}}>{c[language]}</button>)}</div>
+  <div className="district-catalog">{BUILDINGS.filter(b=>b.category===category).map(b=>{const locked=!unlocked(world,b.id);return <button type="button" key={b.id} aria-pressed={kind===b.id} disabled={locked} onClick={()=>{setKind(b.id);canvas.current?.focus({preventScroll:true});}}><img src={asset(b,true)} alt=""/><span>{b[language]}</span><small>{locked?RANKS[b.rank][language]:world.mode==='sandbox'?t('Free','Gratis'):money(b.cost)}</small></button>})}<button type="button" aria-pressed={kind==='erase'} onClick={()=>{setKind('erase');canvas.current?.focus({preventScroll:true});}}><span style={{fontSize:'2em'}}>×</span>{t('Remove','Abreißen')}</button></div>
   <div className="district-selection"><strong>{selected?selected[language]:t('Demolition','Abriss')}</strong><span>{selected?(selected.capacity?selected.capacity+' '+t('housing capacity','Wohnplätze'):selected.category==='commercial'?t('Income from nearby residents','Einnahmen durch Einwohner in der Nähe'):selected.category==='nature'?t('Boosts nearby housing and happiness','Verbessert Wohnraum und Zufriedenheit'):t('Connects neighboring roads automatically','Verbindet benachbarte Straßen automatisch')):t('75% construction cost refunded in career','75 % der Baukosten werden erstattet')}</span><span>{labels[permit]}</span></div>
-  <button type="button" disabled={kind==='erase'} onClick={rotate}>{t('Rotate building','Gebäude drehen')} · {rotation*90}°</button><button type="button" disabled={!canExpand(world)} onClick={()=>{setWorld(w=>expand(w));resetCamera();}}>{world.size>=24?t('Maximum land area','Maximale Fläche'):t('Expand land','Gebiet erweitern')+' · '+(world.mode==='sandbox'?t('Free','Gratis'):money(expansionCost(world)))}</button>{world.size<24&&world.mode==='career'&&<small className="district-muted">{t('Required rank: ','Benötigter Rang: ')}{RANKS[world.size===GRID?2:3][language]}</small>}
-  <h2>{t('Camera','Kamera')}</h2><div className="district-camera"><button type="button" onClick={()=>setTurn(v=>(v+3)%4)}>↶ 90°</button><button type="button" onClick={()=>setTurn(v=>(v+1)%4)}>↷ 90°</button><button type="button" onClick={()=>changeZoom(-.1)}>− Zoom</button><button type="button" onClick={()=>changeZoom(.1)}>+ Zoom</button></div><button type="button" onClick={resetCamera}>{t('Reset camera','Kamera zentrieren')}</button><p className="district-muted">{t('Left click to build. Right or middle drag to pan. R rotates; scroll zooms.','Linksklick baut. Rechts/Mitteltaste ziehen verschiebt die Kamera. R dreht, Mausrad zoomt.')}</p></aside></main></>}
-  <footer className="district-footer"><span>{playing?(saveError?t('Autosave failed','Autospeichern fehlgeschlagen'):t('Autosaved locally','Lokal automatisch gespeichert')):t('Independent city economy','Eigenständige Stadtwirtschaft')}</span><span className="district-muted">3D assets: Kenney · CC0</span></footer>
+  <button type="button" disabled={kind==='erase'} onClick={rotate}>{t('Rotate building','Gebäude drehen')} · {rotation*90}°</button><button type="button" disabled={!canExpand(world)} onClick={()=>{const next=expand(worldRef.current);worldRef.current=next;setWorld(next);resetCamera(false);clearEffects();}}>{world.size>=24?t('Maximum land area','Maximale Fläche'):t('Expand land','Gebiet erweitern')+' · '+(world.mode==='sandbox'?t('Free','Gratis'):money(expansionCost(world)))}</button>{world.size<24&&world.mode==='career'&&<small className="district-muted">{t('Required rank: ','Benötigter Rang: ')}{RANKS[world.size===GRID?2:3][language]}</small>}
+  <p className="district-controls-hint">{t('Click to build · R to rotate · right drag to pan · scroll to zoom','Klick baut · R dreht · rechts ziehen verschiebt · Mausrad zoomt')}</p></aside>}</main>
+  {saveError&&<div className="district-save-warning" role="alert">{t('Autosave failed','Autospeichern fehlgeschlagen')}</div>}
+  {saveNotice&&<div className="district-save-toast" role="status">{saveNotice}</div>}
+  {menuOpen&&<div className="district-pause-backdrop" onKeyDown={e=>{if(e.key==='Tab'){const buttons=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));if(!buttons.length)return;const first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}}><section className="district-pause-dialog" role="dialog" aria-modal="true" aria-label={t('Pause menu','Pausenmenü')}>
+   <small className="district-muted">MIDNIGHT DISTRICT · {world.mode==='career'?t('CAREER','KARRIERE'):'SANDBOX'}</small><h2>{settingsOpen?t('Settings','Einstellungen'):t('A moment of quiet','Ein Moment der Ruhe')}</h2>
+   {settingsOpen?<><button ref={menuResume} type="button" aria-pressed={localMotion} onClick={()=>setLocalMotion(v=>!v)}>{t('Animations','Animationen')}: {motion?t('On','An'):t('Off','Aus')}</button><p className="district-muted">{t('The global animation preference always takes priority.','Die globale Animationseinstellung hat immer Vorrang.')}</p><button type="button" onClick={()=>setSettingsOpen(false)}>← {t('Back','Zurück')}</button></>:<>
+   <p className="district-muted">{Math.floor(world.population)} {t('residents','Einwohner')} · {world.city.length} {t('occupied lots','bebaute Felder')} · {world.mode==='sandbox'?'Sandbox':currentRank[language]}</p>
+   <button ref={menuResume} type="button" className="district-primary" onClick={()=>setMenuOpen(false)}>▶ {t('Resume city','Stadt fortsetzen')}</button><button type="button" onClick={saveNow}>{t('Save city','Stadt speichern')}</button><button type="button" onClick={()=>setSettingsOpen(true)}>{t('Settings','Einstellungen')}</button><button type="button" onClick={menu}>{t('Main menu','Hauptmenü')}</button><button type="button" onClick={leave}>{t('Return to casino lobby','Zur Casino-Lobby')}</button></>}
+   {saveNotice&&<p role="status">{saveNotice}</p>}<small className="district-muted">{t('Simulation paused · Kenney assets CC0','Simulation pausiert · Kenney-Assets CC0')}</small>
+  </section></div>}
+  </>}
+  {!playing&&<footer className="district-footer"><span>{t('Independent city economy','Eigenständige Stadtwirtschaft')}</span><span className="district-muted">3D assets: Kenney · CC0</span></footer>}
  </section>;
 }

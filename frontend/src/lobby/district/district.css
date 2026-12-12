@@ -38,3 +38,51 @@
 @keyframes district-rank-in{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){.district-rank-toast{animation:none}}
 @media(max-width:850px){.district-hud{gap:.35em;padding:.5em;grid-template-columns:repeat(4,minmax(0,1fr)) auto}.district-hud>div{padding:.2em .35em}.district-hud strong{font-size:16px}.district-hud span,.district-hud small{font-size:10px}.district-hud button{font-size:11px;padding:.5em}}
+
+/* UI & Feel: no permanent header or footer in the city; controls occupy their own compact areas. */
+.district-screen[data-playing=true]{font-size:clamp(13px,.86vw,19px);background:#101820}
+.district-screen[data-playing=true] button{border-radius:8px;padding:.45em .7em;line-height:1.25}
+.district-screen[data-playing=true] .district-hud{grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:clamp(6px,.65vw,14px);padding:clamp(6px,.45vw,12px) clamp(10px,1vw,22px);background:#14232c;border-bottom:1px solid #38514e}
+.district-screen[data-playing=true] .district-hud>div{grid-template-columns:1fr;gap:2px;padding:2px .7em;border-left:1px solid #426258}
+.district-screen[data-playing=true] .district-hud small{font-size:.77em;line-height:1.15}
+.district-screen[data-playing=true] .district-hud strong{font-size:clamp(19px,1.42vw,34px);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.district-hud strong .district-animated-value{font-size:inherit;color:inherit;font-weight:inherit}
+.district-screen[data-playing=true] .district-hud span:not(.district-animated-value){font-size:.77em;line-height:1.15}
+.district-meter{height:4px;background:#34474a;border-radius:4px;overflow:hidden;margin:2px 0}
+.district-meter i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#699c85,#a8d7aa);transition:width .28s ease-out}
+.district-screen[data-playing=true] .district-hud>.district-hud-actions{display:flex;align-items:center;gap:.45em;padding:0;border-left:0;white-space:nowrap}
+.district-hud-actions kbd{font:inherit;font-size:.72em;color:#a8bcb5}
+.district-screen[data-playing=true] .district-board-note{top:.75em;left:.75em;padding:.45em .65em;font-size:.82em;border-color:#344b4d;background:#13212bdc;max-width:70%}
+.district-screen[data-playing=true] .district-board{background:#0e161e}
+.district-screen[data-playing=true] .district-tools{width:clamp(238px,16.3vw,360px);padding:clamp(10px,.8vw,20px);gap:.65em;background:#14252e;border-color:#334b4e;scrollbar-width:thin;scrollbar-color:#46615b transparent}
+.district-tools-heading{display:flex;align-items:center;justify-content:space-between;gap:.5em}
+.district-tools-heading h2{font-size:1.12em}
+.district-tools-heading button{font-size:1.25em;min-width:2em}
+.district-screen[data-playing=true] .district-tabs{gap:.3em}
+.district-screen[data-playing=true] .district-tabs button{font-size:.85em;padding:.45em .3em}
+.district-screen[data-playing=true] .district-catalog{gap:.4em}
+.district-screen[data-playing=true] .district-catalog button{min-height:0;display:grid;grid-template-rows:auto auto auto;gap:.1em;justify-items:center;align-content:center;padding:.3em .2em;font-size:.86em;line-height:1.2}
+.district-screen[data-playing=true] .district-catalog img{width:clamp(42px,3vw,68px);height:clamp(42px,3vw,68px)}
+.district-screen[data-playing=true] .district-catalog small{font-size:.82em;line-height:1.1}
+.district-screen[data-playing=true] .district-catalog button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #8ac5a5;background:#294a40}
+.district-screen[data-playing=true] .district-selection{padding:.5em .6em;gap:.25em;font-size:.88em}
+.district-selection span:last-child{color:#c8dfb5}
+.district-controls-hint{margin:0;color:#9eb4af;font-size:.76em;line-height:1.4}
+.district-camera-dock{position:absolute;bottom:.9em;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.3em;padding:.35em;border:1px solid #45635c;background:#14252eee;border-radius:12px;box-shadow:0 6px 24px #0005;white-space:nowrap;max-width:calc(100% - 20px)}
+.district-camera-dock button{min-width:2.2em}
+.district-dock-divider{height:1.65em;width:1px;background:#49665d;margin:0 .2em}
+.district-feedback{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.district-feedback span{position:absolute;left:0;top:0;opacity:0;transform:translate(-50%,-50%);font-weight:700;font-variant-numeric:tabular-nums;color:#f2c68d;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap}
+.district-feedback span[data-positive=true]{color:#a7e8b3}
+.district-pause-backdrop{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#08121bd6;backdrop-filter:blur(4px)}
+.district-pause-dialog{width:min(420px,90vw);display:grid;gap:.7em;padding:clamp(20px,2vw,40px);max-height:90vh;overflow:auto;background:linear-gradient(160deg,#203b3c,#152730 70%);border:1px solid #658b78;border-radius:20px;box-shadow:0 24px 80px #0008;animation:district-dialog-in .18s ease-out}
+.district-pause-dialog h2{margin:.15em 0;font-size:1.8em;line-height:1.15;color:#e9f2e6}
+.district-pause-dialog p{margin:0 0 .4em;line-height:1.45}
+.district-screen[data-playing=true] .district-pause-dialog button{padding:.75em 1em;text-align:left}
+.district-pause-dialog .district-primary{background:#a5c5a0;color:#14251e;font-weight:700;border-color:#a5c5a0}
+.district-save-toast,.district-save-warning{position:absolute;bottom:1em;right:1em;padding:.65em 1em;background:#183c32;border:1px solid #86c5a6;border-radius:9px;z-index:5;pointer-events:none}
+.district-save-warning{background:#52312b;border-color:#e4ab8d}
+@keyframes district-dialog-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.district-screen[data-motion=false] .district-meter i{transition:none}
+.district-screen[data-motion=false] .district-pause-dialog,.district-screen[data-motion=false] .district-rank-toast{animation:none}
+@media(max-width:900px){.district-screen[data-playing=true] .district-tools{width:210px;padding:8px}.district-screen[data-playing=true] .district-hud{gap:4px;padding:6px}.district-screen[data-playing=true] .district-hud>div{padding:2px 4px}.district-screen[data-playing=true] .district-hud strong{font-size:15px}.district-screen[data-playing=true] .district-hud-actions button{font-size:11px}}
