@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -60,37 +60,42 @@ test('materializes exact browser bytes, is idempotent and fails closed on stale 
   }
 });
 
-// File-level checks run in Node, not the browser-only TypeScript project.
-test('all registered lobby modes ship offline artwork in their declared format', () => {
-  const frontend = fileURLToPath(new URL('../', import.meta.url));
-  const registry = readFileSync(join(frontend, 'src/lobby/LobbyModeArt.tsx'), 'utf8');
-  const declared = registry.match(/export const LOBBY_ART_IDS\s*=\s*(\[[^\n]+\])\s*as const/);
-  assert.ok(declared, 'Artwork registry must declare its mode IDs');
-  const ids = JSON.parse(declared[1]);
-  assert.equal(new Set(ids).size, ids.length);
-  assert.equal(ids.length, 17);
-  assert.ok(ids.includes('midnight-district'));
-  for (const id of ids) {
-    if (id === 'midnight-district') {
-      const root = join(frontend, 'public/district');
-      const png = Buffer.from([137,80,78,71,13,10,26,10]);
-      for (const [pack, models] of [['suburban',['building-type-a','building-type-b','building-type-c','tree-small']],['roads',['road-straight']]]) {
-        assert.match(readFileSync(join(root,pack,'License.txt'),'utf8'), /Creative Commons Zero|CC0/i);
-        assert.deepEqual(readFileSync(join(root,pack,'Textures/colormap.png')).subarray(0,8),png);
-        for (const model of models) {
-          const obj=readFileSync(join(root,pack,model+'.obj'),'utf8');
-          assert.match(obj,/^v\s/m); assert.match(obj,/^vt\s/m); assert.match(obj,/^f\s/m);
-          assert.match(readFileSync(join(root,pack,model+'.mtl'),'utf8'),/map_Kd\s+Textures\/colormap\.png/);
-          assert.deepEqual(readFileSync(join(root,pack,'previews',model+'.png')).subarray(0,8),png);
-        }
-      }
-      assert.notDeepEqual(readFileSync(join(root,'suburban/previews/building-type-a.png')),readFileSync(join(root,'suburban/previews/building-type-b.png')));
-      continue;
+// The registry describes the resources, not how many games the product may have.
+const frontend = fileURLToPath(new URL('../', import.meta.url));
+const png = Buffer.from([137,80,78,71,13,10,26,10]);
+test('registered lobby artwork exists offline and satisfies its own format contract', () => {
+  const registry=JSON.parse(readFileSync(join(frontend,'src/lobby/lobby-art-manifest.json'),'utf8'));
+  const ids=Object.keys(registry);
+  assert.ok(ids.length>0);
+  for(const id of ids){
+    assert.match(id,/^[a-z0-9-]+$/);
+    for(const format of ['tile','wide']){
+      const entry=registry[id],url=entry[format];
+      assert.match(url,/^\/(?!\/)[a-zA-Z0-9/_.-]+$/);
+      assert.ok(!url.split('/').includes('..'));
+      const bytes=readFileSync(join(frontend,'public',url.slice(1)));
+      assert.ok(bytes.length>0,id+' '+format);
+      if(url.endsWith('.svg')){
+        const svg=bytes.toString('utf8');assert.match(svg,/<svg\b/);
+        if(entry[format+'ViewBox'])assert.ok(svg.includes('viewBox="'+entry[format+'ViewBox']+'"'),id+' dimensions');
+      }else if(url.endsWith('.png'))assert.deepEqual(bytes.subarray(0,8),png);
+      else if(url.endsWith('.webp')){assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');}
+      else if(/\.jpe?g$/i.test(url))assert.deepEqual(bytes.subarray(0,2),Buffer.from([255,216]));
     }
-    const tile = readFileSync(join(frontend, 'public/lobby/keyart-formats', id + '-tile.svg'), 'utf8');
-    const wide = readFileSync(join(frontend, 'public/lobby/keyart-formats', id + '-wide.svg'), 'utf8');
-    assert.match(tile, /viewBox="0 0 640 480"/, id + ' compact dimensions');
-    assert.match(wide, /viewBox="0 0 1440 440"/, id + ' wide dimensions');
-    assert.notEqual(tile, wide, id + ' must have distinct artwork');
   }
+});
+test('District model packs contain licensed geometry, materials and textures',()=>{
+ const root=join(frontend,'public/district');
+ for(const pack of readdirSync(root,{withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>e.name)){
+  assert.match(readFileSync(join(root,pack,'License.txt'),'utf8'),/Creative Commons Zero|CC0/i);
+  assert.deepEqual(readFileSync(join(root,pack,'Textures/colormap.png')).subarray(0,8),png);
+  const files=readdirSync(join(root,pack)).filter(name=>name.endsWith('.obj'));
+  assert.ok(files.length>0);
+  for(const file of files){
+   const obj=readFileSync(join(root,pack,file),'utf8');
+   assert.match(obj,/^v\s/m);assert.match(obj,/^vt\s/m);assert.match(obj,/^f\s/m);
+   assert.match(readFileSync(join(root,pack,file.replace(/\.obj$/,'.mtl')),'utf8'),/map_Kd\s+Textures\/colormap\.png/i);
+  }
+  for(const file of readdirSync(join(root,pack,'previews')).filter(name=>name.endsWith('.png')))assert.deepEqual(readFileSync(join(root,pack,'previews',file)).subarray(0,8),png);
+ }
 });

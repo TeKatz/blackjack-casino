@@ -1,34 +1,49 @@
 export const GRID=12;
+export const MAX_GRID=24;
+export const RANKS=[{en:'Settlement',de:'Siedlung',population:0},{en:'Hamlet',de:'Weiler',population:24},{en:'Village',de:'Dorf',population:80},{en:'Town',de:'Kleinstadt',population:180},{en:'City',de:'Stadt',population:400},{en:'Metropolis',de:'Metropole',population:900}] as const;
+export type Category='residential'|'commercial'|'infrastructure'|'nature';
 export const DISTRICT_MODE_ID='midnight-district';
 export const BUILDINGS=[
- {id:'house-a',pack:'suburban',file:'building-type-a',en:'House A',de:'Wohnhaus A'},
- {id:'house-b',pack:'suburban',file:'building-type-b',en:'House B',de:'Wohnhaus B'},
- {id:'house-c',pack:'suburban',file:'building-type-c',en:'House C',de:'Wohnhaus C'},
- {id:'tree',pack:'suburban',file:'tree-small',en:'Tree',de:'Baum'},
- {id:'road',pack:'roads',file:'road-straight',en:'Road',de:'Straße'},
+ {id:'house-a',pack:'suburban',file:'building-type-a',en:'Cottage',de:'Landhaus',category:'residential',cost:250,capacity:8,rank:0},
+ {id:'house-b',pack:'suburban',file:'building-type-b',en:'Family house',de:'Familienhaus',category:'residential',cost:360,capacity:12,rank:0},
+ {id:'house-c',pack:'suburban',file:'building-type-c',en:'Townhouse',de:'Stadthaus',category:'residential',cost:500,capacity:18,rank:1},
+ {id:'tree',pack:'suburban',file:'tree-small',en:'Small tree',de:'Kleiner Baum',category:'nature',cost:50,capacity:0,rank:0},
+ {id:'road',pack:'roads',file:'road-straight',en:'Road',de:'Straße',category:'infrastructure',cost:25,capacity:0,rank:0},
+ {id:'house-d',pack:'suburban',file:'building-type-d',en:'Large residence',de:'Großes Wohnhaus',category:'residential',cost:800,capacity:30,rank:2},
+ {id:'park',pack:'suburban',file:'tree-large',en:'Green space',de:'Grünfläche',category:'nature',cost:150,capacity:0,rank:1},
+ {id:'shop',pack:'commercial',file:'building-a',en:'Local business',de:'Lokales Gewerbe',category:'commercial',cost:600,capacity:0,rank:1},
+ {id:'office',pack:'commercial',file:'building-b',en:'Office building',de:'Bürogebäude',category:'commercial',cost:1500,capacity:0,rank:3},
 ] as const;
+export type ModelAsset={id:string;pack:string;file:string};
+export const ROAD_MODELS=[
+ {id:'road-end',pack:'roads',file:'road-end'},
+ {id:'road-bend',pack:'roads',file:'road-bend'},
+ {id:'road-intersection',pack:'roads',file:'road-intersection'},
+ {id:'road-crossroad',pack:'roads',file:'road-crossroad'},
+] as const;
+export const MODELS=[...BUILDINGS,...ROAD_MODELS];
 export type Kind=typeof BUILDINGS[number]['id'];
 export type Cell={x:number;z:number};
 export type Lot=Cell & {kind:Kind;rotation:number};
 export type City=readonly Lot[];
-export const asset=(b:typeof BUILDINGS[number],preview=false)=>'/district/'+b.pack+'/'+(preview?'previews/':'')+b.file+(preview?'.png':'.obj');
-export const validCell=({x,z}:Cell)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=0&&z>=0&&x<GRID&&z<GRID;
+export const asset=(b:ModelAsset,preview=false)=>'/district/'+b.pack+'/'+(preview?'previews/':'')+b.file+(preview?'.png':'.obj');
+export const validCell=({x,z}:Cell,size=GRID)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=0&&z>=0&&x<size&&z<size;
 export const at=(city:City,cell:Cell)=>city.find(l=>l.x===cell.x&&l.z===cell.z);
-export function editCity(city:City,cell:Cell,kind:Kind|'erase',rotation=0):City{
- if(!validCell(cell))return city;
+export function editCity(city:City,cell:Cell,kind:Kind|'erase',rotation=0,size=GRID):City{
+ if(!validCell(cell,size))return city;
  const existing=at(city,cell);
  if(kind==='erase')return existing?city.filter(l=>l!==existing):city;
  if(existing||!BUILDINGS.some(b=>b.id===kind))return city;
  return [...city,{...cell,kind,rotation:((Math.trunc(rotation)%4)+4)%4}];
 }
 export function cameraBasis(turn:number){const a=Math.PI/4+turn*Math.PI/2;return [Math.cos(a),Math.sin(a)] as const;}
-export function groundCell(px:number,py:number,width:number,height:number,turn:number,scale:number):Cell|null{
+export function groundCell(px:number,py:number,width:number,height:number,turn:number,scale:number,size=GRID,panX=0,panY=0):Cell|null{
  if(scale<=0)return null;
- const [c,s]=cameraBasis(turn),a=(px-width/2)/scale,b=(py-height/2)/scale/.5;
- const x=Math.floor(a*c+b*s+GRID/2),z=Math.floor(-a*s+b*c+GRID/2);
- const cell={x,z};return validCell(cell)?cell:null;
+ const [c,s]=cameraBasis(turn),a=(px-width/2-panX)/scale,b=(py-height/2-panY)/scale/.5;
+ const x=Math.floor(a*c+b*s+size/2),z=Math.floor(-a*s+b*c+size/2);
+ const cell={x,z};return validCell(cell,size)?cell:null;
 }
-export function parseObj(text:string):Float32Array{
+export function parseObj(text:string,footprint=.94):Float32Array{
  const vertices:number[][]=[],uvs:number[][]=[],out:number[]=[];
  for(const raw of text.split(/\r?\n/)){
   const [type,...parts]=raw.trim().split(/\s+/);
@@ -50,7 +65,20 @@ export function parseObj(text:string):Float32Array{
  // Normalize the footprint to one lot, retaining original proportions and centering.
  let minX=Infinity,maxX=-Infinity,minY=Infinity,minZ=Infinity,maxZ=-Infinity;
  for(let i=0;i<out.length;i+=8){minX=Math.min(minX,out[i]);maxX=Math.max(maxX,out[i]);minY=Math.min(minY,out[i+1]);minZ=Math.min(minZ,out[i+2]);maxZ=Math.max(maxZ,out[i+2]);}
- const scale=.94/Math.max(1,maxX-minX,maxZ-minZ);
+ const scale=footprint/Math.max(1,maxX-minX,maxZ-minZ);
  for(let i=0;i<out.length;i+=8){out[i]=(out[i]-(minX+maxX)/2)*scale;out[i+1]=(out[i+1]-minY)*scale;out[i+2]=(out[i+2]-(minZ+maxZ)/2)*scale;}
  return new Float32Array(out);
+}
+
+export const cellKey=({x,z}:Cell)=>x+':'+z;
+export const NEIGHBORS=[{x:1,z:0},{x:0,z:1},{x:-1,z:0},{x:0,z:-1}] as const;
+export function roadMask(lot:Cell,roads:ReadonlySet<string>){return NEIGHBORS.reduce((mask,d,i)=>mask|(roads.has(cellKey({x:lot.x+d.x,z:lot.z+d.z}))?1<<i:0),0);}
+export function roadShape(mask:number,rotation=0):{id:string;rotation:number}{
+ if(!mask)return {id:'road',rotation};
+ if(mask===15)return {id:'road-crossroad',rotation:0};
+ for(let r=0;r<4;r++){
+  const rotate=(m:number)=>((m<<r)|(m>>(4-r)))&15;
+  for(const [id,base] of [['road-end',1],['road',5],['road-bend',6],['road-intersection',7]] as const)if(rotate(base)===mask)return {id,rotation:r};
+ }
+ return {id:'road',rotation};
 }

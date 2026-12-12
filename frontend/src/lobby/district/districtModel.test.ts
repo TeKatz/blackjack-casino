@@ -4,9 +4,9 @@ import type {City} from './districtModel';
 describe('Midnight District prototype',()=>{
  it('places each model, rejects occupied/outside lots, and removes only selected lots',()=>{
   let city:City=[];for(let i=0;i<BUILDINGS.length;i++)city=editCity(city,{x:i,z:0},BUILDINGS[i].id,-1);
-  expect(city).toHaveLength(5);expect(city.every(l=>l.rotation===3)).toBe(true);
+  expect(city).toHaveLength(BUILDINGS.length);expect(city.every(l=>l.rotation===3)).toBe(true);
   expect(editCity(city,{x:0,z:0},'tree')).toBe(city);expect(editCity(city,{x:GRID,z:0},'tree')).toBe(city);
-  expect(editCity(city,{x:1,z:0},'erase')).toHaveLength(4);expect(editCity(city,{x:10,z:10},'erase')).toBe(city);
+  expect(editCity(city,{x:1,z:0},'erase')).toHaveLength(BUILDINGS.length-1);expect(editCity(city,{x:10,z:10},'erase')).toBe(city);
  });
  it('picks the projected ground center in all four camera orientations',()=>{
   const scale=40,w=900,h=600;

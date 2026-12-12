@@ -1,0 +1,76 @@
+import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell} from './districtModel';
+import type {Cell,City,Kind,Lot} from './districtModel';
+export type Mode='career'|'sandbox';
+export type World={version:1;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number};
+export const initialWorld=(mode:Mode):World=>({version:1,mode,city:[],size:GRID,cash:5000,population:0,rank:0,seconds:0});
+export const building=(kind:Kind)=>BUILDINGS.find(b=>b.id===kind)!;
+export const unlocked=(w:World,kind:Kind)=>w.mode==='sandbox'||w.rank>=building(kind).rank;
+export const expansionCost=(w:World)=>w.size===GRID?3500:9000;
+export const canExpand=(w:World)=>w.size<MAX_GRID&&(w.mode==='sandbox'||(w.rank>=(w.size===GRID?2:3)&&w.cash>=expansionCost(w)));
+export function expand(w:World):World{return canExpand(w)?{...w,size:w.size+6,cash:w.mode==='sandbox'?w.cash:w.cash-expansionCost(w)}:w;}
+const distance=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
+const near=(a:Cell,b:Cell,r:number)=>distance(a,b)<=r;
+export type Metrics={capacity:number;happiness:number;income:number;growth:number;connected:number;homes:number};
+export function metrics(w:World):Metrics{
+ const roads=new Set(w.city.filter(l=>l.kind==='road').map(cellKey));
+ const greens=w.city.filter(l=>l.kind==='tree'||l.kind==='park');
+ const homes=w.city.filter(l=>building(l.kind).capacity>0);
+ let capacity=0,connected=0,bonus=0;
+ const weights=homes.map(l=>{const b=building(l.kind),road=!!roadMask(l,roads),green=greens.some(g=>near(l,g,2));
+  if(road)connected++;
+  if(green)bonus++;
+  const cap=b.capacity+(green?Math.max(1,Math.round(b.capacity*.1)):0);capacity+=cap;return {l,cap,road,green};});
+ const happiness=homes.length?Math.min(100,Math.round(65+20*connected/homes.length+15*bonus/homes.length)):65;
+ const occupancy=capacity?Math.min(1,w.population/capacity):0;
+ let commerce=0;
+ for(const lot of w.city){if(lot.kind!=='shop'&&lot.kind!=='office')continue;
+  const nearby=weights.filter(h=>near(h.l,lot,4)).reduce((n,h)=>n+h.cap*occupancy,0);
+  commerce+=Math.min(lot.kind==='shop'?40:100,nearby)*(lot.kind==='shop'?.8:1.1)*(roadMask(lot,roads)?1:.5);
+ }
+ const growth=homes.length?Math.max(0,weights.reduce((n,h)=>n+(h.road?1.8:.6)*(h.green?1.2:1),0)):0;
+ return {capacity,happiness,income:60+w.population*1.5+commerce,growth,connected,homes:homes.length};
+}
+export function tick(w:World,seconds:number):World{
+ if(!Number.isFinite(seconds)||seconds<=0)return w;
+ const dt=Math.min(5,seconds),m=metrics(w),population=Math.min(m.capacity,w.population+m.growth*dt/60);
+ let rank=w.rank;
+ for(let i=rank+1;i<RANKS.length;i++)if(population>=RANKS[i].population)rank=i;
+ return {...w,population,rank,seconds:w.seconds+dt,cash:w.mode==='sandbox'?w.cash:Math.min(1e9,w.cash+m.income*dt/60)};
+}
+export type Placement='ok'|'occupied'|'outside'|'empty'|'locked'|'funds';
+export function placement(w:World,cell:Cell,kind:Kind|'erase'):Placement{
+ if(!validCell(cell,w.size))return 'outside';
+ const existing=at(w.city,cell);
+ if(kind==='erase')return existing?'ok':'empty';
+ if(existing)return 'occupied';
+ if(!unlocked(w,kind))return 'locked';
+ if(w.mode==='career'&&w.cash<building(kind).cost)return 'funds';
+ return 'ok';
+}
+export function build(w:World,cell:Cell,kind:Kind|'erase',rotation=0):World{
+ if(placement(w,cell,kind)!=='ok')return w;
+ const existing=at(w.city,cell),price=kind==='erase'?-Math.floor(building(existing!.kind).cost*.75):building(kind).cost;
+ const city=editCity(w.city,cell,kind,rotation,w.size);
+ const next={...w,city,cash:w.mode==='sandbox'?w.cash:Math.min(1e9,w.cash-price)};
+ return {...next,population:Math.min(w.population,metrics(next).capacity)};
+}
+type Store=Pick<Storage,'getItem'|'setItem'>;
+const key=(mode:Mode)=>'midnight-district.world.v1.'+mode;
+const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
+export function decodeWorld(raw:string,mode:Mode):World|null{
+ try{
+  if(raw.length>150000)return null;
+  const w=JSON.parse(raw);
+  if(w?.version!==1||w.mode!==mode||![12,18,24].includes(w.size)||!finite(w.cash)||w.cash>1e9||!finite(w.population)||!finite(w.seconds)||!Number.isInteger(w.rank)||w.rank<0||w.rank>=RANKS.length||!Array.isArray(w.city)||w.city.length>w.size*w.size)return null;
+  const seen=new Set<string>(),city:Lot[]=[];
+  for(const l of w.city){
+   if(!l||!validCell(l,w.size)||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||seen.has(cellKey(l)))return null;
+   seen.add(cellKey(l));city.push({x:l.x,z:l.z,kind:l.kind,rotation:l.rotation});
+  }
+  const next:World={version:1,mode,city,size:w.size,cash:w.cash,population:w.population,rank:w.rank,seconds:w.seconds};
+  if(next.population>metrics(next).capacity)return null;
+  return next;
+ }catch{return null;}
+}
+export function loadWorld(mode:Mode,store?:Store):World|null{try{const raw=(store??window.localStorage).getItem(key(mode));return raw?decodeWorld(raw,mode):null;}catch{return null;}}
+export function saveWorld(w:World,store?:Store):boolean{try{(store??window.localStorage).setItem(key(w.mode),JSON.stringify(w));return true;}catch{return false;}}

@@ -96,6 +96,7 @@ AREAS = (
     ("gambit", "Midnight Gambit", "Midnight Gambit", ("gambit",), ("frontend/src/lobby/gambit", "nativecasinoruntime.gambit", "src/blackjackcasino.core/gambit/")),
     ("valley", "Midnight Valley", "Midnight Valley", ("valley", "asset-lab"), ("frontend/src/lobby/valley", "frontend/src/lobby/usevalley", "nativecasinoruntime.valley", "src/blackjackcasino.core/valley/")),
     ("audio", "Sound and music", "Sound und Musik", ("audio", "sound"), ("frontend/src/audio/", "nativeaudio", "src/blackjackcasino.assets/music/")),
+    ("district", "Midnight District", "Midnight District", ("district", "midnight-district"), ("frontend/src/lobby/district/", "frontend/public/district/")),
     ("lobby", "Casino lobby", "Casino-Lobby", ("lobby",), ("frontend/src/lobby/",)),
     ("updates", "Updates", "Updates", ("updates", "updater"), ("src/blackjackcasino.update/", "src/blackjackcasino.updater/")),
 )

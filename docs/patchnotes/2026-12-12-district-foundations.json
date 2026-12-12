@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight District: Foundations",
+      "titleDe": "Midnight District: Foundations",
+      "description": "Build a growing city with its own treasury, residents, business income, city ranks and land expansion. Career and creative sandbox have separate autosaves.",
+      "descriptionDe": "Baue eine wachsende Stadt mit eigener Stadtkasse, Einwohnern, Gewerbeeinnahmen, Stadträngen und Gebietserweiterungen. Karriere und Sandbox speichern getrennt."
+    },
+    {
+      "category": "improvement",
+      "title": "More ways to shape your city",
+      "titleDe": "Mehr Möglichkeiten für deine Stadt",
+      "description": "New residential and commercial models, greenery, automatic road junctions, a categorized build catalog, placement previews and camera panning.",
+      "descriptionDe": "Neue Wohn- und Gewerbegebäude, Grünflächen, automatische Straßenkreuzungen, ein kategorisierter Baukatalog, Bauvorschau und verschiebbare Kamera."
+    }
+  ]
+}

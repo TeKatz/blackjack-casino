@@ -1,0 +1,100 @@
+{
+  "blackjack": {
+    "tile": "/lobby/keyart-formats/blackjack-tile.svg",
+    "wide": "/lobby/keyart-formats/blackjack-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "roulette": {
+    "tile": "/lobby/keyart-formats/roulette-tile.svg",
+    "wide": "/lobby/keyart-formats/roulette-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "texas-holdem": {
+    "tile": "/lobby/keyart-formats/texas-holdem-tile.svg",
+    "wide": "/lobby/keyart-formats/texas-holdem-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "kniffel": {
+    "tile": "/lobby/keyart-formats/kniffel-tile.svg",
+    "wide": "/lobby/keyart-formats/kniffel-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "chill-lounge": {
+    "tile": "/lobby/keyart-formats/chill-lounge-tile.svg",
+    "wide": "/lobby/keyart-formats/chill-lounge-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "casino-empire": {
+    "tile": "/lobby/keyart-formats/casino-empire-tile.svg",
+    "wide": "/lobby/keyart-formats/casino-empire-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "midnight-reels": {
+    "tile": "/lobby/keyart-formats/midnight-reels-tile.svg",
+    "wide": "/lobby/keyart-formats/midnight-reels-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "neon-vault": {
+    "tile": "/lobby/keyart-formats/neon-vault-tile.svg",
+    "wide": "/lobby/keyart-formats/neon-vault-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "nine-lives": {
+    "tile": "/lobby/keyart-formats/nine-lives-tile.svg",
+    "wide": "/lobby/keyart-formats/nine-lives-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "midnight-manor": {
+    "tile": "/lobby/keyart-formats/midnight-manor-tile.svg",
+    "wide": "/lobby/keyart-formats/midnight-manor-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "indian-ruby": {
+    "tile": "/lobby/keyart-formats/indian-ruby-tile.svg",
+    "wide": "/lobby/keyart-formats/indian-ruby-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "midnight-merge": {
+    "tile": "/lobby/keyart-formats/midnight-merge-tile.svg",
+    "wide": "/lobby/keyart-formats/midnight-merge-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "midnight-valley": {
+    "tile": "/lobby/keyart-formats/midnight-valley-tile.svg",
+    "wide": "/lobby/keyart-formats/midnight-valley-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "arcade-games": {
+    "tile": "/lobby/keyart-formats/arcade-games-tile.svg",
+    "wide": "/lobby/keyart-formats/arcade-games-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "midnight-gambit": {
+    "tile": "/gambit/scenes/title-gate.svg",
+    "wide": "/gambit/scenes/act-3-arena.svg"
+  },
+  "midnight-hotline": {
+    "tile": "/lobby/keyart-formats/midnight-hotline-tile.svg",
+    "wide": "/lobby/keyart-formats/midnight-hotline-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
+  "midnight-district": {
+    "tile": "/district/suburban/previews/building-type-a.png",
+    "wide": "/district/suburban/previews/building-type-b.png"
+  }
+}

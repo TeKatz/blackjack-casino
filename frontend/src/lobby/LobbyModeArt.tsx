@@ -1,18 +1,16 @@
 import {GambitPortrait} from './GambitPortrait';
-import {sceneUrl,titleSceneUrl} from './gambitAssets';
 import {ABILITY_ATLAS,abilityPosition,cardAbilityId} from './gambitPixelAssets';
 import {RubySymbolArt} from '../indianRuby/SymbolArt';
 import './lobbyModeArt.css';
 import {DistrictTileArt} from './district/DistrictScreen';
-import {asset,BUILDINGS,DISTRICT_MODE_ID} from './district/districtModel';
-export const LOBBY_ART_IDS=["blackjack","roulette","texas-holdem","kniffel","chill-lounge","casino-empire","midnight-reels","neon-vault","nine-lives","midnight-manor","indian-ruby","midnight-merge","midnight-valley","arcade-games","midnight-gambit","midnight-hotline","midnight-district"] as const;
-export type LobbyArtId=typeof LOBBY_ART_IDS[number];
+import {DISTRICT_MODE_ID} from './district/districtModel';
+import artwork from './lobby-art-manifest.json';
+export type LobbyArtId=keyof typeof artwork;
+export const LOBBY_ART_IDS=Object.keys(artwork) as LobbyArtId[];
 export type LobbyArtFormat='tile'|'wide';
-export const hasLobbyModeArt=(id:string):id is LobbyArtId=>(LOBBY_ART_IDS as readonly string[]).includes(id);
+export const hasLobbyModeArt=(id:string):id is LobbyArtId=>Object.hasOwn(artwork,id);
 export function lobbyArtSource(id:string,format:LobbyArtFormat):string|undefined{
- if(id===DISTRICT_MODE_ID)return asset(BUILDINGS[format==='wide'?1:0],true);
- if(id==='midnight-gambit')return format==='wide'?sceneUrl(3):titleSceneUrl;
- return hasLobbyModeArt(id)?'/lobby/keyart-formats/'+id+'-'+format+'.svg':undefined;
+ return hasLobbyModeArt(id)?artwork[id][format]:undefined;
 }
 /** Two independently staged offline plates; the existing category Pixi scenes keep their own layers. */
 export function LobbyModeArt({id,format}:{id:string;format:LobbyArtFormat}){
