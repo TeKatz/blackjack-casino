@@ -1,5 +1,6 @@
 import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell} from './districtModel';
 import type {Cell,City,Kind,Lot} from './districtModel';
+import {analyzeCity,jobsFor,industryRate} from './districtNeighborhood';
 export type Mode='career'|'sandbox';
 export type World={version:1;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number};
 export const initialWorld=(mode:Mode):World=>({version:1,mode,city:[],size:GRID,cash:5000,population:0,rank:0,seconds:0});
@@ -10,25 +11,37 @@ export const canExpand=(w:World)=>w.size<MAX_GRID&&(w.mode==='sandbox'||(w.rank>
 export function expand(w:World):World{return canExpand(w)?{...w,size:w.size+6,cash:w.mode==='sandbox'?w.cash:w.cash-expansionCost(w)}:w;}
 const distance=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 const near=(a:Cell,b:Cell,r:number)=>distance(a,b)<=r;
-export type Metrics={capacity:number;happiness:number;income:number;growth:number;connected:number;homes:number};
+export type Metrics={capacity:number;happiness:number;income:number;growth:number;connected:number;homes:number;jobs:number;workers:number;employed:number;employment:number;industryIncome:number;commerceIncome:number;residentialZones:number;industrialZones:number};
 export function metrics(w:World):Metrics{
- const roads=new Set(w.city.filter(l=>l.kind==='road').map(cellKey));
- const greens=w.city.filter(l=>l.kind==='tree'||l.kind==='park');
- const homes=w.city.filter(l=>building(l.kind).capacity>0);
- let capacity=0,connected=0,bonus=0;
- const weights=homes.map(l=>{const b=building(l.kind),road=!!roadMask(l,roads),green=greens.some(g=>near(l,g,2));
-  if(road)connected++;
-  if(green)bonus++;
-  const cap=b.capacity+(green?Math.max(1,Math.round(b.capacity*.1)):0);capacity+=cap;return {l,cap,road,green};});
- const happiness=homes.length?Math.min(100,Math.round(65+20*connected/homes.length+15*bonus/homes.length)):65;
+ const layout=analyzeCity(w.city),homes=w.city.filter(l=>building(l.kind).capacity>0);
+ let capacity=0,connected=0,bonus=0,amenities=0,penalty=0;
+ const weights=homes.map(l=>{
+  const b=building(l.kind),n=layout.lots.get(cellKey(l))!,road=n.roads>0,green=n.green;
+  if(road)connected++;if(green)bonus++;if(n.commerce)amenities++;
+  const noise=Math.min(12,n.industry*4)*(green?.5:1);penalty+=noise;
+  // Preserve the v1 save capacity formula; new bonuses affect growth rather than removing housing.
+  const cap=b.capacity+(green?Math.max(1,Math.round(b.capacity*.1)):0);capacity+=cap;
+  return {l,cap,road,green,n,noise};
+ });
+ const happiness=homes.length?Math.max(45,Math.min(100,Math.round(65+20*connected/homes.length+15*bonus/homes.length+5*amenities/homes.length-penalty/homes.length))):65;
  const occupancy=capacity?Math.min(1,w.population/capacity):0;
- let commerce=0;
- for(const lot of w.city){if(lot.kind!=='shop'&&lot.kind!=='office')continue;
-  const nearby=weights.filter(h=>near(h.l,lot,4)).reduce((n,h)=>n+h.cap*occupancy,0);
-  commerce+=Math.min(lot.kind==='shop'?40:100,nearby)*(lot.kind==='shop'?.8:1.1)*(roadMask(lot,roads)?1:.5);
+ const jobs=w.city.reduce((sum,l)=>sum+jobsFor(l.kind),0),workers=Math.floor(w.population*.65),employed=Math.min(jobs,workers);
+ const employment=workers?Math.round(employed/workers*100):0;
+ const staffing=jobs?Math.min(1,employed/jobs):0;
+ let commerce=0,industryIncome=0;
+ for(const lot of w.city){
+  const n=layout.lots.get(cellKey(lot))!;
+  if(lot.kind==='shop'||lot.kind==='office'){
+   const nearby=weights.filter(h=>near(h.l,lot,4)).reduce((sum,h)=>sum+h.cap*occupancy,0);
+   commerce+=Math.min(lot.kind==='shop'?40:100,nearby)*(lot.kind==='shop'?.8:1.1)*(n.roads?1:.5);
+  }
+  const rate=industryRate[lot.kind]??0;
+  if(rate)industryIncome+=rate*staffing*(n.roads?1:.5)*(1+n.industrialBonus);
  }
- const growth=homes.length?Math.max(0,weights.reduce((n,h)=>n+(h.road?1.8:.6)*(h.green?1.2:1),0)):0;
- return {capacity,happiness,income:60+w.population*1.5+commerce,growth,connected,homes:homes.length};
+ // Unemployment is a modest lost growth opportunity, never a loss of residents or money.
+ const employmentBoost=1+.2*(workers?employed/workers:0);
+ const growth=weights.reduce((sum,h)=>sum+(h.road?1.8:.6)*(h.green?1.2:1)*(1+Math.min(.15,h.n.same*.05)+(h.n.commerce?.05:0))*(1-h.noise/100),0)*employmentBoost;
+ return {capacity,happiness,income:60+w.population*1.5+commerce+industryIncome,growth,connected,homes:homes.length,jobs,workers,employed,employment,industryIncome,commerceIncome:commerce,residentialZones:layout.counts.residential,industrialZones:layout.counts.industrial};
 }
 export function tick(w:World,seconds:number):World{
  if(!Number.isFinite(seconds)||seconds<=0)return w;

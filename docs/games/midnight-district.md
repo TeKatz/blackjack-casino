@@ -1,6 +1,6 @@
-# Midnight District — UI & Feel (0.3)
+# Midnight District — Neighborhoods & Industry (0.4)
 
-Independent offline WebGL city builder in Relaxed. The casino balance, rewards and RNG are untouched. Kenney City Kit Suburban, Roads and Commercial models are bundled locally under CC0.
+Independent offline WebGL city builder in Relaxed. The casino balance, rewards and RNG are untouched. Kenney City Kit Suburban, Roads, Commercial and Industrial models are bundled locally under CC0.
 
 ## Career and sandbox
 
@@ -17,3 +17,11 @@ Versioned, validated local autosaves have independent career/sandbox keys in the
 ## Validation
 
 Automated tests cover placement, costs, refunds, growth, ranks, expansion, separate save keys and invalid data, road masks, projected picking, camera interpolation and effect endpoints, and original asset files. Manual acceptance: test FHD/QHD, both languages, all models, road shapes, zoom/pan, save and reopen, separate profiles and modes. Vehicles, pedestrians, dynamic night lighting, utilities and chunk streaming remain future scope.
+
+## Neighborhoods and industry
+
+Seven residential models, five industrial businesses and a decorative storage tank are available by rank. All original models and their CC0 notices ship offline. Lots derive their category and four cardinal neighbors from the current immutable city array; orthogonally connected matching categories form districts automatically, including after a road change or demolition. Shared zone boundaries disappear. Residential lawns, industrial concrete yards, commercial paving, roadside access paths and outer fences/hedges are actual batched 3D geometry. Non-road building footprints are slightly reduced to leave room for details. Street frontage takes precedence over manual rotation when the currently selected model orientation does not face a neighboring street (the convention is model +Z). The render cache is rebuilt on layout or size changes, not on camera animation or economy ticks.
+
+The new compact jobs display reports employed residents, available jobs and industrial earnings. 65% of residents are eligible workers. Industry earns income based on citywide staffing, adjacent road access and a bounded cluster bonus (6% per same-zone neighbor plus 8% per adjacent warehouse, logistics center or tank, capped at 40%). Shops and offices create jobs, but retain their previous population-based revenue formula. Nearby industry reduces residential happiness and growth modestly; nature mitigates the effect. Residential clustering, commerce and employment improve growth. No unemployment-driven eviction, mandatory running expenses or bankruptcy. Existing housing capacity and save schema remain unchanged.
+
+Cycle City / Zones / Influence using the camera dock. Zone colors show connected residential, industrial, commercial and nature lots. The influence view highlights nearby positive/negative relationships on hover and disables construction. Both inspection views show the hovered lot's connected component size and road access. The influence visualization is qualitative, not a precise per-building income forecast. The new rules are calculated from existing save data; no migration is required.

@@ -553,6 +553,23 @@
         "frontend/public/district/commercial/**/*.mtl",
         "frontend/public/district/commercial/**/*.png"
       ]
+    },
+    {
+      "area": "Midnight District",
+      "title": "City Kit (Industrial) 1.0",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/city-kit-industrial",
+      "asset": "frontend/public/district/industrial/",
+      "changes": "Original OBJ, MTL, PNG texture and preview files. Imported from public mirror immaculate-lift-studio/CityCrafter3D at 0831a1937a59562b6165ccfab30f64f35c957b6f; original pack license included.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/public/district/industrial/**/*.obj",
+        "frontend/public/district/industrial/**/*.mtl",
+        "frontend/public/district/industrial/**/*.png"
+      ]
     }
   ],
   "projectArtwork": [

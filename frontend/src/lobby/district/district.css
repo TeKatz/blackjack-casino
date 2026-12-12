@@ -86,3 +86,22 @@
 .district-screen[data-motion=false] .district-meter i{transition:none}
 .district-screen[data-motion=false] .district-pause-dialog,.district-screen[data-motion=false] .district-rank-toast{animation:none}
 @media(max-width:900px){.district-screen[data-playing=true] .district-tools{width:210px;padding:8px}.district-screen[data-playing=true] .district-hud{gap:4px;padding:6px}.district-screen[data-playing=true] .district-hud>div{padding:2px 4px}.district-screen[data-playing=true] .district-hud strong{font-size:15px}.district-screen[data-playing=true] .district-hud-actions button{font-size:11px}}
+
+/* District overlays stay off the board in the ordinary city view. */
+.district-screen[data-playing=true] .district-hud{grid-template-columns:repeat(5,minmax(0,1fr)) auto}
+.district-jobs>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.district-screen[data-playing=true] .district-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.district-screen[data-playing=true] .district-tabs button:last-child{grid-column:1/-1}
+.district-zone-legend{position:absolute;top:5em;left:.75em;display:grid;gap:.45em;padding:.65em .8em;border:1px solid #435b57;background:#14252de8;border-radius:10px;font-size:.83em;max-width:min(230px,45%);pointer-events:none}
+.district-zone-legend>strong{font-size:1.04em;color:#e3e9d8}
+.district-zone-legend span{display:flex;align-items:center;gap:.5em;color:#cbd9ce}
+.district-zone-legend i{display:inline-block;width:.8em;height:.8em;border-radius:2px;flex:none}
+.district-zone-legend i[data-zone=residential],.district-zone-legend i[data-zone=positive]{background:#55c878}
+.district-zone-legend i[data-zone=industrial]{background:#dbac43}
+.district-zone-legend i[data-zone=commercial]{background:#5797e7}
+.district-zone-legend i[data-zone=nature]{background:#57bfa9}
+.district-zone-legend i[data-zone=negative]{background:#e56a54}
+.district-zone-legend small{color:#a7bfba;line-height:1.3}
+.district-zone-inspect{display:grid;gap:.3em;padding-top:.45em;border-top:1px solid #40534d}
+.district-view-mode{font-size:.86em}
+@media(max-width:900px){.district-screen[data-playing=true] .district-hud{grid-template-columns:repeat(5,minmax(0,1fr)) auto}.district-jobs>span{font-size:9px!important}.district-camera-dock{flex-wrap:wrap;justify-content:center;white-space:normal}}

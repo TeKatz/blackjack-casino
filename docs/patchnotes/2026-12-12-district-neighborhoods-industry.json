@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight District: Neighborhoods & Industry",
+      "titleDe": "Midnight District: Neighborhoods & Industry",
+      "description": "Houses and industrial buildings now form connected districts with automatic lawns, concrete yards, paths, boundaries and street frontage. Three new residences and six industrial models expand the catalog.",
+      "descriptionDe": "Wohn- und Industriebauten bilden verbundene Viertel mit automatischem Rasen, Betonflächen, Wegen, Begrenzungen und Straßenausrichtung. Drei Wohn- und sechs Industriemodelle erweitern den Katalog."
+    },
+    {
+      "category": "feature",
+      "title": "Jobs and neighborhood effects",
+      "titleDe": "Arbeitsplätze und Nachbarschaftseffekte",
+      "description": "Create jobs, earn industrial income and benefit from connected industrial clusters and green buffers. Switch to the zone or influence view to inspect your city's layout.",
+      "descriptionDe": "Schaffe Arbeitsplätze, erziele Industrieeinnahmen und nutze Industrieverbünde und Grünpuffer. In der Zonen- oder Einflussansicht kannst du deine Stadtplanung prüfen."
+    }
+  ]
+}

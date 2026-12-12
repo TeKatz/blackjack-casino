@@ -1,7 +1,11 @@
 import {asset,MODELS,GRID,cellKey,cameraBasis,parseObj,roadMask,roadShape} from './districtModel';
-import type {City,Cell,Kind} from './districtModel';
+import type {City,Cell,Kind,Lot} from './districtModel';
+import {analyzeCity,lotDetails,frontage,influence,neighborhood} from './districtNeighborhood';
+import type {Detail,Surface,ViewMode} from './districtNeighborhood';
 import {BUILD_MS,REMOVE_MS,REJECT_MS,buildPose,removePose,clamp01,ease} from './districtMotion';
 import type {BuildEffect,Rejection} from './districtMotion';
+type Color=readonly [number,number,number];
+const surfaceColors:Record<Surface,Color>={lawn:[.40,.56,.34],concrete:[.54,.55,.55],paving:[.48,.57,.60],path:[.76,.75,.66],fence:[.77,.67,.48],industrialFence:[.36,.40,.43],hedge:[.23,.43,.24],residentialZone:[.28,.82,.39],commercialZone:[.26,.59,.97],industrialZone:[.93,.67,.21],natureZone:[.34,.74,.68]};
 type Mesh={buffer:WebGLBuffer;count:number;texture:WebGLTexture};
 const vertex=`
 attribute vec3 aPos;attribute vec2 aUV;attribute vec3 aNormal;
@@ -36,6 +40,7 @@ export class DistrictRenderer{
  private buffers:WebGLBuffer[]=[];
  private ground:Mesh;
  private groundBatches=new Map<number,[Mesh,Mesh]>();
+ private detailCache:{city:City;size:number;normal:[Surface,Mesh][];zones:[Surface,Mesh][]}|null=null;
  private disposed=false;
  private uniforms:Record<string,WebGLUniformLocation|null>={};
  private attributes:number[];
@@ -75,7 +80,30 @@ export class DistrictRenderer{
   const batches:[Mesh,Mesh]=[this.mesh(new Float32Array(groups[0]),this.ground.texture),this.mesh(new Float32Array(groups[1]),this.ground.texture)];
   this.groundBatches.set(size,batches);return batches;
  }
- render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0){
+ private detailMeshes(city:City,size:number):{normal:[Surface,Mesh][];zones:[Surface,Mesh][]}{
+  if(this.detailCache?.city===city&&this.detailCache.size===size)return this.detailCache;
+  if(this.detailCache)for(const [,m] of [...this.detailCache.normal,...this.detailCache.zones]){this.gl.deleteBuffer(m.buffer);this.buffers=this.buffers.filter(b=>b!==m.buffer);}
+  const layout=analyzeCity(city);
+  const generate=(overlay:boolean):[Surface,Mesh][]=>{
+   const groups=new Map<Surface,number[]>();
+   const push=(d:Detail)=>{
+    let v=groups.get(d.surface);if(!v){v=[];groups.set(d.surface,v);}
+    const x=d.x-size/2+.5,z=d.z-size/2+.5,x0=x-d.width/2,x1=x+d.width/2,z0=z-d.depth/2,z1=z+d.depth/2,y=d.bottom,y1=y+d.height;
+    const quad=(p:number[][],n:number[])=>{for(const i of [0,1,2,0,2,3])v!.push(...p[i],0,0,...n);};
+    quad([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],[0,1,0]);
+    if(d.height>0){
+     quad([[x0,y,z0],[x0,y1,z0],[x0,y1,z1],[x0,y,z1]],[-1,0,0]);
+     quad([[x1,y,z1],[x1,y1,z1],[x1,y1,z0],[x1,y,z0]],[1,0,0]);
+     quad([[x1,y,z0],[x1,y1,z0],[x0,y1,z0],[x0,y,z0]],[0,0,-1]);
+     quad([[x0,y,z1],[x0,y1,z1],[x1,y1,z1],[x1,y,z1]],[0,0,1]);
+    }
+   };
+   for(const n of layout.lots.values())for(const d of lotDetails(n,overlay))push(d);
+   return [...groups].map(([surface,data]):[Surface,Mesh]=>[surface,this.mesh(new Float32Array(data),this.ground.texture)]);
+  };
+  this.detailCache={city,size,normal:generate(false),zones:generate(true)};return this.detailCache;
+ }
+ render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal'){
   if(this.disposed)return;
   const gl=this.gl,canvas=this.canvas,rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
   const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
@@ -83,25 +111,37 @@ export class DistrictRenderer{
   const scale=boardScale(rect.width,rect.height,zoom,size)*dpr,[c,s]=cameraBasis(turn),u=this.uniforms;
   gl.viewport(0,0,w,h);gl.clearColor(.055,.085,.12,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(this.program);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uTexture,0);gl.uniform2f(u.uCamera,c,s);gl.uniform2f(u.uScale,2*scale/w,2*scale/h);gl.uniform2f(u.uPan,2*panX*dpr/w,-2*panY*dpr/h);
   const occupiedCells=new Set(city.map(cellKey)),roads=new Set(city.filter(l=>l.kind==='road').map(cellKey));
-  const [light,dark]=this.terrain(size),center=size/2-.5;
+  const [light,dark]=this.terrain(size),center=size/2-.5,layout=analyzeCity(city);
   this.draw(light,center,center,0,[.30,.43,.36],size);
   this.draw(dark,center,center,0,[.27,.39,.33],size);
+  const details=this.detailMeshes(city,size);
+  for(const [surface,mesh] of mode==='zones'?details.zones:details.normal)this.draw(mesh,center,center,0,surfaceColors[surface],size);
+  if(mode==='influence'&&hover){
+   const source:Lot|undefined=layout.index.get(cellKey(hover))??(kind&&kind!=='erase'?{...hover,kind,rotation}:undefined);
+   if(source)for(const lot of city){
+    const value=influence(source,lot);if(value==='neutral')continue;
+    this.draw(this.ground,lot.x,lot.z,0,value==='positive'?[.36,.95,.48]:[.97,.28,.21],size,.91,.012);
+   }
+  }
   if(hover){
    const occupied=occupiedCells.has(cellKey(hover));
    const color:readonly [number,number,number]=erase?occupied?[.74,.26,.23]:[.42,.45,.46]:!allowed?[.75,.34,.25]:[.43,.79,.53];
-   this.draw(this.ground,hover.x,hover.z,0,color,size,1,.003);
+   this.draw(this.ground,hover.x,hover.z,0,color,size,.97,.014);
   }
   if(rejection&&now-rejection.start<REJECT_MS){
    const t=clamp01((now-rejection.start)/REJECT_MS);
-   this.draw(this.ground,rejection.cell.x,rejection.cell.z,0,[.76,.24+.2*t,.22],size,.98,.006);
+   this.draw(this.ground,rejection.cell.x,rejection.cell.z,0,[.76,.24+.2*t,.22],size,.98,.017);
   }
   const buildingEffects=new Map(effects.filter(e=>e.kind==='build').map(e=>[cellKey(e.lot),e]));
   for(const lot of city){
-   const shape=lot.kind==='road'?roadShape(roadMask(lot,roads),lot.rotation):{id:lot.kind,rotation:lot.rotation};
+   const n=layout.lots.get(cellKey(lot))!;
+   const shape=lot.kind==='road'?roadShape(roadMask(lot,roads),lot.rotation):{id:lot.kind,rotation:n.zone==='nature'?lot.rotation:frontage(n)};
    const mesh=this.meshes.get(shape.id);if(!mesh)continue;
    const effect=buildingEffects.get(cellKey(lot));
    const pose=effect?buildPose((now-effect.start)/BUILD_MS):{scale:1,lift:0};
-   this.draw(mesh,lot.x,lot.z,shape.rotation,[.93,.96,1],size,pose.scale,pose.lift);
+   const modelScale=lot.kind==='road'||n.zone==='nature'?1:.86;
+   const color:Color=mode==='zones'&&n.zone!=='infrastructure'?[.75,.78,.76]:[.93,.96,1];
+   this.draw(mesh,lot.x,lot.z,shape.rotation,color,size,pose.scale*modelScale,pose.lift+(lot.kind==='road'?0:.009));
   }
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
   for(const effect of effects){
@@ -110,16 +150,17 @@ export class DistrictRenderer{
    const {lot}=effect;
    if(effect.kind==='remove'&&!occupiedCells.has(cellKey(lot))){
     const mesh=this.meshes.get(effect.model),pose=removePose(t);
-    if(mesh)this.draw(mesh,lot.x,lot.z,effect.rotation,[.94,.84,.71],size,pose.scale,pose.lift,pose.alpha);
+    if(mesh)this.draw(mesh,lot.x,lot.z,effect.rotation,[.94,.84,.71],size,pose.scale*(lot.kind==='road'||lot.kind==='tree'||lot.kind==='park'?1:.86),pose.lift,pose.alpha);
    }
    for(let i=0;i<6;i++){
     const a=i*Math.PI/3,dist=.24+.39*ease(t),alpha=(1-t)*.65;
     this.draw(this.ground,lot.x+Math.cos(a)*dist,lot.z+Math.sin(a)*dist,0,effect.kind==='build'?[.77,.91,.72]:[.86,.72,.56],size,.09*(1-.5*t),.04+.18*Math.sin(t*Math.PI),alpha);
    }
   }
-  if(hover&&kind&&kind!=='erase'&&!occupiedCells.has(cellKey(hover))){
-   const shape=kind==='road'?roadShape(roadMask(hover,roads),rotation):{id:kind,rotation};const mesh=this.meshes.get(shape.id);
-   if(mesh)this.draw(mesh,hover.x,hover.z,shape.rotation,allowed?[.78,1,.83]:[1,.49,.49],size,1,.015,.68);
+  if(hover&&kind&&kind!=='erase'&&mode!=='influence'&&!occupiedCells.has(cellKey(hover))){
+   const candidate:Lot={...hover,kind,rotation},n=neighborhood(candidate,layout.index);
+   const shape=kind==='road'?roadShape(roadMask(hover,roads),rotation):{id:kind,rotation:n.zone==='nature'?rotation:frontage(n)};const mesh=this.meshes.get(shape.id);
+   if(mesh)this.draw(mesh,hover.x,hover.z,shape.rotation,allowed?[.78,1,.83]:[1,.49,.49],size,kind==='road'||n.zone==='nature'?1:.86,.015,.68);
   }
   gl.depthMask(true);gl.disable(gl.BLEND);
  }

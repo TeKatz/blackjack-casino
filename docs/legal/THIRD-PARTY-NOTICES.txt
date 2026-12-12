@@ -5,6 +5,11 @@ Die folgenden Hinweise lizenzieren nicht das Gesamtspiel.
 
 ASSET CREDITS / ASSET-NACHWEISE
 
+Midnight District: City Kit (Industrial) 1.0 — Kenney
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://kenney.nl/assets/city-kit-industrial
+Imported unchanged from https://github.com/immaculate-lift-studio/CityCrafter3D/tree/0831a1937a59562b6165ccfab30f64f35c957b6f; original pack license included.
+
 Midnight District: City Kit (Commercial) 2.0 — Kenney
 License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
 Source: https://kenney.nl/assets/city-kit-commercial

@@ -1,7 +1,7 @@
 export const GRID=12;
 export const MAX_GRID=24;
 export const RANKS=[{en:'Settlement',de:'Siedlung',population:0},{en:'Hamlet',de:'Weiler',population:24},{en:'Village',de:'Dorf',population:80},{en:'Town',de:'Kleinstadt',population:180},{en:'City',de:'Stadt',population:400},{en:'Metropolis',de:'Metropole',population:900}] as const;
-export type Category='residential'|'commercial'|'infrastructure'|'nature';
+export type Category='residential'|'commercial'|'infrastructure'|'nature'|'industrial';
 export const DISTRICT_MODE_ID='midnight-district';
 export const BUILDINGS=[
  {id:'house-a',pack:'suburban',file:'building-type-a',en:'Cottage',de:'Landhaus',category:'residential',cost:250,capacity:8,rank:0},
@@ -13,6 +13,15 @@ export const BUILDINGS=[
  {id:'park',pack:'suburban',file:'tree-large',en:'Green space',de:'Grünfläche',category:'nature',cost:150,capacity:0,rank:1},
  {id:'shop',pack:'commercial',file:'building-a',en:'Local business',de:'Lokales Gewerbe',category:'commercial',cost:600,capacity:0,rank:1},
  {id:'office',pack:'commercial',file:'building-b',en:'Office building',de:'Bürogebäude',category:'commercial',cost:1500,capacity:0,rank:3},
+ {id:'house-e',pack:'suburban',file:'building-type-e',en:'Garden residence',de:'Gartenresidenz',category:'residential',cost:680,capacity:24,rank:1},
+ {id:'house-f',pack:'suburban',file:'building-type-f',en:'Residential block',de:'Wohnblock',category:'residential',cost:1250,capacity:48,rank:3},
+ {id:'house-g',pack:'suburban',file:'building-type-g',en:'Grand residence',de:'Große Residenz',category:'residential',cost:2400,capacity:80,rank:4},
+ {id:'workshop',pack:'industrial',file:'building-h',en:'Workshop',de:'Werkstatt',category:'industrial',cost:450,capacity:0,rank:1},
+ {id:'warehouse',pack:'industrial',file:'building-k',en:'Warehouse',de:'Lagerhalle',category:'industrial',cost:650,capacity:0,rank:1},
+ {id:'factory',pack:'industrial',file:'building-d',en:'Factory',de:'Fabrik',category:'industrial',cost:1100,capacity:0,rank:2},
+ {id:'logistics',pack:'industrial',file:'building-n',en:'Logistics center',de:'Logistikzentrum',category:'industrial',cost:1800,capacity:0,rank:3},
+ {id:'large-factory',pack:'industrial',file:'building-q',en:'Industrial plant',de:'Großfabrik',category:'industrial',cost:3200,capacity:0,rank:4},
+ {id:'tank',pack:'industrial',file:'detail-tank',en:'Storage tank',de:'Lagertank',category:'industrial',cost:180,capacity:0,rank:1},
 ] as const;
 export type ModelAsset={id:string;pack:string;file:string};
 export const ROAD_MODELS=[
