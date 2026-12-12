@@ -24,9 +24,37 @@ describe('District traffic',()=>{
   expect(forward[4].points[6].z).toBeGreaterThan(4);expect(back[4].points[6].z).toBeLessThan(4);
   let c:City=[];c=add(c,2,2,'road');c=add(c,3,2,'road');c=add(c,3,3,'road');
   const graph=trafficGraph(c),segments=lanePath(graph,findRoute(graph,'2:2','3:3')!);
-  expect(segments[1].claim).toBe('3:2|junction');
+  const reverse=lanePath(graph,findRoute(graph,'3:3','2:2')!);
+  expect(segments[1].claim).toBe('3:2|0,1');
+  expect(reverse[1].claim).toBe('3:2|-1,0');
+  // Both directions use their own curved lane, including trips starting/ending at the bend.
+  expect(lanePath(graph,['3:2','3:3'])[0].claim).toBe(segments[1].claim);
+  expect(lanePath(graph,['2:2','3:2'])[1].claim).toBe(segments[1].claim);
+  const mid=segments[1].points[6],fromBend=lanePath(graph,['3:2','3:3'])[0],toBend=lanePath(graph,['2:2','3:2'])[1];
+  expect(fromBend.points[0]).toEqual(mid);expect(toBend.points.at(-1)).toEqual(mid);
+  const junction=trafficGraph(add(c,4,2,'road'));
+  expect(lanePath(junction,['2:2','3:2','3:3'])[1].claim).toBe('3:2|junction');
+  expect(lanePath(junction,['3:3','3:2','2:2'])[1].claim).toBe('3:2|junction');
   for(let i=1;i<segments.length;i++){const a=segments[i-1].points.at(-1)!,b=segments[i].points[0];expect(a.x).toBeCloseTo(b.x);expect(a.z).toBeCloseTo(b.z);}
   expect(lanePath(graph,['2:2'])).toEqual([]);
+ });
+ it('allows opposing vehicles on a simple bend without exclusive junction blocking',()=>{
+  let city:City=[];
+  for(let x=1;x<=6;x++)city=add(city,x,3,'road');
+  for(let z=4;z<=8;z++)city=add(city,6,z,'road');
+  city=add(city,1,2,'house-a');city=add(city,2,2,'house-b');
+  city=add(city,7,8,'shop');city=add(city,7,7,'factory');
+  const sim=new DistrictTraffic();let simultaneous=false;
+  for(let now=0;now<=90000;now+=50){
+   const cars=sim.advance(now,city,120,true,false).filter(v=>Math.round(v.x)===6&&Math.round(v.z)===3);
+   for(const a of cars)for(const b of cars){
+    if(a.id>=b.id)continue;
+    const separation=Math.abs(((a.turn-b.turn+6)%4)-2);
+    if(separation>1.3)simultaneous=true;
+   }
+  }
+  expect(sim.stats.completed).toBeGreaterThan(0);
+  expect(simultaneous).toBe(true);
  });
  it('simulates and completes representative trips and stays on roads',()=>{
   const city=town(),t=new DistrictTraffic(),g=trafficGraph(city);let moving=false;

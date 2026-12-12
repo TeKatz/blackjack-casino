@@ -40,7 +40,7 @@ export function findRoute(graph:TrafficGraph,start:string,end:string):readonly s
  if(graph.routes.size>=256){const oldest=graph.routes.keys().next().value;if(oldest!==undefined)graph.routes.delete(oldest);}
  graph.routes.set(cacheKey,result);return result;
 }
-type Segment={key:string;claim:string;points:Point[];lengths:number[];length:number};
+type Segment={key:string;claim:string;points:Point[];lengths:number[];length:number;incoming:Point;outgoing:Point};
 type Trip={origin:Lot;destination:Lot;route:readonly string[];kind:VehicleKind};
 function connection(graph:TrafficGraph,a:Stop,b:Stop):readonly string[]|null{
  if(cellKey(a.lot)===cellKey(b.lot))return null;
@@ -48,22 +48,30 @@ function connection(graph:TrafficGraph,a:Stop,b:Stop):readonly string[]|null{
  for(const x of a.roads)for(const y of b.roads){if(x===y)continue;const route=findRoute(graph,x,y);if(route&&(!best||route.length<best.length))best=route;}
  return best;
 }
+// A two-way road (straight OR bend) has two independent directional lanes.
+// Only actual junctions, dead ends and unmatched legacy paths need exclusive access.
+function laneClaim(road:Road,incoming:Point,outgoing:Point):string{
+ const key=cellKey(road.cell),entry=cellKey(add(road.cell,incoming,-1)),exit=cellKey(add(road.cell,outgoing));
+ return road.neighbors.length===2&&entry!==exit&&road.neighbors.includes(entry)&&road.neighbors.includes(exit)
+  ?key+'|'+outgoing.x+','+outgoing.z:key+'|junction';
+}
 export function lanePath(graph:TrafficGraph,route:readonly string[]):Segment[]{
  if(route.length<2)return [];
  return route.map((key,i)=>{
   const road=graph.roads.get(key)!,c=road.cell,prev=i?graph.roads.get(route[i-1])!.cell:null,next=i+1<route.length?graph.roads.get(route[i+1])!.cell:null;
-  const incoming=prev?direction(prev,c):direction(c,next!),outgoing=next?direction(c,next):incoming;
+  // At a frontage on a two-way road, start/end halfway along the correct lane,
+  // rather than inventing a straight half-path through a corner.
+  const entry=prev??(road.neighbors.length===2&&next?graph.roads.get(road.neighbors.find(k=>k!==cellKey(next))!)!.cell:null);
+  const exit=next??(road.neighbors.length===2&&prev?graph.roads.get(road.neighbors.find(k=>k!==cellKey(prev))!)!.cell:null);
+  const incoming=entry?direction(entry,c):direction(c,next!),outgoing=exit?direction(c,exit):incoming;
   const rIn=right(incoming),rOut=right(outgoing);
-  const a=add(add(c,incoming,prev ? -.5 : 0),rIn,LANE),b=add(add(c,outgoing,next ? .5 : 0),rOut,LANE);
+  const a=add(add(c,incoming,entry?-.5:0),rIn,LANE),b=add(add(c,outgoing,exit ? .5 : 0),rOut,LANE);
   const straight=same(incoming,outgoing),control=add(add(c,rIn,LANE),rOut,straight?0:LANE);
+  const from=!prev&&entry ? .5 : 0,to=!next&&exit ? .5 : 1;
   const points:Point[]=[];
-  for(let j=0;j<=12;j++){const t=j/12,u=1-t;points.push(straight?{x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t}:{x:u*u*a.x+2*u*t*control.x+t*t*b.x,z:u*u*a.z+2*u*t*control.z+t*t*b.z});}
+  for(let j=0;j<=12;j++){const t=from+(to-from)*j/12,u=1-t;points.push(straight?{x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t}:{x:u*u*a.x+2*u*t*control.x+t*t*b.x,z:u*u*a.z+2*u*t*control.z+t*t*b.z});}
   const lengths=[0];for(let j=1;j<points.length;j++)lengths.push(lengths[j-1]+Math.hypot(points[j].x-points[j-1].x,points[j].z-points[j-1].z));
-  // Junctions and turns are exclusive; opposite directions on straight roads have separate claims.
-  const opposite=road.neighbors.length===2&&dist(graph.roads.get(road.neighbors[0])!.cell,graph.roads.get(road.neighbors[1])!.cell)===2&&(
-   graph.roads.get(road.neighbors[0])!.cell.x===graph.roads.get(road.neighbors[1])!.cell.x||graph.roads.get(road.neighbors[0])!.cell.z===graph.roads.get(road.neighbors[1])!.cell.z);
-  const claim=opposite&&straight?key+'|'+incoming.x+','+incoming.z:key+'|junction';
-  return {key,claim,points,lengths,length:lengths[lengths.length-1]};
+  return {key,claim:laneClaim(road,incoming,outgoing),points,lengths,length:lengths[lengths.length-1],incoming,outgoing};
  });
 }
 export type VehiclePose={id:number;kind:VehicleKind;x:number;z:number;turn:number;tint:readonly [number,number,number]};
@@ -135,12 +143,7 @@ export class DistrictTraffic{
     // Refresh claims after a junction is added or removed, keeping the old path geometry.
     a.segments=a.segments.map((seg,i)=>{
      if(i<a.index)return seg;
-     const r=graph.roads.get(seg.key)!;
-     const neighbors=r.neighbors.map(k=>graph.roads.get(k)!.cell);
-     const straightRoad=neighbors.length===2&&(neighbors[0].x===neighbors[1].x||neighbors[0].z===neighbors[1].z);
-     const p=seg.points[0],q=seg.points[seg.points.length-1],dx=q.x-p.x,dz=q.z-p.z;
-     const straightPath=Math.abs(dx)<1e-6||Math.abs(dz)<1e-6;
-     const claim=straightRoad&&straightPath?seg.key+'|'+(Math.abs(dx)<1e-6?0:Math.sign(dx))+','+(Math.abs(dz)<1e-6?0:Math.sign(dz)):seg.key+'|junction';
+     const claim=laneClaim(graph.roads.get(seg.key)!,seg.incoming,seg.outgoing);
      return {...seg,claim};
     });
    }
@@ -173,13 +176,13 @@ export class DistrictTraffic{
    const blocked=!!next&&!a.reserved;
    const desired=blocked?Math.min(max,Math.sqrt(Math.max(0,2*3.2*(remaining-stop)))):max;
    a.speed=Math.min(a.speed+STEP*2.2,Math.max(a.speed-STEP*3.2,desired));
-   const advance=Math.max(0,Math.min(a.speed*STEP,blocked?Math.max(0,remaining-stop):remaining));
+   const advance=Math.max(0,Math.min(a.speed*STEP,blocked?Math.max(0,remaining-stop):remaining+(next?next.length:0)));
    a.progress+=advance;
    if(blocked&&advance<.001)a.wait+=STEP;else a.wait=0;
    if(a.wait>9){this.release(a);this.cancelled++;continue;}
    if(a.progress>=seg.length-.000001){
     if(!next){this.release(a);this.completed++;continue;}
-    if(a.reserved){this.claims.delete(seg.claim);a.index++;a.progress=0;a.reserved=null;}
+    if(a.reserved){this.claims.delete(seg.claim);a.index++;a.progress=Math.max(0,a.progress-seg.length);a.reserved=null;}
    }
    a.current=pose(a);keep.push(a);
   }
