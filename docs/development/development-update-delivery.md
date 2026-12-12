@@ -16,6 +16,14 @@ The Development workflow in `.github/workflows/development-release.yml` has matc
 
 The full historical migration between `feature/*`, `develop` and `dev`, along with earlier updater repairs, is preserved in the [release history archive](https://github.com/TeKatz/blackjack-casino/blob/cf2e7fd2eab90d60b26eec4b2f724f96494783c4/docs/archive/development-release-history.md).
 
+## Smart CI: dependency-aware validation
+
+Ordinary Development builds compare against the exact published Development SHA, not only the preceding push. Known leaf areas select their frontend test families and reverse static local-reference dependents (including generated asset aliases); .NET uses explicit conservative family exclusions and reverse Core type-reference scanning, leaving shared, unclassified and non-conventional tests active. Shared/unknown source, deleted files, manual/integration runs and classifier failures use full suites. Core slot changes select all five slots; shared lounge changes select its activities. This is conservative path/ownership and type-reference-based C# selection, not runtime coverage or a complete semantic call graph. Cross-references to unclassified Core types force full validation. Build, type checking, native protocol smoke, packaged WebView2 startup, baseline Blackjack and selected route checks, developer authorization, asset integrity, licensing, package verification and publication checks remain required.
+
+The repository job logs the selected areas and test mode; the job summary reports the selected frontend file count and excluded .NET class count. The Windows job checks for actual test results. Non-Development CI and Stable remain full; manually dispatch Development for full validation. Do not broaden the known-leaf allowlist without checking cross-system dependencies.
+
+The Manor Web export is reused only in selective builds, with an exact key covering the Godot project, version, scripts, notices and cache implementation, plus a verified complete SHA-256 file inventory. Missing or invalid cache regenerates and smoke-tests the export. Full validation always regenerates it. No partial cache key or stale export is accepted.
+
 ## What is published
 
 - A self-contained Windows `blackjack-casino-win-x64.zip` application archive.

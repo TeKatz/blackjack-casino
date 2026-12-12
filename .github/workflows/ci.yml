@@ -36,6 +36,10 @@ jobs:
       balance: ${{ steps.scope.outputs.balance }}
       regression: ${{ steps.scope.outputs.regression }}
       migration: ${{ steps.scope.outputs.migration }}
+      test_mode: ${{ steps.scope.outputs.test_mode }}
+      test_areas: ${{ steps.scope.outputs.test_areas }}
+      frontend_tests: ${{ steps.scope.outputs.frontend_tests }}
+      dotnet_filter: ${{ steps.scope.outputs.dotnet_filter }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,10 +57,13 @@ jobs:
           FULL_REGRESSION: ${{ inputs.full_regression && 'true' || 'false' }}
         run: |
           python3 - <<'PY'
-          import os, re, subprocess
+          import os, re, subprocess, json, sys
+          sys.path.insert(0, 'tools')
+          from smart_ci import plan
           build = True
           balance = True
           regression = migration = True
+          selection = plan([], True)
           try:
               event = os.environ["EVENT"]
               before = os.environ["BASE_SHA"] if event == "pull_request" else os.environ["BEFORE"]
@@ -97,17 +104,34 @@ jobs:
                       path.startswith('src/BlackjackCasino.NativeShell/') and (path.endswith(('NativeShellForm.cs', 'NativeShellForm.Bridge.cs', 'NativeShellForm.Navigation.cs', 'NativeShellForm.Recovery.cs', 'NativeShellForm.ResolutionPreview.cs', 'Program.cs')) or '/NativeHostMigration' in path or '/NativeProfileManager' in path)
                       or path.startswith('src/BlackjackCasino.Core/Hosting/') or path.startswith('frontend/src/bridge/')
                       for path in paths)
-          except (OSError, ValueError, subprocess.SubprocessError) as error:
+                  selection = plan(paths, full or regression or migration)
+                  if selection['mode'] == 'full' and build:
+                      balance = regression = migration = True
+          except Exception as error:
               print(f"Change classification unavailable: {error}; running full validation")
               build = balance = regression = migration = True
+              selection = plan([], True)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               print(f"build={str(build).lower()}", file=output)
               print(f"balance={str(balance).lower()}", file=output)
               print(f"regression={str(regression).lower()}", file=output)
               print(f"migration={str(migration).lower()}", file=output)
+              print(f"test_mode={selection['mode']}", file=output)
+              print('test_areas=' + ','.join(selection['groups']), file=output)
+              print('frontend_tests=' + json.dumps(selection['frontend']), file=output)
+              print('dotnet_filter=' + selection['dotnet_filter'], file=output)
+          print('Smart CI:', selection['mode'], selection['reason'], selection['groups'])
+          print('Frontend selected files:', len(selection['frontend']), '; excluded .NET classes:', selection['excluded_dotnet_classes'])
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+              print('### Smart CI: ' + selection['mode'], file=summary)
+              print(selection['reason'] + '; areas: ' + ', '.join(selection['groups']), file=summary)
+              print('Selected frontend test files: ' + (str(len(selection['frontend'])) if selection['mode'] == 'selective' else 'all'), file=summary)
+              print('Excluded .NET test classes: ' + str(selection['excluded_dotnet_classes']), file=summary)
           print(f"Windows build: {build}; Gambit simulation: {balance}; full WebView2 regression: {regression}; migration rehearsal: {migration}")
           PY
 
+      - name: Smart CI selection and export-cache safety self-check
+        run: python3 tools/smart_ci.py --self-test
       - name: Repository documentation and release guard
         run: python3 tools/check_repo_contract.py
       - name: Canonical artwork and tracked build hygiene
@@ -149,14 +173,54 @@ jobs:
 
       - name: Build and test casino frontend
         uses: ./.github/actions/frontend-build
+        with:
+          test-mode: ${{ needs.repository-contract.outputs.test_mode }}
+          test-files: ${{ needs.repository-contract.outputs.frontend_tests }}
 
-      # Export after Vite rebuilds dist, and before MSBuild globs package it.
+      # Vite empties dist. Restore only an exact, previously smoke-tested export.
+      - name: Restore exact Manor Web export cache
+        id: manor-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/casino-manor-web-cache
+          key: manor-web-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('games/**', 'tools/build_manor_bonus_web.ps1', 'tools/godot_toolchain.ps1', 'tools/sync_godot_cursor.py', 'tools/smart_ci.py', '.github/actions/godot-toolchain-cache/action.yml') }}
+      - name: Verify reusable Manor Web export
+        id: manor-export
+        shell: pwsh
+        env:
+          CACHE_KEY: ${{ steps.manor-cache.outputs.cache-primary-key }}
+          CACHE_HIT: ${{ steps.manor-cache.outputs.cache-hit }}
+          TEST_MODE: ${{ needs.repository-contract.outputs.test_mode }}
+        run: |
+          $reuse = $false
+          if ($env:CACHE_HIT -eq 'true' -and $env:TEST_MODE -eq 'selective') {
+            python tools/smart_ci.py --restore (Join-Path $env:RUNNER_TEMP 'casino-manor-web-cache') frontend/dist/manor3d $env:CACHE_KEY
+            $reuse = $LASTEXITCODE -eq 0
+            if (!$reuse) { Write-Warning 'Godot cache invalid; rebuilding the export.' }
+          }
+          "reused=$($reuse.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          if (!$reuse -and (Test-Path frontend/dist/manor3d)) { Remove-Item frontend/dist/manor3d -Recurse -Force }
+          exit 0
       - name: Cache pinned Godot Windows toolchain
+        if: steps.manor-export.outputs.reused != 'true'
         uses: ./.github/actions/godot-toolchain-cache
 
       - name: Import, smoke-test and export Godot Manor bonus for WebView2
+        if: steps.manor-export.outputs.reused != 'true'
         shell: pwsh
         run: ./tools/build_manor_bonus_web.ps1 -OutputDirectory frontend/dist/manor3d
+      - name: Seal verified Manor Web export
+        if: steps.manor-export.outputs.reused != 'true' && steps.manor-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        env:
+          CACHE_KEY: ${{ steps.manor-cache.outputs.cache-primary-key }}
+        run: python tools/smart_ci.py --seal frontend/dist/manor3d (Join-Path $env:RUNNER_TEMP 'casino-manor-web-cache') $env:CACHE_KEY
+      - name: Save exact Manor Web export cache
+        if: steps.manor-export.outputs.reused != 'true' && steps.manor-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/casino-manor-web-cache
+          key: ${{ steps.manor-cache.outputs.cache-primary-key }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -256,8 +320,23 @@ jobs:
       - name: Build
         run: dotnet build BlackjackCasino.sln --configuration Release --no-restore -p:Version=${{ env.VERSION }}
 
-      - name: Test full .NET suite
-        run: dotnet test BlackjackCasino.sln --configuration Release --no-build --logger trx --results-directory TestResults ${{ github.ref == 'refs/heads/main' && '--collect:"XPlat Code Coverage"' || '' }}
+      - name: Test .NET suite (impact-selected or full)
+        shell: pwsh
+        env:
+          TEST_MODE: ${{ needs.repository-contract.outputs.test_mode }}
+          TEST_FILTER: ${{ needs.repository-contract.outputs.dotnet_filter }}
+        run: |
+          $testArgs = @('test', 'BlackjackCasino.sln', '--configuration', 'Release', '--no-build', '--logger', 'trx', '--results-directory', 'TestResults')
+          if ($env:TEST_MODE -eq 'selective' -and $env:TEST_FILTER) { $testArgs += @('--filter', $env:TEST_FILTER) }
+          if ('${{ github.ref }}' -eq 'refs/heads/main') { $testArgs += '--collect:XPlat Code Coverage' }
+          dotnet @testArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $reports = @(Get-ChildItem TestResults -Filter '*.trx' -Recurse)
+          if (!$reports.Count) { throw 'No .NET test result produced.' }
+          $total = 0
+          foreach ($report in $reports) { [xml]$result = Get-Content $report.FullName -Raw; $total += [int]$result.TestRun.ResultSummary.Counters.executed }
+          if ($total -eq 0) { throw 'No .NET tests executed.' }
+          Write-Host "Smart CI .NET executed: $total tests"
 
       - name: Upload test results
         if: always()
@@ -346,6 +425,7 @@ jobs:
         env:
           CASINO_EXPECT_RELEASE_NEWS: ${{ inputs.development && '1' || '' }}
           CASINO_WEB_SMOKE_FAST: ${{ needs.repository-contract.outputs.regression == 'true' && '0' || '1' }}
+          CASINO_WEB_SMOKE_AREAS: ${{ needs.repository-contract.outputs.test_areas }}
         run: |
           New-Item -ItemType Directory -Path artifacts/native-runtime-smoke -Force | Out-Null
           $app = (Resolve-Path artifacts/app/BlackjackCasino.NativeShell.exe).Path

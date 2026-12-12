@@ -4,6 +4,12 @@ inputs:
   run-tests:
     description: Run the frontend test suite before the production build.
     default: 'true'
+  test-mode:
+    description: full or selective; unknown values run the full suite.
+    default: 'full'
+  test-files:
+    description: JSON array of selected Vitest file paths relative to frontend.
+    default: '[]'
 runs:
   using: composite
   steps:
@@ -22,7 +28,24 @@ runs:
       working-directory: frontend
       env:
         npm_config_ignore_scripts: 'true'
-      run: npm test
+        SMART_TEST_MODE: ${{ inputs.test-mode }}
+        SMART_TEST_FILES: ${{ inputs.test-files }}
+      run: |
+        if ($env:SMART_TEST_MODE -ne 'selective') {
+          npm test
+          exit $LASTEXITCODE
+        }
+        $files = @($env:SMART_TEST_FILES | ConvertFrom-Json)
+        if (!$files.Count -or @($files | Where-Object { !(Test-Path $_ -PathType Leaf) }).Count) {
+          Write-Warning 'Empty or invalid frontend selection; running all tests.'
+          npm test
+          exit $LASTEXITCODE
+        }
+        node --test scripts/sync-assets.selfcheck.mjs scripts/write-license-notices.selfcheck.mjs
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        Write-Host "Smart CI frontend selected $($files.Count) test files"
+        npx --no-install vitest run @files
+        exit $LASTEXITCODE
     - name: Type-check and build React/PixiJS
       shell: pwsh
       working-directory: frontend

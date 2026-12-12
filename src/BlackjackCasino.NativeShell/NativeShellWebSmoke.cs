@@ -26,7 +26,32 @@ internal static class NativeShellWebSmoke
             "blackjack-native-web-smoke-" + Guid.NewGuid().ToString("N"));
         int result = 1;
         bool fullRegression = Environment.GetEnvironmentVariable("CASINO_WEB_SMOKE_FAST") != "1";
-        Console.WriteLine(fullRegression ? "WebView2 full regression" : "WebView2 fast packaged smoke");
+        var areas = (Environment.GetEnvironmentVariable("CASINO_WEB_SMOKE_AREAS") ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToHashSet(StringComparer.Ordinal);
+        var routeAreas = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["blackjack"] = "blackjack", ["roulette"] = "roulette", ["texas-holdem"] = "poker",
+            ["reels"] = "reels", ["indian-ruby"] = "ruby", ["neon-vault"] = "neonvault",
+            ["nine-lives"] = "ninelives", ["casino-empire"] = "empire", ["chill-lounge"] = "lounge",
+            ["midnight-merge"] = "merge", ["midnight-dice"] = "dice", ["midnight-manor"] = "manor"
+        };
+        var knownAreas = routeAreas.Values.Concat(new[]
+        {
+            "slots", "tables", "lounge-shared", "gambit", "district", "arcade", "valley", "hotline", "jewels",
+            "chess", "sudoku", "solitaire", "wordsearch", "memory", "jigsaw", "minesweeper",
+            "puzzles", "adventure", "towerdefense", "singularity", "scratchcards"
+        }).ToHashSet(StringComparer.Ordinal);
+        // Missing/unknown scope or a newly registered route preserves the old
+        // all-route smoke rather than silently skipping an unmapped game.
+        bool scoped = !fullRegression && areas.Count > 0 && areas.All(knownAreas.Contains)
+            && NativeRouteCatalog.WebRoutes.All(route => routeAreas.ContainsKey(route.WebModeId!));
+        bool SelectedRoute(string mode) => routeAreas.TryGetValue(mode, out string? area) && areas.Contains(area);
+        bool SelectedLounge(string area) => fullRegression || areas.Contains("lounge-shared") || areas.Contains(area);
+        bool testGambit = !scoped || areas.Contains("gambit");
+        bool testValley = fullRegression || (scoped && areas.Contains("valley"));
+        Console.WriteLine(fullRegression ? "WebView2 full regression" :
+            scoped ? "WebView2 impact smoke: " + string.Join(", ", areas.OrderBy(x => x)) : "WebView2 fast packaged smoke");
         // Exercise the complete read-only legacy-import route before opening a
         // real Windows WebView2 session. All files are synthetic and temporary.
         string legacy = Path.Combine(root, "legacy");
@@ -557,7 +582,8 @@ internal static class NativeShellWebSmoke
 
                 foreach (string mode in new[]
                     { "blackjack", "roulette", "texas-holdem", "reels", "indian-ruby", "neon-vault", "nine-lives", "casino-empire", "chill-lounge", "midnight-merge",
-                        "midnight-dice", "midnight-manor" }.Concat(NativeRouteCatalog.WebRoutes.Select(route => route.WebModeId!)).Distinct(StringComparer.Ordinal))
+                        "midnight-dice", "midnight-manor" }.Concat(NativeRouteCatalog.WebRoutes.Select(route => route.WebModeId!)).Distinct(StringComparer.Ordinal)
+                        .Where(mode => !scoped || mode == "blackjack" || SelectedRoute(mode)))
                 {
                     // Move the real Windows pointer inside the transitioning
                     // viewport. Without this probe earlier tests stayed green
@@ -626,7 +652,7 @@ internal static class NativeShellWebSmoke
                             }
                             if (!responsive)
                                 throw new InvalidOperationException($"{mode}: missing responsive CSS at {target.Width} × {target.Height}.");
-                            if (!fullRegression) continue;
+                            if (!fullRegression && !(scoped && SelectedRoute(mode))) continue;
                             if (mode == "texas-holdem")
                             {
                                 async Task PokerWait(string probe,string label)
@@ -753,6 +779,8 @@ internal static class NativeShellWebSmoke
                                 }
                                 if (!loungeOk)
                                     throw new InvalidOperationException("Chill Lounge header, catalog or QHD card bounds failed at " + target.Width);
+                                if (SelectedLounge("chess"))
+                                {
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-chess')?.click()");
                                 async Task WaitChess(string script, string label)
                                 {
@@ -785,6 +813,9 @@ internal static class NativeShellWebSmoke
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chess-open .chill-exit')?.click()");
                                 await WaitChess("Boolean(document.querySelector('.chill-grid .chill-chess'))", "return to Lounge");
                                 Console.WriteLine("PASS: Midnight Chess native match and desktop layout at " + target.Width + "x" + target.Height);
+                                }
+                                if (SelectedLounge("jewels"))
+                                {
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-jewels')?.click()");
                                 async Task WaitJewels(string script,string label)
                                 {
@@ -919,6 +950,7 @@ internal static class NativeShellWebSmoke
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewels-open .chill-exit')?.click()");
                                 await WaitJewels("Boolean(document.querySelector('.chill-grid .chill-jewels'))","return to Lounge");
                                 Console.WriteLine("PASS: Midnight Jewels native cascade and desktop layout at "+target.Width+"x"+target.Height);
+                                }
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.mastery-entry')?.click()");
                                 const string masteryProbe = """
                                     (()=>{const shell=document.querySelector('.mastery-open'),header=shell?.querySelector('.chill-header'),
@@ -969,6 +1001,8 @@ internal static class NativeShellWebSmoke
                                     }
                                     throw new InvalidOperationException("Mahjong " + label + " at " + target.Width);
                                 }
+                                if (SelectedLounge("singularity"))
+                                {
                                 // Developer-only prototype must have an explicit entry without displacing any
                                 // of the twelve regular games from the default gallery.
                                 await WaitMahjong("Boolean(document.querySelector('.chill-mahjong')&&document.querySelector('.chill-nonograms')&&document.querySelector('[data-gallery-filter=development]'))", "regular gallery and developer filter");
@@ -1005,6 +1039,9 @@ internal static class NativeShellWebSmoke
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=all]')?.click()");
                                 await WaitMahjong("Boolean(document.querySelector('.chill-mahjong')&&document.querySelectorAll('.chill-grid .chill-card').length>=1)", "regular gallery restored");
                                 Console.WriteLine("PASS: developer Singularity entry and regular Lounge gallery at "+target.Width+"x"+target.Height);
+                                }
+                                if (SelectedLounge("puzzles"))
+                                {
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-mahjong')?.click()");
                                 await WaitMahjong("Boolean(document.querySelector('.mahjong-library'))", "level selection");
                                 foreach (int level in new[] { 0, 7, 15, 22, 29 })
@@ -1101,6 +1138,7 @@ internal static class NativeShellWebSmoke
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-header .chill-exit')?.click()");
                                 await WaitMahjong("Boolean(document.querySelector('.chill-grid .chill-nonograms'))", "Nonograms return to lounge");
                                 Console.WriteLine("PASS: representative Nonograms fit " + target.Width + "x" + target.Height);
+                                }
                             }
                             if (mode == "nine-lives")
                             {
@@ -1377,13 +1415,6 @@ internal static class NativeShellWebSmoke
                 await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('dialog.casino-news-editorial .news-editorial-enter')?.click()");
                 Console.WriteLine("PASS: one-time native startup News and manual reopen.");
-                // Gambit is an in-lobby React surface, not a separate native route.
-                // Inspect real DOM geometry after all global and game skins have cascaded.
-                await form.BrowserCore.ExecuteScriptAsync(
-                    "document.querySelector('.lobby-nav [data-nav-icon=adventure]')?.closest('button')?.click()");
-                await Task.Delay(250);
-                await form.BrowserCore.ExecuteScriptAsync(
-                    "document.querySelector('[data-lobby-id=midnight-gambit] .lobby-gold-button')?.click()");
                 async Task RequireGambitAsync(string script, string failure)
                 {
                     for (int attempt = 0; attempt < StartupPollAttempts; attempt++)
@@ -1393,6 +1424,15 @@ internal static class NativeShellWebSmoke
                     }
                     throw new InvalidOperationException(failure);
                 }
+                if (testGambit)
+                {
+                // Gambit is an in-lobby React surface, not a separate native route.
+                // Inspect real DOM geometry after all global and game skins have cascaded.
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('.lobby-nav [data-nav-icon=adventure]')?.closest('button')?.click()");
+                await Task.Delay(250);
+                await form.BrowserCore.ExecuteScriptAsync(
+                    "document.querySelector('[data-lobby-id=midnight-gambit] .lobby-gold-button')?.click()");
                 const string arrowGeometry = """
                     (() => {
                       const container = document.querySelector('dialog[open]') ||
@@ -1509,6 +1549,7 @@ internal static class NativeShellWebSmoke
                 await ClickStoryAsync(".gambit-back");
                 await RequireGambitAsync("!document.querySelector('.gambit-fullscreen')", "Gambit did not return to the lobby.");
                 Console.WriteLine("PASS: Gambit native arrow geometry and mastery portrait bounds.");
+                }
                 await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('.lobby-nav [data-nav-icon=relax]')?.closest('button')?.click()");
                 await Task.Delay(250);
@@ -1538,7 +1579,7 @@ internal static class NativeShellWebSmoke
                     window.chrome.webview.postMessage({type:'lobby.valley.ready',version:1,operation:'list',requestId:window.__valleyAccessProbe.requestId});
                     """);
                 await RequireGambitAsync("window.__valleyAccessProbe.replied===true", "Developer profile could not list native Valley saves.");
-                if (fullRegression)
+                if (testValley)
                 {
                 await form.BrowserCore.ExecuteScriptAsync(
                     "document.querySelector('[data-lobby-id=midnight-valley] .lobby-gold-button')?.click()");
@@ -1819,8 +1860,8 @@ internal static class NativeShellWebSmoke
                 await Task.Delay(350);
                 if (await form.BrowserCore.ExecuteScriptAsync("window.__valleyAccessProbe.replied") != "false")
                     throw new InvalidOperationException("Disabled developer profile could still list native Valley saves.");
-                Console.WriteLine("PASS: normal profiles hide Valley and reject valid native requests; developer profiles enter and reenter directly; disabling access hides Valley and F8.");
-                if (fullRegression)
+                Console.WriteLine("PASS: developer profile access, native endpoint authorization and F8 gating.");
+                if (testValley)
                     Console.WriteLine("PASS: Valley native farm, persistence, inventory, docked asset editor and integer pixel zoom.");
                 Console.WriteLine("PASS: WPF-free native React casino lobby.");
                 result = 0;
