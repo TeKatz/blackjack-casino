@@ -1,12 +1,12 @@
-import {cellKey,isRoad,at,isService,SERVICE_RULES,isOffice,isRecreation} from './districtModel';
+import {cellKey,isRoad,at,isService,SERVICE_RULES,isOffice,isRecreation,isUtility,UTILITY_RULES} from './districtModel';
 import type {City,Kind,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
-export const GOODS=['food','consumer','materials','industrial'] as const;
+export const GOODS=['food','consumer','materials','industrial','metals','technology'] as const;
 export type Good=typeof GOODS[number];
 export type Stock=Record<Good,number>;
 export type Taxes={residential:number;commercial:number;industrial:number};
 export const defaultTaxes:Taxes={residential:10,commercial:10,industrial:10};
-export const stock=(food=0,consumer=0,materials=0,industrial=0):Stock=>({food,consumer,materials,industrial});
+export const stock=(food=0,consumer=0,materials=0,industrial=0,metals=0,technology=0):Stock=>({food,consumer,materials,industrial,metals,technology});
 export type Inventory={kind:Kind;input:Stock;output:Stock};
 type Rates={production:Stock;use:Stock;sold:Stock;imports:Stock;exports:Stock;delivered:Stock};
 const rates=():Rates=>({production:stock(),use:stock(),sold:stock(),imports:stock(),exports:stock(),delivered:stock()});
@@ -23,10 +23,14 @@ export const recipes:Partial<Record<Kind,{output:Stock;input:Stock;capacity:numb
  logistics:{output:stock(),input:stock(),capacity:240,warehouse:true},
  'large-factory':{output:stock(0,40,70,55),input:stock(0,0,10),capacity:90},
  tank:{output:stock(),input:stock(),capacity:35,warehouse:true},
+ 'materials-plant':{output:stock(0,0,60),input:stock(0,0,0,8),capacity:120},
+ metalworks:{output:stock(0,0,0,0,48),input:stock(0,0,14,12),capacity:120},
+ 'technology-plant':{output:stock(0,0,0,0,0,32),input:stock(0,0,0,14,18),capacity:100},
+ 'distribution-center':{output:stock(),input:stock(),capacity:400,warehouse:true},
  shop:{output:stock(),input:stock(),capacity:40}
 };
 const roadCosts:Partial<Record<Kind,number>>={'country-road':.12,road:.24,avenue:.65,highway:1.2};
-const price:Stock=stock(1.3,2.1,1.8,2.6);
+const price:Stock=stock(1.3,2.1,1.8,2.6,4.2,7.5);
 type Node={lot:Lot;key:string;recipe:NonNullable<typeof recipes[Kind]>;access:number;bonus:number};
 type Profile={nodes:Node[];retail:number;offices:number;maintenance:number;jobs:number;storage:number};
 const profiles=new WeakMap<City,Profile>();
@@ -40,6 +44,7 @@ export function marketProfile(city:City):Profile{
   if(isOffice(lot.kind))p.offices+=jobsFor(lot.kind)*access;
   if(isRoad(lot.kind))p.maintenance+=roadCosts[lot.kind]??0;
   else if(isService(lot.kind))p.maintenance+=SERVICE_RULES[lot.kind].maintenance;
+   else if(isUtility(lot.kind))p.maintenance+=UTILITY_RULES[lot.kind].maintenance;
    else if(isRecreation(lot.kind))p.maintenance+=1.2;
    else if(lot.kind==='park'||lot.kind==='tree')p.maintenance+=lot.kind==='park'?.4:.06;
  }
@@ -48,7 +53,7 @@ export function marketProfile(city:City):Profile{
 export function nodeStock(state:MarketState,key:string,kind:Kind):Inventory{
  const old=state.nodes?.[key];return old?.kind===kind?old:{kind,input:stock(),output:stock()};
 }
-export type Shipment={from:string|null;to:string|null;fromKind:Kind|null;toKind:Kind|null;good:Good;amount:number};
+export type Shipment={from:string|null;to:string|null;fromKind:Kind|null;toKind:Kind|null;good:Good;amount:number;projectId?:string};
 export function inputTarget(kind:Kind,g:Good):number{
  const r=recipes[kind];if(!r)return 0;
  if(kind==='shop')return g==='food'||g==='consumer'?r.capacity:0;
@@ -70,7 +75,7 @@ export function settleShipment(city:City,state:MarketState,c:Shipment):MarketSta
  if(src&&c.from!==null)nodes[c.from]={...src,output:{...src.output,[c.good]:Math.max(0,src.output[c.good]-c.amount)}};
  if(dst&&c.to!==null)nodes[c.to]={...dst,[destChannel]:{...dst[destChannel],[c.good]:dst[destChannel][c.good]+c.amount}};
  if(c.from===null)nextPending.imports[c.good]+=c.amount;
- else if(c.to===null)nextPending.exports[c.good]+=c.amount;
+ else if(c.to===null){if(!c.projectId)nextPending.exports[c.good]+=c.amount;}
  else if(!recipes[from!.kind]?.warehouse)nextPending.delivered[c.good]+=c.amount;
  return {...state,nodes,pending:nextPending};
 }
@@ -95,7 +100,7 @@ export function marketReport(city:City,population:number,capacity:number,workers
  const vacancy=capacity?clamp((capacity-population)/capacity):0;
  return {goods,finance,coverage,staffing,retailCapacity:local?p.nodes.reduce((sum,n)=>sum+(n.lot.kind==='shop'?32*n.access*(local.get(n.key)??0):0),0):p.retail*staffing,storage:Math.max(1,p.storage*2),industryIncome:finance.industrial,commerceIncome:finance.commercial,demand:{residential:Math.round(clamp((1-vacancy)*.65+happiness/100*.20+(workers?employed/workers:.5)*.15)*100),commercial:Math.round((1-coverage)*100),industrial:Math.round(clamp((totalDemand?shortage/totalDemand:0)*.72+(workers?Math.max(0,workers-employed)/workers:0)*.28)*100)}};
 }
-export function stepMarket(city:City,population:number,employed:number,state:MarketState,seconds:number,local?:ReadonlyMap<string,number>):{state:MarketState;cash:number}{
+export function stepMarket(city:City,population:number,employed:number,state:MarketState,seconds:number,local?:ReadonlyMap<string,number>,utilityFactors?:ReadonlyMap<string,number>):{state:MarketState;cash:number}{
  const p=marketProfile(city),staffing=p.jobs?clamp(employed/p.jobs):0,dt=seconds/60,actual=rates(),nodes:Record<string,Inventory>={},legacy={...state.stock};
  const pending=state.pending??trade();
  for(const g of GOODS){actual.imports[g]=pending.imports[g]/dt;actual.exports[g]=pending.exports[g]/dt;actual.delivered[g]=pending.delivered[g]/dt;}
@@ -107,7 +112,7 @@ export function stepMarket(city:City,population:number,employed:number,state:Mar
    const scale=clamp(maxSales/Math.max(.000001,desired.food+desired.consumer));
    for(const g of GOODS){const sold=Math.min(inv.input[g],desired[g]*scale*dt);inv.input[g]-=sold;actual.sold[g]+=sold/dt;}
   }else if(!n.recipe.warehouse){
-   let factor=(local?.get(n.key)??staffing)*n.access*n.bonus;
+   let factor=(local?.get(n.key)??staffing)*n.access*n.bonus*(utilityFactors?.get(n.key)??1);
    for(const g of GOODS){if(n.recipe.input[g])factor=Math.min(factor,inv.input[g]/(n.recipe.input[g]*dt));if(n.recipe.output[g])factor=Math.min(factor,Math.max(0,n.recipe.capacity-inv.output[g])/(n.recipe.output[g]*dt));}
    for(const g of GOODS){const use=n.recipe.input[g]*factor*dt,out=n.recipe.output[g]*factor*dt;inv.input[g]=Math.max(0,inv.input[g]-use);inv.output[g]+=out;actual.use[g]+=use/dt;actual.production[g]+=out/dt;}
   }
@@ -118,13 +123,20 @@ export function stepMarket(city:City,population:number,employed:number,state:Mar
  for(const k of Object.keys(smooth) as (keyof Rates)[])for(const g of GOODS)smooth[k][g]=previous[k][g]+(actual[k][g]-previous[k][g])*weight;
  return {state:{stock:legacy,taxes:state.taxes,nodes,rates:smooth,pending:trade()},cash:finances(p,population,staffing,state.taxes,actual,officeStaffing).net*dt};
 }
-const validStock=(v:unknown):v is Stock=>!!v&&typeof v==='object'&&GOODS.every(g=>Number.isFinite((v as Stock)[g])&&(v as Stock)[g]>=0&&(v as Stock)[g]<=1e9);
+// Version-2 saves predating Industrial Revolution omit the two new goods.
+// Validate all old values, accept absent new fields only, and normalize every stock.
+function normalizeStock(v:unknown):Stock|null{
+ if(!v||typeof v!=='object'||Array.isArray(v))return null;
+ const raw=v as Partial<Stock>,out=stock();
+ for(const g of GOODS){const x=raw[g];if(x===undefined&&(g==='metals'||g==='technology'))continue;if(typeof x!=='number'||!Number.isFinite(x)||x<0||x>1e9)return null;out[g]=x;}
+ return out;
+}
 export function decodeMarket(raw:unknown):MarketState|null{
- if(!raw||typeof raw!=='object')return null;const r=raw as MarketState;
- if(!validStock(r.stock)||!r.taxes||!(['residential','commercial','industrial'] as const).every(k=>Number.isInteger(r.taxes[k])&&r.taxes[k]>=5&&r.taxes[k]<=15))return null;
- const result:MarketState={stock:{...r.stock},taxes:{...r.taxes}};
- if(r.nodes!==undefined){if(!r.nodes||typeof r.nodes!=='object'||Array.isArray(r.nodes)||Object.keys(r.nodes).length>14400)return null;const nodes:Record<string,Inventory>={};for(const [k,v] of Object.entries(r.nodes)){if(!/^\d{1,3}:\d{1,3}$/.test(k)||!v||!recipes[v.kind]||!validStock(v.input)||!validStock(v.output))return null;nodes[k]={kind:v.kind,input:{...v.input},output:{...v.output}};}result.nodes=nodes;}
- if(r.rates!==undefined){if(!r.rates||!(Object.keys(rates()) as (keyof Rates)[]).every(k=>validStock(r.rates![k])))return null;result.rates=r.rates;}
- if(r.pending!==undefined){if(!r.pending||!(Object.keys(trade()) as (keyof Trade)[]).every(k=>validStock(r.pending![k])))return null;result.pending=r.pending;}
+ if(!raw||typeof raw!=='object')return null;const r=raw as MarketState,s=normalizeStock(r.stock);
+ if(!s||!r.taxes||!(['residential','commercial','industrial'] as const).every(k=>Number.isInteger(r.taxes[k])&&r.taxes[k]>=5&&r.taxes[k]<=15))return null;
+ const result:MarketState={stock:s,taxes:{...r.taxes}};
+ if(r.nodes!==undefined){if(!r.nodes||typeof r.nodes!=='object'||Array.isArray(r.nodes)||Object.keys(r.nodes).length>14400)return null;const nodes:Record<string,Inventory>={};for(const [k,v] of Object.entries(r.nodes)){if(!/^\d{1,3}:\d{1,3}$/.test(k)||!v||!recipes[v.kind])return null;const input=normalizeStock(v.input),output=normalizeStock(v.output);if(!input||!output)return null;nodes[k]={kind:v.kind,input,output};}result.nodes=nodes;}
+ if(r.rates!==undefined){if(!r.rates||typeof r.rates!=='object')return null;const normalized=rates();for(const k of Object.keys(normalized) as (keyof Rates)[]){const value=normalizeStock(r.rates[k]);if(!value)return null;normalized[k]=value;}result.rates=normalized;}
+ if(r.pending!==undefined){if(!r.pending||typeof r.pending!=='object')return null;const normalized=trade();for(const k of Object.keys(normalized) as (keyof Trade)[]){const value=normalizeStock(r.pending[k]);if(!value)return null;normalized[k]=value;}result.pending=normalized;}
  return result;
 }

@@ -208,3 +208,21 @@
 .district-milestone-grid article[data-complete=true]{border-color:#6ba584}
 .district-milestone-grid article[data-complete=true] h4{color:#a7e4b7}
 @media(max-width:900px){.district-market-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.district-rank-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Industrial Revolution: compact board supply indicators and voluntary contracts. */
+.district-utility-hud{position:absolute;top:3.3em;right:.75em;display:flex;gap:4px;align-items:center;max-width:48%;z-index:2}
+.district-utility-hud button{font-size:.77em;padding:.35em .6em;border-color:#41655d;background:#13212bef;color:#bce9bf;white-space:nowrap}
+.district-utility-hud button[data-low=true]{color:#ffcb91;border-color:#ae8255}
+.district-utility-hud .district-project-shortcut{color:#a7d7f0}
+.district-utility-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.district-utility-summary article,.district-projects article{display:grid;gap:8px;padding:12px;border:1px solid #405b55;border-radius:9px;background:#172b32}
+.district-utility-summary small,.district-project-heading small,.district-project-heading p,.district-project-stage{font-size:.85em;color:#abc2b8;margin:0}
+.district-market-tabs{grid-template-columns:repeat(7,minmax(0,1fr))}
+.district-projects article[data-active=true]{border-color:#75a9c5}
+.district-projects article[data-complete=true]{border-color:#6ba584}
+.district-project-heading,.district-project-actions{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.district-project-heading>strong{font-size:1.75em;color:#b8e4ba;font-variant-numeric:tabular-nums}
+.district-project-resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.district-project-resources>div{display:grid;gap:4px}
+.district-project-stage{color:#a9d8bd}
+@media(max-width:900px){.district-market-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.district-utility-hud{top:3.6em;max-width:65%;flex-wrap:wrap;justify-content:flex-end}}

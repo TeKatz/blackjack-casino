@@ -35,6 +35,15 @@ export const BUILDINGS=[
  {"id":"botanical-garden","pack":"kenney/nature-2.1","file":"tree_oak_fall","en":"Botanical garden","de":"Botanischer Garten","category":"nature","cost":650,"capacity":0,"rank":2},
  {"id":"civic-plaza","pack":"kenney/nature-2.1","file":"statue_obelisk","en":"Civic plaza","de":"Stadtplatz","category":"nature","cost":1100,"capacity":0,"rank":3},
  {"id":"recreation-park","pack":"kenney/nature-2.1","file":"tree_detailed","en":"Recreation park","de":"Erholungspark","category":"nature","cost":850,"capacity":0,"rank":2},
+ {"id":"materials-plant","file":"building-a","en":"Materials plant","de":"Baustoffwerk","cost":1800,"rank":2,"pack":"kenney/industrial-2.0","category":"industrial","capacity":0},
+ {"id":"metalworks","file":"building-r","en":"Metalworks","de":"Metallwerk","cost":2900,"rank":3,"pack":"kenney/industrial-2.0","category":"industrial","capacity":0},
+ {"id":"technology-plant","file":"building-s","en":"Technology plant","de":"Technologiewerk","cost":5800,"rank":5,"pack":"kenney/industrial-2.0","category":"industrial","capacity":0},
+ {"id":"distribution-center","file":"building-t","en":"Distribution center","de":"Verteilzentrum","cost":3300,"rank":4,"pack":"kenney/industrial-2.0","category":"industrial","capacity":0},
+ {"id":"wind-turbine","file":"windmill","en":"Wind turbine","de":"Windkraftanlage","cost":850,"rank":1,"pack":"kenney/industrial-2.0","category":"industrial","capacity":0},
+ {"id":"solar-farm","file":"solar-panel-landscape-group","en":"Solar array","de":"Solarpark","cost":650,"rank":1,"pack":"kenney/industrial-2.0","category":"industrial","capacity":0},
+ {"id":"power-station","file":"building-f","en":"Power station","de":"Kraftwerk","cost":3500,"rank":3,"pack":"kenney/industrial-2.0","category":"industrial","capacity":0},
+ {"id":"water-tower","file":"water-tower","en":"Water tower","de":"Wasserturm","cost":750,"rank":1,"pack":"kenney/industrial-2.0","category":"industrial","capacity":0},
+ {"id":"waterworks","file":"building-l","en":"Waterworks","de":"Wasserwerk","cost":2700,"rank":3,"pack":"kenney/industrial-2.0","category":"industrial","capacity":0},
  {id:'country-road',pack:'roads',file:'road-straight',en:'Country road',de:'Landstraße',category:'infrastructure',cost:15,capacity:0,rank:0},
  {id:'avenue',pack:'roads',file:'road-straight',en:'Main road',de:'Hauptstraße',category:'infrastructure',cost:75,capacity:0,rank:1},
  {id:'highway',pack:'roads',file:'road-straight',en:'Highway',de:'Highway',category:'infrastructure',cost:150,capacity:0,rank:2},
@@ -73,6 +82,15 @@ export const SERVICE_RULES={
 export const isService=(kind:Kind):kind is ServiceKind=>(SERVICE_KINDS as readonly Kind[]).includes(kind);
 export type RoadKind='country-road'|'road'|'avenue'|'highway';
 export const isRoad=(kind:Kind):kind is RoadKind=>kind==='road'||kind==='country-road'||kind==='avenue'||kind==='highway';
+export const UTILITY_RULES={
+ 'wind-turbine':{power:100,water:0,jobs:2,maintenance:3,clean:true},
+ 'solar-farm':{power:75,water:0,jobs:1,maintenance:2,clean:true},
+ 'power-station':{power:350,water:0,jobs:12,maintenance:14,clean:false},
+ 'water-tower':{power:0,water:150,jobs:2,maintenance:3,clean:true},
+ waterworks:{power:0,water:400,jobs:8,maintenance:9,clean:true}
+} as const;
+export type UtilityKind=keyof typeof UTILITY_RULES;
+export const isUtility=(kind:Kind):kind is UtilityKind=>Object.prototype.hasOwnProperty.call(UTILITY_RULES,kind);
 export const isOffice=(kind:Kind)=>kind==='office'||kind==='office-tower'||kind==='business-skyscraper';
 export const isRecreation=(kind:Kind)=>kind==='botanical-garden'||kind==='civic-plaza'||kind==='recreation-park';
 export const isAccessRoad=(kind:Kind)=>isRoad(kind)&&kind!=='highway';

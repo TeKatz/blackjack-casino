@@ -5,6 +5,8 @@ import {DistrictTraffic,trafficGraph} from './districtTraffic';
 import {networkCity} from './districtModel';
 import {populationReport} from './districtPopulation';
 import {autoDevelopment,eligibleDevelopment} from './districtUrban';
+import {stock,initialMarket,decodeMarket} from './districtMarket';
+import {acceptProject,projectComplete,projectProgress,toggleProjectPause} from './districtProjects';
 import {roadShape,roadMask,cellKey,groundCell,cameraBasis} from './districtModel';
 describe('District foundations',()=>{
  it('charges only successful construction and refunds less than cost',()=>{
@@ -159,4 +161,34 @@ it('adds high-density capacity and permanent milestones without changing low-den
  const populated={...next,population:100};const achieved=tick(populated,1);expect(achieved.milestones).toContain('population-100');
  expect(tick(achieved,1).milestones).toEqual(achieved.milestones);
  expect(decodeWorld(JSON.stringify(achieved),'sandbox')).toEqual(achieved);
+});
+
+it('migrates old goods, supplies road-connected utilities and credits regional freight only on settlement',()=>{
+ const old={food:5,consumer:3,materials:7,industrial:2};
+ expect(decodeMarket({stock:old,taxes:{residential:10,commercial:10,industrial:10}})?.stock).toEqual(stock(5,3,7,2));
+ let w={...initialWorld('career',41721,12),rank:3,cash:50000};
+ w=build(w,{x:1,z:1},'house-g');w=build(w,{x:2,z:1},'house-g');
+ w=build(w,{x:4,z:3},'materials-plant');w=build(w,{x:4,z:4},'road');
+ w=build(w,{x:5,z:4},'wind-turbine');w=build(w,{x:3,z:4},'water-tower');
+ expect(metrics(w).utilities.facilities.get('5:4')?.connected).toBe(true);
+ expect(metrics(w).utilities.capacity.power).toBeGreaterThan(100);
+ expect(metrics(w).utilities.capacity.water).toBeGreaterThan(100);
+ expect(acceptProject({...w,rank:0},'regional-depot').projects).toBeUndefined();
+ w=acceptProject(w,'regional-depot');
+ const state=initialMarket();
+ w={...w,market:{...state,nodes:{'4:3':{kind:'materials-plant',input:stock(),output:stock(0,0,120)}}}};
+ const cargo={from:'4:3',to:null,fromKind:'materials-plant',toKind:null,good:'materials',amount:12,projectId:'regional-depot'} as const;
+ expect(projectProgress('regional-depot',w.projects!)).toBe(0);
+ expect(receiveFreight(w,{...cargo,from:'99:99'})).toBe(w);
+ w=receiveFreight(toggleProjectPause(w),cargo);
+ expect(w.projects?.delivered['regional-depot']?.materials).toBe(12);
+ expect(w.market?.nodes?.['4:3']?.output.materials).toBe(108);
+ expect(w.market?.pending?.exports.materials).toBe(0);
+ expect(decodeWorld(JSON.stringify(w),'career')).toEqual(w);
+ const ready={...w,projects:{active:'regional-depot' as const,paused:false,delivered:{'regional-depot':stock(0,0,228,120)}}};
+ const complete=receiveFreight(ready,cargo);
+ expect(projectComplete('regional-depot',complete.projects!)).toBe(true);
+ expect(complete.cash).toBe(w.cash+3600);
+ expect(receiveFreight(complete,cargo)).toBe(complete);
+ expect(acceptProject(complete,'regional-depot')).toBe(complete);
 });
