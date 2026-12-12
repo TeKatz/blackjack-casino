@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {build,canExpand,decodeWorld,expand,initialWorld,loadWorld,metrics,saveWorld,tick} from './districtEconomy';
+import {build,buildRoad,planRoad,changeTax,canExpand,decodeWorld,expand,initialWorld,loadWorld,metrics,saveWorld,tick} from './districtEconomy';
 import {BUILDINGS,roadShape,roadMask,cellKey,groundCell,cameraBasis} from './districtModel';
 describe('District foundations',()=>{
  it('charges only successful construction and refunds less than cost',()=>{
@@ -48,5 +48,28 @@ describe('District foundations',()=>{
  it('picks the same cell after pan and expansion',()=>{
   const [c,s]=cameraBasis(1),x=15.5-9,z=6.5-9;
   expect(groundCell(500+83+(x*c-z*s)*40,350-21+(x*s+z*c)*20,1000,700,1,40,18,83,-21)).toEqual({x:15,z:6});
+ });
+});
+
+describe('Living Economy and road planning',()=>{
+ it('plans contiguous L-shaped roads and builds atomically without charging existing roads',()=>{
+  let w=initialWorld('career',41721,12);w=build(w,{x:2,z:2},'road');
+  const start={x:2,z:2},end={x:5,z:4},plan=planRoad(w,start,end,'road');
+  expect(plan.valid).toBe(true);expect(plan.count).toBe(5);expect(plan.cost).toBe(125);
+  expect(buildRoad(w,start,end,'road').city).toHaveLength(6);
+  expect(buildRoad(w,start,end,'road').cash).toBe(w.cash-125);
+  const poor={...w,cash:50};expect(buildRoad(poor,start,end,'road')).toBe(poor);
+  const blocked=build(w,{x:3,z:2},'house-a');expect(buildRoad(blocked,start,end,'road')).toBe(blocked);
+  expect(planRoad(blocked,start,end,'road',true).valid).toBe(true);
+ });
+ it('links output, inputs, stocks, retail and tax settings without risking insolvency',()=>{
+  let w=initialWorld('sandbox',41721,12);
+  for(const [x,z,k] of [[1,1,'house-g'],[2,1,'workshop'],[3,1,'shop'],[4,1,'warehouse']] as const)w=build(w,{x,z},k);
+  w={...w,population:60};const m=metrics(w).market;
+  expect(m.goods.food.production).toBeGreaterThan(0);expect(m.goods.industrial.imports).toBeGreaterThan(0);
+  expect(m.goods.food.sold).toBeGreaterThan(0);expect(m.storage).toBeGreaterThan(40);
+  expect(m.finance.net).toBeGreaterThanOrEqual(15);
+  const taxed=changeTax(w,'residential',15);expect(metrics(taxed).market.finance.residential).toBeGreaterThan(m.finance.residential);
+  const next=tick(taxed,5);expect(next.market).toBeDefined();expect(decodeWorld(JSON.stringify(next),'sandbox')).toEqual(next);
  });
 });

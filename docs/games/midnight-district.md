@@ -1,4 +1,4 @@
-# Midnight District — City at Scale (0.7)
+# Midnight District — Living Economy (0.8)
 
 Independent offline WebGL city builder in Relaxed. The casino balance, rewards and RNG are untouched. Kenney City Kit Suburban, Roads, Commercial, Industrial and Car Kit models are bundled locally under CC0.
 
@@ -51,3 +51,6 @@ Water polygons are clipped to the submerged portions of the exact terrain triang
 
 ## City at Scale (0.7)
 Fresh career and sandbox maps use a 120 × 120 grid in the same 25 parcels (24 × 24 lots each). Existing 60 × 60 saves retain their terrain, coordinates and ownership; start a new city to use the denser grid. Terrain mesh sampling stays at the previous world-relative density. Static building and road transforms are cached and batched by model with instanced corner heights; trees and traffic share the batching path, with individual draws as fallback. Terrain details are culled by parcel. A generated 256 × 256 repeating mipmapped material tile adds grass grain, fractured stone and sand; no additional third-party assets are required. Commercial proximity uses bounded spatial lookups, road routing uses a binary heap, and periodic economy autosaves are throttled to 15 seconds while construction and land purchases still save immediately. Actual frame times and visual quality require manual in-game validation.
+
+## Living Economy (0.8)
+Goods are simulated as aggregate per-minute flows (food, consumer goods, materials and industrial goods), with production, industrial inputs, retail demand and sales, automatic trade and per-good stocks. Warehouses, logistics centers and tanks expand stock capacity; staffing, frontage and industrial clustering affect output. The municipal ledger accounts for taxes, trade shares, upkeep, grants and a minimum positive $15/min balance. The Economy dialog pauses the simulation and exposes demand, stocks, rates, finances and three persistent tax rates (5–15%). Residential taxes affect happiness and growth. Old saves without market state load with default rates and empty stocks; no schema bump. Individual workers, logistics routing, construction-material consumption and public services are not simulated yet. Drag a selected road from start to endpoint for a contiguous straight or L-shaped preview; Shift swaps the corner, Escape cancels. Existing roads are reused, invalid routes are rejected atomically, and sandbox construction is free. Preview cost is charged only on successful release. All changes remain isolated to District.

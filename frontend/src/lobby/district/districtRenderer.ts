@@ -8,6 +8,7 @@ import {VEHICLE_MODELS,vehicleLength} from './districtTraffic';
 import type {VehiclePose,VehicleKind} from './districtTraffic';
 import {WORLD_SIZE,WATER,worldSize,parcelSize,parcelOf,landscapeKey,terrainHeight,terrainNormal,terrainBlend,terrainTrees,foundation,roadCorners,roadHeight,cellTerrain,clipWaterTriangle,parcelBorders} from './districtTerrain';
 import type {Landscape,TerrainPoint} from './districtTerrain';
+import type {RoadPlan} from './districtEconomy';
 type Color=readonly [number,number,number];
 const surfaceColors:Record<Surface,Color>={lawn:[.40,.56,.34],concrete:[.54,.55,.55],paving:[.48,.57,.60],path:[.76,.75,.66],fence:[.77,.67,.48],industrialFence:[.36,.40,.43],hedge:[.23,.43,.24],residentialZone:[.28,.82,.39],commercialZone:[.26,.59,.97],industrialZone:[.93,.67,.21],natureZone:[.34,.74,.68],foundation:[.43,.44,.39],bridge:[.43,.47,.49],roadMark:[.83,.88,.84],highwayMark:[.97,.78,.28]};
 const roadColors:Record<RoadKind,Color>={'country-road':[1.08,.88,.66],road:[.93,.96,1],avenue:[.76,.88,1.08],highway:[.60,.70,.84]};
@@ -324,7 +325,7 @@ export class DistrictRenderer{
  private drawVehicles(vehicles:readonly VehiclePose[],size:number,land:Landscape){
   for(const kind of VEHICLE_MODELS){const mesh=this.meshes.get(kind.id);if(mesh)this.drawBatch(mesh,vehicles.filter(v=>v.kind===kind.id).map(v=>({...v,lift:roadHeight(land,v.x,v.z)+.028})),size);}
  }
- render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true){
+ render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null){
   if(this.disposed)return;
   const gl=this.gl,canvas=this.canvas,rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
   const dpr=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(4500000/(rect.width*rect.height))),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
@@ -363,7 +364,7 @@ export class DistrictRenderer{
     this.draw(this.ground,lot.x,lot.z,0,value==='positive'?[.36,.95,.48]:[.97,.28,.21],size,.91,foundation(land,lot.x,lot.z)+.012);
    }
   }
-  if(hover){
+  if(hover&&!roadPreview){
    const occupied=occupiedCells.has(cellKey(hover));
    const color:readonly [number,number,number]=erase?occupied?[.74,.26,.23]:[.42,.45,.46]:!allowed?[.75,.34,.25]:[.43,.79,.53];
    this.draw(this.ground,hover.x,hover.z,0,color,size,.97,Math.max(WATER,cellTerrain(land,hover).high)+.025);
@@ -400,7 +401,17 @@ export class DistrictRenderer{
     this.draw(this.ground,lot.x+Math.cos(a)*dist,lot.z+Math.sin(a)*dist,0,effect.kind==='build'?[.77,.91,.72]:[.86,.72,.56],size,.09*(1-.5*t),Math.max(WATER,terrainHeight(land,lot.x,lot.z))+.04+.18*Math.sin(t*Math.PI),alpha);
    }
   }
-  if(hover&&kind&&kind!=='erase'&&mode!=='influence'&&!occupiedCells.has(cellKey(hover))){
+  if(roadPreview){
+   const combined=new Set(roads);for(const c of roadPreview.cells)if(c.status==='ok'||c.status==='existing')combined.add(cellKey(c));
+   for(const c of roadPreview.cells){
+    const good=c.status==='ok',existing=c.status==='existing';
+    const tint:Color=existing?[.51,.79,1]:good?[.42,.94,.52]:[1,.26,.24];
+    const shape=roadShape(roadMask(c,combined),rotation),mesh=this.meshes.get(shape.id);
+    if(good&&mesh)this.draw(mesh,c.x,c.z,shape.rotation,tint,size,1,.045,.78,roadCorners(land,c));
+    else this.draw(this.ground,c.x,c.z,0,tint,size,.94,existing?roadHeight(land,c.x,c.z)+.065:Math.max(WATER,cellTerrain(land,c).high)+.09,.72);
+   }
+  }
+  if(!roadPreview&&hover&&kind&&kind!=='erase'&&mode!=='influence'&&!occupiedCells.has(cellKey(hover))){
    const candidate:Lot={...hover,kind,rotation},n=neighborhood(candidate,layout.index);
    const shape=isRoad(kind)?roadShape(roadMask(hover,roads),rotation):{id:kind,rotation:n.zone==='nature'?rotation:frontage(n)};const mesh=this.meshes.get(shape.id);
    if(mesh)this.draw(mesh,hover.x,hover.z,shape.rotation,allowed?[.78,1,.83]:[1,.49,.49],size,isRoad(kind)||n.zone==='nature'?1:.86,isRoad(kind)?.015:foundation(land,hover.x,hover.z)+.015,.68,isRoad(kind)?roadCorners(land,hover):undefined);
