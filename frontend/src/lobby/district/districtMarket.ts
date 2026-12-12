@@ -100,7 +100,7 @@ export function marketReport(city:City,population:number,capacity:number,workers
  const vacancy=capacity?clamp((capacity-population)/capacity):0;
  return {goods,finance,coverage,staffing,retailCapacity:local?p.nodes.reduce((sum,n)=>sum+(n.lot.kind==='shop'?32*n.access*(local.get(n.key)??0):0),0):p.retail*staffing,storage:Math.max(1,p.storage*2),industryIncome:finance.industrial,commerceIncome:finance.commercial,demand:{residential:Math.round(clamp((1-vacancy)*.65+happiness/100*.20+(workers?employed/workers:.5)*.15)*100),commercial:Math.round((1-coverage)*100),industrial:Math.round(clamp((totalDemand?shortage/totalDemand:0)*.72+(workers?Math.max(0,workers-employed)/workers:0)*.28)*100)}};
 }
-export function stepMarket(city:City,population:number,employed:number,state:MarketState,seconds:number,local?:ReadonlyMap<string,number>,utilityFactors?:ReadonlyMap<string,number>):{state:MarketState;cash:number}{
+export function stepMarket(city:City,population:number,employed:number,state:MarketState,seconds:number,local?:ReadonlyMap<string,number>,utilityFactors?:ReadonlyMap<string,number>,starterRetail=0):{state:MarketState;cash:number}{
  const p=marketProfile(city),staffing=p.jobs?clamp(employed/p.jobs):0,dt=seconds/60,actual=rates(),nodes:Record<string,Inventory>={},legacy={...state.stock};
  const pending=state.pending??trade();
  for(const g of GOODS){actual.imports[g]=pending.imports[g]/dt;actual.exports[g]=pending.exports[g]/dt;actual.delivered[g]=pending.delivered[g]/dt;}
@@ -110,7 +110,7 @@ export function stepMarket(city:City,population:number,employed:number,state:Mar
   if(n.lot.kind==='shop'){
    const fraction=p.retail?32*n.access/p.retail:0,desired=stock(population*.32*fraction,population*.22*fraction),maxSales=32*n.access*(local?.get(n.key)??staffing);
    const scale=clamp(maxSales/Math.max(.000001,desired.food+desired.consumer));
-   for(const g of GOODS){const sold=Math.min(inv.input[g],desired[g]*scale*dt);inv.input[g]-=sold;actual.sold[g]+=sold/dt;}
+   for(const g of GOODS){const target=desired[g]*scale*dt;const assistance=n.access===1?Math.max(0,target-inv.input[g])*clamp(starterRetail):0;inv.input[g]+=assistance;actual.imports[g]+=assistance/dt;const sold=Math.min(inv.input[g],target);inv.input[g]-=sold;actual.sold[g]+=sold/dt;}
   }else if(!n.recipe.warehouse){
    let factor=(local?.get(n.key)??staffing)*n.access*n.bonus*(utilityFactors?.get(n.key)??1);
    for(const g of GOODS){if(n.recipe.input[g])factor=Math.min(factor,inv.input[g]/(n.recipe.input[g]*dt));if(n.recipe.output[g])factor=Math.min(factor,Math.max(0,n.recipe.capacity-inv.output[g])/(n.recipe.output[g]*dt));}

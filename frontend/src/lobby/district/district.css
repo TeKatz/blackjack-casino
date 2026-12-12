@@ -301,3 +301,39 @@
 .district-board-left>.district-hover-inspect,.district-board-left>.district-auto-service{pointer-events:none}
 .district-board-left>.district-zone-legend{min-height:0;flex:0 1 auto}
 .district-board-left>.district-zone-legend .district-service-picker{pointer-events:auto}
+
+/* Clarity & Flow: building purpose, compact next step, progressive catalog. */
+.district-screen[data-playing=true] .district-tools{gap:.65em;flex-basis:clamp(270px,19vw,440px);width:clamp(270px,19vw,440px)}
+.district-flow-guide{display:grid;gap:.45em;padding:.7em;border:1px solid #58776a;border-radius:9px;background:#1a3537}
+.district-flow-guide-heading{display:flex;align-items:center;justify-content:space-between;gap:.35em}
+.district-flow-guide-heading small{font-size:.68em;letter-spacing:.07em;color:#aacdb5}
+.district-flow-guide p,.district-building-detail p{margin:0;color:#d0dfd5;font-size:.83em;line-height:1.42}
+.district-flow-guide>small{font-size:.73em;color:#a6c4b5}
+.district-flow-guide .district-flow-action{font-size:.8em;text-align:left;color:#c5e7cc}
+.district-flow-guide-heading button,.district-flow-intro button{font-size:.75em}
+.district-flow-intro{display:grid;gap:.4em;padding:.5em 0;border-bottom:1px solid #496860}
+.district-flow-intro strong{font-size:.93em;color:#d9eccc}
+.district-flow-tabs button{display:flex;align-items:center;justify-content:center;gap:.4em}
+.district-flow-tabs i{font-style:normal;color:#a9d8bd;font-size:1.15em}
+.district-screen[data-playing=true] .district-flow-catalog button{grid-template-rows:auto minmax(2.2em,auto) auto auto;align-content:start;padding:.45em .3em;gap:.3em}
+.district-building-name{font-weight:600;line-height:1.2}
+.district-role-icon{position:absolute;right:-.15em;top:-.15em;display:grid;place-items:center;min-width:1.6em;height:1.6em;padding:0 .2em;border-radius:5px;background:#355d55;color:#d2edc9;font-size:1em}
+.district-role-icon[data-group=industrial]{background:#665634;color:#f2d896}
+.district-role-icon[data-group=utilities]{background:#35556b;color:#b9e3ff}
+.district-role-icon[data-group=services]{background:#554671;color:#e2d4ff}
+.district-card-facts{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;min-width:0;min-height:1.45em}
+.district-building-fact{display:inline-flex;align-items:center;gap:.22em;padding:.13em .32em;border:1px solid #465d5b;background:#122831;border-radius:4px;color:#c7dad0;font-size:.79em;white-space:nowrap;line-height:1.2}
+.district-building-fact i{font-style:normal;font-weight:600}
+.district-building-fact b{font-weight:600;font-variant-numeric:tabular-nums}
+.district-building-fact[data-tone=output]{color:#a7e4b7;border-color:#416d55}
+.district-building-fact[data-tone=input]{color:#eac18a;border-color:#715d3f}
+.district-building-fact[data-tone=power]{color:#efd48c;border-color:#746445}
+.district-building-fact[data-tone=water]{color:#a3d8f6;border-color:#43677a}
+.district-detail-facts{display:grid;gap:.22em}
+.district-detail-facts>div{display:flex;align-items:center;gap:.45em;min-width:0}
+.district-detail-facts .district-building-fact{flex:none}
+.district-detail-facts small{color:#c6d6d1;overflow-wrap:anywhere;font-size:.85em}
+.district-building-detail{flex:none}
+.district-screen[data-playing=true] .district-remove-tool{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;justify-content:center;min-height:2em}
+.district-market-tabs{grid-template-columns:repeat(auto-fit,minmax(85px,1fr))}
+@media(max-width:950px){.district-screen[data-playing=true] .district-tools{flex-basis:225px;width:225px;max-width:42%}.district-flow-guide{padding:.5em}.district-market-tabs{grid-template-columns:repeat(auto-fit,minmax(95px,1fr))}}

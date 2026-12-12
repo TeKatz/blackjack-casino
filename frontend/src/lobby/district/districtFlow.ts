@@ -1,0 +1,76 @@
+import {BUILDINGS,isUtility,isService,isRoad,isOffice,isRecreation,UTILITY_RULES,SERVICE_RULES} from './districtModel';
+import type {Kind,Category} from './districtModel';
+import type {World,Metrics} from './districtEconomy';
+import {GOODS,recipes} from './districtMarket';
+import type {Good} from './districtMarket';
+import {utilityDemand} from './districtUtilities';
+import {jobsFor} from './districtNeighborhood';
+
+export const guidedCareer=(w:World)=>w.mode==='career'&&w.guided===true;
+const staged:Partial<Record<Kind,number>>={shop:0,park:0,'country-road':0,'police-station':1,'fire-station':1,school:2,hospital:2,farm:2,workshop:2,warehouse:2,tank:3,factory:3,'materials-plant':3,logistics:4,metalworks:4,'large-factory':5,'distribution-center':5,'technology-plant':6,'wind-turbine':3,'solar-farm':3,'power-station':4,'water-tower':4,waterworks:5,highway:3};
+export const requiredRank=(w:World,kind:Kind)=>guidedCareer(w)?staged[kind]??BUILDINGS.find(b=>b.id===kind)!.rank:BUILDINGS.find(b=>b.id===kind)!.rank;
+export const systemAvailable=(w:World,system:'services'|'goods'|'power'|'water'|'projects')=>!guidedCareer(w)||w.rank>=({services:1,goods:2,power:3,water:4,projects:5}[system]);
+export const projectRank=(w:World,rank:number)=>guidedCareer(w)?rank+2:rank;
+export const growthPace=(w:World)=>guidedCareer(w)?w.rank<3 ? .65 : w.rank<5 ? .8 : .9:1;
+export const starterRetailSupport=(w:World)=>!guidedCareer(w)?0:w.rank<2?1:w.rank===2?Math.max(0,Math.min(1,1-(w.population-80)/100)):0;
+export const utilityTransition=(w:World)=>!guidedCareer(w)?{power:0,water:0}:{power:w.rank<3?1:Math.max(0,Math.min(1,1-(w.population-180)/220)),water:w.rank<4?1:Math.max(0,Math.min(1,1-(w.population-400)/500))};
+export type CatalogGroup=Category|'utilities';
+export const catalogGroup=(kind:Kind):CatalogGroup=>isUtility(kind)?'utilities':BUILDINGS.find(b=>b.id===kind)!.category;
+export const GUIDE=[
+ {icon:'⌂',en:'Found a neighborhood',de:'Ein Viertel entsteht',bodyEn:'Connect a few homes to a street, then add a small shop and greenery. New residents arrive gradually. Temporary regional support covers utilities and helps supply small shops.',bodyDe:'Verbinde einige Häuser mit einer Straße und ergänze ein kleines Geschäft und Grünflächen. Einwohner ziehen langsam ein. Eine regionale Starthilfe deckt Strom und Wasser und unterstützt kleine Geschäfte.'},
+ {icon:'✚',en:'Care for your residents',de:'Für Einwohner sorgen',bodyEn:'Police and fire services now open up. Their build preview shows coverage. Services improve quality of life; there is no disaster timer.',bodyDe:'Polizei und Feuerwehr werden freigeschaltet. Die Bauvorschau zeigt die Abdeckung. Dienste verbessern die Lebensqualität – es gibt keinen Katastrophen-Countdown.'},
+ {icon:'⚙',en:'Build a local economy',de:'Eine lokale Wirtschaft aufbauen',bodyEn:'Farms, workshops and storage are available. The shop starter supply gradually ends. Goods now arrive automatically by truck; build only what you need.',bodyDe:'Farmen, Werkstätten und Lager sind verfügbar. Die Starthilfe für Geschäfte läuft aus. Waren kommen automatisch per LKW – baue nur so viel, wie du brauchst.'},
+ {icon:'ϟ',en:'Generate local electricity',de:'Strom selbst erzeugen',bodyEn:'Wind and solar now supplement the gradually declining starter supply. Select a plant to see current coverage. Streets distribute electricity automatically.',bodyDe:'Wind und Solar ergänzen jetzt die langsam auslaufende Grundversorgung. Wähle eine Anlage für die Abdeckungsansicht. Straßen verteilen Strom automatisch.'},
+ {icon:'◈',en:'Expand water and industry',de:'Wasser und Industrie ausbauen',bodyEn:'Water towers, metalworks and improved logistics are available. Water is distributed automatically. Shortfalls only reduce output moderately.',bodyDe:'Wassertürme, Metallwerke und bessere Logistik sind verfügbar. Wasser wird automatisch verteilt. Engpässe bremsen die Produktion nur moderat.'},
+ {icon:'▰',en:'Connect to the region',de:'Die Region mitgestalten',bodyEn:'Voluntary regional contracts now open. Surplus goods travel to the highway automatically. There are no deadlines; local needs come first.',bodyDe:'Freiwillige regionale Bauaufträge sind verfügbar. Überschüsse fahren automatisch zum Highway. Es gibt keine Fristen; lokale Bedürfnisse haben Vorrang.'}
+] as const;
+export const guideStage=(w:World)=>Math.min(w.rank,GUIDE.length-1);
+export function cityHint(w:World,m:Metrics,language:'de'|'en',external:boolean):{group:CatalogGroup|'projects';text:string}{
+ const t=(en:string,de:string)=>language==='de'?de:en;
+ if(m.homes===0)return {group:'residential',text:t('Start with a few homes beside a street.','Beginne mit einigen Häusern neben einer Straße.')};
+ if(m.connected<m.homes)return {group:'infrastructure',text:t('Connect homes to streets so residents can move in more easily.','Verbinde Wohnhäuser mit Straßen, damit Einwohner leichter zuziehen.')};
+ if(w.rank>=1||guidedCareer(w))if(!w.city.some(l=>l.kind==='shop'))return {group:'commercial',text:t('Build a local shop to provide goods and jobs.','Baue ein Geschäft für Warenversorgung und Arbeitsplätze.')};
+ if(systemAvailable(w,'power')&&m.utilities.coverage.power<.85)return {group:'utilities',text:t('Electricity is low. Add a connected power source.','Strom ist knapp. Ergänze eine angeschlossene Stromquelle.')};
+ if(systemAvailable(w,'water')&&m.utilities.coverage.water<.85)return {group:'utilities',text:t('Water is low. Add a connected water facility.','Wasser ist knapp. Ergänze eine angeschlossene Wasseranlage.')};
+ if(m.population.unemployed>=8&&m.employment<75)return {group:systemAvailable(w,'goods')?'industrial':'commercial',text:t('Your city has job seekers. Create a few more jobs.','Deine Stadt hat Arbeitssuchende. Schaffe einige weitere Arbeitsplätze.')};
+ if(systemAvailable(w,'goods')&&!w.city.some(l=>l.kind==='farm'))return {group:'industrial',text:t('A farm can supply food locally. Connect it to your streets.','Eine Farm kann lokal Lebensmittel liefern. Schließe sie ans Straßennetz an.')};
+ if(systemAvailable(w,'services')&&m.population.residents>=24&&m.services.summary['police-station'].coverage<.45)return {group:'services',text:t('A police station can improve residential coverage.','Eine Polizeiwache kann die Wohngebietsversorgung verbessern.')};
+ if(systemAvailable(w,'projects')&&w.rank>=5&&!external)return {group:'infrastructure',text:t('Connect industry to the highway for regional trade.','Verbinde Industrie mit dem Highway für regionalen Handel.')};
+ if(systemAvailable(w,'projects')&&w.rank>=5&&!w.projects?.active&&external&&Object.keys(w.projects?.delivered??{}).length<3)return {group:'projects',text:t('Your region has optional construction contracts.','In deiner Region warten freiwillige Bauaufträge.')};
+ if(m.capacity>0&&w.population/m.capacity>.85)return {group:'residential',text:t('Make room for new residents with more housing.','Schaffe Platz für neue Einwohner mit mehr Wohnraum.')};
+ return {group:'nature',text:t('Your city has room to grow. Add greenery or let it develop at its own pace.','Deine Stadt hat Raum zum Wachsen. Ergänze Grünflächen oder lass sie in Ruhe weiterwachsen.')};
+}
+export const GOOD_INFO:Record<Good,{icon:string;en:string;de:string}>={food:{icon:'🌾',en:'Food',de:'Lebensmittel'},consumer:{icon:'▣',en:'Consumer goods',de:'Konsumgüter'},materials:{icon:'▤',en:'Materials',de:'Baustoffe'},industrial:{icon:'⚙',en:'Industrial goods',de:'Industriegüter'},metals:{icon:'⬡',en:'Metals',de:'Metalle'},technology:{icon:'▧',en:'Technology',de:'Technologie'}};
+export const GROUP_ICON:Record<CatalogGroup,string>={residential:'⌂',commercial:'▣',infrastructure:'↔',nature:'♣',industrial:'⚙',services:'✚',utilities:'ϟ'};
+export type BuildingFact={icon:string;value:string;label:string;tone:'neutral'|'input'|'output'|'power'|'water'};
+export function buildingFacts(kind:Kind,language:'de'|'en',detail=false,showPower=true,showWater=true):BuildingFact[]{
+ const b=BUILDINGS.find(b=>b.id===kind)!,out:BuildingFact[]=[],t=(en:string,de:string)=>language==='de'?de:en;
+ const push=(icon:string,value:string,label:string,tone:BuildingFact['tone']='neutral')=>out.push({icon,value,label,tone});
+ if(b.capacity)push('⌂',String(b.capacity),t('Housing places','Wohnplätze'));
+ const jobs=jobsFor(kind);if(jobs)push('▦',String(jobs),t('Jobs','Arbeitsplätze'));
+ if(isUtility(kind)){const r=UTILITY_RULES[kind];if(r.power)push('ϟ','+'+r.power,t('Nominal power capacity','Nennkapazität Strom'),'power');if(r.water)push('◈','+'+r.water,t('Nominal water capacity','Nennkapazität Wasser'),'water');}
+ if(isService(kind)){const r=SERVICE_RULES[kind];push(r.icon,String(r.capacity),t('Maximum residents served','Maximal versorgte Einwohner'),'output');}
+ const recipe=recipes[kind];
+ if(recipe?.warehouse)push('▤',String(recipe.capacity),t('Storage per good','Lager je Warengruppe'));
+ else if(recipe){
+  for(const g of GOODS){if(recipe.output[g])push(GOOD_INFO[g].icon,detail?'+'+recipe.output[g]+'/min':'+',t('Produces ','Produziert ')+GOOD_INFO[g][language],'output');}
+  for(const g of GOODS){if(recipe.input[g])push(GOOD_INFO[g].icon,detail?'−'+recipe.input[g]+'/min':'−',t('Consumes ','Verbraucht ')+GOOD_INFO[g][language],'input');}
+ }
+ if(kind==='shop'){push('▣',t('Retail','Verkauf'),t('Sells food and consumer goods','Verkauft Lebensmittel und Konsumgüter'),'output');for(const g of ['food','consumer'] as const)push(GOOD_INFO[g].icon,'−',t('Receives ','Erhält ')+GOOD_INFO[g][language],'input');}
+ if(b.category==='nature')push('♣',t('Green','Grün'),t('Improves nearby housing and happiness','Verbessert Wohnumfeld und Zufriedenheit'),'output');
+ if(!isRoad(kind)&&b.category!=='nature'&&!isUtility(kind)){const d=utilityDemand({x:0,z:0,kind,rotation:0});if(showPower&&d.power)push('ϟ',detail?'−'+Number(d.power.toFixed(1)):'−',t('Electricity demand','Strombedarf'),'power');if(showWater&&d.water)push('◈',detail?'−'+Number(d.water.toFixed(1)):'−',t('Water demand','Wasserbedarf'),'water');}
+ return out;
+}
+export function buildingPurpose(kind:Kind,language:'de'|'en'){
+ const t=(en:string,de:string)=>language==='de'?de:en,b=BUILDINGS.find(b=>b.id===kind)!;
+ if(isUtility(kind))return t('Supplies the connected road network. Actual capacity depends on staffing.','Versorgt das verbundene Straßennetz. Die tatsächliche Kapazität hängt vom Personal ab.');
+ if(isService(kind))return t('Improves residential coverage along reachable roads.','Verbessert die Wohngebietsversorgung entlang erreichbarer Straßen.');
+ if(isRoad(kind))return kind==='highway'?t('Fast through traffic; no direct building access.','Schneller Durchgangsverkehr; kein direkter Gebäudeanschluss.'):t('Connects homes, jobs, freight and utilities.','Verbindet Wohnhäuser, Arbeitsplätze, Fracht und Versorgung.');
+ if(b.capacity)return t('Provides homes for new residents. Roads and greenery improve growth.','Schafft Wohnraum für neue Einwohner. Straßen und Grünflächen fördern Wachstum.');
+ if(kind==='shop')return t('Sells food and consumer goods locally; later supplied by truck.','Verkauft Lebensmittel und Konsumgüter lokal; später erfolgt die Versorgung per LKW.');
+ if(isOffice(kind))return t('Creates office jobs and commercial tax revenue.','Schafft Büroarbeitsplätze und Gewerbesteuereinnahmen.');
+ if(recipes[kind]?.warehouse)return t('Automatically stores and redistributes goods.','Lagert und verteilt Waren automatisch.');
+ if(recipes[kind])return t('Automatically receives inputs and produces goods. Rates are nominal at full staffing.','Erhält Rohstoffe automatisch und produziert Waren. Mengen gelten nominal bei voller Besetzung.');
+ if(isRecreation(kind))return t('Improves local land value and city happiness.','Steigert den Lagewert und die Zufriedenheit.');
+ return t('Improves nearby residential quality.','Verbessert das Wohnumfeld.');
+}

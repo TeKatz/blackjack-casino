@@ -5,6 +5,7 @@ import {DistrictTraffic,trafficGraph} from './districtTraffic';
 import {networkCity} from './districtModel';
 import {populationReport} from './districtPopulation';
 import {autoDevelopment,eligibleDevelopment} from './districtUrban';
+import {guidedCareer,requiredRank,systemAvailable,growthPace,utilityTransition,starterRetailSupport,buildingFacts} from './districtFlow';
 import {stock,initialMarket,decodeMarket} from './districtMarket';
 import {acceptProject,projectComplete,projectProgress,toggleProjectPause} from './districtProjects';
 import {roadShape,roadMask,cellKey,groundCell,cameraBasis} from './districtModel';
@@ -191,4 +192,24 @@ it('migrates old goods, supplies road-connected utilities and credits regional f
  expect(complete.cash).toBe(w.cash+3600);
  expect(receiveFreight(complete,cargo)).toBe(complete);
  expect(acceptProject(complete,'regional-depot')).toBe(complete);
+});
+
+it('stages new careers without changing old unlocks or sandbox and explains real building functions',()=>{
+ const old=initialWorld('career',41721,12),guided={...old,guided:true,guideSeen:-1};
+ expect(guidedCareer(guided)).toBe(true);
+ expect(requiredRank(guided,'shop')).toBe(0);
+ expect(requiredRank(guided,'farm')).toBe(2);
+ expect(requiredRank(old,'farm')).toBe(0);
+ expect(requiredRank(guided,'wind-turbine')).toBe(3);
+ expect(requiredRank(guided,'water-tower')).toBe(4);
+ expect(systemAvailable(guided,'projects')).toBe(false);
+ expect(systemAvailable({...guided,rank:5},'projects')).toBe(true);
+ expect(growthPace(guided)).toBe(.65);
+ expect(growthPace(old)).toBe(1);
+ expect(utilityTransition({...guided,rank:3,population:290}).power).toBeCloseTo(.5);
+ expect(starterRetailSupport({...guided,rank:2,population:130})).toBe(.5);
+ expect(starterRetailSupport({...guided,rank:3})).toBe(0);
+ expect(buildingFacts('metalworks','de',true).some(f=>f.label==='Produziert Metalle'&&f.value==='+48/min')).toBe(true);
+ expect(buildingFacts('water-tower','de',true).some(f=>f.label==='Nennkapazität Wasser'&&f.value==='+150')).toBe(true);
+ expect(decodeWorld(JSON.stringify(guided),'career')).toEqual(guided);
 });

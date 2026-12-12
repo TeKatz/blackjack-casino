@@ -20,10 +20,10 @@ export function utilityDemand(lot:Lot):UtilityPair{
  if(b.category==='industrial')return pair(Math.max(2,jobs*1.6),Math.max(1,jobs*1.1));
  return pair(Math.max(1,jobs*.72),Math.max(1,jobs*.5));
 }
-const reportCache=new WeakMap<City,Map<number,{population:PopulationReport;report:UtilityReport}>>();
-export function utilityReport(city:City,size:number,population:PopulationReport):UtilityReport{
+const reportCache=new WeakMap<City,Map<number,{population:PopulationReport;transition:UtilityPair;report:UtilityReport}>>();
+export function utilityReport(city:City,size:number,population:PopulationReport,transition:UtilityPair=pair()):UtilityReport{
  let bySize=reportCache.get(city);if(!bySize){bySize=new Map();reportCache.set(city,bySize);}
- const cached=bySize.get(size);if(cached?.population===population)return cached.report;
+ const cached=bySize.get(size);if(cached?.population===population&&cached.transition.power===transition.power&&cached.transition.water===transition.water)return cached.report;
  const graph=trafficGraph(networkCity(city,size)),groups=new Map<number,Group>(),facilities=new Map<string,{capacity:UtilityPair;connected:boolean}>(),demand=pair(),capacity=pair(base.power,base.water),served=pair(),lots=new Map<string,UtilityPair>(),production=new Map<string,number>();
  const group=(id:number)=>{let g=groups.get(id);if(!g){g={demand:pair(),capacity:pair(),lots:[]};groups.set(id,g);}return g;};
  for(const lot of city){
@@ -41,12 +41,13 @@ export function utilityReport(city:City,size:number,population:PopulationReport)
  // isolated plots; no pipes/cables to micromanage and old cities keep running.
  const deficit=pair();
  for(const g of groups.values())add(deficit,pair(Math.max(0,g.demand.power-g.capacity.power),Math.max(0,g.demand.water-g.capacity.water)));
+ const starter=pair(Math.max(base.power,deficit.power*transition.power),Math.max(base.water,deficit.water*transition.water));capacity.power+=starter.power-base.power;capacity.water+=starter.water-base.water;
  for(const g of groups.values()){
   const powerGap=Math.max(0,g.demand.power-g.capacity.power),waterGap=Math.max(0,g.demand.water-g.capacity.water);
-  const power=Math.min(g.demand.power,g.capacity.power+(deficit.power?base.power*powerGap/deficit.power:0)),water=Math.min(g.demand.water,g.capacity.water+(deficit.water?base.water*waterGap/deficit.water:0));
+  const power=Math.min(g.demand.power,g.capacity.power+(deficit.power?starter.power*powerGap/deficit.power:0)),water=Math.min(g.demand.water,g.capacity.water+(deficit.water?starter.water*waterGap/deficit.water:0));
   add(served,pair(power,water));const coverage=pair(ratio(power,g.demand.power),ratio(water,g.demand.water));
   for(const l of g.lots){lots.set(l.key,coverage);if(categoryOf(l.lot.kind)==='industrial')production.set(l.key,.75+.25*Math.min(coverage.power,coverage.water));}
  }
  const coverage=pair(ratio(served.power,demand.power),ratio(served.water,demand.water));
- const report={demand,capacity,served,coverage,lots,facilities,production,quality:(coverage.power+coverage.water)/2};bySize.set(size,{population,report});return report;
+ const report={demand,capacity,served,coverage,lots,facilities,production,quality:(coverage.power+coverage.water)/2};bySize.set(size,{population,transition,report});return report;
 }
