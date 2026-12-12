@@ -10,6 +10,10 @@ describe('District presentation motion',()=>{
   expect(interpolateView(start,end,2)).toEqual(end);
   expect(centeredView(3.8).turn).toBe(4);
   expect(centeredView(-.7).turn).toBe(0);
+  expect(centeredView(-1.99).turn).toBe(0);
+  expect(centeredView(-0).turn).toBe(0);
+  expect(centeredView(-2.01).turn).toBe(-4);
+  expect(centeredView(-3.8).turn).toBe(-4);
   expect(sameView(centeredView(4),end)).toBe(true);
  });
  it('interpolates zoom and pan together, and allows interruption from the current view',()=>{

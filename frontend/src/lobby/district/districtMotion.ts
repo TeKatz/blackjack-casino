@@ -11,7 +11,7 @@ export const sameView=(a:View,b:View)=>a.turn===b.turn&&a.zoom===b.zoom&&a.panX=
 export function interpolateView(a:View,b:View,t:number):View{
  const e=ease(t);return {turn:a.turn+(b.turn-a.turn)*e,zoom:a.zoom+(b.zoom-a.zoom)*e,panX:a.panX+(b.panX-a.panX)*e,panY:a.panY+(b.panY-a.panY)*e};
 }
-export const centeredView=(turn:number):View=>({...defaultView,turn:Math.round(turn/4)*4});
+export const centeredView=(turn:number):View=>({...defaultView,turn:Math.round(turn/4)*4 || 0});
 export type BuildEffect={kind:'build'|'remove';lot:Lot;start:number;model:string;rotation:number};
 export type Rejection={cell:Cell;start:number};
 export function buildPose(t:number){const x=clamp01(t),e=1-Math.pow(1-x,3);return {scale:.76+.24*e+.055*Math.sin(x*Math.PI),lift:.23*Math.pow(1-x,2),alpha:1};}
