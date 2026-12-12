@@ -1,8 +1,42 @@
 import {describe,it,expect} from 'vitest';
 import {initialWorld,build,placement,buyParcel,canBuyParcel,decodeWorld,expansionCost,ownsCell} from './districtEconomy';
-import {WORLD_SIZE,START_PARCEL,WATER,terrainHeight,terrainBlend,terrainNormal,cellTerrain,roadHeight,roadCorners,pickTerrain,parcelOf} from './districtTerrain';
+import {WORLD_SIZE,START_PARCEL,WATER,terrainHeight,terrainBlend,terrainNormal,cellTerrain,roadHeight,roadCorners,pickTerrain,parcelOf,clipWaterTriangle,parcelBorders} from './districtTerrain';
 import {cameraBasis} from './districtModel';
 describe('Beyond the Horizon',()=>{
+ it('clips water to the submerged portion of each terrain triangle',()=>{
+  const dry=[[0,1,0],[1,1,0],[0,1,1]] as const,wet=[[0,-1,0],[1,-1,0],[0,-1,1]] as const;
+  expect(clipWaterTriangle(dry,0)).toEqual([]);expect(clipWaterTriangle(wet,0)).toEqual(wet);
+  const one=clipWaterTriangle([[0,-1,0],[1,1,0],[0,1,1]],0);
+  expect(one).toEqual([[0,-1,0],[.5,0,0],[0,0,.5]]);
+  const two=clipWaterTriangle([[0,-1,0],[1,-1,0],[0,1,1]],0);
+  expect(two).toHaveLength(6);expect(two.every(v=>v[1]<=0)).toBe(true);
+  const area=(t:readonly (readonly number[])[])=>Math.abs((t[1][0]-t[0][0])*(t[2][2]-t[0][2])-(t[2][0]-t[0][0])*(t[1][2]-t[0][2]))/2;
+  expect(area(one)).toBeCloseTo(.125);expect(area(two.slice(0,3))+area(two.slice(3,6))).toBeCloseTo(.375);
+ });
+ it('matches shoreline intersections across adjacent triangles and stays within the world edge',()=>{
+  const a=[59.5,-.4,10] as const,b=[59.5,.4,10.5] as const;
+  const left=clipWaterTriangle([a,b,[59,.3,10]],0);
+  const right=clipWaterTriangle([b,a,[59,-.3,10.5]],0);
+  for(const polygon of [left,right]){
+   expect(polygon.some(v=>Math.abs(v[0]-59.5)<1e-8&&Math.abs(v[2]-10.25)<1e-8&&v[1]===0)).toBe(true);
+   expect(polygon.every(v=>v[0]<=59.5)).toBe(true);
+  }
+ });
+ it('distinguishes exterior ownership borders from internal parcel divisions without row wrapping',()=>{
+  const owned=new Set([12,13,17]);
+  expect(parcelBorders(12,owned)).toEqual([1,.28,1,.28]);
+  expect(parcelBorders(13,owned)).toEqual([.28,1,1,1]);
+  expect(parcelBorders(11,owned)).toEqual([0,0,0,0]);
+  expect(parcelBorders(4,new Set([4,5]))).toEqual([1,1,1,1]);
+  expect(parcelBorders(12,new Set(Array.from({length:25},(_,i)=>i)))).toEqual([.28,.28,.28,.28]);
+ });
+ it('keeps the dry starter plateau grassy instead of treating it as shoreline',()=>{
+  for(const w of [initialWorld('sandbox',8721),initialWorld('sandbox',8721,24)]){
+   const x=w.legacySize?10:29,z=x;
+   expect(terrainBlend(w,x,z)[1]).toBe(0);
+   expect(terrainBlend(w,x,z)[0]).toBe(0);
+  }
+ });
  it('generates deterministic continuous landscapes with water, plains and elevated terrain',()=>{
   const a=initialWorld('sandbox',8721),b=initialWorld('sandbox',8721),c=initialWorld('sandbox',8722);
   expect(a.size).toBe(WORLD_SIZE);expect(a.parcels).toEqual([START_PARCEL]);

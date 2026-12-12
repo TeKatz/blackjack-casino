@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Landscape polish",
+      "titleDe": "Landschafts-Polishing",
+      "description": "Precisely clipped shorelines, closed world edges, depth-shaded animated water, softer terrain materials and continuous owned parcel borders.",
+      "descriptionDe": "Präzise zugeschnittene Ufer, geschlossene Weltkanten, animiertes Wasser mit Tiefenfärbung, weichere Geländematerialien und durchgehende Grenzen erworbener Parzellen."
+    }
+  ]
+}

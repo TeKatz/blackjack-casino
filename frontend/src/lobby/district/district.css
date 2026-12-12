@@ -125,3 +125,5 @@
 .district-catalog img[data-road=country-road]{filter:sepia(.55)}
 .district-catalog img[data-road=avenue]{filter:hue-rotate(15deg) saturate(.8) brightness(.9)}
 .district-catalog img[data-road=highway]{filter:hue-rotate(25deg) saturate(.8) brightness(.65)}
+
+.district-land-key{display:flex;align-items:center;gap:.45em;margin-top:.35em;color:#bbd4a0;font-size:.86em}.district-land-key i{display:inline-block;width:.78em;height:.78em;border:1.5px solid #c1e19a;border-radius:2px;background:#a2ba6c22}

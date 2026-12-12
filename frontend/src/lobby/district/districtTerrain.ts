@@ -51,7 +51,12 @@ export function terrainNormal(l:Landscape,x:number,z:number):[number,number,numb
 }
 export function terrainBlend(l:Landscape,x:number,z:number):[number,number]{
  const h=terrainHeight(l,x,z),n=terrainNormal(l,x,z);
- return [Math.max(smooth(1.35,2.7,h),smooth(.2,.48,1-n[1])),1-smooth(WATER+.06,WATER+.42,h)];
+ const variation=(noise(x/3.5,z/3.5,l.seed+113)-.5)*.24;
+ const rock=Math.max(smooth(1.15,3.05,h+variation),smooth(.12,.52,1-n[1]+variation*.25));
+ // The old wide height-only sand band tinted the entire level starter plateau.
+ // Confine shore material to genuinely low ground; let grass dominate dry land.
+ const shore=1-smooth(WATER+.035,WATER+.205,h+variation*.18);
+ return [rock,shore];
 }
 export function cellTerrain(l:Landscape,c:Cell){
  const heights=[[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5],[0,0]].map(([x,z])=>terrainHeight(l,c.x+x,c.z+z));
@@ -91,4 +96,29 @@ export function terrainTrees(l:Landscape):Cell[]{
   if(h>WATER+.34&&h<2.1&&patch>.57&&hash(x,z,l.seed+77)>.54&&cellTerrain(l,{x,z}).buildable)result.push({x,z});
  }
  return result;
+}
+
+// Water is clipped against precisely the same piecewise-linear triangles as the land.
+// Keep original bed heights for depth shading; intersection vertices have zero depth.
+export type TerrainPoint=readonly [number,number,number];
+export function clipWaterTriangle(triangle:readonly TerrainPoint[],level=WATER):TerrainPoint[]{
+ const polygon:TerrainPoint[]=[];
+ for(let i=0;i<triangle.length;i++){
+  const a=triangle[i],b=triangle[(i+1)%triangle.length],wetA=a[1]<level,wetB=b[1]<level;
+  if(wetA)polygon.push(a);
+  if(wetA!==wetB){
+   const t=(level-a[1])/(b[1]-a[1]);
+   polygon.push([mix(a[0],b[0],t),level,mix(a[2],b[2],t)]);
+  }
+ }
+ const triangles:TerrainPoint[]=[];
+ for(let i=1;i+1<polygon.length;i++)triangles.push(polygon[0],polygon[i],polygon[i+1]);
+ return triangles;
+}
+// Edges ordered west, east, north, south, matching shader edge distances.
+export function parcelBorders(id:number,owned:ReadonlySet<number>):[number,number,number,number]{
+ if(!owned.has(id))return [0,0,0,0];
+ const x=id%PARCEL_SIDE,z=Math.floor(id/PARCEL_SIDE);
+ const strength=(neighbor:number,valid:boolean)=>valid&&owned.has(neighbor)?.28:1;
+ return [strength(id-1,x>0),strength(id+1,x<PARCEL_SIDE-1),strength(id-PARCEL_SIDE,z>0),strength(id+PARCEL_SIDE,z<PARCEL_SIDE-1)];
 }

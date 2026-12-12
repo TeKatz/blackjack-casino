@@ -6,12 +6,12 @@ import {BUILD_MS,REMOVE_MS,REJECT_MS,buildPose,removePose,clamp01,ease} from './
 import type {BuildEffect,Rejection} from './districtMotion';
 import {VEHICLE_MODELS,vehicleLength} from './districtTraffic';
 import type {VehiclePose,VehicleKind} from './districtTraffic';
-import {PARCEL,WORLD_SIZE,WATER,BRIDGE,terrainHeight,terrainNormal,terrainBlend,terrainTrees,foundation,roadCorners,roadHeight,cellTerrain,parcelOf} from './districtTerrain';
-import type {Landscape} from './districtTerrain';
+import {PARCEL,WORLD_SIZE,WATER,BRIDGE,terrainHeight,terrainNormal,terrainBlend,terrainTrees,foundation,roadCorners,roadHeight,cellTerrain,clipWaterTriangle,parcelBorders} from './districtTerrain';
+import type {Landscape,TerrainPoint} from './districtTerrain';
 type Color=readonly [number,number,number];
 const surfaceColors:Record<Surface,Color>={lawn:[.40,.56,.34],concrete:[.54,.55,.55],paving:[.48,.57,.60],path:[.76,.75,.66],fence:[.77,.67,.48],industrialFence:[.36,.40,.43],hedge:[.23,.43,.24],residentialZone:[.28,.82,.39],commercialZone:[.26,.59,.97],industrialZone:[.93,.67,.21],natureZone:[.34,.74,.68],foundation:[.43,.44,.39],bridge:[.43,.47,.49],roadMark:[.83,.88,.84],highwayMark:[.97,.78,.28]};
 const roadColors:Record<RoadKind,Color>={'country-road':[1.08,.88,.66],road:[.93,.96,1],avenue:[.76,.88,1.08],highway:[.60,.70,.84]};
-type TerrainChunk={x:number;z:number;land:Mesh;water:Mesh|null};
+type TerrainChunk={id:number;x:number;z:number;land:Mesh;water:Mesh|null;edge:Mesh|null;waterEdge:Mesh|null};
 type Mesh={buffer:WebGLBuffer;count:number;texture:WebGLTexture};
 const vertex=`
 attribute vec3 aPos;attribute vec2 aUV;attribute vec3 aNormal;
@@ -33,7 +33,7 @@ void main(){
  vWorld=xz;
  float x=xz.x*uCamera.x-xz.y*uCamera.y;
  float z=xz.x*uCamera.y+xz.y*uCamera.x;
- gl_Position=vec4(x*uScale.x+uPan.x,(y*.866-z*.5)*uScale.y+uPan.y,-(y*.5+z*.866)/48.,1.);
+ gl_Position=vec4(x*uScale.x+uPan.x,(y*.866-z*.5)*uScale.y+uPan.y,-(y*.5+z*.866)/64.,1.);
  vec3 n=vec3(aNormal.x*rot.x-aNormal.z*rot.y,aNormal.y,aNormal.x*rot.y+aNormal.z*rot.x);
  vLight=.63+.37*max(0.,dot(normalize(n),normalize(vec3(-.5,1.,.75))));
  vUV=aUV;
@@ -42,21 +42,57 @@ const fragment=`
 precision mediump float;
 varying vec2 vUV;varying float vLight;
 varying vec3 vTint;varying vec2 vWorld;
-uniform float uSurface,uTime;
+uniform float uSurface,uTime,uOwned;
+uniform vec4 uBorders;
+uniform vec2 uParcelOrigin;
 uniform sampler2D uTexture;uniform vec3 uColor;uniform float uAlpha;
+float hash21(vec2 p){
+ vec3 q=fract(vec3(p.xyx)*.1031);
+ q+=dot(q,q.yzx+33.33);
+ return fract((q.x+q.y)*q.z);
+}
+float noise2(vec2 p){
+ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),f.x),mix(hash21(i+vec2(0.,1.)),hash21(i+vec2(1.,1.)),f.x),f.y);
+}
 void main(){
  vec4 tex=texture2D(uTexture,vUV);
  vec3 color=tex.rgb*uColor*vTint*vLight;
- if(uSurface>1.5){
-  float waves=sin(vWorld.x*7.+vWorld.y*3.+uTime*1.6)*sin(vWorld.y*8.-uTime*1.1);
-  color=mix(vec3(.12,.35,.47),vec3(.29,.57,.65),.42+.18*waves);
+ if(uSurface>2.5){
+  // Darker exposed cross-section of the diorama; no floating or torn edge.
+  color=mix(vec3(.20,.25,.19),vec3(.39,.39,.29),clamp(vUV.x,0.,1.))*vLight;
+ }else if(uSurface>1.5){
+  float depth=smoothstep(0.,.42,vUV.x);
+  vec2 p=vWorld;
+  float drift=noise2(p*.61+vec2(uTime*.065,-uTime*.035));
+  float wave1=sin(dot(p,vec2(1.7,3.8))+drift*4.0-uTime*1.1);
+  float wave2=sin(dot(p,vec2(-3.2,1.3))+noise2(p*1.2)*3.+uTime*.75);
+  float ripples=(wave1+wave2)*.5;
+  float glint=pow(max(0.,wave1*.65+wave2*.35),7.)*.07;
+  vec3 shallow=vec3(.26,.55,.57),deep=vec3(.095,.29,.43);
+  color=mix(shallow,deep,depth)+ripples*.018+glint;
+  float shoreline=(1.-smoothstep(.006,.060,vUV.x))*(.45+.35*drift);
+  color=mix(color,vec3(.61,.76,.69),shoreline*.55);
  }else if(uSurface>.5){
-  float grain=sin(vWorld.x*27.+sin(vWorld.y*11.))*sin(vWorld.y*23.);
-  float broad=sin(vWorld.x*.82+vWorld.y*.43)*sin(vWorld.y*.65);
-  vec3 grass=mix(vec3(.30,.45,.25),vec3(.47,.60,.33),.5+.24*broad+.08*grain);
-  vec3 stone=vec3(.53,.53,.49)+grain*.025;
-  vec3 sand=vec3(.67,.62,.44)+grain*.018;
-  color=mix(mix(grass,stone,vUV.x),sand,vUV.y*(1.-vUV.x*.6))*vLight;
+  float broad=noise2(vWorld*.18),mid=noise2(vWorld*.72),fine=noise2(vWorld*4.7);
+  float grain=(fine-.5)*.045;
+  vec3 grass=mix(vec3(.30,.45,.26),vec3(.43,.56,.32),broad*.65+mid*.35)+grain;
+  vec3 stone=mix(vec3(.46,.48,.43),vec3(.62,.60,.52),mid*.65+broad*.35)+grain;
+  vec3 sand=mix(vec3(.59,.56,.40),vec3(.69,.65,.49),broad)+grain*.5;
+  float rock=smoothstep(.04,.96,vUV.x+(mid-.5)*.13);
+  float shore=smoothstep(.04,.96,vUV.y+(mid-.5)*.10);
+  color=mix(mix(grass,stone,rock),sand,shore*(1.-rock*.55))*vLight;
+ }
+ if(uSurface>.5&&uSurface<2.5){
+  // Parcel tint and continuous terrain-following border, no extra geometry or draw calls.
+  float lum=dot(color,vec3(.299,.587,.114));
+  color=mix(mix(color,vec3(lum),.23)*.82,color,uOwned);
+  vec2 d=vWorld-uParcelOrigin;
+  vec4 edges=vec4(d.x,12.-d.x,d.y,12.-d.y);
+  vec4 widths=mix(vec4(.06),vec4(.15),uBorders);
+  vec4 strokes=(1.-smoothstep(widths,widths+vec4(.065),edges))*uBorders;
+  float border=max(max(strokes.x,strokes.y),max(strokes.z,strokes.w));
+  color=mix(color,vec3(.76,.88,.57),border*.84);
  }
  gl_FragColor=vec4(color,uAlpha);
 }
@@ -93,7 +129,7 @@ export class DistrictRenderer{
   this.attributes=['aPos','aUV','aNormal'].map(name=>gl.getAttribLocation(program,name));
   this.instanceAttributes=['aInstance','aTint'].map(name=>gl.getAttribLocation(program,name));
   if(this.instancing){this.instanceBuffer=gl.createBuffer();if(this.instanceBuffer)this.buffers.push(this.instanceBuffer);}
-  for(const name of ['uOffset','uRotation','uCamera','uScale','uPan','uTexture','uColor','uModel','uAlpha','uInstanced','uHeights','uRoad','uSurface','uTime'])this.uniforms[name]=gl.getUniformLocation(program,name);
+  for(const name of ['uOffset','uRotation','uCamera','uScale','uPan','uTexture','uColor','uModel','uAlpha','uInstanced','uHeights','uRoad','uSurface','uTime','uOwned','uBorders','uParcelOrigin'])this.uniforms[name]=gl.getUniformLocation(program,name);
   const white=this.texture();gl.bindTexture(gl.TEXTURE_2D,white);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
   const plane=[[-.49,0,-.49],[.49,0,-.49],[.49,0,.49],[-.49,0,-.49],[.49,0,.49],[-.49,0,.49]].flatMap(v=>[...v,0,0,0,1,0]);
   this.ground=this.mesh(new Float32Array(plane),white);
@@ -118,7 +154,7 @@ export class DistrictRenderer{
  private removeMesh(m:Mesh){this.gl.deleteBuffer(m.buffer);this.buffers=this.buffers.filter(b=>b!==m.buffer);}
  private terrain(land:Landscape):{key:string;chunks:TerrainChunk[];trees:Cell[]}{
   const key=land.seed+':'+land.legacySize;if(this.terrainCache?.key===key)return this.terrainCache;
-  if(this.terrainCache)for(const c of this.terrainCache.chunks){this.removeMesh(c.land);if(c.water)this.removeMesh(c.water);}
+  if(this.terrainCache)for(const c of this.terrainCache.chunks){this.removeMesh(c.land);if(c.water)this.removeMesh(c.water);if(c.edge)this.removeMesh(c.edge);if(c.waterEdge)this.removeMesh(c.waterEdge);}
   const chunks:TerrainChunk[]=[];
   // Shared half-tile samples keep adjoining parcels seamless and smooth the material weights.
   const samples=new Map<string,number[]>();
@@ -127,13 +163,37 @@ export class DistrictRenderer{
    if(!v){v=[x-WORLD_SIZE/2+.5,terrainHeight(land,x,z),z-WORLD_SIZE/2+.5,...terrainBlend(land,x,z),...terrainNormal(land,x,z)];samples.set(key,v);}return v;
   };
   for(let cz=0;cz<WORLD_SIZE;cz+=PARCEL)for(let cx=0;cx<WORLD_SIZE;cx+=PARCEL){
-   const data:number[]=[],water:number[]=[];
+   const data:number[]=[],water:number[]=[],edge:number[]=[],waterEdge:number[]=[];
    for(let z=cz-.5;z<cz+PARCEL-.5;z+=.5)for(let x=cx-.5;x<cx+PARCEL-.5;x+=.5){
     const verts=[sample(x,z),sample(x+.5,z),sample(x+.5,z+.5),sample(x,z+.5)];
     for(const i of [0,1,2,0,2,3])data.push(...verts[i]);
-    if(verts.some(v=>v[1]<WATER))for(const i of [0,1,2,0,2,3]){const v=verts[i];water.push(v[0],WATER,v[2],0,0,0,1,0);}
+    for(const ids of [[0,1,2],[0,2,3]]){
+     const triangle:TerrainPoint[]=ids.map(i=>[verts[i][0],verts[i][1],verts[i][2]]);
+     for(const v of clipWaterTriangle(triangle))water.push(v[0],WATER,v[2],Math.max(0,WATER-v[1]),0,0,1,0);
+    }
+    // Seal the four exterior world edges to a shared base; clip river cross-sections
+    // to the real wet portion of each edge instead of extending a rectangular plane.
+    const wall=(a:number[],b:number[],normal:number[])=>{
+     const base=-.85;
+     const push=(target:number[],p:number[],q:number[],topA:number,topB:number,bottomA:number,bottomB:number,wet=false)=>{
+      const points=[[p[0],topA,p[2]],[q[0],topB,q[2]],[q[0],bottomB,q[2]],[p[0],bottomA,p[2]]];
+      for(const i of [0,1,2,0,2,3]){const v=points[i];target.push(...v,wet?Math.max(.06,WATER-v[1]):Math.min(1,Math.max(0,(v[1]-base)/1.8)),0,...normal);}
+     };
+     push(edge,a,b,a[1],b[1],base,base);
+     if(a[1]>=WATER&&b[1]>=WATER)return;
+     let p=a,q=b;
+     if((a[1]<WATER)!==(b[1]<WATER)){
+      const t=(WATER-a[1])/(b[1]-a[1]),hit=[a[0]+(b[0]-a[0])*t,WATER,a[2]+(b[2]-a[2])*t];
+      if(a[1]>=WATER)p=hit;else q=hit;
+     }
+     push(waterEdge,p,q,WATER,WATER,p[1],q[1],true);
+    };
+    if(x===-.5)wall(verts[3],verts[0],[-1,0,0]);
+    if(x+.5===WORLD_SIZE-.5)wall(verts[1],verts[2],[1,0,0]);
+    if(z===-.5)wall(verts[0],verts[1],[0,0,-1]);
+    if(z+.5===WORLD_SIZE-.5)wall(verts[2],verts[3],[0,0,1]);
    }
-   chunks.push({x:cx+5.5,z:cz+5.5,land:this.mesh(new Float32Array(data),this.ground.texture),water:water.length?this.mesh(new Float32Array(water),this.ground.texture):null});
+   chunks.push({id:cz/PARCEL*5+cx/PARCEL,x:cx+5.5,z:cz+5.5,land:this.mesh(new Float32Array(data),this.ground.texture),water:water.length?this.mesh(new Float32Array(water),this.ground.texture):null,edge:edge.length?this.mesh(new Float32Array(edge),this.ground.texture):null,waterEdge:waterEdge.length?this.mesh(new Float32Array(waterEdge),this.ground.texture):null});
   }
   this.terrainCache={key,chunks,trees:terrainTrees(land)};return this.terrainCache;
  }
@@ -222,22 +282,19 @@ export class DistrictRenderer{
    return sx>=-radius*scale&&sx<=w+radius*scale&&sy>=-radius*scale&&sy<=h+radius*scale;
   };
   const chunks=terrain.chunks.filter(chunk=>visible(chunk.x,chunk.z,12));this.visibleWater=chunks.some(c=>c.water!==null);
+  const owned=new Set(parcels);
+  const parcelUniforms=(chunk:TerrainChunk)=>{
+   gl.uniform1f(u.uOwned,owned.has(chunk.id)?1:0);
+   gl.uniform4f(u.uBorders,...parcelBorders(chunk.id,owned));
+   gl.uniform2f(u.uParcelOrigin,chunk.x-size/2+.5-PARCEL/2,chunk.z-size/2+.5-PARCEL/2);
+  };
+  gl.uniform1f(u.uSurface,3);
+  for(const chunk of chunks)if(chunk.edge)this.draw(chunk.edge,center,center,0,[1,1,1],size);
   gl.uniform1f(u.uSurface,1);
-  for(const chunk of chunks)this.draw(chunk.land,center,center,0,[1,1,1],size);
+  for(const chunk of chunks){parcelUniforms(chunk);this.draw(chunk.land,center,center,0,[1,1,1],size);}
   gl.uniform1f(u.uSurface,2);gl.uniform1f(u.uTime,waterMotion?now/1000:0);
-  for(const chunk of chunks)if(chunk.water)this.draw(chunk.water,center,center,0,[1,1,1],size);
+  for(const chunk of chunks){parcelUniforms(chunk);if(chunk.water)this.draw(chunk.water,center,center,0,[1,1,1],size);if(chunk.waterEdge)this.draw(chunk.waterEdge,center,center,0,[1,1,1],size);}
   gl.uniform1f(u.uSurface,0);
-  // A subtle outline reveals the currently owned lots without covering the landscape.
-  for(const id of parcels){
-   const cx=id%5*PARCEL+5.5,cz=Math.floor(id/5)*PARCEL+5.5;
-   if(!visible(cx,cz,12))continue;
-   for(let i=0;i<PARCEL;i++)for(const p of [{x:cx-5.5+i,z:cz-5.5},{x:cx-5.5+i,z:cz+5.5},{x:cx-5.5,z:cz-5.5+i},{x:cx+5.5,z:cz-5.5+i}]){
-    if(occupiedCells.has(cellKey(p)))continue;
-    // Small corner markers rather than a full grid.
-    if(i!==0&&i!==PARCEL-1)continue;
-    this.draw(this.ground,p.x,p.z,0,[.72,.80,.52],size,.18,Math.max(WATER,terrainHeight(land,p.x,p.z))+.018);
-   }
-  }
   const tree=this.meshes.get('tree');
   if(tree)for(const p of terrain.trees)if(!occupiedCells.has(cellKey(p))&&visible(p.x,p.z,1.2,terrainHeight(land,p.x,p.z)))this.draw(tree,p.x,p.z,0,[.83,.92,.79],size,.65,terrainHeight(land,p.x,p.z));
   const details=this.detailMeshes(city,size,land);
