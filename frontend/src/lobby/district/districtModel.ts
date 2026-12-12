@@ -1,5 +1,5 @@
 export const GRID=12;
-export const MAX_GRID=24;
+export const MAX_GRID=60;
 export const RANKS=[{en:'Settlement',de:'Siedlung',population:0},{en:'Hamlet',de:'Weiler',population:24},{en:'Village',de:'Dorf',population:80},{en:'Town',de:'Kleinstadt',population:180},{en:'City',de:'Stadt',population:400},{en:'Metropolis',de:'Metropole',population:900}] as const;
 export type Category='residential'|'commercial'|'infrastructure'|'nature'|'industrial';
 export const DISTRICT_MODE_ID='midnight-district';
@@ -8,7 +8,7 @@ export const BUILDINGS=[
  {id:'house-b',pack:'suburban',file:'building-type-b',en:'Family house',de:'Familienhaus',category:'residential',cost:360,capacity:12,rank:0},
  {id:'house-c',pack:'suburban',file:'building-type-c',en:'Townhouse',de:'Stadthaus',category:'residential',cost:500,capacity:18,rank:1},
  {id:'tree',pack:'suburban',file:'tree-small',en:'Small tree',de:'Kleiner Baum',category:'nature',cost:50,capacity:0,rank:0},
- {id:'road',pack:'roads',file:'road-straight',en:'Road',de:'Straße',category:'infrastructure',cost:25,capacity:0,rank:0},
+ {id:'road',pack:'roads',file:'road-straight',en:'City street',de:'Stadtstraße',category:'infrastructure',cost:25,capacity:0,rank:0},
  {id:'house-d',pack:'suburban',file:'building-type-d',en:'Large residence',de:'Großes Wohnhaus',category:'residential',cost:800,capacity:30,rank:2},
  {id:'park',pack:'suburban',file:'tree-large',en:'Green space',de:'Grünfläche',category:'nature',cost:150,capacity:0,rank:1},
  {id:'shop',pack:'commercial',file:'building-a',en:'Local business',de:'Lokales Gewerbe',category:'commercial',cost:600,capacity:0,rank:1},
@@ -22,6 +22,9 @@ export const BUILDINGS=[
  {id:'logistics',pack:'industrial',file:'building-n',en:'Logistics center',de:'Logistikzentrum',category:'industrial',cost:1800,capacity:0,rank:3},
  {id:'large-factory',pack:'industrial',file:'building-q',en:'Industrial plant',de:'Großfabrik',category:'industrial',cost:3200,capacity:0,rank:4},
  {id:'tank',pack:'industrial',file:'detail-tank',en:'Storage tank',de:'Lagertank',category:'industrial',cost:180,capacity:0,rank:1},
+ {id:'country-road',pack:'roads',file:'road-straight',en:'Country road',de:'Landstraße',category:'infrastructure',cost:15,capacity:0,rank:0},
+ {id:'avenue',pack:'roads',file:'road-straight',en:'Main road',de:'Hauptstraße',category:'infrastructure',cost:75,capacity:0,rank:1},
+ {id:'highway',pack:'roads',file:'road-straight',en:'Highway',de:'Highway',category:'infrastructure',cost:150,capacity:0,rank:2},
 ] as const;
 export type ModelAsset={id:string;pack:string;file:string};
 export const ROAD_MODELS=[
@@ -30,8 +33,12 @@ export const ROAD_MODELS=[
  {id:'road-intersection',pack:'roads',file:'road-intersection'},
  {id:'road-crossroad',pack:'roads',file:'road-crossroad'},
 ] as const;
-export const MODELS=[...BUILDINGS,...ROAD_MODELS];
+export const MODELS=[...BUILDINGS.filter(b=>b.pack!=='roads'||b.id==='road'),...ROAD_MODELS];
 export type Kind=typeof BUILDINGS[number]['id'];
+export type RoadKind='country-road'|'road'|'avenue'|'highway';
+export const isRoad=(kind:Kind):kind is RoadKind=>kind==='road'||kind==='country-road'||kind==='avenue'||kind==='highway';
+export const isAccessRoad=(kind:Kind)=>isRoad(kind)&&kind!=='highway';
+export const roadSpeed:Record<RoadKind,number>={'country-road':.6,road:1,avenue:1.6,highway:2.4};
 export type Cell={x:number;z:number};
 export type Lot=Cell & {kind:Kind;rotation:number};
 export type City=readonly Lot[];

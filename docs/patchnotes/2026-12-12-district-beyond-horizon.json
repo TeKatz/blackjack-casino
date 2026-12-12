@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight District: Beyond the Horizon",
+      "titleDe": "Midnight District: Beyond the Horizon",
+      "description": "Build within a seeded 3D landscape of hills, mountains, forests, rivers and lakes. Buy adjacent land parcels across a 60 × 60 world, and construct roads and bridges across the terrain.",
+      "descriptionDe": "Baue in einer generierten 3D-Landschaft aus Hügeln, Bergen, Wäldern, Flüssen und Seen. Kaufe angrenzende Landparzellen auf einer 60 × 60 Felder großen Welt und errichte Straßen und Brücken."
+    },
+    {
+      "category": "feature",
+      "title": "Road classes and faster routes",
+      "titleDe": "Straßenklassen und schnellere Routen",
+      "description": "Country roads, city streets, main roads and highways use distinct visual treatments and speed limits. Traffic selects the fastest available route.",
+      "descriptionDe": "Landstraßen, Stadtstraßen, Hauptstraßen und Highways unterscheiden sich optisch und in ihrer Geschwindigkeit. Fahrzeuge wählen die schnellste verfügbare Route."
+    }
+  ]
+}

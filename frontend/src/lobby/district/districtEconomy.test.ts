@@ -3,20 +3,20 @@ import {build,canExpand,decodeWorld,expand,initialWorld,loadWorld,metrics,saveWo
 import {BUILDINGS,roadShape,roadMask,cellKey,groundCell,cameraBasis} from './districtModel';
 describe('District foundations',()=>{
  it('charges only successful construction and refunds less than cost',()=>{
-  const w=initialWorld('career'),a=build(w,{x:2,z:2},'house-a');
+  const w=initialWorld('career',41721,12),a=build(w,{x:2,z:2},'house-a');
   expect(a.cash).toBe(4750);expect(build(a,{x:2,z:2},'tree')).toBe(a);
   expect(build(w,{x:2,z:2},'shop')).toBe(w);
   expect(build({...w,cash:0},{x:2,z:2},'house-a').city).toHaveLength(0);
   expect(build(a,{x:2,z:2},'erase').cash).toBe(4937);
  });
  it('roads and greenery improve growth; residents generate income and ranks persist',()=>{
-  const a=build(initialWorld('career'),{x:2,z:2},'house-a');
+  const a=build(initialWorld('career',41721,12),{x:2,z:2},'house-a');
   const b=build(build(a,{x:2,z:3},'road'),{x:3,z:2},'tree');
   expect(metrics(b).growth).toBeGreaterThan(metrics(a).growth);
   expect(metrics(b).capacity).toBeGreaterThan(metrics(a).capacity);
   expect(tick(b,5).population).toBeGreaterThan(0);
   expect(tick(b,5).cash).toBeGreaterThan(b.cash);
-  let w=initialWorld('career');
+  let w=initialWorld('career',41721,12);
   for(let i=0;i<4;i++){w=build(w,{x:i,z:1},'house-b');w=build(w,{x:i,z:0},'road');}
   for(let i=0;i<100;i++)w=tick(w,5);
   expect(w.population).toBeGreaterThanOrEqual(24);expect(w.rank).toBeGreaterThanOrEqual(1);
@@ -25,7 +25,7 @@ describe('District foundations',()=>{
  });
  it('supports independent sandbox and career saves and validates untrusted save data',()=>{
   const records=new Map<string,string>(),store={getItem:(k:string)=>records.get(k)??null,setItem:(k:string,v:string)=>{records.set(k,v);}};
-  const w=build(initialWorld('sandbox'),{x:0,z:0},'office');
+  const w=build(initialWorld('sandbox',41721,12),{x:0,z:0},'office');
   expect(w.cash).toBe(5000);expect(w.city).toHaveLength(1);
   expect(saveWorld(w,store)).toBe(true);expect(loadWorld('sandbox',store)).toEqual(w);expect(loadWorld('career',store)).toBeNull();
   expect(decodeWorld(JSON.stringify({...w,city:[w.city[0],w.city[0]]}),'sandbox')).toBeNull();
@@ -33,9 +33,9 @@ describe('District foundations',()=>{
   expect(decodeWorld(JSON.stringify(w),'career')).toBeNull();
  });
  it('expands without moving existing lots or charging sandbox funds',()=>{
-  const w=build(initialWorld('sandbox'),{x:11,z:11},'house-a');
-  expect(canExpand(initialWorld('career'))).toBe(false);
-  const a=expand(w),b=expand(a);expect(a.size).toBe(18);expect(b.size).toBe(24);expect(b.city).toEqual(w.city);expect(b.cash).toBe(w.cash);expect(expand(b)).toBe(b);
+  const w=build(initialWorld('sandbox',41721,12),{x:11,z:11},'house-a');
+  expect(canExpand(initialWorld('career',41721,12))).toBe(false);
+  const a=expand(w),b=expand(a);expect(a.parcels).toHaveLength(2);expect(b.parcels).toHaveLength(3);expect(b.size).toBe(60);expect(b.city).toEqual(w.city);expect(b.cash).toBe(w.cash);let full=b;for(let i=0;i<25;i++)full=expand(full);expect(full.parcels).toHaveLength(25);expect(expand(full)).toBe(full);
  });
  it('selects all road junction shapes by adjacency and rotates masks correctly',()=>{
   expect(roadShape(1)).toEqual({id:'road-end',rotation:0});

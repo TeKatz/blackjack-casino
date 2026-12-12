@@ -1,0 +1,94 @@
+import {cameraBasis,validCell} from './districtModel';
+import type {Cell} from './districtModel';
+export const PARCEL=12,PARCEL_SIDE=5,WORLD_SIZE=PARCEL*PARCEL_SIDE,START_PARCEL=12;
+export const WATER=.12,BRIDGE=.27;
+export type Landscape={seed:number;legacySize:number};
+export const parcelOf=(c:Cell)=>Math.floor(c.z/PARCEL)*PARCEL_SIDE+Math.floor(c.x/PARCEL);
+export const parcelCenter=(id:number):Cell=>({x:(id%PARCEL_SIDE)*PARCEL+5.5,z:Math.floor(id/PARCEL_SIDE)*PARCEL+5.5});
+export const validParcel=(id:number)=>Number.isInteger(id)&&id>=0&&id<PARCEL_SIDE**2;
+export const adjacentParcel=(a:number,b:number)=>Math.abs(a%PARCEL_SIDE-b%PARCEL_SIDE)+Math.abs(Math.floor(a/PARCEL_SIDE)-Math.floor(b/PARCEL_SIDE))===1;
+export const legacyParcels=(size:number)=>Array.from({length:Math.ceil(size/PARCEL)**2},(_,i)=>Math.floor(i/Math.ceil(size/PARCEL))*PARCEL_SIDE+i%Math.ceil(size/PARCEL));
+const clamp=(n:number)=>Math.max(0,Math.min(1,n));
+const smooth=(a:number,b:number,n:number)=>{const t=clamp((n-a)/(b-a));return t*t*(3-2*t);};
+const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
+function hash(x:number,z:number,seed:number){
+ let n=Math.imul(x|0,374761393)+Math.imul(z|0,668265263)+Math.imul(seed|0,1442695041);
+ n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;
+}
+function noise(x:number,z:number,seed:number){
+ const a=Math.floor(x),b=Math.floor(z),u=smooth(0,1,x-a),v=smooth(0,1,z-b);
+ return mix(mix(hash(a,b,seed),hash(a+1,b,seed),u),mix(hash(a,b+1,seed),hash(a+1,b+1,seed),u),v);
+}
+function rawHeight(x:number,z:number,seed:number){
+ const n=noise(x/9,z/9,seed),fine=noise(x/3,z/3,seed+7),phase=hash(0,0,seed)*Math.PI*2;
+ const ridge=Math.exp(-((x-48)**2/155+(z-8)**2/145));
+ const hill=Math.exp(-((x-10)**2/100+(z-17)**2/155));
+ let h=.30+n*.64+fine*.22+ridge*(1.9+noise(x/4,z/4,seed+19)*2.1)+hill*.82;
+ const river=44+4*Math.sin(z*.105+phase)+1.4*Math.sin(z*.23+phase*.6);
+ const riverDist=Math.abs(x-river),lakeDist=Math.hypot((x-14)/6.7,(z-43)/4.8);
+ h=mix(-.29,h,smooth(.7,3.8,riverDist));
+ h=mix(-.36,h,smooth(.78,1.42,lakeDist+(.5-noise(x/4,z/4,seed+33))*.20));
+ return h;
+}
+const heightCaches=new Map<string,Map<string,number>>();
+function computeHeight(l:Landscape,x:number,z:number){
+ const h=rawHeight(x,z,l.seed);
+ // Keep the entire previously purchased rectangle safe, not merely occupied lots.
+ const size=l.legacySize?Math.ceil(l.legacySize/PARCEL)*PARCEL:PARCEL;
+ const start=l.legacySize?0:24,end=start+size-1;
+ const outside=Math.max(start-.5-x,x-end-.5,start-.5-z,z-end-.5,0);
+ return mix(.34,h,smooth(0,5,outside));
+}
+export function terrainHeight(l:Landscape,x:number,z:number){
+ if(!Number.isInteger(x*2)||!Number.isInteger(z*2))return computeHeight(l,x,z);
+ const key=l.seed+':'+l.legacySize;let cache=heightCaches.get(key);
+ if(!cache){if(heightCaches.size>=4){const first=heightCaches.keys().next().value;if(first!==undefined)heightCaches.delete(first);}cache=new Map();heightCaches.set(key,cache);}
+ const p=x+':'+z;let h=cache.get(p);if(h===undefined){h=computeHeight(l,x,z);cache.set(p,h);}return h;
+}
+export function terrainNormal(l:Landscape,x:number,z:number):[number,number,number]{
+ const dx=(terrainHeight(l,x-.15,z)-terrainHeight(l,x+.15,z))/.3,dz=(terrainHeight(l,x,z-.15)-terrainHeight(l,x,z+.15))/.3,n=Math.hypot(dx,1,dz);
+ return [dx/n,1/n,dz/n];
+}
+export function terrainBlend(l:Landscape,x:number,z:number):[number,number]{
+ const h=terrainHeight(l,x,z),n=terrainNormal(l,x,z);
+ return [Math.max(smooth(1.35,2.7,h),smooth(.2,.48,1-n[1])),1-smooth(WATER+.06,WATER+.42,h)];
+}
+export function cellTerrain(l:Landscape,c:Cell){
+ const heights=[[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5],[0,0]].map(([x,z])=>terrainHeight(l,c.x+x,c.z+z));
+ const low=Math.min(...heights),high=Math.max(...heights),wet=low<WATER+.025,slope=high-low;
+ return {low,high,wet,slope,buildable:!wet&&slope<=.28,roadable:slope<=.85||wet};
+}
+export function foundation(l:Landscape,x:number,z:number){return cellTerrain(l,{x:Math.round(x),z:Math.round(z)}).high+.018;}
+export function roadCorners(l:Landscape,c:Cell):[number,number,number,number]{
+ return [[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]].map(([x,z])=>Math.max(BRIDGE,terrainHeight(l,c.x+x,c.z+z)+.025)) as [number,number,number,number];
+}
+export function roadHeight(l:Landscape,x:number,z:number){
+ const c={x:Math.round(x),z:Math.round(z)},[a,b,d,e]=roadCorners(l,c);
+ const u=x-c.x+.5,v=z-c.z+.5;return mix(mix(a,b,u),mix(d,e,u),v);
+}
+// Orthographic picking against the heightfield (frontmost surface, including water).
+export function pickTerrain(l:Landscape,px:number,py:number,width:number,height:number,turn:number,scale:number,panX=0,panY=0,surface?:(x:number,z:number)=>number):Cell|null{
+ if(scale<=0)return null;
+ const heightAt=surface??((x:number,z:number)=>Math.max(WATER,terrainHeight(l,x,z)));
+ const [c,s]=cameraBasis(turn),a=(px-width/2-panX)/scale,b=(py-height/2-panY)/scale;
+ const position=(y:number)=>{const depth=(b+.866*y)/.5;return {x:a*c+depth*s+WORLD_SIZE/2-.5,z:-a*s+depth*c+WORLD_SIZE/2-.5};};
+ let lastY=7;
+ for(let y=7;y>=-.6;y-=.065){
+  const p=position(y);
+  if(p.x<-.5||p.z<-.5||p.x>=WORLD_SIZE-.5||p.z>=WORLD_SIZE-.5){lastY=y;continue;}
+  if(y<=heightAt(p.x,p.z)){
+   let lo=y,hi=lastY;
+   for(let i=0;i<9;i++){const m=(lo+hi)/2,q=position(m);if(m>heightAt(q.x,q.z))hi=m;else lo=m;}
+   const q=position((lo+hi)/2),cell={x:Math.round(q.x),z:Math.round(q.z)};return validCell(cell,WORLD_SIZE)?cell:null;
+  }lastY=y;
+ }return null;
+}
+export function terrainTrees(l:Landscape):Cell[]{
+ const result:Cell[]=[];
+ for(let z=1;z<WORLD_SIZE;z+=2)for(let x=1;x<WORLD_SIZE;x+=2){
+  if(parcelOf({x,z})===(l.legacySize?0:START_PARCEL)||l.legacySize&&x<Math.ceil(l.legacySize/PARCEL)*PARCEL&&z<Math.ceil(l.legacySize/PARCEL)*PARCEL)continue;
+  const h=terrainHeight(l,x,z),patch=noise(x/6,z/6,l.seed+91);
+  if(h>WATER+.34&&h<2.1&&patch>.57&&hash(x,z,l.seed+77)>.54&&cellTerrain(l,{x,z}).buildable)result.push({x,z});
+ }
+ return result;
+}

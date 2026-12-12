@@ -1,14 +1,21 @@
-import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell} from './districtModel';
+import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad} from './districtModel';
 import type {Cell,City,Kind,Lot} from './districtModel';
 import {analyzeCity,jobsFor,industryRate} from './districtNeighborhood';
+import {WORLD_SIZE,START_PARCEL,PARCEL,adjacentParcel,validParcel,legacyParcels,parcelOf,cellTerrain} from './districtTerrain';
 export type Mode='career'|'sandbox';
-export type World={version:1;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number};
-export const initialWorld=(mode:Mode):World=>({version:1,mode,city:[],size:GRID,cash:5000,population:0,rank:0,seconds:0});
+export type World={version:2;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number;seed:number;legacySize:number;parcels:readonly number[]};
+export const initialWorld=(mode:Mode,seed=Math.floor(Math.random()*2147483647),legacySize=0):World=>({version:2,mode,city:[],size:WORLD_SIZE,cash:5000,population:0,rank:0,seconds:0,seed,legacySize,parcels:legacySize?legacyParcels(legacySize):[START_PARCEL]});
 export const building=(kind:Kind)=>BUILDINGS.find(b=>b.id===kind)!;
 export const unlocked=(w:World,kind:Kind)=>w.mode==='sandbox'||w.rank>=building(kind).rank;
-export const expansionCost=(w:World)=>w.size===GRID?3500:9000;
-export const canExpand=(w:World)=>w.size<MAX_GRID&&(w.mode==='sandbox'||(w.rank>=(w.size===GRID?2:3)&&w.cash>=expansionCost(w)));
-export function expand(w:World):World{return canExpand(w)?{...w,size:w.size+6,cash:w.mode==='sandbox'?w.cash:w.cash-expansionCost(w)}:w;}
+export const expansionCost=(w:World)=>1500+Math.max(0,w.parcels.length-1)*750;
+export const expansionRank=(w:World)=>Math.min(4,1+Math.floor(w.parcels.length/5));
+export const ownsCell=(w:World,c:Cell)=>validCell(c,WORLD_SIZE)&&w.parcels.includes(parcelOf(c));
+export const adjacentLand=(w:World,id:number)=>validParcel(id)&&!w.parcels.includes(id)&&w.parcels.some(p=>adjacentParcel(p,id));
+export const canBuyParcel=(w:World,id:number)=>adjacentLand(w,id)&&(w.mode==='sandbox'||(w.rank>=expansionRank(w)&&w.cash>=expansionCost(w)));
+export const availableParcels=(w:World)=>Array.from({length:25},(_,id)=>id).filter(id=>adjacentLand(w,id));
+export const canExpand=(w:World)=>availableParcels(w).some(id=>canBuyParcel(w,id));
+export function buyParcel(w:World,id:number):World{return canBuyParcel(w,id)?{...w,parcels:[...w.parcels,id],cash:w.mode==='sandbox'?w.cash:w.cash-expansionCost(w)}:w;}
+export function expand(w:World):World{const id=availableParcels(w).find(p=>canBuyParcel(w,p));return id===undefined?w:buyParcel(w,id);}
 const distance=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 const near=(a:Cell,b:Cell,r:number)=>distance(a,b)<=r;
 export type Metrics={capacity:number;happiness:number;income:number;growth:number;connected:number;homes:number;jobs:number;workers:number;employed:number;employment:number;industryIncome:number;commerceIncome:number;residentialZones:number;industrialZones:number};
@@ -50,12 +57,16 @@ export function tick(w:World,seconds:number):World{
  for(let i=rank+1;i<RANKS.length;i++)if(population>=RANKS[i].population)rank=i;
  return {...w,population,rank,seconds:w.seconds+dt,cash:w.mode==='sandbox'?w.cash:Math.min(1e9,w.cash+m.income*dt/60)};
 }
-export type Placement='ok'|'occupied'|'outside'|'empty'|'locked'|'funds';
+export type Placement='ok'|'occupied'|'outside'|'empty'|'locked'|'funds'|'land'|'water'|'slope';
 export function placement(w:World,cell:Cell,kind:Kind|'erase'):Placement{
  if(!validCell(cell,w.size))return 'outside';
  const existing=at(w.city,cell);
  if(kind==='erase')return existing?'ok':'empty';
+ if(!ownsCell(w,cell))return 'land';
  if(existing)return 'occupied';
+ const terrain=cellTerrain(w,cell);
+ if(!isRoad(kind)&&terrain.wet)return 'water';
+ if(isRoad(kind)?!terrain.roadable:!terrain.buildable)return 'slope';
  if(!unlocked(w,kind))return 'locked';
  if(w.mode==='career'&&w.cash<building(kind).cost)return 'funds';
  return 'ok';
@@ -72,15 +83,32 @@ const key=(mode:Mode)=>'midnight-district.world.v1.'+mode;
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
 export function decodeWorld(raw:string,mode:Mode):World|null{
  try{
-  if(raw.length>150000)return null;
+  if(raw.length>500000)return null;
   const w=JSON.parse(raw);
-  if(w?.version!==1||w.mode!==mode||![12,18,24].includes(w.size)||!finite(w.cash)||w.cash>1e9||!finite(w.population)||!finite(w.seconds)||!Number.isInteger(w.rank)||w.rank<0||w.rank>=RANKS.length||!Array.isArray(w.city)||w.city.length>w.size*w.size)return null;
+  if(!w||![1,2].includes(w.version)||w.mode!==mode||!finite(w.cash)||w.cash>1e9||!finite(w.population)||!finite(w.seconds)||!Number.isInteger(w.rank)||w.rank<0||w.rank>=RANKS.length||!Array.isArray(w.city))return null;
+  let next:World;
+  if(w.version===1){
+   if(![12,18,24].includes(w.size)||w.city.length>w.size*w.size)return null;
+   // Old coordinates, treasury, ranks and all purchased land survive. The old 18x18
+   // area is rounded up to four full parcels, without charging the player.
+   next={...initialWorld(mode,41721,w.size),cash:w.cash,population:w.population,rank:w.rank,seconds:w.seconds};
+  }else{
+   if(w.size!==WORLD_SIZE||!Number.isInteger(w.seed)||w.seed<0||w.seed>2147483647||![0,12,18,24].includes(w.legacySize)||!Array.isArray(w.parcels)||!w.parcels.length||w.parcels.length>25||!w.parcels.every(validParcel)||new Set(w.parcels).size!==w.parcels.length||w.city.length>WORLD_SIZE**2)return null;
+   const required=w.legacySize?legacyParcels(w.legacySize):[START_PARCEL];
+   if(!required.every(p=>w.parcels.includes(p)))return null;
+   const connected=new Set<number>([required[0]]);
+   for(let i=0;i<25;i++)for(const p of w.parcels)if([...connected].some(q=>adjacentParcel(p,q)))connected.add(p);
+   if(connected.size!==w.parcels.length)return null;
+   next={version:2,mode,city:[],size:WORLD_SIZE,cash:w.cash,population:w.population,rank:w.rank,seconds:w.seconds,seed:w.seed,legacySize:w.legacySize,parcels:[...w.parcels]};
+  }
   const seen=new Set<string>(),city:Lot[]=[];
   for(const l of w.city){
-   if(!l||!validCell(l,w.size)||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||seen.has(cellKey(l)))return null;
+   if(!l||!validCell(l,w.version===1?w.size:WORLD_SIZE)||!ownsCell(next,l)||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||seen.has(cellKey(l)))return null;
+   const terrain=cellTerrain(next,l);
+   if(isRoad(l.kind)?!terrain.roadable:!terrain.buildable)return null;
    seen.add(cellKey(l));city.push({x:l.x,z:l.z,kind:l.kind,rotation:l.rotation});
   }
-  const next:World={version:1,mode,city,size:w.size,cash:w.cash,population:w.population,rank:w.rank,seconds:w.seconds};
+  next={...next,city};
   if(next.population>metrics(next).capacity)return null;
   return next;
  }catch{return null;}

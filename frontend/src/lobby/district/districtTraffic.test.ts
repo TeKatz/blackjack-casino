@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {DistrictTraffic,findRoute,lanePath,trafficGraph,trafficLimit} from './districtTraffic';
+import {DistrictTraffic,findRoute,lanePath,trafficGraph,trafficLimit,routeTime} from './districtTraffic';
 import {editCity,cellKey} from './districtModel';
 import type {City,Kind} from './districtModel';
 const add=(city:City,x:number,z:number,kind:Kind)=>editCity(city,{x,z},kind);
@@ -87,6 +87,18 @@ describe('District traffic',()=>{
    const p=t.advance(now,city,120,true,false);expect(p.every(v=>Number.isFinite(v.x)&&Number.isFinite(v.z))).toBe(true);
   }
   expect(t.stats.completed).toBeGreaterThan(0);
+ });
+ it('prefers a longer faster highway and excludes direct highway building access',()=>{
+  let city:City=[];
+  for(let x=1;x<=9;x++)city=add(city,x,5,'country-road');
+  for(let x=1;x<=9;x++)city=add(city,x,3,'highway');
+  city=add(city,1,4,'avenue');city=add(city,9,4,'avenue');
+  city=add(city,5,2,'house-a');city=add(city,1,6,'house-b');city=add(city,9,6,'shop');
+  const graph=trafficGraph(city),route=findRoute(graph,'1:5','9:5')!;
+  expect(route).toContain('5:3');expect(route.length).toBeGreaterThan(9);
+  expect(routeTime(graph,route)).toBeLessThan(routeTime(graph,Array.from({length:9},(_,i)=>(i+1)+':5')));
+  expect(graph.homes.some(s=>s.lot.x===5&&s.lot.z===2)).toBe(false);
+  expect(lanePath(graph,route).some(s=>s.speed===2.4)).toBe(true);
  });
  it('has a bounded traffic budget even for large cities',()=>{
   expect(trafficLimit(100000,1000,1000)).toBe(80);

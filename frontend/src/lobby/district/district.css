@@ -108,3 +108,20 @@
 
 .district-traffic-note{position:absolute;top:.75em;right:.75em;display:flex;align-items:center;gap:.45em;padding:.35em .6em;border:1px solid #3c5754;border-radius:8px;background:#13212bdc;color:#b9d1c6;font-size:.78em;pointer-events:none}
 .district-traffic-note>span{color:#8ed2a4;font-size:.8em}
+
+/* Land overview is only present when opened, leaving the full city canvas unobstructed. */
+.district-land-dialog{width:min(580px,94vw);max-height:92vh;overflow:auto;display:grid;gap:.8em;padding:clamp(14px,1.4vw,27px);background:#14282e;border:1px solid #57756a;border-radius:17px;box-shadow:0 20px 70px #0009}
+.district-land-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.district-land-heading h2{margin:.12em 0;font-size:1.55em}.district-land-heading p{margin:0;color:#a9c5b7}
+.district-land-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;width:min(100%,45vh);justify-self:center}
+.district-screen[data-playing=true] .district-land-grid button{position:relative;aspect-ratio:1;overflow:hidden;padding:0;border:1px solid #617367;border-radius:4px;isolation:isolate;background:#263a31}
+.district-land-grid button[data-owned=true]{border:2px solid #9ed5a5}.district-land-grid button[data-adjacent=true]{border:2px dashed #d1bb7e}
+.district-land-grid button[aria-pressed=true]{outline:2px solid #e8dfaa;outline-offset:1px;z-index:1}
+.district-land-samples{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);z-index:-1;opacity:.72}
+.district-land-grid button[data-owned=true] .district-land-samples{opacity:1}.district-land-grid button[data-adjacent=false][data-owned=false] .district-land-samples{opacity:.42}
+.district-land-grid b{font-size:1.7em;color:#e8f4dc;text-shadow:0 1px 5px #000}.district-land-grid small{position:absolute;bottom:2px;right:4px;font-size:.73em;color:#e8eee1;text-shadow:0 1px 3px #000}
+.district-land-summary{display:grid;gap:.2em;border-top:1px solid #405a50;padding-top:.7em}
+.district-land-actions{display:grid;grid-template-columns:1fr 1fr;gap:.6em}
+.district-catalog img[data-road=country-road]{filter:sepia(.55)}
+.district-catalog img[data-road=avenue]{filter:hue-rotate(15deg) saturate(.8) brightness(.9)}
+.district-catalog img[data-road=highway]{filter:hue-rotate(25deg) saturate(.8) brightness(.65)}

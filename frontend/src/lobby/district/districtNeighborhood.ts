@@ -1,4 +1,4 @@
-import {BUILDINGS,NEIGHBORS,cellKey} from './districtModel';
+import {BUILDINGS,NEIGHBORS,cellKey,isAccessRoad} from './districtModel';
 import type {Category,Cell,City,Kind,Lot} from './districtModel';
 export type Zone='residential'|'commercial'|'industrial'|'nature'|'infrastructure'|'empty';
 export type ViewMode='normal'|'zones'|'influence';
@@ -13,7 +13,7 @@ export const isIndustrial=(kind:Kind)=>categoryOf(kind)==='industrial';
 export const isLogistics=(kind:Kind)=>kind==='warehouse'||kind==='logistics'||kind==='tank';
 export function neighborhood(lot:Lot,index:ReadonlyMap<string,Lot>):Neighborhood{
  const zone=categoryOf(lot.kind),neighbors=NEIGHBORS.map(d=>index.get(cellKey({x:lot.x+d.x,z:lot.z+d.z})));
- const sides:Zone[]=neighbors.map(n=>n?categoryOf(n.kind):'empty');
+ const sides:Zone[]=neighbors.map(n=>n?(n.kind==='highway'&&zone!=='infrastructure'?'empty':categoryOf(n.kind)):'empty');
  let green=false,commerce=false,industry=0;
  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
   if(Math.abs(dx)+Math.abs(dz)>2||(!dx&&!dz))continue;
@@ -48,7 +48,7 @@ export function frontage(n:Neighborhood):number{
  if(n.sides[facing]==='infrastructure'||!n.roads)return n.lot.rotation;
  const side=n.sides.findIndex(s=>s==='infrastructure');return (side+3)%4;
 }
-export type Surface='lawn'|'concrete'|'paving'|'path'|'fence'|'industrialFence'|'hedge'|'residentialZone'|'commercialZone'|'industrialZone'|'natureZone';
+export type Surface='lawn'|'concrete'|'paving'|'path'|'fence'|'industrialFence'|'hedge'|'residentialZone'|'commercialZone'|'industrialZone'|'natureZone'|'foundation'|'bridge'|'roadMark'|'highwayMark';
 export type Detail={surface:Surface;x:number;z:number;width:number;depth:number;height:number;bottom:number};
 export const zoneSurface:Partial<Record<Zone,Surface>>={residential:'residentialZone',commercial:'commercialZone',industrial:'industrialZone',nature:'natureZone'};
 export function lotDetails(n:Neighborhood,overlay=false):Detail[]{

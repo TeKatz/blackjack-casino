@@ -1,4 +1,4 @@
-# Midnight District — Living Streets (0.5)
+# Midnight District — Beyond the Horizon (0.6)
 
 Independent offline WebGL city builder in Relaxed. The casino balance, rewards and RNG are untouched. Kenney City Kit Suburban, Roads, Commercial, Industrial and Car Kit models are bundled locally under CC0.
 
@@ -6,7 +6,7 @@ Independent offline WebGL city builder in Relaxed. The casino balance, rewards a
 
 Career starts with $5,000. Build housing, roads and greenery; residents move in gradually, generate taxes and unlock commerce, larger houses and expansion. Connected roads and nearby greenery boost growth; green space increases nearby housing capacity. Commerce earns income based on nearby occupied housing. A $60/min base grant prevents a soft lock; no mandatory recurring expenses, bankruptcy or offline simulation. Demolition refunds 75% of the purchase cost. Reaching a rank permanently unlocks its catalog. Rank thresholds: 0, 24, 80, 180, 400, 900. The first four ranks unlock new options; the later two are population milestones pending more content.
 
-The buildable square grows from 12 to 18 to 24 cells per side. Expansions preserve world coordinates, require Village/Town and $3,500/$9,000. Sandbox ignores price and rank locks. Automatic road meshes follow cardinal neighbors, including ends, curves, T-junctions and crossings.
+The world is 60 × 60 cells, divided into 25 independently purchasable 12 × 12 parcels. New cities start in the central parcel; existing cities retain their original coordinates. Sandbox ignores price and rank locks. Automatic road meshes follow cardinal neighbors, including ends, curves, T-junctions and crossings.
 
 ## Controls and saves
 
@@ -28,10 +28,20 @@ Cycle City / Zones / Influence using the camera dock. Zone colors show connected
 
 ## Living Streets
 
-Representative vehicles make real point-to-point trips between the road frontages of connected homes, workplaces, shops and industrial facilities. Passenger trips travel in both directions; delivery vans and trucks use industrial and commercial destinations. A* finds shortest routes on the cardinal road graph. Components and bounded route caches are derived from immutable city geometry, not from saved data. Road changes invalidate the graph; vehicles retain valid remaining routes, recompute broken routes where possible, or cancel trips whose access is lost. No permanent resident-level travel history or off-road parking simulation is stored.
+Representative vehicles make real point-to-point trips between the road frontages of connected homes, workplaces, shops and industrial facilities. Passenger trips travel in both directions; delivery vans and trucks use industrial and commercial destinations. A* finds fastest estimated routes on the cardinal road graph, weighted by road speed. Components and bounded route caches are derived from immutable city geometry, not from saved data. Road changes invalidate the graph; vehicles retain valid remaining routes, recompute broken routes where possible, or cancel trips whose access is lost. No permanent resident-level travel history or off-road parking simulation is stored.
 
 Right-hand traffic uses offset lanes, sampled quadratic turns and acceleration/braking. Straight roads and simple two-neighbor bends reserve each direction independently; junctions and dead ends use exclusive claims. Vehicles retain unused movement distance when crossing a road-field boundary, and trips beginning or ending on a bend use the appropriate half-lane. At least one car-length stopping margin is approximated by a half-length plus gap before blocked segment boundaries. Reservations intentionally restrict each lane segment to one vehicle and are conservative at intersections. Deadlocked trips may be cancelled after nine seconds of waiting; no financial penalty applies. This is a lightweight traffic model, not a detailed traffic engineering simulator or physical collision solver.
 
 The simulation runs at 15 Hz with interpolated poses, caps active cars at 80 and further limits the count by population, road count and eligible buildings. Traffic-only rendering is capped near 30 FPS, while camera/build effects can use the regular animation rate. Three CC0 Car Kit models use GPU instancing when ANGLE_instanced_arrays is supported, falling back to individual draws otherwise. Traffic pauses with the city or pause menu and is disabled by the global/local motion setting or its own pause-menu toggle. The compact traffic indicator shows active vehicles and completed trips for the current visit. No save schema, economy or unlock changes. Traffic is generated again when a city is loaded; no live trips are persisted.
 
 Validation: route cache, disconnected roads, lane offsets, curve continuity, completed trips, pause/resume, topology edits and vehicle budget. Manual acceptance: check representative routes in a connected city, model orientation/scale, junction queues, rendering on FHD/QHD and performance at high occupancy. Signals, congestion economics, parking, buses and pedestrians remain future work.
+
+## Beyond the Horizon
+
+A deterministic seed creates a continuous 3D heightfield with grassy plains, hills, rocky mountains, a river, a lake and sparse trees. Shared half-cell samples, interpolated shader materials and normals connect the 25 terrain chunks seamlessly. Water is animated separately. Terrain and tree positions are regenerated from the seed; the start area remains dry and level. Buildings require dry, gently sloping terrain (height range at most 0.28); level foundations fill minor slopes. Roads use shared corner elevations and automatically form raised bridge decks with supports over water. Vehicle elevation follows the same road surface. No terraforming or tunnels yet.
+
+Land overview: 25 parcels of 144 cells each, with terrain previews and adjacent purchases. Cost starts at $1,500 and increases by $750 per purchased parcel. Rank requirements rise with city size; sandbox purchases are free. Inspect a parcel or center on owned land. Existing version 1 saves migrate in place to version 2, retaining coordinates, population, cash, ranks and rotations; previous 12/24-cell areas remain level, and the 18-cell area rounds up to four full parcels at no cost. The seed, legacy footprint and parcel IDs are stored.
+
+Roads share the existing Kenney junction meshes, with surface tint and distinct added markings: country road (30 km/h, $15), city street (50, $25), main road (80, $75), highway (120, $150). Speeds are relative simulation values; high-speed roads have no direct building access. A* uses time-weighted edges and cars accelerate/brake according to road class. Two-lane reservations remain unchanged; no controlled-access interchanges or multilane physics yet.
+
+Terrain and water use cached parcel meshes and view culling; offscreen buildings, trees and vehicles are culled. Visible water and traffic request frames at approximately 30 FPS. No new external assets or dependencies. Regression tests cover deterministic heightfields, land purchases, migration, water/road restrictions, road continuity, terrain picking and fastest route selection. Manual WebView2 tests of shader rendering, slopes, bridge appearance and FHD/QHD performance remain necessary.
