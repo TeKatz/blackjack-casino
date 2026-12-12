@@ -77,10 +77,17 @@ void main(){
   float shoreline=(1.-smoothstep(.006,.060,vUV.x))*(.45+.35*drift);
   color=mix(color,vec3(.61,.76,.69),shoreline*.55);
  }else if(uSurface>.5){
-  vec3 macro=texture2D(uTexture,vWorld*.065).rgb;
-  vec3 detail=texture2D(uTexture,vWorld*.38).rgb;
+  vec4 macro=texture2D(uTexture,vWorld*.065);
+  vec4 detail=texture2D(uTexture,vWorld*.38);
   float mid=macro.r;
-  vec3 grass=mix(vec3(.25,.39,.19),vec3(.47,.59,.30),macro.r*.40+detail.r*.60);
+  // Alpha is a dedicated grass microstructure; keep RGB and blend weights intact for rock and sand.
+  float meadow=texture2D(uTexture,vWorld*.045).r;
+  float tuft=detail.a;
+  float blades=texture2D(uTexture,vWorld*.91+vec2(.31,.17)).a;
+  vec3 grass=mix(vec3(.30,.43,.20),vec3(.45,.57,.29),meadow);
+  grass+=vec3(.25,.30,.15)*(tuft-.5);
+  grass+=vec3(.14,.17,.085)*(blades-.5);
+  grass=mix(grass,vec3(.55,.58,.32),smoothstep(.64,.86,tuft)*.20);
   vec3 stone=mix(vec3(.32,.34,.33),vec3(.66,.65,.59),macro.g*.28+detail.g*.72);
   vec3 sand=mix(vec3(.52,.49,.35),vec3(.73,.69,.50),macro.b*.55+detail.b*.45);
   float rock=smoothstep(.04,.96,vUV.x+(mid-.5)*.13);
@@ -155,7 +162,26 @@ export class DistrictRenderer{
    const crack=Math.min(1,(second-first)*8);
    pixels[i]=byte(.28+patch*.28+fine*.22+grain*.22);
    pixels[i+1]=byte(.18+crack*(.24+shade*.34)+fine*.13+grain*.10);
-   pixels[i+2]=byte(.38+patch*.23+grain*.25+fine*.14);pixels[i+3]=255;
+   pixels[i+2]=byte(.38+patch*.23+grain*.25+fine*.14);
+   // Periodic, irregular tufts with narrow directional blade marks, not another blurred noise layer.
+   // Their spacing remains readable even when the finest grains disappear into the mip chain.
+   const tx=u*32,ty=v*32,bx=Math.floor(tx),by=Math.floor(ty);
+   let tuft=0,shadow=0;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const a=bx+dx,b=by+dy,wx=wrap(a,32),wy=wrap(b,32);
+    const px=tx-a-.18-.64*hash(wx,wy,41),py=ty-b-.18-.64*hash(wx,wy,43);
+    const angle=hash(wx,wy,47)*Math.PI*2,c=Math.cos(angle),sn=Math.sin(angle);
+    const along=px*c+py*sn,across=-px*sn+py*c;
+    const length=.24+.21*hash(wx,wy,53),width=.10+.11*hash(wx,wy,59);
+    const oval=(along/length)**2+(across/width)**2;
+    const shape=Math.max(0,1-oval);
+    const streak=.65+.35*Math.cos(across*36+hash(wx,wy,61)*6.2831853);
+    tuft=Math.max(tuft,Math.min(1,shape*2.7)*streak*(.7+.3*hash(wx,wy,67)));
+    const dark=((along-.075)/length)**2+((across+.07)/width)**2;
+    shadow=Math.max(shadow,Math.max(0,1-dark));
+   }
+   const smallPatch=noise(u*24,v*24,24,71);
+   pixels[i+3]=byte(.48+(smallPatch-.5)*.24+(fine-.5)*.14+(grain-.5)*.14+tuft*.39-shadow*.31);
   }
   gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);return t;
