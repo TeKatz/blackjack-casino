@@ -3,8 +3,19 @@ import type {Cell,City,Lot,ModelAsset,RoadKind} from './districtModel';
 import type {Shipment} from './districtMarket';
 import {categoryOf,jobsFor} from './districtNeighborhood';
 export type VehicleKind='sedan'|'delivery'|'truck';
-export const VEHICLE_MODELS:readonly ModelAsset[]=[{id:'sedan',pack:'cars',file:'sedan'},{id:'delivery',pack:'cars',file:'delivery'},{id:'truck',pack:'cars',file:'truck'}];
 export const vehicleLength:Record<VehicleKind,number>={sedan:.30,delivery:.36,truck:.40};
+export const VEHICLE_VARIANTS={
+ sedan:['sedan','hatchback-sports','sedan-sports','suv','suv-luxury','taxi','van'],
+ delivery:['delivery','delivery-flat'],
+ truck:['truck','truck-flat','delivery','delivery-flat']
+} as const satisfies Record<VehicleKind,readonly string[]>;
+export type VehicleModel=typeof VEHICLE_VARIANTS[VehicleKind][number];
+export const vehicleModelLength:Record<VehicleModel,number>={sedan:.30,'hatchback-sports':.28,'sedan-sports':.30,suv:.32,'suv-luxury':.32,taxi:.30,van:.34,delivery:.36,'delivery-flat':.36,truck:.40,'truck-flat':.40};
+export const VEHICLE_MODELS:readonly ModelAsset[]=Object.keys(vehicleModelLength).map(id=>({id,pack:'cars',file:id}));
+// Preserve role and cargo behavior; the visual variant is stable throughout a trip.
+export function vehicleModel(kind:VehicleKind,id:number):VehicleModel{
+ const variants=VEHICLE_VARIANTS[kind];return variants[(Math.imul(id,2654435761)>>>0)%variants.length];
+}
 const STEP=1/15,LANE=.17,MAX_CARS=80;
 type Point={x:number;z:number};
 type Road={cell:Cell;kind:RoadKind;neighbors:string[];component:number};
@@ -114,13 +125,13 @@ export function lanePath(graph:TrafficGraph,route:readonly string[]):Segment[]{
   return {key,claim:laneClaim(road,incoming,outgoing),points,lengths,length:lengths[lengths.length-1],incoming,outgoing,speed:roadSpeed[road.kind]};
  });
 }
-export type VehiclePose={id:number;kind:VehicleKind;x:number;z:number;turn:number;tint:readonly [number,number,number]};
+export type VehiclePose={id:number;kind:VehicleKind;model?:VehicleModel;x:number;z:number;turn:number;tint:readonly [number,number,number]};
 type Agent=Trip&{id:number;segments:Segment[];index:number;progress:number;speed:number;wait:number;reserved:string[];tail:string|null;previous:VehiclePose;current:VehiclePose};
 const colors:readonly (readonly [number,number,number])[]=[[1,1,1],[.75,.9,1],[1,.81,.72],[.87,1,.85],[.9,.86,1]];
 function pose(a:Pick<Agent,'id'|'kind'|'segments'|'index'|'progress'>):VehiclePose{
  const s=a.segments[a.index],d=Math.max(0,Math.min(s.length,a.progress));let i=1;while(i<s.lengths.length-1&&s.lengths[i]<d)i++;
  const p=s.points[i-1],q=s.points[i],t=(d-s.lengths[i-1])/Math.max(.000001,s.lengths[i]-s.lengths[i-1]);
- return {id:a.id,kind:a.kind,x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,turn:-Math.atan2(q.x-p.x,q.z-p.z)/(Math.PI/2),tint:colors[a.id%colors.length]};
+ return {id:a.id,kind:a.kind,model:vehicleModel(a.kind,a.id),x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,turn:-Math.atan2(q.x-p.x,q.z-p.z)/(Math.PI/2),tint:colors[a.id%colors.length]};
 }
 function lerpPose(a:VehiclePose,b:VehiclePose,t:number):VehiclePose{
  const turnDelta=((b.turn-a.turn+6)%4)-2;
@@ -241,9 +252,9 @@ export class DistrictTraffic{
   const order=[...this.agents].sort((a,b)=>Number(isMovement(b.segments[b.index].claim))-Number(isMovement(a.segments[a.index].claim))||b.wait-a.wait||a.id-b.id);
   for(const a of order){
    a.previous=a.current;const seg=a.segments[a.index],next=a.segments[a.index+1],remaining=seg.length-a.progress;
-   const base=a.kind==='truck'?1.05:a.kind==='delivery'?1.25:1.55,max=base*seg.speed,stop=vehicleLength[a.kind]/2+.035;
+   const base=a.kind==='truck'?1.05:a.kind==='delivery'?1.25:1.55,max=base*seg.speed,length=vehicleModelLength[vehicleModel(a.kind,a.id)],stop=length/2+.035;
    // A previous tile stays claimed until the rear of the vehicle clears it.
-   if(a.tail&&a.progress>=vehicleLength[a.kind]/2+.025){this.unclaim(a.tail,a.id);a.tail=null;}
+   if(a.tail&&a.progress>=length/2+.025){this.unclaim(a.tail,a.id);a.tail=null;}
    let clearance=this.nextClaims(a).every(key=>a.reserved.includes(key));
    if(next&&!clearance&&remaining<=Math.max(.52,a.speed*a.speed/(2*3.2)+stop))clearance=this.reserveNext(a);
    // A pre-reserved exit can be used without another stop.

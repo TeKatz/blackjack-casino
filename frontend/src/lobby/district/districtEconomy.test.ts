@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {build,buildRoad,planRoad,changeTax,canExpand,decodeWorld,expand,initialWorld,loadWorld,metrics,saveWorld,tick} from './districtEconomy';
+import {build,buildRoad,planRoad,planErase,eraseArea,changeTax,canExpand,decodeWorld,expand,initialWorld,loadWorld,metrics,saveWorld,tick} from './districtEconomy';
 import {FreightDispatcher,receiveFreight} from './districtFreight';
 import {DistrictTraffic,trafficGraph} from './districtTraffic';
 import {networkCity} from './districtModel';
@@ -97,4 +97,15 @@ it('moves farm output on real shared-lane truck routes and blocks outside trade 
  const sim=new DistrictTraffic();let completed=0;
  for(let i=0;i<1200&&!completed;i++)sim.advance(i*100,network,60,true,false,{next:(g,active)=>dispatcher.next(w,g,active),arrived:cargo=>{w=receiveFreight(w,cargo);completed++;}},false);
  expect(completed).toBeGreaterThan(0);expect(w.market?.nodes?.['8:3']?.input.food).toBeGreaterThan(0);
+});
+
+it('previews and demolishes an area atomically, expands farms once and keeps the public highway',()=>{
+ let w=initialWorld('career',41721,12);
+ w=build(w,{x:4,z:4},'farm');w=build(w,{x:2,z:3},'road');w=build(w,{x:2,z:4},'house-a');w=build(w,{x:9,z:9},'house-a');
+ const before=w.cash,plan=planErase(w,{x:3,z:4},{x:2,z:3});
+ expect(plan.count).toBe(3);expect(plan.cells).toHaveLength(11);expect(plan.cost).toBe(675+18+187);
+ const after=eraseArea(w,{x:3,z:4},{x:2,z:3});expect(after.cash).toBe(before+plan.cost);
+ expect(after.city).toHaveLength(1);expect(after.city[0]).toMatchObject({x:9,z:9});
+ expect(eraseArea(after,{x:2,z:0},{x:4,z:0})).toBe(after);
+ expect(decodeWorld(JSON.stringify(after),'career')).toEqual(after);
 });

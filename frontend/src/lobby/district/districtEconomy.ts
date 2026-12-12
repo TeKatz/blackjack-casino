@@ -81,14 +81,15 @@ export function build(w:World,cell:Cell,kind:Kind|'erase',rotation=0):World{
  return {...next,population:Math.min(w.population,metrics(next).capacity)};
 }
 export type RoadPreviewCell=Cell&{status:Placement|'existing'};
-export type RoadPlan={kind:RoadKind;cells:RoadPreviewCell[];cost:number;count:number;valid:boolean};
+export type RoadPlan={kind:RoadKind|'erase';cells:RoadPreviewCell[];cost:number;count:number;valid:boolean};
 export function roadPath(start:Cell,end:Cell,alternate=false):Cell[]{
  const cells:Cell[]=[{...start}],p={...start};
  const xFirst=(Math.abs(end.x-start.x)>=Math.abs(end.z-start.z))!==alternate;
  const walk=(axis:'x'|'z')=>{while(p[axis]!==end[axis]){p[axis]+=Math.sign(end[axis]-p[axis]);cells.push({...p});}};
  if(xFirst){walk('x');walk('z');}else{walk('z');walk('x');}return cells;
 }
-export function planRoad(w:World,start:Cell,end:Cell,kind:RoadKind,alternate=false):RoadPlan{
+export function planRoad(w:World,start:Cell,end:Cell,kind:RoadKind|'erase',alternate=false):RoadPlan{
+ if(kind==='erase')return planErase(w,start,end);
  const cells:RoadPreviewCell[]=[];let count=0,cost=0,valid=true;
  if(!validCell(start,w.size)||!validCell(end,w.size))return {kind,cells,cost,count,valid:false};
  for(const c of roadPath(start,end,alternate)){
@@ -100,10 +101,36 @@ export function planRoad(w:World,start:Cell,end:Cell,kind:RoadKind,alternate=fal
  }
  return {kind,cells,cost:w.mode==='sandbox'?0:cost,count,valid};
 }
-export function buildRoad(w:World,start:Cell,end:Cell,kind:RoadKind,rotation=0,alternate=false):World{
+export function buildRoad(w:World,start:Cell,end:Cell,kind:RoadKind|'erase',rotation=0,alternate=false):World{
+ if(kind==='erase')return eraseArea(w,start,end);
  const plan=planRoad(w,start,end,kind,alternate);if(!plan.valid||!plan.count)return w;
  const lots:Lot[]=plan.cells.filter(c=>c.status==='ok').map(c=>({x:c.x,z:c.z,kind,rotation:((Math.trunc(rotation)%4)+4)%4}));
  return {...w,city:[...w.city,...lots],cash:w.cash-plan.cost};
+}
+// Select a rectangular area, ignoring empty/unowned tiles and the generated public highway.
+export function planErase(w:World,start:Cell,end:Cell):RoadPlan{
+ const cells:RoadPreviewCell[]=[],kind='erase' as const;
+ if(!validCell(start,w.size)||!validCell(end,w.size))return {kind,cells,cost:0,count:0,valid:false};
+ const minX=Math.min(start.x,end.x),maxX=Math.max(start.x,end.x),minZ=Math.min(start.z,end.z),maxZ=Math.max(start.z,end.z);
+ const selected=new Set<string>(),objects=new Set<string>();let refund=0;
+ for(let z=minZ;z<=maxZ;z++)for(let x=minX;x<=maxX;x++){
+  const c={x,z},lot=at(w.city,c);if(!lot||!ownsCell(w,c))continue;
+  const anchor=lot.kind==='farm'||lot.kind==='farm-field'?farmAnchor(w.city,c):undefined;
+  const root=anchor??lot,key=cellKey(root);if(objects.has(key))continue;
+  objects.add(key);refund+=Math.floor(building(root.kind).cost*.75);
+  for(const tile of anchor?farmCells(anchor):[c]){
+   const k=cellKey(tile);if(selected.has(k)||!at(w.city,tile))continue;
+   selected.add(k);cells.push({...tile,status:'ok'});
+  }
+ }
+ return {kind,cells,cost:w.mode==='sandbox'?0:refund,count:objects.size,valid:objects.size>0};
+}
+export function eraseArea(w:World,start:Cell,end:Cell):World{
+ const plan=planErase(w,start,end);if(!plan.valid)return w;
+ const keys=new Set(plan.cells.map(cellKey)),city=w.city.filter(l=>!keys.has(cellKey(l)));
+ const market=w.market?.nodes?{...w.market,nodes:Object.fromEntries(Object.entries(w.market.nodes).filter(([key])=>!keys.has(key)))}:w.market;
+ const next={...w,city,...(market?{market}:{}),cash:w.mode==='sandbox'?w.cash:Math.min(1e9,w.cash+plan.cost)};
+ return {...next,population:Math.min(w.population,metrics(next).capacity)};
 }
 export function changeTax(w:World,key:keyof Taxes,value:number):World{
  if(!Number.isFinite(value))return w;

@@ -4,8 +4,8 @@ import {analyzeCity,lotDetails,frontage,influence,neighborhood} from './district
 import type {Detail,Surface,ViewMode} from './districtNeighborhood';
 import {BUILD_MS,REMOVE_MS,REJECT_MS,buildPose,removePose,clamp01,ease} from './districtMotion';
 import type {BuildEffect,Rejection} from './districtMotion';
-import {VEHICLE_MODELS,vehicleLength} from './districtTraffic';
-import type {VehiclePose,VehicleKind} from './districtTraffic';
+import {VEHICLE_MODELS,vehicleModelLength} from './districtTraffic';
+import type {VehiclePose,VehicleModel} from './districtTraffic';
 import {WORLD_SIZE,WATER,worldSize,parcelSize,parcelOf,landscapeKey,terrainHeight,terrainNormal,terrainBlend,terrainTrees,foundation,roadCorners,roadHeight,cellTerrain,clipWaterTriangle,parcelBorders} from './districtTerrain';
 import type {Landscape,TerrainPoint} from './districtTerrain';
 import type {RoadPlan} from './districtEconomy';
@@ -191,7 +191,7 @@ export class DistrictRenderer{
  private mesh(data:Float32Array,texture:WebGLTexture):Mesh{const gl=this.gl,b=gl.createBuffer();if(!b)throw Error('Buffer allocation failed');this.buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return {buffer:b,count:data.length/8,texture};}
  async load(signal:AbortSignal){
   const assets=[...MODELS,...VEHICLE_MODELS];
-  const data=await Promise.all(assets.map(async b=>{const response=await fetch(asset(b),{signal});if(!response.ok)throw Error('Missing model '+b.file);return {id:b.id,pack:b.pack,mesh:parseObj(await response.text(),b.pack==='roads'?1:b.pack==='cars'?vehicleLength[b.id as VehicleKind]:.94)};}));
+  const data=await Promise.all(assets.map(async b=>{const response=await fetch(asset(b),{signal});if(!response.ok)throw Error('Missing model '+b.file);return {id:b.id,pack:b.pack,mesh:parseObj(await response.text(),b.pack==='roads'?1:b.pack==='cars'?vehicleModelLength[b.id as VehicleModel]:.94)};}));
   const images=await Promise.all([...new Set(assets.map(m=>m.pack))].map(async pack=>({pack,image:await imageAt('/district/'+pack+'/Textures/colormap.png')})));
   if(this.disposed||signal.aborted)return;
   const textures=new Map<string,WebGLTexture>();
@@ -308,13 +308,13 @@ export class DistrictRenderer{
   }
   return this.staticCache={city,key,lots,roads};
  }
- private drawBatch(mesh:Mesh,items:readonly Instance[],size:number,scale=1,road=false){
+ private drawBatch(mesh:Mesh,items:readonly Instance[],size:number,scale=1,road=false,alpha=1){
   if(!items.length)return;
   const gl=this.gl,u=this.uniforms,ext=this.instancing;
-  if(!ext||!this.instanceBuffer||this.instanceAttributes.some(a=>a<0)){for(const v of items)this.draw(mesh,v.x,v.z,v.turn,v.tint,size,scale,v.lift,1,v.heights);return;}
+  if(!ext||!this.instanceBuffer||this.instanceAttributes.some(a=>a<0)){for(const v of items)this.draw(mesh,v.x,v.z,v.turn,v.tint,size,scale,v.lift,alpha,v.heights);return;}
   if(this.instanceData.length<items.length*12)this.instanceData=new Float32Array(2**Math.ceil(Math.log2(items.length*12)));
   for(let j=0;j<items.length;j++){const v=items[j],a=v.turn*Math.PI/2;this.instanceData.set([v.x-size/2+.5,v.z-size/2+.5,Math.cos(a),Math.sin(a),...v.tint,v.lift,...(v.heights??[0,0,0,0])],j*12);}
-  gl.uniform1f(u.uRoad,road?1:0);gl.uniform1f(u.uInstanced,1);gl.uniform2f(u.uModel,scale,0);gl.uniform1f(u.uAlpha,1);gl.uniform3f(u.uColor,1,1,1);
+  gl.uniform1f(u.uRoad,road?1:0);gl.uniform1f(u.uInstanced,1);gl.uniform2f(u.uModel,scale,0);gl.uniform1f(u.uAlpha,alpha);gl.uniform3f(u.uColor,1,1,1);
   gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
   for(let i=0;i<3;i++){const loc=this.attributes[i];if(loc<0)continue;gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,[3,2,3][i],gl.FLOAT,false,32,[0,12,20][i]);}
   gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.bindBuffer(gl.ARRAY_BUFFER,this.instanceBuffer);gl.bufferData(gl.ARRAY_BUFFER,this.instanceData.subarray(0,items.length*12),gl.DYNAMIC_DRAW);
@@ -324,7 +324,7 @@ export class DistrictRenderer{
   gl.uniform1f(u.uInstanced,0);gl.uniform1f(u.uRoad,0);
  }
  private drawVehicles(vehicles:readonly VehiclePose[],size:number,land:Landscape){
-  for(const kind of VEHICLE_MODELS){const mesh=this.meshes.get(kind.id);if(mesh)this.drawBatch(mesh,vehicles.filter(v=>v.kind===kind.id).map(v=>({...v,lift:roadHeight(land,v.x,v.z)+.028})),size);}
+  for(const kind of VEHICLE_MODELS){const mesh=this.meshes.get(kind.id);if(mesh)this.drawBatch(mesh,vehicles.filter(v=>(v.model??v.kind)===kind.id).map(v=>({...v,lift:roadHeight(land,v.x,v.z)+.028})),size);}
  }
  render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null){
   if(this.disposed)return;
@@ -402,7 +402,11 @@ export class DistrictRenderer{
     this.draw(this.ground,lot.x+Math.cos(a)*dist,lot.z+Math.sin(a)*dist,0,effect.kind==='build'?[.77,.91,.72]:[.86,.72,.56],size,.09*(1-.5*t),Math.max(WATER,terrainHeight(land,lot.x,lot.z))+.04+.18*Math.sin(t*Math.PI),alpha);
    }
   }
-  if(roadPreview){
+  if(roadPreview?.kind==='erase'){
+   // Red overlays on every affected lot, including a farm's full footprint.
+   const tiles=roadPreview.cells.filter(c=>visible(c.x,c.z,1,terrainHeight(land,c.x,c.z))).map(c=>({...c,turn:0,tint:[1,.22,.19] as Color,lift:Math.max(WATER,cellTerrain(land,c).high)+.09}));
+   this.drawBatch(this.ground,tiles,size,.94,false,.75);
+  }else if(roadPreview){
    const combined=new Set(roads);for(const c of roadPreview.cells)if(c.status==='ok'||c.status==='existing')combined.add(cellKey(c));
    for(const c of roadPreview.cells){
     const good=c.status==='ok',existing=c.status==='existing';
