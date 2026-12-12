@@ -59,7 +59,7 @@ jobs:
           python3 - <<'PY'
           import os, re, subprocess, json, sys
           sys.path.insert(0, 'tools')
-          from smart_ci import plan
+          from smart_ci import documentation_only, plan
           build = True
           balance = True
           regression = migration = True
@@ -86,8 +86,7 @@ jobs:
                       paths = [path for path in subprocess.check_output(
                           ["git", "diff", "--no-renames", "--name-only", "-z", published, after]).decode("utf-8").split("\0") if path]
                   # Only unambiguously non-packaged documentation may skip Windows.
-                  build = not paths or not all(path in ("README.md", "AGENTS.md", "CONTRIBUTING.md") or
-                      re.fullmatch(r"docs/development/[^/]+\.md", path) for path in paths)
+                  build = not paths or not all(documentation_only(path) for path in paths)
                   balance = build and (not paths or any(
                       path.startswith(("src/BlackjackCasino.Core/Gambit/", "tools/GambitBalanceLab/")) or
                       path in (".github/workflows/gambit-balance-lab.yml", ".github/workflows/ci.yml",

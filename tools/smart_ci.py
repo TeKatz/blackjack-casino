@@ -23,6 +23,7 @@ REFERENCE = re.compile(r"""['"]((?:\.{1,2}/|/)[^'"\r\n]+)['"]""")
 CS_TYPE = re.compile(r"\b(?:class|struct|interface|enum|record(?:\s+(?:class|struct))?)\s+([A-Z]\w*)")
 DOTNET_DIR = "tests/BlackjackCasino.Tests/"
 CORE = "src/BlackjackCasino.Core/"
+ASSET_COMPLIANCE = {"docs/legal/THIRD-PARTY-NOTICES.txt", "frontend/src/lobby/asset-licenses.json"}
 SLOTS = {"reels", "ruby", "neonvault", "ninelives", "manor"}
 LOUNGE = {"jewels", "chess", "sudoku", "solitaire", "wordsearch", "memory",
           "jigsaw", "minesweeper", "puzzles", "adventure", "towerdefense", "singularity"}
@@ -86,6 +87,10 @@ def test_group(path):
 
 
 def source_group(path):
+    # These are reviewed data/notice inputs, not license-checker executable code.
+    # Repository, frontend and package license gates remain unconditional.
+    if path in ASSET_COMPLIANCE:
+        return "asset-compliance"
     if path.startswith("frontend/src/"):
         rest = path[len("frontend/src/"):]
         folder, _, name = rest.partition("/")
@@ -128,7 +133,9 @@ def source_group(path):
         return CORE_FILES.get(rest)
     if path.startswith("games/manor-bonus-3d/"):
         return "manor"
-    if re.search(r"\.(?:png|jpe?g|webp|svg|gif|wav|ogg|mp3)$", path, re.I):
+    if (re.search(r"\.(?:png|jpe?g|webp|svg|gif|wav|ogg|mp3|obj|mtl|gltf|glb)$", path, re.I)
+            or re.fullmatch(r"(?:licen[cs]e|copying|notice|copyright)(?:[._-][\w.-]+)?\.(?:txt|md)", PurePosixPath(path).name, re.I)):
+        # Only known asset roots are eligible; unknown executable/config files stay full.
         for prefix, group in {
             "src/BlackjackCasino.Assets/NineLives/": "ninelives",
             "src/BlackjackCasino.Assets/Empire/": "empire",
@@ -146,10 +153,28 @@ def source_group(path):
     return None
 
 
-def metadata(path):
+def documentation_only(path):
+    """Non-packaged prose; release notes and legal inputs are not included."""
     return (path in {"README.md", "AGENTS.md", "CONTRIBUTING.md"}
             or bool(re.fullmatch(r"docs/development/[^/]+\.md", path))
+            or bool(re.fullmatch(r"docs/games/(?:[^/]+/)*[^/]+\.md", path)))
+
+
+def metadata(path):
+    return (documentation_only(path)
             or path.startswith("docs/patchnotes/") and path.endswith(".json"))
+
+
+def changed_group(path):
+    # A test can remain mandatory for every build while having clear ownership
+    # when edited (e.g. districtEconomy.test.ts). Do not use its baseline status
+    # as a reason to run every unrelated game. Cross-domain/unknown tests still
+    # fall back to full, and the changed test itself is always retained.
+    if FRONT_TEST.search(path):
+        return source_group(path) or test_group(path)
+    if path.startswith(DOTNET_DIR):
+        return test_group(path)
+    return source_group(path)
 
 
 def expand_groups(groups):
@@ -170,16 +195,17 @@ def groups_for(paths):
     if not paths:
         return None, "empty or unavailable comparison"
     groups = set()
+    unknown = []
     for path in paths:
         if metadata(path):
             continue
-        if FRONT_TEST.search(path) or path.startswith(DOTNET_DIR):
-            group = test_group(path)
-        else:
-            group = source_group(path)
+        group = changed_group(path)
         if group is None:
-            return None, "shared or unclassified path: " + path
-        groups.add(group)
+            unknown.append(path)
+        else:
+            groups.add(group)
+    if unknown:
+        return None, "shared or unclassified paths: " + ", ".join(sorted(set(unknown)))
     if not groups:
         return None, "metadata-only or empty runtime scope"
     # Cross-domain dependencies intentionally widen the selected families.
@@ -287,8 +313,10 @@ def plan(paths, force_full=False):
         if (re.search(r"\bnamespace\s+BlackjackCasino\.Tests\s*[;{]", text)
                 and re.search(r"\bclass\s+" + re.escape(name) + r"\b", text)):
             excluded.append("FullyQualifiedName!~BlackjackCasino.Tests." + name + ".")
-    if not frontend or not excluded:
+    if not frontend:
         return plan(paths, True)
+    # A valid frontend plan still saves time if no .NET classes can be safely
+    # excluded. An empty .NET filter deliberately runs the entire .NET suite.
     return {"mode": "selective", "reason": reason, "groups": sorted(groups),
             "frontend": frontend, "dotnet_filter": "&".join(excluded),
             "excluded_dotnet_classes": len(excluded)}
@@ -353,6 +381,44 @@ def self_test():
     assert test_group("frontend/tests/quickFixesPackage2.test.ts") is None
     assert test_group(DOTNET_DIR + "ChessJewelsChallengeTests.cs") is None
     assert test_group(DOTNET_DIR + "GambitTests.cs") == "gambit"
+    # Mixed real-world content changes must not turn a known leaf into full CI.
+    district_content = [
+        "docs/games/midnight-district.md",
+        "docs/legal/THIRD-PARTY-NOTICES.txt",
+        "docs/patchnotes/2026-12-12-district-living-streets.json",
+        "frontend/src/lobby/asset-licenses.json",
+        "frontend/public/district/cars/License.txt",
+        "frontend/public/district/cars/Textures/colormap.png",
+        "frontend/public/district/cars/delivery.obj",
+        "frontend/public/district/cars/delivery.mtl",
+        "frontend/src/lobby/district/districtEconomy.test.ts",
+        "frontend/src/lobby/district/districtTraffic.test.ts",
+        "frontend/src/lobby/district/DistrictScreen.tsx",
+    ]
+    assert groups_for(district_content)[0] == {"district", "asset-compliance"}
+    assert documentation_only("docs/games/midnight-gambit/gameplay.md")
+    assert not documentation_only("docs/legal/THIRD-PARTY-NOTICES.txt")
+    assert not documentation_only("docs/patchnotes/example.json")
+    assert test_group("frontend/src/lobby/district/districtEconomy.test.ts") is None
+    assert groups_for(district_content + ["frontend/src/bridge/protocol.ts"])[0] is None
+    assert groups_for(district_content + ["frontend/public/district/unknown.js"])[0] is None
+    assert groups_for(district_content + ["tools/check_asset_licenses.py"])[0] is None
+    assert groups_for(district_content + ["frontend/shared-assets.json"])[0] is None
+    # Exercise the actual dependency graph and test selection on the current
+    # checkout, without pinning test counts or requiring historical assets.
+    files = tracked_files()
+    current_content = [p for p in district_content if p in files]
+    if any(p.startswith("frontend/src/lobby/district/") for p in current_content):
+        selection = plan(current_content)
+        assert selection["mode"] == "selective", selection["reason"]
+        assert "district" in selection["groups"]
+        assert any("district" in p.lower() for p in selection["frontend"])
+        assert all(p.removeprefix("frontend/") in selection["frontend"]
+                   for p in current_content if FRONT_TEST.search(p))
+        assert plan(current_content, True)["mode"] == "full"
+        print("Smart CI content replay:", selection["groups"],
+              "frontend files:", len(selection["frontend"]),
+              "excluded .NET classes:", selection["excluded_dotnet_classes"])
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         source, cache, target = base / "src", base / "cache", base / "restored"

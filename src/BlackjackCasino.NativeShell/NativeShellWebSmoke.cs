@@ -38,7 +38,7 @@ internal static class NativeShellWebSmoke
         };
         var knownAreas = routeAreas.Values.Concat(new[]
         {
-            "slots", "tables", "lounge-shared", "gambit", "district", "arcade", "valley", "hotline", "jewels",
+            "slots", "tables", "lounge-shared", "asset-compliance", "gambit", "district", "arcade", "valley", "hotline", "jewels",
             "chess", "sudoku", "solitaire", "wordsearch", "memory", "jigsaw", "minesweeper",
             "puzzles", "adventure", "towerdefense", "singularity", "scratchcards"
         }).ToHashSet(StringComparer.Ordinal);
