@@ -1,8 +1,19 @@
 import {describe,it,expect} from 'vitest';
-import {initialWorld,build,placement,buyParcel,canBuyParcel,decodeWorld,expansionCost,ownsCell} from './districtEconomy';
-import {WORLD_SIZE,START_PARCEL,WATER,terrainHeight,terrainBlend,terrainNormal,cellTerrain,roadHeight,roadCorners,pickTerrain,parcelOf,clipWaterTriangle,parcelBorders} from './districtTerrain';
+import {initialWorld,newWorld,build,placement,buyParcel,canBuyParcel,decodeWorld,expansionCost,ownsCell} from './districtEconomy';
+import {WORLD_SIZE,DENSE_WORLD_SIZE,parcelSize,parcelCenter,START_PARCEL,WATER,terrainHeight,terrainBlend,terrainNormal,cellTerrain,roadHeight,roadCorners,pickTerrain,parcelOf,clipWaterTriangle,parcelBorders} from './districtTerrain';
 import {cameraBasis} from './districtModel';
 describe('Beyond the Horizon',()=>{
+ it('offers four times as many lots in new cities without changing the saved classic grid',()=>{
+  const w=newWorld('sandbox',8721),classic=initialWorld('sandbox',8721);
+  expect(w.size).toBe(DENSE_WORLD_SIZE);expect(parcelSize(w)).toBe(24);expect(parcelSize(classic)).toBe(12);
+  expect(parcelCenter(12,parcelSize(w))).toEqual({x:59.5,z:59.5});
+  for(let z=48;z<72;z++)for(let x=48;x<72;x++)expect(placement(w,{x,z},'house-a')).toBe('ok');
+  expect(placement(w,{x:72,z:48},'house-a')).toBe('land');
+  const built=build(build(w,{x:48,z:48},'house-a'),{x:49,z:48},'road');
+  expect(decodeWorld(JSON.stringify(built),'sandbox')).toEqual(built);
+  expect(decodeWorld(JSON.stringify(classic),'sandbox')).toEqual(classic);
+  expect(placement(buyParcel(w,13),{x:72,z:48},'road')).toBe('ok');
+ });
  it('clips water to the submerged portion of each terrain triangle',()=>{
   const dry=[[0,1,0],[1,1,0],[0,1,1]] as const,wet=[[0,-1,0],[1,-1,0],[0,-1,1]] as const;
   expect(clipWaterTriangle(dry,0)).toEqual([]);expect(clipWaterTriangle(wet,0)).toEqual(wet);

@@ -1,4 +1,4 @@
-# Midnight District — Beyond the Horizon (0.6)
+# Midnight District — City at Scale (0.7)
 
 Independent offline WebGL city builder in Relaxed. The casino balance, rewards and RNG are untouched. Kenney City Kit Suburban, Roads, Commercial, Industrial and Car Kit models are bundled locally under CC0.
 
@@ -48,3 +48,6 @@ Terrain and water use cached parcel meshes and view culling; offscreen buildings
 
 ### Beyond the Horizon 0.6.1 — Landscape polish
 Water polygons are clipped to the submerged portions of the exact terrain triangles and carry bed depth for the shader. The outside world perimeter is sealed with terrain cross-sections and clipped water faces. Water uses two drifting wave layers, depth colors, subtle highlights and a narrow shore tint; grass, stone and sand use layered continuous noise and a narrower shore band that no longer colors the dry plateau. Parcel ownership is rendered directly in both surface shaders: unowned terrain is dimmed, exterior owned edges are solid and shared owned edges are thinner. Terrain shape, construction restrictions and saved worlds are unchanged. Tests cover clipping area, shared intersections and world bounds, ownership border masks and the dry plateau material.
+
+## City at Scale (0.7)
+Fresh career and sandbox maps use a 120 × 120 grid in the same 25 parcels (24 × 24 lots each). Existing 60 × 60 saves retain their terrain, coordinates and ownership; start a new city to use the denser grid. Terrain mesh sampling stays at the previous world-relative density. Static building and road transforms are cached and batched by model with instanced corner heights; trees and traffic share the batching path, with individual draws as fallback. Terrain details are culled by parcel. A generated 256 × 256 repeating mipmapped material tile adds grass grain, fractured stone and sand; no additional third-party assets are required. Commercial proximity uses bounded spatial lookups, road routing uses a binary heap, and periodic economy autosaves are throttled to 15 seconds while construction and land purchases still save immediately. Actual frame times and visual quality require manual in-game validation.

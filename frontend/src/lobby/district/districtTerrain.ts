@@ -2,9 +2,13 @@ import {cameraBasis,validCell} from './districtModel';
 import type {Cell} from './districtModel';
 export const PARCEL=12,PARCEL_SIDE=5,WORLD_SIZE=PARCEL*PARCEL_SIDE,START_PARCEL=12;
 export const WATER=.12,BRIDGE=.27;
-export type Landscape={seed:number;legacySize:number};
-export const parcelOf=(c:Cell)=>Math.floor(c.z/PARCEL)*PARCEL_SIDE+Math.floor(c.x/PARCEL);
-export const parcelCenter=(id:number):Cell=>({x:(id%PARCEL_SIDE)*PARCEL+5.5,z:Math.floor(id/PARCEL_SIDE)*PARCEL+5.5});
+export const DENSE_WORLD_SIZE=WORLD_SIZE*2;
+export type Landscape={seed:number;legacySize:number;size?:number};
+export const worldSize=(l:Landscape)=>l.size===DENSE_WORLD_SIZE?DENSE_WORLD_SIZE:WORLD_SIZE;
+export const parcelSize=(l:Landscape)=>worldSize(l)/PARCEL_SIDE;
+export const landscapeKey=(l:Landscape)=>l.seed+':'+l.legacySize+':'+worldSize(l);
+export const parcelOf=(c:Cell,size=PARCEL)=>Math.floor(c.z/size)*PARCEL_SIDE+Math.floor(c.x/size);
+export const parcelCenter=(id:number,size=PARCEL):Cell=>({x:(id%PARCEL_SIDE)*size+size/2-.5,z:Math.floor(id/PARCEL_SIDE)*size+size/2-.5});
 export const validParcel=(id:number)=>Number.isInteger(id)&&id>=0&&id<PARCEL_SIDE**2;
 export const adjacentParcel=(a:number,b:number)=>Math.abs(a%PARCEL_SIDE-b%PARCEL_SIDE)+Math.abs(Math.floor(a/PARCEL_SIDE)-Math.floor(b/PARCEL_SIDE))===1;
 export const legacyParcels=(size:number)=>Array.from({length:Math.ceil(size/PARCEL)**2},(_,i)=>Math.floor(i/Math.ceil(size/PARCEL))*PARCEL_SIDE+i%Math.ceil(size/PARCEL));
@@ -32,16 +36,18 @@ function rawHeight(x:number,z:number,seed:number){
 }
 const heightCaches=new Map<string,Map<string,number>>();
 function computeHeight(l:Landscape,x:number,z:number){
+ const density=worldSize(l)/WORLD_SIZE;
+ x=(x+.5)/density-.5;z=(z+.5)/density-.5;
  const h=rawHeight(x,z,l.seed);
  // Keep the entire previously purchased rectangle safe, not merely occupied lots.
  const size=l.legacySize?Math.ceil(l.legacySize/PARCEL)*PARCEL:PARCEL;
  const start=l.legacySize?0:24,end=start+size-1;
  const outside=Math.max(start-.5-x,x-end-.5,start-.5-z,z-end-.5,0);
- return mix(.34,h,smooth(0,5,outside));
+ return WATER+(mix(.34,h,smooth(0,5,outside))-WATER)*density;
 }
 export function terrainHeight(l:Landscape,x:number,z:number){
  if(!Number.isInteger(x*2)||!Number.isInteger(z*2))return computeHeight(l,x,z);
- const key=l.seed+':'+l.legacySize;let cache=heightCaches.get(key);
+ const key=landscapeKey(l);let cache=heightCaches.get(key);
  if(!cache){if(heightCaches.size>=4){const first=heightCaches.keys().next().value;if(first!==undefined)heightCaches.delete(first);}cache=new Map();heightCaches.set(key,cache);}
  const p=x+':'+z;let h=cache.get(p);if(h===undefined){h=computeHeight(l,x,z);cache.set(p,h);}return h;
 }
@@ -50,8 +56,8 @@ export function terrainNormal(l:Landscape,x:number,z:number):[number,number,numb
  return [dx/n,1/n,dz/n];
 }
 export function terrainBlend(l:Landscape,x:number,z:number):[number,number]{
- const h=terrainHeight(l,x,z),n=terrainNormal(l,x,z);
- const variation=(noise(x/3.5,z/3.5,l.seed+113)-.5)*.24;
+ const density=worldSize(l)/WORLD_SIZE,h=WATER+(terrainHeight(l,x,z)-WATER)/density,n=terrainNormal(l,x,z);
+ const variation=(noise(x/(3.5*density),z/(3.5*density),l.seed+113)-.5)*.24;
  const rock=Math.max(smooth(1.15,3.05,h+variation),smooth(.12,.52,1-n[1]+variation*.25));
  // The old wide height-only sand band tinted the entire level starter plateau.
  // Confine shore material to genuinely low ground; let grass dominate dry land.
@@ -75,24 +81,25 @@ export function roadHeight(l:Landscape,x:number,z:number){
 export function pickTerrain(l:Landscape,px:number,py:number,width:number,height:number,turn:number,scale:number,panX=0,panY=0,surface?:(x:number,z:number)=>number):Cell|null{
  if(scale<=0)return null;
  const heightAt=surface??((x:number,z:number)=>Math.max(WATER,terrainHeight(l,x,z)));
- const [c,s]=cameraBasis(turn),a=(px-width/2-panX)/scale,b=(py-height/2-panY)/scale;
- const position=(y:number)=>{const depth=(b+.866*y)/.5;return {x:a*c+depth*s+WORLD_SIZE/2-.5,z:-a*s+depth*c+WORLD_SIZE/2-.5};};
- let lastY=7;
- for(let y=7;y>=-.6;y-=.065){
+ const size=worldSize(l),density=size/WORLD_SIZE,[c,s]=cameraBasis(turn),a=(px-width/2-panX)/scale,b=(py-height/2-panY)/scale;
+ const position=(y:number)=>{const depth=(b+.866*y)/.5;return {x:a*c+depth*s+size/2-.5,z:-a*s+depth*c+size/2-.5};};
+ let lastY=7*density;
+ for(let y=lastY;y>=-.6*density;y-=.065*density){
   const p=position(y);
-  if(p.x<-.5||p.z<-.5||p.x>=WORLD_SIZE-.5||p.z>=WORLD_SIZE-.5){lastY=y;continue;}
+  if(p.x<-.5||p.z<-.5||p.x>=size-.5||p.z>=size-.5){lastY=y;continue;}
   if(y<=heightAt(p.x,p.z)){
    let lo=y,hi=lastY;
    for(let i=0;i<9;i++){const m=(lo+hi)/2,q=position(m);if(m>heightAt(q.x,q.z))hi=m;else lo=m;}
-   const q=position((lo+hi)/2),cell={x:Math.round(q.x),z:Math.round(q.z)};return validCell(cell,WORLD_SIZE)?cell:null;
+   const q=position((lo+hi)/2),cell={x:Math.round(q.x),z:Math.round(q.z)};return validCell(cell,size)?cell:null;
   }lastY=y;
  }return null;
 }
 export function terrainTrees(l:Landscape):Cell[]{
  const result:Cell[]=[];
- for(let z=1;z<WORLD_SIZE;z+=2)for(let x=1;x<WORLD_SIZE;x+=2){
-  if(parcelOf({x,z})===(l.legacySize?0:START_PARCEL)||l.legacySize&&x<Math.ceil(l.legacySize/PARCEL)*PARCEL&&z<Math.ceil(l.legacySize/PARCEL)*PARCEL)continue;
-  const h=terrainHeight(l,x,z),patch=noise(x/6,z/6,l.seed+91);
+ const size=worldSize(l),density=size/WORLD_SIZE,step=density===2?3:2;
+ for(let z=1;z<size;z+=step)for(let x=1;x<size;x+=step){
+  if(parcelOf({x,z},parcelSize(l))===(l.legacySize?0:START_PARCEL)||l.legacySize&&x<Math.ceil(l.legacySize/PARCEL)*PARCEL&&z<Math.ceil(l.legacySize/PARCEL)*PARCEL)continue;
+  const h=WATER+(terrainHeight(l,x,z)-WATER)/density,patch=noise(x/(6*density),z/(6*density),l.seed+91);
   if(h>WATER+.34&&h<2.1&&patch>.57&&hash(x,z,l.seed+77)>.54&&cellTerrain(l,{x,z}).buildable)result.push({x,z});
  }
  return result;

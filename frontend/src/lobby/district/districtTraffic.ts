@@ -1,4 +1,4 @@
-import {NEIGHBORS,cellKey,isRoad,isAccessRoad,roadSpeed} from './districtModel';
+import {NEIGHBORS,cellKey,isRoad,isAccessRoad,roadSpeed,at} from './districtModel';
 import type {Cell,City,Lot,ModelAsset,RoadKind} from './districtModel';
 import {categoryOf,jobsFor} from './districtNeighborhood';
 export type VehicleKind='sedan'|'delivery'|'truck';
@@ -29,13 +29,15 @@ export function trafficGraph(city:City):TrafficGraph{
 export function findRoute(graph:TrafficGraph,start:string,end:string):readonly string[]|null{
  const a=graph.roads.get(start),b=graph.roads.get(end);if(!a||!b||a.component!==b.component)return null;
  const cacheKey=start+'>'+end;if(graph.routes.has(cacheKey))return graph.routes.get(cacheKey)!;
- const open=new Set([start]),g=new Map([[start,0]]),parent=new Map<string,string>();let result:string[]|null=null;
- while(open.size){
-  let current='',best=Infinity;
-  for(const key of open){const score=g.get(key)!+dist(graph.roads.get(key)!.cell,b.cell)/roadSpeed.highway;if(score<best){best=score;current=key;}}
-  if(current===end){result=[current];while(parent.has(current)){current=parent.get(current)!;result.unshift(current);}break;}
-  open.delete(current);
-  for(const next of graph.roads.get(current)!.neighbors){const cost=g.get(current)!+.5/roadSpeed[graph.roads.get(current)!.kind]+.5/roadSpeed[graph.roads.get(next)!.kind];if(cost<(g.get(next)??Infinity)){parent.set(next,current);g.set(next,cost);open.add(next);}}
+ type Entry={key:string;cost:number;score:number};
+ const heap:Entry[]=[],g=new Map([[start,0]]),parent=new Map<string,string>();let result:string[]|null=null;
+ const push=(key:string,cost:number)=>{const entry={key,cost,score:cost+dist(graph.roads.get(key)!.cell,b.cell)/roadSpeed.highway};let i=heap.length;heap.push(entry);while(i>0){const p=(i-1)>>1;if(heap[p].score<=entry.score)break;heap[i]=heap[p];i=p;}heap[i]=entry;};
+ const pop=()=>{const top=heap[0],last=heap.pop()!;if(heap.length){let i=0;while(i*2+1<heap.length){let c=i*2+1;if(c+1<heap.length&&heap[c+1].score<heap[c].score)c++;if(heap[c].score>=last.score)break;heap[i]=heap[c];i=c;}heap[i]=last;}return top;};
+ push(start,0);
+ while(heap.length){
+  const entry=pop();if(entry.cost!==g.get(entry.key))continue;let current=entry.key;
+  if(current===end){result=[current];while(parent.has(current)){current=parent.get(current)!;result.push(current);}result.reverse();break;}
+  for(const next of graph.roads.get(current)!.neighbors){const cost=entry.cost+.5/roadSpeed[graph.roads.get(current)!.kind]+.5/roadSpeed[graph.roads.get(next)!.kind];if(cost<(g.get(next)??Infinity)){parent.set(next,current);g.set(next,cost);push(next,cost);}}
  }
  if(graph.routes.size>=256){const oldest=graph.routes.keys().next().value;if(oldest!==undefined)graph.routes.delete(oldest);}
  graph.routes.set(cacheKey,result);return result;
@@ -135,8 +137,8 @@ export class DistrictTraffic{
   if(this.city===city)return;this.city=city;const graph=trafficGraph(city);this.graph=graph;this.eligible=this.hasConnection(graph);
   this.claims.clear();const keep:Agent[]=[];
   for(const a of this.agents){
-   const current=a.segments[a.index].key,origin=city.find(l=>cellKey(l)===cellKey(a.origin)&&l.kind===a.origin.kind),dest=city.find(l=>cellKey(l)===cellKey(a.destination)&&l.kind===a.destination.kind);
-   if(!origin||!dest||!graph.roads.has(current)){this.cancelled++;continue;}
+   const current=a.segments[a.index].key,origin=at(city,a.origin),dest=at(city,a.destination);
+   if(!origin||origin.kind!==a.origin.kind||!dest||dest.kind!==a.destination.kind||!graph.roads.has(current)){this.cancelled++;continue;}
    const remaining=a.route.slice(a.index),end=remaining[remaining.length-1],valid=remaining.every((key,i)=>graph.roads.has(key)&&(!i||graph.roads.get(remaining[i-1])!.neighbors.includes(key)))&&NEIGHBORS.some(d=>cellKey(add(dest,d))===end)&&isAccessRoad(graph.roads.get(end)!.kind);
    if(!valid){
     const choices=NEIGHBORS.map(d=>{const key=cellKey(add(dest,d)),r=graph.roads.get(key);return r&&isAccessRoad(r.kind)?findRoute(graph,current,key):null;}).filter((r):r is readonly string[]=>!!r&&r.length>1).sort((x,y)=>routeTime(graph,x)-routeTime(graph,y));

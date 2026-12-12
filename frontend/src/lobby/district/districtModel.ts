@@ -1,5 +1,5 @@
 export const GRID=12;
-export const MAX_GRID=60;
+export const MAX_GRID=120;
 export const RANKS=[{en:'Settlement',de:'Siedlung',population:0},{en:'Hamlet',de:'Weiler',population:24},{en:'Village',de:'Dorf',population:80},{en:'Town',de:'Kleinstadt',population:180},{en:'City',de:'Stadt',population:400},{en:'Metropolis',de:'Metropole',population:900}] as const;
 export type Category='residential'|'commercial'|'infrastructure'|'nature'|'industrial';
 export const DISTRICT_MODE_ID='midnight-district';
@@ -44,7 +44,11 @@ export type Lot=Cell & {kind:Kind;rotation:number};
 export type City=readonly Lot[];
 export const asset=(b:ModelAsset,preview=false)=>'/district/'+b.pack+'/'+(preview?'previews/':'')+b.file+(preview?'.png':'.obj');
 export const validCell=({x,z}:Cell,size=GRID)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=0&&z>=0&&x<size&&z<size;
-export const at=(city:City,cell:Cell)=>city.find(l=>l.x===cell.x&&l.z===cell.z);
+const cityIndices=new WeakMap<City,Map<string,Lot>>();
+export const at=(city:City,cell:Cell)=>{
+ let index=cityIndices.get(city);if(!index){index=new Map(city.map(l=>[cellKey(l),l]));cityIndices.set(city,index);}
+ return index.get(cellKey(cell));
+};
 export function editCity(city:City,cell:Cell,kind:Kind|'erase',rotation=0,size=GRID):City{
  if(!validCell(cell,size))return city;
  const existing=at(city,cell);
