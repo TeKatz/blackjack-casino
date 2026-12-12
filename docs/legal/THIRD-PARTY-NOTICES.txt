@@ -5,6 +5,11 @@ Die folgenden Hinweise lizenzieren nicht das Gesamtspiel.
 
 ASSET CREDITS / ASSET-NACHWEISE
 
+Midnight District: Car Kit 2.0 — Kenney
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://kenney.nl/assets/car-kit
+Imported unchanged from https://github.com/coderKillo/jam-20sec-2025/tree/bd081fe2a1fbd5e3ffab54d7d1874388ece6c93e; original pack license included.
+
 Midnight District: City Kit (Industrial) 1.0 — Kenney
 License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
 Source: https://kenney.nl/assets/city-kit-industrial

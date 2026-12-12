@@ -4,28 +4,37 @@ import {analyzeCity,lotDetails,frontage,influence,neighborhood} from './district
 import type {Detail,Surface,ViewMode} from './districtNeighborhood';
 import {BUILD_MS,REMOVE_MS,REJECT_MS,buildPose,removePose,clamp01,ease} from './districtMotion';
 import type {BuildEffect,Rejection} from './districtMotion';
+import {VEHICLE_MODELS,vehicleLength} from './districtTraffic';
+import type {VehiclePose,VehicleKind} from './districtTraffic';
 type Color=readonly [number,number,number];
 const surfaceColors:Record<Surface,Color>={lawn:[.40,.56,.34],concrete:[.54,.55,.55],paving:[.48,.57,.60],path:[.76,.75,.66],fence:[.77,.67,.48],industrialFence:[.36,.40,.43],hedge:[.23,.43,.24],residentialZone:[.28,.82,.39],commercialZone:[.26,.59,.97],industrialZone:[.93,.67,.21],natureZone:[.34,.74,.68]};
 type Mesh={buffer:WebGLBuffer;count:number;texture:WebGLTexture};
 const vertex=`
 attribute vec3 aPos;attribute vec2 aUV;attribute vec3 aNormal;
+attribute vec4 aInstance;attribute vec3 aTint;
+uniform float uInstanced;
+varying vec3 vTint;
 uniform vec2 uOffset,uRotation,uCamera,uScale,uPan,uModel;
 varying vec2 vUV;varying float vLight;
 void main(){
- vec2 xz=vec2(aPos.x*uRotation.x-aPos.z*uRotation.y,aPos.x*uRotation.y+aPos.z*uRotation.x)*uModel.x+uOffset;
+ vec2 rot=mix(uRotation,aInstance.zw,uInstanced);
+ vec2 offset=mix(uOffset,aInstance.xy,uInstanced);
+ vec2 xz=vec2(aPos.x*rot.x-aPos.z*rot.y,aPos.x*rot.y+aPos.z*rot.x)*uModel.x+offset;
+ vTint=mix(vec3(1.),aTint,uInstanced);
  float y=aPos.y*uModel.x+uModel.y;
  float x=xz.x*uCamera.x-xz.y*uCamera.y;
  float z=xz.x*uCamera.y+xz.y*uCamera.x;
  gl_Position=vec4(x*uScale.x+uPan.x,(y*.866-z*.5)*uScale.y+uPan.y,-(y*.5+z*.866)/48.,1.);
- vec3 n=vec3(aNormal.x*uRotation.x-aNormal.z*uRotation.y,aNormal.y,aNormal.x*uRotation.y+aNormal.z*uRotation.x);
+ vec3 n=vec3(aNormal.x*rot.x-aNormal.z*rot.y,aNormal.y,aNormal.x*rot.y+aNormal.z*rot.x);
  vLight=.63+.37*max(0.,dot(normalize(n),normalize(vec3(-.5,1.,.75))));
  vUV=aUV;
 }`;
 const fragment=`
 precision mediump float;
 varying vec2 vUV;varying float vLight;
+varying vec3 vTint;
 uniform sampler2D uTexture;uniform vec3 uColor;uniform float uAlpha;
-void main(){vec4 tex=texture2D(uTexture,vUV);gl_FragColor=vec4(tex.rgb*uColor*vLight,uAlpha);}
+void main(){vec4 tex=texture2D(uTexture,vUV);gl_FragColor=vec4(tex.rgb*uColor*vTint*vLight,uAlpha);}
 `;
 function compile(gl:WebGLRenderingContext,type:number,source:string){
  const s=gl.createShader(type);if(!s)throw Error('Shader unavailable');
@@ -44,14 +53,20 @@ export class DistrictRenderer{
  private disposed=false;
  private uniforms:Record<string,WebGLUniformLocation|null>={};
  private attributes:number[];
+ private instancing:ANGLE_instanced_arrays|null;
+ private instanceBuffer:WebGLBuffer|null=null;
+ private instanceAttributes:number[];
+ private instanceData=new Float32Array(80*7);
  constructor(private canvas:HTMLCanvasElement){
-  const gl=canvas.getContext('webgl',{antialias:true,alpha:false});if(!gl)throw Error('WebGL unavailable');this.gl=gl;
+  const gl=canvas.getContext('webgl',{antialias:true,alpha:false});if(!gl)throw Error('WebGL unavailable');this.gl=gl;this.instancing=gl.getExtension('ANGLE_instanced_arrays');
   const program=gl.createProgram();if(!program)throw Error('WebGL unavailable');this.program=program;
   const vs=compile(gl,gl.VERTEX_SHADER,vertex),fs=compile(gl,gl.FRAGMENT_SHADER,fragment);
   gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)??'Link error');
   this.attributes=['aPos','aUV','aNormal'].map(name=>gl.getAttribLocation(program,name));
-  for(const name of ['uOffset','uRotation','uCamera','uScale','uPan','uTexture','uColor','uModel','uAlpha'])this.uniforms[name]=gl.getUniformLocation(program,name);
+  this.instanceAttributes=['aInstance','aTint'].map(name=>gl.getAttribLocation(program,name));
+  if(this.instancing){this.instanceBuffer=gl.createBuffer();if(this.instanceBuffer)this.buffers.push(this.instanceBuffer);}
+  for(const name of ['uOffset','uRotation','uCamera','uScale','uPan','uTexture','uColor','uModel','uAlpha','uInstanced'])this.uniforms[name]=gl.getUniformLocation(program,name);
   const white=this.texture();gl.bindTexture(gl.TEXTURE_2D,white);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
   const plane=[[-.49,0,-.49],[.49,0,-.49],[.49,0,.49],[-.49,0,-.49],[.49,0,.49],[-.49,0,.49]].flatMap(v=>[...v,0,0,0,1,0]);
   this.ground=this.mesh(new Float32Array(plane),white);
@@ -59,8 +74,9 @@ export class DistrictRenderer{
  private texture(){const gl=this.gl,t=gl.createTexture();if(!t)throw Error('Texture allocation failed');this.textures.push(t);gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;}
  private mesh(data:Float32Array,texture:WebGLTexture):Mesh{const gl=this.gl,b=gl.createBuffer();if(!b)throw Error('Buffer allocation failed');this.buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return {buffer:b,count:data.length/8,texture};}
  async load(signal:AbortSignal){
-  const data=await Promise.all(MODELS.map(async b=>{const response=await fetch(asset(b),{signal});if(!response.ok)throw Error('Missing model '+b.file);return {id:b.id,pack:b.pack,mesh:parseObj(await response.text(),b.pack==='roads'?1:.94)};}));
-  const images=await Promise.all([...new Set(MODELS.map(m=>m.pack))].map(async pack=>({pack,image:await imageAt('/district/'+pack+'/Textures/colormap.png')})));
+  const assets=[...MODELS,...VEHICLE_MODELS];
+  const data=await Promise.all(assets.map(async b=>{const response=await fetch(asset(b),{signal});if(!response.ok)throw Error('Missing model '+b.file);return {id:b.id,pack:b.pack,mesh:parseObj(await response.text(),b.pack==='roads'?1:b.pack==='cars'?vehicleLength[b.id as VehicleKind]:.94)};}));
+  const images=await Promise.all([...new Set(assets.map(m=>m.pack))].map(async pack=>({pack,image:await imageAt('/district/'+pack+'/Textures/colormap.png')})));
   if(this.disposed||signal.aborted)return;
   const textures=new Map<string,WebGLTexture>();
   for(const {pack,image} of images){const gl=this.gl,t=this.texture();gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);textures.set(pack,t);}
@@ -103,13 +119,37 @@ export class DistrictRenderer{
   };
   this.detailCache={city,size,normal:generate(false),zones:generate(true)};return this.detailCache;
  }
- render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal'){
+ private drawVehicles(vehicles:readonly VehiclePose[],size:number){
+  const gl=this.gl,u=this.uniforms,ext=this.instancing;
+  if(!ext||!this.instanceBuffer||this.instanceAttributes.some(a=>a<0)){
+   for(const v of vehicles){const mesh=this.meshes.get(v.kind);if(mesh)this.draw(mesh,v.x,v.z,v.turn,v.tint,size,1,.028);}
+   return;
+  }
+  gl.uniform1f(u.uInstanced,1);gl.uniform2f(u.uModel,1,.028);gl.uniform1f(u.uAlpha,1);gl.uniform3f(u.uColor,1,1,1);
+  for(const kind of VEHICLE_MODELS){
+   const mesh=this.meshes.get(kind.id);if(!mesh)continue;
+   let count=0;
+   for(const v of vehicles){if(v.kind!==kind.id||count>=80)continue;const a=v.turn*Math.PI/2,i=count++*7;
+    this.instanceData.set([v.x-size/2+.5,v.z-size/2+.5,Math.cos(a),Math.sin(a),...v.tint],i);
+   }
+   if(!count)continue;
+   gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
+   for(let i=0;i<3;i++){const loc=this.attributes[i];if(loc<0)continue;gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,[3,2,3][i],gl.FLOAT,false,32,[0,12,20][i]);}
+   gl.bindTexture(gl.TEXTURE_2D,mesh.texture);
+   gl.bindBuffer(gl.ARRAY_BUFFER,this.instanceBuffer);gl.bufferData(gl.ARRAY_BUFFER,this.instanceData.subarray(0,count*7),gl.DYNAMIC_DRAW);
+   for(let i=0;i<2;i++){const loc=this.instanceAttributes[i];gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,i===0?4:3,gl.FLOAT,false,28,i===0?0:16);ext.vertexAttribDivisorANGLE(loc,1);}
+   ext.drawArraysInstancedANGLE(gl.TRIANGLES,0,mesh.count,count);
+  }
+  for(const loc of this.instanceAttributes){ext.vertexAttribDivisorANGLE(loc,0);gl.disableVertexAttribArray(loc);}
+  gl.uniform1f(u.uInstanced,0);
+ }
+ render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[]){
   if(this.disposed)return;
   const gl=this.gl,canvas=this.canvas,rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
   const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   const scale=boardScale(rect.width,rect.height,zoom,size)*dpr,[c,s]=cameraBasis(turn),u=this.uniforms;
-  gl.viewport(0,0,w,h);gl.clearColor(.055,.085,.12,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(this.program);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uTexture,0);gl.uniform2f(u.uCamera,c,s);gl.uniform2f(u.uScale,2*scale/w,2*scale/h);gl.uniform2f(u.uPan,2*panX*dpr/w,-2*panY*dpr/h);
+  gl.viewport(0,0,w,h);gl.clearColor(.055,.085,.12,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(this.program);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uTexture,0);gl.uniform1f(u.uInstanced,0);gl.uniform2f(u.uCamera,c,s);gl.uniform2f(u.uScale,2*scale/w,2*scale/h);gl.uniform2f(u.uPan,2*panX*dpr/w,-2*panY*dpr/h);
   const occupiedCells=new Set(city.map(cellKey)),roads=new Set(city.filter(l=>l.kind==='road').map(cellKey));
   const [light,dark]=this.terrain(size),center=size/2-.5,layout=analyzeCity(city);
   this.draw(light,center,center,0,[.30,.43,.36],size);
@@ -143,6 +183,7 @@ export class DistrictRenderer{
    const color:Color=mode==='zones'&&n.zone!=='infrastructure'?[.75,.78,.76]:[.93,.96,1];
    this.draw(mesh,lot.x,lot.z,shape.rotation,color,size,pose.scale*modelScale,pose.lift+(lot.kind==='road'?0:.009));
   }
+  this.drawVehicles(vehicles,size);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
   for(const effect of effects){
    const t=clamp01((now-effect.start)/(effect.kind==='build'?BUILD_MS:REMOVE_MS));

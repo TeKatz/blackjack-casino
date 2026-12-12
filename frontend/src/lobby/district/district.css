@@ -105,3 +105,6 @@
 .district-zone-inspect{display:grid;gap:.3em;padding-top:.45em;border-top:1px solid #40534d}
 .district-view-mode{font-size:.86em}
 @media(max-width:900px){.district-screen[data-playing=true] .district-hud{grid-template-columns:repeat(5,minmax(0,1fr)) auto}.district-jobs>span{font-size:9px!important}.district-camera-dock{flex-wrap:wrap;justify-content:center;white-space:normal}}
+
+.district-traffic-note{position:absolute;top:.75em;right:.75em;display:flex;align-items:center;gap:.45em;padding:.35em .6em;border:1px solid #3c5754;border-radius:8px;background:#13212bdc;color:#b9d1c6;font-size:.78em;pointer-events:none}
+.district-traffic-note>span{color:#8ed2a4;font-size:.8em}

@@ -1,0 +1,199 @@
+import {NEIGHBORS,cellKey} from './districtModel';
+import type {Cell,City,Lot,ModelAsset} from './districtModel';
+import {categoryOf,jobsFor} from './districtNeighborhood';
+export type VehicleKind='sedan'|'delivery'|'truck';
+export const VEHICLE_MODELS:readonly ModelAsset[]=[{id:'sedan',pack:'cars',file:'sedan'},{id:'delivery',pack:'cars',file:'delivery'},{id:'truck',pack:'cars',file:'truck'}];
+export const vehicleLength:Record<VehicleKind,number>={sedan:.30,delivery:.36,truck:.40};
+const STEP=1/15,LANE=.17,MAX_CARS=80;
+type Point={x:number;z:number};
+type Road={cell:Cell;neighbors:string[];component:number};
+type Stop={lot:Lot;roads:string[]};
+export type TrafficGraph={roads:Map<string,Road>;homes:Stop[];work:Stop[];shops:Stop[];industry:Stop[];routes:Map<string,readonly string[]|null>};
+const graphs=new WeakMap<City,TrafficGraph>();
+const dist=(a:Point,b:Point)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
+const direction=(a:Point,b:Point):Point=>({x:b.x-a.x,z:b.z-a.z});
+const right=(d:Point):Point=>({x:-d.z,z:d.x});
+const add=(a:Point,b:Point,k=1):Point=>({x:a.x+b.x*k,z:a.z+b.z*k});
+const same=(a:Point,b:Point)=>a.x===b.x&&a.z===b.z;
+export function trafficGraph(city:City):TrafficGraph{
+ const cached=graphs.get(city);if(cached)return cached;
+ const roads=new Map<string,Road>();
+ for(const l of city)if(l.kind==='road')roads.set(cellKey(l),{cell:l,neighbors:[],component:-1});
+ for(const r of roads.values())r.neighbors=NEIGHBORS.map(d=>cellKey(add(r.cell,d))).filter(k=>roads.has(k));
+ let component=0;
+ for(const [key,r] of roads){if(r.component>=0)continue;const queue=[key];r.component=component;for(let i=0;i<queue.length;i++)for(const k of roads.get(queue[i])!.neighbors){const n=roads.get(k)!;if(n.component<0){n.component=component;queue.push(k);}}component++;}
+ const stops=city.filter(l=>l.kind!=='road').map(l=>({lot:l,roads:NEIGHBORS.map(d=>cellKey(add(l,d))).filter(k=>roads.has(k))})).filter(s=>s.roads.length>0);
+ const graph:TrafficGraph={roads,homes:stops.filter(s=>categoryOf(s.lot.kind)==='residential'),work:stops.filter(s=>jobsFor(s.lot.kind)>0),shops:stops.filter(s=>categoryOf(s.lot.kind)==='commercial'),industry:stops.filter(s=>categoryOf(s.lot.kind)==='industrial'&&jobsFor(s.lot.kind)>0),routes:new Map()};
+ graphs.set(city,graph);return graph;
+}
+export function findRoute(graph:TrafficGraph,start:string,end:string):readonly string[]|null{
+ const a=graph.roads.get(start),b=graph.roads.get(end);if(!a||!b||a.component!==b.component)return null;
+ const cacheKey=start+'>'+end;if(graph.routes.has(cacheKey))return graph.routes.get(cacheKey)!;
+ const open=new Set([start]),g=new Map([[start,0]]),parent=new Map<string,string>();let result:string[]|null=null;
+ while(open.size){
+  let current='',best=Infinity;
+  for(const key of open){const score=g.get(key)!+dist(graph.roads.get(key)!.cell,b.cell);if(score<best){best=score;current=key;}}
+  if(current===end){result=[current];while(parent.has(current)){current=parent.get(current)!;result.unshift(current);}break;}
+  open.delete(current);const cost=g.get(current)!+1;
+  for(const next of graph.roads.get(current)!.neighbors)if(cost<(g.get(next)??Infinity)){parent.set(next,current);g.set(next,cost);open.add(next);}
+ }
+ if(graph.routes.size>=256){const oldest=graph.routes.keys().next().value;if(oldest!==undefined)graph.routes.delete(oldest);}
+ graph.routes.set(cacheKey,result);return result;
+}
+type Segment={key:string;claim:string;points:Point[];lengths:number[];length:number};
+type Trip={origin:Lot;destination:Lot;route:readonly string[];kind:VehicleKind};
+function connection(graph:TrafficGraph,a:Stop,b:Stop):readonly string[]|null{
+ if(cellKey(a.lot)===cellKey(b.lot))return null;
+ let best:readonly string[]|null=null;
+ for(const x of a.roads)for(const y of b.roads){if(x===y)continue;const route=findRoute(graph,x,y);if(route&&(!best||route.length<best.length))best=route;}
+ return best;
+}
+export function lanePath(graph:TrafficGraph,route:readonly string[]):Segment[]{
+ if(route.length<2)return [];
+ return route.map((key,i)=>{
+  const road=graph.roads.get(key)!,c=road.cell,prev=i?graph.roads.get(route[i-1])!.cell:null,next=i+1<route.length?graph.roads.get(route[i+1])!.cell:null;
+  const incoming=prev?direction(prev,c):direction(c,next!),outgoing=next?direction(c,next):incoming;
+  const rIn=right(incoming),rOut=right(outgoing);
+  const a=add(add(c,incoming,prev ? -.5 : 0),rIn,LANE),b=add(add(c,outgoing,next ? .5 : 0),rOut,LANE);
+  const straight=same(incoming,outgoing),control=add(add(c,rIn,LANE),rOut,straight?0:LANE);
+  const points:Point[]=[];
+  for(let j=0;j<=12;j++){const t=j/12,u=1-t;points.push(straight?{x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t}:{x:u*u*a.x+2*u*t*control.x+t*t*b.x,z:u*u*a.z+2*u*t*control.z+t*t*b.z});}
+  const lengths=[0];for(let j=1;j<points.length;j++)lengths.push(lengths[j-1]+Math.hypot(points[j].x-points[j-1].x,points[j].z-points[j-1].z));
+  // Junctions and turns are exclusive; opposite directions on straight roads have separate claims.
+  const opposite=road.neighbors.length===2&&dist(graph.roads.get(road.neighbors[0])!.cell,graph.roads.get(road.neighbors[1])!.cell)===2&&(
+   graph.roads.get(road.neighbors[0])!.cell.x===graph.roads.get(road.neighbors[1])!.cell.x||graph.roads.get(road.neighbors[0])!.cell.z===graph.roads.get(road.neighbors[1])!.cell.z);
+  const claim=opposite&&straight?key+'|'+incoming.x+','+incoming.z:key+'|junction';
+  return {key,claim,points,lengths,length:lengths[lengths.length-1]};
+ });
+}
+export type VehiclePose={id:number;kind:VehicleKind;x:number;z:number;turn:number;tint:readonly [number,number,number]};
+type Agent=Trip&{id:number;segments:Segment[];index:number;progress:number;speed:number;wait:number;reserved:string|null;previous:VehiclePose;current:VehiclePose};
+const colors:readonly (readonly [number,number,number])[]=[[1,1,1],[.75,.9,1],[1,.81,.72],[.87,1,.85],[.9,.86,1]];
+function pose(a:Pick<Agent,'id'|'kind'|'segments'|'index'|'progress'>):VehiclePose{
+ const s=a.segments[a.index],d=Math.max(0,Math.min(s.length,a.progress));let i=1;while(i<s.lengths.length-1&&s.lengths[i]<d)i++;
+ const p=s.points[i-1],q=s.points[i],t=(d-s.lengths[i-1])/Math.max(.000001,s.lengths[i]-s.lengths[i-1]);
+ return {id:a.id,kind:a.kind,x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,turn:-Math.atan2(q.x-p.x,q.z-p.z)/(Math.PI/2),tint:colors[a.id%colors.length]};
+}
+function lerpPose(a:VehiclePose,b:VehiclePose,t:number):VehiclePose{
+ const turnDelta=((b.turn-a.turn+6)%4)-2;
+ return {...b,x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,turn:a.turn+turnDelta*t};
+}
+export function trafficLimit(population:number,roadCount:number,stops:number):number{
+ return Math.max(0,Math.min(MAX_CARS,Math.floor(roadCount*.8),Math.floor(stops*1.5),Math.max(3,Math.floor(Math.sqrt(Math.max(0,population))*2.5))));
+}
+export class DistrictTraffic{
+ private graph:TrafficGraph|null=null;
+ private city:City|null=null;
+ private agents:Agent[]=[];
+ private claims=new Map<string,number>();
+ private last:number|null=null;
+ private accumulator=0;
+ private spawnClock=0;
+ private nextId=1;
+ private seed=0x5eeda123;
+ private eligible=false;
+ private limit=0;
+ private completed=0;
+ private rerouted=0;
+ private cancelled=0;
+ private random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296;}
+ private pick<T>(items:readonly T[]):T|undefined{return items[Math.floor(this.random()*items.length)];}
+ private makeTrip():Trip|null{
+  const g=this.graph;if(!g)return null;
+  for(let attempt=0;attempt<16;attempt++){
+   const cargo=g.industry.length>0&&this.random()<.30;
+   const source=cargo?this.pick(g.industry):this.pick(g.homes);
+   const target=cargo?this.pick([...g.industry,...g.shops]):this.pick(this.random()<.35&&g.shops.length?g.shops:g.work);
+   if(!source||!target)continue;
+   const reverse=this.random()<.45,a=reverse?target:source,b=reverse?source:target,route=connection(g,a,b);
+   if(!route||route.length<2)continue;
+   return {origin:a.lot,destination:b.lot,route,kind:cargo?(this.random()<.5?'truck':'delivery'):'sedan'};
+  }
+  return null;
+ }
+ private hasConnection(g:TrafficGraph):boolean{
+  const reachable=(sources:Stop[],targets:Stop[])=>{
+   const access=new Map<number,Set<string>>();
+   for(const t of targets)for(const k of t.roads){const c=g.roads.get(k)!.component;let set=access.get(c);if(!set){set=new Set();access.set(c,set);}set.add(cellKey(t.lot)+'@'+k);}
+   for(const s of sources)for(const k of s.roads){const set=access.get(g.roads.get(k)!.component);if(set)for(const entry of set){const [lot,road]=entry.split('@');if(lot!==cellKey(s.lot)&&road!==k)return true;}}
+   return false;
+  };
+  return reachable(g.homes,g.work)||reachable(g.industry,[...g.industry,...g.shops]);
+ }
+ private setCity(city:City){
+  if(this.city===city)return;this.city=city;const graph=trafficGraph(city);this.graph=graph;this.eligible=this.hasConnection(graph);
+  this.claims.clear();const keep:Agent[]=[];
+  for(const a of this.agents){
+   const current=a.segments[a.index].key,origin=city.find(l=>cellKey(l)===cellKey(a.origin)&&l.kind===a.origin.kind),dest=city.find(l=>cellKey(l)===cellKey(a.destination)&&l.kind===a.destination.kind);
+   if(!origin||!dest||!graph.roads.has(current)){this.cancelled++;continue;}
+   const remaining=a.route.slice(a.index),end=remaining[remaining.length-1],valid=remaining.every((key,i)=>graph.roads.has(key)&&(!i||graph.roads.get(remaining[i-1])!.neighbors.includes(key)))&&NEIGHBORS.some(d=>cellKey(add(dest,d))===end);
+   if(!valid){
+    const choices=NEIGHBORS.map(d=>findRoute(graph,current,cellKey(add(dest,d)))).filter((r):r is readonly string[]=>!!r&&r.length>1).sort((x,y)=>x.length-y.length);
+    if(!choices.length){this.cancelled++;continue;}
+    a.route=choices[0];a.segments=lanePath(graph,a.route);a.index=0;a.progress=0;a.speed=0;a.wait=0;this.rerouted++;
+   }else{
+    // Refresh claims after a junction is added or removed, keeping the old path geometry.
+    a.segments=a.segments.map((seg,i)=>{
+     if(i<a.index)return seg;
+     const r=graph.roads.get(seg.key)!;
+     const neighbors=r.neighbors.map(k=>graph.roads.get(k)!.cell);
+     const straightRoad=neighbors.length===2&&(neighbors[0].x===neighbors[1].x||neighbors[0].z===neighbors[1].z);
+     const p=seg.points[0],q=seg.points[seg.points.length-1],dx=q.x-p.x,dz=q.z-p.z;
+     const straightPath=Math.abs(dx)<1e-6||Math.abs(dz)<1e-6;
+     const claim=straightRoad&&straightPath?seg.key+'|'+(Math.abs(dx)<1e-6?0:Math.sign(dx))+','+(Math.abs(dz)<1e-6?0:Math.sign(dz)):seg.key+'|junction';
+     return {...seg,claim};
+    });
+   }
+   a.reserved=null;
+   if(!this.free(a.segments[a.index].claim,a.id)){this.cancelled++;continue;}
+   this.claims.set(a.segments[a.index].claim,a.id);a.current=pose(a);a.previous=a.current;keep.push(a);
+  }
+  this.agents=keep;
+ }
+ private free(claim:string,id:number):boolean{
+  const tile=claim.split('|')[0],keys=claim.endsWith('|junction')?[tile+'|junction',tile+'|1,0',tile+'|-1,0',tile+'|0,1',tile+'|0,-1']:[claim,tile+'|junction'];
+  return keys.every(k=>!this.claims.has(k)||this.claims.get(k)===id);
+ }
+ private release(a:Agent){const key=a.segments[a.index].claim;if(this.claims.get(key)===a.id)this.claims.delete(key);if(a.reserved&&this.claims.get(a.reserved)===a.id)this.claims.delete(a.reserved);}
+ private spawn(){
+  if(!this.graph||this.agents.length>=this.limit)return;
+  const trip=this.makeTrip();if(!trip)return;const segments=lanePath(this.graph,trip.route),id=this.nextId++;
+  if(!this.free(segments[0].claim,id))return;
+  const initial={...trip,id,segments,index:0,progress:0},p=pose(initial);
+  this.claims.set(segments[0].claim,id);this.agents.push({...initial,speed:0,wait:0,reserved:null,previous:p,current:p});
+ }
+ private step(){
+  this.spawnClock+=STEP;if(this.spawnClock>=.42){this.spawnClock=0;this.spawn();}
+  const keep:Agent[]=[];
+  // Stable order provides a simple first-arrival right-of-way; reservations remain held until crossing.
+  for(const a of this.agents){
+   a.previous=a.current;const seg=a.segments[a.index],next=a.segments[a.index+1],remaining=seg.length-a.progress;
+   const max=a.kind==='truck'?1.05:a.kind==='delivery'?1.25:1.55,stop=vehicleLength[a.kind]/2+.035;
+   if(next&&remaining<.52&&!a.reserved&&this.free(next.claim,a.id)){this.claims.set(next.claim,a.id);a.reserved=next.claim;}
+   const blocked=!!next&&!a.reserved;
+   const desired=blocked?Math.min(max,Math.sqrt(Math.max(0,2*3.2*(remaining-stop)))):max;
+   a.speed=Math.min(a.speed+STEP*2.2,Math.max(a.speed-STEP*3.2,desired));
+   const advance=Math.max(0,Math.min(a.speed*STEP,blocked?Math.max(0,remaining-stop):remaining));
+   a.progress+=advance;
+   if(blocked&&advance<.001)a.wait+=STEP;else a.wait=0;
+   if(a.wait>9){this.release(a);this.cancelled++;continue;}
+   if(a.progress>=seg.length-.000001){
+    if(!next){this.release(a);this.completed++;continue;}
+    if(a.reserved){this.claims.delete(seg.claim);a.index++;a.progress=0;a.reserved=null;}
+   }
+   a.current=pose(a);keep.push(a);
+  }
+  this.agents=keep;
+ }
+ advance(now:number,city:City,population:number,enabled:boolean,paused:boolean):readonly VehiclePose[]{
+  this.setCity(city);const g=this.graph!;this.limit=trafficLimit(population,g.roads.size,g.homes.length+g.work.length);
+  if(!enabled){this.agents=[];this.claims.clear();this.last=null;this.accumulator=0;return [];}
+  if(paused){this.last=null;this.accumulator=0;for(const a of this.agents)a.previous=a.current;return this.agents.map(a=>a.current);}
+  const dt=this.last===null?0:Math.min(.25,Math.max(0,(now-this.last)/1000));this.last=now;this.accumulator+=dt;
+  while(this.accumulator>=STEP){this.step();this.accumulator-=STEP;}
+  return this.agents.map(a=>lerpPose(a.previous,a.current,this.accumulator/STEP));
+ }
+ get active(){return this.eligible&&this.limit>0||this.agents.length>0;}
+ get stats(){return {vehicles:this.agents.length,completed:this.completed,rerouted:this.rerouted,cancelled:this.cancelled};}
+ reset(){this.city=null;this.graph=null;this.agents=[];this.claims.clear();this.last=null;this.accumulator=0;this.spawnClock=0;this.eligible=false;this.limit=0;this.completed=0;this.rerouted=0;this.cancelled=0;}
+}

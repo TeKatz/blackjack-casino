@@ -570,6 +570,23 @@
         "frontend/public/district/industrial/**/*.mtl",
         "frontend/public/district/industrial/**/*.png"
       ]
+    },
+    {
+      "area": "Midnight District",
+      "title": "Car Kit 2.0",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/car-kit",
+      "asset": "frontend/public/district/cars/",
+      "changes": "Original OBJ, MTL, PNG texture and preview files. Imported from public mirror coderKillo/jam-20sec-2025 at bd081fe2a1fbd5e3ffab54d7d1874388ece6c93e; original pack license included. Runtime scaling and lighting only.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/public/district/cars/**/*.obj",
+        "frontend/public/district/cars/**/*.mtl",
+        "frontend/public/district/cars/**/*.png"
+      ]
     }
   ],
   "projectArtwork": [

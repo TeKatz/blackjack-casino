@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight District: Living Streets",
+      "titleDe": "Midnight District: Living Streets",
+      "description": "Cars, delivery vans and trucks follow real routes between connected homes, shops and workplaces. Traffic uses separate lanes, smooth turns, braking and intersection reservations.",
+      "descriptionDe": "PKW, Lieferwagen und LKW fahren auf berechneten Routen zwischen verbundenen Wohnhäusern, Geschäften und Arbeitsplätzen. Fahrspuren, weiche Kurven, Bremsen und Kreuzungsregeln beleben die Stadt."
+    },
+    {
+      "category": "performance",
+      "title": "Lightweight traffic simulation",
+      "titleDe": "Ressourcenschonender Stadtverkehr",
+      "description": "Cached routes, interpolated movement, a bounded vehicle budget and instanced vehicle rendering where supported. Traffic can be disabled and does not penalize the city economy.",
+      "descriptionDe": "Zwischengespeicherte Routen, interpolierte Bewegungen, ein begrenztes Fahrzeugbudget und gebündeltes Rendering auf unterstützten GPUs. Verkehr ist abschaltbar und belastet die Stadtwirtschaft nicht."
+    }
+  ]
+}

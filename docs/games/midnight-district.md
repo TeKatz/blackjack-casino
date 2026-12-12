@@ -1,6 +1,6 @@
-# Midnight District — Neighborhoods & Industry (0.4)
+# Midnight District — Living Streets (0.5)
 
-Independent offline WebGL city builder in Relaxed. The casino balance, rewards and RNG are untouched. Kenney City Kit Suburban, Roads, Commercial and Industrial models are bundled locally under CC0.
+Independent offline WebGL city builder in Relaxed. The casino balance, rewards and RNG are untouched. Kenney City Kit Suburban, Roads, Commercial, Industrial and Car Kit models are bundled locally under CC0.
 
 ## Career and sandbox
 
@@ -16,7 +16,7 @@ Versioned, validated local autosaves have independent career/sandbox keys in the
 
 ## Validation
 
-Automated tests cover placement, costs, refunds, growth, ranks, expansion, separate save keys and invalid data, road masks, projected picking, camera interpolation and effect endpoints, and original asset files. Manual acceptance: test FHD/QHD, both languages, all models, road shapes, zoom/pan, save and reopen, separate profiles and modes. Vehicles, pedestrians, dynamic night lighting, utilities and chunk streaming remain future scope.
+Automated tests cover placement, costs, refunds, growth, ranks, expansion, separate save keys and invalid data, road masks, projected picking, camera interpolation and effect endpoints, and original asset files. Manual acceptance: test FHD/QHD, both languages, all models, road shapes, zoom/pan, save and reopen, separate profiles and modes. Pedestrians, dynamic night lighting, utilities and chunk streaming remain future scope.
 
 ## Neighborhoods and industry
 
@@ -25,3 +25,13 @@ Seven residential models, five industrial businesses and a decorative storage ta
 The new compact jobs display reports employed residents, available jobs and industrial earnings. 65% of residents are eligible workers. Industry earns income based on citywide staffing, adjacent road access and a bounded cluster bonus (6% per same-zone neighbor plus 8% per adjacent warehouse, logistics center or tank, capped at 40%). Shops and offices create jobs, but retain their previous population-based revenue formula. Nearby industry reduces residential happiness and growth modestly; nature mitigates the effect. Residential clustering, commerce and employment improve growth. No unemployment-driven eviction, mandatory running expenses or bankruptcy. Existing housing capacity and save schema remain unchanged.
 
 Cycle City / Zones / Influence using the camera dock. Zone colors show connected residential, industrial, commercial and nature lots. The influence view highlights nearby positive/negative relationships on hover and disables construction. Both inspection views show the hovered lot's connected component size and road access. The influence visualization is qualitative, not a precise per-building income forecast. The new rules are calculated from existing save data; no migration is required.
+
+## Living Streets
+
+Representative vehicles make real point-to-point trips between the road frontages of connected homes, workplaces, shops and industrial facilities. Passenger trips travel in both directions; delivery vans and trucks use industrial and commercial destinations. A* finds shortest routes on the cardinal road graph. Components and bounded route caches are derived from immutable city geometry, not from saved data. Road changes invalidate the graph; vehicles retain valid remaining routes, recompute broken routes where possible, or cancel trips whose access is lost. No permanent resident-level travel history or off-road parking simulation is stored.
+
+Right-hand traffic uses offset lanes, sampled quadratic turns, acceleration/braking and exclusive junction/curve reservations. Straight road directions have separate claims. At least one car-length stopping margin is approximated by a half-length plus gap before blocked segment boundaries. Reservations intentionally restrict each lane segment to one vehicle and are conservative at intersections. Deadlocked trips may be cancelled after nine seconds of waiting; no financial penalty applies. This is a lightweight traffic model, not a detailed traffic engineering simulator or physical collision solver.
+
+The simulation runs at 15 Hz with interpolated poses, caps active cars at 80 and further limits the count by population, road count and eligible buildings. Traffic-only rendering is capped near 30 FPS, while camera/build effects can use the regular animation rate. Three CC0 Car Kit models use GPU instancing when ANGLE_instanced_arrays is supported, falling back to individual draws otherwise. Traffic pauses with the city or pause menu and is disabled by the global/local motion setting or its own pause-menu toggle. The compact traffic indicator shows active vehicles and completed trips for the current visit. No save schema, economy or unlock changes. Traffic is generated again when a city is loaded; no live trips are persisted.
+
+Validation: route cache, disconnected roads, lane offsets, curve continuity, completed trips, pause/resume, topology edits and vehicle budget. Manual acceptance: check representative routes in a connected city, model orientation/scale, junction queues, rendering on FHD/QHD and performance at high occupancy. Signals, congestion economics, parking, buses and pedestrians remain future work.
