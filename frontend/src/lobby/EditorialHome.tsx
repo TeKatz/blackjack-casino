@@ -21,7 +21,7 @@ export function selectEditorialModes(modes:readonly LobbyMode[],recent:readonly 
  const byIds=(ids:readonly string[])=>[...new Set(ids)].flatMap(id=>{const mode=available.get(id);return mode?[mode]:[];});
  const featured=byIds(['midnight-gambit','indian-ruby','midnight-hotline']);
  const resume=byIds([...(gambitResume?['midnight-gambit']:[]),...recent]).filter(mode=>mode.id!=='chill-lounge').slice(0,3);
- const relaxed=byIds(['chill-lounge','midnight-valley']);
+ const relaxed=byIds(['chill-lounge','midnight-district','midnight-valley']);
  return {featured:featured.length?featured:[...available.values()].slice(0,1),resume,relaxed};
 }
 const destinations:{id:Destination;en:string;de:string;art:string;enSub:string;deSub:string}[]=[
@@ -125,6 +125,7 @@ export function EditorialHome({data,modes,recent,motionEnabled,library,onOpen,on
     <SectionTitle action={<button type="button" className="editorial-text-link" onClick={()=>onCategory('relax')}>{de?'Alle':'All'} →</button>}>{de?'Lounge & Ruhe':'Lounge & Relaxed'}</SectionTitle>
     {lounge?<article className="editorial-lounge-card" onPointerMove={event=>loungeParallax(event,motionEnabled)} onPointerLeave={resetLounge}>
      {lounge.id==='chill-lounge'?<div className="editorial-art editorial-lounge-parallax" data-lounge-parallax data-motion={motionEnabled} aria-hidden="true"><div className="editorial-lounge-back"/><div className="editorial-lounge-front"/><PremiumTileLayers id="chill-lounge" enabled={motionEnabled}/></div>:<Art id={lounge.id} format="tile"/>}<div className="editorial-lounge-copy"><small>{de?'ZEIT FÜR DICH':'AT YOUR OWN PACE'}</small><h3>{lounge.title}</h3><p>{lounge.description}</p><button type="button" className="lobby-gold-button" onClick={()=>onOpen(lounge.id)}>▶ {de?'Öffnen':'Open'}</button></div></article>:<div className="editorial-empty"><button type="button" className="editorial-outline" onClick={()=>onCategory('relax')}>{de?'Lounge entdecken':'Explore lounge'} →</button></div>}
+    {relaxed.filter(mode=>mode.id==='midnight-district'&&mode.id!==lounge?.id).map(mode=><article key={mode.id} className="editorial-lounge-card" data-testid="editorial-district"><Art id={mode.id} format="tile"/><div className="editorial-lounge-copy"><small>{de?'DEINE STADT · SANDBOX':'YOUR CITY · SANDBOX'}</small><h3>{mode.title}</h3><p>{mode.description}</p><button type="button" className="lobby-gold-button" onClick={()=>onOpen(mode.id)}>▶ {de?'Öffnen':'Open'}</button></div></article>)}
    </section>
    <section className="editorial-section editorial-arcade">
     <SectionTitle>{de?'Arcade':'Arcade'}</SectionTitle>

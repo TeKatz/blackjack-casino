@@ -502,6 +502,40 @@
       "sourcePaths": [
         "src/BlackjackCasino.Assets/Music/*.wav"
       ]
+    },
+    {
+      "area": "Midnight District",
+      "title": "City Kit (Suburban) 2.0",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/city-kit-suburban",
+      "asset": "frontend/public/district/suburban/",
+      "changes": "Original OBJ, MTL, PNG texture and preview files; runtime mesh normalization and lighting only. Imported from public mirror petroulacl/fps-buildings-env-kit at 1dd8e932402deb82422920df2e7fd079391e55d3; original pack license included.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/public/district/suburban/**/*.obj",
+        "frontend/public/district/suburban/**/*.mtl",
+        "frontend/public/district/suburban/**/*.png"
+      ]
+    },
+    {
+      "area": "Midnight District",
+      "title": "City Kit (Roads)",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/city-kit-roads",
+      "asset": "frontend/public/district/roads/",
+      "changes": "Original OBJ, MTL, PNG texture and preview files; runtime mesh normalization and lighting only. Imported from public mirror petroulacl/fps-buildings-env-kit at 1dd8e932402deb82422920df2e7fd079391e55d3; original pack license included.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/public/district/roads/**/*.obj",
+        "frontend/public/district/roads/**/*.mtl",
+        "frontend/public/district/roads/**/*.png"
+      ]
     }
   ],
   "projectArtwork": [

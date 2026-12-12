@@ -4,8 +4,8 @@ import {LOBBY_ART_IDS,LobbyModeArt,lobbyArtSource} from './LobbyModeArt';
 import {fallbackLobby} from './lobbyBridge';
 describe('lobby dual art',()=>{
  it('covers the snapshot and local lobby modes',()=>{
-  for(const id of [...fallbackLobby.modes.map(m=>m.id),'texas-holdem','midnight-gambit','midnight-valley','arcade-games','midnight-hotline'])expect(LOBBY_ART_IDS).toContain(id);
-  expect(new Set(LOBBY_ART_IDS).size).toBe(16);
+  for(const id of [...fallbackLobby.modes.map(m=>m.id),'texas-holdem','midnight-gambit','midnight-valley','arcade-games','midnight-hotline','midnight-district'])expect(LOBBY_ART_IDS).toContain(id);
+  expect(new Set(LOBBY_ART_IDS).size).toBe(17);
  });
  it('renders separate offline plate URLs in both formats',()=>{
   for(const id of LOBBY_ART_IDS){
