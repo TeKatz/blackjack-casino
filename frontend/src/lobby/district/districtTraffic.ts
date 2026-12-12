@@ -56,12 +56,44 @@ function connection(graph:TrafficGraph,a:Stop,b:Stop):readonly string[]|null{
  for(const x of a.roads)for(const y of b.roads){if(x===y)continue;const route=findRoute(graph,x,y);if(route&&(!best||routeTime(graph,route)<routeTime(graph,best)))best=route;}
  return best;
 }
-// A two-way road (straight OR bend) has two independent directional lanes.
-// Only actual junctions, dead ends and unmatched legacy paths need exclusive access.
+// Straight roads and bends keep directional lanes. A junction claim describes
+// the actual movement from an incoming lane to an outgoing lane, not the whole tile.
+const directionKey=(p:Point)=>p.x+','+p.z;
 function laneClaim(road:Road,incoming:Point,outgoing:Point):string{
  const key=cellKey(road.cell),entry=cellKey(add(road.cell,incoming,-1)),exit=cellKey(add(road.cell,outgoing));
- return road.neighbors.length===2&&entry!==exit&&road.neighbors.includes(entry)&&road.neighbors.includes(exit)
-  ?key+'|'+outgoing.x+','+outgoing.z:key+'|junction';
+ if(road.neighbors.length>=3&&entry!==exit)return key+'|'+directionKey(incoming)+'>'+directionKey(outgoing);
+ if(road.neighbors.length===2&&entry!==exit&&road.neighbors.includes(entry)&&road.neighbors.includes(exit))return key+'|'+directionKey(outgoing);
+ return key+'|junction';
+}
+const isMovement=(claim:string)=>claim.includes('>');
+const tileOf=(claim:string)=>claim.slice(0,claim.indexOf('|'));
+const readDirection=(key:string):Point=>{const [x,z]=key.split(',').map(Number);return {x,z};};
+// Same quadratic curve as lanePath, normalized to the center of the junction.
+// Full curves deliberately cover partial start/end segments too.
+function movementPoints(incoming:Point,outgoing:Point):Point[]{
+ const c={x:0,z:0},rIn=right(incoming),rOut=right(outgoing);
+ const a=add(add(c,incoming,-.5),rIn,LANE),b=add(add(c,outgoing,.5),rOut,LANE);
+ const straight=same(incoming,outgoing),control=add(add(c,rIn,LANE),rOut,straight?0:LANE);
+ return Array.from({length:25},(_,i)=>{const t=i/24,u=1-t;return straight?{x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t}:{x:u*u*a.x+2*u*t*control.x+t*t*b.x,z:u*u*a.z+2*u*t*control.z+t*t*b.z};});
+}
+const movementConflicts=new Map<string,boolean>();
+// Cached once per pair of movement types, independent of tile or city size.
+// A 0.27 tile clearance leaves room for vehicles on separate 0.34-wide lane centers.
+export function claimsConflict(a:string,b:string):boolean{
+ if(tileOf(a)!==tileOf(b))return false;
+ if(a===b||a.endsWith('|junction')||b.endsWith('|junction'))return true;
+ const ma=a.slice(a.indexOf('|')+1),mb=b.slice(b.indexOf('|')+1);
+ if(!isMovement(a)&&!isMovement(b))return false;
+ if(!isMovement(a)||!isMovement(b))return true; // conservative during road topology changes
+ const cacheKey=ma<mb?ma+';'+mb:mb+';'+ma,old=movementConflicts.get(cacheKey);
+ if(old!==undefined)return old;
+ const [ai,ao]=ma.split('>'),[bi,bo]=mb.split('>');
+ let conflict=ai===bi||ao===bo; // shared entry or merge into the same outgoing lane
+ if(!conflict){
+  const pa=movementPoints(readDirection(ai),readDirection(ao)),pb=movementPoints(readDirection(bi),readDirection(bo));
+  conflict=pa.some(x=>pb.some(y=>(x.x-y.x)**2+(x.z-y.z)**2<.27**2));
+ }
+ movementConflicts.set(cacheKey,conflict);return conflict;
 }
 export function lanePath(graph:TrafficGraph,route:readonly string[]):Segment[]{
  if(route.length<2)return [];
@@ -83,7 +115,7 @@ export function lanePath(graph:TrafficGraph,route:readonly string[]):Segment[]{
  });
 }
 export type VehiclePose={id:number;kind:VehicleKind;x:number;z:number;turn:number;tint:readonly [number,number,number]};
-type Agent=Trip&{id:number;segments:Segment[];index:number;progress:number;speed:number;wait:number;reserved:string|null;previous:VehiclePose;current:VehiclePose};
+type Agent=Trip&{id:number;segments:Segment[];index:number;progress:number;speed:number;wait:number;reserved:string[];tail:string|null;previous:VehiclePose;current:VehiclePose};
 const colors:readonly (readonly [number,number,number])[]=[[1,1,1],[.75,.9,1],[1,.81,.72],[.87,1,.85],[.9,.86,1]];
 function pose(a:Pick<Agent,'id'|'kind'|'segments'|'index'|'progress'>):VehiclePose{
  const s=a.segments[a.index],d=Math.max(0,Math.min(s.length,a.progress));let i=1;while(i<s.lengths.length-1&&s.lengths[i]<d)i++;
@@ -105,7 +137,7 @@ export class DistrictTraffic{
  private freightCancelled=0;
  private city:City|null=null;
  private agents:Agent[]=[];
- private claims=new Map<string,number>();
+ private claims=new Map<string,Map<string,number>>();
  private last:number|null=null;
  private accumulator=0;
  private spawnClock=0;
@@ -159,17 +191,39 @@ export class DistrictTraffic{
      return {...seg,claim,speed:roadSpeed[graph.roads.get(seg.key)!.kind]};
     });
    }
-   a.reserved=null;
+   a.reserved=[];a.tail=null;
    if(!this.free(a.segments[a.index].claim,a.id)){this.cancelled++;if(a.cargo)this.freightCancelled++;continue;}
-   this.claims.set(a.segments[a.index].claim,a.id);a.current=pose(a);a.previous=a.current;keep.push(a);
+   this.claim(a.segments[a.index].claim,a.id);a.current=pose(a);a.previous=a.current;keep.push(a);
   }
   this.agents=keep;
  }
  private free(claim:string,id:number):boolean{
-  const tile=claim.split('|')[0],keys=claim.endsWith('|junction')?[tile+'|junction',tile+'|1,0',tile+'|-1,0',tile+'|0,1',tile+'|0,-1']:[claim,tile+'|junction'];
-  return keys.every(k=>!this.claims.has(k)||this.claims.get(k)===id);
+  const tile=this.claims.get(tileOf(claim));if(!tile)return true;
+  for(const [other,owner] of tile)if(owner!==id&&claimsConflict(claim,other))return false;
+  return true;
  }
- private release(a:Agent){const key=a.segments[a.index].claim;if(this.claims.get(key)===a.id)this.claims.delete(key);if(a.reserved&&this.claims.get(a.reserved)===a.id)this.claims.delete(a.reserved);}
+ private claim(key:string,id:number){const tile=tileOf(key);let claims=this.claims.get(tile);if(!claims){claims=new Map();this.claims.set(tile,claims);}claims.set(key,id);}
+ private unclaim(key:string,id:number){const tile=tileOf(key),claims=this.claims.get(tile);if(claims?.get(key)!==id)return;claims.delete(key);if(!claims.size)this.claims.delete(tile);}
+ private release(a:Agent){
+  this.unclaim(a.segments[a.index].claim,a.id);
+  for(const key of a.reserved)this.unclaim(key,a.id);
+  if(a.tail)this.unclaim(a.tail,a.id);
+ }
+ private nextClaims(a:Agent):string[]{
+  const next=a.segments[a.index+1];if(!next)return [];
+  // Reserve the junction and its immediate exit lane atomically. For a small
+  // cluster of adjoining intersections, include the next junction's exit too.
+  const keys=[next.claim];
+  for(let i=a.index+1;i<a.segments.length-1&&keys.length<4&&isMovement(a.segments[i].claim);i++)keys.push(a.segments[i+1].claim);
+  return keys;
+ }
+ private reserveNext(a:Agent):boolean{
+  const keys=this.nextClaims(a);
+  if(keys.every(key=>a.reserved.includes(key)))return true;
+  if(!keys.every(key=>this.free(key,a.id)))return false;
+  for(const key of keys)if(!a.reserved.includes(key)){this.claim(key,a.id);a.reserved.push(key);}
+  return true;
+ }
  private spawn(){
   if(!this.graph||this.agents.length>=this.limit)return;
   const cargo=this.agents.flatMap(a=>a.cargo?[a.cargo]:[]);
@@ -177,17 +231,23 @@ export class DistrictTraffic{
   const trip=freightTrip??(this.civilian&&this.agents.length-cargo.length<Math.max(0,this.limit-(this.freight?Math.min(12,Math.floor(this.limit/3)):0))?this.makeTrip():null);if(!trip)return;const segments=lanePath(this.graph,trip.route),id=this.nextId++;
   if(!this.free(segments[0].claim,id))return;
   const initial={...trip,id,segments,index:0,progress:0},p=pose(initial);
-  this.claims.set(segments[0].claim,id);this.agents.push({...initial,speed:0,wait:0,reserved:null,previous:p,current:p});
+  this.claim(segments[0].claim,id);this.agents.push({...initial,speed:0,wait:0,reserved:[],tail:null,previous:p,current:p});
  }
  private step(){
   this.spawnClock+=STEP;if(this.spawnClock>=.42){this.spawnClock=0;this.spawn();}
   const keep:Agent[]=[];
-  // Stable order provides a simple first-arrival right-of-way; reservations remain held until crossing.
-  for(const a of this.agents){
+  // Vehicles already inside a junction clear it first; among approaches, serve
+  // the longest waiting vehicle first. Existing reservations are never revoked.
+  const order=[...this.agents].sort((a,b)=>Number(isMovement(b.segments[b.index].claim))-Number(isMovement(a.segments[a.index].claim))||b.wait-a.wait||a.id-b.id);
+  for(const a of order){
    a.previous=a.current;const seg=a.segments[a.index],next=a.segments[a.index+1],remaining=seg.length-a.progress;
    const base=a.kind==='truck'?1.05:a.kind==='delivery'?1.25:1.55,max=base*seg.speed,stop=vehicleLength[a.kind]/2+.035;
-   if(next&&remaining<Math.max(.52,a.speed*a.speed/(2*3.2)+stop)&&!a.reserved&&this.free(next.claim,a.id)){this.claims.set(next.claim,a.id);a.reserved=next.claim;}
-   const blocked=!!next&&!a.reserved;
+   // A previous tile stays claimed until the rear of the vehicle clears it.
+   if(a.tail&&a.progress>=vehicleLength[a.kind]/2+.025){this.unclaim(a.tail,a.id);a.tail=null;}
+   let clearance=this.nextClaims(a).every(key=>a.reserved.includes(key));
+   if(next&&!clearance&&remaining<=Math.max(.52,a.speed*a.speed/(2*3.2)+stop))clearance=this.reserveNext(a);
+   // A pre-reserved exit can be used without another stop.
+   const blocked=!!next&&!clearance;
    const target=next?Math.min(max,Math.sqrt((base*next.speed)**2+2*3.2*remaining)):max;
    const desired=blocked?Math.min(target,Math.sqrt(Math.max(0,2*3.2*(remaining-stop)))):target;
    a.speed=Math.min(a.speed+STEP*2.2,Math.max(a.speed-STEP*3.2,desired));
@@ -197,7 +257,11 @@ export class DistrictTraffic{
    if(a.wait>(a.cargo?30:9)){this.release(a);this.cancelled++;if(a.cargo)this.freightCancelled++;continue;}
    if(a.progress>=seg.length-.000001){
     if(!next){this.release(a);this.completed++;if(a.cargo){this.freightCompleted++;this.freight?.arrived(a.cargo);}continue;}
-    if(a.reserved){this.claims.delete(seg.claim);a.index++;a.progress=Math.max(0,a.progress-seg.length);a.reserved=null;}
+    if(a.reserved.includes(next.claim)){
+     if(a.tail)this.unclaim(a.tail,a.id);
+     a.tail=seg.claim;a.index++;a.progress=Math.max(0,a.progress-seg.length);
+     a.reserved=a.reserved.filter(key=>key!==next.claim);
+    }
    }
    a.current=pose(a);keep.push(a);
   }

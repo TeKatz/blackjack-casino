@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {DistrictTraffic,findRoute,lanePath,trafficGraph,trafficLimit,routeTime} from './districtTraffic';
+import {DistrictTraffic,findRoute,lanePath,trafficGraph,trafficLimit,routeTime,claimsConflict} from './districtTraffic';
 import {editCity,cellKey} from './districtModel';
 import type {City,Kind} from './districtModel';
 const add=(city:City,x:number,z:number,kind:Kind)=>editCity(city,{x,z},kind);
@@ -33,8 +33,11 @@ describe('District traffic',()=>{
   const mid=segments[1].points[6],fromBend=lanePath(graph,['3:2','3:3'])[0],toBend=lanePath(graph,['2:2','3:2'])[1];
   expect(fromBend.points[0]).toEqual(mid);expect(toBend.points.at(-1)).toEqual(mid);
   const junction=trafficGraph(add(c,4,2,'road'));
-  expect(lanePath(junction,['2:2','3:2','3:3'])[1].claim).toBe('3:2|junction');
-  expect(lanePath(junction,['3:3','3:2','2:2'])[1].claim).toBe('3:2|junction');
+  const first=lanePath(junction,['2:2','3:2','3:3'])[1].claim;
+  const second=lanePath(junction,['3:3','3:2','2:2'])[1].claim;
+  expect(first).toBe('3:2|1,0>0,1');
+  expect(second).toBe('3:2|0,-1>-1,0');
+  expect(claimsConflict(first,second)).toBe(false);
   for(let i=1;i<segments.length;i++){const a=segments[i-1].points.at(-1)!,b=segments[i].points[0];expect(a.x).toBeCloseTo(b.x);expect(a.z).toBeCloseTo(b.z);}
   expect(lanePath(graph,['2:2'])).toEqual([]);
  });
@@ -55,6 +58,41 @@ describe('District traffic',()=>{
   }
   expect(sim.stats.completed).toBeGreaterThan(0);
   expect(simultaneous).toBe(true);
+ });
+ it('allows independent straight and turning movements while protecting crossings and merges',()=>{
+  let city:City=[];
+  for(let x=1;x<=9;x++)city=add(city,x,4,'road');
+  for(let z=1;z<=8;z++)if(z!==4)city=add(city,5,z,'road');
+  const g=trafficGraph(city);
+  const movement=(a:string,b:string)=>lanePath(g,[a,'5:4',b])[1].claim;
+  const east=movement('4:4','6:4'),west=movement('6:4','4:4');
+  const right=movement('4:4','5:5'),left=movement('4:4','5:3');
+  const north=movement('5:5','5:3'),merge=movement('5:3','6:4');
+  expect(claimsConflict(east,west)).toBe(false);
+  expect(claimsConflict(right,west)).toBe(false);
+  expect(claimsConflict(left,west)).toBe(true);
+  expect(claimsConflict(east,north)).toBe(true);
+  expect(claimsConflict(east,merge)).toBe(true);
+  expect(claimsConflict(east,right)).toBe(true);
+  expect(claimsConflict(east,east)).toBe(true);
+  expect(claimsConflict(west,right)).toBe(false);
+  expect(claimsConflict(east,'6:4|junction')).toBe(false);
+ });
+ it.each([['8:4','2:4'],['5:8','2:4']] as const)('lets opposing freight trucks pass compatible movements (%s to %s)',(firstEnd,secondEnd)=>{
+  let city:City=[];for(let x=1;x<=9;x++)city=add(city,x,4,'road');
+  for(let z=1;z<=8;z++)if(z!==4)city=add(city,5,z,'road');
+  const g=trafficGraph(city),sim=new DistrictTraffic();let dispatched=0,arrived=0,simultaneous=false;
+  // Offset the second approach for the shorter right-turn curve, ensuring actual overlap.
+  const routes=[findRoute(g,'2:4',firstEnd)!,findRoute(g,firstEnd==='5:8'?'7:4':'8:4',secondEnd)!];
+  for(let now=0;now<20000;now+=50){
+   const poses=sim.advance(now,city,120,true,false,{next:()=>{
+    if(dispatched>=2)return null;const route=routes[dispatched++],origin={...g.roads.get(route[0])!.cell,kind:'road' as const,rotation:0},destination={...g.roads.get(route[route.length-1])!.cell,kind:'road' as const,rotation:0};
+    return {origin,destination,route,kind:'truck' as const,cargo:{from:null,to:null,fromKind:null,toKind:null,good:'food' as const,amount:12}};
+   },arrived:()=>{arrived++;}},false);
+   const crossing=poses.filter(v=>Math.round(v.x)===5&&Math.round(v.z)===4);
+   if(crossing.length===2){simultaneous=true;expect(Math.hypot(crossing[0].x-crossing[1].x,crossing[0].z-crossing[1].z)).toBeGreaterThan(.27);}
+  }
+  expect(simultaneous).toBe(true);expect(arrived).toBe(2);expect(sim.freightStats.cancelled).toBe(0);
  });
  it('simulates and completes representative trips and stays on roads',()=>{
   const city=town(),t=new DistrictTraffic(),g=trafficGraph(city);let moving=false;
