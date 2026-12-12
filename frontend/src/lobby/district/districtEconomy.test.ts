@@ -125,3 +125,19 @@ it('matches resident cohorts to walking or road-accessible jobs and refreshes af
  w=build(w,{x:4,z:2},'erase');expect(metrics(w).employed).toBe(6);
  expect(decodeWorld(JSON.stringify(w),'sandbox')).toEqual(w);
 });
+
+it('provides local service coverage only through accessible streets and dispatches actual response vehicles',()=>{
+ let w=initialWorld('sandbox',41721,12);
+ w=build(w,{x:1,z:1},'house-g');w=build(w,{x:6,z:1},'police-station');w={...w,population:60};
+ expect(metrics(w).services.summary['police-station'].coverage).toBe(0);
+ w=buildRoad(w,{x:1,z:2},{x:6,z:2},'road');
+ const m=metrics(w),s=m.services;
+ expect(s.summary['police-station'].coverage).toBe(1);expect(s.facilities.get('6:1')?.served).toBe(60);
+ expect(s.dispatch.length).toBe(1);
+ const sim=new DistrictTraffic(),network=networkCity(w.city,w.size);
+ for(let i=0;i<800&&!sim.serviceStats.completed;i++)sim.advance(i*100,network,60,true,false,undefined,false,m.population,s);
+ expect(sim.serviceStats.completed).toBeGreaterThan(0);expect(sim.serviceStats.averageSeconds).toBeGreaterThan(0);
+ expect(metrics(w).market.finance.maintenance).toBeGreaterThan(8);
+ w=build(w,{x:3,z:2},'erase');expect(metrics(w).services.summary['police-station'].coverage).toBe(0);
+ expect(decodeWorld(JSON.stringify(w),'sandbox')).toEqual(w);
+});

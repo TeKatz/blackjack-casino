@@ -150,3 +150,18 @@
 @media(max-width:680px){.district-market-goods,.district-market-ledger{grid-template-columns:1fr}.district-market-summary strong{font-size:1.15em}}
 
 .district-freight-note{position:absolute;top:3.1em;right:.75em;padding:.35em .6em;border:1px solid #6f7152;border-radius:8px;background:#282c22e8;color:#e5d6a5;font-size:.78em;pointer-events:none}
+
+.district-screen[data-playing=true] .district-tabs button:last-child{grid-column:auto}
+.district-zone-legend i[data-zone=services]{background:#b18ae8}
+.district-model-preview{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.district-service-symbol{position:absolute;right:-.2em;top:-.15em;color:#14252d;border-radius:4px;padding:.05em .35em;font-size:1.05em;line-height:1.2}
+.district-service-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3em;pointer-events:auto}
+.district-service-picker button{font-size:.82em;padding:.35em .3em;min-width:0;white-space:normal}
+.district-service-picker button[aria-pressed=true]{background:#345a4b;color:#eff8ee}
+.district-market-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.district-service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65em}
+.district-service-grid article{padding:.75em;border:1px solid #435b57;border-radius:8px;background:#1a3038;min-width:0}
+.district-service-grid h4{margin:0 0 .45em}
+.district-service-grid dl{margin:.5em 0 0;font-size:.86em}
+.district-service-grid dl div{display:flex;justify-content:space-between;gap:.4em;padding:.2em 0}
+.district-service-grid dd{margin:0;white-space:nowrap;font-weight:bold}

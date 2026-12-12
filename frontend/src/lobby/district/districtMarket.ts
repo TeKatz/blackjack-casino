@@ -1,4 +1,4 @@
-import {cellKey,isRoad,at} from './districtModel';
+import {cellKey,isRoad,at,isService,SERVICE_RULES} from './districtModel';
 import type {City,Kind,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 export const GOODS=['food','consumer','materials','industrial'] as const;
@@ -39,7 +39,8 @@ export function marketProfile(city:City):Profile{
   if(lot.kind==='shop')p.retail+=32*access;
   if(lot.kind==='office')p.offices+=jobsFor(lot.kind)*access;
   if(isRoad(lot.kind))p.maintenance+=roadCosts[lot.kind]??0;
-  else if(lot.kind==='park'||lot.kind==='tree')p.maintenance+=lot.kind==='park'?.4:.06;
+  else if(isService(lot.kind))p.maintenance+=SERVICE_RULES[lot.kind].maintenance;
+   else if(lot.kind==='park'||lot.kind==='tree')p.maintenance+=lot.kind==='park'?.4:.06;
  }
  profiles.set(city,p);return p;
 }

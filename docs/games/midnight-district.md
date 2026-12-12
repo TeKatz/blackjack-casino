@@ -1,4 +1,4 @@
-# Midnight District — Living Population (0.9)
+# Midnight District — Public Services (0.10)
 
 Independent offline WebGL city builder in Relaxed. The casino balance, rewards and RNG are untouched. Kenney City Kit Suburban, Roads, Commercial, Industrial and Car Kit models are bundled locally under CC0.
 
@@ -71,3 +71,11 @@ Housing is allocated in deterministic integer cohorts proportional to building c
 Production, local retail and office revenue now use per-workplace staffing. Passenger cars sample occupied homes and assigned commute pairs (weighted by workers), plus shopping trips, sharing the existing lane simulation and vehicle cap with real freight. Commuting is representative rather than a persistent per-person timetable. Growth slows as housing fills; severe combined stress and very high residential taxes can cause limited outmigration, but unemployment alone does not evict residents. Rank unlocks remain permanent and financial support remains unchanged.
 
 The Population tab in the Economy panel shows housing occupancy, vacancies, employment, walking and road commuters and migration rates. Zone and Influence inspection display per-building resident and job occupancy. No new assets, dependencies or save schema.
+
+## Public Services (0.10)
+
+The Services build category adds police stations, fire stations, hospitals and schools. Their existing CC0 building meshes have distinct municipal tints and colored plot borders. Service buildings create local jobs, require access-road frontage and incur operating costs covered by the existing stability support. Basic municipal staff supply 25% of nominal capacity; local employees fill the remaining capacity.
+
+Coverage uses bounded, speed-weighted traversal of the actual road network, then assigns nearby occupied houses up to each facility's capacity. Disconnected houses receive no coverage; empty houses show potential access without consuming capacity. Coverage is calculated separately for each service, cached by layout and integer population, and improves happiness (up to 12 points) and growth (up to 18%). The service view displays coverage per home, capacity and staffing; the economy panel displays citywide coverage and current-session response statistics.
+
+Police, fire and health response vehicles make representative trips from operational facilities to their assigned residential service areas. They share the existing traffic agent budget, lanes and intersection reservations, get priority among waiting approaches without overriding reservations, and can be delayed or cancelled. Vehicles reuse tinted CC0 car/van models and flashing beacons. The reported average is actual completed driving time, not estimated route time. Schools do not spawn buses. No disaster, crime, illness or death simulation; response trips are representative, not individual incident records. No new save schema or dependencies.

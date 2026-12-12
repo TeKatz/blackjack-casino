@@ -1,7 +1,7 @@
 export const GRID=12;
 export const MAX_GRID=120;
 export const RANKS=[{en:'Settlement',de:'Siedlung',population:0},{en:'Hamlet',de:'Weiler',population:24},{en:'Village',de:'Dorf',population:80},{en:'Town',de:'Kleinstadt',population:180},{en:'City',de:'Stadt',population:400},{en:'Metropolis',de:'Metropole',population:900}] as const;
-export type Category='residential'|'commercial'|'infrastructure'|'nature'|'industrial';
+export type Category='residential'|'commercial'|'infrastructure'|'nature'|'industrial'|'services';
 export const DISTRICT_MODE_ID='midnight-district';
 export const BUILDINGS=[
  {id:'house-a',pack:'suburban',file:'building-type-a',en:'Cottage',de:'Landhaus',category:'residential',cost:250,capacity:8,rank:0},
@@ -24,6 +24,10 @@ export const BUILDINGS=[
  {id:'logistics',pack:'industrial',file:'building-n',en:'Logistics center',de:'Logistikzentrum',category:'industrial',cost:1800,capacity:0,rank:3},
  {id:'large-factory',pack:'industrial',file:'building-q',en:'Industrial plant',de:'Großfabrik',category:'industrial',cost:3200,capacity:0,rank:4},
  {id:'tank',pack:'industrial',file:'detail-tank',en:'Storage tank',de:'Lagertank',category:'industrial',cost:180,capacity:0,rank:1},
+ {id:'police-station',pack:'commercial',file:'building-a',en:'Police station',de:'Polizeiwache',category:'services',cost:850,capacity:0,rank:1},
+ {id:'fire-station',pack:'industrial',file:'building-h',en:'Fire station',de:'Feuerwache',category:'services',cost:1100,capacity:0,rank:1},
+ {id:'hospital',pack:'commercial',file:'building-b',en:'Hospital',de:'Krankenhaus',category:'services',cost:1800,capacity:0,rank:2},
+ {id:'school',pack:'suburban',file:'building-type-f',en:'School',de:'Schule',category:'services',cost:1250,capacity:0,rank:1},
  {id:'country-road',pack:'roads',file:'road-straight',en:'Country road',de:'Landstraße',category:'infrastructure',cost:15,capacity:0,rank:0},
  {id:'avenue',pack:'roads',file:'road-straight',en:'Main road',de:'Hauptstraße',category:'infrastructure',cost:75,capacity:0,rank:1},
  {id:'highway',pack:'roads',file:'road-straight',en:'Highway',de:'Highway',category:'infrastructure',cost:150,capacity:0,rank:2},
@@ -37,6 +41,15 @@ export const ROAD_MODELS=[
 ] as const;
 export const MODELS=[...BUILDINGS.filter(b=>b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS];
 export type Kind=typeof BUILDINGS[number]['id'];
+export const SERVICE_KINDS=['police-station','fire-station','hospital','school'] as const;
+export type ServiceKind=typeof SERVICE_KINDS[number];
+export const SERVICE_RULES={
+ 'police-station':{en:'Police',de:'Polizei',jobs:6,capacity:120,range:32,maintenance:8,tint:[.60,.79,1] as const,icon:'✦',color:'#69aaff'},
+ 'fire-station':{en:'Fire',de:'Feuerwehr',jobs:8,capacity:150,range:36,maintenance:10,tint:[1,.49,.39] as const,icon:'▲',color:'#ff795a'},
+ hospital:{en:'Health',de:'Gesundheit',jobs:12,capacity:220,range:40,maintenance:16,tint:[.83,1,.92] as const,icon:'✚',color:'#8ee5cf'},
+ school:{en:'Education',de:'Bildung',jobs:8,capacity:110,range:24,maintenance:9,tint:[1,.86,.48] as const,icon:'◆',color:'#e4c66c'}
+} as const;
+export const isService=(kind:Kind):kind is ServiceKind=>(SERVICE_KINDS as readonly Kind[]).includes(kind);
 export type RoadKind='country-road'|'road'|'avenue'|'highway';
 export const isRoad=(kind:Kind):kind is RoadKind=>kind==='road'||kind==='country-road'||kind==='avenue'||kind==='highway';
 export const isAccessRoad=(kind:Kind)=>isRoad(kind)&&kind!=='highway';
