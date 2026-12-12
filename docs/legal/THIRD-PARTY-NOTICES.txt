@@ -5,9 +5,13 @@ Die folgenden Hinweise lizenzieren nicht das Gesamtspiel.
 
 ASSET CREDITS / ASSET-NACHWEISE
 
-Midnight District: City Kit (Suburban) and City Kit (Roads) — Kenney
+Midnight District: City Kit (Suburban) 2.0 — Kenney
 License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
-Sources: https://kenney.nl/assets/city-kit-suburban and https://kenney.nl/assets/city-kit-roads
+Source: https://kenney.nl/assets/city-kit-suburban
+
+Midnight District: City Kit (Roads) — Kenney
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://kenney.nl/assets/city-kit-roads
 Imported unchanged OBJ/MTL and PNG files from https://github.com/petroulacl/fps-buildings-env-kit/tree/1dd8e932402deb82422920df2e7fd079391e55d3; original license files are in frontend/public/district/.
 
 Midnight Gambit: Game-Icons — Lorc
