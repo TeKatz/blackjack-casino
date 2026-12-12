@@ -24,7 +24,7 @@ function profile(city:City,size:number):Profile{
   const key=cellKey(lot),n=layout.lots.get(key)!,stop=stops.get(key),cap=b.capacity+(n.green?Math.max(1,Math.round(b.capacity*.1)):0);
   const nearby:string[]=[];for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){if(Math.abs(dx)+Math.abs(dz)>2)continue;const k=cellKey({x:lot.x+dx,z:lot.z+dz});if(work.has(k))nearby.push(k);}
   nearby.sort((a,b)=>distance(lot,work.get(a)!.lot)-distance(lot,work.get(b)!.lot)||a.localeCompare(b));
-  homes.push({lot,capacity:cap,stop,happiness:Math.max(45,Math.min(100,65+(stop?20:0)+(n.green?15:0)+(n.commerce?5:0)-Math.min(12,n.industry*4)*(n.green?.5:1))),nearby,components:components(stop,graph)});capacity+=cap;
+  homes.push({lot,capacity:cap,stop,happiness:Math.max(45,Math.min(100,65+(stop?20:0)+(n.green?15:0)+(n.recreation?5:0)+(n.commerce?5:0)-Math.min(12,n.industry*4)*(n.green?.5:1))),nearby,components:components(stop,graph)});capacity+=cap;
  }
  const result={homes,work,groups,capacity};bySize.set(size,result);return result;
 }

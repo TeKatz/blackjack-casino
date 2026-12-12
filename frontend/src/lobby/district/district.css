@@ -194,3 +194,17 @@
 .district-access-line[data-access=false] i{background:#ed8e75}
 .district-freight-note[data-congested=true]{border-color:#b78a50;color:#f1d09a}
 @media(max-width:900px){.district-screen[data-playing=true] .district-hud{grid-template-columns:repeat(5,minmax(0,1fr)) minmax(112px,1fr) auto;gap:4px}.district-screen[data-playing=true] .district-demand-hud{padding:3px}.district-demand-bars>div{grid-template-columns:35px 1fr;gap:3px}.district-demand-label{font-size:.72em}}
+
+.district-market-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+.district-development-switch{text-align:left;padding:.65em;border-color:#587a69}
+.district-development-switch[aria-pressed=true]{background:#284e40;color:#bce9bf}
+.district-rank-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.district-rank-list>div{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:.5em;border:1px solid #3b5050;border-radius:6px;color:#a8b8b2;font-size:.85em}
+.district-rank-list>div[data-achieved=true]{color:#a7e4b7;border-color:#56856d}
+.district-milestone-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.district-milestone-grid article{min-width:0;background:#172b32;border:1px solid #405b55;border-radius:8px;padding:.7em;display:grid;gap:5px}
+.district-milestone-grid h4{margin:0;font-size:.97em}
+.district-milestone-grid small{color:#abc2b8}
+.district-milestone-grid article[data-complete=true]{border-color:#6ba584}
+.district-milestone-grid article[data-complete=true] h4{color:#a7e4b7}
+@media(max-width:900px){.district-market-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.district-rank-list{grid-template-columns:repeat(2,minmax(0,1fr))}}

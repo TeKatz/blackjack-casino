@@ -1,4 +1,4 @@
-# Midnight District — Kenney Content Expansion (0.10.2)
+# Midnight District — Urban Evolution (0.11)
 
 Independent offline WebGL city builder in Relaxed. The casino balance, rewards and RNG are untouched. Kenney City Kit Suburban, Roads, Commercial, Industrial and Car Kit models are bundled locally under CC0.
 
@@ -94,3 +94,9 @@ Eighteen additional original Kenney building meshes provide three stable visual 
 
 ## City Feedback (0.10.3)
 The persistent HUD includes actual residential, commercial and industrial market demand. Selecting a service in normal build mode automatically colors existing residential coverage and leaves building enabled. A valid hovered plot previews reachable roads and additional reachable unserved homes using the existing road topology and identical bounded speed-weighted service range; cyan is potential improvement, not a staffing prediction. The maximum additional residents is limited by nominal capacity at full staffing. Actual current coverage stays separate. Moving the cursor does not build, mutate the city or recalculate all workplace assignments. The dedicated service inspection mode remains available. Normal map hover shows local resident and job occupancy, facility capacity and road access; building selection warns about missing frontage without forbidding construction. Waiting freight has a subtle amber indication. No change to the simulation or save schema.
+
+## Urban Evolution (0.11)
+
+Four functional high-density building types add 144/280 housing capacity and 64/140 office jobs. Five original Commercial Kit skyscraper models are registered; three recreational facilities (botanical garden, civic plaza, recreation park) use original Nature Kit models and five additional original plant/stone meshes. Their paths and existing plot surfaces are renderer primitives, not new authored assets. Greenery still grants its original capacity bonus; dedicated recreation additionally improves citywide happiness by up to five points. Maintenance and office tax calculations include the new types.
+
+Existing rank indices remain valid; new thresholds are 2200, 6000 and 15000 residents. The land-value inspection overlay displays a 0–100 location quality index for residential/commercial lots, influenced by frontage, greenery, recreation, commercial neighbors, density, service coverage and industry. It is not a land-purchase price. Automatic developer-funded upgrades are enabled by default in career and disabled by default in sandbox; a saved toggle in Economy > Progress allows control. At most one eligible larger residence or office is converted per 45 simulation seconds; no cottages or other low-density homes are changed. There are no downgrades or eviction penalties. Building IDs are persisted using the existing version-2 format, with optional validated development and milestone fields. Twelve permanent milestones give one-time treasury rewards in career and recognition in sandbox. No deadlines, reset or new dependency. Regional construction/transport remains the next roadmap phase.

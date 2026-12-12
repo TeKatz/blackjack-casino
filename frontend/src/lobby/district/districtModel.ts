@@ -1,6 +1,6 @@
 export const GRID=12;
 export const MAX_GRID=120;
-export const RANKS=[{en:'Settlement',de:'Siedlung',population:0},{en:'Hamlet',de:'Weiler',population:24},{en:'Village',de:'Dorf',population:80},{en:'Town',de:'Kleinstadt',population:180},{en:'City',de:'Stadt',population:400},{en:'Metropolis',de:'Metropole',population:900}] as const;
+export const RANKS=[{en:'Settlement',de:'Siedlung',population:0},{en:'Hamlet',de:'Weiler',population:24},{en:'Village',de:'Dorf',population:80},{en:'Town',de:'Kleinstadt',population:180},{en:'City',de:'Stadt',population:400},{en:'Metropolis',de:'Metropole',population:900},{en:'Regional capital',de:'Regionalzentrum',population:2200},{en:'Greater metropolis',de:'Großmetropole',population:6000},{en:'Megacity',de:'Megacity',population:15000}] as const;
 export type Category='residential'|'commercial'|'infrastructure'|'nature'|'industrial'|'services';
 export const DISTRICT_MODE_ID='midnight-district';
 export const BUILDINGS=[
@@ -28,6 +28,13 @@ export const BUILDINGS=[
  {id:'fire-station',pack:'kenney/industrial-2.0',file:'building-p',en:'Fire station',de:'Feuerwache',category:'services',cost:1100,capacity:0,rank:1},
  {id:'hospital',pack:'kenney/commercial-2.1',file:'building-m',en:'Hospital',de:'Krankenhaus',category:'services',cost:1800,capacity:0,rank:2},
  {id:'school',pack:'kenney/commercial-2.1',file:'building-k',en:'School',de:'Schule',category:'services',cost:1250,capacity:0,rank:1},
+ {"id":"apartment-tower","pack":"kenney/commercial-2.1","file":"building-skyscraper-a","en":"Apartment tower","de":"Wohnhochhaus","category":"residential","cost":4200,"capacity":144,"rank":5},
+ {"id":"residential-skyscraper","pack":"kenney/commercial-2.1","file":"building-skyscraper-c","en":"Residential skyscraper","de":"Wohnwolkenkratzer","category":"residential","cost":8800,"capacity":280,"rank":6},
+ {"id":"office-tower","pack":"kenney/commercial-2.1","file":"building-skyscraper-b","en":"Office tower","de":"Büroturm","category":"commercial","cost":4600,"capacity":0,"rank":5},
+ {"id":"business-skyscraper","pack":"kenney/commercial-2.1","file":"building-skyscraper-e","en":"Business skyscraper","de":"Geschäftswolkenkratzer","category":"commercial","cost":9800,"capacity":0,"rank":7},
+ {"id":"botanical-garden","pack":"kenney/nature-2.1","file":"tree_oak_fall","en":"Botanical garden","de":"Botanischer Garten","category":"nature","cost":650,"capacity":0,"rank":2},
+ {"id":"civic-plaza","pack":"kenney/nature-2.1","file":"statue_obelisk","en":"Civic plaza","de":"Stadtplatz","category":"nature","cost":1100,"capacity":0,"rank":3},
+ {"id":"recreation-park","pack":"kenney/nature-2.1","file":"tree_detailed","en":"Recreation park","de":"Erholungspark","category":"nature","cost":850,"capacity":0,"rank":2},
  {id:'country-road',pack:'roads',file:'road-straight',en:'Country road',de:'Landstraße',category:'infrastructure',cost:15,capacity:0,rank:0},
  {id:'avenue',pack:'roads',file:'road-straight',en:'Main road',de:'Hauptstraße',category:'infrastructure',cost:75,capacity:0,rank:1},
  {id:'highway',pack:'roads',file:'road-straight',en:'Highway',de:'Highway',category:'infrastructure',cost:150,capacity:0,rank:2},
@@ -40,11 +47,12 @@ export const ROAD_MODELS=[
  {id:'road-crossroad',pack:'roads',file:'road-crossroad'},
 ] as const;
 // Variant IDs are renderer-only; saved lots keep their existing functional kind.
-const VARIANT_FILES:Partial<Record<Kind,readonly [string,readonly string[]]>>={"house-a":["suburban-2.0",["building-type-i","building-type-n"]],"house-b":["suburban-2.0",["building-type-m","building-type-s"]],"house-c":["suburban-2.0",["building-type-j","building-type-r"]],"house-d":["suburban-2.0",["building-type-h","building-type-t"]],"house-e":["suburban-2.0",["building-type-o","building-type-u"]],"house-f":["suburban-2.0",["building-type-k","building-type-l"]],"house-g":["suburban-2.0",["building-type-p","building-type-q"]],"shop":["commercial-2.1",["building-c","building-d"]],"office":["commercial-2.1",["building-f","building-g"]]};
+const VARIANT_FILES:Partial<Record<Kind,readonly [string,readonly string[]]>>={"house-a":["suburban-2.0",["building-type-i","building-type-n"]],"house-b":["suburban-2.0",["building-type-m","building-type-s"]],"house-c":["suburban-2.0",["building-type-j","building-type-r"]],"house-d":["suburban-2.0",["building-type-h","building-type-t"]],"house-e":["suburban-2.0",["building-type-o","building-type-u"]],"house-f":["suburban-2.0",["building-type-k","building-type-l"]],"house-g":["suburban-2.0",["building-type-p","building-type-q"]],"shop":["commercial-2.1",["building-c","building-d"]],"office":["commercial-2.1",["building-f","building-g"]],"residential-skyscraper":["commercial-2.1",["building-skyscraper-d"]]};
 const variantAssets:ModelAsset[]=Object.entries(VARIANT_FILES).flatMap(([kind,[pack,files]])=>files.map((file,i)=>({id:kind+'-variant-'+i,pack:'kenney/'+pack,file})));
 export const FOREST_MODELS=["tree_oak","tree_default","tree_pineTallA","tree_pineRoundB","tree_fat"] as const;
 export const CROP_MODELS=["crops_wheatStageB","crops_cornStageD","crops_leafsStageB","crop_pumpkin"] as const;
-const natureAssets:ModelAsset[]=[...FOREST_MODELS,...CROP_MODELS].map(file=>({id:file,pack:'kenney/nature-2.1',file}));
+export const PARK_MODELS=["flower_yellowA","flower_purpleB","plant_bushSmall","rock_smallFlatA","flower_redC"] as const;
+const natureAssets:ModelAsset[]=[...FOREST_MODELS,...CROP_MODELS,...PARK_MODELS].map(file=>({id:file,pack:'kenney/nature-2.1',file}));
 export const MODELS=[...BUILDINGS.filter(b=>b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets];
 export function visualHash(x:number,z:number){return ((Math.imul(x+1,73856093)^Math.imul(z+1,19349663))>>>0);}
 export function visualModel(lot:Lot):string{
@@ -65,6 +73,8 @@ export const SERVICE_RULES={
 export const isService=(kind:Kind):kind is ServiceKind=>(SERVICE_KINDS as readonly Kind[]).includes(kind);
 export type RoadKind='country-road'|'road'|'avenue'|'highway';
 export const isRoad=(kind:Kind):kind is RoadKind=>kind==='road'||kind==='country-road'||kind==='avenue'||kind==='highway';
+export const isOffice=(kind:Kind)=>kind==='office'||kind==='office-tower'||kind==='business-skyscraper';
+export const isRecreation=(kind:Kind)=>kind==='botanical-garden'||kind==='civic-plaza'||kind==='recreation-park';
 export const isAccessRoad=(kind:Kind)=>isRoad(kind)&&kind!=='highway';
 export const roadSpeed:Record<RoadKind,number>={'country-road':.6,road:1,avenue:1.6,highway:2.4};
 export type Cell={x:number;z:number};

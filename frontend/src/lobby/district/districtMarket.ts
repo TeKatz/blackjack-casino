@@ -1,4 +1,4 @@
-import {cellKey,isRoad,at,isService,SERVICE_RULES} from './districtModel';
+import {cellKey,isRoad,at,isService,SERVICE_RULES,isOffice,isRecreation} from './districtModel';
 import type {City,Kind,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 export const GOODS=['food','consumer','materials','industrial'] as const;
@@ -37,9 +37,10 @@ export function marketProfile(city:City):Profile{
   const n=layout.lots.get(cellKey(lot))!,access=n.roads?1:.5,recipe=recipes[lot.kind];p.jobs+=jobsFor(lot.kind);
   if(recipe){p.nodes.push({lot,key:cellKey(lot),recipe,access,bonus:lot.kind==='farm'?1:1+n.industrialBonus});p.storage+=recipe.capacity;}
   if(lot.kind==='shop')p.retail+=32*access;
-  if(lot.kind==='office')p.offices+=jobsFor(lot.kind)*access;
+  if(isOffice(lot.kind))p.offices+=jobsFor(lot.kind)*access;
   if(isRoad(lot.kind))p.maintenance+=roadCosts[lot.kind]??0;
   else if(isService(lot.kind))p.maintenance+=SERVICE_RULES[lot.kind].maintenance;
+   else if(isRecreation(lot.kind))p.maintenance+=1.2;
    else if(lot.kind==='park'||lot.kind==='tree')p.maintenance+=lot.kind==='park'?.4:.06;
  }
  profiles.set(city,p);return p;
@@ -88,7 +89,7 @@ export function marketReport(city:City,population:number,capacity:number,workers
  const foodDemand=population*.32,consumerDemand=population*.22,demand=stock(foodDemand,consumerDemand),current=stock();
  for(const n of p.nodes){const inv=nodeStock(state,n.key,n.lot.kind);for(const g of GOODS){demand[g]+=n.recipe.input[g]*(local?.get(n.key)??staffing)*n.access*n.bonus;current[g]+=inv.input[g]+inv.output[g];}}
  for(const g of GOODS)goods[g]={production:r.production[g],industrialUse:r.use[g],demand:demand[g],sold:r.sold[g],imports:r.imports[g],exports:r.exports[g],stock:current[g]+state.stock[g],capacity:Math.max(1,p.storage*2),change:r.production[g]+r.imports[g]-r.use[g]-r.sold[g]-r.exports[g]};
- const officeStaffing=local?city.reduce((sum,l)=>sum+(l.kind==='office'?jobsFor(l.kind)*(local.get(cellKey(l))??0)*(analyzeCity(city).lots.get(cellKey(l))!.roads?1:.5):0),0):p.offices*staffing;
+ const officeStaffing=local?city.reduce((sum,l)=>sum+(isOffice(l.kind)?jobsFor(l.kind)*(local.get(cellKey(l))??0)*(analyzeCity(city).lots.get(cellKey(l))!.roads?1:.5):0),0):p.offices*staffing;
  const retailDemand=foodDemand+consumerDemand,coverage=retailDemand?clamp((r.sold.food+r.sold.consumer)/retailDemand):1,finance=finances(p,population,staffing,state.taxes,r,officeStaffing);
  const shortage=GOODS.reduce((v,g)=>v+Math.max(0,demand[g]-r.production[g]),0),totalDemand=GOODS.reduce((v,g)=>v+demand[g],0);
  const vacancy=capacity?clamp((capacity-population)/capacity):0;
@@ -112,7 +113,7 @@ export function stepMarket(city:City,population:number,employed:number,state:Mar
   }
   nodes[n.key]=inv;
  }
- const officeStaffing=local?city.reduce((sum,l)=>sum+(l.kind==='office'?jobsFor(l.kind)*(local.get(cellKey(l))??0)*(analyzeCity(city).lots.get(cellKey(l))!.roads?1:.5):0),0):p.offices*staffing;
+ const officeStaffing=local?city.reduce((sum,l)=>sum+(isOffice(l.kind)?jobsFor(l.kind)*(local.get(cellKey(l))??0)*(analyzeCity(city).lots.get(cellKey(l))!.roads?1:.5):0),0):p.offices*staffing;
  const previous=state.rates??rates(),smooth=rates(),weight=1-Math.exp(-seconds/15);
  for(const k of Object.keys(smooth) as (keyof Rates)[])for(const g of GOODS)smooth[k][g]=previous[k][g]+(actual[k][g]-previous[k][g])*weight;
  return {state:{stock:legacy,taxes:state.taxes,nodes,rates:smooth,pending:trade()},cash:finances(p,population,staffing,state.taxes,actual,officeStaffing).net*dt};

@@ -4,6 +4,7 @@ import {FreightDispatcher,receiveFreight} from './districtFreight';
 import {DistrictTraffic,trafficGraph} from './districtTraffic';
 import {networkCity} from './districtModel';
 import {populationReport} from './districtPopulation';
+import {autoDevelopment,eligibleDevelopment} from './districtUrban';
 import {roadShape,roadMask,cellKey,groundCell,cameraBasis} from './districtModel';
 describe('District foundations',()=>{
  it('charges only successful construction and refunds less than cost',()=>{
@@ -140,4 +141,22 @@ it('provides local service coverage only through accessible streets and dispatch
  expect(metrics(w).market.finance.maintenance).toBeGreaterThan(8);
  w=build(w,{x:3,z:2},'erase');expect(metrics(w).services.summary['police-station'].coverage).toBe(0);
  expect(decodeWorld(JSON.stringify(w),'sandbox')).toEqual(w);
+});
+
+it('adds high-density capacity and permanent milestones without changing low-density houses or old saves',()=>{
+ let w={...initialWorld('sandbox',41721,12),rank:7};
+ w=build(w,{x:1,z:1},'house-f');w=build(w,{x:2,z:1},'botanical-garden');
+ w=build(w,{x:1,z:2},'road');w=build(w,{x:3,z:2},'road');
+ w=build(w,{x:3,z:1},'office-tower');w=build(w,{x:0,z:1},'house-a');
+ w={...w,population:metrics(w).capacity,seconds:44,autoDevelopment:true};
+ const m=metrics(w);expect(m.jobs).toBe(64);expect(m.urban.recreation).toBe(1);expect(m.urban.values.get('1:1')).toBeGreaterThanOrEqual(72);
+ expect(eligibleDevelopment(w,m).some(l=>l.kind==='house-f')).toBe(true);
+ const next=tick(w,2);expect(next.city.find(l=>l.x===1&&l.z===1)?.kind).toBe('apartment-tower');
+ expect(next.city.find(l=>l.x===0&&l.z===1)?.kind).toBe('house-a');expect(metrics(next).capacity).toBeGreaterThan(m.capacity);
+ expect(tick({...w,autoDevelopment:false},2).city).toBe(w.city);
+ expect(autoDevelopment(initialWorld('sandbox',41721,12))).toBe(false);
+ expect(decodeWorld(JSON.stringify(next),'sandbox')).toEqual(next);
+ const populated={...next,population:100};const achieved=tick(populated,1);expect(achieved.milestones).toContain('population-100');
+ expect(tick(achieved,1).milestones).toEqual(achieved.milestones);
+ expect(decodeWorld(JSON.stringify(achieved),'sandbox')).toEqual(achieved);
 });
