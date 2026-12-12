@@ -1,6 +1,7 @@
 import {NEIGHBORS,cellKey,isRoad,isAccessRoad,roadSpeed,at,frontageCells} from './districtModel';
 import type {Cell,City,Lot,ModelAsset,RoadKind} from './districtModel';
 import type {Shipment} from './districtMarket';
+import type {PopulationReport} from './districtPopulation';
 import {categoryOf,jobsFor} from './districtNeighborhood';
 export type VehicleKind='sedan'|'delivery'|'truck';
 export const vehicleLength:Record<VehicleKind,number>={sedan:.30,delivery:.36,truck:.40};
@@ -144,6 +145,7 @@ export class DistrictTraffic{
  private graph:TrafficGraph|null=null;
  private freight:FreightHooks|undefined;
  private civilian=true;
+ private population:PopulationReport|undefined;
  private freightCompleted=0;
  private freightCancelled=0;
  private city:City|null=null;
@@ -163,6 +165,18 @@ export class DistrictTraffic{
  private pick<T>(items:readonly T[]):T|undefined{return items[Math.floor(this.random()*items.length)];}
  private makeTrip():Trip|null{
   const g=this.graph;if(!g)return null;
+  if(this.population){
+   const plan=this.population;
+   for(let attempt=0;attempt<10;attempt++){
+    let source:Stop|undefined,target:Stop|undefined;
+    if(g.shops.length&&this.random()<.30){source=this.pick(plan.occupiedStops);target=this.pick(g.shops);}
+    else if(plan.commuteWeight>0){const weight=this.random()*plan.commuteWeight;let lo=0,hi=plan.commutes.length-1;while(lo<hi){const mid=(lo+hi)>>1;if(plan.commutes[mid].weight>weight)hi=mid;else lo=mid+1;}const pair=plan.commutes[lo];source=pair.home;target=pair.work;}
+    else {source=this.pick(plan.occupiedStops);target=this.pick(g.shops);}
+    if(!source||!target)continue;const reverse=this.random()<.45,a=reverse?target:source,b=reverse?source:target,route=connection(g,a,b);
+    if(route&&route.length>1)return {origin:a.lot,destination:b.lot,route,kind:'sedan'};
+   }
+   return null;
+  }
   for(let attempt=0;attempt<16;attempt++){
    const cargo=!this.freight&&g.industry.length>0&&this.random()<.30;
    const source=cargo?this.pick(g.industry):this.pick(g.homes);
@@ -278,8 +292,8 @@ export class DistrictTraffic{
   }
   this.agents=keep;
  }
- advance(now:number,city:City,population:number,enabled:boolean,paused:boolean,freight?:FreightHooks,civilian=true):readonly VehiclePose[]{
-  this.freight=freight;this.civilian=civilian;this.setCity(city);const g=this.graph!;const normal=civilian?trafficLimit(population,g.roads.size,g.homes.length+g.work.length):0;this.limit=freight?Math.min(MAX_CARS,normal+Math.min(28,Math.max(4,Math.floor(g.roads.size*.35)))):normal;
+ advance(now:number,city:City,population:number,enabled:boolean,paused:boolean,freight?:FreightHooks,civilian=true,populationPlan?:PopulationReport):readonly VehiclePose[]{
+  this.freight=freight;this.civilian=civilian;this.population=populationPlan;this.setCity(city);const g=this.graph!;const normal=civilian&&(!populationPlan||populationPlan.residents>0)?trafficLimit(population,g.roads.size,g.homes.length+g.work.length):0;this.limit=freight?Math.min(MAX_CARS,normal+Math.min(28,Math.max(4,Math.floor(g.roads.size*.35)))):normal;
   if(!enabled){this.agents=[];this.claims.clear();this.last=null;this.accumulator=0;return [];}
   if(paused){this.last=null;this.accumulator=0;for(const a of this.agents)a.previous=a.current;return this.agents.map(a=>a.current);}
   const dt=this.last===null?0:Math.min(.25,Math.max(0,(now-this.last)/1000));this.last=now;this.accumulator+=dt;
@@ -289,5 +303,5 @@ export class DistrictTraffic{
  get active(){return (this.eligible||!!this.freight)&&this.limit>0||this.agents.length>0;}
  get freightStats(){return {active:this.agents.filter(a=>!!a.cargo).length,waiting:this.agents.filter(a=>!!a.cargo&&a.wait>.2).length,completed:this.freightCompleted,cancelled:this.freightCancelled};}
  get stats(){return {vehicles:this.agents.length,completed:this.completed,rerouted:this.rerouted,cancelled:this.cancelled};}
- reset(){this.city=null;this.graph=null;this.agents=[];this.claims.clear();this.last=null;this.accumulator=0;this.spawnClock=0;this.eligible=false;this.limit=0;this.completed=0;this.rerouted=0;this.cancelled=0;this.freightCompleted=0;this.freightCancelled=0;this.freight=undefined;}
+ reset(){this.city=null;this.graph=null;this.agents=[];this.claims.clear();this.last=null;this.accumulator=0;this.spawnClock=0;this.eligible=false;this.limit=0;this.completed=0;this.rerouted=0;this.cancelled=0;this.freightCompleted=0;this.freightCancelled=0;this.freight=undefined;this.population=undefined;}
 }

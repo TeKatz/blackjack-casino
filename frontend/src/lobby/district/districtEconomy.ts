@@ -1,6 +1,8 @@
 import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway} from './districtModel';
 import type {Cell,City,Kind,Lot} from './districtModel';
-import {analyzeCity,jobsFor} from './districtNeighborhood';
+import {analyzeCity} from './districtNeighborhood';
+import {populationReport} from './districtPopulation';
+import type {PopulationReport} from './districtPopulation';
 import {initialMarket,marketReport,stepMarket,decodeMarket} from './districtMarket';
 import type {MarketState,MarketReport,Taxes} from './districtMarket';
 import type {RoadKind} from './districtModel';
@@ -20,7 +22,7 @@ export const availableParcels=(w:World)=>Array.from({length:25},(_,id)=>id).filt
 export const canExpand=(w:World)=>availableParcels(w).some(id=>canBuyParcel(w,id));
 export function buyParcel(w:World,id:number):World{return canBuyParcel(w,id)?{...w,parcels:[...w.parcels,id],cash:w.mode==='sandbox'?w.cash:w.cash-expansionCost(w)}:w;}
 export function expand(w:World):World{const id=availableParcels(w).find(p=>canBuyParcel(w,p));return id===undefined?w:buyParcel(w,id);}
-export type Metrics={capacity:number;happiness:number;income:number;growth:number;connected:number;homes:number;jobs:number;workers:number;employed:number;employment:number;industryIncome:number;commerceIncome:number;residentialZones:number;industrialZones:number;market:MarketReport};
+export type Metrics={capacity:number;happiness:number;income:number;growth:number;connected:number;homes:number;jobs:number;workers:number;employed:number;employment:number;industryIncome:number;commerceIncome:number;residentialZones:number;industrialZones:number;market:MarketReport;population:PopulationReport;immigration:number;emigration:number};
 export function metrics(w:World):Metrics{
  const layout=analyzeCity(w.city),homes=w.city.filter(l=>building(l.kind).capacity>0);
  let capacity=0,connected=0,bonus=0,amenities=0,penalty=0;
@@ -33,19 +35,22 @@ export function metrics(w:World):Metrics{
   return {l,cap,road,green,n,noise};
  });
  const neighborhoodHappiness=homes.length?Math.max(45,Math.min(100,Math.round(65+20*connected/homes.length+15*bonus/homes.length+5*amenities/homes.length-penalty/homes.length))):65;
- const jobs=w.city.reduce((sum,l)=>sum+jobsFor(l.kind),0),workers=Math.floor(w.population*.65),employed=Math.min(jobs,workers);
+ const population=populationReport(w.city,w.size,w.population),jobs=population.employed+population.vacancies,workers=population.workers,employed=population.employed;
  const employment=workers?Math.round(employed/workers*100):0;
  const state=w.market??initialMarket();
- const market=marketReport(w.city,w.population,capacity,workers,employed,state,neighborhoodHappiness);
+ const market=marketReport(w.city,w.population,capacity,workers,employed,state,neighborhoodHappiness,population.staffing);
  const happiness=Math.max(45,Math.min(100,Math.round(neighborhoodHappiness-(w.population?8*(1-market.coverage):0)-Math.max(0,state.taxes.residential-10)*1.5+Math.max(0,10-state.taxes.residential))));
  // Unemployment is a modest lost growth opportunity, never a loss of residents or money.
  const employmentBoost=1+.2*(workers?employed/workers:0);
- const growth=weights.reduce((sum,h)=>sum+(h.road?1.8:.6)*(h.green?1.2:1)*(1+Math.min(.15,h.n.same*.05)+(h.n.commerce?.05:0))*(1-h.noise/100),0)*employmentBoost*(.85+.15*market.coverage)*(1+(10-state.taxes.residential)*.025);
- return {capacity,happiness,income:market.finance.net,growth,connected,homes:homes.length,jobs,workers,employed,employment,industryIncome:market.industryIncome,commerceIncome:market.commerceIncome,residentialZones:layout.counts.residential,industrialZones:layout.counts.industrial,market};
+ const potential=weights.reduce((sum,h)=>sum+(h.road?1.8:.6)*(h.green?1.2:1)*(1+Math.min(.15,h.n.same*.05)+(h.n.commerce?.05:0))*(1-h.noise/100),0)*employmentBoost*(.85+.15*market.coverage)*(1+(10-state.taxes.residential)*.025);
+ const immigration=w.population>=capacity?0:potential*Math.min(1,Math.max(.25,(capacity-w.population)/Math.max(1,capacity)*2));
+ const emigration=w.population>0&&state.taxes.residential>=14&&happiness<58?Math.min(w.population*.005,homes.length*.2):0;
+ const growth=immigration-emigration;
+ return {population,immigration,emigration,capacity,happiness,income:market.finance.net,growth,connected,homes:homes.length,jobs,workers,employed,employment,industryIncome:market.industryIncome,commerceIncome:market.commerceIncome,residentialZones:layout.counts.residential,industrialZones:layout.counts.industrial,market};
 }
 export function tick(w:World,seconds:number):World{
  if(!Number.isFinite(seconds)||seconds<=0)return w;
- const dt=Math.min(5,seconds),m=metrics(w),step=stepMarket(w.city,w.population,m.employed,w.market??initialMarket(),dt),population=Math.min(m.capacity,w.population+m.growth*dt/60);
+ const dt=Math.min(5,seconds),m=metrics(w),step=stepMarket(w.city,w.population,m.employed,w.market??initialMarket(),dt,m.population.staffing),population=Math.max(0,Math.min(m.capacity,w.population+m.growth*dt/60));
  let rank=w.rank;
  for(let i=rank+1;i<RANKS.length;i++)if(population>=RANKS[i].population)rank=i;
  return {...w,population,rank,seconds:w.seconds+dt,market:step.state,cash:w.mode==='sandbox'?w.cash:Math.min(1e9,Math.max(0,w.cash+step.cash))};

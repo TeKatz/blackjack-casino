@@ -1,4 +1,4 @@
-# Midnight District — Farms & Freight (0.8.1)
+# Midnight District — Living Population (0.9)
 
 Independent offline WebGL city builder in Relaxed. The casino balance, rewards and RNG are untouched. Kenney City Kit Suburban, Roads, Commercial, Industrial and Car Kit models are bundled locally under CC0.
 
@@ -63,3 +63,11 @@ Intersections now reserve individual entry-to-exit movements rather than exclusi
 
 ### Vehicle variety and area demolition
 Eleven Car Kit 2.0 models are bundled, including eight additional CC0 Kenney variants (hatchback-sports, sedan-sports, suv, suv-luxury, taxi, van, delivery-flat and truck-flat). The imported assets are from the identical Car Kit 2.0 texture/model revision, verified against the existing sedan, truck, delivery and colormap Git blob hashes. Source: https://kenney.nl/assets/car-kit; matching public mirror: https://github.com/15x3/BOOOM2024/tree/main/models/Car-kit . Visual models are stable per trip; roles and cargo remain unchanged. Actual model lengths govern clearance; rendering remains instanced per model. The removal tool supports dragging a rectangular area with red preview, object count and refund before release. Escape/pointer cancellation aborts. Empty and unowned cells are ignored; selecting any farm tile includes its full footprint and one refund. All demolition occurs in one city update, pruning affected inventories; generated external highway is not removable. Single-click and keyboard removal remain available.
+
+## Living Population (0.9)
+
+Housing is allocated in deterministic integer cohorts proportional to building capacity, with 65% eligible workers citywide. The 2-cell walking radius fills nearby jobs first; remaining workers are allocated to workplaces in their connected access-road component. Job capacity cannot be exceeded. A shared frontage is a walking trip; highways cannot serve as direct frontage. Reallocation is derived from existing saves, not persistent personal identities. Road and building edits invalidate the topology, and reports are cached by integer population.
+
+Production, local retail and office revenue now use per-workplace staffing. Passenger cars sample occupied homes and assigned commute pairs (weighted by workers), plus shopping trips, sharing the existing lane simulation and vehicle cap with real freight. Commuting is representative rather than a persistent per-person timetable. Growth slows as housing fills; severe combined stress and very high residential taxes can cause limited outmigration, but unemployment alone does not evict residents. Rank unlocks remain permanent and financial support remains unchanged.
+
+The Population tab in the Economy panel shows housing occupancy, vacancies, employment, walking and road commuters and migration rates. Zone and Influence inspection display per-building resident and job occupancy. No new assets, dependencies or save schema.

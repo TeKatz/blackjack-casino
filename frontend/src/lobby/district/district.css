@@ -131,6 +131,8 @@
 /* Living Economy: one optional management modal, no extra permanent HUD metrics. */
 .district-market{width:min(820px,94vw);max-height:92vh;gap:.8em}
 .district-market-summary,.district-market-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.district-market-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.district-market-tabs button{min-width:0;white-space:normal;overflow-wrap:anywhere}
 .district-market-summary>div,.district-market-goods article,.district-market-ledger>section{padding:12px;border:1px solid #405b53;border-radius:9px;background:#1a3033}
 .district-market-summary small{display:block;color:#aac0b6;font-size:.78em}.district-market-summary strong{display:block;color:#b8e4ba;font-size:1.55em;margin-top:3px}
 .district-market-tabs button[aria-pressed=true]{border-color:#9bd3aa;background:#345a4b;color:#eff8ee}

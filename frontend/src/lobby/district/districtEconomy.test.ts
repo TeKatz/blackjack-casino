@@ -3,6 +3,7 @@ import {build,buildRoad,planRoad,planErase,eraseArea,changeTax,canExpand,decodeW
 import {FreightDispatcher,receiveFreight} from './districtFreight';
 import {DistrictTraffic,trafficGraph} from './districtTraffic';
 import {networkCity} from './districtModel';
+import {populationReport} from './districtPopulation';
 import {roadShape,roadMask,cellKey,groundCell,cameraBasis} from './districtModel';
 describe('District foundations',()=>{
  it('charges only successful construction and refunds less than cost',()=>{
@@ -68,6 +69,7 @@ describe('Living Economy and road planning',()=>{
  it('requires actual deliveries before retail or industrial revenues and persists farm stocks',()=>{
   let w=initialWorld('sandbox',41721,12);
   for(const [x,z,k] of [[1,1,'house-g'],[4,4,'farm'],[8,4,'shop'],[8,6,'warehouse']] as const)w=build(w,{x,z},k);
+  w=buildRoad(w,{x:1,z:2},{x:8,z:2},'road');w=build(w,{x:8,z:3},'road');w=build(w,{x:8,z:5},'road');
   w={...w,population:60};expect(w.city.filter(l=>l.kind==='farm'||l.kind==='farm-field')).toHaveLength(9);
   for(let i=0;i<10;i++)w=tick(w,5);
   expect(metrics(w).market.goods.food.production).toBeGreaterThan(0);
@@ -86,6 +88,7 @@ describe('Living Economy and road planning',()=>{
 it('moves farm output on real shared-lane truck routes and blocks outside trade without a gateway route',()=>{
  let w=initialWorld('sandbox',41721,12);
  for(const [x,z,k] of [[0,0,'house-g'],[3,3,'farm'],[8,3,'shop']] as const)w=build(w,{x,z},k);
+ w=buildRoad(w,{x:0,z:1},{x:3,z:1},'road');w=buildRoad(w,{x:1,z:1},{x:1,z:4},'road');
  w={...w,population:60};
  for(let i=0;i<20;i++)w=tick(w,5);
  const dispatcher=new FreightDispatcher();
@@ -108,4 +111,17 @@ it('previews and demolishes an area atomically, expands farms once and keeps the
  expect(after.city).toHaveLength(1);expect(after.city[0]).toMatchObject({x:9,z:9});
  expect(eraseArea(after,{x:2,z:0},{x:4,z:0})).toBe(after);
  expect(decodeWorld(JSON.stringify(after),'career')).toEqual(after);
+});
+
+it('matches resident cohorts to walking or road-accessible jobs and refreshes after road removal',()=>{
+ let w=initialWorld('sandbox',41721,12);
+ w=build(w,{x:1,z:1},'house-g');w=build(w,{x:7,z:1},'office');w=build(w,{x:2,z:1},'shop');w={...w,population:60};
+ const a=populationReport(w.city,w.size,w.population);
+ expect(a.workers).toBe(39);expect(a.employed).toBe(6);expect(a.walkingWorkers).toBe(6);expect(a.commutingWorkers).toBe(0);
+ w=buildRoad(w,{x:1,z:2},{x:7,z:2},'road');const b=metrics(w).population;
+ expect(b.employed).toBe(26);expect(b.commutingWorkers).toBe(20);expect(b.homes.get('1:1')?.residents).toBe(60);expect(b.workplaces.get('7:1')?.filled).toBe(20);
+ expect(b.commuteWeight).toBe(20);expect(b.employed+b.unemployed).toBe(b.workers);
+ expect(populationReport(w.city,w.size,w.population)).toBe(b);
+ w=build(w,{x:4,z:2},'erase');expect(metrics(w).employed).toBe(6);
+ expect(decodeWorld(JSON.stringify(w),'sandbox')).toEqual(w);
 });
