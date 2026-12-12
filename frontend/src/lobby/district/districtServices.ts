@@ -1,7 +1,7 @@
-import {cellKey,networkCity,SERVICE_KINDS,SERVICE_RULES,isService,roadSpeed} from './districtModel';
-import type {City,ServiceKind,Lot} from './districtModel';
+import {cellKey,networkCity,SERVICE_KINDS,SERVICE_RULES,isService,roadSpeed,frontageCells,isAccessRoad} from './districtModel';
+import type {City,ServiceKind,Lot,Cell} from './districtModel';
 import {trafficGraph} from './districtTraffic';
-import type {Stop} from './districtTraffic';
+import type {Stop,TrafficGraph} from './districtTraffic';
 import type {PopulationReport} from './districtPopulation';
 
 type Station={stop:Stop;kind:ServiceKind;key:string};
@@ -58,4 +58,27 @@ export function serviceReport(city:City,size:number,population:PopulationReport)
  for(const k of SERVICE_KINDS)summary[k].coverage=population.residents?summary[k].served/population.residents:0;
  const quality=SERVICE_KINDS.reduce((sum,k)=>sum+summary[k].coverage,0)/SERVICE_KINDS.length;
  const result={summary,homes,facilities,dispatch,quality};cache.set(population,result);return result;
+}
+
+export type ServicePreview={kind:ServiceKind;connected:boolean;reachable:ReadonlySet<string>;roads:ReadonlySet<string>;unserved:number;reachableHomes:number;maxAdditional:number};
+const homeRoads=new WeakMap<TrafficGraph,Map<string,Stop[]>>();
+function previewHomeRoads(g:TrafficGraph){
+ let result=homeRoads.get(g);if(result)return result;
+ result=new Map();for(const h of g.homes)for(const key of h.roads){let a=result.get(key);if(!a){a=[];result.set(key,a);}a.push(h);}
+ homeRoads.set(g,result);return result;
+}
+// A bounded traversal of the EXISTING network, with exactly the service report's
+// speed-weighted cost. No temporary city, job reassignment, save write or mutation.
+export function previewService(city:City,size:number,cell:Cell,kind:ServiceKind,population:PopulationReport,report:ServiceReport):ServicePreview{
+ const g=trafficGraph(networkCity(city,size)),r=SERVICE_RULES[kind],starts=frontageCells({...cell,kind,rotation:0}).map(cellKey).filter(k=>{const road=g.roads.get(k);return !!road&&isAccessRoad(road.kind);});
+ const buckets=Array.from({length:r.range+1},()=>[] as string[]),dist=new Map<string,number>(),reachable=new Set<string>(),roads=new Set<string>(),byRoad=previewHomeRoads(g);
+ for(const key of starts){dist.set(key,0);buckets[0].push(key);}
+ for(let cost=0;cost<=r.range;cost++)for(const key of buckets[cost]){
+  if(dist.get(key)!==cost)continue;roads.add(key);
+  for(const h of byRoad.get(key)??[])reachable.add(cellKey(h.lot));
+  const road=g.roads.get(key)!;
+  for(const next of road.neighbors){const d=cost+Math.ceil(1/roadSpeed[road.kind]+1/roadSpeed[g.roads.get(next)!.kind]);if(d<=r.range&&d<(dist.get(next)??Infinity)){dist.set(next,d);buckets[d].push(next);}}
+ }
+ let unserved=0;for(const key of reachable){const home=population.homes.get(key);if(home)unserved+=Math.round(home.residents*(1-(report.homes.get(key)?.[kind]??0)));}
+ return {kind,connected:starts.length>0,reachable,roads,unserved,reachableHomes:reachable.size,maxAdditional:Math.min(unserved,r.capacity)};
 }

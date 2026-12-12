@@ -165,3 +165,32 @@
 .district-service-grid dl{margin:.5em 0 0;font-size:.86em}
 .district-service-grid dl div{display:flex;justify-content:space-between;gap:.4em;padding:.2em 0}
 .district-service-grid dd{margin:0;white-space:nowrap;font-weight:bold}
+
+/* Compact city feedback: six data groups + actions, no new permanent map window. */
+.district-screen[data-playing=true] .district-hud{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,.82fr) minmax(145px,1.12fr) auto}
+.district-screen[data-playing=true] .district-demand-hud{display:grid;gap:4px;text-align:left;border:1px solid #41655d;border-radius:8px;background:#10242e;padding:.35em .6em;min-width:0;cursor:pointer}
+.district-demand-hud:hover{background:#203f46}
+.district-demand-bars{display:grid;gap:3px}
+.district-demand-bars>div{display:grid;grid-template-columns:43px minmax(0,1fr);align-items:center;gap:5px}
+.district-demand-label{display:flex;align-items:center;justify-content:space-between;font-size:.81em;line-height:1}
+.district-demand-label b{color:#8ed2a4}
+.district-demand-bars [data-sector=commercial] b{color:#8cbcf1}
+.district-demand-bars [data-sector=industrial] b{color:#e5c777}
+.district-demand-track{height:6px;border-radius:4px;overflow:hidden;background:#293b43}
+.district-demand-track i{display:block;height:100%;background:#7bcf96;transition:width .25s ease}
+.district-demand-bars [data-sector=commercial] i{background:#75a9e3}
+.district-demand-bars [data-sector=industrial] i{background:#d6b66c}
+.district-screen[data-motion=false] .district-demand-track i{transition:none}
+.district-zone-legend i[data-zone=partial]{background:#e5b64f}
+.district-zone-legend i[data-zone=preview]{background:#54c9ff}
+.district-auto-service{top:5.7em;max-width:min(252px,42%);gap:.45em}
+.district-service-live{display:flex;align-items:baseline;gap:.45em}
+.district-service-live b{font-size:1.55em;color:#e3e9d8;font-variant-numeric:tabular-nums}
+.district-preview-details{display:grid;gap:.25em;padding-top:.45em;border-top:1px solid #435b57}
+.district-preview-details[data-access=false] b,.district-access-line[data-access=false]{color:#ffb1a0!important}
+.district-preview-details[data-access=true] b,.district-access-line[data-access=true]{color:#a7e4b7!important}
+.district-access-line{display:flex;align-items:center;gap:.35em}
+.district-access-line i{width:.65em;height:.65em;border-radius:50%;background:#70d393;flex:none}
+.district-access-line[data-access=false] i{background:#ed8e75}
+.district-freight-note[data-congested=true]{border-color:#b78a50;color:#f1d09a}
+@media(max-width:900px){.district-screen[data-playing=true] .district-hud{grid-template-columns:repeat(5,minmax(0,1fr)) minmax(112px,1fr) auto;gap:4px}.district-screen[data-playing=true] .district-demand-hud{padding:3px}.district-demand-bars>div{grid-template-columns:35px 1fr;gap:3px}.district-demand-label{font-size:.72em}}
