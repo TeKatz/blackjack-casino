@@ -134,7 +134,8 @@ export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
   if(lot&&motion){
    const roads=new Set((removed?before.city:next.city).filter(l=>l.kind==='road').map(cellKey));
    const shape=lot.kind==='road'?roadShape(roadMask(lot,roads),lot.rotation):{id:lot.kind,rotation:lot.rotation};
-   effects.current=[...effects.current.filter(e=>cellKey(e.lot)!==cellKey(cell)),{kind:removed?'remove':'build',lot,start:now,model:shape.id,rotation:shape.rotation}].slice(-24);
+   const effect:BuildEffect={kind:removed?'remove':'build',lot,start:now,model:shape.id,rotation:shape.rotation};
+   effects.current=[...effects.current.filter(e=>cellKey(e.lot)!==cellKey(cell)),effect].slice(-24);
   }
   const delta=next.cash-before.cash,label=before.mode==='sandbox'?(removed?t('Removed','Abgerissen'):t('Built','Gebaut')):(delta>=0?'+':'−')+money(Math.abs(delta));
   feedback.current=[...feedback.current,{id:++feedbackId.current,cell,label,positive:removed,start:now}].slice(-12);setMessages(feedback.current);
