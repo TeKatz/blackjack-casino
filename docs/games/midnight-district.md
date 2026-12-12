@@ -1,4 +1,4 @@
-# Midnight District — Public Services (0.10)
+# Midnight District — Building Identity (0.10.1)
 
 Independent offline WebGL city builder in Relaxed. The casino balance, rewards and RNG are untouched. Kenney City Kit Suburban, Roads, Commercial, Industrial and Car Kit models are bundled locally under CC0.
 
@@ -79,3 +79,9 @@ The Services build category adds police stations, fire stations, hospitals and s
 Coverage uses bounded, speed-weighted traversal of the actual road network, then assigns nearby occupied houses up to each facility's capacity. Disconnected houses receive no coverage; empty houses show potential access without consuming capacity. Coverage is calculated separately for each service, cached by layout and integer population, and improves happiness (up to 12 points) and growth (up to 18%). The service view displays coverage per home, capacity and staffing; the economy panel displays citywide coverage and current-session response statistics.
 
 Police, fire and health response vehicles make representative trips from operational facilities to their assigned residential service areas. They share the existing traffic agent budget, lanes and intersection reservations, get priority among waiting approaches without overriding reservations, and can be delayed or cancelled. Vehicles reuse tinted CC0 car/van models and flashing beacons. The reported average is actual completed driving time, not estimated route time. Schools do not spawn buses. No disaster, crime, illness or death simulation; response trips are representative, not individual incident records. No new save schema or dependencies.
+
+## Building Identity (0.10.1)
+
+Six original low-poly models replace the repeated Kenney building meshes for the police station, fire station, hospital, school, crop farm and warehouse. Police has a blue civic office and patrol parking; fire has three apparatus doors and a tower; hospital has a taller medical wing, entrance canopy and medical crosses; school has pitched roofs and a courtyard; farm has a red barn, silo and farmyard; warehouse has loading bays and container details. Their OBJ geometry, shared palette PNG and matching rendered catalog previews are bundled offline in `frontend/public/district/identity`. These are original project assets, not additional imported Kenney models. Source generator: `frontend/tools/generate-district-identity.mjs`.
+
+Farm fields retain their eight existing logical field tiles and rotate with the farm; crop height and color variations and visible furrows improve field identity. All six building IDs, prices, capacity, rank, jobs, recipes, road access, service coverage and saved state remain unchanged. Models are loaded by the same WebGL mesh pipeline, share a texture, and remain instanced by building ID. No new external dependencies. Different building functions should use distinguishable silhouettes rather than only color variants.

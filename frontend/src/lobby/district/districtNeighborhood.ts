@@ -48,14 +48,29 @@ export function frontage(n:Neighborhood):number{
  if(n.lot.kind==='farm'||n.sides[facing]==='infrastructure'||!n.roads)return n.lot.rotation;
  const side=n.sides.findIndex(s=>s==='infrastructure');return (side+3)%4;
 }
-export type Surface='soil'|'crop'|'lawn'|'concrete'|'paving'|'path'|'fence'|'industrialFence'|'hedge'|'residentialZone'|'commercialZone'|'industrialZone'|'natureZone'|'serviceZone'|'policePad'|'firePad'|'healthPad'|'schoolPad'|'foundation'|'bridge'|'roadMark'|'highwayMark';
+export type Surface='soil'|'crop'|'cropGreen'|'cropGold'|'farmTrack'|'lawn'|'concrete'|'paving'|'path'|'fence'|'industrialFence'|'hedge'|'residentialZone'|'commercialZone'|'industrialZone'|'natureZone'|'serviceZone'|'policePad'|'firePad'|'healthPad'|'schoolPad'|'foundation'|'bridge'|'roadMark'|'highwayMark';
 export type Detail={surface:Surface;x:number;z:number;width:number;depth:number;height:number;bottom:number};
 export const zoneSurface:Partial<Record<Zone,Surface>>={residential:'residentialZone',commercial:'commercialZone',industrial:'industrialZone',nature:'natureZone',services:'serviceZone'};
 export function lotDetails(n:Neighborhood,overlay=false):Detail[]{
  const {lot,zone,sides}=n;if(zone==='infrastructure'||zone==='empty')return [];
  const result:Detail[]=[];
  const rect=(surface:Surface,x:number,z:number,width:number,depth:number,height=0,bottom=.002)=>result.push({surface,x:lot.x+x,z:lot.z+z,width,depth,height,bottom});
- if(!overlay&&(lot.kind==='farm'||lot.kind==='farm-field')){rect('soil',0,0,.98,.98);if(lot.kind==='farm-field')for(let i=-2;i<=2;i++){if(lot.rotation%2)rect('crop',i*.18,0,.10,.9,.045,.009);else rect('crop',0,i*.18,.9,.10,.045,.009);}return result;}
+ if(!overlay&&(lot.kind==='farm'||lot.kind==='farm-field')){
+  rect('soil',0,0,.98,.98);
+  if(lot.kind==='farm-field'){
+   // Alternating crop species and visible dirt furrows create a coherent 3x3 field.
+   const pattern=((lot.x*13+lot.z*7)%3+3)%3;
+   const crop:Surface=pattern===0?'cropGreen':pattern===1?'crop':'cropGold';
+   for(let i=-2;i<=2;i++){
+    const height=pattern===0?.065:pattern===1?.043:.085;
+    if(lot.rotation%2){rect('farmTrack',i*.18-.074,0,.042,.94,0,.005);rect(crop,i*.18,0,.105,.9,height,.009);}
+    else {rect('farmTrack',0,i*.18-.074,.94,.042,0,.005);rect(crop,0,i*.18,.9,.105,height,.009);}
+   }
+  }else{
+   rect('farmTrack',0,0,.90,.90,0,.006);
+  }
+  return result;
+ }
  const material:Surface=zone==='industrial'?'concrete':zone==='commercial'||zone==='services'?'paving':'lawn';
  rect(overlay?zoneSurface[zone]!:material,0,0,1,1);
  if(overlay||zone==='nature')return result;
