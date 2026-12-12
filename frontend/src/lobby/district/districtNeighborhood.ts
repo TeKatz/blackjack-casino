@@ -58,13 +58,10 @@ export function lotDetails(n:Neighborhood,overlay=false):Detail[]{
  if(!overlay&&(lot.kind==='farm'||lot.kind==='farm-field')){
   rect('soil',0,0,.98,.98);
   if(lot.kind==='farm-field'){
-   // Alternating crop species and visible dirt furrows create a coherent 3x3 field.
-   const pattern=((lot.x*13+lot.z*7)%3+3)%3;
-   const crop:Surface=pattern===0?'cropGreen':pattern===1?'crop':'cropGold';
-   for(let i=-2;i<=2;i++){
-    const height=pattern===0?.065:pattern===1?.043:.085;
-    if(lot.rotation%2){rect('farmTrack',i*.18-.074,0,.042,.94,0,.005);rect(crop,i*.18,0,.105,.9,height,.009);}
-    else {rect('farmTrack',0,i*.18-.074,.94,.042,0,.005);rect(crop,0,i*.18,.9,.105,height,.009);}
+   // Soil and furrows stay flat; the original Nature Kit crops are instanced above them.
+   for(const offset of [-.23,.23]){
+    if(lot.rotation%2)rect('farmTrack',offset,0,.28,.94,0,.005);
+    else rect('farmTrack',0,offset,.94,.28,0,.005);
    }
   }else{
    rect('farmTrack',0,0,.90,.90,0,.006);

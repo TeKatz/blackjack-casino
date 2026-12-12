@@ -1,4 +1,4 @@
-import {asset,MODELS,GRID,cellKey,cameraBasis,parseObj,roadMask,roadShape,isRoad,isService,SERVICE_RULES} from './districtModel';
+import {asset,MODELS,GRID,cellKey,cameraBasis,parseObj,roadMask,roadShape,isRoad,isService,SERVICE_RULES,materialPalette,visualModel,visualHash,FOREST_MODELS,CROP_MODELS} from './districtModel';
 import type {City,Cell,Kind,Lot,RoadKind,ServiceKind} from './districtModel';
 import {analyzeCity,lotDetails,frontage,influence,neighborhood} from './districtNeighborhood';
 import type {Detail,Surface,ViewMode} from './districtNeighborhood';
@@ -192,12 +192,26 @@ export class DistrictRenderer{
  private mesh(data:Float32Array,texture:WebGLTexture):Mesh{const gl=this.gl,b=gl.createBuffer();if(!b)throw Error('Buffer allocation failed');this.buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return {buffer:b,count:data.length/8,texture};}
  async load(signal:AbortSignal){
   const assets=[...MODELS,...VEHICLE_MODELS];
-  const data=await Promise.all(assets.map(async b=>{const response=await fetch(asset(b),{signal});if(!response.ok)throw Error('Missing model '+b.file);return {id:b.id,pack:b.pack,mesh:parseObj(await response.text(),b.pack==='roads'?1:b.pack==='cars'?vehicleModelLength[b.id as VehicleModel]:.94)};}));
-  const images=await Promise.all([...new Set(assets.map(m=>m.pack))].map(async pack=>({pack,image:await imageAt('/district/'+pack+'/Textures/colormap.png')})));
+  const data=await Promise.all(assets.map(async b=>{
+   const response=await fetch(asset(b),{signal});if(!response.ok)throw Error('Missing model '+b.file);
+   const obj=await response.text(),footprint=b.pack==='roads'?1:b.pack==='cars'?vehicleModelLength[b.id as VehicleModel]:.94;
+   if(b.pack==='kenney/nature-2.1'){
+    const material=await fetch(asset(b).replace(/\.obj$/,'.mtl'),{signal});if(!material.ok)throw Error('Missing materials '+b.file);
+    const palette=materialPalette(await material.text());
+    return {id:b.id,pack:b.pack,mesh:parseObj(obj,footprint,palette.uv),palette};
+   }
+   return {id:b.id,pack:b.pack,mesh:parseObj(obj,footprint),palette:undefined};
+  }));
+  const images=await Promise.all([...new Set(assets.map(m=>m.pack))].filter(pack=>pack!=='kenney/nature-2.1').map(async pack=>({pack,image:await imageAt('/district/'+pack+'/Textures/colormap.png')})));
   if(this.disposed||signal.aborted)return;
   const textures=new Map<string,WebGLTexture>();
   for(const {pack,image} of images){const gl=this.gl,t=this.texture();gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);textures.set(pack,t);}
-  for(const model of data)this.meshes.set(model.id,this.mesh(model.mesh,textures.get(model.pack)!));
+  for(const model of data){
+   let texture=textures.get(model.pack);
+   if(model.palette){const gl=this.gl,p=model.palette;texture=this.texture();gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,p.width,1,0,gl.RGBA,gl.UNSIGNED_BYTE,p.pixels);}
+   if(!texture)throw Error('Missing texture '+model.id);
+   this.meshes.set(model.id,this.mesh(model.mesh,texture));
+  }
  }
  private draw(mesh:Mesh,x:number,z:number,rotation:number,color:readonly [number,number,number],size:number,scale=1,lift=0,alpha=1,heights?:readonly [number,number,number,number]){
   const gl=this.gl,u=this.uniforms;gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
@@ -303,8 +317,18 @@ export class DistrictRenderer{
   const key=landscapeKey(land);if(this.staticCache?.city===city&&this.staticCache.key===key)return this.staticCache;
   const layout=analyzeCity(city),roads=new Set(city.filter(l=>isRoad(l.kind)).map(cellKey)),lots=new Map<number,StaticLot[]>();
   for(const lot of city){
-   const n=layout.lots.get(cellKey(lot))!,road=isRoad(lot.kind),shape=road?roadShape(roadMask(lot,roads),lot.rotation):{id:lot.kind,rotation:n.zone==='nature'?lot.rotation:frontage(n)};
+   const n=layout.lots.get(cellKey(lot))!,road=isRoad(lot.kind),shape=road?roadShape(roadMask(lot,roads),lot.rotation):{id:visualModel(lot),rotation:n.zone==='nature'?lot.rotation:frontage(n)};
    const id=parcelOf(lot,parcelSize(land));let list=lots.get(id);if(!list){list=[];lots.set(id,list);}
+   if(lot.kind==='farm-field'){
+    // Small original crop meshes in two rows, on the same logical field tile.
+    const crop=CROP_MODELS[visualHash(lot.x,lot.z)%CROP_MODELS.length],height=foundation(land,lot.x,lot.z);
+    const scale=crop==='crops_cornStageD'?.27:crop==='crop_pumpkin'?.57:.47;
+    for(const a of [-.23,.23])for(const b of [-.23,.23]){
+     const x=lot.x+(lot.rotation%2?b:a),z=lot.z+(lot.rotation%2?a:b);
+     list.push({x,z,id:crop,key:cellKey(lot),turn:lot.rotation,tint:[1,1,1],scale,road:false,lift:height+.012,height});
+    }
+    continue;
+   }
    list.push({x:lot.x,z:lot.z,id:shape.id,key:cellKey(lot),turn:shape.rotation,tint:isRoad(lot.kind)?roadColors[lot.kind]:[.97,.98,1],scale:road||n.zone==='nature'?1:.86,road,lift:road?.004:foundation(land,lot.x,lot.z)+.009,height:terrainHeight(land,lot.x,lot.z),heights:road?roadCorners(land,lot):undefined});
   }
   return this.staticCache={city,key,lots,roads};
@@ -356,8 +380,13 @@ export class DistrictRenderer{
   gl.uniform1f(u.uSurface,2);gl.uniform1f(u.uTime,waterMotion?now/1000:0);
   for(const chunk of chunks){parcelUniforms(chunk);if(chunk.water)this.draw(chunk.water,center,center,0,[1,1,1],size);if(chunk.waterEdge)this.draw(chunk.waterEdge,center,center,0,[1,1,1],size);}
   gl.uniform1f(u.uSurface,0);
-  const tree=this.meshes.get('tree');
-  if(tree){const trees:Instance[]=[];for(const p of terrain.trees)if(!occupiedCells.has(cellKey(p))){const y=terrainHeight(land,p.x,p.z);if(visible(p.x,p.z,1.2,y))trees.push({...p,turn:0,tint:[.83,.92,.79],lift:y});}this.drawBatch(tree,trees,size,.65);}
+  const forest=new Map<string,Instance[]>();
+  for(const p of terrain.trees)if(!occupiedCells.has(cellKey(p))){
+   const y=terrainHeight(land,p.x,p.z);if(!visible(p.x,p.z,1.2,y))continue;
+   const hash=visualHash(p.x,p.z),id=FOREST_MODELS[hash%FOREST_MODELS.length];let group=forest.get(id);if(!group){group=[];forest.set(id,group);}
+   group.push({...p,turn:hash%4,tint:[.89,.96,.89],lift:y});
+  }
+  for(const [id,items] of forest){const mesh=this.meshes.get(id);if(mesh)this.drawBatch(mesh,items,size,.60);}
   const details=this.detailMeshes(city,size,land);
   const visibleChunks=new Set(chunks.map(c=>c.id));
   for(const [surface,mesh,chunk] of mode==='zones'?details.zones:details.normal)if(visibleChunks.has(chunk))this.draw(mesh,center,center,0,surfaceColors[surface],size);
@@ -430,7 +459,7 @@ export class DistrictRenderer{
   }
   if(!roadPreview&&hover&&kind&&kind!=='erase'&&mode!=='influence'&&mode!=='services'&&!occupiedCells.has(cellKey(hover))){
    const candidate:Lot={...hover,kind,rotation},n=neighborhood(candidate,layout.index);
-   const shape=isRoad(kind)?roadShape(roadMask(hover,roads),rotation):{id:kind,rotation:n.zone==='nature'?rotation:frontage(n)};const mesh=this.meshes.get(shape.id);
+   const shape=isRoad(kind)?roadShape(roadMask(hover,roads),rotation):{id:visualModel(candidate),rotation:n.zone==='nature'?rotation:frontage(n)};const mesh=this.meshes.get(shape.id);
    if(mesh)this.draw(mesh,hover.x,hover.z,shape.rotation,allowed?[.78,1,.83]:[1,.49,.49],size,isRoad(kind)||n.zone==='nature'?1:.86,isRoad(kind)?.015:foundation(land,hover.x,hover.z)+.015,.68,isRoad(kind)?roadCorners(land,hover):undefined);
   }
   gl.depthMask(true);gl.disable(gl.BLEND);

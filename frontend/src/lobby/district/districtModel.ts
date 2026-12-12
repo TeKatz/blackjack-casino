@@ -39,7 +39,20 @@ export const ROAD_MODELS=[
  {id:'road-intersection',pack:'roads',file:'road-intersection'},
  {id:'road-crossroad',pack:'roads',file:'road-crossroad'},
 ] as const;
-export const MODELS=[...BUILDINGS.filter(b=>b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS];
+// Variant IDs are renderer-only; saved lots keep their existing functional kind.
+const VARIANT_FILES:Partial<Record<Kind,readonly [string,readonly string[]]>>={"house-a":["suburban-2.0",["building-type-i","building-type-n"]],"house-b":["suburban-2.0",["building-type-m","building-type-s"]],"house-c":["suburban-2.0",["building-type-j","building-type-r"]],"house-d":["suburban-2.0",["building-type-h","building-type-t"]],"house-e":["suburban-2.0",["building-type-o","building-type-u"]],"house-f":["suburban-2.0",["building-type-k","building-type-l"]],"house-g":["suburban-2.0",["building-type-p","building-type-q"]],"shop":["commercial-2.1",["building-c","building-d"]],"office":["commercial-2.1",["building-f","building-g"]]};
+const variantAssets:ModelAsset[]=Object.entries(VARIANT_FILES).flatMap(([kind,[pack,files]])=>files.map((file,i)=>({id:kind+'-variant-'+i,pack:'kenney/'+pack,file})));
+export const FOREST_MODELS=["tree_oak","tree_default","tree_pineTallA","tree_pineRoundB","tree_fat"] as const;
+export const CROP_MODELS=["crops_wheatStageB","crops_cornStageD","crops_leafsStageB","crop_pumpkin"] as const;
+const natureAssets:ModelAsset[]=[...FOREST_MODELS,...CROP_MODELS].map(file=>({id:file,pack:'kenney/nature-2.1',file}));
+export const MODELS=[...BUILDINGS.filter(b=>b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets];
+export function visualHash(x:number,z:number){return ((Math.imul(x+1,73856093)^Math.imul(z+1,19349663))>>>0);}
+export function visualModel(lot:Lot):string{
+ const variants=VARIANT_FILES[lot.kind];if(!variants)return lot.kind;
+ const index=visualHash(lot.x,lot.z)%(variants[1].length+1);
+ return index===0?lot.kind:lot.kind+'-variant-'+(index-1);
+}
+export function visualVariantCount(kind:Kind){return 1+(VARIANT_FILES[kind]?.[1].length??0);}
 export type Kind=typeof BUILDINGS[number]['id'];
 export const SERVICE_KINDS=['police-station','fire-station','hospital','school'] as const;
 export type ServiceKind=typeof SERVICE_KINDS[number];
@@ -93,12 +106,22 @@ export function groundCell(px:number,py:number,width:number,height:number,turn:n
  const x=Math.floor(a*c+b*s+size/2),z=Math.floor(-a*s+b*c+size/2);
  const cell={x,z};return validCell(cell,size)?cell:null;
 }
-export function parseObj(text:string,footprint=.94):Float32Array{
- const vertices:number[][]=[],uvs:number[][]=[],out:number[]=[];
+// Preserve original diffuse colors for packs that use MTL rather than an image atlas.
+export function materialPalette(text:string){
+ const colors=new Map<string,readonly [number,number,number]>();let current='';
+ for(const raw of text.split(/\r?\n/)){const [type,...parts]=raw.trim().split(/\s+/);if(type==='newmtl')current=parts.join(' ');if(type==='Kd'&&current){const c=parts.slice(0,3).map(Number);if(c.length===3&&c.every(Number.isFinite))colors.set(current,[c[0],c[1],c[2]]);}}
+ const entries=[...colors];if(!entries.length)throw Error('Missing diffuse materials');
+ const pixels=new Uint8Array(entries.length*4),uv=new Map<string,readonly [number,number]>();
+ entries.forEach(([name,c],i)=>{pixels.set([...c.map(v=>Math.round(Math.max(0,Math.min(1,v))*255)),255],i*4);uv.set(name,[(i+.5)/entries.length,.5]);});
+ return {pixels,uv,width:entries.length};
+}
+export function parseObj(text:string,footprint=.94,materials?:ReadonlyMap<string,readonly [number,number]>):Float32Array{
+ const vertices:number[][]=[],uvs:number[][]=[],out:number[]=[];let material='';
  for(const raw of text.split(/\r?\n/)){
   const [type,...parts]=raw.trim().split(/\s+/);
   if(type==='v')vertices.push(parts.slice(0,3).map(Number));
   if(type==='vt')uvs.push(parts.slice(0,2).map(Number));
+  if(type==='usemtl')material=parts.join(' ');
   if(type!=='f')continue;
   const refs=parts.map(p=>p.split('/').map(Number));
   for(let i=1;i+1<refs.length;i++){
@@ -108,7 +131,7 @@ export function parseObj(text:string,footprint=.94):Float32Array{
    const a=vs[0],b=vs[1],c=vs[2],u=b.map((n,j)=>n-a[j]),v=c.map((n,j)=>n-a[j]);
    const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
    const len=Math.hypot(...n);if(len<1e-10)continue;
-   for(let j=0;j<3;j++){const ti=tri[j][1];const uv=uvs[ti>0?ti-1:uvs.length+ti]??[0,0];out.push(...vs[j],...uv,...n.map(x=>x/len));}
+   for(let j=0;j<3;j++){const ti=tri[j][1];const uv=materials?(materials.get(material)??[.5,.5]):uvs[ti>0?ti-1:uvs.length+ti]??[0,0];out.push(...vs[j],...uv,...n.map(x=>x/len));}
   }
  }
  if(!out.length)throw Error('Empty OBJ mesh');
