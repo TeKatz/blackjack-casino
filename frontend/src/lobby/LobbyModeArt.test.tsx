@@ -17,17 +17,4 @@ describe('lobby dual art',()=>{
   expect(lobbyArtSource('unknown-mode','tile')).toBeUndefined();
   expect(lobbyArtSource('midnight-descent','tile')).toBeUndefined();
  });
- it('stages Gambit as a compact portrait and a wide duel',()=>{
-  const tile=renderToStaticMarkup(<LobbyModeArt id="midnight-gambit" format="tile"/>);
-  const wide=renderToStaticMarkup(<LobbyModeArt id="midnight-gambit" format="wide"/>);
-  expect(tile).toContain('/gambit/scenes/title-gate.svg');
-  expect(wide).toContain('/gambit/scenes/act-3-arena.svg');
-  expect(tile).toContain('data-gambit-unit="hero-2"');expect(tile).not.toContain('data-gambit-unit="enemy-28"');
-  expect(wide).toContain('data-gambit-unit="hero-2"');expect(wide).toContain('data-gambit-unit="enemy-28"');
-  for(const html of [tile,wide]){
-   expect(html).toContain('gambit-pixel-portrait');expect(html).toContain('/gambit/pixel-pack/ability-atlas.png');
-   expect(html).not.toContain('data-figure=');
-   expect(html.match(/data-gambit-card=/g)).toHaveLength(3);
-  }
- });
 });

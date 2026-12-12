@@ -12,6 +12,9 @@ on:
       development:
         type: boolean
         default: false
+      full_regression:
+        type: boolean
+        default: false
     outputs:
       version:
         description: Validated candidate version (empty for documentation-only pushes)
@@ -31,6 +34,8 @@ jobs:
     outputs:
       build: ${{ steps.scope.outputs.build }}
       balance: ${{ steps.scope.outputs.balance }}
+      regression: ${{ steps.scope.outputs.regression }}
+      migration: ${{ steps.scope.outputs.migration }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,11 +50,13 @@ jobs:
           AFTER: ${{ github.sha }}
           DEVELOPMENT: ${{ inputs.development && 'true' || 'false' }}
           GH_TOKEN: ${{ github.token }}
+          FULL_REGRESSION: ${{ inputs.full_regression && 'true' || 'false' }}
         run: |
           python3 - <<'PY'
           import os, re, subprocess
           build = True
           balance = True
+          regression = migration = True
           try:
               event = os.environ["EVENT"]
               before = os.environ["BASE_SHA"] if event == "pull_request" else os.environ["BEFORE"]
@@ -79,13 +86,26 @@ jobs:
                       path in (".github/workflows/gambit-balance-lab.yml", ".github/workflows/ci.yml",
                                "Directory.Build.props", "Directory.Packages.props", "global.json")
                       for path in paths))
+                  # Full on integration/manual runs; Development normally uses the packaged fast smoke.
+                  full = (os.environ['DEVELOPMENT'] != 'true' or os.environ['FULL_REGRESSION'] == 'true' or event == 'workflow_dispatch')
+                  migration = full or any(
+                      path.startswith(('tools/NativeMigrationDiagnostics/', 'src/BlackjackCasino.Updater/', 'src/BlackjackCasino.CompatLauncher/')) or
+                      (path.startswith('src/') and re.search(r'Migration|Persistence|Profile|PlayerState|Store|Save|Updater|PackageInstaller|PackageDownloader', path, re.I)) or
+                      path in ('Directory.Build.props', 'Directory.Packages.props', 'global.json', 'HostSharedSources.props')
+                      for path in paths)
+                  regression = full or any(
+                      path.startswith('src/BlackjackCasino.NativeShell/') and (path.endswith(('NativeShellForm.cs', 'NativeShellForm.Bridge.cs', 'NativeShellForm.Navigation.cs', 'NativeShellForm.Recovery.cs', 'NativeShellForm.ResolutionPreview.cs', 'Program.cs')) or '/NativeHostMigration' in path or '/NativeProfileManager' in path)
+                      or path.startswith('src/BlackjackCasino.Core/Hosting/') or path.startswith('frontend/src/bridge/')
+                      for path in paths)
           except (OSError, ValueError, subprocess.SubprocessError) as error:
               print(f"Change classification unavailable: {error}; running full validation")
-              build = balance = True
+              build = balance = regression = migration = True
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               print(f"build={str(build).lower()}", file=output)
               print(f"balance={str(balance).lower()}", file=output)
-          print(f"Windows build: {build}; Gambit simulation: {balance}")
+              print(f"regression={str(regression).lower()}", file=output)
+              print(f"migration={str(migration).lower()}", file=output)
+          print(f"Windows build: {build}; Gambit simulation: {balance}; full WebView2 regression: {regression}; migration rehearsal: {migration}")
           PY
 
       - name: Repository documentation and release guard
@@ -251,26 +271,8 @@ jobs:
         run: dotnet run --project src/BlackjackCasino.NativeShell/BlackjackCasino.NativeShell.csproj --configuration Release --no-build -- --smoke
 
       - name: Historical save migration and rollback safety rehearsal
+        if: needs.repository-contract.outputs.migration == 'true'
         run: dotnet run --project tools/NativeMigrationDiagnostics/BlackjackCasino.MigrationDiagnostics.csproj --configuration Release --no-build -- --rehearsal-smoke
-
-      - name: Native WebView2 runtime, hover, focus and lobby regression
-        shell: pwsh
-        env:
-          CASINO_EXPECT_RELEASE_NEWS: ${{ inputs.development && '1' || '' }}
-        run: |
-          New-Item -ItemType Directory -Path artifacts/native-runtime-smoke -Force | Out-Null
-          dotnet run --project src/BlackjackCasino.NativeShell/BlackjackCasino.NativeShell.csproj --configuration Release --no-build -- --web-smoke 2>&1 |
-            Tee-Object -FilePath artifacts/native-runtime-smoke/native-webview2.log
-          if ($LASTEXITCODE -ne 0) { throw "NativeShell WebView2 regression failed." }
-
-      - name: Upload native runtime evidence
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: native-shell-windows-runtime
-          path: artifacts/native-runtime-smoke
-          if-no-files-found: ignore
-          retention-days: 14
 
       - name: Publish updater
         shell: pwsh
@@ -339,14 +341,27 @@ jobs:
             throw "Obsolete WPF redirection marker must not ship with the native release."
           }
 
-      - name: Exercise packaged casino and Gambit in actual WebView2
+      - name: Exercise packaged casino in actual WebView2 (fast or full)
         shell: pwsh
         env:
           CASINO_EXPECT_RELEASE_NEWS: ${{ inputs.development && '1' || '' }}
+          CASINO_WEB_SMOKE_FAST: ${{ needs.repository-contract.outputs.regression == 'true' && '0' || '1' }}
         run: |
+          New-Item -ItemType Directory -Path artifacts/native-runtime-smoke -Force | Out-Null
           $app = (Resolve-Path artifacts/app/BlackjackCasino.NativeShell.exe).Path
-          $process = Start-Process -FilePath $app -ArgumentList '--web-smoke' -Wait -PassThru -NoNewWindow
+          $process = Start-Process -FilePath $app -ArgumentList '--web-smoke' -Wait -PassThru -NoNewWindow -RedirectStandardOutput artifacts/native-runtime-smoke/native-webview2.log -RedirectStandardError artifacts/native-runtime-smoke/native-webview2-error.log
+          Get-Content artifacts/native-runtime-smoke/native-webview2.log
+          Get-Content artifacts/native-runtime-smoke/native-webview2-error.log
           if ($process.ExitCode -ne 0) { throw "Packaged WebView2 smoke failed ($($process.ExitCode))." }
+
+      - name: Upload native runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-shell-windows-runtime
+          path: artifacts/native-runtime-smoke
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Collect exact native runtime and SDK notices
         run: |

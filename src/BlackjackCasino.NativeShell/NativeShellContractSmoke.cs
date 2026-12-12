@@ -60,7 +60,8 @@ internal static class NativeShellContractSmoke
                 || NativeHostAudio.TrackFor("midnight-manor") != Soundtrack.Manor)
                 throw new InvalidOperationException("WPF-free native music routes are incomplete.");
 
-            if (NativeRouteCatalog.WebRoutes.Count != 12
+            if (NativeRouteCatalog.WebRoutes.Count == 0
+                || NativeRouteCatalog.WebRoutes.Select(route => route.WebModeId).Distinct(StringComparer.Ordinal).Count() != NativeRouteCatalog.WebRoutes.Count
                 || !NativeRouteCatalog.IsWebRoute("midnight-manor")
                 || !NativeRouteCatalog.IsWebRoute("roulette")
                 || !NativeRouteCatalog.IsWebRoute("casino-empire")

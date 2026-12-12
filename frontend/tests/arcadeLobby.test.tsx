@@ -2,6 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {ArcadeMenu} from '../src/lobby/ArcadeMenu';
 import {ArcadeGameScreen} from '../src/lobby/ArcadeGameScreen';
+import {isPlayableArcade} from '../src/lobby/arcadeEngine';
 import {ARCADE_MODE_ID,arcadeCategoryNames,arcadeGames,arcadeLobbyMode} from '../src/lobby/arcadeCatalog';
 
 describe('Arcade Games lobby collection',()=>{
@@ -13,15 +14,15 @@ describe('Arcade Games lobby collection',()=>{
   expect(de.secondary).toBe(false);
   expect(de.description).not.toEqual(en.description);
  });
- it('ships twenty-one distinct playable minigames, with bounded duration and complete localization',()=>{
-  expect(arcadeGames).toHaveLength(21);
-  expect(new Set(arcadeGames.map(g=>g.id)).size).toBe(21);
-  expect(arcadeGames.map(g=>g.name)).toEqual([
+ it('ships distinct playable minigames, with bounded duration and complete localization',()=>{
+  expect(arcadeGames.length).toBeGreaterThan(0);
+  expect(new Set(arcadeGames.map(g=>g.id)).size).toBe(arcadeGames.length);
+  expect(arcadeGames.map(g=>g.name)).toEqual(expect.arrayContaining([
    'Midnight Wings','Cave Escape','Hexagon Hell','Perfect Stack','Spike Rush',
    'Blade Timing','Bullet Storm','Neon Breaker','Death Snake','Endless Ascent',
    'Midnight Beats','Phantom Hook','Neon Drift','Gravity Chamber','Echo Sequence',
    'Prism Lock','Meteor Miner','Circuit Rush','Shadow Heist','Pulse Perfect','Neon Blocks'
-  ]);
+  ]));
   for(const game of arcadeGames){
    expect(game.seconds[0]).toBeGreaterThan(0);
    expect(game.seconds[1]).toBeGreaterThanOrEqual(game.seconds[0]);
@@ -40,7 +41,7 @@ describe('Arcade Games lobby collection',()=>{
   for(const language of ['de','en'] as const){
    const html=renderToStaticMarkup(<ArcadeMenu language={language} onBack={()=>{}}/>);
    expect(html).toContain('data-testid="arcade-menu"');
-   expect((html.match(/data-arcade-id=/g)||[]).length).toBe(21);
+   expect((html.match(/data-arcade-id=/g)||[]).length).toBe(arcadeGames.length);
    expect(html).toContain('aria-pressed="true"');
    expect(html).toContain('Midnight Wings');
    expect(html).toContain('Endless Ascent');
@@ -49,15 +50,13 @@ describe('Arcade Games lobby collection',()=>{
    expect(html).not.toContain('arcade-card-soon');
    expect(html).not.toContain('arcade-note');
    expect(html).toContain('data-testid="arcade-highscores-open"');
-   expect((html.match(/class="arcade-scene"/g)||[]).length).toBe(21);
+   expect((html.match(/class="arcade-scene"/g)||[]).length).toBe(arcadeGames.length);
    expect(html).not.toContain('lobby.open');
   }
  });
- it('renders independent game screens for all twenty-one games with local scoreboards',()=>{
-  for(const id of ['midnight-wings','cave-escape','perfect-stack','blade-timing',
-   'death-snake','neon-breaker','bullet-storm','hexagon-hell','spike-rush','endless-ascent',
-   'midnight-beats','phantom-hook','neon-drift','gravity-chamber','echo-sequence',
-   'prism-lock','meteor-miner','circuit-rush','shadow-heist','pulse-perfect','neon-blocks'] as const){
+ it('renders independent game screens for registered games with local scoreboards',()=>{
+  for(const {id} of arcadeGames){
+   if(!isPlayableArcade(id))throw new Error('Unimplemented arcade game: '+id);
    const html=renderToStaticMarkup(<ArcadeGameScreen id={id} language="de" onBack={()=>{}}/>);
    expect(html).toContain('data-testid="arcade-game-screen"');
    expect(html).toContain('data-game-id="'+id+'"');

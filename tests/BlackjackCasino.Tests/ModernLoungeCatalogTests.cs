@@ -9,11 +9,12 @@ public sealed class ModernLoungeCatalogTests
     public void CatalogIsStableUniqueAndMatchesFrontendProtocolOrder()
     {
         Assert.Equal(1, ModernLoungeCatalog.SnapshotVersion);
-        Assert.Equal(new[]
+        string[] required =
         {
             "sudoku", "solitaire", "word-search", "memory", "jigsaw", "tales-backroom", "tower-defense", "minesweeper", "nonograms", "mahjong", "chess", "jewels",
-        }, ModernLoungeCatalog.GameIds);
-        Assert.Equal(12, ModernLoungeCatalog.GameIds.Distinct(StringComparer.Ordinal).Count());
+        };
+        Assert.All(required, id => Assert.Contains(id, ModernLoungeCatalog.GameIds));
+        Assert.Equal(ModernLoungeCatalog.GameIds.Count, ModernLoungeCatalog.GameIds.Distinct(StringComparer.Ordinal).Count());
         Assert.All(ModernLoungeCatalog.GameIds, id => Assert.True(ModernLoungeCatalog.Contains(id)));
         Assert.False(ModernLoungeCatalog.Contains("legacy-sudoku"));
         Assert.False(ModernLoungeCatalog.Contains(null));
@@ -31,8 +32,8 @@ public sealed class ModernLoungeCatalogTests
 
         Assert.Equal(ModernLoungeCatalog.GameIds, called);
         Assert.Equal(ModernLoungeCatalog.GameIds, games.Select(game => game.Id));
-        Assert.Null(games[0].Status);
-        Assert.Equal("Native status jewels", games[^1].Status);
+        Assert.Null(games.Single(game => game.Id == "sudoku").Status);
+        Assert.Equal("Native status jewels", games.Single(game => game.Id == "jewels").Status);
         Assert.Throws<ArgumentNullException>(() => ModernLoungeCatalog.Create(null!));
     }
 

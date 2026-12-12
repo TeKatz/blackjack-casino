@@ -4,7 +4,7 @@ The player-facing casino runs in the native WinForms/WebView2 host using **local
 
 ## Lobby and game navigation
 
-- Verify all 11 top-level casino route identities, native C# availability decisions, the detachable Casino Empire view and absence of retired standalone routes.
+- Verify registered top-level casino route identities, native C# availability decisions, the detachable Casino Empire view and absence of retired standalone routes.
 - The lobby must preserve existing PixiJS tile objects across category or tab changes. **No visible morph from interim tile geometry** should occur on return or tab switching.
 - Hover, click, focus, touch targets and tab selection must not resize or scramble unrelated tiles.
 - Opening and returning from every local game must preserve the settled C# state, running wallet, audio settings and animations.
@@ -23,7 +23,8 @@ The player-facing casino runs in the native WinForms/WebView2 host using **local
 The shared CI workflow owns the frontend and Windows presentation regression; the Development publisher invokes it rather than running a second frontend or native build. Native runtime logs, packaged artwork evidence and .NET test results are available from the same run. Audio audition rendering is an on-demand developer task, not a per-commit gate.
 
 - Frontend test/build, including `frontend` layout components.
-- Windows `--web-smoke` validates real native WebView2 startup, F11, lobby tile DOM identity, game pages and return navigation.
+- Development CI runs `--web-smoke` once on the published candidate executable with `CASINO_WEB_SMOKE_FAST=1`: startup, F11, lobby tile identity, registered routes, Full HD/QHD responsive activation, return navigation, Gambit and developer access. Full regression (non-Development CI, manual dispatch, critical host changes, and fail-open classification) additionally runs detailed secondary-page and game geometry, representative Mahjong/Nonogram boards, and Valley gameplay. Local `--web-smoke` defaults to full. Stable release keeps its full acceptance gates.
+- Historical migration rehearsal runs on migration/profile/storage/updater changes and full integration/manual runs; normal builds still run unit tests and native protocol/storage smoke.
 - Native `--smoke` validates protocol and player-data recovery, alongside .NET unit tests.
 - Package gates verify local frontend assets and executable/artwork integrity.
 
@@ -31,6 +32,6 @@ A green CI run **does not replace** real-Windows manual inspection for hover qua
 
 ## Icon-only navigation regression
 
-Midnight Gambit uses `GambitArrowButton` for icon-only previous/next controls in the menu, mastery, achievements and hand. The shared SVG and CSS own the icon geometry, button dimensions, focus and disabled styling; do not use text glyphs or ornate text-button skins for these controls. The frontend contract test verifies markup and adoption. The Windows WebView2 smoke opens the real menu, mastery and achievements, verifies the icon center against the actual button bounds and the absence of border-image, checks paging, and validates mastery sprite containment. For additional icon-only controls, add equivalent real-render geometry checks to the affected screen and verify both enabled and disabled states. Manual inspection at other DPI and viewport sizes remains required.
+Midnight Gambit uses `GambitArrowButton` for icon-only previous/next controls in the menu, mastery, achievements and hand. The shared SVG and CSS own the icon geometry, button dimensions, focus and disabled styling; do not use text glyphs or ornate text-button skins for these controls. The frontend contract test verifies accessible markup and disabled semantics. The Windows WebView2 smoke opens the real menu, mastery and achievements, verifies the icon center against the actual button bounds and the absence of border-image, checks paging, and validates mastery sprite containment. For additional icon-only controls, add equivalent real-render geometry checks to the affected screen and verify both enabled and disabled states. Manual inspection at other DPI and viewport sizes remains required.
 
-Node-only source/CSS assertions belong in JavaScript Vitest files (for example `gambitArrowSource.test.js`), separate from typed browser/React tests; the frontend TypeScript configuration intentionally provides Vite/DOM types, not Node globals.
+Prefer behavior and real rendered geometry over source-text/CSS snapshots. Do not freeze catalog counts, artwork extensions, SVG coordinates, or markup implementation unless they are an explicit protocol, gameplay, accessibility, or licensing requirement.
