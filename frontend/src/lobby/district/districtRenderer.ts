@@ -360,7 +360,7 @@ export class DistrictRenderer{
   const layout=analyzeCity(city),roads=new Set(city.filter(l=>isRoad(l.kind)).map(cellKey)),lots=new Map<number,StaticLot[]>();
   for(const lot of city){
    const n=layout.lots.get(cellKey(lot))!,road=isRoad(lot.kind),rail=isRail(lot.kind),shape=rail?railShape(railMask(city,lot),lot.rotation):road?roadShape(roadMask(lot,new Set(NEIGHBOR_ROAD_KEYS(city,lot,roads))),lot.rotation):{id:visualModel(lot),rotation:n.zone==='nature'||isRailStation(lot.kind)||isWaterBuilding(lot.kind)?lot.rotation:frontage(n)};
-   const id=parcelOf(lot,parcelSize(land));let list=lots.get(id);if(!list){list=[];lots.set(id,list);}
+   const id=parcelOf({x:Math.max(0,Math.min(worldSize(land)-1,lot.x)),z:Math.max(0,Math.min(worldSize(land)-1,lot.z))},parcelSize(land));let list=lots.get(id);if(!list){list=[];lots.set(id,list);}
    if(lot.kind==='farm-field'){
     // Small original crop meshes in two rows, on the same logical field tile.
     const crop=CROP_MODELS[visualHash(lot.x,lot.z)%CROP_MODELS.length];

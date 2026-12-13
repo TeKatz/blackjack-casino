@@ -153,6 +153,10 @@ export function frontageCells(l:Lot):Cell[]{
 }
 export const gatewayCells=(size:number):Cell[]=>Array.from({length:9},(_,i)=>({x:Math.floor(size/2)-4+i,z:0}));
 export const isGateway=(c:Cell,size:number)=>c.z===0&&Math.abs(c.x-Math.floor(size/2))<=4;
+// Public regional track is outside the playable border: never reserves, charges
+// or changes an existing owned tile. Players must build the first in-map tile.
+export const externalRailEntry=(size:number):Cell=>({x:Math.floor(size*.30),z:0});
+export function externalRailLots(size:number):Lot[]{if(size<60)return [];const {x}=externalRailEntry(size);return [-3,-2,-1].map(z=>({x,z,kind:'rail-track',rotation:0}));}
 
 /** A private last-mile connection is NOT a road. Its parent chain stays inside
  * designated land or previously developed private lots. Multiple road seeds
@@ -196,7 +200,7 @@ export function networkCity(city:City,size:number):City{
  let cache=networks.get(city);if(!cache){cache=new Map();networks.set(city,cache);}
  const old=cache.get(size);if(old)return old;
  const roads:Lot[]=gatewayCells(size).filter(c=>!at(city,c)).map(c=>({...c,kind:'highway',rotation:0}));
- const result=[...city,...roads];const access=privateAccess.get(city);if(access)privateAccess.set(result,access);cache.set(size,result);return result;
+ const result=[...city,...roads,...externalRailLots(size).filter(c=>!at(city,c))];const access=privateAccess.get(city);if(access)privateAccess.set(result,access);cache.set(size,result);return result;
 }
 export function cameraBasis(turn:number){const a=Math.PI/4+turn*Math.PI/2;return [Math.cos(a),Math.sin(a)] as const;}
 export function groundCell(px:number,py:number,width:number,height:number,turn:number,scale:number,size=GRID,panX=0,panY=0):Cell|null{

@@ -8,6 +8,18 @@ export const waterDistance=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 const keyCell=(key:string):Cell=>{const [x,z]=key.split(':').map(Number);return {x,z};};
 // A vessel's center and a conservative quarter-tile clearance must be wet.
 export const navigable=(land:Landscape,c:Cell)=>validCell(c,worldSize(land))&&[[0,0],[-.25,0],[.25,0],[0,-.25],[0,.25]].every(([x,z])=>terrainHeight(land,c.x+x,c.z+z)<WATER-.025);
+export type WaterOutlet={id:string;cell:Cell;direction:Cell;cells:readonly Cell[]};
+const outletCache=new Map<string,WaterOutlet[]>();
+// Discover continuous navigable openings even before the first harbor exists.
+export function regionalWaterOutlets(land:Landscape):readonly WaterOutlet[]{
+ const key=landscapeKey(land),cached=outletCache.get(key);if(cached)return cached;
+ const size=worldSize(land),outlets:WaterOutlet[]=[];
+ const sides=[{id:'north',direction:{x:0,z:-1},cell:(i:number)=>({x:i,z:0})},{id:'south',direction:{x:0,z:1},cell:(i:number)=>({x:i,z:size-1})},{id:'west',direction:{x:-1,z:0},cell:(i:number)=>({x:0,z:i})},{id:'east',direction:{x:1,z:0},cell:(i:number)=>({x:size-1,z:i})}];
+ for(const side of sides){let run:Cell[]=[];const flush=()=>{if(run.length){const cell=run[Math.floor(run.length/2)];outlets.push({id:side.id+':'+cellKey(cell),cell,direction:side.direction,cells:run});run=[];}};
+  for(let i=0;i<size;i++){const c=side.cell(i),inside={x:c.x-side.direction.x,z:c.z-side.direction.z};if(navigable(land,c)&&navigable(land,inside)&&terrainHeight(land,(c.x+inside.x)/2,(c.z+inside.z)/2)<WATER-.025)run.push(c);else flush();}flush();
+ }
+ if(outletCache.size>=4)outletCache.clear();outletCache.set(key,outlets);return outlets;
+}
 export function shoreBerth(land:Landscape,lot:Lot):Cell|null{
  const d=NEIGHBORS[(3+lot.rotation)%4];
  for(let i=1;i<=3;i++){const c={x:lot.x+d.x*i,z:lot.z+d.z*i};if(!validCell(c,worldSize(land)))break;if(navigable(land,c))return c;}

@@ -484,3 +484,27 @@
 @media(max-height:760px){.district-screen .district-land-dialog.district-stable-dialog{height:calc(100dvh - 24px);grid-template-rows:max-content 62px 44px minmax(0,1fr) 34px;padding:12px;gap:8px}.district-screen .district-stable-dialog>.district-land-heading{height:auto;min-height:0;overflow:visible;align-items:flex-start}.district-screen .district-stable-dialog>.district-market-summary{grid-auto-rows:62px}.district-screen .district-stable-dialog>.district-market-summary>div{height:62px}.district-screen .district-stable-dialog>.district-market-tabs,.district-screen .district-stable-dialog>.district-market-tabs button{height:44px;min-height:44px}.district-screen .district-stable-dialog>.district-market-footer{height:34px;min-height:34px}.district-chapter-expanded{max-height:calc(100dvh - 290px)}.district-roadmap-hero{padding-block:10px}.district-roadmap-title h2{font-size:1.25em}}
 @media(max-height:760px) and (max-width:1050px){.district-screen .district-land-dialog.district-stable-dialog{grid-template-rows:max-content 62px 75px minmax(0,1fr) 34px}.district-screen .district-stable-dialog>.district-market-tabs{height:75px;min-height:75px}.district-screen .district-stable-dialog>.district-market-tabs button{height:34px;min-height:34px}}
 @media(prefers-reduced-motion:reduce){.district-screen .district-chapter-objective-icon,.district-screen .district-roadmap-goal-icon,.district-screen .district-roadmap button[data-state=current] .district-roadmap-node{animation:none!important}}
+
+/* World-space regional entrances. The camera projects the few DOM markers
+   alongside construction feedback; they never intercept building input. */
+.district-regional-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.district-regional-marker,.district-regional-chevron{position:absolute;left:0;top:0;visibility:hidden;--route-color:#e4c38a}
+.district-regional-marker[data-kind=rail],.district-regional-chevron[data-kind=rail]{--route-color:#c5b2ec}
+.district-regional-marker[data-kind=water],.district-regional-chevron[data-kind=water]{--route-color:#8dd8f5}
+.district-regional-marker[data-connected=true]{--route-color:#a6e5ad}
+.district-regional-marker{transform:translate(-50%,calc(-100% - 13px));z-index:2;display:grid;justify-items:center;gap:0}
+.district-regional-label{display:grid;grid-template-columns:30px minmax(0,1fr) 15px;align-items:center;gap:8px;min-width:166px;max-width:230px;padding:8px 10px;background:linear-gradient(140deg,#29434af5,#11262ef7);border:1px solid var(--route-color);border-radius:9px;box-shadow:0 5px 16px #07131999,inset 0 1px #ffffff18;color:#e5f0ec}
+.district-regional-label>span:nth-child(2){display:grid;gap:3px;min-width:0}
+.district-regional-label strong{font-size:clamp(11px,.76vw,15px);line-height:1.15;overflow-wrap:anywhere}
+.district-regional-label small{font-size:clamp(10px,.65vw,13px);line-height:1.15;color:var(--route-color)}
+.district-regional-label>b{color:var(--route-color)}
+.district-regional-symbol{display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:#10252d;color:var(--route-color);border:1px solid var(--route-color)}
+.district-regional-symbol .district-ui-icon{width:20px;height:20px}
+.district-regional-pin{height:13px;width:2px;background:var(--route-color);position:relative}
+.district-regional-pin:after{content:'';position:absolute;bottom:-4px;left:-3px;width:8px;height:8px;transform:rotate(45deg);background:var(--route-color);box-shadow:0 0 7px var(--route-color)}
+.district-regional-chevron{z-index:1;transform:translate(-50%,-50%) rotate(var(--route-angle,0rad));width:22px;height:18px;display:grid;place-items:center}
+.district-regional-chevron i{width:10px;height:10px;border-top:2px solid var(--route-color);border-right:2px solid var(--route-color);transform:rotate(45deg);filter:drop-shadow(0 1px 2px #07141c)}
+.district-screen[data-motion=true] .district-regional-pin:after{animation:district-regional-beacon 2.8s ease-in-out infinite}
+@keyframes district-regional-beacon{50%{box-shadow:0 0 13px var(--route-color);opacity:.65}}
+.district-camera-dock .district-regional-focus .district-ui-icon{width:1.2em;height:1.2em;display:block;margin:auto}
+@media(prefers-reduced-motion:reduce){.district-screen .district-regional-pin:after{animation:none!important}}

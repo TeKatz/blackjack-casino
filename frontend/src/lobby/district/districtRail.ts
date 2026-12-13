@@ -1,4 +1,4 @@
-import {accessCity,accessRoadKeys,at,cellKey,isRailStation,NEIGHBORS,networkCity,hasRail,railNeighbors,stationTrackCell} from './districtModel';
+import {accessCity,accessRoadKeys,at,cellKey,isRailStation,NEIGHBORS,networkCity,hasRail,railNeighbors,stationTrackCell,externalRailEntry} from './districtModel';
 import type {Cell,City,Lot} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
 import {GOODS,initialMarket,marketProfile,nodeStock,inputTarget,stock} from './districtMarket';
@@ -17,15 +17,15 @@ const neighbors=(c:Cell)=>NEIGHBORS.map(d=>cellKey({x:c.x+d.x,z:c.z+d.z}));
 export function railNetwork(city:City,size:number):RailNetwork{
  let sizes=cached.get(city);if(!sizes){sizes=new Map();cached.set(city,sizes);}
  const old=sizes.get(size);if(old)return old;
- const tracks=new Map<string,Track>();
- for(const lot of city)if(hasRail(lot))tracks.set(cellKey(lot),{cell:lot,neighbors:[],component:-1});
- for(const t of tracks.values())t.neighbors=railNeighbors(city,t.cell).map(cellKey);
+ const regionalCity=networkCity(city,size),tracks=new Map<string,Track>();
+ for(const lot of regionalCity)if(hasRail(lot))tracks.set(cellKey(lot),{cell:lot,neighbors:[],component:-1});
+ for(const t of tracks.values())t.neighbors=railNeighbors(regionalCity,t.cell).map(cellKey);
  let component=0;
  for(const [key,t] of tracks){if(t.component>=0)continue;const queue=[key];t.component=component;for(let i=0;i<queue.length;i++)for(const k of tracks.get(queue[i])!.neighbors){const n=tracks.get(k)!;if(n.component<0){n.component=component;queue.push(k);}}component++;}
  const graph=trafficGraph(networkCity(city,size)),stations:Station[]=[];
  const straight=(k:string)=>{const t=tracks.get(k);return !!t&&t.cell.rail===undefined&&(t.neighbors.length<2||t.neighbors.length===2&&dist(tracks.get(t.neighbors[0])!.cell,tracks.get(t.neighbors[1])!.cell)===2&&(tracks.get(t.neighbors[0])!.cell.x===tracks.get(t.neighbors[1])!.cell.x||tracks.get(t.neighbors[0])!.cell.z===tracks.get(t.neighbors[1])!.cell.z));};
  for(const lot of city){if(!isRailStation(lot.kind))continue;const roadGroups=[...new Set(accessRoadKeys(city,lot).flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];}))],own=cellKey(stationTrackCell(lot)),integrated=tracks.get(own)?.cell.platform===true,adjacent=integrated?[own]:neighbors(lot).filter(straight);if(adjacent.length)stations.push({lot,key:cellKey(lot),tracks:adjacent,roadGroups});}
- const gateways:Station[]=[];for(const [key,t] of tracks){const c=t.cell;if(c.rail!==undefined||t.neighbors.length!==1)continue;const neighbor=tracks.get(t.neighbors[0])!.cell;if(c.x===0&&neighbor.x===1||c.x===size-1&&neighbor.x===size-2||c.z===0&&neighbor.z===1||c.z===size-1&&neighbor.z===size-2)gateways.push({lot:c,key,tracks:[key],roadGroups:[],external:true});}
+ const gateways:Station[]=[];for(const [key,t] of tracks){const c=t.cell;if(c.rail!==undefined||t.neighbors.length!==1)continue;const neighbor=tracks.get(t.neighbors[0])!.cell;if(c.z===-3&&size>=60&&c.x===externalRailEntry(size).x&&neighbor.z===-2||c.x===0&&neighbor.x===1||c.x===size-1&&neighbor.x===size-2||c.z===0&&neighbor.z===1||c.z===size-1&&neighbor.z===size-2)gateways.push({lot:c,key,tracks:[key],roadGroups:[],external:true});}
  const result={tracks,stations,gateways,routes:new Map<string,readonly Cell[]|null>(),loops:new Map<string,readonly Cell[]|null>()};sizes.set(size,result);return result;
 }
 export function railRoute(n:RailNetwork,a:Station,b:Station):readonly Cell[]|null{
