@@ -240,7 +240,7 @@ it('requires manual chapter advancement, preserves earned goals and completes re
  const next=advanceChapter(ready,metrics(ready));expect(next.chapter).toBe(1);
  expect(unlocked(next,'police-station')).toBe(true);expect(unlocked(next,'farm')).toBe(false);
  expect(decodeWorld(JSON.stringify(next),'career')).toEqual(next);
- let progression=ready;for(let i=0;i<10;i++){progression={...progression,chapterGoals:CHAPTERS.slice(0,i+1).flatMap<ChapterGoalId>(c=>c.goals.map(g=>g.id))};progression=advanceChapter(progression,metrics(progression));expect(progression.chapter).toBe(i+1);expect(decodeWorld(JSON.stringify(progression),'career')).toEqual(progression);}
+ let progression:World=ready;for(let i=0;i<10;i++){progression={...progression,chapterGoals:CHAPTERS.slice(0,i+1).flatMap<ChapterGoalId>(c=>c.goals.map(g=>g.id))};progression=advanceChapter(progression,metrics(progression));expect(progression.chapter).toBe(i+1);expect(decodeWorld(JSON.stringify(progression),'career')).toEqual(progression);}
  expect(CHAPTERS[10].goals).toHaveLength(0);expect(advanceChapter(progression,metrics(progression)).chapter).toBe(10);
  const legacy=decodeWorld(JSON.stringify({...w,chapterSchema:undefined,chapter:1,chapterGoals:earned}),'career')!;expect(legacy.chapter).toBe(2);expect(legacy.legacyChapter).toBe(1);expect(unlocked(legacy,'ferry-terminal')).toBe(true);
  const migrated=adoptChapters(initialWorld('career',41721,12),['farm','wind-turbine'],false);

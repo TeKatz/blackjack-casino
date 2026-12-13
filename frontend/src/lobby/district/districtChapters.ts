@@ -217,7 +217,7 @@ export const CHAPTERS=[
    },
    {
     "id": "mobility-access",
-    "en": "Residents with jobs or local access %",
+    "en": "Residents with street access %",
     "de": "Einwohner mit Straßenanschluss %",
     "target": 75
    }
@@ -368,7 +368,7 @@ export function chapterGoalValue(id:ChapterGoalId,w:World,m:Metrics):number{
  case 'neighborhood-jobs':case 'logistics-jobs':case 'mobility-jobs':case 'settlement-jobs':case 'community-jobs':case 'modern-jobs':return m.employed;
  case 'mobility-access':return m.population.residents?Math.floor(100*m.population.connectedResidents/m.population.residents):0;
  case 'waterfront-water':return Math.floor(m.utilities.coverage.water*100);
- case 'waterfront-assets':return w.city.some(l=>(l.kind==='waterworks'||l.kind==='regional-waterworks'||l.kind==='water-tower')&&m.utilities.facilities.get(l.x+':'+l.z)?.connected||(['cargo-harbor','ferry-terminal','fish-farm'] as Kind[]).includes(l.kind)&&(m.population.staffing.get(l.x+':'+l.z)??0)>0)?1:0;
+ case 'waterfront-assets':return w.city.some(l=>(l.kind==='waterworks'||l.kind==='regional-waterworks' )&&m.utilities.facilities.get(l.x+':'+l.z)?.connected||(['cargo-harbor','ferry-terminal','fish-farm'] as Kind[]).includes(l.kind)&&(m.population.staffing.get(l.x+':'+l.z)??0)>0)?1:0;
  case 'community-service':return Math.round(100*Math.max(...Object.values(m.services.summary).map(s=>s.coverage)));
  case 'neighborhood-happiness':case 'community-happiness':return m.happiness;
  case 'logistics-production':case 'economy-production':return Math.floor(GOODS.reduce((n,g)=>n+m.market.goods[g].production,0));
@@ -415,18 +415,18 @@ export function chapterAdvice(goals:readonly ChapterProgress[],language:'de'|'en
  const g=goals.find(g=>g.value<g.target);if(!g)return '';
  const t=(en:string,de:string)=>language==='de'?de:en;
  switch(g.id){
- case 'mobility-connected':case 'infrastructure-connected':case 'settlement-connected':return t('Zone housing along streets and let at least 20 connected residents move in.','Weise Wohnflächen entlang von Straßen aus und lass mindestens 20 angeschlossene Einwohner einziehen.');
+ case 'mobility-connected':case 'infrastructure-connected':case 'settlement-connected':return t('Zone housing along streets and let at least '+g.target+' connected residents move in.','Weise Wohnflächen entlang von Straßen aus und lass mindestens '+g.target+' angeschlossene Einwohner einziehen.');
  case 'settlement-jobs':case 'community-jobs':case 'modern-jobs':return t('Connect shops, offices or other available workplaces to homes.','Verbinde Geschäfte, Büros oder andere verfügbare Arbeitsplätze mit Wohngebieten.');
  case 'community-service':return t('Place a public service near occupied homes. Use its coverage preview.','Platziere einen öffentlichen Dienst nahe bewohnter Häuser. Nutze die Abdeckungsvorschau.');
  case 'community-happiness':return t('Improve street access, add greenery and provide services.','Verbessere Straßenanschlüsse, ergänze Grünflächen und öffentliche Dienste.');
  case 'logistics-production':case 'economy-production':return t('A connected farm or workshop with workers produces local goods.','Eine angeschlossene Farm oder Werkstatt mit Personal produziert lokale Waren.');
  case 'economy-delivery':return t('Connect local producers to shops, processors or warehouses. Trucks deliver automatically.','Verbinde lokale Erzeuger mit Geschäften, Betrieben oder Lagern. LKW liefern automatisch.');
- case 'waterfront-assets':return t('Connect a local water facility or staff a waterfront business.','Schließe eine lokale Wasseranlage an oder besetze einen Uferbetrieb mit Personal.');
+ case 'waterfront-assets':return t('Connect a waterworks or staff a waterfront business.','Schließe ein Wasserwerk an oder besetze einen Uferbetrieb mit Personal.');
  case 'waterfront-water':return t('Improve water coverage with local facilities.','Verbessere die Wasserversorgung mit lokalen Anlagen.');
  case 'mobility-access':return t('Connect residential lots to the street network.','Schließe Wohngebiete an das Straßennetz an.');
  case 'economy-storage':return t('Build a connected warehouse to buffer goods.','Baue ein angeschlossenes Lager, um Waren zwischenzuspeichern.');
- case 'local-power':case 'modern-power':return t('Maintain at least 90% electricity coverage with a connected local plant.','Erreiche mindestens 90 % Stromversorgung mit einer angeschlossenen lokalen Anlage.');
- case 'local-water':case 'modern-water':return t('Maintain at least 90% water coverage with a connected local facility.','Erreiche mindestens 90 % Wasserversorgung mit einer angeschlossenen lokalen Anlage.');
+ case 'local-power':case 'modern-power':return t('Maintain at least '+g.target+'% electricity coverage with a connected local plant.','Erreiche mindestens '+g.target+' % Stromversorgung mit einer angeschlossenen lokalen Anlage.');
+ case 'local-water':case 'modern-water':return t('Maintain at least '+g.target+'% water coverage with a connected local facility.','Erreiche mindestens '+g.target+' % Wasserversorgung mit einer angeschlossenen lokalen Anlage.');
  case 'region-connection':return t('Connect a producer or warehouse to the region by road, rail or water.','Verbinde einen Erzeuger oder ein Lager per Straße, Bahn oder Wasser mit der Region.');
  case 'region-project':return t('Accept a regional project and deliver 60 units. Completing the entire contract is optional.','Nimm einen Regionalauftrag an und liefere 60 Wareneinheiten. Der vollständige Abschluss ist freiwillig.');
  default:return t('Add connected housing and give residents time to move in.','Ergänze angeschlossenen Wohnraum und gib Einwohnern Zeit zum Einziehen.');
