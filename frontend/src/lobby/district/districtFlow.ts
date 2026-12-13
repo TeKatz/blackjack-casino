@@ -5,15 +5,19 @@ import {GOODS,recipes} from './districtMarket';
 import type {Good} from './districtMarket';
 import {utilityDemand} from './districtUtilities';
 import {jobsFor} from './districtNeighborhood';
+import {chapterCareer,chapterIndex,buildingChapter} from './districtChapters';
 
 export const guidedCareer=(w:World)=>w.mode==='career'&&w.guided===true;
 const staged:Partial<Record<Kind,number>>={shop:0,park:0,'country-road':0,'police-station':1,'fire-station':1,school:2,hospital:2,farm:2,workshop:2,warehouse:2,tank:3,factory:3,'materials-plant':3,logistics:4,metalworks:4,'large-factory':5,'distribution-center':5,'technology-plant':6,'wind-turbine':3,'solar-farm':3,'power-station':4,'water-tower':4,waterworks:5,highway:3};
 export const requiredRank=(w:World,kind:Kind)=>guidedCareer(w)?staged[kind]??BUILDINGS.find(b=>b.id===kind)!.rank:BUILDINGS.find(b=>b.id===kind)!.rank;
-export const systemAvailable=(w:World,system:'services'|'goods'|'power'|'water'|'projects')=>!guidedCareer(w)||w.rank>=({services:1,goods:2,power:3,water:4,projects:5}[system]);
+export const canUnlockBuilding=(w:World,kind:Kind)=>w.mode==='sandbox'||(chapterCareer(w)?chapterIndex(w)>=buildingChapter(kind):w.rank>=requiredRank(w,kind));
+export const systemAvailable=(w:World,system:'services'|'goods'|'power'|'water'|'projects')=>chapterCareer(w)?chapterIndex(w)>=({services:1,goods:2,power:3,water:3,projects:4}[system]):!guidedCareer(w)||w.rank>=({services:1,goods:2,power:3,water:4,projects:5}[system]);
 export const projectRank=(w:World,rank:number)=>guidedCareer(w)?rank+2:rank;
-export const growthPace=(w:World)=>guidedCareer(w)?w.rank<3 ? .65 : w.rank<5 ? .8 : .9:1;
-export const starterRetailSupport=(w:World)=>!guidedCareer(w)?0:w.rank<2?1:w.rank===2?Math.max(0,Math.min(1,1-(w.population-80)/100)):0;
-export const utilityTransition=(w:World)=>!guidedCareer(w)?{power:0,water:0}:{power:w.rank<3?1:Math.max(0,Math.min(1,1-(w.population-180)/220)),water:w.rank<4?1:Math.max(0,Math.min(1,1-(w.population-400)/500))};
+export const projectAvailable=(w:World,rank:number)=>w.mode==='sandbox'||(chapterCareer(w)?chapterIndex(w)>=4:w.rank>=projectRank(w,rank));
+export const growthPace=(w:World)=>chapterCareer(w)?[.65,.72,.8,.85,.9][chapterIndex(w)]:guidedCareer(w)?w.rank<3 ? .65 : w.rank<5 ? .8 : .9:1;
+const transitionElapsed=(w:World)=>Math.max(0,w.seconds-(w.chapterStarted??w.seconds));
+export const starterRetailSupport=(w:World)=>chapterCareer(w)?chapterIndex(w)<2?1:chapterIndex(w)===2?Math.max(.25,1-transitionElapsed(w)/400):0:!guidedCareer(w)?0:w.rank<2?1:w.rank===2?Math.max(0,Math.min(1,1-(w.population-80)/100)):0;
+export const utilityTransition=(w:World)=>chapterCareer(w)?{power:chapterIndex(w)<3?1:chapterIndex(w)===3?Math.max(0,1-transitionElapsed(w)/360):0,water:chapterIndex(w)<3?1:chapterIndex(w)===3?Math.max(0,1-transitionElapsed(w)/360):0}:!guidedCareer(w)?{power:0,water:0}:{power:w.rank<3?1:Math.max(0,Math.min(1,1-(w.population-180)/220)),water:w.rank<4?1:Math.max(0,Math.min(1,1-(w.population-400)/500))};
 export type CatalogGroup=Category|'utilities';
 export const catalogGroup=(kind:Kind):CatalogGroup=>isUtility(kind)?'utilities':BUILDINGS.find(b=>b.id===kind)!.category;
 export const GUIDE=[

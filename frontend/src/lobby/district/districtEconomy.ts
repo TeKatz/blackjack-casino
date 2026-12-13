@@ -7,26 +7,29 @@ import {landValues,eligibleDevelopment,evolveCity,awardMilestones,decodeMileston
 import type {UrbanReport,MilestoneId} from './districtUrban';
 import type {ServiceReport} from './districtServices';
 import type {PopulationReport} from './districtPopulation';
-import {initialMarket,marketReport,stepMarket,decodeMarket} from './districtMarket';
+import {initialMarket,marketReport,stepMarket,decodeMarket,recipes} from './districtMarket';
 import {utilityReport} from './districtUtilities';
 import type {UtilityReport} from './districtUtilities';
 import {decodeProjects} from './districtProjects';
-import {requiredRank,growthPace,utilityTransition,starterRetailSupport} from './districtFlow';
+import {canUnlockBuilding,growthPace,utilityTransition,starterRetailSupport} from './districtFlow';
 import type {ProjectState} from './districtProjects';
+import {chapterCareer,chapterIndex,recordChapterGoals,decodeChapterGoals} from './districtChapters';
+import type {ChapterGoalId} from './districtChapters';
 import type {MarketState,MarketReport,Taxes} from './districtMarket';
 import type {RoadKind} from './districtModel';
 import {WORLD_SIZE,DENSE_WORLD_SIZE,START_PARCEL,parcelSize,adjacentParcel,validParcel,legacyParcels,parcelOf,cellTerrain} from './districtTerrain';
 export type Mode='career'|'sandbox';
-export type World={version:2;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number;seed:number;legacySize:number;parcels:readonly number[];market?:MarketState;autoDevelopment?:boolean;milestones?:MilestoneId[];projects?:ProjectState;guided?:boolean;guideSeen?:number};
+export type World={version:2;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number;seed:number;legacySize:number;parcels:readonly number[];market?:MarketState;autoDevelopment?:boolean;milestones?:MilestoneId[];projects?:ProjectState;guided?:boolean;guideSeen?:number;chapter?:number;chapterStarted?:number;chapterGoals?:ChapterGoalId[];construction?:ConstructionOrder[];commissioning?:Record<string,number>};
+export type ConstructionOrder={lot:Lot;readyAt:number};
 export const initialWorld=(mode:Mode,seed=Math.floor(Math.random()*2147483647),legacySize=0,size=WORLD_SIZE):World=>({version:2,mode,city:[],size:legacySize?WORLD_SIZE:size,cash:5000,population:0,rank:0,seconds:0,seed,legacySize,parcels:legacySize?legacyParcels(legacySize):[START_PARCEL]});
-export const newWorld=(mode:Mode,seed?:number):World=>({...initialWorld(mode,seed,0,DENSE_WORLD_SIZE),...(mode==='career'?{guided:true,guideSeen:-1}:{})});
+export const newWorld=(mode:Mode,seed?:number):World=>({...initialWorld(mode,seed,0,DENSE_WORLD_SIZE),...(mode==='career'?{guided:true,guideSeen:-1,chapter:0,chapterStarted:0,chapterGoals:[]}:{})});
 export const building=(kind:Kind)=>BUILDINGS.find(b=>b.id===kind)!;
-export const unlocked=(w:World,kind:Kind)=>w.mode==='sandbox'||w.rank>=requiredRank(w,kind);
+export const unlocked=canUnlockBuilding;
 export const expansionCost=(w:World)=>1500+Math.max(0,w.parcels.length-1)*750;
 export const expansionRank=(w:World)=>Math.min(4,1+Math.floor(w.parcels.length/5));
 export const ownsCell=(w:World,c:Cell)=>validCell(c,w.size)&&w.parcels.includes(parcelOf(c,parcelSize(w)));
 export const adjacentLand=(w:World,id:number)=>validParcel(id)&&!w.parcels.includes(id)&&w.parcels.some(p=>adjacentParcel(p,id));
-export const canBuyParcel=(w:World,id:number)=>adjacentLand(w,id)&&(w.mode==='sandbox'||(w.rank>=expansionRank(w)&&w.cash>=expansionCost(w)));
+export const canBuyParcel=(w:World,id:number)=>adjacentLand(w,id)&&(w.mode==='sandbox'||((chapterCareer(w)?chapterIndex(w)>=Math.min(2,expansionRank(w)):w.rank>=expansionRank(w))&&w.cash>=expansionCost(w)));
 export const availableParcels=(w:World)=>Array.from({length:25},(_,id)=>id).filter(id=>adjacentLand(w,id));
 export const canExpand=(w:World)=>availableParcels(w).some(id=>canBuyParcel(w,id));
 export function buyParcel(w:World,id:number):World{return canBuyParcel(w,id)?{...w,parcels:[...w.parcels,id],cash:w.mode==='sandbox'?w.cash:w.cash-expansionCost(w)}:w;}
@@ -59,22 +62,29 @@ export function metrics(w:World):Metrics{
  const urban=landValues(w.city,services);urban.eligible=eligibleDevelopment(w,{population,employment,market,urban}).length;
  return {population,services,urban,utilities,immigration,emigration,capacity,happiness,income:market.finance.net,growth,connected,homes:homes.length,jobs,workers,employed,employment,industryIncome:market.industryIncome,commerceIncome:market.commerceIncome,residentialZones:layout.counts.residential,industrialZones:layout.counts.industrial,market};
 }
+export function orderLots(order:ConstructionOrder):Lot[]{const l=order.lot;return l.kind==='farm'?farmCells(l).map(c=>({...c,kind:cellKey(c)===cellKey(l)?'farm':'farm-field',rotation:l.rotation})): [l];}
+export function pendingAt(w:World,cell:Cell){return w.construction?.find(o=>orderLots(o).some(l=>cellKey(l)===cellKey(cell)));}
+const occupiedCity=(w:World):City=>w.construction?.length?[...w.city,...w.construction.flatMap(orderLots)]:w.city;
+export const buildDuration=(kind:Kind)=>isRoad(kind)||building(kind).category==='nature'?0:kind==='farm'?6:building(kind).cost>=2000?8:3;
+function finishConstruction(w:World):World{const orders=w.construction;if(!orders?.length)return w;const complete=orders.filter(o=>o.readyAt<=w.seconds);if(!complete.length)return w;const commissioning={...w.commissioning};for(const o of complete){const recipe=recipes[o.lot.kind];if(recipe&&!recipe.warehouse)commissioning[cellKey(o.lot)]=w.seconds;}return {...w,city:[...w.city,...complete.flatMap(orderLots)],construction:orders.filter(o=>o.readyAt>w.seconds),...(Object.keys(commissioning).length?{commissioning}:{})};}
 export function tick(w:World,seconds:number):World{
  if(!Number.isFinite(seconds)||seconds<=0)return w;
- const dt=Math.min(5,seconds),m=metrics(w),step=stepMarket(w.city,w.population,m.employed,w.market??initialMarket(),dt,m.population.staffing,m.utilities.production,starterRetailSupport(w)),population=Math.max(0,Math.min(m.capacity,w.population+m.growth*dt/60));
+ const dt=Math.min(5,seconds),m=metrics(w),factors=new Map(m.utilities.production);for(const [key,started] of Object.entries(w.commissioning??{})){factors.set(key,(factors.get(key)??1)*Math.min(1,.35+.65*Math.max(0,w.seconds-started)/20));}const step=stepMarket(w.city,w.population,m.employed,w.market??initialMarket(),dt,m.population.staffing,factors,starterRetailSupport(w)),population=Math.max(0,Math.min(m.capacity,w.population+m.growth*dt/60));
  let rank=w.rank;
  for(let i=rank+1;i<RANKS.length;i++)if(population>=RANKS[i].population)rank=i;
  let next:World={...w,population,rank,seconds:w.seconds+dt,market:step.state,cash:w.mode==='sandbox'?w.cash:Math.min(1e9,Math.max(0,w.cash+step.cash))};
  if(Math.floor(next.seconds/45)>Math.floor(w.seconds/45)){const city=evolveCity(next,m);if(city!==w.city)next={...next,city};}
- return awardMilestones(next,m);
+ if(next.commissioning)next={...next,commissioning:Object.fromEntries(Object.entries(next.commissioning).filter(([key,start])=>next.seconds-start<20&&next.city.some(l=>cellKey(l)===key&&!!recipes[l.kind]&&!recipes[l.kind]!.warehouse)))};
+ next=finishConstruction(next);
+ return recordChapterGoals(awardMilestones(next,m),m);
 }
 export type Placement='ok'|'occupied'|'outside'|'empty'|'locked'|'funds'|'land'|'water'|'slope';
 export function placement(w:World,cell:Cell,kind:Kind|'erase'):Placement{
  if(!validCell(cell,w.size))return 'outside';
- const existing=at(w.city,cell);
+ const occupied=occupiedCity(w),existing=at(occupied,cell);
  if(kind==='erase')return existing?'ok':'empty';
  if(kind==='farm-field')return 'locked';
- if(kind==='farm'){for(const c of farmCells(cell)){if(!validCell(c,w.size))return 'outside';if(!ownsCell(w,c))return 'land';if(at(w.city,c)||isGateway(c,w.size))return 'occupied';const t=cellTerrain(w,c);if(t.wet)return 'water';if(!t.buildable)return 'slope';}}
+ if(kind==='farm'){for(const c of farmCells(cell)){if(!validCell(c,w.size))return 'outside';if(!ownsCell(w,c))return 'land';if(at(occupied,c)||isGateway(c,w.size))return 'occupied';const t=cellTerrain(w,c);if(t.wet)return 'water';if(!t.buildable)return 'slope';}}
  if(isGateway(cell,w.size))return 'occupied';
  if(!ownsCell(w,cell))return 'land';
  if(existing)return 'occupied';
@@ -87,6 +97,9 @@ export function placement(w:World,cell:Cell,kind:Kind|'erase'):Placement{
 }
 export function build(w:World,cell:Cell,kind:Kind|'erase',rotation=0):World{
  if(placement(w,cell,kind)!=='ok')return w;
+ const pending=pendingAt(w,cell);
+ if(kind==='erase'&&pending)return {...w,construction:w.construction!.filter(o=>o!==pending),cash:Math.min(1e9,w.cash+Math.floor(building(pending.lot.kind).cost*.75))};
+ if(kind!=='erase'&&chapterCareer(w)&&buildDuration(kind)>0){const lot:Lot={...cell,kind,rotation:((Math.trunc(rotation)%4)+4)%4};return {...w,cash:w.cash-building(kind).cost,construction:[...(w.construction??[]),{lot,readyAt:w.seconds+buildDuration(kind)}]};}
  const existing=at(w.city,cell),farm=existing&&(existing.kind==='farm'||existing.kind==='farm-field')?farmAnchor(w.city,cell):undefined;
  const price=kind==='erase'?-Math.floor(building(farm?.kind??existing!.kind).cost*.75):building(kind).cost;
  const r=((Math.trunc(rotation)%4)+4)%4;
@@ -130,14 +143,14 @@ export function planErase(w:World,start:Cell,end:Cell):RoadPlan{
  const cells:RoadPreviewCell[]=[],kind='erase' as const;
  if(!validCell(start,w.size)||!validCell(end,w.size))return {kind,cells,cost:0,count:0,valid:false};
  const minX=Math.min(start.x,end.x),maxX=Math.max(start.x,end.x),minZ=Math.min(start.z,end.z),maxZ=Math.max(start.z,end.z);
- const selected=new Set<string>(),objects=new Set<string>();let refund=0;
+ const selected=new Set<string>(),objects=new Set<string>(),occupied=occupiedCity(w);let refund=0;
  for(let z=minZ;z<=maxZ;z++)for(let x=minX;x<=maxX;x++){
-  const c={x,z},lot=at(w.city,c);if(!lot||!ownsCell(w,c))continue;
-  const anchor=lot.kind==='farm'||lot.kind==='farm-field'?farmAnchor(w.city,c):undefined;
+  const c={x,z},lot=at(occupied,c);if(!lot||!ownsCell(w,c))continue;
+  const anchor=lot.kind==='farm'||lot.kind==='farm-field'?farmAnchor(occupied,c):undefined;
   const root=anchor??lot,key=cellKey(root);if(objects.has(key))continue;
   objects.add(key);refund+=Math.floor(building(root.kind).cost*.75);
   for(const tile of anchor?farmCells(anchor):[c]){
-   const k=cellKey(tile);if(selected.has(k)||!at(w.city,tile))continue;
+   const k=cellKey(tile);if(selected.has(k)||!at(occupied,tile))continue;
    selected.add(k);cells.push({...tile,status:'ok'});
   }
  }
@@ -147,7 +160,7 @@ export function eraseArea(w:World,start:Cell,end:Cell):World{
  const plan=planErase(w,start,end);if(!plan.valid)return w;
  const keys=new Set(plan.cells.map(cellKey)),city=w.city.filter(l=>!keys.has(cellKey(l)));
  const market=w.market?.nodes?{...w.market,nodes:Object.fromEntries(Object.entries(w.market.nodes).filter(([key])=>!keys.has(key)))}:w.market;
- const next={...w,city,...(market?{market}:{}),cash:w.mode==='sandbox'?w.cash:Math.min(1e9,w.cash+plan.cost)};
+ const next={...w,city,...(w.construction?{construction:w.construction.filter(o=>!orderLots(o).some(l=>keys.has(cellKey(l))))}:{}),...(market?{market}:{}),cash:w.mode==='sandbox'?w.cash:Math.min(1e9,w.cash+plan.cost)};
  return {...next,population:Math.min(w.population,metrics(next).capacity)};
 }
 export function changeTax(w:World,key:keyof Taxes,value:number):World{
@@ -184,6 +197,7 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
    if(isRoad(l.kind)?!terrain.roadable:!terrain.buildable)return null;
    seen.add(cellKey(l));city.push({x:l.x,z:l.z,kind:l.kind,rotation:l.rotation});
   }
+  if(w.chapter!==undefined){if(mode!=='career'||!Number.isInteger(w.chapter)||w.chapter<0||w.chapter>4||!finite(w.chapterStarted)||w.chapterStarted>w.seconds)return null;const goals=decodeChapterGoals(w.chapterGoals,w.chapter);if(!goals)return null;next.chapter=w.chapter;next.chapterStarted=w.chapterStarted;next.chapterGoals=goals;}
   if(w.guided!==undefined){if(typeof w.guided!=='boolean')return null;next.guided=w.guided;}
   if(w.guideSeen!==undefined){if(!Number.isInteger(w.guideSeen)||w.guideSeen< -1||w.guideSeen>5)return null;next.guideSeen=w.guideSeen;}
   if(w.autoDevelopment!==undefined){if(typeof w.autoDevelopment!=='boolean')return null;next.autoDevelopment=w.autoDevelopment;}
@@ -191,6 +205,8 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
   if(w.projects!==undefined){const projects=decodeProjects(w.projects);if(!projects)return null;next.projects=projects;}
   if(w.market!==undefined){const market=decodeMarket(w.market);if(!market)return null;next={...next,market};}
   next={...next,city};
+  if(w.commissioning!==undefined){if(!chapterCareer(next)||!w.commissioning||typeof w.commissioning!=='object'||Array.isArray(w.commissioning)||Object.keys(w.commissioning).length>next.size**2)return null;const commissioning:Record<string,number>={};for(const [key,started] of Object.entries(w.commissioning)){if(!/^\d{1,3}:\d{1,3}$/.test(key)||!finite(started)||started>next.seconds||next.seconds-started>20)return null;commissioning[key]=started;}next.commissioning=commissioning;}
+  if(w.construction!==undefined){if(!chapterCareer(next)||!Array.isArray(w.construction)||w.construction.length>next.size**2)return null;const orders:ConstructionOrder[]=[];let check:World={...next,mode:'sandbox'};for(const o of w.construction){const l=o?.lot;if(!l||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||!finite(o.readyAt)||o.readyAt<next.seconds||o.readyAt>next.seconds+8||buildDuration(l.kind)<=0||placement(check,l,l.kind)!=='ok')return null;const order={lot:{x:l.x,z:l.z,kind:l.kind,rotation:l.rotation},readyAt:o.readyAt};orders.push(order);check={...check,city:[...check.city,...orderLots(order)]};}next.construction=orders;}
   for(const l of city){if(l.kind==='farm'&&!farmCells(l).every(c=>{const x=at(city,c);return x?.kind===(c.x===l.x&&c.z===l.z?'farm':'farm-field');}))return null;if(l.kind==='farm-field'&&!farmAnchor(city,l))return null;}
   if(next.population>metrics(next).capacity)return null;
   return next;

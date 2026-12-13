@@ -1,11 +1,14 @@
 import {describe,it,expect} from 'vitest';
-import {build,buildRoad,planRoad,planErase,eraseArea,changeTax,canExpand,decodeWorld,expand,initialWorld,loadWorld,metrics,saveWorld,tick} from './districtEconomy';
+import {build,buildRoad,planRoad,planErase,eraseArea,changeTax,canExpand,decodeWorld,expand,initialWorld,loadWorld,metrics,saveWorld,tick,unlocked,placement} from './districtEconomy';
 import {FreightDispatcher,receiveFreight} from './districtFreight';
 import {DistrictTraffic,trafficGraph} from './districtTraffic';
 import {networkCity} from './districtModel';
 import {populationReport} from './districtPopulation';
 import {autoDevelopment,eligibleDevelopment} from './districtUrban';
 import {guidedCareer,requiredRank,systemAvailable,growthPace,utilityTransition,starterRetailSupport,buildingFacts} from './districtFlow';
+import {CHAPTERS,advanceChapter,adoptChapters,chapterProgress} from './districtChapters';
+import type {ChapterGoalId} from './districtChapters';
+import type {World} from './districtEconomy';
 import {stock,initialMarket,decodeMarket} from './districtMarket';
 import {acceptProject,projectComplete,projectProgress,toggleProjectPause} from './districtProjects';
 import {roadShape,roadMask,cellKey,groundCell,cameraBasis} from './districtModel';
@@ -212,4 +215,28 @@ it('stages new careers without changing old unlocks or sandbox and explains real
  expect(buildingFacts('metalworks','de',true).some(f=>f.label==='Produziert Metalle'&&f.value==='+48/min')).toBe(true);
  expect(buildingFacts('water-tower','de',true).some(f=>f.label==='Nennkapazität Wasser'&&f.value==='+150')).toBe(true);
  expect(decodeWorld(JSON.stringify(guided),'career')).toEqual(guided);
+});
+
+it('requires manual chapter advancement, preserves earned goals and completes reserved construction without double charging',()=>{
+ const w:World={...initialWorld('career',41721,12),guided:true,chapter:0,chapterStarted:0,chapterGoals:[]};
+ expect(unlocked({...w,rank:8},'farm')).toBe(false);
+ expect(advanceChapter(w,metrics(w)).chapter).toBe(0);
+ expect(utilityTransition({...w,rank:8,population:3000,seconds:3600})).toEqual({power:1,water:1});
+ expect(starterRetailSupport({...w,rank:8,seconds:3600})).toBe(1);
+ const cell={x:2,z:2},queued=build(w,cell,'house-a');
+ expect(queued.cash).toBe(4750);expect(queued.city).toHaveLength(0);
+ expect(queued.construction).toHaveLength(1);expect(placement(queued,cell,'house-b')).toBe('occupied');
+ expect(decodeWorld(JSON.stringify(queued),'career')).toEqual(queued);
+ expect(tick(queued,2).city).toHaveLength(0);
+ const completed=tick(tick(queued,2),1);expect(completed.city).toHaveLength(1);
+ expect(completed.construction).toHaveLength(0);expect(metrics(completed).capacity).toBe(8);
+ const cancelled=build(queued,cell,'erase');expect(cancelled.cash).toBe(4937);expect(cancelled.construction).toHaveLength(0);
+ const erased=eraseArea(queued,cell,cell);expect(erased.cash).toBe(4937);expect(erased.construction).toHaveLength(0);
+ const earned:ChapterGoalId[]=CHAPTERS[0].goals.map(g=>g.id),ready={...w,chapterGoals:earned,rank:8};
+ expect(tick(ready,1).chapter).toBe(0);expect(chapterProgress(ready,metrics(ready)).every(g=>g.value===g.target)).toBe(true);
+ const next=advanceChapter(ready,metrics(ready));expect(next.chapter).toBe(1);
+ expect(unlocked(next,'police-station')).toBe(true);expect(unlocked(next,'farm')).toBe(false);
+ expect(decodeWorld(JSON.stringify(next),'career')).toEqual(next);
+ const migrated=adoptChapters(initialWorld('career',41721,12),['farm','wind-turbine'],false);
+ expect(migrated.chapter).toBe(3);expect(unlocked(migrated,'farm')).toBe(true);expect(unlocked(migrated,'wind-turbine')).toBe(true);
 });

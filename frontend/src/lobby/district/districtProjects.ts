@@ -1,7 +1,7 @@
 import {GOODS,stock} from './districtMarket';
 import type {Good,Stock,Shipment} from './districtMarket';
 import type {World} from './districtEconomy';
-import {projectRank} from './districtFlow';
+import {projectAvailable} from './districtFlow';
 
 export const PROJECTS=[
  {id:'regional-depot',en:'Regional freight depot',de:'Regionales Güterdepot',descriptionEn:'Expand the region’s road freight infrastructure.',descriptionDe:'Erweitere die regionale Straßenlogistik.',rank:3,required:stock(0,0,240,120),reward:3600},
@@ -20,7 +20,7 @@ export function projectProgress(id:ProjectId,s:ProjectState){
 }
 export function projectRemaining(w:World,id:ProjectId,g:Good){return Math.max(0,projectDefinition(id)!.required[g]-(w.projects?.delivered[id]?.[g]??0));}
 export function acceptProject(w:World,id:ProjectId):World{
- const p=projectDefinition(id),s=w.projects??initialProjects();if(!p||s.active||projectComplete(id,s)||(w.mode==='career'&&w.rank<projectRank(w,p.rank)))return w;
+ const p=projectDefinition(id),s=w.projects??initialProjects();if(!p||s.active||projectComplete(id,s)||!projectAvailable(w,p.rank))return w;
  return {...w,projects:{...s,active:id,paused:false}};
 }
 export function toggleProjectPause(w:World):World{

@@ -359,14 +359,14 @@ export class DistrictRenderer{
   const beacons=vehicles.filter(v=>v.service).map(v=>({x:v.x,z:v.z,turn:v.turn,tint:(Math.floor(now/180)%2?[.35,.76,1]:v.service==='fire-station'?[1,.24,.14]:[.96,.97,1]) as Color,lift:roadHeight(land,v.x,v.z)+.24}));
   this.drawBatch(this.ground,beacons,size,.065);
  }
- render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null,services?:ServiceReport,serviceKind:ServiceKind='police-station',activeService:ServiceKind|null=null,servicePreview:ServicePreview|null=null,urban?:UrbanReport,utilities?:UtilityReport,activeUtility:'power'|'water'|null=null){
+ render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null,services?:ServiceReport,serviceKind:ServiceKind='police-station',activeService:ServiceKind|null=null,servicePreview:ServicePreview|null=null,urban?:UrbanReport,utilities?:UtilityReport,activeUtility:'power'|'water'|null=null,pendingLots:readonly Lot[]=[]){
   if(this.disposed)return;
   const gl=this.gl,canvas=this.canvas,rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
   const dpr=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(4500000/(rect.width*rect.height))),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   const scale=boardScale(rect.width,rect.height,zoom,size)*dpr,[c,s]=cameraBasis(turn),u=this.uniforms;
   gl.viewport(0,0,w,h);gl.clearColor(.055,.085,.12,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(this.program);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uTexture,0);gl.uniform1f(u.uInstanced,0);gl.uniform1f(u.uDepthRange,Math.max(64,size*1.1));gl.uniform1f(u.uParcelSize,parcelSize(land));gl.uniform2f(u.uCamera,c,s);gl.uniform2f(u.uScale,2*scale/w,2*scale/h);gl.uniform2f(u.uPan,2*panX*dpr/w,-2*panY*dpr/h);
-  const statics=this.staticLots(city,land),roads=statics.roads,occupiedCells=analyzeCity(city).index;
+  const statics=this.staticLots(city,land),roads=statics.roads,occupiedCells=analyzeCity(city).index,pendingKeys=new Set(pendingLots.map(cellKey));
   const terrain=this.terrain(land),center=size/2-.5,layout=analyzeCity(city);
   const visible=(x:number,z:number,radius:number,height=0)=>{
    const dx=x-center,dz=z-center,sx=w/2+panX*dpr+(dx*c-dz*s)*scale,sy=h/2+panY*dpr+((dx*s+dz*c)*.5-height*.866)*scale;
@@ -387,7 +387,7 @@ export class DistrictRenderer{
   for(const chunk of chunks){parcelUniforms(chunk);if(chunk.water)this.draw(chunk.water,center,center,0,[1,1,1],size);if(chunk.waterEdge)this.draw(chunk.waterEdge,center,center,0,[1,1,1],size);}
   gl.uniform1f(u.uSurface,0);
   const forest=new Map<string,Instance[]>();
-  for(const p of terrain.trees)if(!occupiedCells.has(cellKey(p))){
+  for(const p of terrain.trees)if(!occupiedCells.has(cellKey(p))&&!pendingKeys.has(cellKey(p))){
    const y=terrainHeight(land,p.x,p.z);if(!visible(p.x,p.z,1.2,y))continue;
    const hash=visualHash(p.x,p.z),id=FOREST_MODELS[hash%FOREST_MODELS.length];let group=forest.get(id);if(!group){group=[];forest.set(id,group);}
    group.push({...p,turn:hash%4,tint:[.89,.96,.89],lift:y});
@@ -396,6 +396,7 @@ export class DistrictRenderer{
   const details=this.detailMeshes(city,size,land);
   const visibleChunks=new Set(chunks.map(c=>c.id));
   for(const [surface,mesh,chunk] of mode==='zones'?details.zones:details.normal)if(visibleChunks.has(chunk))this.draw(mesh,center,center,0,surfaceColors[surface],size);
+  const constructionTiles:Instance[]=pendingLots.filter(l=>visible(l.x,l.z,2,terrainHeight(land,l.x,l.z))) .map((l):Instance=>({x:l.x,z:l.z,turn:0,tint:[.83,.64,.32],lift:foundation(land,l.x,l.z)+.021}));this.drawBatch(this.ground,constructionTiles,size,.88);
   const coverageKind=activeService??(mode==='services'?serviceKind:null);
   if(coverageKind&&services){
    const tiles:Instance[]=[];
@@ -418,7 +419,7 @@ export class DistrictRenderer{
    }
   }
   if(hover&&!roadPreview&&mode!=='services'&&mode!=='land-value'&&mode!=='utilities'){
-   const occupied=occupiedCells.has(cellKey(hover));
+   const occupied=occupiedCells.has(cellKey(hover))||pendingKeys.has(cellKey(hover));
    const color:readonly [number,number,number]=erase?occupied?[.74,.26,.23]:[.42,.45,.46]:!allowed?[.75,.34,.25]:[.43,.79,.53];
    for(const c of kind==='farm'?farmCells(hover):[hover])this.draw(this.ground,c.x,c.z,0,color,size,.97,Math.max(WATER,cellTerrain(land,c).high)+.025);
   }
@@ -471,7 +472,7 @@ export class DistrictRenderer{
     else this.draw(this.ground,c.x,c.z,0,tint,size,.94,existing?roadHeight(land,c.x,c.z)+.065:Math.max(WATER,cellTerrain(land,c).high)+.09,.72);
    }
   }
-  if(!roadPreview&&hover&&kind&&kind!=='erase'&&mode!=='influence'&&mode!=='services'&&mode!=='land-value'&&mode!=='utilities'&&!occupiedCells.has(cellKey(hover))){
+  if(!roadPreview&&hover&&kind&&kind!=='erase'&&mode!=='influence'&&mode!=='services'&&mode!=='land-value'&&mode!=='utilities'&&!occupiedCells.has(cellKey(hover))&&!pendingKeys.has(cellKey(hover))){
    const candidate:Lot={...hover,kind,rotation},n=neighborhood(candidate,layout.index);
    const shape=isRoad(kind)?roadShape(roadMask(hover,roads),rotation):{id:visualModel(candidate),rotation:n.zone==='nature'?rotation:frontage(n)};const mesh=this.meshes.get(shape.id);
    if(mesh)this.draw(mesh,hover.x,hover.z,shape.rotation,allowed?[.78,1,.83]:[1,.49,.49],size,isRoad(kind)||n.zone==='nature'?1:.86,isRoad(kind)?.015:foundation(land,hover.x,hover.z)+.015,.68,isRoad(kind)?roadCorners(land,hover):undefined);

@@ -108,7 +108,7 @@ export function stepMarket(city:City,population:number,employed:number,state:Mar
   const old=nodeStock(state,n.key,n.lot.kind),inv:Inventory={kind:n.lot.kind,input:{...old.input},output:{...old.output}};
   if(n.recipe.warehouse)for(const g of GOODS){const q=Math.min(legacy[g],Math.max(0,n.recipe.capacity-inv.output[g]));inv.output[g]+=q;legacy[g]-=q;}
   if(n.lot.kind==='shop'){
-   const fraction=p.retail?32*n.access/p.retail:0,desired=stock(population*.32*fraction,population*.22*fraction),maxSales=32*n.access*(local?.get(n.key)??staffing);
+   const fraction=p.retail?32*n.access/p.retail:0,desired=stock(population*.32*fraction,population*.22*fraction),maxSales=32*n.access*(local?.get(n.key)??staffing)*(utilityFactors?.get(n.key)??1);
    const scale=clamp(maxSales/Math.max(.000001,desired.food+desired.consumer));
    for(const g of GOODS){const target=desired[g]*scale*dt;const assistance=n.access===1?Math.max(0,target-inv.input[g])*clamp(starterRetail):0;inv.input[g]+=assistance;actual.imports[g]+=assistance/dt;const sold=Math.min(inv.input[g],target);inv.input[g]-=sold;actual.sold[g]+=sold/dt;}
   }else if(!n.recipe.warehouse){

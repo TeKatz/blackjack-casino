@@ -3,6 +3,7 @@ import type {City,Kind,Lot} from './districtModel';
 import {analyzeCity} from './districtNeighborhood';
 import type {World,Metrics} from './districtEconomy';
 import type {ServiceReport} from './districtServices';
+import {chapterCareer,chapterIndex,buildingChapter} from './districtChapters';
 
 export type UrbanReport={values:ReadonlyMap<string,number>;average:number;recreation:number;dense:number;eligible:number};
 const upgrades:Partial<Record<Kind,Kind>>={'house-f':'apartment-tower','house-g':'apartment-tower','apartment-tower':'residential-skyscraper',office:'office-tower','office-tower':'business-skyscraper'};
@@ -22,11 +23,11 @@ export function landValues(city:City,services:ServiceReport):UrbanReport{
 }
 export function eligibleDevelopment(w:World,m:Pick<Metrics,'population'|'employment'|'market'|'urban'>):Lot[]{
  const layout=analyzeCity(w.city),result:Lot[]=[];
- if(w.rank<5||m.employment<55)return result;
+ if((chapterCareer(w)?chapterIndex(w)<3:w.rank<5)||m.employment<55)return result;
  for(const lot of w.city){
   const next=upgrades[lot.kind];if(!next)continue;
   const key=cellKey(lot),n=layout.lots.get(key)!,b=BUILDINGS.find(b=>b.id===next)!;
-  if(w.rank<b.rank||!n.roads||(m.urban.values.get(key)??0)<72)continue;
+  if((chapterCareer(w)?chapterIndex(w)<buildingChapter(next):w.rank<b.rank)||!n.roads||(m.urban.values.get(key)??0)<72)continue;
   const h=m.population.homes.get(key),work=m.population.workplaces.get(key);
   if(h&&h.capacity>0&&h.residents/h.capacity>=.90&&m.market.demand.residential>=65)result.push(lot);
   else if(work&&work.filled/work.jobs>=.90&&m.population.unemployed>=Math.min(15,Math.ceil(work.jobs*.25)))result.push(lot);
