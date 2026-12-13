@@ -15390,7 +15390,194 @@
           "bytes": 9690
         }
       }
+    },
+    {
+      "pack": "pirate-2.1",
+      "source_archive": "kenney_pirate-kit.zip",
+      "archive_sha256": "667ed2caf92954ddb98f7b7cede831fe99ab75063c26b25e23d32715bee9c943",
+      "material_type": "colormap",
+      "models": [
+        {
+          "id": "structure-platform-dock-small",
+          "obj": "structure-platform-dock-small.obj",
+          "mtl": "structure-platform-dock-small.mtl",
+          "preview": "previews/structure-platform-dock-small.png"
+        },
+        {
+          "id": "structure-platform-dock",
+          "obj": "structure-platform-dock.obj",
+          "mtl": "structure-platform-dock.mtl",
+          "preview": "previews/structure-platform-dock.png"
+        }
+      ],
+      "files": {
+        "License.txt": {
+          "source": "License.txt",
+          "sha256": "5e99246a5a65fa3420a1a1c7a8616f096202c78866f73d7aacfe73c0aab0ca36",
+          "bytes": 699
+        },
+        "Textures/colormap.png": {
+          "source": "Models/OBJ format/Textures/colormap.png",
+          "sha256": "451e1d7a53b8e76f4b2ee58742e241509fee5f82cf2cee6e3f7aca86ba718abe",
+          "bytes": 10061
+        },
+        "structure-platform-dock-small.obj": {
+          "source": "Models/OBJ format/structure-platform-dock-small.obj",
+          "sha256": "db25ae9154d3abd420b9790d3a6c73927152411446c52ba9d658a3205bcb8909",
+          "bytes": 26127
+        },
+        "structure-platform-dock-small.mtl": {
+          "source": "Models/OBJ format/structure-platform-dock-small.mtl",
+          "sha256": "45a6736aa344a0c7e286b9c43c6a48f25b6a2f78d8c5949e430c3b4a93b4e060",
+          "bytes": 98
+        },
+        "structure-platform-dock.obj": {
+          "source": "Models/OBJ format/structure-platform-dock.obj",
+          "sha256": "473566397e8a0691a06333d6123d1d4ac05070c4c815481a8adcc72b30103f80",
+          "bytes": 27318
+        },
+        "structure-platform-dock.mtl": {
+          "source": "Models/OBJ format/structure-platform-dock.mtl",
+          "sha256": "45a6736aa344a0c7e286b9c43c6a48f25b6a2f78d8c5949e430c3b4a93b4e060",
+          "bytes": 98
+        },
+        "previews/structure-platform-dock-small.png": {
+          "source": "Previews/structure-platform-dock-small.png",
+          "sha256": "f7fc60c370f5e1f42fcdd601902d0572442ab14002bf5d1626b8d1ffb9ad90bd",
+          "bytes": 2384
+        },
+        "previews/structure-platform-dock.png": {
+          "source": "Previews/structure-platform-dock.png",
+          "sha256": "cafbfd7372eb33212fa47ed74c0d6bbc78bfcb964a13d8bc785070ad687b0117",
+          "bytes": 2039
+        }
+      }
+    },
+    {
+      "pack": "watercraft-2.1",
+      "source_archive": "kenney_watercraft-pack.zip",
+      "archive_sha256": "cd1470c1cf441c7f46d0944ae6d0d897242365dc97677c5079b3238965d659f3",
+      "material_type": "colormap",
+      "models": [
+        {
+          "id": "boat-fishing-small",
+          "obj": "boat-fishing-small.obj",
+          "mtl": "boat-fishing-small.mtl",
+          "preview": "previews/boat-fishing-small.png"
+        },
+        {
+          "id": "boat-sail-a",
+          "obj": "boat-sail-a.obj",
+          "mtl": "boat-sail-a.mtl",
+          "preview": "previews/boat-sail-a.png"
+        },
+        {
+          "id": "buoy",
+          "obj": "buoy.obj",
+          "mtl": "buoy.mtl",
+          "preview": "previews/buoy.png"
+        },
+        {
+          "id": "ship-cargo-c",
+          "obj": "ship-cargo-c.obj",
+          "mtl": "ship-cargo-c.mtl",
+          "preview": "previews/ship-cargo-c.png"
+        },
+        {
+          "id": "ship-ocean-liner-small",
+          "obj": "ship-ocean-liner-small.obj",
+          "mtl": "ship-ocean-liner-small.mtl",
+          "preview": "previews/ship-ocean-liner-small.png"
+        }
+      ],
+      "files": {
+        "License.txt": {
+          "source": "License.txt",
+          "sha256": "f5f520f81277128fb422aebe334d2f08e6d8e5f7face6008885d8ff920253724",
+          "bytes": 717
+        },
+        "Textures/colormap.png": {
+          "source": "Models/OBJ format/Textures/colormap.png",
+          "sha256": "311138350e74e35c5497a1bd8076a01740b7c302bed11027639fa553459a68de",
+          "bytes": 8814
+        },
+        "boat-fishing-small.obj": {
+          "source": "Models/OBJ format/boat-fishing-small.obj",
+          "sha256": "f028d04cb3b64cfc17ec4fad58c4b3ae2eab61581e78eed80a6c0abcf9a750c0",
+          "bytes": 20695
+        },
+        "boat-fishing-small.mtl": {
+          "source": "Models/OBJ format/boat-fishing-small.mtl",
+          "sha256": "45a6736aa344a0c7e286b9c43c6a48f25b6a2f78d8c5949e430c3b4a93b4e060",
+          "bytes": 98
+        },
+        "boat-sail-a.obj": {
+          "source": "Models/OBJ format/boat-sail-a.obj",
+          "sha256": "5cd1b57568833c8e2964322f6953dcd78b05d12cdb7fa73cc9505423da2da5b1",
+          "bytes": 28287
+        },
+        "boat-sail-a.mtl": {
+          "source": "Models/OBJ format/boat-sail-a.mtl",
+          "sha256": "45a6736aa344a0c7e286b9c43c6a48f25b6a2f78d8c5949e430c3b4a93b4e060",
+          "bytes": 98
+        },
+        "buoy.obj": {
+          "source": "Models/OBJ format/buoy.obj",
+          "sha256": "3f3e94aa9c83b8f7079b513109986451039232a2a245c6229d7a68c6172158cd",
+          "bytes": 9292
+        },
+        "buoy.mtl": {
+          "source": "Models/OBJ format/buoy.mtl",
+          "sha256": "45a6736aa344a0c7e286b9c43c6a48f25b6a2f78d8c5949e430c3b4a93b4e060",
+          "bytes": 98
+        },
+        "ship-cargo-c.obj": {
+          "source": "Models/OBJ format/ship-cargo-c.obj",
+          "sha256": "dc25e98ce04b520963be8d83d6bb44366a4343a77af69c28beb42a954273a968",
+          "bytes": 31389
+        },
+        "ship-cargo-c.mtl": {
+          "source": "Models/OBJ format/ship-cargo-c.mtl",
+          "sha256": "45a6736aa344a0c7e286b9c43c6a48f25b6a2f78d8c5949e430c3b4a93b4e060",
+          "bytes": 98
+        },
+        "ship-ocean-liner-small.obj": {
+          "source": "Models/OBJ format/ship-ocean-liner-small.obj",
+          "sha256": "9c805c93098fb4789d1d60abd01c39bd5df66232a544758822203978139706f6",
+          "bytes": 160565
+        },
+        "ship-ocean-liner-small.mtl": {
+          "source": "Models/OBJ format/ship-ocean-liner-small.mtl",
+          "sha256": "45a6736aa344a0c7e286b9c43c6a48f25b6a2f78d8c5949e430c3b4a93b4e060",
+          "bytes": 98
+        },
+        "previews/boat-fishing-small.png": {
+          "source": "Previews/boat-fishing-small.png",
+          "sha256": "ae09a448b2a7984c5e4c9ff0fd70b2eba10079579ede97965ec31131888a4ea6",
+          "bytes": 1818
+        },
+        "previews/boat-sail-a.png": {
+          "source": "Previews/boat-sail-a.png",
+          "sha256": "93758b4663eb616dc6d40643006df8184aa87225ea46867569e5e82b6a3f9eda",
+          "bytes": 1488
+        },
+        "previews/buoy.png": {
+          "source": "Previews/buoy.png",
+          "sha256": "61d10500d78d6ea6832a57270123c407695c23cb429ac5905e8183c4a0170e8c",
+          "bytes": 1540
+        },
+        "previews/ship-cargo-c.png": {
+          "source": "Previews/ship-cargo-c.png",
+          "sha256": "7834f069562dcf874a82620e973089949a8cb031dcb8058b597b45402c456c28",
+          "bytes": 1964
+        },
+        "previews/ship-ocean-liner-small.png": {
+          "source": "Previews/ship-ocean-liner-small.png",
+          "sha256": "8d26ccfcd88988aab4f535c3235da2f6d13df58fbf5e7d6570d82281ab1acb46",
+          "bytes": 1635
+        }
+      }
     }
   ],
-  "model_count": 724
+  "model_count": 731
 }
