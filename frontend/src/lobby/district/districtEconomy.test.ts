@@ -339,3 +339,15 @@ it('forecasts pending jobs and production capacity per road component instead of
  const sm=metrics(stocked),sp=planGrowth(stocked,sm);
  expect(assessGrowth(stocked,sm,sp,{x:3,z:2},'workshop','industrial').score).toBeGreaterThan(0);
 });
+
+it('builds a perpendicular crossing without replacing the road kind and saves its rail axis',()=>{
+ const w=initialWorld('sandbox',41721,12);
+ const street=buildRoad(w,{x:2,z:4},{x:8,z:4},'avenue');
+ const plan=planRoad(street,{x:5,z:1},{x:5,z:7},'rail-track');
+ expect(plan.valid).toBe(true);
+ const built=buildRoad(street,{x:5,z:1},{x:5,z:7},'rail-track');
+ const crossing=built.city.find(l=>l.x===5&&l.z===4);
+ expect(crossing).toMatchObject({kind:'avenue',rail:0});
+ expect(built.city.filter(l=>l.x===5&&l.z===4)).toHaveLength(1);
+ expect(decodeWorld(JSON.stringify(built),'sandbox')?.city.find(l=>l.x===5&&l.z===4)).toEqual(crossing);
+});

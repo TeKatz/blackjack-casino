@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {DistrictTraffic,findRoute,lanePath,trafficGraph,trafficLimit,routeTime,claimsConflict} from './districtTraffic';
 import {editCity,cellKey} from './districtModel';
+import {railNetwork,railRoute} from './districtRail';
 import type {City,Kind} from './districtModel';
 const add=(city:City,x:number,z:number,kind:Kind)=>editCity(city,{x,z},kind);
 function town():City{
@@ -143,4 +144,15 @@ describe('District traffic',()=>{
   expect(trafficLimit(1000,0,1000)).toBe(0);
   expect(trafficLimit(1000,100,0)).toBe(0);
  });
+});
+
+it('keeps perpendicular rail and road graphs separate at a crossing and routes a branch',()=>{
+ const city:City=[...Array.from({length:9},(_,i)=>({x:i+1,z:4,kind:'road' as const,rotation:0,...(i===4?{rail:0 as const}:{})})),...Array.from({length:7},(_,i)=>i+1).filter(z=>z!==4).map(z=>({x:5,z,kind:'rail-track' as const,rotation:0})),{x:6,z:6,kind:'rail-track',rotation:0},{x:7,z:6,kind:'rail-track',rotation:0},{x:4,z:2,kind:'passenger-station',rotation:0},{x:3,z:2,kind:'road',rotation:0},{x:6,z:7,kind:'passenger-station',rotation:0},{x:7,z:7,kind:'road',rotation:0}];
+ const graph=trafficGraph(city),rail=railNetwork(city,12);
+ expect(graph.roads.get('5:4')!.neighbors.sort()).toEqual(['4:4','6:4']);
+ expect(rail.tracks.get('5:4')!.neighbors.sort()).toEqual(['5:3','5:5']);
+ expect(rail.tracks.get('5:6')!.neighbors).toHaveLength(3);
+ expect(findRoute(graph,'1:4','9:4')).toHaveLength(9);
+ const a=rail.stations.find(s=>s.key==='4:2')!,b=rail.stations.find(s=>s.key==='6:7')!;
+ expect(railRoute(rail,a,b)?.map(cellKey)).toEqual(['5:2','5:3','5:4','5:5','5:6','5:7']);
 });

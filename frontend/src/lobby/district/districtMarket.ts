@@ -43,7 +43,7 @@ export function marketProfile(city:City):Profile{
   if(recipe){p.nodes.push({lot,key:cellKey(lot),recipe,access,bonus:lot.kind==='farm'?1:1+n.industrialBonus});p.storage+=recipe.capacity;}
   if(lot.kind==='shop')p.retail+=32*access;
   if(isOffice(lot.kind))p.offices+=jobsFor(lot.kind)*access;
-  if(isRoad(lot.kind))p.maintenance+=roadCosts[lot.kind]??0;
+  if(isRoad(lot.kind))p.maintenance+=(roadCosts[lot.kind]??0)+(lot.rail!==undefined?.30:0);
   else if(isRail(lot.kind))p.maintenance+=.30;
   else if(lot.kind==='bus-stop')p.maintenance+=.6;
   else if(lot.kind==='passenger-station'||lot.kind==='freight-terminal')p.maintenance+=lot.kind==='freight-terminal'?6:4;

@@ -1,4 +1,4 @@
-import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,accessCity,accessLinks,isRail,railDegreeValid} from './districtModel';
+import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,accessCity,accessLinks,isRail,hasRail,roadAllows,railAllows} from './districtModel';
 import type {Cell,City,Kind,Lot} from './districtModel';
 import {analyzeCity} from './districtNeighborhood';
 import {populationReport} from './districtPopulation';
@@ -49,7 +49,7 @@ export function metrics(w:World):Metrics{
   return {l,cap,road,green,n,noise};
  });
  const neighborhoodHappiness=homes.length?Math.max(45,Math.min(100,Math.round(65+20*connected/homes.length+15*bonus/homes.length+5*amenities/homes.length+5*recreation/homes.length-penalty/homes.length))):65;
- const population=populationReport(city,w.size,w.population),jobs=population.employed+population.vacancies,workers=population.workers,employed=population.employed;
+ const population=populationReport(city,w.size,w.population,utilityTransition(w)),jobs=population.employed+population.vacancies,workers=population.workers,employed=population.employed;
  const services=serviceReport(city,w.size,population),utilities=utilityReport(city,w.size,population,utilityTransition(w));
  const employment=workers?Math.round(employed/workers*100):0;
  const state=w.market??initialMarket();
@@ -99,7 +99,7 @@ export function placement(w:World,cell:Cell,kind:Kind|'erase'):Placement{
  return 'ok';
 }
 export function build(w:World,cell:Cell,kind:Kind|'erase',rotation=0):World{
- if(placement(w,cell,kind)!=='ok'||kind==='rail-track'&&!railDegreeValid(w.city,[cell]))return w;
+ if(placement(w,cell,kind)!=='ok')return w;
  const pending=pendingAt(w,cell);
  if(kind==='erase'&&pending)return clearZones({...w,construction:w.construction!.filter(o=>o!==pending),cash:Math.min(1e9,w.cash+(pending.lot.developer?0:Math.floor(building(pending.lot.kind).cost*.75)))},new Set(orderLots(pending).map(cellKey)));
  if(kind!=='erase'&&chapterCareer(w)&&buildDuration(kind)>0){const lot:Lot={...cell,kind,rotation:((Math.trunc(rotation)%4)+4)%4};return clearZones({...w,cash:w.cash-building(kind).cost,construction:[...(w.construction??[]),{lot,readyAt:w.seconds+buildDuration(kind)}]},new Set(orderLots({lot,readyAt:0}).map(cellKey)));}
@@ -114,7 +114,7 @@ export function build(w:World,cell:Cell,kind:Kind|'erase',rotation=0):World{
  const next={...w,city,...(market?{market}:{}),cash:w.mode==='sandbox'?w.cash:Math.min(1e9,w.cash-price)};
  return clearZones({...next,population:Math.min(w.population,metrics(next).capacity)},new Set((kind==='farm'?farmCells(cell):farm?farmCells(farm):[cell]).map(cellKey)));
 }
-export type RoadPreviewCell=Cell&{status:Placement|'existing'};
+export type RoadPreviewCell=Cell&{status:Placement|'existing';crossing?:0|1};
 export type RoadPlan={kind:RouteBuildKind;cells:RoadPreviewCell[];cost:number;count:number;valid:boolean};
 export function roadPath(start:Cell,end:Cell,alternate=false):Cell[]{
  const cells:Cell[]=[{...start}],p={...start};
@@ -126,21 +126,34 @@ export function planRoad(w:World,start:Cell,end:Cell,kind:RouteBuildKind,alterna
  if(kind==='erase')return planErase(w,start,end);
  const cells:RoadPreviewCell[]=[];let count=0,cost=0,valid=true;
  if(!validCell(start,w.size)||!validCell(end,w.size))return {kind,cells,cost,count,valid:false};
- for(const c of roadPath(start,end,alternate)){
+ const path=roadPath(start,end,alternate),pathKeys=new Set(path.map(cellKey));
+ for(const c of path){
   const existing=at(w.city,c);let status:RoadPreviewCell['status'];
-  if(kind==='rail-track'?!!existing&&isRail(existing.kind)&&ownsCell(w,c):(existing&&isRoad(existing.kind)&&ownsCell(w,c))||!existing&&isGateway(c,w.size))status='existing';
-  else {status=placement(w,c,kind);if(status==='ok'){const next=cost+building(kind).cost;if(w.mode==='career'&&next>w.cash)status='funds';else{cost=next;count++;}}}
+  let crossing:0|1|undefined;
+  if(kind==='rail-track'?!!existing&&hasRail(existing)&&ownsCell(w,c):(existing&&isRoad(existing.kind)&&ownsCell(w,c))||!existing&&isGateway(c,w.size))status='existing';
+  else if(existing&&ownsCell(w,c)&&(kind==='rail-track'&&isRoad(existing.kind)&&existing.kind!=='highway'||isRail(existing.kind)&&kind!=='rail-track'&&kind!=='highway')){
+   // A level crossing is only legal where two straight, perpendicular routes intersect.
+   const oldMask=NEIGHBORS.reduce((mask,d,i)=>{const other=at(w.city,{x:c.x+d.x,z:c.z+d.z});return mask|((other&&(kind==='rail-track'?isRoad(other.kind)&&roadAllows(other,c):hasRail(other)&&railAllows(other,c)))?1<<i:0);},0);
+   const newMask=NEIGHBORS.reduce((mask,d,i)=>{const other={x:c.x+d.x,z:c.z+d.z},lot=at(w.city,other);return mask|((pathKeys.has(cellKey(other))||lot&&(kind==='rail-track'?hasRail(lot)&&railAllows(lot,c):isRoad(lot.kind)&&roadAllows(lot,c)))?1<<i:0);},0);
+   if((oldMask===5&&newMask===10||oldMask===10&&newMask===5)&&unlocked(w,kind)&&!cellTerrain(w,c).wet){crossing=(kind==='rail-track'?newMask:oldMask)===5?1:0;status='ok';}else status='occupied';
+  }else status=placement(w,c,kind);
+  if(status==='ok'){const next=cost+building(kind).cost;if(w.mode==='career'&&next>w.cash)status='funds';else{cost=next;count++;}}
   if(status!=='ok'&&status!=='existing')valid=false;
-  cells.push({...c,status});
+  cells.push({...c,status,...(crossing!==undefined?{crossing}:{})});
  }
- if(kind==='rail-track'&&!railDegreeValid(w.city,cells.filter(c=>c.status==='ok'))){valid=false;for(const c of cells)if(c.status==='ok')c.status='occupied';}
+ // Do not create a turn or spur through an existing level crossing.
+ for(const c of cells){const l=at(w.city,c);if(l?.rail===undefined)continue;const allowed=kind==='rail-track'?railAllows:roadAllows;if(NEIGHBORS.some(d=>{const other={x:c.x+d.x,z:c.z+d.z};return pathKeys.has(cellKey(other))&&!allowed(l,other);})){c.status='occupied';valid=false;}}
  return {kind,cells,cost:w.mode==='sandbox'?0:cost,count,valid};
 }
 export function buildRoad(w:World,start:Cell,end:Cell,kind:RouteBuildKind,rotation=0,alternate=false):World{
  if(kind==='erase')return eraseArea(w,start,end);
  const plan=planRoad(w,start,end,kind,alternate);if(!plan.valid||!plan.count)return w;
- const lots:Lot[]=plan.cells.filter(c=>c.status==='ok').map(c=>({x:c.x,z:c.z,kind,rotation:((Math.trunc(rotation)%4)+4)%4}));
- return clearZones({...w,city:[...w.city,...lots],cash:w.cash-plan.cost},new Set(lots.map(cellKey)));
+ const lots:Lot[]=plan.cells.filter(c=>c.status==='ok').map(c=>{
+  const previous=at(w.city,c),r=((Math.trunc(rotation)%4)+4)%4;
+  return c.crossing===undefined?{x:c.x,z:c.z,kind,rotation:r}:{x:c.x,z:c.z,kind:kind==='rail-track'?previous!.kind:kind,rotation:r,rail:c.crossing};
+ });
+ const replaced=new Set(lots.map(cellKey));
+ return clearZones({...w,city:[...w.city.filter(l=>!replaced.has(cellKey(l))),...lots],cash:w.cash-plan.cost},replaced);
 }
 // Select a rectangular area, ignoring empty/unowned tiles and the generated public highway.
 export function planErase(w:World,start:Cell,end:Cell):RoadPlan{
@@ -199,7 +212,7 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
    if(!l||!validCell(l,w.version===1?w.size:next.size)||!ownsCell(next,l)||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||seen.has(cellKey(l)))return null;
    const terrain=cellTerrain(next,l);
    if(isRoad(l.kind)?!terrain.roadable:!terrain.buildable)return null;
-   if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)))return null;seen.add(cellKey(l));city.push({x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{})});
+   if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)))return null;if(l.rail!==undefined&&((l.rail!==0&&l.rail!==1)||!isRoad(l.kind)||l.kind==='highway'))return null;seen.add(cellKey(l));city.push({x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{}),...(l.rail!==undefined?{rail:l.rail as 0|1}:{})});
   }
   if(w.chapter!==undefined){if(mode!=='career'||!Number.isInteger(w.chapter)||w.chapter<0||w.chapter>4||!finite(w.chapterStarted)||w.chapterStarted>w.seconds)return null;const goals=decodeChapterGoals(w.chapterGoals,w.chapter);if(!goals)return null;next.chapter=w.chapter;next.chapterStarted=w.chapterStarted;next.chapterGoals=goals;}
   if(w.guided!==undefined){if(typeof w.guided!=='boolean')return null;next.guided=w.guided;}
@@ -208,7 +221,6 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
   if(w.milestones!==undefined){const milestones=decodeMilestones(w.milestones);if(!milestones)return null;next.milestones=milestones;}
   if(w.projects!==undefined){const projects=decodeProjects(w.projects);if(!projects)return null;next.projects=projects;}
   if(w.market!==undefined){const market=decodeMarket(w.market);if(!market)return null;next={...next,market};}
-  if(!railDegreeValid([],city.filter(l=>isRail(l.kind))))return null;
   next={...next,city};
   if(w.zones!==undefined){const zones=decodeZones(w.zones,next);if(!zones)return null;next.zones=zones;}
   if(w.retool!==undefined){

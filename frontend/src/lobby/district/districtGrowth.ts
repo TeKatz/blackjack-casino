@@ -9,7 +9,7 @@ import {utilityDemand} from './districtUtilities';
 import {projectRemaining} from './districtProjects';
 import {canUnlockBuilding,systemAvailable} from './districtFlow';
 import {chapterCareer,chapterIndex} from './districtChapters';
-import {railFreightSupply} from './districtRail';
+import {railFreightSupply,railRegionalGroups} from './districtRail';
 
 export type GrowthReason='ready'|'housing'|'workers'|'utilities'|'goods'|'inputs'|'road'|'locked'|'land';
 export type Sector='residential'|'commercial'|'industrial';
@@ -51,6 +51,9 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
  for(const lot of city)add(lot,false);
  for(const o of w.construction??[])add(o.lot,true);
  const inboundRail=railFreightSupply(w,m);
+ if(regionalTradeAvailable(w))for(const id of railRegionalGroups(w,m))group(id).external=true;
+ // A worker assigned across the rail network is counted in the destination labor budget only.
+ for(const c of m.population.commutes){if(!c.rail)continue;const from=graph.roads.get(c.home.roads[0])?.component,to=graph.roads.get(c.work.roads[0])?.component;if(from!==undefined&&to!==undefined&&from!==to){group(from).workers=Math.max(0,group(from).workers-c.workers);group(to).workers+=c.workers;}}
  const deficits={power:0,water:0};
  for(const g of groups.values())for(const k of ['power','water'] as const)deficits[k]+=Math.max(0,g.utilities[k]-g.capacity[k]);
  const totalResidents=[...groups.values()].reduce((n,g)=>n+g.residents,0);

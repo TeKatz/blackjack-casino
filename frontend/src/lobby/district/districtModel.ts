@@ -70,6 +70,8 @@ export const PARK_MODELS=["flower_yellowA","flower_purpleB","plant_bushSmall","r
 const natureAssets:ModelAsset[]=[...FOREST_MODELS,...CROP_MODELS,...PARK_MODELS].map(file=>({id:file,pack:'kenney/nature-2.1',file}));
 export const RAIL_MODELS:readonly ModelAsset[]=[
  {id:'rail-corner',pack:'kenney/train-1.1',file:'railroad-corner-small'},
+ {id:'rail-overlay',pack:'kenney/train-1.1',file:'railroad-rail-straight'},
+ {id:'rail-switch-curve',pack:'kenney/train-1.1',file:'railroad-rail-corner-small'},
  ...['train-diesel-b','train-electric-city-a','train-electric-city-b','train-carriage-box','train-carriage-container-blue'].map(file=>({id:file,pack:'kenney/train-1.1',file}))
 ];
 export const MODELS=[...BUILDINGS.filter(b=>b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets,...RAIL_MODELS];
@@ -111,7 +113,7 @@ export const isRecreation=(kind:Kind)=>kind==='botanical-garden'||kind==='civic-
 export const isAccessRoad=(kind:Kind)=>isRoad(kind)&&kind!=='highway';
 export const roadSpeed:Record<RoadKind,number>={'country-road':.6,road:1,avenue:1.6,highway:2.4};
 export type Cell={x:number;z:number};
-export type Lot=Cell & {kind:Kind;rotation:number;developer?:true};
+export type Lot=Cell & {kind:Kind;rotation:number;developer?:true;rail?:0|1};
 export type City=readonly Lot[];
 export const asset=(b:ModelAsset,preview=false)=>'/district/'+b.pack+'/'+(preview?'previews/':'')+b.file+(preview?'.png':'.obj');
 export const validCell=({x,z}:Cell,size=GRID)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=0&&z>=0&&x<size&&z<size;
@@ -243,9 +245,23 @@ export function railShape(mask:number,rotation=0):{id:string;rotation:number}{
  for(let r=0;r<4;r++){const rotated=((12<<r)|(12>>(4-r)))&15;if(mask===rotated)return {id:'rail-corner',rotation:r};}
  return {id:'rail-track',rotation:mask&5?1:0};
 }
+// A crossing stores the railway axis on the original road lot (0=Z, 1=X).
+export const hasRail=(lot:Lot)=>isRail(lot.kind)||lot.rail!==undefined;
+export const railAllows=(lot:Lot,other:Cell)=>lot.rail===undefined|| (lot.rail===0?other.x===lot.x:other.z===lot.z);
+export const roadAllows=(lot:Lot,other:Cell)=>lot.rail===undefined|| (lot.rail===0?other.z===lot.z:other.x===lot.x);
+export function railNeighbors(city:City,lot:Lot):Lot[]{return NEIGHBORS.flatMap(d=>{const other=at(city,{x:lot.x+d.x,z:lot.z+d.z});return other&&hasRail(other)&&railAllows(lot,other)&&railAllows(other,lot)?[other]:[];});}
+export function railMask(city:City,lot:Lot){return roadMask(lot,new Set(railNeighbors(city,lot).map(cellKey)));}
+export function railVisuals(mask:number,rotation=0,crossing=false):{id:string;rotation:number}[]{
+ if(crossing)return [{id:'rail-overlay',rotation}];
+ const count=NEIGHBORS.filter((_,i)=>mask&(1<<i)).length;
+ if(count<=2)return [railShape(mask,rotation)];
+ const shapes:{id:string;rotation:number}[]=[];
+ if((mask&5)===5)shapes.push({id:'rail-track',rotation:1});
+ if((mask&10)===10)shapes.push({id:'rail-track',rotation:0});
+ for(let r=0;r<4;r++){const pair=((12<<r)|(12>>(4-r)))&15;if((mask&pair)===pair)shapes.push({id:'rail-switch-curve',rotation:r});}
+ return shapes;
+}
+// Retained for compatibility with callers: junctions are no longer degree-limited.
 export function railDegreeValid(city:City,cells:readonly Cell[]):boolean{
- const tracks=new Set(city.filter(l=>isRail(l.kind)).map(cellKey));
- for(const c of cells)tracks.add(cellKey(c));
- const affected=cells.flatMap(c=>[c,...NEIGHBORS.map(d=>({x:c.x+d.x,z:c.z+d.z}))]);
- return affected.every(c=>!tracks.has(cellKey(c))||NEIGHBORS.filter(d=>tracks.has(cellKey({x:c.x+d.x,z:c.z+d.z}))).length<=2);
+ return cells.every(c=>{const lot=at(city,c);return !lot||lot.rail===undefined||isAccessRoad(lot.kind);});
 }
