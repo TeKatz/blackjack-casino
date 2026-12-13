@@ -3,6 +3,7 @@ import {accessCity,accessRoadKeys,isRecreation,SERVICE_KINDS} from './districtMo
 import {GOODS,recipes} from './districtMarket';
 import type {Shipment} from './districtMarket';
 import {PROJECTS,initialProjects,projectComplete} from './districtProjects';
+import {hasExternalFreight} from './districtFreight';
 
 export type ChapterProgramState={phase:number;goods:number;riders:number;waterGoods:number};
 export type ProgramRow={id:string;en:string;de:string;target:number;value:number;unit:''|'%'|'$'};
@@ -75,7 +76,7 @@ export function chapterProgramProgress(w:World,m:Metrics,index=w.chapter??0){
  case 6:row('riders','Bus or rail passengers transported after funding','Bus- oder Bahnfahrgäste seit Finanzierung befördert',160,()=>p?.riders??0);employment(50);break;
  case 7:localUtility('water',95);row('waterway','125% water capacity or 80 goods delivered by ship after funding','125% Wasserkapazität oder 80 per Schiff gelieferte Waren seit Finanzierung',100,()=>100*Math.max(pct(m.utilities.capacity.water,m.utilities.demand.water)/125,(p?.waterGoods??0)/80),'%');break;
  case 8:employment(55);localUtility('power',90);localUtility('water',90);row('quality','Residents in neighborhoods of quality 70+','Einwohner in Quartieren mit Qualität 70+',40,()=>qualityShare(m,70),'%');break;
- case 9:row('contract','Completed regional construction contracts','Vollständig abgeschlossene regionale Bauaufträge',1,()=>PROJECTS.filter(project=>projectComplete(project.id,w.projects??initialProjects())).length);employment(50);break;
+ case 9:row('connection','Live regional freight connection','Aktive regionale Frachtanbindung',1,()=>Number(hasExternalFreight(w)));row('contract','Completed regional construction contracts','Vollständig abgeschlossene regionale Bauaufträge',1,()=>PROJECTS.filter(project=>projectComplete(project.id,w.projects??initialProjects())).length);employment(50);break;
  }
  return {definition,rows,current,done,funded:done||!!p,ready:rows.every(r=>r.value>=r.target)};
 }

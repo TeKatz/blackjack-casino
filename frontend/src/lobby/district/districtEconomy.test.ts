@@ -87,6 +87,9 @@ describe('Living Economy and road planning',()=>{
   expect(metrics(w).market.goods.food.sold).toBe(0);
   expect(metrics(w).industryIncome).toBe(0);
   const cargo={from:'4:4',to:'8:4',fromKind:'farm',toKind:'shop',good:'food',amount:3} as const;
+  const campaign:World={...w,mode:'career',chapter:4,chapterSchema:2,chapterStarted:0,chapterGoals:[],cash:100000};
+  const funded=fundChapterProgram(campaign),actual=receiveFreight(funded,cargo);expect(actual.chapterProgram?.goods).toBe(3);
+  expect(receiveFreight(funded,{...cargo,amount:1e9})).toBe(funded);
   const delivered=receiveFreight(w,cargo);expect(delivered).not.toBe(w);
   const next=tick(delivered,5);expect(metrics(next).market.goods.food.sold).toBeGreaterThan(0);
   expect(metrics(next).industryIncome).toBeGreaterThan(0);
