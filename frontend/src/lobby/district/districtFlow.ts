@@ -1,4 +1,4 @@
-import {BUILDINGS,isUtility,isService,isRoad,isOffice,isRecreation,UTILITY_RULES,SERVICE_RULES} from './districtModel';
+import {BUILDINGS,isUtility,isService,isRoad,isRail,isOffice,isRecreation,UTILITY_RULES,SERVICE_RULES} from './districtModel';
 import type {Kind,Category} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
 import {GOODS,recipes} from './districtMarket';
@@ -69,6 +69,9 @@ export function buildingPurpose(kind:Kind,language:'de'|'en'){
  const t=(en:string,de:string)=>language==='de'?de:en,b=BUILDINGS.find(b=>b.id===kind)!;
  if(isUtility(kind))return t('Supplies connected streets. Priority staffing; actual capacity depends on available workers.','Versorgt angeschlossene Straßen. Vorrang bei der Jobvergabe; Kapazität hängt vom verfügbaren Personal ab.');
  if(isService(kind))return t('Improves residential coverage along reachable roads. Staff have priority over private businesses.','Verbessert die Wohngebietsversorgung entlang erreichbarer Straßen. Personal hat Vorrang vor Privatbetrieben.');
+ if(isRail(kind))return t('Connect rail stations with a continuous track. Up to two neighboring track tiles.','Verbinde Bahnhöfe über durchgehende Gleise. Maximal zwei angrenzende Gleisfelder.');
+ if(kind==='passenger-station')return t('Staffed, road-connected stations beside the same track carry existing commuters.','Besetzte, straßenverbundene Bahnhöfe am selben Gleis befördern vorhandene Pendler.');
+ if(kind==='freight-terminal')return t('Road-to-rail goods transfer. Connect to another staffed freight terminal with local demand.','Verlädt Waren zwischen Straße und Schiene. Verbinde einen weiteren besetzten Güterbahnhof mit lokaler Nachfrage.');
  if(isRoad(kind))return kind==='highway'?t('Fast through traffic; no direct building access.','Schneller Durchgangsverkehr; kein direkter Gebäudeanschluss.'):t('Connects homes, jobs, freight and utilities.','Verbindet Wohnhäuser, Arbeitsplätze, Fracht und Versorgung.');
  if(b.capacity)return t('Provides homes for new residents. Roads and greenery improve growth.','Schafft Wohnraum für neue Einwohner. Straßen und Grünflächen fördern Wachstum.');
  if(kind==='shop')return t('Sells food and consumer goods locally; later supplied by truck.','Verkauft Lebensmittel und Konsumgüter lokal; später erfolgt die Versorgung per LKW.');

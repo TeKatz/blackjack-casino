@@ -49,6 +49,9 @@ export const BUILDINGS=[
  {id:'country-road',pack:'roads',file:'road-straight',en:'Country road',de:'Landstraße',category:'infrastructure',cost:15,capacity:0,rank:0},
  {id:'avenue',pack:'roads',file:'road-straight',en:'Main road',de:'Hauptstraße',category:'infrastructure',cost:75,capacity:0,rank:1},
  {id:'highway',pack:'roads',file:'road-straight',en:'Highway',de:'Highway',category:'infrastructure',cost:150,capacity:0,rank:2},
+ {id:'rail-track',pack:'kenney/train-1.1',file:'railroad-straight',en:'Railway track',de:'Bahngleis',category:'infrastructure',cost:65,capacity:0,rank:3},
+ {id:'passenger-station',pack:'commercial',file:'building-b',en:'Passenger station',de:'Personenbahnhof',category:'infrastructure',cost:1200,capacity:0,rank:3},
+ {id:'freight-terminal',pack:'kenney/industrial-2.0',file:'building-j',en:'Rail freight terminal',de:'Güterbahnhof',category:'infrastructure',cost:1700,capacity:0,rank:3},
 ] as const;
 export type ModelAsset={id:string;pack:string;file:string};
 export const ROAD_MODELS=[
@@ -64,7 +67,11 @@ export const FOREST_MODELS=["tree_oak","tree_default","tree_pineTallA","tree_pin
 export const CROP_MODELS=["crops_wheatStageB","crops_cornStageD","crops_leafsStageB","crop_pumpkin"] as const;
 export const PARK_MODELS=["flower_yellowA","flower_purpleB","plant_bushSmall","rock_smallFlatA","flower_redC"] as const;
 const natureAssets:ModelAsset[]=[...FOREST_MODELS,...CROP_MODELS,...PARK_MODELS].map(file=>({id:file,pack:'kenney/nature-2.1',file}));
-export const MODELS=[...BUILDINGS.filter(b=>b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets];
+export const RAIL_MODELS:readonly ModelAsset[]=[
+ {id:'rail-corner',pack:'kenney/train-1.1',file:'railroad-corner-small'},
+ ...['train-diesel-b','train-electric-city-a','train-electric-city-b','train-carriage-box','train-carriage-container-blue'].map(file=>({id:file,pack:'kenney/train-1.1',file}))
+];
+export const MODELS=[...BUILDINGS.filter(b=>b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets,...RAIL_MODELS];
 export function visualHash(x:number,z:number){return ((Math.imul(x+1,73856093)^Math.imul(z+1,19349663))>>>0);}
 export function visualModel(lot:Lot):string{
  const variants=VARIANT_FILES[lot.kind];if(!variants)return lot.kind;
@@ -94,6 +101,9 @@ export const UTILITY_RULES={
  'regional-waterworks':{power:0,water:3400,jobs:18,maintenance:42,clean:true}
 } as const;
 export type UtilityKind=keyof typeof UTILITY_RULES;
+export const isRail=(kind:Kind):kind is 'rail-track'=>kind==='rail-track';
+export type RouteBuildKind=RoadKind|'rail-track'|'erase';
+export const isRailStation=(kind:Kind):kind is 'passenger-station'|'freight-terminal'=>kind==='passenger-station'||kind==='freight-terminal';
 export const isUtility=(kind:Kind):kind is UtilityKind=>Object.prototype.hasOwnProperty.call(UTILITY_RULES,kind);
 export const isOffice=(kind:Kind)=>kind==='office'||kind==='office-tower'||kind==='business-skyscraper';
 export const isRecreation=(kind:Kind)=>kind==='botanical-garden'||kind==='civic-plaza'||kind==='recreation-park';
@@ -224,4 +234,17 @@ export function roadShape(mask:number,rotation=0):{id:string;rotation:number}{
   for(const [id,base] of [['road-end',1],['road',5],['road-bend',6],['road-intersection',7]] as const)if(rotate(base)===mask)return {id,rotation:r};
  }
  return {id:'road',rotation};
+}
+
+// The original small curve joins the negative X and Z sides at a 0.5-tile radius.
+export function railShape(mask:number,rotation=0):{id:string;rotation:number}{
+ if(!mask)return {id:'rail-track',rotation};
+ for(let r=0;r<4;r++){const rotated=((12<<r)|(12>>(4-r)))&15;if(mask===rotated)return {id:'rail-corner',rotation:r};}
+ return {id:'rail-track',rotation:mask&5?1:0};
+}
+export function railDegreeValid(city:City,cells:readonly Cell[]):boolean{
+ const tracks=new Set(city.filter(l=>isRail(l.kind)).map(cellKey));
+ for(const c of cells)tracks.add(cellKey(c));
+ const affected=cells.flatMap(c=>[c,...NEIGHBORS.map(d=>({x:c.x+d.x,z:c.z+d.z}))]);
+ return affected.every(c=>!tracks.has(cellKey(c))||NEIGHBORS.filter(d=>tracks.has(cellKey({x:c.x+d.x,z:c.z+d.z}))).length<=2);
 }

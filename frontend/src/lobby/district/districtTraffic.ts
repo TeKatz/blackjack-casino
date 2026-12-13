@@ -332,6 +332,7 @@ export class DistrictTraffic{
   while(this.accumulator>=STEP){this.step();this.accumulator-=STEP;}
   return this.agents.map(a=>lerpPose(a.previous,a.current,this.accumulator/STEP));
  }
+ get activeShipments():readonly Shipment[]{return this.agents.flatMap(a=>a.cargo?[a.cargo]:[]);}
  get active(){return (this.eligible||!!this.freight||!!this.services?.dispatch.length)&&this.limit>0||this.agents.length>0;}
  get freightStats(){return {active:this.agents.filter(a=>!!a.cargo).length,waiting:this.agents.filter(a=>!!a.cargo&&a.wait>.2).length,completed:this.freightCompleted,cancelled:this.freightCancelled};}
  get serviceStats(){return {active:this.agents.filter(a=>!!a.service).length,waiting:this.agents.filter(a=>!!a.service&&a.wait>.2).length,completed:this.serviceCompleted,cancelled:this.serviceCancelled,averageSeconds:this.serviceCompleted?Math.round(this.serviceSeconds/this.serviceCompleted*10)/10:0};}

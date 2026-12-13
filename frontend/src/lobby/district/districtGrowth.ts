@@ -9,6 +9,7 @@ import {utilityDemand} from './districtUtilities';
 import {projectRemaining} from './districtProjects';
 import {canUnlockBuilding,systemAvailable} from './districtFlow';
 import {chapterCareer,chapterIndex} from './districtChapters';
+import {railFreightSupply} from './districtRail';
 
 export type GrowthReason='ready'|'housing'|'workers'|'utilities'|'goods'|'inputs'|'road'|'locked'|'land';
 export type Sector='residential'|'commercial'|'industrial';
@@ -49,6 +50,7 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
  };
  for(const lot of city)add(lot,false);
  for(const o of w.construction??[])add(o.lot,true);
+ const inboundRail=railFreightSupply(w,m);
  const deficits={power:0,water:0};
  for(const g of groups.values())for(const k of ['power','water'] as const)deficits[k]+=Math.max(0,g.utilities[k]-g.capacity[k]);
  const totalResidents=[...groups.values()].reduce((n,g)=>n+g.residents,0);
@@ -64,6 +66,7 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
   // raw producers and real import access. A circular pair of idle factories
   // cannot magically become a viable supply chain.
   g.viableSupply={...g.inventory};
+  const railStock=inboundRail.get(g.id);if(railStock)for(const k of GOODS)g.viableSupply[k]+=railStock[k];
   const remaining=[...g.producers];
   for(let pass=0;pass<GOODS.length;pass++){
    let changed=false;

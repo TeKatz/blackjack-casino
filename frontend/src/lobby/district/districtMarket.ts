@@ -1,4 +1,4 @@
-import {cellKey,isRoad,at,isService,SERVICE_RULES,isOffice,isRecreation,isUtility,UTILITY_RULES} from './districtModel';
+import {cellKey,isRoad,isRail,at,isService,SERVICE_RULES,isOffice,isRecreation,isUtility,UTILITY_RULES} from './districtModel';
 import type {City,Kind,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 export const GOODS=['food','consumer','materials','industrial','metals','technology'] as const;
@@ -27,6 +27,7 @@ export const recipes:Partial<Record<Kind,{output:Stock;input:Stock;capacity:numb
  metalworks:{output:stock(0,0,0,0,48),input:stock(0,0,14,12),capacity:120},
  'technology-plant':{output:stock(0,0,0,0,0,32),input:stock(0,0,0,14,18),capacity:100},
  'distribution-center':{output:stock(),input:stock(),capacity:400,warehouse:true},
+ 'freight-terminal':{output:stock(),input:stock(),capacity:240,warehouse:true},
  shop:{output:stock(),input:stock(),capacity:80}
 };
 const roadCosts:Partial<Record<Kind,number>>={'country-road':.12,road:.24,avenue:.65,highway:1.2};
@@ -43,6 +44,8 @@ export function marketProfile(city:City):Profile{
   if(lot.kind==='shop')p.retail+=32*access;
   if(isOffice(lot.kind))p.offices+=jobsFor(lot.kind)*access;
   if(isRoad(lot.kind))p.maintenance+=roadCosts[lot.kind]??0;
+  else if(isRail(lot.kind))p.maintenance+=.30;
+  else if(lot.kind==='passenger-station'||lot.kind==='freight-terminal')p.maintenance+=lot.kind==='freight-terminal'?6:4;
   else if(isService(lot.kind))p.maintenance+=SERVICE_RULES[lot.kind].maintenance;
    else if(isUtility(lot.kind))p.maintenance+=UTILITY_RULES[lot.kind].maintenance;
    else if(isRecreation(lot.kind))p.maintenance+=1.2;
