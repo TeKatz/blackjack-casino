@@ -166,7 +166,9 @@ const publicRailCache=new Map<number,Lot[]>(),publicRailKeys=new Map<number,Set<
 // Cut across the north-west corner, not around the outside of the board.
 // Two gently staggered grid bends approximate the requested corner arc.
 export function externalRailLots(size:number):Lot[]{
- if(size<60)return [];
+ // Classic 60-tile maps may have their original settlement in this corner.
+ // Keep their player-built regional edge exits; the public arc belongs to expanded maps.
+ if(size<=60)return [];
  const cached=publicRailCache.get(size);if(cached)return cached;
  const entry=externalRailEntry(size),exit=externalRailExit(size),lots:Lot[]=[{...exit,kind:'rail-track',rotation:1}];
  const midX=Math.round(size*.055),midZ=Math.round(size*.085);
@@ -175,7 +177,7 @@ export function externalRailLots(size:number):Lot[]{
  walk('x',midX);walk('z',midZ);walk('x',entry.x);walk('z',0);
  publicRailCache.set(size,lots);publicRailKeys.set(size,new Set(lots.map(cellKey)));return lots;
 }
-export function isPublicRail(c:Cell,size:number){if(size<60)return false;externalRailLots(size);return publicRailKeys.get(size)!.has(cellKey(c));}
+export function isPublicRail(c:Cell,size:number){if(size<=60)return false;externalRailLots(size);return publicRailKeys.get(size)!.has(cellKey(c));}
 export const isPublicRoute=(c:Cell,size:number)=>isGateway(c,size)||isPublicRail(c,size);
 
 /** A private last-mile connection is NOT a road. Its parent chain stays inside

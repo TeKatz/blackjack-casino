@@ -134,6 +134,7 @@ it('previews and demolishes an area atomically, expands farms once and keeps the
  expect(tracks.gateways.some(g=>g.key===cellKey(exit))).toBe(true);
  expect(tracks.tracks.get(cellKey(entry))?.component).toBe(tracks.tracks.get(cellKey(exit))?.component);
  expect(publicLine.every(l=>l.x>=0&&l.z>=0&&l.x<size&&l.z<size)).toBe(true);
+ expect(externalRailLots(60)).toHaveLength(0);
  expect(tracks.tracks.get(cellKey(adjacent))?.component).toBe(tracks.tracks.get(cellKey(exit))?.component);
  expect(city).toHaveLength(2);
 });

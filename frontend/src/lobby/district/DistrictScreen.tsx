@@ -128,7 +128,7 @@ export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
    const connected=world.city.some(l=>isRoad(l.kind)&&groups.has(graph.roads.get(cellKey(l))?.component??-1));
    return {id:'road:'+g.id,kind:'road',cell:g.cell,direction:g.direction,connected,owned:owned(g.cell),trail:[g.cell]};
   });
-  if(world.size>=60){
+  if(world.size>60){
    const publicLots=externalRailLots(world.size),ends=[externalRailEntry(world.size),externalRailExit(world.size)];
    const groups=new Set(ends.flatMap(c=>{const track=railway.network.tracks.get(cellKey(c));return track?[track.component]:[];}));
    const connected=world.city.some(l=>hasRail(l)&&groups.has(railway.network.tracks.get(cellKey(l))?.component??-1));
