@@ -209,7 +209,12 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
   if(w.market!==undefined){const market=decodeMarket(w.market);if(!market)return null;next={...next,market};}
   next={...next,city};
   if(w.zones!==undefined){const zones=decodeZones(w.zones,next);if(!zones)return null;next.zones=zones;}
-  if(w.retool!==undefined){const r=w.retool;if(!r||typeof r.key!=='string'||(r.key!==''&&!/^\d{1,3}:\d{1,3}$/.test(r.key))||r.kind!==null&&(!privateKind(r.kind)||!recipes[r.kind])||!finite(r.since)||r.since>next.seconds||!finite(r.last)||r.last>next.seconds)return null;next.retool={key:r.key,kind:r.kind,since:r.since,last:r.last};}
+  if(w.retool!==undefined){
+   const r=w.retool;if(!r)return null;
+   const kind=r.kind===null?null:BUILDINGS.find(b=>b.id===r.kind)?.id;
+   if(typeof r.key!=='string'||(r.key!==''&&!/^\d{1,3}:\d{1,3}$/.test(r.key))||kind===undefined||(kind!==null&&(!privateKind(kind)||!recipes[kind]))||!finite(r.since)||r.since>next.seconds||!finite(r.last)||r.last>next.seconds)return null;
+   next.retool={key:r.key,kind,since:r.since,last:r.last};
+  }
   if(w.commissioning!==undefined){if((!chapterCareer(next)&&!next.zones)||!w.commissioning||typeof w.commissioning!=='object'||Array.isArray(w.commissioning)||Object.keys(w.commissioning).length>next.size**2)return null;const commissioning:Record<string,number>={};for(const [key,started] of Object.entries(w.commissioning)){if(!/^\d{1,3}:\d{1,3}$/.test(key)||!finite(started)||started>next.seconds||next.seconds-started>20)return null;commissioning[key]=started;}next.commissioning=commissioning;}
   if(w.construction!==undefined){if((!chapterCareer(next)&&!next.zones)||!Array.isArray(w.construction)||w.construction.length>next.size**2)return null;const orders:ConstructionOrder[]=[];let check:World={...next,mode:'sandbox'};for(const o of w.construction){const l=o?.lot;if(!l||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||!finite(o.readyAt)||o.readyAt<next.seconds||o.readyAt>next.seconds+8||buildDuration(l.kind)<=0||placement(check,l,l.kind)!=='ok')return null;if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)||!next.zones?.some(z=>cellKey(z)===cellKey(l)&&z.type===zoneTypeFor(l.kind))))return null;const order:ConstructionOrder={lot:{x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{})},readyAt:o.readyAt};orders.push(order);check={...check,city:[...check.city,...orderLots(order)]};}next.construction=orders;}
   for(const l of city){if(l.kind==='farm'&&!farmCells(l).every(c=>{const x=at(city,c);return x?.kind===(c.x===l.x&&c.z===l.z?'farm':'farm-field');}))return null;if(l.kind==='farm-field'&&!farmAnchor(city,l))return null;}
