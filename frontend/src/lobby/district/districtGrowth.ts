@@ -8,7 +8,7 @@ import type {Good,Stock} from './districtMarket';
 import {utilityDemand} from './districtUtilities';
 import {projectRemaining} from './districtProjects';
 import {canUnlockBuilding,systemAvailable} from './districtFlow';
-import {chapterCareer,chapterIndex} from './districtChapters';
+import {chapterCareer,chapterReached} from './districtChapters';
 import {railFreightSupply,railRegionalGroups} from './districtRail';
 import {waterFreightSupply,waterRegionalGroups} from './districtWater';
 
@@ -24,7 +24,7 @@ const pair=()=>({power:0,water:0});
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const goodsKinds=Object.keys(recipes) as Kind[];
 const newGroup=(id:number):GrowthGroup=>({id,residents:0,workers:0,jobs:0,pendingJobs:0,housing:0,pendingHousing:0,retail:0,shops:0,officeJobs:0,industryJobs:0,external:false,roadCount:0,demand:stock(),supply:stock(),inventory:stock(),viableSupply:stock(),producers:[],shortage:stock(),utilities:pair(),capacity:pair()});
-export function regionalTradeAvailable(w:World){return !chapterCareer(w)||chapterIndex(w)>=2;}
+export function regionalTradeAvailable(w:World){return !chapterCareer(w)||chapterReached(w,4,2);}
 const forecastCache=new WeakMap<World,{metrics:Metrics;plan:GrowthPlan}>();
 export function planGrowth(w:World,m:Metrics):GrowthPlan{
  const cached=forecastCache.get(w);if(cached?.metrics===m)return cached.plan;
@@ -126,7 +126,8 @@ export function assessGrowth(w:World,m:Metrics,plan:GrowthPlan,cell:Cell,kind:Ki
  // A legacy oversupply of office space must not prevent restoring local
  // goods supply. The workforce allocator fills productive jobs first.
  const productiveLabor=labor+g.officeJobs;
- const employmentBudget=sector==='industrial'||kind==='shop'?productiveLabor:labor;
+ const earlyCommerce=sector==='commercial'&&!systemAvailable(w,'goods');
+ const employmentBudget=sector==='industrial'||kind==='shop'&&!earlyCommerce?productiveLabor:labor;
  const incomingWorkers=Math.floor(Math.min(spareHousing,Math.max(6,g.residents*.10))*.65*.65);
  if(sector==='residential'){
   const starter=g.housing+g.pendingHousing<36;
@@ -139,16 +140,28 @@ export function assessGrowth(w:World,m:Metrics,plan:GrowthPlan,cell:Cell,kind:Ki
  }
  if(!systemAvailable(w,'goods')&&sector==='industrial')return denied('locked');
  const starterShop=kind==='shop'&&!old&&g.shops===0&&g.housing+g.pendingHousing>=8&&g.workers+incomingWorkers>=Math.min(3,jobs);
- if(!starterShop&&(g.residents<8||jobs>Math.max(0,employmentBudget+incomingWorkers)||jobs>0&&employmentBudget<0))return denied('workers');
+ // Until industry unlocks, business is the primary private employment outlet.
+ // Count existing and reserved jobs, not just retail sales, and leave a labor buffer.
+ const jobGap=Math.max(0,Math.ceil(g.workers*.8)-g.jobs-g.pendingJobs);
+ const earlyJobDemand=earlyCommerce&&jobGap>=Math.max(3,Math.ceil(jobs*.4));
+ // An office can open partially staffed; don't require all twenty staff at once.
+ const minimumWorkers=earlyCommerce&&isOffice(kind)&&earlyJobDemand?Math.max(6,Math.ceil(jobs*.4)):jobs;
+ if(!starterShop&&(g.residents<8||minimumWorkers>Math.max(0,employmentBudget+incomingWorkers)||jobs>0&&employmentBudget<0))return denied('workers');
  if(!starterShop&&coverage<.65&&jobs>0)return denied('utilities');
  if(sector==='commercial'){
   if(kind==='shop'){
    const retailGap=Math.max(0,g.residents*.54-g.retail+(old==='shop'?32:0));
-   if(!starterShop&&retailGap<Math.max(3,8-g.residents*.01))return denied('goods');
-   return allowed((starterShop?88:52+Math.min(35,retailGap))*coverage);
+   if(!starterShop&&!earlyJobDemand&&retailGap<Math.max(3,8-g.residents*.01))return denied('goods');
+   return allowed((starterShop?88:Math.max(52+Math.min(35,retailGap),earlyJobDemand?65+Math.min(25,jobGap*2):0))*coverage);
   }
   // Offices are a residual employment outlet, not a way to consume the
   // labor required to make and distribute everyday goods.
+  if(earlyCommerce){
+   if(!earlyJobDemand||jobs<=0||labor<Math.min(jobs,6))return denied('workers');
+   const retailReserve=g.residents*.54>g.retail?6:0;
+   if(labor+incomingWorkers-minimumWorkers<retailReserve)return denied('goods');
+   return allowed((72+Math.min(23,jobGap*1.5))*coverage);
+  }
   const unmetSupply=GOODS.reduce((n,k)=>n+g.shortage[k],0),reserve=g.residents*.54>g.retail?6:0;
   if(labor+incomingWorkers-jobs<reserve||systemAvailable(w,'goods')&&unmetSupply>12&&labor-jobs<Math.max(8,g.workers*.12))return denied('goods');
   if(jobs<=0||labor<Math.min(jobs,6))return denied('workers');

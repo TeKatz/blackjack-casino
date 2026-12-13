@@ -1,6 +1,6 @@
 import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,accessCity,accessLinks,isRail,hasRail,roadAllows,railAllows,isRailStation,stationLots,stationAnchor,stationTrackCell,isWaterBuilding,isWaterDecoration,isShoreBuilding} from './districtModel';
 import type {Cell,City,Kind,Lot} from './districtModel';
-import {analyzeCity} from './districtNeighborhood';
+import {analyzeCity,jobsFor} from './districtNeighborhood';
 import {populationReport} from './districtPopulation';
 import {serviceReport} from './districtServices';
 import {landValues,eligibleDevelopment,evolveCity,awardMilestones,decodeMilestones} from './districtUrban';
@@ -11,7 +11,7 @@ import {initialMarket,marketReport,stepMarket,decodeMarket,recipes} from './dist
 import {utilityReport} from './districtUtilities';
 import type {UtilityReport} from './districtUtilities';
 import {decodeProjects} from './districtProjects';
-import {canUnlockBuilding,growthPace,utilityTransition,starterRetailSupport} from './districtFlow';
+import {canUnlockBuilding,growthPace,utilityTransition,starterRetailSupport,systemAvailable} from './districtFlow';
 import type {ProjectState} from './districtProjects';
 import {chapterCareer,chapterIndex,recordChapterGoals,decodeChapterGoals,migrateChapterProgress,FINAL_CHAPTER} from './districtChapters';
 import type {ChapterGoalId} from './districtChapters';
@@ -55,6 +55,14 @@ export function metrics(w:World):Metrics{
  const employment=workers?Math.round(employed/workers*100):0;
  const state=w.market??initialMarket();
  const market=marketReport(city,w.population,capacity,workers,employed,state,Math.min(100,neighborhoodHappiness+12*services.quality),population.staffing);
+ // Before industrial zoning opens, commercial demand also reflects the need
+ // for new jobs. Existing vacancies and construction already cover that need.
+ if(!systemAvailable(w,'goods')){
+  const reservedJobs=(w.construction??[]).reduce((n,o)=>n+jobsFor(o.lot.kind),0);
+  const employmentGap=workers?Math.max(0,Math.ceil(workers*.8)-jobs-reservedJobs)/workers:0;
+  market.demand.commercial=Math.max(market.demand.commercial,Math.min(100,Math.round(employmentGap*150)));
+  market.demand.industrial=0;
+ }
  const happiness=Math.max(45,Math.min(100,Math.round(neighborhoodHappiness+12*services.quality-9*(1-utilities.quality)-(w.population?8*(1-market.coverage):0)-(workers?Math.min(12,12*Math.max(0,1-employed/workers)):0)-Math.max(0,state.taxes.residential-10)*1.5+Math.max(0,10-state.taxes.residential))));
  // Unemployment is a modest lost growth opportunity, never a loss of residents or money.
  const employmentBoost=.70+.50*(workers?employed/workers:1);

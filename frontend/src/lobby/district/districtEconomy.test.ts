@@ -322,6 +322,22 @@ it('dispatches regional cargo despite continuous local import demand and counts 
 });
 
 it('forecasts pending jobs and production capacity per road component instead of building into a labor or supply surplus',()=>{
+ // Reproduce a phase-II city with one fully staffed shop, enough retail
+ // capacity, but twelve residents seeking work and no industrial zoning.
+ const early:World={...initialWorld('career',41721,12),guided:true,chapter:1,chapterSchema:2,chapterStarted:0,chapterGoals:CHAPTERS[0].goals.map(g=>g.id),population:28,zones:[{x:4,z:2,type:'commercial',density:1}],city:[
+  ...Array.from({length:6},(_,i)=>({x:i+1,z:3,kind:'road' as const,rotation:0})),
+  {x:1,z:2,kind:'house-f',rotation:0},{x:2,z:2,kind:'shop',rotation:0}
+ ]};
+ const em=metrics(early),ep=planGrowth(early,em),site={x:4,z:2};
+ expect(em.employed).toBe(6);expect(em.workers).toBe(18);
+ expect(assessGrowth(early,em,ep,site,'shop','commercial').score).toBeGreaterThan(0);
+ expect(assessGrowth(early,em,ep,site,'office','commercial').score).toBeGreaterThan(0);
+ expect(assessGrowth(early,em,ep,site,'workshop','industrial').reason).toBe('locked');
+ const developing=growZones(early,em);expect(developing.construction?.[0].lot.kind).toBe('shop');
+ const reserved={...developing,construction:[...developing.construction!,{lot:{x:5,z:2,kind:'shop' as const,rotation:0},readyAt:8}]};
+ const rm=metrics(reserved);expect(assessGrowth(reserved,rm,planGrowth(reserved,rm),site,'shop','commercial').score).toBe(0);
+ const industrialOpen={...early,chapter:4};const im=metrics(industrialOpen);
+ expect(assessGrowth(industrialOpen,im,planGrowth(industrialOpen,im),site,'shop','commercial').reason).toBe('goods');
  const w:World={...initialWorld('sandbox',41721,12),population:80,zones:[{x:3,z:2,type:'industrial',density:2},{x:4,z:2,type:'industrial',density:2}],city:[
   ...Array.from({length:8},(_,i)=>({x:i+1,z:3,kind:'road' as const,rotation:0})),
   {x:1,z:2,kind:'house-g',rotation:0},{x:1,z:4,kind:'shop',rotation:0},{x:2,z:4,kind:'wind-turbine',rotation:0},{x:3,z:4,kind:'water-tower',rotation:0},
