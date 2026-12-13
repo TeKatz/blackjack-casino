@@ -1,17 +1,17 @@
-import {BUILDINGS,isUtility} from './districtModel';
+import {BUILDINGS,isUtility,accessCity,accessRoadKeys} from './districtModel';
 import type {Kind} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
 import {GOODS,recipes} from './districtMarket';
-import {PROJECTS,projectComplete,initialProjects} from './districtProjects';
+import {PROJECTS} from './districtProjects';
 import {hasExternalFreight} from './districtFreight';
 
 export const chapterCareer=(w:World)=>w.mode==='career'&&w.chapter!==undefined;
 export const CHAPTERS=[
- {en:'The first settlement',de:'Die erste Siedlung',descriptionEn:'Zone housing and local businesses along roads. Expand electricity and water as demand grows.',descriptionDe:'Weise Wohn- und Gewerbeflächen an Straßen aus. Erweitere Strom und Wasser bei steigendem Bedarf.',unlockEn:'Police, fire, school, health, solar power, larger homes and offices',unlockDe:'Polizei, Feuerwehr, Schule, Gesundheit, Solarstrom, größere Häuser und Büros',goals:[{id:'settlement-residents',en:'Residents',de:'Einwohner',target:24},{id:'settlement-connected',en:'Connected homes',de:'Häuser mit Straßenanschluss',target:3},{id:'settlement-jobs',en:'Filled jobs',de:'Besetzte Arbeitsplätze',target:4}]},
- {en:'A living community',de:'Eine lebendige Gemeinde',descriptionEn:'Build a stable community with jobs and public services.',descriptionDe:'Entwickle eine Gemeinde mit Arbeit und öffentlichen Diensten.',unlockEn:'Farms, workshops, factories, warehouses, waterworks and local freight',unlockDe:'Farmen, Werkstätten, Fabriken, Lager, Wasserwerk und lokale Fracht',goals:[{id:'community-residents',en:'Residents',de:'Einwohner',target:80},{id:'community-jobs',en:'Filled jobs',de:'Besetzte Arbeitsplätze',target:18},{id:'community-service',en:'Best public service coverage %',de:'Beste Dienstabdeckung %',target:50},{id:'community-happiness',en:'Happiness %',de:'Zufriedenheit %',target:80}]},
- {en:'Economic independence',de:'Wirtschaftliche Unabhängigkeit',descriptionEn:'Produce goods locally and connect your industry to shops.',descriptionDe:'Produziere vor Ort und verbinde Betriebe mit Geschäften.',unlockEn:'Power station, metals, higher density and improved logistics',unlockDe:'Kraftwerk, Metalle, höhere Dichte und erweiterte Logistik',goals:[{id:'economy-residents',en:'Residents',de:'Einwohner',target:120},{id:'economy-production',en:'Local production / min',de:'Lokale Produktion / min',target:12},{id:'economy-delivery',en:'Successful local freight delivery',de:'Erfolgreiche lokale Warenlieferung',target:1},{id:'economy-storage',en:'Storage capacity',de:'Lagerkapazität',target:100}]},
- {en:'Modern infrastructure',de:'Moderne Infrastruktur',descriptionEn:'Build your own utility network and grow a productive city.',descriptionDe:'Baue eine eigene Versorgung und entwickle deine Stadt weiter.',unlockEn:'Regional utility plants, technology, regional projects and advanced industry',unlockDe:'Regionale Versorgungsanlagen, Technologie, regionale Aufträge und fortgeschrittene Industrie',goals:[{id:'modern-residents',en:'Residents',de:'Einwohner',target:250},{id:'modern-power',en:'Connected local power capacity',de:'Angeschlossene lokale Stromkapazität',target:100},{id:'modern-water',en:'Connected local water capacity',de:'Angeschlossene lokale Wasserkapazität',target:100},{id:'modern-jobs',en:'Filled jobs',de:'Besetzte Arbeitsplätze',target:60}]},
- {en:'Regional significance',de:'Regionale Bedeutung',descriptionEn:'Make your city part of the wider region. Keep building at your own pace.',descriptionDe:'Mach deine Stadt zu einem Teil der Region. Entwickle sie in deinem Tempo weiter.',unlockEn:'All current content available',unlockDe:'Alle bisherigen Inhalte verfügbar',goals:[{id:'region-residents',en:'Residents',de:'Einwohner',target:500},{id:'region-connection',en:'Highway freight connection',de:'Highway-Frachtanbindung',target:1},{id:'region-project',en:'Completed regional contract',de:'Abgeschlossener Regionalauftrag',target:1}]}
+ {en:'The first settlement',de:'Die erste Siedlung',descriptionEn:'Zone housing and local businesses along roads. Expand electricity and water as demand grows.',descriptionDe:'Weise Wohn- und Gewerbeflächen an Straßen aus. Erweitere Strom und Wasser bei steigendem Bedarf.',unlockEn:'Police, fire, school, health, solar power, larger homes and offices',unlockDe:'Polizei, Feuerwehr, Schule, Gesundheit, Solarstrom, größere Häuser und Büros',goals:[{id:'settlement-residents',en:'Residents',de:'Einwohner',target:24},{id:'settlement-connected',en:'Connected residents',de:'Einwohner mit Straßenanschluss',target:20},{id:'settlement-jobs',en:'Filled jobs',de:'Besetzte Arbeitsplätze',target:4}]},
+ {en:'A living community',de:'Eine lebendige Gemeinde',descriptionEn:'Build a stable community with jobs and public services.',descriptionDe:'Entwickle eine Gemeinde mit Arbeit und öffentlichen Diensten.',unlockEn:'Farms, workshops, factories, warehouses, waterworks and local freight',unlockDe:'Farmen, Werkstätten, Fabriken, Lager, Wasserwerk und lokale Fracht',goals:[{id:'community-residents',en:'Residents',de:'Einwohner',target:80},{id:'community-jobs',en:'Filled jobs',de:'Besetzte Arbeitsplätze',target:18},{id:'community-service',en:'Best public service coverage %',de:'Beste Dienstabdeckung %',target:65},{id:'community-happiness',en:'Happiness %',de:'Zufriedenheit %',target:80}]},
+ {en:'Economic independence',de:'Wirtschaftliche Unabhängigkeit',descriptionEn:'Produce goods locally and connect your industry to shops.',descriptionDe:'Produziere vor Ort und verbinde Betriebe mit Geschäften.',unlockEn:'Power station, metals, higher density and improved logistics',unlockDe:'Kraftwerk, Metalle, höhere Dichte und erweiterte Logistik',goals:[{id:'economy-residents',en:'Residents',de:'Einwohner',target:120},{id:'economy-production',en:'Local production / min',de:'Lokale Produktion / min',target:12},{id:'economy-delivery',en:'Successful local freight delivery',de:'Erfolgreiche lokale Warenlieferung',target:1},{id:'economy-storage',en:'Connected storage capacity',de:'Angeschlossene Lagerkapazität',target:100}]},
+ {en:'Modern infrastructure',de:'Moderne Infrastruktur',descriptionEn:'Build your own utility network and grow a productive city.',descriptionDe:'Baue eine eigene Versorgung und entwickle deine Stadt weiter.',unlockEn:'Regional utility plants, technology, regional projects and advanced industry',unlockDe:'Regionale Versorgungsanlagen, Technologie, regionale Aufträge und fortgeschrittene Industrie',goals:[{id:'modern-residents',en:'Residents',de:'Einwohner',target:250},{id:'modern-power',en:'Electricity coverage %',de:'Stromversorgung %',target:90},{id:'modern-water',en:'Water coverage %',de:'Wasserversorgung %',target:90},{id:'modern-jobs',en:'Filled jobs',de:'Besetzte Arbeitsplätze',target:60}]},
+ {en:'Regional significance',de:'Regionale Bedeutung',descriptionEn:'Make your city part of the wider region. Keep building at your own pace.',descriptionDe:'Mach deine Stadt zu einem Teil der Region. Entwickle sie in deinem Tempo weiter.',unlockEn:'All current content available',unlockDe:'Alle bisherigen Inhalte verfügbar',goals:[{id:'region-residents',en:'Residents',de:'Einwohner',target:500},{id:'region-connection',en:'Highway freight connection',de:'Highway-Frachtanbindung',target:1},{id:'region-project',en:'Goods delivered to regional projects',de:'Waren an Regionalprojekte geliefert',target:60}]}
 ] as const;
 export type ChapterGoalId=typeof CHAPTERS[number]['goals'][number]['id'];
 type GoalDef={id:ChapterGoalId;en:string;de:string;target:number};
@@ -28,16 +28,16 @@ export function buildingChapter(kind:Kind):number{
 export function chapterGoalValue(id:ChapterGoalId,w:World,m:Metrics):number{
  switch(id){
  case 'settlement-residents':case 'community-residents':case 'economy-residents':case 'modern-residents':case 'region-residents':return Math.floor(w.population);
- case 'settlement-connected':return m.connected;
+ case 'settlement-connected':return m.population.connectedResidents;
  case 'settlement-jobs':case 'community-jobs':case 'modern-jobs':return m.employed;
  case 'community-service':return Math.round(100*Math.max(...Object.values(m.services.summary).map(s=>s.coverage)));
  case 'community-happiness':return m.happiness;
  case 'economy-production':return Math.floor(GOODS.reduce((n,g)=>n+m.market.goods[g].production,0));
  case 'economy-delivery':return w.chapterGoals?.includes(id)?1:0;
- case 'economy-storage':return w.city.reduce((n,l)=>n+(recipes[l.kind]?.warehouse?recipes[l.kind]!.capacity:0),0);
- case 'modern-power':case 'modern-water':return Math.floor([...m.utilities.facilities.values()].reduce((sum,f)=>sum+(f.connected?f.capacity[id==='modern-power'?'power':'water']:0),0));
+ case 'economy-storage':{const city=accessCity(w.city,w.zones);return city.reduce((n,l)=>n+(recipes[l.kind]?.warehouse&&accessRoadKeys(city,l).length?recipes[l.kind]!.capacity:0),0);}
+ case 'modern-power':case 'modern-water':{const key=id==='modern-power'?'power':'water';return [...m.utilities.facilities.values()].some(f=>f.connected&&f.capacity[key]>0)&&m.population.residents>=80?Math.floor(m.utilities.coverage[key]*100):0;}
  case 'region-connection':return hasExternalFreight(w)?1:0;
- case 'region-project':return PROJECTS.some(p=>projectComplete(p.id,w.projects??initialProjects()))?1:0;
+ case 'region-project':return Math.floor(PROJECTS.reduce((n,p)=>n+GOODS.reduce((s,g)=>s+Math.min(p.required[g],w.projects?.delivered[p.id]?.[g]??0),0),0));
  }
 }
 export function chapterProgress(w:World,m:Metrics,index=chapterIndex(w)):ChapterProgress[]{
@@ -76,17 +76,17 @@ export function chapterAdvice(goals:readonly ChapterProgress[],language:'de'|'en
  const g=goals.find(g=>g.value<g.target);if(!g)return '';
  const t=(en:string,de:string)=>language==='de'?de:en;
  switch(g.id){
- case 'settlement-connected':return t('Zone housing alongside connected streets and allow time for construction.','Weise Wohnflächen an angeschlossenen Straßen aus und gib dem Bau Zeit.');
+ case 'settlement-connected':return t('Zone housing along streets and let at least 20 connected residents move in.','Weise Wohnflächen entlang von Straßen aus und lass mindestens 20 angeschlossene Einwohner einziehen.');
  case 'settlement-jobs':case 'community-jobs':case 'modern-jobs':return t('Connect shops, offices or other available workplaces to homes.','Verbinde Geschäfte, Büros oder andere verfügbare Arbeitsplätze mit Wohngebieten.');
  case 'community-service':return t('Place a public service near occupied homes. Use its coverage preview.','Platziere einen öffentlichen Dienst nahe bewohnter Häuser. Nutze die Abdeckungsvorschau.');
  case 'community-happiness':return t('Improve street access, add greenery and provide services.','Verbessere Straßenanschlüsse, ergänze Grünflächen und öffentliche Dienste.');
  case 'economy-production':return t('A connected farm or workshop with workers produces local goods.','Eine angeschlossene Farm oder Werkstatt mit Personal produziert lokale Waren.');
  case 'economy-delivery':return t('Connect local producers to shops, processors or warehouses. Trucks deliver automatically.','Verbinde lokale Erzeuger mit Geschäften, Betrieben oder Lagern. LKW liefern automatisch.');
  case 'economy-storage':return t('Build a connected warehouse to buffer goods.','Baue ein angeschlossenes Lager, um Waren zwischenzuspeichern.');
- case 'modern-power':return t('Add staffed power facilities connected to streets.','Ergänze bemannte Stromanlagen mit Straßenanschluss.');
- case 'modern-water':return t('Connect water towers or waterworks to streets.','Schließe Wassertürme oder Wasserwerke an Straßen an.');
+ case 'modern-power':return t('Maintain at least 90% electricity coverage with a connected local plant.','Erreiche mindestens 90 % Stromversorgung mit einer angeschlossenen lokalen Anlage.');
+ case 'modern-water':return t('Maintain at least 90% water coverage with a connected local facility.','Erreiche mindestens 90 % Wasserversorgung mit einer angeschlossenen lokalen Anlage.');
  case 'region-connection':return t('Connect a local producer or warehouse to the north-edge highway.','Verbinde einen Erzeuger oder ein Lager mit dem Highway am Nordrand.');
- case 'region-project':return t('Accept a voluntary regional project and let surplus goods be delivered.','Nimm einen freiwilligen Regionalauftrag an und lass Überschüsse automatisch liefern.');
+ case 'region-project':return t('Accept a regional project and deliver 60 units. Completing the entire contract is optional.','Nimm einen Regionalauftrag an und liefere 60 Wareneinheiten. Der vollständige Abschluss ist freiwillig.');
  default:return t('Add connected housing and give residents time to move in.','Ergänze angeschlossenen Wohnraum und gib Einwohnern Zeit zum Einziehen.');
  }
 }

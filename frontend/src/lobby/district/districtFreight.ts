@@ -26,6 +26,7 @@ function bestRoute(graph:TrafficGraph,from:Stop,to:Stop):readonly string[]|null{
 }
 export class FreightDispatcher{
  private cursor=0;
+ private projectTurn=0;
  next(w:World,graph:TrafficGraph,active:readonly Shipment[]):FreightTrip|null{
   const state=w.market??initialMarket(),p=marketProfile(accessCity(w.city,w.zones)),access=stops(graph,w);
   const external:Stop[]=(chapterCareer(w)&&chapterIndex(w)<4?[]:gatewayCells(w.size)).flatMap(c=>{const key=cellKey(c),r=graph.roads.get(key);return r?[{key:null,lot:{...c,kind:r.kind,rotation:0},roads:[key]}]:[];});
@@ -44,6 +45,30 @@ export class FreightDispatcher{
   if(!candidates.length)return null;
   const suppliers=new Map<Good,typeof candidates>();for(const g of GOODS)suppliers.set(g,candidates.filter(n=>available(n,g)>=3));
   const start=this.cursor++%candidates.length,scan=Math.min(24,candidates.length);
+  const project=w.projects?.active;
+  const projectTrip=():FreightTrip|null=>{
+  // Second: one active regional project draws only local output surplus.
+  // Active truck reservations prevent duplicate deliveries and protect local stocks.
+  if(project&&!w.projects?.paused){
+   for(const g of GOODS){
+    const reserved=active.filter(a=>a.projectId===project&&a.good===g).reduce((sum,a)=>sum+a.amount,0);
+    const remaining=projectRemaining(w,project,g)-reserved;if(remaining<=1e-8)continue;
+    for(let i=0;i<candidates.length;i++){
+     const from=candidates[(start+i)%candidates.length];
+     if(!from.recipe.warehouse&&!from.recipe.output[g])continue;
+     const sourceComponents=new Set(access.get(from.key)!.roads.map(k=>graph.roads.get(k)!.component));
+     const localNeed=candidates.some(n=>n.key!==from.key&&!n.recipe.warehouse&&needed(n,g)>2&&access.get(n.key)!.roads.some(k=>sourceComponents.has(graph.roads.get(k)!.component)));
+     const surplus=Math.max(0,available(from,g)-(localNeed?Math.min(6,from.recipe.capacity*.10):0));
+     if(surplus<Math.min(3,remaining))continue;
+     for(const to of external){const result=order(access.get(from.key)!,to,g,Math.min(CAPACITY,surplus,remaining),project);if(result)return result;}
+    }
+   }
+  }
+   return null;
+  };
+  // Contracts get every third opportunity; other opportunities prefer local needs.
+  const scheduled=!!project&&!w.projects?.paused&&this.projectTurn++%3===0;
+  if(scheduled){const trip=projectTrip();if(trip)return trip;}
   // First: feed local processors and retailers. Try nearby suppliers before the outside highway.
   for(let i=0;i<scan;i++){
    const to=candidates[(start+i)%candidates.length];if(to.recipe.warehouse)continue;
@@ -53,22 +78,7 @@ export class FreightDispatcher{
     for(const from of external){const result=order(from,access.get(to.key)!,g,Math.min(CAPACITY,room));if(result)return result;}
    }
   }
-  // Second: one active regional project draws only local output surplus.
-  // Active truck reservations prevent duplicate deliveries and protect local stocks.
-  const project=w.projects?.active;
-  if(project&&!w.projects?.paused){
-   for(const g of GOODS){
-    const reserved=active.filter(a=>a.projectId===project&&a.good===g).reduce((sum,a)=>sum+a.amount,0);
-    const remaining=projectRemaining(w,project,g)-reserved;if(remaining<=1e-8)continue;
-    for(let i=0;i<scan;i++){
-     const from=candidates[(start+i)%candidates.length];
-     if(!from.recipe.warehouse&&!from.recipe.output[g])continue;
-     const surplus=Math.max(0,available(from,g)-Math.min(24,from.recipe.capacity*.25));
-     if(surplus<Math.min(3,remaining))continue;
-     for(const to of external){const result=order(access.get(from.key)!,to,g,Math.min(CAPACITY,surplus,remaining),project);if(result)return result;}
-    }
-   }
-  }
+  if(!scheduled){const trip=projectTrip();if(trip)return trip;}
   // Third: use reachable warehouses as buffers, or export surplus if a truck can reach the edge.
   for(let i=0;i<scan;i++){
    const from=candidates[(start+i)%candidates.length];
@@ -82,6 +92,19 @@ export class FreightDispatcher{
   }
   return null;
  }
+}
+export type ProjectGoodStatus={good:Good;remaining:number;reachableStock:number;producers:number;connectedProducers:number;staffedProducers:number;waitingInputs:boolean};
+export function projectSupplyStatus(w:World,staffing:ReadonlyMap<string,number>):ProjectGoodStatus[]{
+ const id=w.projects?.active;if(!id)return [];
+ const city=accessCity(w.city,w.zones),graph=trafficGraph(networkCity(city,w.size)),access=stops(graph,w),state=w.market??initialMarket();
+ const external=new Set(gatewayCells(w.size).map(cellKey).flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];}));
+ const reachable=(key:string)=>access.get(key)?.roads.some(k=>external.has(graph.roads.get(k)!.component))??false;
+ const nodes=marketProfile(city).nodes;
+ return GOODS.filter(g=>projectRemaining(w,id,g)>1e-8).map(g=>{
+  const producers=nodes.filter(n=>n.recipe.output[g]>0),connected=producers.filter(n=>reachable(n.key)),staffed=connected.filter(n=>(staffing.get(n.key)??0)>0);
+  const reachableStock=nodes.reduce((sum,n)=>sum+(reachable(n.key)?nodeStock(state,n.key,n.lot.kind).output[g]:0),0);
+  return {good:g,remaining:projectRemaining(w,id,g),reachableStock,producers:producers.length,connectedProducers:connected.length,staffedProducers:staffed.length,waitingInputs:staffed.length>0&&staffed.every(n=>GOODS.some(k=>n.recipe.input[k]>0&&nodeStock(state,n.key,n.lot.kind).input[k]<.1))};
+ });
 }
 export function receiveFreight(w:World,cargo:Shipment):World{
  if(cargo.projectId&&!canCreditProject(w,cargo))return w;

@@ -115,7 +115,7 @@ export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
    frame.current=0;
    const r=renderer.current;if(!r)return;
    const s=drawState.current,tr=transition.current;
-   const enabled=s.status==='ready',stopped=s.paused||s.menuOpen||s.landOpen||s.economyOpen;
+   const enabled=s.status==='ready',stopped=s.paused||s.menuOpen||s.landOpen;
    const poses=traffic.current.advance(now,networkCity(accessCity(s.world.city,s.world.zones),s.world.size),s.world.population,enabled,stopped,{next:(graph,active)=>freight.current.next(worldRef.current,graph,active),arrived:cargo=>{const before=worldRef.current,next=receiveFreight(before,cargo);if(next!==before){worldRef.current=next;setWorld(next);}}},s.trafficEnabled&&s.motion,s.populationPlan,s.trafficEnabled&&s.motion?s.servicePlan:undefined);
    trafficPoses.current=s.motion&&s.trafficEnabled?poses:poses.filter(p=>p.kind==='truck');
    const continuous=!stopped&&s.status==='ready'&&(traffic.current.active||s.motion&&r.hasVisibleWater);
@@ -177,14 +177,14 @@ export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
  },[playing]);
  useEffect(redraw,[world.city,world.size,hover,kind,rotation,permit,status,menuOpen,buildingActive,messages,viewMode,trafficEnabled,paused,motion,world.population,world.parcels,world.construction,world.seconds,landOpen,economyOpen,roadPreview,serviceKind,m.services,activeService,servicePreview,m.urban,m.utilities,activeUtility,world.zones,zoningActive,hoverZone,zonePreview]);
  useEffect(()=>{
-  if(!playing||paused||menuOpen||landOpen||economyOpen||status!=='ready')return;
+  if(!playing||paused||menuOpen||landOpen||status!=='ready')return;
   let last=performance.now();
   const id=window.setInterval(()=>{const now=performance.now(),seconds=(now-last)/1000;last=now;const before=worldRef.current,next=tick(before,seconds);
    if(next.city!==before.city){const old=new Map(before.city.map(l=>[cellKey(l),l.kind])),layout=analyzeCity(accessCity(next.city,next.zones));const changed=next.city.filter(l=>old.get(cellKey(l))!==l.kind&&l.kind!=='farm-field');for(const lot of changed.slice(0,24)){const n=layout.lots.get(cellKey(lot))!;if(motion){const effect:BuildEffect={kind:'build',lot,start:now,model:visualModel(lot),rotation:n.zone==='nature'?lot.rotation:frontage(n)};effects.current=[...effects.current.filter(e=>cellKey(e.lot)!==cellKey(lot)),effect].slice(-24);}feedback.current=[...feedback.current,{id:++feedbackId.current,cell:lot,label:old.has(cellKey(lot))?t('Developed','Aufgewertet'):t('Completed','Fertiggestellt'),positive:true,start:now}].slice(-12);}if(changed.length)setMessages(feedback.current);}
    worldRef.current=next;setWorld(next);
   },1000);
   return()=>window.clearInterval(id);
- },[playing,paused,status,menuOpen,landOpen,economyOpen,motion,language]);
+ },[playing,paused,status,menuOpen,landOpen,motion,language]);
  useEffect(()=>{
   if(!playing)return;
   if(world.rank>previousRank.current&&world.mode==='career'&&!chapterCareer(world))setRankNotice(world.rank);
@@ -293,7 +293,7 @@ export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
  const inspectedValue=inspection?m.urban.values.get(cellKey(inspection)):undefined;
  const labels={ok:t('Ready to build','Baubereit'),occupied:t('Occupied','Belegt'),outside:t('Select a plot','Feld auswählen'),empty:t('Empty plot','Leeres Feld'),locked:t('Rank locked','Rang erforderlich'),funds:t('Not enough funds','Zu wenig Kapital'),land:t('Buy this parcel first','Parzelle zuerst kaufen'),water:t('Water · roads only','Wasser · nur Straßen'),slope:t('Slope too steep','Hang zu steil')};
  return <section className="district-screen" data-playing={playing} data-motion={motion} aria-label="Midnight District">
-  {!playing&&<header className="district-header"><button type="button" onClick={()=>playing?menu():onBack()}>← {playing?t('Main menu','Hauptmenü'):t('Casino lobby','Casino-Lobby')}</button><strong>MIDNIGHT DISTRICT</strong><span className="district-muted">GROWTH & BALANCE · 0.14.2</span></header>}
+  {!playing&&<header className="district-header"><button type="button" onClick={()=>playing?menu():onBack()}>← {playing?t('Main menu','Hauptmenü'):t('Casino lobby','Casino-Lobby')}</button><strong>MIDNIGHT DISTRICT</strong><span className="district-muted">REGIONAL FLOW · 0.14.3</span></header>}
   {!playing?<main className="district-menu"><div><small className="district-muted">{t('YOUR CITY. YOUR PACE.','DEINE STADT. DEIN TEMPO.')}</small><h1>Midnight<br/>District</h1><p>{t('Build a quiet neighborhood and watch it grow into a city. Play with a treasury and milestones or create freely in the sandbox.','Baue ein ruhiges Viertel und sieh zu, wie daraus eine Stadt wird. Spiele mit Stadtkasse und Meilensteinen oder gestalte frei im Sandbox-Modus.')}</p><div className="district-menu-actions">{(['career','sandbox'] as const).map(mode=><div className="district-mode-choice" key={mode}><button type="button" className={mode==='career'?'district-primary':''} onClick={()=>begin(mode)}><strong>{mode==='career'?t('Career','Karriere'):t('Sandbox','Sandbox')}</strong><span>{saves[mode]?t('Continue city','Stadt fortsetzen'):t('Build a city','Stadt bauen')}</span></button>{saves[mode]&&<button type="button" onClick={()=>begin(mode,true)}>{t('New','Neu')}</button>}</div>)}<button type="button" onClick={onBack}>{t('Back to lobby','Zurück zur Lobby')}</button></div><p className="district-muted">{t('Separate autosaves for career and sandbox. The simulation pauses when you leave.','Getrennte automatische Spielstände für Karriere und Sandbox. Die Simulation pausiert beim Verlassen.')}</p>{saveError&&<p role="alert">{t('Saving failed. Check local storage.','Speichern fehlgeschlagen. Prüfe den lokalen Speicher.')}</p>}</div><div className="district-menu-art"><DistrictTileArt/></div></main>:
   <><div className="district-hud district-city-first" aria-label={t('City statistics','Stadtstatistik')}>
   <div className="district-compact-stat" data-stat="treasury" title={t("Income / min","Einnahmen / min")+" "+money(m.income)}><UiIcon name="treasury"/><div className="district-stat-copy"><small>{t('Treasury','Stadtkasse')}</small><strong className="district-cash">{world.mode==='sandbox'?'∞':<AnimatedValue value={world.cash} format={money} motion={motion} reactive/>}</strong><span className="district-stat-trend" data-trend={m.income>=0?'up':'down'}>{world.mode==='sandbox'?t('Sandbox','Sandbox'):(m.income>=0?'+':'−')+money(Math.abs(m.income))+'/min'}</span></div></div>
@@ -310,7 +310,7 @@ export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
    <button type="button" className="district-chapter-compact" data-ready={chapterDone} aria-expanded={chapterExpanded} aria-controls="district-chapter-objectives" onClick={()=>setChapterExpanded(v=>!v)} title={t('Show or hide chapter objectives','Kapitelziele ein- oder ausklappen')}>
     <span><small>{t('CHAPTER','KAPITEL')} {chapter+1}/{CHAPTERS.length}</small><b><span key={chapter+':'+completedGoals} className="district-goal-pulse">{completedGoals}/{chapterGoals.length}</span><span className="district-chapter-chevron"><UiIcon name="arrow"/></span></b></span>
     <strong><UiIcon name="chapter"/>{chapterData[language]}</strong><span className="district-chapter-progress"><i style={{width:100*completedGoals/chapterGoals.length+'%'}}/></span>
-    <small className="district-chapter-next">{chapterDone?(chapter===4?t('Completed','Abgeschlossen'):t('Next chapter ready','Nächstes Kapitel bereit')):nextGoal?nextGoal[language]+' · '+populationLabel(nextGoal.value)+' / '+populationLabel(nextGoal.target):''}</small>
+    <small className="district-chapter-next">{chapterDone?(chapter===CHAPTERS.length-1?t('Completed','Abgeschlossen'):t('Next chapter ready','Nächstes Kapitel bereit')):nextGoal?nextGoal[language]+' · '+populationLabel(nextGoal.value)+' / '+populationLabel(nextGoal.target):''}</small>
    </button>
    <div id="district-chapter-objectives" className="district-chapter-reveal" inert={!chapterExpanded} aria-hidden={!chapterExpanded}><div className="district-chapter-reveal-clip"><div className="district-chapter-expanded">
     <div className="district-chapter-goal-list">{chapterGoals.map(g=><div key={g.id} className="district-chapter-objective" data-complete={g.value>=g.target}><span className="district-chapter-objective-icon">{g.value>=g.target?<UiIcon name="check"/>:'○'}</span><div><span title={g[language]}>{g[language]}</span><div className="district-chapter-progress"><i style={{width:100*Math.min(1,g.value/g.target)+'%'}}/></div></div><b>{populationLabel(g.value)}/{populationLabel(g.target)}</b></div>)}</div>

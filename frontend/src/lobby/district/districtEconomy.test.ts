@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {build,buildRoad,planRoad,planErase,eraseArea,changeTax,canExpand,decodeWorld,expand,initialWorld,loadWorld,metrics,saveWorld,tick,unlocked,placement} from './districtEconomy';
-import {FreightDispatcher,receiveFreight} from './districtFreight';
+import {FreightDispatcher,receiveFreight,projectSupplyStatus} from './districtFreight';
 import {DistrictTraffic,trafficGraph,trafficLimit} from './districtTraffic';
 import {networkCity,accessCity,accessRoadKeys} from './districtModel';
 import {populationReport} from './districtPopulation';
@@ -298,4 +298,21 @@ it('reserves reachable essential jobs ahead of private employment and keeps traf
  const sim=new DistrictTraffic(),one={...w,population:1};const onePlan=metrics(one).population;
  for(let i=0;i<100;i++)sim.advance(i*100,networkCity(one.city,one.size),1,true,false,{next:()=>null,arrived:()=>{}},true,onePlan);
  expect(sim.stats.vehicles).toBe(0);
+});
+
+it('dispatches regional cargo despite continuous local import demand and counts actual deliveries towards chapter V',()=>{
+ let w:World={...initialWorld('sandbox',41721,12),rank:8};
+ const x=Math.floor(w.size/2);
+ // Synthetic road graph: independent of the legacy parcel/terrain fixture.
+ w={...w,city:[...Array.from({length:5},(_,i)=>({x,z:i+1,kind:'road' as const,rotation:0})),{x:x-1,z:2,kind:'materials-plant',rotation:0},{x:x+1,z:3,kind:'shop',rotation:0}]};
+ w=acceptProject(w,'regional-depot');
+ w={...w,market:{...initialMarket(),nodes:{[cellKey({x:x-1,z:2})]:{kind:'materials-plant',input:stock(),output:stock(0,0,120)}}}};
+ const graph=trafficGraph(networkCity(w.city,w.size)),dispatcher=new FreightDispatcher();
+ const first=dispatcher.next(w,graph,[]);expect(first?.cargo.projectId).toBe('regional-depot');
+ const second=dispatcher.next(w,graph,first?[first.cargo]:[]);expect(second?.cargo.projectId).toBeUndefined();expect(second?.cargo.to).not.toBeNull();
+ expect(projectSupplyStatus(w,new Map()).find(v=>v.good==='materials')?.reachableStock).toBe(120);
+ if(!first)throw Error('missing project truck');
+ const delivered=receiveFreight(w,first.cargo);expect(delivered.projects?.delivered['regional-depot']?.materials).toBe(12);
+ const career:World={...delivered,mode:'career',chapter:4,chapterStarted:0,chapterGoals:CHAPTERS.slice(0,4).flatMap<ChapterGoalId>(c=>c.goals.map(g=>g.id))};
+ expect(chapterProgress(career,metrics(career)).find(g=>g.id==='region-project')?.value).toBe(12);
 });

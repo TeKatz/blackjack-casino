@@ -6,6 +6,7 @@ import {canUnlockBuilding,systemAvailable} from './districtFlow';
 import {chapterCareer,chapterIndex} from './districtChapters';
 import {jobsFor} from './districtNeighborhood';
 import {recipes,GOODS} from './districtMarket';
+import {projectRemaining} from './districtProjects';
 
 export const ZONE_TYPES=['residential','commercial','industrial'] as const;
 export type ZoneType=typeof ZONE_TYPES[number];
@@ -82,11 +83,11 @@ const candidateKind=(w:World,z:ZoneCell,m:Metrics):Kind|undefined=>{
  const choices=available(w,z);if(!choices.length)return;
  if(z.type==='industrial'){
   // Favor the unlocked recipe whose output is currently short; no automatic warehouses or farms.
-  return [...choices].sort((a,b)=>shortage(b,m)-shortage(a,m)||definition(a).cost-definition(b).cost)[0];
+  return [...choices].sort((a,b)=>shortage(w,b,m)-shortage(w,a,m)||definition(a).cost-definition(b).cost)[0];
  }
  return choices[0];
 };
-function shortage(k:Kind,m:Metrics){const r=recipes[k];if(!r)return 0;return GOODS.reduce((n,g)=>n+(r.output[g]>0?Math.max(0,m.market.goods[g].demand+m.market.goods[g].industrialUse-m.market.goods[g].production):0),0);}
+function shortage(w:World,k:Kind,m:Metrics){const r=recipes[k];if(!r)return 0;const project=w.projects?.active;return GOODS.reduce((n,g)=>{if(!r.output[g])return n;const flow=m.market.goods[g],local=Math.max(0,flow.demand+flow.industrialUse-flow.production),regional=project&&!w.projects?.paused?Math.min(40,Math.max(0,projectRemaining(w,project,g)-flow.stock)/6):0;return n+local+regional;},0);}
 export function zoneStatus(w:World,z:ZoneCell,m:Metrics):'built'|'building'|'road'|'demand'|'ready'{
  if(at(w.city,z))return 'built';if(!zoneDepth(w,z))return 'road';if(w.construction?.some(o=>cellKey(o.lot)===cellKey(z)))return 'building';
  return candidateKind(w,z,m)&&demandFor(w,z.type,m)>0?'ready':'demand';
