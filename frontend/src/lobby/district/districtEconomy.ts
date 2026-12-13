@@ -18,10 +18,10 @@ import type {ChapterGoalId} from './districtChapters';
 import type {MarketState,MarketReport,Taxes} from './districtMarket';
 import type {RoadKind} from './districtModel';
 import {WORLD_SIZE,DENSE_WORLD_SIZE,START_PARCEL,parcelSize,adjacentParcel,validParcel,legacyParcels,parcelOf,cellTerrain} from './districtTerrain';
-import {clearZones,decodeZones,growZones,upgradeZones,privateKind,zoneTypeFor} from './districtZones';
+import {clearZones,decodeZones,growZones,upgradeZones,rebalanceIndustry,privateKind,zoneTypeFor} from './districtZones';
 import type {ZoneCell} from './districtZones';
 export type Mode='career'|'sandbox';
-export type World={version:2;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number;seed:number;legacySize:number;parcels:readonly number[];market?:MarketState;autoDevelopment?:boolean;milestones?:MilestoneId[];projects?:ProjectState;guided?:boolean;guideSeen?:number;chapter?:number;chapterStarted?:number;chapterGoals?:ChapterGoalId[];construction?:ConstructionOrder[];commissioning?:Record<string,number>;zones?:ZoneCell[]};
+export type World={version:2;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number;seed:number;legacySize:number;parcels:readonly number[];market?:MarketState;autoDevelopment?:boolean;milestones?:MilestoneId[];projects?:ProjectState;guided?:boolean;guideSeen?:number;chapter?:number;chapterStarted?:number;chapterGoals?:ChapterGoalId[];construction?:ConstructionOrder[];commissioning?:Record<string,number>;zones?:ZoneCell[];retool?:{key:string;kind:Kind|null;since:number;last:number}};
 export type ConstructionOrder={lot:Lot;readyAt:number};
 export const initialWorld=(mode:Mode,seed=Math.floor(Math.random()*2147483647),legacySize=0,size=WORLD_SIZE):World=>({version:2,mode,city:[],size:legacySize?WORLD_SIZE:size,cash:5000,population:0,rank:0,seconds:0,seed,legacySize,parcels:legacySize?legacyParcels(legacySize):[START_PARCEL]});
 export const newWorld=(mode:Mode,seed?:number):World=>({...initialWorld(mode,seed,0,DENSE_WORLD_SIZE),zones:[],...(mode==='career'?{guided:true,guideSeen:-1,chapter:0,chapterStarted:0,chapterGoals:[]}:{})});
@@ -75,10 +75,10 @@ export function tick(w:World,seconds:number):World{
  let rank=w.rank;
  for(let i=rank+1;i<RANKS.length;i++)if(population>=RANKS[i].population)rank=i;
  let next:World={...w,population,rank,seconds:w.seconds+dt,market:step.state,cash:w.mode==='sandbox'?w.cash:Math.min(1e9,Math.max(0,w.cash+step.cash))};
- if(Math.floor(next.seconds/45)>Math.floor(w.seconds/45)){const city=evolveCity(next,m);if(city!==w.city)next={...next,city};next=upgradeZones(next,m);}
+ if(Math.floor(next.seconds/45)>Math.floor(w.seconds/45)){const city=evolveCity(next,m);if(city!==w.city)next={...next,city};if(next.zones?.length){next=upgradeZones(next,metrics(next));next=rebalanceIndustry(next,metrics(next));}}
  if(next.commissioning)next={...next,commissioning:Object.fromEntries(Object.entries(next.commissioning).filter(([key,start])=>next.seconds-start<20&&next.city.some(l=>cellKey(l)===key&&!!recipes[l.kind]&&!recipes[l.kind]!.warehouse)))};
  next=finishConstruction(next);
- if(Math.floor(next.seconds/6)>Math.floor(w.seconds/6)&&next.zones?.length)next=growZones(next,next.city===w.city?m:metrics(next));
+ if(Math.floor(next.seconds/6)>Math.floor(w.seconds/6)&&next.zones?.length)next=growZones(next,metrics(next));
  return recordChapterGoals(awardMilestones(next,m),m);
 }
 export type Placement='ok'|'occupied'|'outside'|'empty'|'locked'|'funds'|'land'|'water'|'slope';
@@ -209,6 +209,7 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
   if(w.market!==undefined){const market=decodeMarket(w.market);if(!market)return null;next={...next,market};}
   next={...next,city};
   if(w.zones!==undefined){const zones=decodeZones(w.zones,next);if(!zones)return null;next.zones=zones;}
+  if(w.retool!==undefined){const r=w.retool;if(!r||typeof r.key!=='string'||(r.key!==''&&!/^\d{1,3}:\d{1,3}$/.test(r.key))||r.kind!==null&&(!privateKind(r.kind)||!recipes[r.kind])||!finite(r.since)||r.since>next.seconds||!finite(r.last)||r.last>next.seconds)return null;next.retool={key:r.key,kind:r.kind,since:r.since,last:r.last};}
   if(w.commissioning!==undefined){if((!chapterCareer(next)&&!next.zones)||!w.commissioning||typeof w.commissioning!=='object'||Array.isArray(w.commissioning)||Object.keys(w.commissioning).length>next.size**2)return null;const commissioning:Record<string,number>={};for(const [key,started] of Object.entries(w.commissioning)){if(!/^\d{1,3}:\d{1,3}$/.test(key)||!finite(started)||started>next.seconds||next.seconds-started>20)return null;commissioning[key]=started;}next.commissioning=commissioning;}
   if(w.construction!==undefined){if((!chapterCareer(next)&&!next.zones)||!Array.isArray(w.construction)||w.construction.length>next.size**2)return null;const orders:ConstructionOrder[]=[];let check:World={...next,mode:'sandbox'};for(const o of w.construction){const l=o?.lot;if(!l||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||!finite(o.readyAt)||o.readyAt<next.seconds||o.readyAt>next.seconds+8||buildDuration(l.kind)<=0||placement(check,l,l.kind)!=='ok')return null;if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)||!next.zones?.some(z=>cellKey(z)===cellKey(l)&&z.type===zoneTypeFor(l.kind))))return null;const order:ConstructionOrder={lot:{x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{})},readyAt:o.readyAt};orders.push(order);check={...check,city:[...check.city,...orderLots(order)]};}next.construction=orders;}
   for(const l of city){if(l.kind==='farm'&&!farmCells(l).every(c=>{const x=at(city,c);return x?.kind===(c.x===l.x&&c.z===l.z?'farm':'farm-field');}))return null;if(l.kind==='farm-field'&&!farmAnchor(city,l))return null;}

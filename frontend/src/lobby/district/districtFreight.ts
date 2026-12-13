@@ -7,7 +7,7 @@ import type {TrafficGraph,FreightTrip} from './districtTraffic';
 import type {World} from './districtEconomy';
 import {noteLocalDelivery,chapterCareer,chapterIndex} from './districtChapters';
 import {projectRemaining,canCreditProject,creditProject} from './districtProjects';
-const CAPACITY=12;
+const truckCapacity=(w:World)=>Math.min(72,12+12*Math.floor(Math.max(0,w.population)/300));
 type Stop={lot:Lot;roads:string[];key:string|null};
 const stopCache=new WeakMap<TrafficGraph,Map<string,Stop>>();
 function stops(g:TrafficGraph,w:World){
@@ -28,8 +28,8 @@ export class FreightDispatcher{
  private cursor=0;
  private projectTurn=0;
  next(w:World,graph:TrafficGraph,active:readonly Shipment[]):FreightTrip|null{
-  const state=w.market??initialMarket(),p=marketProfile(accessCity(w.city,w.zones)),access=stops(graph,w);
-  const external:Stop[]=(chapterCareer(w)&&chapterIndex(w)<4?[]:gatewayCells(w.size)).flatMap(c=>{const key=cellKey(c),r=graph.roads.get(key);return r?[{key:null,lot:{...c,kind:r.kind,rotation:0},roads:[key]}]:[];});
+  const CAPACITY=truckCapacity(w),state=w.market??initialMarket(),p=marketProfile(accessCity(w.city,w.zones)),access=stops(graph,w);
+  const external:Stop[]=(chapterCareer(w)&&chapterIndex(w)<2?[]:gatewayCells(w.size)).flatMap(c=>{const key=cellKey(c),r=graph.roads.get(key);return r?[{key:null,lot:{...c,kind:r.kind,rotation:0},roads:[key]}]:[];});
   // Reserve quantities from each source and destination until its truck arrives or is cancelled.
   const outgoing=new Map<string,number>(),incoming=new Map<string,number>();
   for(const a of active){if(a.from!==null){const k=a.from+'|'+a.good;outgoing.set(k,(outgoing.get(k)??0)+a.amount);}if(a.to!==null){const k=a.to+'|'+a.good;incoming.set(k,(incoming.get(k)??0)+a.amount);}}
@@ -44,7 +44,7 @@ export class FreightDispatcher{
   };
   if(!candidates.length)return null;
   const suppliers=new Map<Good,typeof candidates>();for(const g of GOODS)suppliers.set(g,candidates.filter(n=>available(n,g)>=3));
-  const start=this.cursor++%candidates.length,scan=Math.min(24,candidates.length);
+  const start=this.cursor++%candidates.length,scan=Math.min(48,candidates.length);
   const project=w.projects?.active;
   const projectTrip=():FreightTrip|null=>{
   // Second: one active regional project draws only local output surplus.
@@ -55,7 +55,7 @@ export class FreightDispatcher{
     const remaining=projectRemaining(w,project,g)-reserved;if(remaining<=1e-8)continue;
     for(let i=0;i<candidates.length;i++){
      const from=candidates[(start+i)%candidates.length];
-     if(!from.recipe.warehouse&&!from.recipe.output[g])continue;
+     if(!from.recipe.warehouse&&!from.recipe.output[g]&&available(from,g)<=0)continue;
      const sourceComponents=new Set(access.get(from.key)!.roads.map(k=>graph.roads.get(k)!.component));
      const localNeed=candidates.some(n=>n.key!==from.key&&!n.recipe.warehouse&&needed(n,g)>2&&access.get(n.key)!.roads.some(k=>sourceComponents.has(graph.roads.get(k)!.component)));
      const surplus=Math.max(0,available(from,g)-(localNeed?Math.min(6,from.recipe.capacity*.10):0));
@@ -73,7 +73,8 @@ export class FreightDispatcher{
   for(let i=0;i<scan;i++){
    const to=candidates[(start+i)%candidates.length];if(to.recipe.warehouse)continue;
    for(const g of GOODS){const room=needed(to,g),target=inputTarget(to.lot.kind,g);if(!target||room<Math.min(6,target*.5))continue;
-    const sources=suppliers.get(g)!.filter(n=>n.key!==to.key).sort((a,b)=>Math.abs(a.lot.x-to.lot.x)+Math.abs(a.lot.z-to.lot.z)-Math.abs(b.lot.x-to.lot.x)-Math.abs(b.lot.z-to.lot.z));
+    const targetComponents=new Set(access.get(to.key)!.roads.map(k=>graph.roads.get(k)!.component));
+    const sources=suppliers.get(g)!.filter(n=>n.key!==to.key&&access.get(n.key)!.roads.some(k=>targetComponents.has(graph.roads.get(k)!.component))).sort((a,b)=>Math.abs(a.lot.x-to.lot.x)+Math.abs(a.lot.z-to.lot.z)-Math.abs(b.lot.x-to.lot.x)-Math.abs(b.lot.z-to.lot.z));
     for(const from of sources.slice(0,12)){const result=order(access.get(from.key)!,access.get(to.key)!,g,Math.min(CAPACITY,room,available(from,g)));if(result)return result;}
     for(const from of external){const result=order(from,access.get(to.key)!,g,Math.min(CAPACITY,room));if(result)return result;}
    }

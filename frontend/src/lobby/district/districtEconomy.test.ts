@@ -9,6 +9,7 @@ import {guidedCareer,requiredRank,systemAvailable,growthPace,utilityTransition,s
 import {CHAPTERS,advanceChapter,adoptChapters,chapterProgress} from './districtChapters';
 import type {ChapterGoalId} from './districtChapters';
 import type {World} from './districtEconomy';
+import {planGrowth,assessGrowth,industryFit} from './districtGrowth';
 import {paintZone,planZone,growZones,zoneUnlocked,zoneDepth} from './districtZones';
 import {stock,initialMarket,decodeMarket} from './districtMarket';
 import {acceptProject,projectComplete,projectProgress,toggleProjectPause} from './districtProjects';
@@ -315,4 +316,26 @@ it('dispatches regional cargo despite continuous local import demand and counts 
  const delivered=receiveFreight(w,first.cargo);expect(delivered.projects?.delivered['regional-depot']?.materials).toBe(12);
  const career:World={...delivered,mode:'career',chapter:4,chapterStarted:0,chapterGoals:CHAPTERS.slice(0,4).flatMap<ChapterGoalId>(c=>c.goals.map(g=>g.id))};
  expect(chapterProgress(career,metrics(career)).find(g=>g.id==='region-project')?.value).toBe(12);
+});
+
+it('forecasts pending jobs and production capacity per road component instead of building into a labor or supply surplus',()=>{
+ const w:World={...initialWorld('sandbox',41721,12),population:80,zones:[{x:3,z:2,type:'industrial',density:2},{x:4,z:2,type:'industrial',density:2}],city:[
+  ...Array.from({length:8},(_,i)=>({x:i+1,z:3,kind:'road' as const,rotation:0})),
+  {x:1,z:2,kind:'house-g',rotation:0},{x:1,z:4,kind:'shop',rotation:0},{x:2,z:4,kind:'wind-turbine',rotation:0},{x:3,z:4,kind:'water-tower',rotation:0},
+  {x:4,z:4,kind:'workshop',rotation:0,developer:true}
+ ],construction:[{lot:{x:4,z:2,kind:'office',rotation:0},readyAt:8},{lot:{x:5,z:2,kind:'office',rotation:0},readyAt:8}]};
+ const m=metrics(w),plan=planGrowth(w,m);
+ expect(plan.pendingJobs).toBe(40);expect(plan.freeWorkers).toBe(0);
+ expect(assessGrowth(w,m,plan,{x:3,z:2},'office','commercial').reason).toBe('workers');
+ // Necessary goods production can reclaim labor reserved by speculative offices.
+ expect(assessGrowth(w,m,plan,{x:3,z:2},'workshop','industrial').reason).toBe('inputs');
+ const free={...w,construction:[]},p=planGrowth(free,metrics(free)),g=p.groups.get(p.component({x:3,z:2})!)!;
+ // Workshop cannot create food, and this isolated road component has no import route.
+ expect(industryFit(g,'workshop').inputs).toBe(false);
+ expect(g.supply.consumer).toBeGreaterThan(0);
+ expect(g.viableSupply.consumer).toBe(0);
+ expect(assessGrowth(free,metrics(free),p,{x:3,z:2},'workshop','industrial').reason).toBe('inputs');
+ const stocked:World={...w,city:w.city.map(l=>cellKey(l)==='4:4'?{...l,kind:'warehouse',developer:undefined}:l),market:{...initialMarket(),nodes:{'4:4':{kind:'warehouse',input:stock(),output:stock(24)}}}};
+ const sm=metrics(stocked),sp=planGrowth(stocked,sm);
+ expect(assessGrowth(stocked,sm,sp,{x:3,z:2},'workshop','industrial').score).toBeGreaterThan(0);
 });

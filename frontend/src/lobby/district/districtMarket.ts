@@ -27,7 +27,7 @@ export const recipes:Partial<Record<Kind,{output:Stock;input:Stock;capacity:numb
  metalworks:{output:stock(0,0,0,0,48),input:stock(0,0,14,12),capacity:120},
  'technology-plant':{output:stock(0,0,0,0,0,32),input:stock(0,0,0,14,18),capacity:100},
  'distribution-center':{output:stock(),input:stock(),capacity:400,warehouse:true},
- shop:{output:stock(),input:stock(),capacity:40}
+ shop:{output:stock(),input:stock(),capacity:80}
 };
 const roadCosts:Partial<Record<Kind,number>>={'country-road':.12,road:.24,avenue:.65,highway:1.2};
 const price:Stock=stock(1.3,2.1,1.8,2.6,4.2,7.5);
@@ -58,7 +58,7 @@ export function inputTarget(kind:Kind,g:Good):number{
  const r=recipes[kind];if(!r)return 0;
  if(kind==='shop')return g==='food'||g==='consumer'?r.capacity:0;
  if(r.warehouse)return r.capacity;
- return r.input[g]>0?Math.min(r.capacity,Math.max(12,r.input[g]*2)):0;
+ return r.input[g]>0?Math.min(r.capacity,Math.max(24,r.input[g]*3)):0;
 }
 // Cargo remains reserved in its origin's output until the truck completes its route.
 // This makes cancelled trips and reloading an old save lossless, without persisting vehicle agents.
@@ -113,8 +113,12 @@ export function stepMarket(city:City,population:number,employed:number,state:Mar
    for(const g of GOODS){const target=desired[g]*scale*dt;const assistance=n.access===1?Math.max(0,target-inv.input[g])*clamp(starterRetail):0;inv.input[g]+=assistance;actual.imports[g]+=assistance/dt;const sold=Math.min(inv.input[g],target);inv.input[g]-=sold;actual.sold[g]+=sold/dt;}
   }else if(!n.recipe.warehouse){
    let factor=(local?.get(n.key)??staffing)*n.access*n.bonus*(utilityFactors?.get(n.key)??1);
-   for(const g of GOODS){if(n.recipe.input[g])factor=Math.min(factor,inv.input[g]/(n.recipe.input[g]*dt));if(n.recipe.output[g])factor=Math.min(factor,Math.max(0,n.recipe.capacity-inv.output[g])/(n.recipe.output[g]*dt));}
-   for(const g of GOODS){const use=n.recipe.input[g]*factor*dt,out=n.recipe.output[g]*factor*dt;inv.input[g]=Math.max(0,inv.input[g]-use);inv.output[g]+=out;actual.use[g]+=use/dt;actual.production[g]+=out/dt;}
+   for(const g of GOODS)if(n.recipe.input[g])factor=Math.min(factor,inv.input[g]/(n.recipe.input[g]*dt));
+   // A full co-product buffer must not stop all other production. Allocate
+   // operating time to outputs with room; never delete existing inventory.
+   const roomFactor=Math.max(0,...GOODS.filter(g=>n.recipe.output[g]>0).map(g=>Math.max(0,n.recipe.capacity-inv.output[g])/(n.recipe.output[g]*dt)));
+   factor=Math.min(factor,roomFactor);
+   for(const g of GOODS){const use=n.recipe.input[g]*factor*dt,out=Math.min(Math.max(0,n.recipe.capacity-inv.output[g]),n.recipe.output[g]*factor*dt);inv.input[g]=Math.max(0,inv.input[g]-use);inv.output[g]+=out;actual.use[g]+=use/dt;actual.production[g]+=out/dt;}
   }
   nodes[n.key]=inv;
  }

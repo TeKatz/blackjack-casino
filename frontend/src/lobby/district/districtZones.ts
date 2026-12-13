@@ -5,8 +5,9 @@ import {parcelOf,parcelSize,cellTerrain} from './districtTerrain';
 import {canUnlockBuilding,systemAvailable} from './districtFlow';
 import {chapterCareer,chapterIndex} from './districtChapters';
 import {jobsFor} from './districtNeighborhood';
-import {recipes,GOODS} from './districtMarket';
-import {projectRemaining} from './districtProjects';
+import {recipes,GOODS,nodeStock,initialMarket,stock} from './districtMarket';
+import {planGrowth,assessGrowth,industryFit} from './districtGrowth';
+import type {GrowthPlan,GrowthDecision,GrowthReason} from './districtGrowth';
 
 export const ZONE_TYPES=['residential','commercial','industrial'] as const;
 export type ZoneType=typeof ZONE_TYPES[number];
@@ -68,7 +69,7 @@ export function paintZone(w:World,a:Cell,b:Cell,tool:ZoneTool):World{
  const removed=new Set<string>();
  for(const c of plan.cells)if(c.valid){const key=cellKey(c);if(tool.type==='remove'){zones.delete(key);removed.add(key);}else zones.set(key,{x:c.x,z:c.z,type:tool.type,density:tool.density});}
  // Dezoning cancels only unfinished private development, never completed buildings.
- const construction=w.construction?.filter(o=>{if(!o.lot.developer)return true;const key=cellKey(o.lot),z=zones.get(key);return !removed.has(key)&&!!z&&POOLS[z.type][z.density].includes(o.lot.kind);});
+ const construction=w.construction?.filter(o=>{if(!o.lot.developer)return true;const key=cellKey(o.lot),z=zones.get(key);return !removed.has(key)&&!!z&&permitted(z).includes(o.lot.kind);});
  return {...w,zones:[...zones.values()],...(construction?{construction}:{})};
 }
 export function decodeZones(raw:unknown,w:World):ZoneCell[]|null{
@@ -78,33 +79,32 @@ export function decodeZones(raw:unknown,w:World):ZoneCell[]|null{
  return result;
 }
 const definition=(k:Kind)=>BUILDINGS.find(b=>b.id===k)!;
-const available=(w:World,z:ZoneCell)=>POOLS[z.type][z.density].filter(k=>canUnlockBuilding(w,k));
-const candidateKind=(w:World,z:ZoneCell,m:Metrics):Kind|undefined=>{
- const choices=available(w,z);if(!choices.length)return;
- if(z.type==='industrial'){
-  // Favor the unlocked recipe whose output is currently short; no automatic warehouses or farms.
-  return [...choices].sort((a,b)=>shortage(w,b,m)-shortage(w,a,m)||definition(a).cost-definition(b).cost)[0];
+const permitted=(z:ZoneCell)=> ([1,2,3] as const).filter(d=>d<=z.density).flatMap(d=>[...POOLS[z.type][d]]);
+const available=(w:World,z:ZoneCell)=>permitted(z).filter(k=>canUnlockBuilding(w,k));
+type Candidate={kind?:Kind;decision:GrowthDecision};
+const candidateCache=new WeakMap<GrowthPlan,Map<string,Candidate>>();
+function candidate(w:World,z:ZoneCell,m:Metrics,plan:GrowthPlan):Candidate{
+ let cache=candidateCache.get(plan);if(!cache){cache=new Map();candidateCache.set(plan,cache);}
+ const cacheKey=plan.component(z)+'|'+z.type+'|'+z.density,existing=cache.get(cacheKey);if(existing)return existing;
+ const choices=available(w,z);let best:Candidate={decision:{score:0,reason:'locked'}};
+ for(const kind of choices){const decision=assessGrowth(w,m,plan,z,kind,z.type);if(!decision.score){if(!best.kind&&(best.decision.reason==='locked'||decision.reason==='workers'||decision.reason==='inputs'&&best.decision.reason==='goods'))best={decision};continue;}
+  // Prefer larger permitted density only when the forecast supports it.
+  const preference=POOLS[z.type][z.density].includes(kind)?3:0;
+  const score=decision.score+preference;
+  if(score>best.decision.score)best={kind,decision:{...decision,score}};
  }
- return choices[0];
-};
-function shortage(w:World,k:Kind,m:Metrics){const r=recipes[k];if(!r)return 0;const project=w.projects?.active;return GOODS.reduce((n,g)=>{if(!r.output[g])return n;const flow=m.market.goods[g],local=Math.max(0,flow.demand+flow.industrialUse-flow.production),regional=project&&!w.projects?.paused?Math.min(40,Math.max(0,projectRemaining(w,project,g)-flow.stock)/6):0;return n+local+regional;},0);}
+ cache.set(cacheKey,best);return best;
+}
+export function zoneGrowthReason(w:World,z:ZoneCell,m:Metrics):GrowthReason{return candidate(w,z,m,planGrowth(w,m)).decision.reason;}
 export function zoneStatus(w:World,z:ZoneCell,m:Metrics):'built'|'building'|'road'|'demand'|'ready'{
  if(at(w.city,z))return 'built';if(!zoneDepth(w,z))return 'road';if(w.construction?.some(o=>cellKey(o.lot)===cellKey(z)))return 'building';
- return candidateKind(w,z,m)&&demandFor(w,z.type,m)>0?'ready':'demand';
+ return candidate(w,z,m,planGrowth(w,m)).kind?'ready':'demand';
 }
-function demandFor(w:World,type:ZoneType,m:Metrics){
- const pending=(w.construction??[]).filter(o=>zoneTypeFor(o.lot.kind)===type);
- if(type==='residential'){
-  const capacity=m.capacity+pending.reduce((n,o)=>n+definition(o.lot.kind).capacity,0);
-  // Bootstrap a small settlement, then avoid accumulating empty houses.
-  return capacity<36?100:Math.max(0,m.market.demand.residential-45)*Math.max(0,1-(capacity-w.population)/Math.max(12,capacity*.45));
- }
- const jobs=pending.reduce((n,o)=>n+jobsFor(o.lot.kind),0),vacant=m.population.vacancies+jobs;
- if(type==='commercial'){
-  if(m.capacity>=8&&!w.city.some(l=>zoneTypeFor(l.kind)==='commercial')&&!pending.length)return 100;
-  return w.population>=8&&m.population.unemployed>0&&vacant<Math.max(6,m.workers*.20)?Math.max(m.market.demand.commercial,m.population.unemployed>0?65:0):0;
- }
- return systemAvailable(w,'goods')&&w.population>=24&&m.population.unemployed>0&&vacant<Math.max(8,m.workers*.25)?Math.max(m.market.demand.industrial,m.population.unemployed>0?55:0):0;
+export function growthSummary(w:World,m:Metrics){
+ const plan=planGrowth(w,m),occupied=new Set((w.construction??[]).map(o=>cellKey(o.lot)));
+ const reasons:Record<ZoneType,GrowthReason>={residential:'land',commercial:'land',industrial:'land'},potential={residential:0,commercial:0,industrial:0};
+ for(const z of w.zones??[]){if(at(w.city,z)||occupied.has(cellKey(z)))continue;const c=candidate(w,z,m,plan);if(c.decision.score>potential[z.type]){potential[z.type]=Math.min(100,Math.round(c.decision.score));reasons[z.type]='ready';}else if(!potential[z.type])reasons[z.type]=c.decision.reason;}
+ return {...plan,potential,reasons};
 }
 export function growZones(w:World,m:Metrics):World{
  if(!w.zones?.length)return w;
@@ -114,13 +114,13 @@ export function growZones(w:World,m:Metrics):World{
  const orders=w.construction??[],privateOrders=orders.filter(o=>o.lot.developer);
  if(privateOrders.length<Math.min(6,1+Math.floor(w.population/180))){
   const occupied=new Set(orders.flatMap(o=>o.lot.kind==='farm'?Array.from({length:9},(_,i)=>cellKey({x:o.lot.x+i%3-1,z:o.lot.z+Math.floor(i/3)-1})): [cellKey(o.lot)])),links=accessLinks(accessCity(w.city,w.zones));
-  const demands=Object.fromEntries(ZONE_TYPES.map(t=>[t,demandFor(w,t,m)])) as Record<ZoneType,number>;
+  const plan=planGrowth(w,m);
   let best:{lot:Lot;score:number}|undefined;
   for(const z of w.zones){
-   if(!demands[z.type]||at(w.city,z)||occupied.has(cellKey(z))||!links.has(cellKey(z)))continue;
-   const kind=candidateKind(w,z,m);if(!kind)continue;
+   if(at(w.city,z)||occupied.has(cellKey(z))||!links.has(cellKey(z)))continue;
+   const choice=candidate(w,z,m,plan),kind=choice.kind;if(!kind)continue;
    const neighbors=NEIGHBORS.map(n=>at(w.city,{x:z.x+n.x,z:z.z+n.z}));
-   const green=neighbors.filter(n=>n&&definition(n.kind).category==='nature').length,industry=neighbors.filter(n=>n&&zoneTypeFor(n.kind)==='industrial').length;const score=demands[z.type]+(MAX_ZONE_DEPTH+1-links.get(cellKey(z))!.depth)*4+neighbors.filter(n=>n&&zoneTypeFor(n.kind)===z.type).length*2+(z.type==='residential'?green*4-industry*5:0)+(visualHash(z.x,z.z)%100)/100;
+   const green=neighbors.filter(n=>n&&definition(n.kind).category==='nature').length,industry=neighbors.filter(n=>n&&zoneTypeFor(n.kind)==='industrial').length;const score=choice.decision.score+(MAX_ZONE_DEPTH+1-links.get(cellKey(z))!.depth)*4+neighbors.filter(n=>n&&zoneTypeFor(n.kind)===z.type).length*2+(z.type==='residential'?green*4-industry*5:0)+(visualHash(z.x,z.z)%100)/100;
    if(!best||score>best.score)best={lot:{x:z.x,z:z.z,kind,rotation:0,developer:true},score};
   }
   if(best){const duration=definition(best.lot.kind).cost>=2000?8:3;const order:ConstructionOrder={lot:best.lot,readyAt:w.seconds+duration};next={...w,construction:[...orders,order]};}
@@ -131,14 +131,16 @@ export function growZones(w:World,m:Metrics):World{
 // detached home into a skyscraper. Upgrades stay within the designated pool.
 export function upgradeZones(w:World,m:Metrics):World{
  if(!(w.autoDevelopment??w.mode==='career')||!w.zones?.length)return w;
- const zones=new Map(w.zones.map(z=>[cellKey(z),z]));
+ const zones=new Map(w.zones.map(z=>[cellKey(z),z])),plan=planGrowth(w,m);
  let best:{lot:Lot;kind:Kind;score:number}|undefined;
  for(const lot of w.city){if(!lot.developer)continue;const key=cellKey(lot),z=zones.get(key);if(!z||!zoneDepth(w,z))continue;
+  if(z.type==='industrial')continue; // Industry retools through the supply-chain regulator, not a linear upgrade ladder.
   const pool=available(w,z),current=pool.indexOf(lot.kind);
   // Allow moving up into a deliberately rezoned higher density, never downgrade.
   const kind=current<0?pool.find(k=>definition(k).cost>definition(lot.kind).cost):pool[current+1];
   if(!kind)continue;
   const h=m.population.homes.get(key),job=m.population.workplaces.get(key);
+  if(!assessGrowth(w,m,plan,lot,kind,z.type,lot.kind).score)continue;
   const local=m.urban.values.get(key)??(m.happiness-5);
   const localUtility=m.utilities.lots.get(key);if(m.happiness<78||local<68||m.utilities.quality<.80||(localUtility&&Math.min(localUtility.power,localUtility.water)<.75))continue;
   if(h){if(h.residents<h.capacity*.9||m.market.demand.residential<55)continue;}
@@ -147,4 +149,34 @@ export function upgradeZones(w:World,m:Metrics):World{
   if(!best||local>best.score)best={lot,kind,score:local};
  }
  return best?{...w,city:w.city.map(l=>l===best!.lot?{...l,kind:best!.kind}:l)}:w;
+}
+
+// A persistent candidate must remain economically preferable for 90 seconds.
+// Retooling preserves inventory at the physical lot; obsolete inputs become
+// sellable stock. In-flight freight with an old kind is safely cancelled.
+export function rebalanceIndustry(w:World,m:Metrics):World{
+ if(!w.zones?.length||!(w.autoDevelopment??w.mode==='career'))return w;
+ const plan=planGrowth(w,m),zones=new Map(w.zones.map(z=>[cellKey(z),z])),state=w.market??initialMarket();
+ let best:{key:string;lot:Lot;kind:Kind;score:number}|undefined;
+ for(const lot of w.city){const key=cellKey(lot),z=zones.get(key);if(!lot.developer||z?.type!=='industrial')continue;
+  const id=plan.component(lot),g=id===undefined?undefined:plan.groups.get(id),r=recipes[lot.kind];if(!g||!r||r.warehouse)continue;
+  const inv=nodeStock(state,key,lot.kind);
+  for(const kind of available(w,z)){if(kind===lot.kind)continue;const replacement=recipes[kind];if(!replacement)continue;
+   // A replacement may keep or increase an essential output, but may not
+   // remove the last viable source of a needed good.
+   if(GOODS.some(k=>r.output[k]>replacement.output[k]&&g.supply[k]-r.output[k]+replacement.output[k]+g.inventory[k]/3<g.demand[k]))continue;
+   const fit=industryFit(g,kind),decision=assessGrowth(w,m,plan,lot,kind,'industrial',lot.kind);
+   if(!fit.inputs||fit.score<8||!decision.score)continue;
+   const score=fit.score+Math.min(8,GOODS.reduce((n,k)=>n+inv.output[k],0)/20);
+   if(!best||score>best.score)best={key,lot,kind,score};
+  }
+ }
+ if(!best)return w.retool?.key?{...w,retool:{key:'',kind:null,since:w.seconds,last:w.retool.last}}:w;
+ const old=w.retool;
+ if(!old||old.key!==best.key||old.kind!==best.kind)return {...w,retool:{key:best.key,kind:best.kind,since:w.seconds,last:old?.last??0}};
+ if(w.seconds-old.since<90||w.seconds-old.last<120)return w;
+ const inv=nodeStock(state,best.key,best.lot.kind),recipe=recipes[best.kind]!,input=stock(),output={...inv.output};
+ for(const k of GOODS){const kept=recipe.input[k]>0?Math.min(inv.input[k],recipe.capacity):0;input[k]=kept;output[k]+=inv.input[k]-kept;}
+ const city=w.city.map(l=>l===best!.lot?{...l,kind:best!.kind}:l);
+ return {...w,city,market:{...state,nodes:{...state.nodes,[best.key]:{kind:best.kind,input,output}}},commissioning:{...w.commissioning,[best.key]:w.seconds},retool:{key:'',kind:null,since:w.seconds,last:w.seconds}};
 }
