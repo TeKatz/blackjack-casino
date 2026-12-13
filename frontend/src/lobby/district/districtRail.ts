@@ -46,9 +46,10 @@ export function railPlan(w:World,m:Metrics){
  const {network,stations}=operating(w,m),population=m.population,passenger=stations.filter(s=>s.lot.kind==='passenger-station');
  const candidates=new Map<string,{line:PassengerLine;commutes:Map<CommutePair,number>}>();
  const graph=trafficGraph(networkCity(accessCity(w.city,w.zones),w.size));
- const nearby=(stop:CommutePair['home'])=>{const groups=new Set(stop.roads.flatMap(k=>{const road=graph.roads.get(k);return road?[road.component]:[];}));return passenger.filter(s=>dist(s.lot,stop.lot)<=5&&s.roadGroups.some(id=>groups.has(id))).sort((a,b)=>dist(a.lot,stop.lot)-dist(b.lot,stop.lot)||a.key.localeCompare(b.key)).slice(0,2);};
+ const nearbyCache=new Map<string,Station[]>();
+ const nearby=(stop:CommutePair['home'])=>{const key=cellKey(stop.lot),old=nearbyCache.get(key);if(old)return old;const groups=new Set(stop.roads.flatMap(k=>{const road=graph.roads.get(k);return road?[road.component]:[];}));const result=passenger.filter(s=>dist(s.lot,stop.lot)<=8&&s.roadGroups.some(id=>groups.has(id))).sort((a,b)=>dist(a.lot,stop.lot)-dist(b.lot,stop.lot)||a.key.localeCompare(b.key)).slice(0,4);nearbyCache.set(key,result);return result;};
  const byKey=new Map(passenger.map(s=>[s.key,s]));
- if(passenger.length>=2)for(const pair of [...population.commutes].sort((a,b)=>Number(!!b.rail)-Number(!!a.rail))){if(!pair.rail&&dist(pair.home.lot,pair.work.lot)<6)continue;let found=false;
+ if(passenger.length>=2)for(const pair of [...population.commutes].sort((a,b)=>Number(!!b.rail)-Number(!!a.rail))){if(!pair.rail&&dist(pair.home.lot,pair.work.lot)<4)continue;let found=false;
   const origins=pair.rail?[byKey.get(pair.rail.from)].filter((s):s is Station=>!!s):nearby(pair.home),destinations=pair.rail?[byKey.get(pair.rail.to)].filter((s):s is Station=>!!s):nearby(pair.work);
   for(const a of origins){if(found)break;for(const b of destinations){
    const route=railRoute(network,a,b);if(!route)continue;const key=[a.key,b.key].sort().join('>'),component=network.tracks.get(cellKey(route[0]))!.component;let candidate=candidates.get(key);
@@ -58,6 +59,11 @@ export function railPlan(w:World,m:Metrics){
  }
  const lines:PassengerLine[]=[],served=new Map<CommutePair,number>();
  for(const {line,commutes} of [...candidates.values()].sort((a,b)=>b.line.riders-a.line.riders||a.line.key.localeCompare(b.line.key))){lines.push(line);for(const [pair,count] of commutes)served.set(pair,count);}
+ // A connected, staffed passenger railway has a basic service even when no
+ // workers currently choose it. Only one empty service per idle component;
+ // no passengers, wages, or revenue are invented by an empty train.
+ const covered=new Set(lines.map(l=>l.component));
+ for(const a of passenger){for(const b of passenger){if(a.key>=b.key)continue;const route=railRoute(network,a,b);if(!route)continue;const component=network.tracks.get(cellKey(route[0]))!.component;if(covered.has(component))continue;covered.add(component);lines.push({from:a,to:b,route,component,riders:0,key:a.key+'>'+b.key});}}
  let weight=0,diverted=0;const commutes=population.commutes.flatMap(pair=>{const taken=pair.rail?pair.workers:served.get(pair)??0,workers=pair.workers-taken;diverted+=taken;if(!workers)return [];weight+=workers;return [{...pair,workers,weight}];});
  const roadPopulation:PopulationReport=diverted?{...population,commutes,commuteWeight:weight,commutingWorkers:Math.max(0,population.commutingWorkers-diverted)}:population;
  return {network,stations,lines,roadPopulation};
@@ -98,8 +104,26 @@ export function railFreightSupply(w:World,m:Metrics):Map<number,Stock>{
  return result;
 }
 type RailModel='train-diesel-b'|'train-electric-city-a'|'train-electric-city-b'|'train-carriage-box'|'train-carriage-container-blue';
+export type RailStatus='road'|'track'|'isolated'|'staff'|'power'|'destination'|'destination-offline'|'no-passengers'|'empty-service'|'no-cargo'|'ready'|'running';
+export type StationStatus={key:string;lot:Lot;road:boolean;track:boolean;connected:boolean;staff:number;power:number;destinations:number;onlineDestinations:number;riders:number;cargo:number;status:RailStatus};
+export function railDiagnostics(w:World,m:Metrics,plan:RailPlan):StationStatus[]{
+ const city=accessCity(w.city,w.zones),graph=trafficGraph(networkCity(city,w.size)),n=plan.network,online=new Set(plan.stations.map(s=>s.key)),market=w.market??initialMarket();
+ return city.filter(l=>isRailStation(l.kind)).map(lot=>{
+  const key=cellKey(lot),station=n.stations.find(s=>s.key===key),rear=n.tracks.get(cellKey(stationTrackCell(lot))),legacy=neighbors(lot).map(k=>n.tracks.get(k)).filter((t):t is Track=>!!t&&t.cell.rail===undefined);
+  const road=accessRoadKeys(city,lot).some(k=>graph.roads.has(k)),track=!!rear?.cell.platform||!!station?.tracks.length||legacy.length>0,connected=station?.tracks.some(k=>!!n.tracks.get(k)?.neighbors.length)??(rear?.neighbors.length??0)>0;
+  const staff=m.population.staffing.get(key)??0,power=m.utilities.lots.get(key)?.power??0;
+  const destinations=station?n.stations.filter(s=>s.key!==key&&s.lot.kind===lot.kind&&!!railRoute(n,station,s)):[],regional=!!station&&lot.kind==='freight-terminal'&&(!chapterCareer(w)||chapterIndex(w)>=2)&&n.gateways.some(g=>!!railRoute(n,station,g));
+  const onlineDestinations=destinations.filter(s=>online.has(s.key)).length+Number(regional);
+  const services=plan.lines.filter(l=>l.from.key===key||l.to.key===key),riders=services.reduce((sum,l)=>sum+l.riders,0);
+  const cargo=lot.kind==='freight-terminal'?GOODS.reduce((sum,g)=>sum+nodeStock(market,key,lot.kind).output[g],0):0;
+  const shipment=lot.kind==='freight-terminal'&&online.has(key)&&onlineDestinations>0?freightTrain(w,plan,[],new Set(),false,key):null;
+  const status:RailStatus=!road?'road':!track?'track':!connected?'isolated':staff<.25?'staff':power<.35?'power':!destinations.length&&!regional?'destination':!onlineDestinations?'destination-offline':lot.kind==='passenger-station'?(riders>0?'ready':services.length?'empty-service':'no-passengers'):(shipment?'ready':'no-cargo');
+  return {key,lot,road,track,connected,staff,power,destinations:destinations.length+Number(regional),onlineDestinations,riders,cargo,status};
+ });
+}
+export const railStatusText=(status:RailStatus,language:'de'|'en')=>({road:['No road access','Keine Straßenanbindung'],track:['Missing usable station track','Kein nutzbares Bahnhofsgleis'],isolated:['Connect the ends of the station track','Gleisenden mit dem Netz verbinden'],staff:['Needs at least 25% staffing','Mindestens 25 % Personal nötig'],power:['Needs at least 35% electricity','Mindestens 35 % Stromversorgung nötig'],destination:['No connected destination of the same type','Kein verbundener Zielbahnhof desselben Typs'], 'destination-offline':['Destination lacks staff or power','Zielbahnhof hat zu wenig Personal oder Strom'], 'no-passengers':['No matching commuters; another line serves this network','Keine passenden Pendler; eine andere Linie bedient dieses Netz'], 'empty-service':['Basic service · no passengers assigned yet','Grundbetrieb · noch keine Fahrgäste zugewiesen'], 'no-cargo':['No eligible shipment yet; check stocks and demand','Keine passende Fracht; Lagerbestand und Bedarf prüfen'],ready:['Ready for dispatch · trains alternate with other lines','Abfahrbereit · Zug fährt im Wechsel mit anderen Linien'],running:['Train on route','Zug unterwegs']}[status][language==='de'?1:0]);
 export type RailPose=Cell&{turn:number;model:RailModel};
-export type RailStats={active:number;riders:number;goods:number;completed:number};
+export type RailStats={active:number;riders:number;goods:number;completed:number;stationKeys?:readonly string[]};
 export const initialRailStats=():RailStats=>({active:0,riders:0,goods:0,completed:0});
 type Train={from:Station;to:Station;route:readonly Cell[];component:number;points:Cell[];lengths:number[];length:number;progress:number;models:RailModel[];cargo?:Shipment;riders:number;crossings:{key:string;distance:number}[]};
 function trackPoints(route:readonly Cell[]):Cell[]{
@@ -120,7 +144,7 @@ function poses(train:Train):RailPose[]{
  return train.models.flatMap((model,j)=>{const d=train.progress-j*.59;if(d<0||d>train.length)return [];let i=1;while(i<train.lengths.length-1&&train.lengths[i]<d)i++;const a=train.points[i-1],b=train.points[i],len=train.lengths[i]-train.lengths[i-1],t=len?Math.max(0,Math.min(1,(d-train.lengths[i-1])/len)):0;return [{model,x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,turn:Math.atan2(a.x-b.x,b.z-a.z)/(Math.PI/2)}];});
 }
 function reservation(active:readonly Shipment[],key:string,g:Good,direction:'from'|'to'){return active.reduce((sum,c)=>sum+(c[direction]===key&&c.good===g?c.amount:0),0);}
-function freightTrain(w:World,plan:RailPlan,active:readonly Shipment[],busy:ReadonlySet<string>,preferProject=false):Train|null{
+function freightTrain(w:World,plan:RailPlan,active:readonly Shipment[],busy:ReadonlySet<string>,preferProject=false,stationKey?:string):Train|null{
  const terminals=plan.stations.filter(s=>s.lot.kind==='freight-terminal');if(!terminals.length)return null;
  const state=w.market??initialMarket(),city=accessCity(w.city,w.zones),graph=trafficGraph(networkCity(city,w.size)),nodes=marketProfile(city).nodes.filter(n=>!n.recipe.warehouse);
  const groups=new Map(nodes.map(n=>[n.key,accessRoadKeys(city,n.lot).flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];})]));
@@ -129,14 +153,14 @@ function freightTrain(w:World,plan:RailPlan,active:readonly Shipment[],busy:Read
   return sum+Math.max(0,inputTarget(n.lot.kind,g)-nodeStock(state,n.key,n.lot.kind).input[g]-reservation(active,n.key,g,'to'));
  },0);
  let best:Train|null=null,bestAmount=0,projectBest:Train|null=null,projectAmount=0;
- for(const from of terminals)for(const to of terminals){if(from===to)continue;const shared=from.roadGroups.some(id=>to.roadGroups.includes(id));if(shared&&dist(from.lot,to.lot)<10)continue;const route=railRoute(plan.network,from,to);if(!route)continue;const component=plan.network.tracks.get(cellKey(route[0]))!.component;if(route.some(c=>busy.has(cellKey(c))))continue;
+ for(const from of terminals)for(const to of terminals){if(from===to||stationKey&&from.key!==stationKey&&to.key!==stationKey)continue;const shared=from.roadGroups.some(id=>to.roadGroups.includes(id));if(shared&&dist(from.lot,to.lot)<10)continue;const route=railRoute(plan.network,from,to);if(!route)continue;const component=plan.network.tracks.get(cellKey(route[0]))!.component;if(route.some(c=>busy.has(cellKey(c))))continue;
   const origin=nodeStock(state,from.key,from.lot.kind).output,dest=nodeStock(state,to.key,to.lot.kind).output;
   for(const good of GOODS){const room=inputTarget(to.lot.kind,good)-dest[good]-reservation(active,to.key,good,'to'),need=localDemand(to,good,shared)-dest[good]-reservation(active,to.key,good,'to'),available=origin[good]-reservation(active,from.key,good,'from')-Math.min(12,localDemand(from,good,true));const amount=Math.min(120,room,need,available);
    if(amount<3||amount<=bestAmount)continue;bestAmount=amount;best=makeTrain(from,to,route,component,0,{from:from.key,to:to.key,fromKind:from.lot.kind,toKind:to.lot.kind,good,amount});
   }
  }
  // Regional train cargo uses the same shipment accounting as road freight.
- if(!chapterCareer(w)||chapterIndex(w)>=2)for(const terminal of terminals)for(const gateway of plan.network.gateways){
+ if(!chapterCareer(w)||chapterIndex(w)>=2)for(const terminal of terminals)for(const gateway of plan.network.gateways){if(stationKey&&terminal.key!==stationKey)continue;
   const route=railRoute(plan.network,terminal,gateway);if(!route||route.some(c=>busy.has(cellKey(c))))continue;
   const component=plan.network.tracks.get(cellKey(route[0]))!.component,inv=nodeStock(state,terminal.key,terminal.lot.kind).output;
   for(const good of GOODS){
@@ -160,7 +184,7 @@ export class DistrictRail{
  get closedCrossings():ReadonlySet<string>{return this.gates;}
  get activeShipments():readonly Shipment[]{return this.trains.flatMap(t=>t.cargo?[t.cargo]:[]);}
  get active(){return this.eligible||this.trains.length>0;}
- get stats():RailStats{return {active:this.trains.length,riders:this.riders,goods:this.goods,completed:this.completed};}
+ get stats():RailStats{return {active:this.trains.length,riders:this.riders,goods:this.goods,completed:this.completed,stationKeys:[...new Set(this.trains.flatMap(t=>[t.from.key,t.to.key]))].sort()};}
  reset(){this.trains=[];this.last=null;this.clock=0;this.turn=0;this.riders=0;this.goods=0;this.completed=0;this.eligible=false;this.directions.clear();this.gates.clear();this.lineCursor=0;this.freightTurn=0;}
  advance(now:number,w:World,plan:RailPlan,enabled:boolean,paused:boolean,roadCargo:readonly Shipment[],arrive:(cargo:Shipment)=>boolean,roadOccupied:ReadonlySet<string>=new Set()):readonly RailPose[]{
   if(!enabled){this.reset();return [];}

@@ -69,7 +69,8 @@ export function cellTerrain(l:Landscape,c:Cell){
  const low=Math.min(...heights),high=Math.max(...heights),wet=low<WATER+.025,slope=high-low;
  return {low,high,wet,slope,buildable:!wet&&slope<=.28,roadable:slope<=.85||wet};
 }
-export function foundation(l:Landscape,x:number,z:number){return cellTerrain(l,{x:Math.round(x),z:Math.round(z)}).high+.018;}
+// Keep buildings upright on a modest central plinth; yards and footpaths follow terrain.
+export function foundation(l:Landscape,x:number,z:number){const c={x:Math.round(x),z:Math.round(z)},t=cellTerrain(l,c);return Math.max(WATER+.035,terrainHeight(l,c.x,c.z)+Math.min(.035,t.slope*.25))+.012;}
 export function roadCorners(l:Landscape,c:Cell):[number,number,number,number]{
  return [[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]].map(([x,z])=>Math.max(BRIDGE,terrainHeight(l,c.x+x,c.z+z)+.025)) as [number,number,number,number];
 }

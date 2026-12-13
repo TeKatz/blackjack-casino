@@ -1,7 +1,8 @@
 import {describe,it,expect} from 'vitest';
 import {DistrictTraffic,findRoute,lanePath,trafficGraph,trafficLimit,routeTime,claimsConflict} from './districtTraffic';
 import {editCity,cellKey} from './districtModel';
-import {railNetwork,railRoute} from './districtRail';
+import {railNetwork,railRoute,railPlan,railDiagnostics,DistrictRail} from './districtRail';
+import {initialWorld,metrics} from './districtEconomy';
 import type {City,Kind} from './districtModel';
 const add=(city:City,x:number,z:number,kind:Kind)=>editCity(city,{x,z},kind);
 function town():City{
@@ -162,4 +163,17 @@ it('connects a station platform only on its longitudinal axis',()=>{
  const network=railNetwork(city,12);
  expect(network.tracks.get('5:4')?.neighbors.sort()).toEqual(['4:4','6:4']);
  expect(network.stations.find(s=>s.key==='5:5')?.tracks).toEqual(['5:4']);
+});
+
+it('runs an empty basic passenger service on an operational rail line without inventing riders',()=>{
+ const city:City=[{x:2,z:5,kind:'passenger-station',rotation:0},{x:2,z:4,kind:'rail-track',rotation:1,platform:true},{x:8,z:5,kind:'passenger-station',rotation:0},{x:8,z:4,kind:'rail-track',rotation:1,platform:true},...Array.from({length:5},(_,i)=>({x:i+3,z:4,kind:'rail-track' as const,rotation:1})),...Array.from({length:7},(_,i)=>({x:i+2,z:6,kind:'road' as const,rotation:0}))];
+ const w={...initialWorld('sandbox',41721,12),city};
+ const m=metrics(w),operational={...m,population:{...m.population,staffing:new Map([['2:5',1],['8:5',1]])},utilities:{...m.utilities,lots:new Map([['2:5',{power:1,water:1}],['8:5',{power:1,water:1}]])}};
+ const plan=railPlan(w,operational);
+ expect(plan.lines).toHaveLength(1);expect(plan.lines[0].riders).toBe(0);
+ expect(railDiagnostics(w,operational,plan).map(s=>s.status)).toEqual(['empty-service','empty-service']);
+ const simulation=new DistrictRail();let visible=false;
+ for(let now=0;now<16000;now+=100){const poses=simulation.advance(now,w,plan,true,false,[],()=>false);visible||=poses.length>0;}
+ expect(visible).toBe(true);expect(simulation.stats.completed).toBeGreaterThan(0);expect(simulation.stats.riders).toBe(0);
+ expect(railDiagnostics(w,m,railPlan(w,m)).some(s=>s.status==='staff')).toBe(true);
 });

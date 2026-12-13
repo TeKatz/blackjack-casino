@@ -287,6 +287,14 @@ export class DistrictRenderer{
     const v=group(d.surface,parcelOf({x:Math.round(d.x),z:Math.round(d.z)},parcelSize(land)));
     const x=d.x-size/2+.5,z=d.z-size/2+.5,x0=x-d.width/2,x1=x+d.width/2,z0=z-d.depth/2,z1=z+d.depth/2,y=d.bottom+foundation(land,d.x,d.z),y1=y+d.height;
     const quad=(p:number[][],n:number[])=>{for(const i of [0,1,2,0,2,3])v!.push(...p[i],0,0,...n);};
+    // Grounds, access strips and fences use the same heightfield as adjoining roads.
+    // Only the small central structural plinth and bridge piers remain level.
+    if(d.surface!=='foundation'&&d.surface!=='bridge'){
+     const h=(px:number,pz:number)=>roadHeight(land,px+size/2-.5,pz+size/2-.5)+d.bottom;
+     const a=h(x0,z0),b=h(x1,z0),c=h(x1,z1),e=h(x0,z1),top=d.height;
+     quad([[x0,a+top,z0],[x1,b+top,z0],[x1,c+top,z1],[x0,e+top,z1]],[0,1,0]);
+     if(top>0){quad([[x0,a,z0],[x0,a+top,z0],[x0,e+top,z1],[x0,e,z1]],[-1,0,0]);quad([[x1,b,z0],[x1,c,z1],[x1,c+top,z1],[x1,b+top,z0]],[1,0,0]);quad([[x1,b,z0],[x1,b+top,z0],[x0,a+top,z0],[x0,a,z0]],[0,0,-1]);quad([[x0,e,z1],[x0,e+top,z1],[x1,c+top,z1],[x1,c,z1]],[0,0,1]);}return;
+    }
     quad([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],[0,1,0]);
     if(d.height>0){
      quad([[x0,y,z0],[x0,y1,z0],[x0,y1,z1],[x0,y,z1]],[-1,0,0]);
@@ -297,7 +305,11 @@ export class DistrictRenderer{
    };
    for(const n of layout.lots.values()){
     const lot=n.lot,base=foundation(land,lot.x,lot.z),ground=cellTerrain(land,lot);
-    if(!overlay&&!hasRail(lot)&&!isRoad(lot.kind)&&n.zone!=='nature')push({surface:'foundation',x:lot.x,z:lot.z,width:.98,depth:.98,height:base-ground.low,bottom:ground.low-base});
+    if(!overlay&&!hasRail(lot)&&!isRoad(lot.kind)&&n.zone!=='nature'&&lot.kind!=='farm-field'&&lot.kind!=='bus-stop'){
+     const half=.30,low=Math.min(...[-half,half].flatMap(x=>[-half,half].map(z=>terrainHeight(land,lot.x+x,lot.z+z))));
+     if(base-low>.015)push({surface:'foundation',x:lot.x,z:lot.z,width:.60,depth:.60,height:base-low,bottom:low-base});
+    }
+    if(!overlay&&(isRailStation(lot.kind)||lot.kind==='bus-stop')){push({surface:'paving',x:lot.x,z:lot.z,width:.98,depth:.98,height:0,bottom:.006});for(const d of NEIGHBORS){const other=layout.index.get(cellKey({x:lot.x+d.x,z:lot.z+d.z}));if(other&&isRoad(other.kind))push({surface:'path',x:lot.x+d.x*.42,z:lot.z+d.z*.42,width:d.x?.16:.36,depth:d.z?.16:.36,height:0,bottom:.012});}}
     if(!overlay&&isRoad(lot.kind)){
      if(ground.wet){
       const deck=roadHeight(land,lot.x,lot.z);
@@ -349,15 +361,15 @@ export class DistrictRenderer{
    const id=parcelOf(lot,parcelSize(land));let list=lots.get(id);if(!list){list=[];lots.set(id,list);}
    if(lot.kind==='farm-field'){
     // Small original crop meshes in two rows, on the same logical field tile.
-    const crop=CROP_MODELS[visualHash(lot.x,lot.z)%CROP_MODELS.length],height=foundation(land,lot.x,lot.z);
+    const crop=CROP_MODELS[visualHash(lot.x,lot.z)%CROP_MODELS.length];
     const scale=crop==='crops_cornStageD'?.27:crop==='crop_pumpkin'?.57:.47;
     for(const a of [-.23,.23])for(const b of [-.23,.23]){
      const x=lot.x+(lot.rotation%2?b:a),z=lot.z+(lot.rotation%2?a:b);
-     list.push({x,z,id:crop,key:cellKey(lot),turn:lot.rotation,tint:[1,1,1],scale,road:false,lift:height+.012,height});
+     list.push({x,z,id:crop,key:cellKey(lot),turn:lot.rotation,tint:[1,1,1],scale,road:false,lift:roadHeight(land,x,z)+.012,height:terrainHeight(land,x,z)});
     }
     continue;
    }
-   if(!rail)list.push({x:lot.x,z:lot.z,id:shape.id,key:cellKey(lot),turn:shape.rotation,tint:isRoad(lot.kind)?roadColors[lot.kind]:[.97,.98,1],scale:isRecreation(lot.kind)?.52:road||n.zone==='nature'?1:.86,road,lift:road?.004:foundation(land,lot.x,lot.z)+.009,height:terrainHeight(land,lot.x,lot.z),heights:road?roadCorners(land,lot):undefined});
+   if(!rail)list.push({x:lot.x,z:lot.z,id:shape.id,key:cellKey(lot),turn:shape.rotation,tint:isRoad(lot.kind)?roadColors[lot.kind]:[.97,.98,1],scale:isRecreation(lot.kind)?.52:road||n.zone==='nature'?1:.86,road,lift:road?.004:n.zone==='nature'||lot.kind==='bus-stop'?roadHeight(land,lot.x,lot.z)+.009:foundation(land,lot.x,lot.z)+.009,height:terrainHeight(land,lot.x,lot.z),heights:road?roadCorners(land,lot):undefined});
    if(hasRail(lot))for(const model of railVisuals(lot.platform?0:railMask(city,lot),lot.rail??lot.rotation,lot.rail!==undefined))list.push({x:lot.x,z:lot.z,id:model.id,key:cellKey(lot),turn:model.rotation,tint:[1,1,1],scale:1,road:true,lift:lot.rail!==undefined?.036:model.id==='rail-switch-curve'?.025:.020,height:terrainHeight(land,lot.x,lot.z),heights:roadCorners(land,lot)});
    if(lot.platform){const owner=stationAnchor(city,lot);if(owner?.kind==='freight-terminal'){const x=lot.x+(owner.x-lot.x)*.34,z=lot.z+(owner.z-lot.z)*.34;list.push({x,z,id:'shipping-container',key:cellKey(lot),turn:owner.rotation,tint:[1,1,1],scale:1,road:false,lift:roadHeight(land,x,z)+.035,height:terrainHeight(land,x,z)});}}
    if(isRecreation(lot.kind)){

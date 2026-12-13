@@ -14,7 +14,7 @@ export type PopulationReport={residents:number;workers:number;employed:number;un
 type Home={lot:Lot;capacity:number;stop?:Stop;happiness:number;nearby:readonly string[];components:readonly number[]};
 type Work={lot:Lot;jobs:number;stop?:Stop;priority:0|1|2|3};
 // Priority is municipal operation first, not distance or construction order.
-export const jobPriority=(lot:Lot):0|1|2|3=>isUtility(lot.kind)?0:isService(lot.kind)?1:isOffice(lot.kind)?3:2;
+export const jobPriority=(lot:Lot):0|1|2|3=>isUtility(lot.kind)?0:isService(lot.kind)||lot.kind==='passenger-station'||lot.kind==='freight-terminal'?1:isOffice(lot.kind)?3:2;
 type Profile={homes:Home[];work:Map<string,Work>;groups:Map<number,string[]>;capacity:number};
 const profiles=new WeakMap<City,Map<number,Profile>>();
 const reports=new WeakMap<Profile,{report:PopulationReport;power:number;water:number}>();
@@ -83,7 +83,7 @@ export function populationReport(city:City,size:number,population:number,transit
   const power=utilityReport(city,size,local,transition),network=railNetwork(city,size),graph=trafficGraph(networkCity(city,size));
   const stations=network.stations.filter(s=>s.lot.kind==='passenger-station'&&(staffing.get(s.key)??0)>=.25&&(power.lots.get(s.key)?.power??0)>=.35);
   const capacity=new Map<string,number>(),nearby=new Map<string,Station[]>();
-  const near=(stop:Stop):Station[]=>{const key=cellKey(stop.lot),old=nearby.get(key);if(old)return old;const groups=components(stop,graph);const next=stations.filter(s=>distance(s.lot,stop.lot)<=5&&s.roadGroups.some(id=>groups.includes(id))).sort((a,b)=>distance(a.lot,stop.lot)-distance(b.lot,stop.lot)||a.key.localeCompare(b.key)).slice(0,2);nearby.set(key,next);return next;};
+  const near=(stop:Stop):Station[]=>{const key=cellKey(stop.lot),old=nearby.get(key);if(old)return old;const groups=components(stop,graph);const next=stations.filter(s=>distance(s.lot,stop.lot)<=8&&s.roadGroups.some(id=>groups.includes(id))).sort((a,b)=>distance(a.lot,stop.lot)-distance(b.lot,stop.lot)||a.key.localeCompare(b.key)).slice(0,4);nearby.set(key,next);return next;};
   const eligibleWork=[...p.work].filter(([key,work])=>!!work.stop&&work.lot.kind!=='passenger-station'&&work.lot.kind!=='freight-terminal'&&workplaces.get(key)!.filled<work.jobs).sort((a,b)=>a[1].priority-b[1].priority||a[0].localeCompare(b[0]));
   for(const [key,work] of eligibleWork){const stop=work.stop!,destGroups=components(stop,graph),destinations=near(stop);if(!destinations.length)continue;
    for(const h of p.homes){const home=homes.get(cellKey(h.lot))!,target=workplaces.get(key)!;if(target.filled>=target.jobs)break;if(!h.stop||home.employed>=home.workers||h.components.some(id=>destGroups.includes(id)))continue;

@@ -116,7 +116,7 @@ export const roadSpeed:Record<RoadKind,number>={'country-road':.6,road:1,avenue:
 export type Cell={x:number;z:number};
 export type Lot=Cell & {kind:Kind;rotation:number;developer?:true;rail?:0|1;platform?:true};
 export type City=readonly Lot[];
-export const asset=(b:ModelAsset,preview=false)=>'/district/'+b.pack+'/'+(preview?'previews/':'')+b.file+(preview?(b.pack==='city-kit-cc0'?'.jpg':'.png'):'.obj');
+export const asset=(b:ModelAsset,preview=false)=>'/district/'+b.pack+'/'+(preview?'previews/':'')+b.file+(preview?'.png':'.obj');
 export const validCell=({x,z}:Cell,size=GRID)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=0&&z>=0&&x<size&&z<size;
 const cityIndices=new WeakMap<City,Map<string,Lot>>();
 export const at=(city:City,cell:Cell)=>{
