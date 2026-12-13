@@ -18,7 +18,7 @@ type Home={lot:Lot;capacity:number;stop?:Stop;happiness:number;nearby:readonly s
 type Work={lot:Lot;jobs:number;stop?:Stop;priority:0|1|2|3};
 // Priority is municipal operation first, not distance or construction order.
 export const jobPriority=(lot:Lot):0|1|2|3=>isUtility(lot.kind)?0:isService(lot.kind)||lot.kind==='passenger-station'||lot.kind==='freight-terminal'||lot.kind==='cargo-harbor'||lot.kind==='ferry-terminal'?1:isOffice(lot.kind)?3:2;
-type Profile={homes:Home[];work:Map<string,Work>;groups:Map<number,string[]>;capacity:number};
+type Profile={homes:Home[];work:Map<string,Work>;groups:Map<number,string[]>;capacity:number;ferryTerminals:number};
 const profiles=new WeakMap<City,Map<number,Profile>>();
 const reports=new WeakMap<Profile,{report:PopulationReport;power:number;water:number;land:string}>();
 const distance=(a:Lot,b:Lot)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
@@ -35,11 +35,12 @@ function profile(city:City,size:number):Profile{
   nearby.sort((a,b)=>distance(lot,work.get(a)!.lot)-distance(lot,work.get(b)!.lot)||a.localeCompare(b));
   homes.push({lot,capacity:cap,stop,happiness:Math.max(45,Math.min(100,65+(stop?20:0)+(n.green?15:0)+(n.recreation?5:0)+(n.commerce?5:0)-Math.min(12,n.industry*4)*(n.green?.5:1))),nearby,components:components(stop,graph)});capacity+=cap;
  }
- const result={homes,work,groups,capacity};bySize.set(size,result);return result;
+ const result={homes,work,groups,capacity,ferryTerminals:city.filter(l=>l.kind==='ferry-terminal').length};bySize.set(size,result);return result;
 }
-// Deterministic resident cohorts; cache until the layout or integer population changes.
+// Deterministic resident cohorts; cache by layout, integer population and utility transition.
+// Terrain affects commuting only when at least two ferry terminals exist.
 export function populationReport(city:City,size:number,population:number,transition:UtilityPair={power:0,water:0},land?:Landscape):PopulationReport{
- const p=profile(city,size),residents=Math.max(0,Math.min(p.capacity,Math.floor(population))),old=reports.get(p);if(old?.report.residents===residents&&old.power===transition.power&&old.water===transition.water&&old.land===(land?landscapeKey(land):''))return old.report;
+ const p=profile(city,size),residents=Math.max(0,Math.min(p.capacity,Math.floor(population))),terrainKey=land&&p.ferryTerminals>=2?landscapeKey(land):'',old=reports.get(p);if(old?.report.residents===residents&&old.power===transition.power&&old.water===transition.water&&old.land===terrainKey)return old.report;
  const homes=new Map<string,HomePopulation>(),workplaces=new Map<string,Workplace>(),staffing=new Map<string,number>(),commutes:CommutePair[]=[],occupiedStops:Stop[]=[];
  for(const [key,w] of p.work)workplaces.set(key,{lot:w.lot,jobs:w.jobs,filled:0});
  let allocated=0,allocatedWorkers=0,capacitySoFar=0,employed=0,walkingWorkers=0,commutingWorkers=0,connectedResidents=0,commuteWeight=0;
@@ -98,5 +99,5 @@ export function populationReport(city:City,size:number,population:number,transit
  };assignRemote('rail');assignRemote('ferry');
  let vacancies=0;for(const [key,w] of workplaces){vacancies+=w.jobs-w.filled;staffing.set(key,w.filled/w.jobs);}
  const result={residents,workers,employed,unemployed:workers-employed,vacancies,housingVacancies:p.capacity-residents,connectedResidents,walkingWorkers,commutingWorkers,homes,workplaces,staffing,commutes,commuteWeight,occupiedStops};
- reports.set(p,{report:result,power:transition.power,water:transition.water,land:land?landscapeKey(land):''});return result;
+ reports.set(p,{report:result,power:transition.power,water:transition.water,land:terrainKey});return result;
 }
