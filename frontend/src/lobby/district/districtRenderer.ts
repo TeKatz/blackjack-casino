@@ -418,7 +418,7 @@ export class DistrictRenderer{
     this.draw(this.ground,lot.x,lot.z,0,value==='positive'?[.36,.95,.48]:[.97,.28,.21],size,.91,foundation(land,lot.x,lot.z)+.012);
    }
   }
-  if(hover&&!roadPreview&&mode!=='services'&&mode!=='land-value'&&mode!=='utilities'){
+  if(hover&&!roadPreview&&(mode==='normal'||mode==='influence')){
    const occupied=occupiedCells.has(cellKey(hover))||pendingKeys.has(cellKey(hover));
    const color:readonly [number,number,number]=erase?occupied?[.74,.26,.23]:[.42,.45,.46]:!allowed?[.75,.34,.25]:[.43,.79,.53];
    for(const c of kind==='farm'?farmCells(hover):[hover])this.draw(this.ground,c.x,c.z,0,color,size,.97,Math.max(WATER,cellTerrain(land,c).high)+.025);
@@ -472,7 +472,7 @@ export class DistrictRenderer{
     else this.draw(this.ground,c.x,c.z,0,tint,size,.94,existing?roadHeight(land,c.x,c.z)+.065:Math.max(WATER,cellTerrain(land,c).high)+.09,.72);
    }
   }
-  if(!roadPreview&&hover&&kind&&kind!=='erase'&&mode!=='influence'&&mode!=='services'&&mode!=='land-value'&&mode!=='utilities'&&!occupiedCells.has(cellKey(hover))&&!pendingKeys.has(cellKey(hover))){
+  if(!roadPreview&&hover&&kind&&kind!=='erase'&&mode==='normal'&&!occupiedCells.has(cellKey(hover))&&!pendingKeys.has(cellKey(hover))){
    const candidate:Lot={...hover,kind,rotation},n=neighborhood(candidate,layout.index);
    const shape=isRoad(kind)?roadShape(roadMask(hover,roads),rotation):{id:visualModel(candidate),rotation:n.zone==='nature'?rotation:frontage(n)};const mesh=this.meshes.get(shape.id);
    if(mesh)this.draw(mesh,hover.x,hover.z,shape.rotation,allowed?[.78,1,.83]:[1,.49,.49],size,isRoad(kind)||n.zone==='nature'?1:.86,isRoad(kind)?.015:foundation(land,hover.x,hover.z)+.015,.68,isRoad(kind)?roadCorners(land,hover):undefined);
