@@ -6,6 +6,7 @@ import {findRoute,routeTime,trafficGraph} from './districtTraffic';
 import type {TrafficGraph,FreightTrip} from './districtTraffic';
 import type {World} from './districtEconomy';
 import {noteLocalDelivery,chapterCareer,chapterReached} from './districtChapters';
+import {noteProgramDelivery} from './districtPrograms';
 import {projectRemaining,canCreditProject,creditProject} from './districtProjects';
 import {railNetwork,railRegionalGroups,railFeederTargets} from './districtRail';
 import {waterRegionalGroups,waterFeederTargets} from './districtWater';
@@ -131,8 +132,8 @@ export function projectSupplyStatus(w:World,staffing:ReadonlyMap<string,number>)
   return {good:g,remaining:projectRemaining(w,id,g),reachableStock,producers:producers.length,connectedProducers:connected.length,staffedProducers:staffed.length,waitingInputs:staffed.length>0&&staffed.every(n=>GOODS.some(k=>n.recipe.input[k]>0&&nodeStock(state,n.key,n.lot.kind).input[k]<.1))};
  });
 }
-export function receiveFreight(w:World,cargo:Shipment):World{
+export function receiveFreight(w:World,cargo:Shipment,transport:'road'|'rail'|'water'='road'):World{
  if(cargo.projectId&&!canCreditProject(w,cargo))return w;
  const state=w.market??initialMarket(),next=settleShipment(w.city,state,cargo);if(next===state)return w;
- const updated={...w,market:next};return cargo.projectId?creditProject(updated,cargo):cargo.from!==null&&cargo.to!==null?noteLocalDelivery(updated):updated;
+ const updated=noteProgramDelivery({...w,market:next},cargo,transport);return cargo.projectId?creditProject(updated,cargo):cargo.from!==null&&cargo.to!==null?noteLocalDelivery(updated):updated;
 }

@@ -4,6 +4,7 @@ import type {World,Metrics} from './districtEconomy';
 import {GOODS,recipes} from './districtMarket';
 import {PROJECTS} from './districtProjects';
 import {hasExternalFreight} from './districtFreight';
+import {chapterProgramReady} from './districtPrograms';
 
 export const chapterCareer=(w:World)=>w.mode==='career'&&w.chapter!==undefined;
 export const CHAPTERS=[
@@ -488,9 +489,9 @@ export function noteLocalDelivery(w:World):World{
 export function advanceChapter(w:World,m:Metrics):World{
  if(!chapterCareer(w))return w;
  const saved=recordChapterGoals(w,m),index=chapterIndex(saved);
- if(index>=CHAPTERS.length-1||!CHAPTERS[index].goals.every(g=>saved.chapterGoals?.includes(g.id)))return saved;
+ if(index>=CHAPTERS.length-1||!CHAPTERS[index].goals.every(g=>saved.chapterGoals?.includes(g.id))||!chapterProgramReady(saved,m))return saved;
  const id=phaseGoal(index+1);
- return {...saved,chapter:index+1,chapterBalance:1,chapterStarted:saved.seconds,chapterBaseline:id?phaseActivity(id,saved,m):0};
+ const next:World={...saved,chapter:index+1,chapterBalance:1,chapterStarted:saved.seconds,chapterBaseline:id?phaseActivity(id,saved,m):0};delete next.chapterProgram;return next;
 }
 export function decodeChapterGoals(raw:unknown,chapter:number):ChapterGoalId[]|null{
  if(!Array.isArray(raw)||raw.length>goalIds.length||new Set(raw).size!==raw.length||!raw.every(x=>typeof x==='string'&&CHAPTERS.slice(0,chapter+1).some(c=>c.goals.some(g=>g.id===x))))return null;

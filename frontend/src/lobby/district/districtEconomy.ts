@@ -15,6 +15,8 @@ import {canUnlockBuilding,growthPace,utilityTransition,starterRetailSupport,syst
 import type {ProjectState} from './districtProjects';
 import {chapterCareer,chapterIndex,recordChapterGoals,decodeChapterGoals,migrateChapterProgress,FINAL_CHAPTER,ensureChapterBaseline,migrateChapterBalance} from './districtChapters';
 import type {ChapterGoalId} from './districtChapters';
+import {decodeChapterProgram,homeDevelopmentQuality} from './districtPrograms';
+import type {ChapterProgramState} from './districtPrograms';
 import type {MarketState,MarketReport,Taxes} from './districtMarket';
 import type {RouteBuildKind} from './districtModel';
 import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,START_PARCEL,parcelSize,adjacentParcel,validParcel,legacyParcels,parcelOf,cellTerrain} from './districtTerrain';
@@ -22,7 +24,7 @@ import {waterSite} from './districtWaterNetwork';
 import {clearZones,decodeZones,growZones,upgradeZones,rebalanceIndustry,privateKind,zoneTypeFor} from './districtZones';
 import type {ZoneCell} from './districtZones';
 export type Mode='career'|'sandbox';
-export type World={version:2;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number;seed:number;legacySize:number;parcels:readonly number[];market?:MarketState;autoDevelopment?:boolean;milestones?:MilestoneId[];projects?:ProjectState;guided?:boolean;guideSeen?:number;chapter?:number;chapterSchema?:2;chapterBalance?:1;legacyChapter?:number;chapterStarted?:number;chapterBaseline?:number;chapterGoals?:ChapterGoalId[];construction?:ConstructionOrder[];commissioning?:Record<string,number>;zones?:ZoneCell[];retool?:{key:string;kind:Kind|null;since:number;last:number}};
+export type World={version:2;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number;seed:number;legacySize:number;parcels:readonly number[];market?:MarketState;autoDevelopment?:boolean;milestones?:MilestoneId[];projects?:ProjectState;guided?:boolean;guideSeen?:number;chapter?:number;chapterSchema?:2;chapterBalance?:1;legacyChapter?:number;chapterStarted?:number;chapterBaseline?:number;chapterProgram?:ChapterProgramState;chapterGoals?:ChapterGoalId[];construction?:ConstructionOrder[];commissioning?:Record<string,number>;zones?:ZoneCell[];retool?:{key:string;kind:Kind|null;since:number;last:number}};
 export type ConstructionOrder={lot:Lot;readyAt:number};
 export const initialWorld=(mode:Mode,seed=Math.floor(Math.random()*2147483647),legacySize=0,size=WORLD_SIZE):World=>({version:2,mode,city:[],size:legacySize?WORLD_SIZE:size,cash:5000,population:0,rank:0,seconds:0,seed,legacySize,parcels:legacySize?legacyParcels(legacySize):[START_PARCEL]});
 export const newWorld=(mode:Mode,seed?:number):World=>({...initialWorld(mode,seed,0,OPEN_WORLD_SIZE),zones:[],...(mode==='career'?{guided:true,guideSeen:-1,chapter:0,chapterSchema:2,chapterBalance:1,chapterStarted:0,chapterGoals:[]}:{})});
@@ -66,11 +68,13 @@ export function metrics(w:World):Metrics{
  const happiness=Math.max(45,Math.min(100,Math.round(neighborhoodHappiness+12*services.quality-9*(1-utilities.quality)-(w.population?8*(1-market.coverage):0)-(workers?Math.min(12,12*Math.max(0,1-employed/workers)):0)-Math.max(0,state.taxes.residential-10)*1.5+Math.max(0,10-state.taxes.residential))));
  // Unemployment is a modest lost growth opportunity, never a loss of residents or money.
  const employmentBoost=.70+.50*(workers?employed/workers:1);
- const potential=weights.reduce((sum,h)=>sum+(h.road?1.8:.6)*(h.green?1.2:1)*(1+Math.min(.15,h.n.same*.05)+(h.n.commerce?.05:0))*(1-h.noise/100),0)*employmentBoost*(1+.18*services.quality)*(.85+.15*market.coverage)*(.70+.30*utilities.quality)*(1+(10-state.taxes.residential)*.025);
+ const urban=landValues(city,services),qualityContext={population,services,utilities,urban};
+ const qualityFactor=(key:string)=>chapterCareer(w)&&chapterIndex(w)>=1 ? .76+.24*homeDevelopmentQuality(qualityContext,key)/100 : 1;
+ const potential=weights.reduce((sum,h)=>sum+qualityFactor(cellKey(h.l))*(h.road?1.8:.6)*(h.green?1.2:1)*(1+Math.min(.15,h.n.same*.05)+(h.n.commerce?.05:0))*(1-h.noise/100),0)*employmentBoost*(1+.18*services.quality)*(.85+.15*market.coverage)*(.70+.30*utilities.quality)*(1+(10-state.taxes.residential)*.025);
  const immigration=w.population>=capacity?0:potential*growthPace(w)*Math.min(1,Math.max(.25,(capacity-w.population)/Math.max(1,capacity)*2));
  const emigration=w.population>0&&state.taxes.residential>=14&&happiness<58?Math.min(w.population*.005,homes.length*.2):0;
  const growth=immigration-emigration;
- const urban=landValues(city,services);urban.eligible=eligibleDevelopment(w,{population,employment,market,urban}).length;
+ urban.eligible=eligibleDevelopment(w,{population,employment,market,urban}).length;
  return {population,services,urban,utilities,immigration,emigration,capacity,happiness,income:market.finance.net,growth,connected,homes:homes.length,jobs,workers,employed,employment,industryIncome:market.industryIncome,commerceIncome:market.commerceIncome,residentialZones:layout.counts.residential,industrialZones:layout.counts.industrial,market};
 }
 export function orderLots(order:ConstructionOrder):Lot[]{const l=order.lot;return l.kind==='farm'?farmCells(l).map(c=>({...c,kind:cellKey(c)===cellKey(l)?'farm':'farm-field',rotation:l.rotation})):isRailStation(l.kind)?stationLots(l):[l];}
@@ -227,6 +231,7 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
    if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)))return null;if(l.platform!==undefined&&(l.platform!==true||l.kind!=='rail-track'||l.rail!==undefined))return null;if(l.rail!==undefined&&((l.rail!==0&&l.rail!==1)||!isRoad(l.kind)||l.kind==='highway'))return null;seen.add(cellKey(l));city.push({x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{}),...(l.rail!==undefined?{rail:l.rail as 0|1}:{}),...(l.platform===true?{platform:true as const}:{})});
   }
   if(w.chapter!==undefined){if(mode!=='career'||!Number.isInteger(w.chapter)||w.chapter<0||w.chapter>FINAL_CHAPTER||!finite(w.chapterStarted)||w.chapterStarted>w.seconds)return null;if(w.chapterSchema===undefined){const migration=migrateChapterProgress(w.chapterGoals,w.chapter);if(!migration)return null;Object.assign(next,migration);}else{if(w.chapterSchema!==2||w.legacyChapter!==undefined&&(!Number.isInteger(w.legacyChapter)||w.legacyChapter<0||w.legacyChapter>4))return null;const goals=decodeChapterGoals(w.chapterGoals,w.chapter);if(!goals)return null;next.chapter=w.chapter;next.chapterSchema=2;next.chapterGoals=goals;if(w.legacyChapter!==undefined)next.legacyChapter=w.legacyChapter;}next.chapterStarted=w.chapterStarted;if(w.chapterBalance!==undefined){if(w.chapterBalance!==1)return null;next.chapterBalance=1;}if(w.chapterBaseline!==undefined){if(!finite(w.chapterBaseline)||w.chapterBaseline>1e9)return null;next.chapterBaseline=w.chapterBaseline;}}
+  if(w.chapterProgram!==undefined){if(mode!=='career'||w.chapterSchema!==2||next.chapter===undefined)return null;const program=decodeChapterProgram(w.chapterProgram,next.chapter);if(!program)return null;next.chapterProgram=program;}
   if(w.guided!==undefined){if(typeof w.guided!=='boolean')return null;next.guided=w.guided;}
   if(w.guideSeen!==undefined){if(!Number.isInteger(w.guideSeen)||w.guideSeen< -1||w.guideSeen>5)return null;next.guideSeen=w.guideSeen;}
   if(w.autoDevelopment!==undefined){if(typeof w.autoDevelopment!=='boolean')return null;next.autoDevelopment=w.autoDevelopment;}
