@@ -85,7 +85,7 @@ export type MarketReport={goods:Record<Good,Flow>;finance:Finance;demand:{reside
 function finances(p:Profile,population:number,staffing:number,taxes:Taxes,r:Rates,officeStaffing=p.offices*staffing):Finance{
  let sales=0,delivery=0,ex=0,im=0;
  for(const g of GOODS){sales+=r.sold[g]*price[g]*1.3;delivery+=r.delivered[g]*price[g];ex+=r.exports[g]*price[g]*.65;im+=r.imports[g]*price[g];}
- const residential=population*1.5*taxes.residential/10,commercial=(sales*.55+officeStaffing*1.6)*taxes.commercial/10,industrial=delivery*.48*taxes.industrial/10,exports=ex*.25,imports=im*.20,maintenance=p.maintenance,grant=60;
+ const residential=population*.82*taxes.residential/10,commercial=(sales*.55+officeStaffing*1.6)*taxes.commercial/10,industrial=delivery*.48*taxes.industrial/10,exports=ex*.25,imports=im*.20,maintenance=p.maintenance,grant=Math.max(15,60-population*.045);
  const revenue0=residential+commercial+industrial+exports+grant,expenses=imports+maintenance,support=Math.max(0,15-(revenue0-expenses)),revenue=revenue0+support;
  return {residential,commercial,industrial,exports,imports,maintenance,grant,support,revenue,expenses,net:revenue-expenses};
 }
@@ -98,7 +98,7 @@ export function marketReport(city:City,population:number,capacity:number,workers
  const retailDemand=foodDemand+consumerDemand,coverage=retailDemand?clamp((r.sold.food+r.sold.consumer)/retailDemand):1,finance=finances(p,population,staffing,state.taxes,r,officeStaffing);
  const shortage=GOODS.reduce((v,g)=>v+Math.max(0,demand[g]-r.production[g]),0),totalDemand=GOODS.reduce((v,g)=>v+demand[g],0);
  const vacancy=capacity?clamp((capacity-population)/capacity):0;
- return {goods,finance,coverage,staffing,retailCapacity:local?p.nodes.reduce((sum,n)=>sum+(n.lot.kind==='shop'?32*n.access*(local.get(n.key)??0):0),0):p.retail*staffing,storage:Math.max(1,p.storage*2),industryIncome:finance.industrial,commerceIncome:finance.commercial,demand:{residential:Math.round(clamp((1-vacancy)*.65+happiness/100*.20+(workers?employed/workers:.5)*.15)*100),commercial:Math.round((1-coverage)*100),industrial:Math.round(clamp((totalDemand?shortage/totalDemand:0)*.72+(workers?Math.max(0,workers-employed)/workers:0)*.28)*100)}};
+ return {goods,finance,coverage,staffing,retailCapacity:local?p.nodes.reduce((sum,n)=>sum+(n.lot.kind==='shop'?32*n.access*(local.get(n.key)??0):0),0):p.retail*staffing,storage:Math.max(1,p.storage*2),industryIncome:finance.industrial,commerceIncome:finance.commercial,demand:{residential:Math.round(clamp((1-vacancy)*.55+happiness/100*.20+(workers?employed/workers:.7)*.25)*100),commercial:Math.round(clamp((1-coverage)*.65+(workers?Math.max(0,workers-employed)/workers:0)*.35)*100),industrial:Math.round(clamp((totalDemand?shortage/totalDemand:0)*.72+(workers?Math.max(0,workers-employed)/workers:0)*.28)*100)}};
 }
 export function stepMarket(city:City,population:number,employed:number,state:MarketState,seconds:number,local?:ReadonlyMap<string,number>,utilityFactors?:ReadonlyMap<string,number>,starterRetail=0):{state:MarketState;cash:number}{
  const p=marketProfile(city),staffing=p.jobs?clamp(employed/p.jobs):0,dt=seconds/60,actual=rates(),nodes:Record<string,Inventory>={},legacy={...state.stock};

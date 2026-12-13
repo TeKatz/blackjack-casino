@@ -54,10 +54,10 @@ export function metrics(w:World):Metrics{
  const employment=workers?Math.round(employed/workers*100):0;
  const state=w.market??initialMarket();
  const market=marketReport(city,w.population,capacity,workers,employed,state,Math.min(100,neighborhoodHappiness+12*services.quality),population.staffing);
- const happiness=Math.max(45,Math.min(100,Math.round(neighborhoodHappiness+12*services.quality-4*(1-utilities.quality)-(w.population?8*(1-market.coverage):0)-Math.max(0,state.taxes.residential-10)*1.5+Math.max(0,10-state.taxes.residential))));
+ const happiness=Math.max(45,Math.min(100,Math.round(neighborhoodHappiness+12*services.quality-9*(1-utilities.quality)-(w.population?8*(1-market.coverage):0)-(workers?Math.min(12,12*Math.max(0,1-employed/workers)):0)-Math.max(0,state.taxes.residential-10)*1.5+Math.max(0,10-state.taxes.residential))));
  // Unemployment is a modest lost growth opportunity, never a loss of residents or money.
- const employmentBoost=1+.2*(workers?employed/workers:0);
- const potential=weights.reduce((sum,h)=>sum+(h.road?1.8:.6)*(h.green?1.2:1)*(1+Math.min(.15,h.n.same*.05)+(h.n.commerce?.05:0))*(1-h.noise/100),0)*employmentBoost*(1+.18*services.quality)*(.85+.15*market.coverage)*(1+(10-state.taxes.residential)*.025);
+ const employmentBoost=.70+.50*(workers?employed/workers:1);
+ const potential=weights.reduce((sum,h)=>sum+(h.road?1.8:.6)*(h.green?1.2:1)*(1+Math.min(.15,h.n.same*.05)+(h.n.commerce?.05:0))*(1-h.noise/100),0)*employmentBoost*(1+.18*services.quality)*(.85+.15*market.coverage)*(.70+.30*utilities.quality)*(1+(10-state.taxes.residential)*.025);
  const immigration=w.population>=capacity?0:potential*growthPace(w)*Math.min(1,Math.max(.25,(capacity-w.population)/Math.max(1,capacity)*2));
  const emigration=w.population>0&&state.taxes.residential>=14&&happiness<58?Math.min(w.population*.005,homes.length*.2):0;
  const growth=immigration-emigration;

@@ -8,20 +8,20 @@ import {jobsFor} from './districtNeighborhood';
 import {chapterCareer,chapterIndex,buildingChapter} from './districtChapters';
 
 export const guidedCareer=(w:World)=>w.mode==='career'&&w.guided===true;
-const staged:Partial<Record<Kind,number>>={shop:0,park:0,'country-road':0,'police-station':1,'fire-station':1,school:2,hospital:2,farm:2,workshop:2,warehouse:2,tank:3,factory:3,'materials-plant':3,logistics:4,metalworks:4,'large-factory':5,'distribution-center':5,'technology-plant':6,'wind-turbine':3,'solar-farm':3,'power-station':4,'water-tower':4,waterworks:5,highway:3};
+const staged:Partial<Record<Kind,number>>={shop:0,park:0,'country-road':0,'police-station':1,'fire-station':1,school:2,hospital:2,farm:2,workshop:2,warehouse:2,tank:3,factory:3,'materials-plant':3,logistics:4,metalworks:4,'large-factory':5,'distribution-center':5,'technology-plant':6,'wind-turbine':3,'solar-farm':3,'power-station':4,'water-tower':4,waterworks:5,'regional-power-station':6,'regional-waterworks':6,highway:3};
 export const requiredRank=(w:World,kind:Kind)=>guidedCareer(w)?staged[kind]??BUILDINGS.find(b=>b.id===kind)!.rank:BUILDINGS.find(b=>b.id===kind)!.rank;
 export const canUnlockBuilding=(w:World,kind:Kind)=>w.mode==='sandbox'||(chapterCareer(w)?chapterIndex(w)>=buildingChapter(kind):w.rank>=requiredRank(w,kind));
-export const systemAvailable=(w:World,system:'services'|'goods'|'power'|'water'|'projects')=>chapterCareer(w)?chapterIndex(w)>=({services:1,goods:2,power:3,water:3,projects:4}[system]):!guidedCareer(w)||w.rank>=({services:1,goods:2,power:3,water:4,projects:5}[system]);
+export const systemAvailable=(w:World,system:'services'|'goods'|'power'|'water'|'projects')=>chapterCareer(w)?chapterIndex(w)>=({services:1,goods:2,power:0,water:0,projects:4}[system]):!guidedCareer(w)||w.rank>=({services:1,goods:2,power:3,water:4,projects:5}[system]);
 export const projectRank=(w:World,rank:number)=>guidedCareer(w)?rank+2:rank;
 export const projectAvailable=(w:World,rank:number)=>w.mode==='sandbox'||(chapterCareer(w)?chapterIndex(w)>=4:w.rank>=projectRank(w,rank));
 export const growthPace=(w:World)=>chapterCareer(w)?[.65,.72,.8,.85,.9][chapterIndex(w)]:guidedCareer(w)?w.rank<3 ? .65 : w.rank<5 ? .8 : .9:1;
 const transitionElapsed=(w:World)=>Math.max(0,w.seconds-(w.chapterStarted??w.seconds));
 export const starterRetailSupport=(w:World)=>chapterCareer(w)?chapterIndex(w)<2?1:chapterIndex(w)===2?Math.max(.25,1-transitionElapsed(w)/400):0:!guidedCareer(w)?0:w.rank<2?1:w.rank===2?Math.max(0,Math.min(1,1-(w.population-80)/100)):0;
-export const utilityTransition=(w:World)=>chapterCareer(w)?{power:chapterIndex(w)<3?1:chapterIndex(w)===3?Math.max(0,1-transitionElapsed(w)/360):0,water:chapterIndex(w)<3?1:chapterIndex(w)===3?Math.max(0,1-transitionElapsed(w)/360):0}:!guidedCareer(w)?{power:0,water:0}:{power:w.rank<3?1:Math.max(0,Math.min(1,1-(w.population-180)/220)),water:w.rank<4?1:Math.max(0,Math.min(1,1-(w.population-400)/500))};
+export const utilityTransition=(w:World)=>chapterCareer(w)?{power:0,water:0}:!guidedCareer(w)?{power:0,water:0}:{power:w.rank<3?1:Math.max(0,Math.min(1,1-(w.population-180)/220)),water:w.rank<4?1:Math.max(0,Math.min(1,1-(w.population-400)/500))};
 export type CatalogGroup=Category|'utilities';
 export const catalogGroup=(kind:Kind):CatalogGroup=>isUtility(kind)?'utilities':BUILDINGS.find(b=>b.id===kind)!.category;
 export const GUIDE=[
- {icon:'⌂',en:'Found a neighborhood',de:'Ein Viertel entsteht',bodyEn:'Connect a few homes to a street, then add a small shop and greenery. New residents arrive gradually. Temporary regional support covers utilities and helps supply small shops.',bodyDe:'Verbinde einige Häuser mit einer Straße und ergänze ein kleines Geschäft und Grünflächen. Einwohner ziehen langsam ein. Eine regionale Starthilfe deckt Strom und Wasser und unterstützt kleine Geschäfte.'},
+ {icon:'⌂',en:'Found a neighborhood',de:'Ein Viertel entsteht',bodyEn:'Connect a few homes to a street, then add a small shop and greenery. New residents arrive gradually. A fixed regional utility allowance helps you get started; build local plants as needed. Temporary support supplies small shops.',bodyDe:'Verbinde einige Häuser mit einer Straße und ergänze ein kleines Geschäft und Grünflächen. Einwohner ziehen langsam ein. Eine feste regionale Grundversorgung erleichtert den Start. Ergänze lokale Anlagen bei Bedarf. Starthilfe unterstützt kleine Geschäfte.'},
  {icon:'✚',en:'Care for your residents',de:'Für Einwohner sorgen',bodyEn:'Police and fire services now open up. Their build preview shows coverage. Services improve quality of life; there is no disaster timer.',bodyDe:'Polizei und Feuerwehr werden freigeschaltet. Die Bauvorschau zeigt die Abdeckung. Dienste verbessern die Lebensqualität – es gibt keinen Katastrophen-Countdown.'},
  {icon:'⚙',en:'Build a local economy',de:'Eine lokale Wirtschaft aufbauen',bodyEn:'Farms, workshops and storage are available. The shop starter supply gradually ends. Goods now arrive automatically by truck; build only what you need.',bodyDe:'Farmen, Werkstätten und Lager sind verfügbar. Die Starthilfe für Geschäfte läuft aus. Waren kommen automatisch per LKW – baue nur so viel, wie du brauchst.'},
  {icon:'ϟ',en:'Generate local electricity',de:'Strom selbst erzeugen',bodyEn:'Wind and solar now supplement the gradually declining starter supply. Select a plant to see current coverage. Streets distribute electricity automatically.',bodyDe:'Wind und Solar ergänzen jetzt die langsam auslaufende Grundversorgung. Wähle eine Anlage für die Abdeckungsansicht. Straßen verteilen Strom automatisch.'},
@@ -51,7 +51,7 @@ export function buildingFacts(kind:Kind,language:'de'|'en',detail=false,showPowe
  const b=BUILDINGS.find(b=>b.id===kind)!,out:BuildingFact[]=[],t=(en:string,de:string)=>language==='de'?de:en;
  const push=(icon:string,value:string,label:string,tone:BuildingFact['tone']='neutral')=>out.push({icon,value,label,tone});
  if(b.capacity)push('⌂',String(b.capacity),t('Housing places','Wohnplätze'));
- const jobs=jobsFor(kind);if(jobs)push('▦',String(jobs),t('Jobs','Arbeitsplätze'));
+ const jobs=jobsFor(kind);if(jobs)push('▦',String(jobs),isUtility(kind)||isService(kind)?t('Priority jobs','Priorisierte Arbeitsplätze'):t('Jobs','Arbeitsplätze'));
  if(isUtility(kind)){const r=UTILITY_RULES[kind];if(r.power)push('ϟ','+'+r.power,t('Nominal power capacity','Nennkapazität Strom'),'power');if(r.water)push('◈','+'+r.water,t('Nominal water capacity','Nennkapazität Wasser'),'water');}
  if(isService(kind)){const r=SERVICE_RULES[kind];push(r.icon,String(r.capacity),t('Maximum residents served','Maximal versorgte Einwohner'),'output');}
  const recipe=recipes[kind];
@@ -67,8 +67,8 @@ export function buildingFacts(kind:Kind,language:'de'|'en',detail=false,showPowe
 }
 export function buildingPurpose(kind:Kind,language:'de'|'en'){
  const t=(en:string,de:string)=>language==='de'?de:en,b=BUILDINGS.find(b=>b.id===kind)!;
- if(isUtility(kind))return t('Supplies the connected road network. Actual capacity depends on staffing.','Versorgt das verbundene Straßennetz. Die tatsächliche Kapazität hängt vom Personal ab.');
- if(isService(kind))return t('Improves residential coverage along reachable roads.','Verbessert die Wohngebietsversorgung entlang erreichbarer Straßen.');
+ if(isUtility(kind))return t('Supplies connected streets. Priority staffing; actual capacity depends on available workers.','Versorgt angeschlossene Straßen. Vorrang bei der Jobvergabe; Kapazität hängt vom verfügbaren Personal ab.');
+ if(isService(kind))return t('Improves residential coverage along reachable roads. Staff have priority over private businesses.','Verbessert die Wohngebietsversorgung entlang erreichbarer Straßen. Personal hat Vorrang vor Privatbetrieben.');
  if(isRoad(kind))return kind==='highway'?t('Fast through traffic; no direct building access.','Schneller Durchgangsverkehr; kein direkter Gebäudeanschluss.'):t('Connects homes, jobs, freight and utilities.','Verbindet Wohnhäuser, Arbeitsplätze, Fracht und Versorgung.');
  if(b.capacity)return t('Provides homes for new residents. Roads and greenery improve growth.','Schafft Wohnraum für neue Einwohner. Straßen und Grünflächen fördern Wachstum.');
  if(kind==='shop')return t('Sells food and consumer goods locally; later supplied by truck.','Verkauft Lebensmittel und Konsumgüter lokal; später erfolgt die Versorgung per LKW.');

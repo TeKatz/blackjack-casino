@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {build,buildRoad,planRoad,planErase,eraseArea,changeTax,canExpand,decodeWorld,expand,initialWorld,loadWorld,metrics,saveWorld,tick,unlocked,placement} from './districtEconomy';
 import {FreightDispatcher,receiveFreight} from './districtFreight';
-import {DistrictTraffic,trafficGraph} from './districtTraffic';
+import {DistrictTraffic,trafficGraph,trafficLimit} from './districtTraffic';
 import {networkCity,accessCity,accessRoadKeys} from './districtModel';
 import {populationReport} from './districtPopulation';
 import {autoDevelopment,eligibleDevelopment} from './districtUrban';
@@ -222,7 +222,8 @@ it('requires manual chapter advancement, preserves earned goals and completes re
  const w:World={...initialWorld('career',41721,12),guided:true,chapter:0,chapterStarted:0,chapterGoals:[]};
  expect(unlocked({...w,rank:8},'farm')).toBe(false);
  expect(advanceChapter(w,metrics(w)).chapter).toBe(0);
- expect(utilityTransition({...w,rank:8,population:3000,seconds:3600})).toEqual({power:1,water:1});
+ expect(utilityTransition({...w,rank:8,population:3000,seconds:3600})).toEqual({power:0,water:0});
+ expect(systemAvailable(w,'power')).toBe(true);expect(systemAvailable(w,'water')).toBe(true);expect(unlocked(w,'wind-turbine')).toBe(true);expect(unlocked(w,'water-tower')).toBe(true);expect(unlocked(w,'power-station')).toBe(false);
  expect(starterRetailSupport({...w,rank:8,seconds:3600})).toBe(1);
  const cell={x:2,z:2},queued=build(w,cell,'house-a');
  expect(queued.cash).toBe(4750);expect(queued.city).toHaveLength(0);
@@ -239,7 +240,7 @@ it('requires manual chapter advancement, preserves earned goals and completes re
  expect(unlocked(next,'police-station')).toBe(true);expect(unlocked(next,'farm')).toBe(false);
  expect(decodeWorld(JSON.stringify(next),'career')).toEqual(next);
  const migrated=adoptChapters(initialWorld('career',41721,12),['farm','wind-turbine'],false);
- expect(migrated.chapter).toBe(3);expect(unlocked(migrated,'farm')).toBe(true);expect(unlocked(migrated,'wind-turbine')).toBe(true);
+ expect(migrated.chapter).toBe(2);expect(unlocked(migrated,'farm')).toBe(true);expect(unlocked(migrated,'wind-turbine')).toBe(true);
 });
 
 it('persists zones, develops only road-connected demanded lots without city costs, and never refunds private buildings',()=>{
@@ -280,4 +281,21 @@ it('limits zoning to three connected tiles from either street and shares access 
  expect(zoneDepth(cut,rear)).toBeUndefined();expect(metrics(cut).population.connectedResidents).toBe(0);
  expect(cut.city.some(l=>l.developer)).toBe(true);
  expect(decodeWorld(JSON.stringify(cut),'sandbox')).toEqual(cut);
+});
+
+it('reserves reachable essential jobs ahead of private employment and keeps traffic roles separate',()=>{
+ let w=initialWorld('sandbox',41721,12);
+ w=buildRoad(w,{x:1,z:2},{x:9,z:2},'road');
+ w=build(w,{x:1,z:1},'house-f');w=build(w,{x:2,z:1},'office-tower');
+ w=build(w,{x:7,z:1},'wind-turbine');w=build(w,{x:8,z:1},'water-tower');w=build(w,{x:9,z:1},'police-station');
+ const small={...w,population:16},m=metrics(small);
+ expect(m.workers).toBe(10);expect(m.population.workplaces.get('7:1')?.filled).toBe(2);expect(m.population.workplaces.get('8:1')?.filled).toBe(2);
+ expect(m.population.workplaces.get('9:1')?.filled).toBe(6);expect(m.population.workplaces.get('2:1')?.filled).toBe(0);
+ expect(m.employed+m.population.unemployed).toBe(m.workers);
+ const disconnected=build(small,{x:5,z:2},'erase'),d=metrics(disconnected);
+ expect(d.population.workplaces.get('7:1')?.filled).toBe(0);expect(d.population.workplaces.get('2:1')?.filled).toBe(10);
+ expect(trafficLimit(0,100,100)).toBe(0);expect(trafficLimit(1,100,100)).toBe(0);expect(trafficLimit(120,100,100)).toBe(10);
+ const sim=new DistrictTraffic(),one={...w,population:1};const onePlan=metrics(one).population;
+ for(let i=0;i<100;i++)sim.advance(i*100,networkCity(one.city,one.size),1,true,false,{next:()=>null,arrived:()=>{}},true,onePlan);
+ expect(sim.stats.vehicles).toBe(0);
 });

@@ -41,7 +41,7 @@ export function serviceReport(city:City,size:number,population:PopulationReport)
  const connected=new Set(l.stations.map(s=>s.key));
  for(const lot of city){if(!isService(lot.kind))continue;const kind=lot.kind,key=cellKey(lot),r=SERVICE_RULES[kind],s=summary[kind],filled=population.workplaces.get(key)?.filled??0,access=connected.has(key);
   // A basic municipal staff keeps a new service usable; local jobs raise its capacity.
-  const capacity=access?Math.floor(r.capacity*(.25+.75*filled/r.jobs)):0;
+  const capacity=access?Math.floor(r.capacity*(.20+.80*filled/r.jobs)):0;
   facilities.set(key,{kind,capacity,served:0,connected:access});s.buildings++;s.connected+=Number(access);s.capacity+=capacity;s.staffed+=filled;s.jobs+=r.jobs;
  }
  for(const key of population.homes.keys())homes.set(key,record(()=>0));

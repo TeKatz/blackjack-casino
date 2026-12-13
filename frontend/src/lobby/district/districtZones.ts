@@ -100,10 +100,10 @@ function demandFor(w:World,type:ZoneType,m:Metrics){
  }
  const jobs=pending.reduce((n,o)=>n+jobsFor(o.lot.kind),0),vacant=m.population.vacancies+jobs;
  if(type==='commercial'){
-  if(m.capacity>=8&&m.jobs+jobs<6)return 100;
-  return w.population>=8&&vacant<Math.max(6,m.workers*.3)?Math.max(m.market.demand.commercial,m.population.unemployed>0?65:0):0;
+  if(m.capacity>=8&&!w.city.some(l=>zoneTypeFor(l.kind)==='commercial')&&!pending.length)return 100;
+  return w.population>=8&&m.population.unemployed>0&&vacant<Math.max(6,m.workers*.20)?Math.max(m.market.demand.commercial,m.population.unemployed>0?65:0):0;
  }
- return systemAvailable(w,'goods')&&w.population>=24&&vacant<Math.max(8,m.workers*.4)?Math.max(m.market.demand.industrial,m.population.unemployed>0?55:0):0;
+ return systemAvailable(w,'goods')&&w.population>=24&&m.population.unemployed>0&&vacant<Math.max(8,m.workers*.25)?Math.max(m.market.demand.industrial,m.population.unemployed>0?55:0):0;
 }
 export function growZones(w:World,m:Metrics):World{
  if(!w.zones?.length)return w;
@@ -139,7 +139,7 @@ export function upgradeZones(w:World,m:Metrics):World{
   if(!kind)continue;
   const h=m.population.homes.get(key),job=m.population.workplaces.get(key);
   const local=m.urban.values.get(key)??(m.happiness-5);
-  if(m.happiness<75||local<65||m.utilities.quality<.75)continue;
+  const localUtility=m.utilities.lots.get(key);if(m.happiness<78||local<68||m.utilities.quality<.80||(localUtility&&Math.min(localUtility.power,localUtility.water)<.75))continue;
   if(h){if(h.residents<h.capacity*.9||m.market.demand.residential<55)continue;}
   else if(job){if(job.filled<job.jobs*.9||m.population.unemployed<Math.min(8,Math.max(2,jobsFor(kind)-job.jobs)))continue;}
   else continue;
