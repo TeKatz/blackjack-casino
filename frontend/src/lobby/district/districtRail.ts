@@ -1,4 +1,4 @@
-import {accessCity,accessRoadKeys,at,cellKey,isRailStation,NEIGHBORS,networkCity,hasRail,railNeighbors} from './districtModel';
+import {accessCity,accessRoadKeys,at,cellKey,isRailStation,NEIGHBORS,networkCity,hasRail,railNeighbors,stationTrackCell} from './districtModel';
 import type {Cell,City,Lot} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
 import {GOODS,initialMarket,marketProfile,nodeStock,inputTarget,stock} from './districtMarket';
@@ -24,7 +24,7 @@ export function railNetwork(city:City,size:number):RailNetwork{
  for(const [key,t] of tracks){if(t.component>=0)continue;const queue=[key];t.component=component;for(let i=0;i<queue.length;i++)for(const k of tracks.get(queue[i])!.neighbors){const n=tracks.get(k)!;if(n.component<0){n.component=component;queue.push(k);}}component++;}
  const graph=trafficGraph(networkCity(city,size)),stations:Station[]=[];
  const straight=(k:string)=>{const t=tracks.get(k);return !!t&&t.cell.rail===undefined&&(t.neighbors.length<2||t.neighbors.length===2&&dist(tracks.get(t.neighbors[0])!.cell,tracks.get(t.neighbors[1])!.cell)===2&&(tracks.get(t.neighbors[0])!.cell.x===tracks.get(t.neighbors[1])!.cell.x||tracks.get(t.neighbors[0])!.cell.z===tracks.get(t.neighbors[1])!.cell.z));};
- for(const lot of city){if(!isRailStation(lot.kind))continue;const roadGroups=[...new Set(accessRoadKeys(city,lot).flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];}))],adjacent=neighbors(lot).filter(straight);if(adjacent.length&&roadGroups.length)stations.push({lot,key:cellKey(lot),tracks:adjacent,roadGroups});}
+ for(const lot of city){if(!isRailStation(lot.kind))continue;const roadGroups=[...new Set(accessRoadKeys(city,lot).flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];}))],own=cellKey(stationTrackCell(lot)),integrated=tracks.get(own)?.cell.platform===true,adjacent=integrated?[own]:neighbors(lot).filter(straight);if(adjacent.length&&roadGroups.length)stations.push({lot,key:cellKey(lot),tracks:adjacent,roadGroups});}
  const gateways:Station[]=[];for(const [key,t] of tracks){const c=t.cell;if(c.rail!==undefined||t.neighbors.length!==1)continue;const neighbor=tracks.get(t.neighbors[0])!.cell;if(c.x===0&&neighbor.x===1||c.x===size-1&&neighbor.x===size-2||c.z===0&&neighbor.z===1||c.z===size-1&&neighbor.z===size-2)gateways.push({lot:c,key,tracks:[key],roadGroups:[],external:true});}
  const result={tracks,stations,gateways,routes:new Map<string,readonly Cell[]|null>()};sizes.set(size,result);return result;
 }
@@ -35,7 +35,7 @@ export function railRoute(n:RailNetwork,a:Station,b:Station):readonly Cell[]|nul
   const parent=new Map<string,string>(),seen=new Set([start]),queue=[start];
   for(let i=0;i<queue.length&&!seen.has(end);i++)for(const k of n.tracks.get(queue[i])!.neighbors)if(!seen.has(k)){seen.add(k);parent.set(k,queue[i]);queue.push(k);}
   if(!seen.has(end))continue;const route=[end];while(route[route.length-1]!==start)route.push(parent.get(route[route.length-1])!);
-  if(route.length>=3&&(!best||route.length<best.length))best=route.reverse().map(k=>n.tracks.get(k)!.cell);
+  if(route.length>=2&&(!best||route.length<best.length))best=route.reverse().map(k=>n.tracks.get(k)!.cell);
  }
  if(n.routes.size>=512)n.routes.clear();n.routes.set(key,best);return best;
 }
@@ -168,7 +168,7 @@ export class DistrictRail{
   const actualNetwork=railNetwork(accessCity(w.city,w.zones),w.size),busy=new Set<string>(),operational=new Set(plan.stations.map(s=>s.key));
   const usable=(station:Station,endpoint:string)=>station.external?actualNetwork.gateways.some(s=>s.key===station.key&&s.tracks.includes(endpoint)):operational.has(station.key)&&actualNetwork.stations.some(s=>s.key===station.key&&s.tracks.includes(endpoint));
   this.trains=this.trains.filter(train=>{const first=cellKey(train.route[0]),last=cellKey(train.route[train.route.length-1]);
-   if(!usable(train.from,first)||!usable(train.to,last)||!train.route.every((c,i)=>actualNetwork.tracks.has(cellKey(c))&&!busy.has(cellKey(c))&&actualNetwork.tracks.get(cellKey(c))!.cell.rail===(c as Lot).rail&&(!i||actualNetwork.tracks.get(cellKey(train.route[i-1]))!.neighbors.includes(cellKey(c)))))return false;
+   if(!usable(train.from,first)||!usable(train.to,last)||!train.route.every((c,i)=>actualNetwork.tracks.has(cellKey(c))&&!busy.has(cellKey(c))&&actualNetwork.tracks.get(cellKey(c))!.cell.rail===(c as Lot).rail&&actualNetwork.tracks.get(cellKey(c))!.cell.platform===(c as Lot).platform&&(!i||actualNetwork.tracks.get(cellKey(train.route[i-1]))!.neighbors.includes(cellKey(c)))))return false;
    for(const c of train.route)busy.add(cellKey(c));return true;
   });
   const gatesBefore=this.gates;

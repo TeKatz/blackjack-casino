@@ -156,3 +156,10 @@ it('keeps perpendicular rail and road graphs separate at a crossing and routes a
  const a=rail.stations.find(s=>s.key==='4:2')!,b=rail.stations.find(s=>s.key==='6:7')!;
  expect(railRoute(rail,a,b)?.map(cellKey)).toEqual(['5:2','5:3','5:4','5:5','5:6','5:7']);
 });
+
+it('connects a station platform only on its longitudinal axis',()=>{
+ const city:City=[{x:5,z:5,kind:'passenger-station',rotation:0},{x:5,z:4,kind:'rail-track',rotation:1,platform:true},{x:4,z:4,kind:'rail-track',rotation:1},{x:6,z:4,kind:'rail-track',rotation:1},{x:5,z:3,kind:'rail-track',rotation:0},{x:5,z:6,kind:'road',rotation:0}];
+ const network=railNetwork(city,12);
+ expect(network.tracks.get('5:4')?.neighbors.sort()).toEqual(['4:4','6:4']);
+ expect(network.stations.find(s=>s.key==='5:5')?.tracks).toEqual(['5:4']);
+});

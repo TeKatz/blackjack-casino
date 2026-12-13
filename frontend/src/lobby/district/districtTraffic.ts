@@ -13,9 +13,9 @@ export const VEHICLE_VARIANTS={
  delivery:['delivery','delivery-flat'],
  truck:['truck','truck-flat','delivery','delivery-flat']
 } as const satisfies Record<VehicleKind,readonly string[]>;
-export type VehicleModel=typeof VEHICLE_VARIANTS[VehicleKind][number];
-export const vehicleModelLength:Record<VehicleModel,number>={sedan:.30,'hatchback-sports':.28,'sedan-sports':.30,suv:.32,'suv-luxury':.32,taxi:.30,van:.34,delivery:.36,'delivery-flat':.36,truck:.40,'truck-flat':.40};
-export const VEHICLE_MODELS:readonly ModelAsset[]=Object.keys(vehicleModelLength).map(id=>({id,pack:'cars',file:id}));
+export type VehicleModel=typeof VEHICLE_VARIANTS[VehicleKind][number]|'city-bus';
+export const vehicleModelLength:Record<VehicleModel,number>={sedan:.30,'hatchback-sports':.28,'sedan-sports':.30,suv:.32,'suv-luxury':.32,taxi:.30,van:.34,delivery:.36,'delivery-flat':.36,truck:.40,'truck-flat':.40,'city-bus':.48};
+export const VEHICLE_MODELS:readonly ModelAsset[]=Object.keys(vehicleModelLength).map(id=>({id,pack:id==='city-bus'?'city-kit-cc0':'cars',file:id}));
 // Preserve role and cargo behavior; the visual variant is stable throughout a trip.
 export function vehicleModel(kind:VehicleKind,id:number):VehicleModel{
  const variants=VEHICLE_VARIANTS[kind];return variants[(Math.imul(id,2654435761)>>>0)%variants.length];
@@ -135,7 +135,7 @@ const colors:readonly (readonly [number,number,number])[]=[[1,1,1],[.75,.9,1],[1
 function pose(a:Pick<Agent,'id'|'kind'|'segments'|'index'|'progress'|'service'|'bus'>):VehiclePose{
  const s=a.segments[a.index],d=Math.max(0,Math.min(s.length,a.progress));let i=1;while(i<s.lengths.length-1&&s.lengths[i]<d)i++;
  const p=s.points[i-1],q=s.points[i],t=(d-s.lengths[i-1])/Math.max(.000001,s.lengths[i]-s.lengths[i-1]);
- return {id:a.id,kind:a.kind,model:a.bus?'van':vehicleModel(a.kind,a.id),service:a.service,...(a.bus?{bus:true}:{}),x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,turn:-Math.atan2(q.x-p.x,q.z-p.z)/(Math.PI/2),tint:a.bus?[.40,.85,.96]:a.service?SERVICE_RULES[a.service].tint:colors[a.id%colors.length]};
+ return {id:a.id,kind:a.kind,model:a.bus?'city-bus':vehicleModel(a.kind,a.id),service:a.service,...(a.bus?{bus:true}:{}),x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,turn:-Math.atan2(q.x-p.x,q.z-p.z)/(Math.PI/2),tint:a.bus?[1,1,1]:a.service?SERVICE_RULES[a.service].tint:colors[a.id%colors.length]};
 }
 function lerpPose(a:VehiclePose,b:VehiclePose,t:number):VehiclePose{
  const turnDelta=((b.turn-a.turn+6)%4)-2;
@@ -308,7 +308,7 @@ export class DistrictTraffic{
   const order=[...this.agents].sort((a,b)=>Number(isMovement(b.segments[b.index].claim))-Number(isMovement(a.segments[a.index].claim))||Number(!!b.service)-Number(!!a.service)||b.wait-a.wait||a.id-b.id);
   for(const a of order){
    a.elapsed+=STEP;a.previous=a.current;const seg=a.segments[a.index],next=a.segments[a.index+1],remaining=seg.length-a.progress;
-   const base=a.service?1.7:a.kind==='truck'?1.05:a.kind==='delivery'?1.25:1.55,max=base*seg.speed,length=vehicleModelLength[a.bus?'van':vehicleModel(a.kind,a.id)],stop=length/2+.035;
+   const base=a.service?1.7:a.kind==='truck'?1.05:a.kind==='delivery'?1.25:1.55,max=base*seg.speed,length=vehicleModelLength[a.bus?'city-bus':vehicleModel(a.kind,a.id)],stop=length/2+.035;
    // A previous tile stays claimed until the rear of the vehicle clears it.
    if(a.tail&&a.progress>=length/2+.025){this.unclaim(a.tail,a.id);a.tail=null;}
    let clearance=this.nextClaims(a).every(key=>a.reserved.includes(key));

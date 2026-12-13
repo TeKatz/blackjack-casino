@@ -351,3 +351,15 @@ it('builds a perpendicular crossing without replacing the road kind and saves it
  expect(built.city.filter(l=>l.x===5&&l.z===4)).toHaveLength(1);
  expect(decodeWorld(JSON.stringify(built),'sandbox')?.city.find(l=>l.x===5&&l.z===4)).toEqual(crossing);
 });
+
+it('places a station and its rotated rear platform atomically and demolishes both together',()=>{
+ const w=initialWorld('sandbox',41721,12);
+ const built=build(w,{x:5,z:5},'passenger-station',0);
+ expect(built.city).toHaveLength(2);
+ expect(built.city.find(l=>l.kind==='rail-track')).toMatchObject({x:5,z:4,rotation:1,platform:true});
+ expect(build(built,{x:5,z:4},'house-a')).toBe(built);
+ expect(decodeWorld(JSON.stringify(built),'sandbox')?.city).toEqual(built.city);
+ expect(eraseArea(built,{x:5,z:4},{x:5,z:4}).city).toHaveLength(0);
+ const rotated=build(w,{x:5,z:5},'freight-terminal',1);
+ expect(rotated.city.find(l=>l.kind==='rail-track')).toMatchObject({x:6,z:5,rotation:2,platform:true});
+});

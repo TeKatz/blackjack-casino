@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {LobbyMode} from '../lobbyBridge';
-import {asset,at,BUILDINGS,DISTRICT_MODE_ID,GRID,RANKS,cellKey,roadMask,roadShape,isRoad,roadSpeed,cameraBasis,networkCity,accessCity,isGateway,isService,SERVICE_KINDS,SERVICE_RULES,visualModel,frontageCells,isAccessRoad,isUtility,UTILITY_RULES,isRail} from './districtModel';
+import {asset,at,BUILDINGS,DISTRICT_MODE_ID,GRID,RANKS,cellKey,roadMask,roadShape,isRoad,roadSpeed,cameraBasis,networkCity,accessCity,isGateway,isService,SERVICE_KINDS,SERVICE_RULES,visualModel,frontageCells,isAccessRoad,isUtility,UTILITY_RULES,isRail,isRailStation,stationAnchor} from './districtModel';
 import type {Cell,Kind,ServiceKind} from './districtModel';
 import {building,build,buildRoad,planRoad,changeTax,canBuyParcel,buyParcel,adjacentLand,expansionCost,expansionRank,newWorld,loadWorld,metrics,placement,saveWorld,tick,unlocked,pendingAt,buildDuration,orderLots} from './districtEconomy';
 import type {Mode,World,RoadPlan} from './districtEconomy';
@@ -108,8 +108,8 @@ export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
  const confirmChapter=()=>{const before=worldRef.current,next=advanceChapter(before,metrics(before));if(next!==before){worldRef.current=next;setWorld(next);setSaveError(!saveWorld(next));}if(next.chapter!==before.chapter){setEconomyOpen(false);setInspection(null);setNoticeKind('chapter');setMilestoneNotice(t('New chapter: ','Neues Kapitel: ')+CHAPTERS[chapterIndex(next)][language]);}};
  const simulationCity=useMemo(()=>accessCity(world.city,world.zones),[world.city,world.zones]);
  const layout=useMemo(()=>analyzeCity(simulationCity),[simulationCity]);
- const inspected=inspection?layout.lots.get(cellKey(inspection)):undefined,inspectedZone=inspection?zoneAt(world,inspection):undefined;
- const permit=hover?placement(world,hover,kind):'outside';
+ const inspected=inspection?layout.lots.get(cellKey(stationAnchor(world.city,inspection)??inspection)):undefined,inspectedZone=inspection?zoneAt(world,inspection):undefined;
+ const permit=hover?placement(world,hover,kind,rotation):'outside';
  const activeService=viewMode==='services'?serviceKind:buildingActive&&viewMode==='normal'&&kind!=='erase'&&isService(kind)?kind:null;
  const autoService=activeService!==null&&viewMode==='normal';
  const servicePreview=useMemo(()=>autoService&&activeService&&hover&&permit==='ok'?previewService(simulationCity,world.size,hover,activeService,m.population,m.services):null,[autoService,activeService,hover,permit,simulationCity,world.size,m.population,m.services]);
@@ -187,7 +187,7 @@ export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
   if(!playing||paused||menuOpen||landOpen||status!=='ready')return;
   let last=performance.now();
   const id=window.setInterval(()=>{const now=performance.now(),seconds=(now-last)/1000;last=now;const before=worldRef.current,next=tick(before,seconds);
-   if(next.city!==before.city){const old=new Map(before.city.map(l=>[cellKey(l),l.kind])),layout=analyzeCity(accessCity(next.city,next.zones));const changed=next.city.filter(l=>old.get(cellKey(l))!==l.kind&&l.kind!=='farm-field');for(const lot of changed.slice(0,24)){const n=layout.lots.get(cellKey(lot))!;if(motion){const effect:BuildEffect={kind:'build',lot,start:now,model:visualModel(lot),rotation:n.zone==='nature'?lot.rotation:frontage(n)};effects.current=[...effects.current.filter(e=>cellKey(e.lot)!==cellKey(lot)),effect].slice(-24);}feedback.current=[...feedback.current,{id:++feedbackId.current,cell:lot,label:old.has(cellKey(lot))?t('Developed','Aufgewertet'):t('Completed','Fertiggestellt'),positive:true,start:now}].slice(-12);}if(changed.length)setMessages(feedback.current);}
+   if(next.city!==before.city){const old=new Map(before.city.map(l=>[cellKey(l),l.kind])),layout=analyzeCity(accessCity(next.city,next.zones));const changed=next.city.filter(l=>old.get(cellKey(l))!==l.kind&&l.kind!=='farm-field'&&!l.platform);for(const lot of changed.slice(0,24)){const n=layout.lots.get(cellKey(lot))!;if(motion){const effect:BuildEffect={kind:'build',lot,start:now,model:visualModel(lot),rotation:n.zone==='nature'||isRailStation(lot.kind)?lot.rotation:frontage(n)};effects.current=[...effects.current.filter(e=>cellKey(e.lot)!==cellKey(lot)),effect].slice(-24);}feedback.current=[...feedback.current,{id:++feedbackId.current,cell:lot,label:old.has(cellKey(lot))?t('Developed','Aufgewertet'):t('Completed','Fertiggestellt'),positive:true,start:now}].slice(-12);}if(changed.length)setMessages(feedback.current);}
    worldRef.current=next;setWorld(next);
   },1000);
   return()=>window.clearInterval(id);
@@ -263,7 +263,7 @@ export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
   if(lot&&motion){
    const roads=new Set((removed?before.city:next.city).filter(l=>isRoad(l.kind)).map(cellKey));
    const n=analyzeCity(removed?accessCity(before.city,before.zones):accessCity(next.city,next.zones)).lots.get(cellKey(lot))!;
-   const shape=isRoad(lot.kind)?roadShape(roadMask(lot,roads),lot.rotation):{id:visualModel(lot),rotation:n.zone==='nature'?lot.rotation:frontage(n)};
+   const shape=isRoad(lot.kind)?roadShape(roadMask(lot,roads),lot.rotation):{id:visualModel(lot),rotation:n.zone==='nature'||isRailStation(lot.kind)?lot.rotation:frontage(n)};
    const effect:BuildEffect={kind:removed?'remove':'build',lot,start:now,model:shape.id,rotation:shape.rotation};
    effects.current=[...effects.current.filter(e=>cellKey(e.lot)!==cellKey(cell)),effect].slice(-24);
   }

@@ -1,4 +1,4 @@
-import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,accessCity,accessLinks,isRail,hasRail,roadAllows,railAllows} from './districtModel';
+import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,accessCity,accessLinks,isRail,hasRail,roadAllows,railAllows,isRailStation,stationLots,stationAnchor,stationTrackCell} from './districtModel';
 import type {Cell,City,Kind,Lot} from './districtModel';
 import {analyzeCity} from './districtNeighborhood';
 import {populationReport} from './districtPopulation';
@@ -64,7 +64,7 @@ export function metrics(w:World):Metrics{
  const urban=landValues(city,services);urban.eligible=eligibleDevelopment(w,{population,employment,market,urban}).length;
  return {population,services,urban,utilities,immigration,emigration,capacity,happiness,income:market.finance.net,growth,connected,homes:homes.length,jobs,workers,employed,employment,industryIncome:market.industryIncome,commerceIncome:market.commerceIncome,residentialZones:layout.counts.residential,industrialZones:layout.counts.industrial,market};
 }
-export function orderLots(order:ConstructionOrder):Lot[]{const l=order.lot;return l.kind==='farm'?farmCells(l).map(c=>({...c,kind:cellKey(c)===cellKey(l)?'farm':'farm-field',rotation:l.rotation})): [l];}
+export function orderLots(order:ConstructionOrder):Lot[]{const l=order.lot;return l.kind==='farm'?farmCells(l).map(c=>({...c,kind:cellKey(c)===cellKey(l)?'farm':'farm-field',rotation:l.rotation})):isRailStation(l.kind)?stationLots(l):[l];}
 export function pendingAt(w:World,cell:Cell){return w.construction?.find(o=>orderLots(o).some(l=>cellKey(l)===cellKey(cell)));}
 const occupiedCity=(w:World):City=>w.construction?.length?[...w.city,...w.construction.flatMap(orderLots)]:w.city;
 export const buildDuration=(kind:Kind)=>isRoad(kind)||isRail(kind)||building(kind).category==='nature'?0:kind==='farm'?6:building(kind).cost>=2000?8:3;
@@ -82,12 +82,12 @@ export function tick(w:World,seconds:number):World{
  return recordChapterGoals(awardMilestones(next,m),m);
 }
 export type Placement='ok'|'occupied'|'outside'|'empty'|'locked'|'funds'|'land'|'water'|'slope';
-export function placement(w:World,cell:Cell,kind:Kind|'erase'):Placement{
+export function placement(w:World,cell:Cell,kind:Kind|'erase',rotation=0):Placement{
  if(!validCell(cell,w.size))return 'outside';
  const occupied=occupiedCity(w),existing=at(occupied,cell);
  if(kind==='erase')return existing?'ok':'empty';
  if(kind==='farm-field')return 'locked';
- if(kind==='farm'){for(const c of farmCells(cell)){if(!validCell(c,w.size))return 'outside';if(!ownsCell(w,c))return 'land';if(at(occupied,c)||isGateway(c,w.size))return 'occupied';const t=cellTerrain(w,c);if(t.wet)return 'water';if(!t.buildable)return 'slope';}}
+ if(kind==='farm'||isRailStation(kind)){for(const c of kind==='farm'?farmCells(cell):stationLots({...cell,kind,rotation:((Math.trunc(rotation)%4)+4)%4})){if(!validCell(c,w.size))return 'outside';if(!ownsCell(w,c))return 'land';if(at(occupied,c)||isGateway(c,w.size))return 'occupied';const t=cellTerrain(w,c);if(t.wet)return 'water';if(!t.buildable)return 'slope';}}
  if(isGateway(cell,w.size))return 'occupied';
  if(!ownsCell(w,cell))return 'land';
  if(existing)return 'occupied';
@@ -99,20 +99,22 @@ export function placement(w:World,cell:Cell,kind:Kind|'erase'):Placement{
  return 'ok';
 }
 export function build(w:World,cell:Cell,kind:Kind|'erase',rotation=0):World{
- if(placement(w,cell,kind)!=='ok')return w;
+ if(placement(w,cell,kind,rotation)!=='ok')return w;
  const pending=pendingAt(w,cell);
  if(kind==='erase'&&pending)return clearZones({...w,construction:w.construction!.filter(o=>o!==pending),cash:Math.min(1e9,w.cash+(pending.lot.developer?0:Math.floor(building(pending.lot.kind).cost*.75)))},new Set(orderLots(pending).map(cellKey)));
  if(kind!=='erase'&&chapterCareer(w)&&buildDuration(kind)>0){const lot:Lot={...cell,kind,rotation:((Math.trunc(rotation)%4)+4)%4};return clearZones({...w,cash:w.cash-building(kind).cost,construction:[...(w.construction??[]),{lot,readyAt:w.seconds+buildDuration(kind)}]},new Set(orderLots({lot,readyAt:0}).map(cellKey)));}
+ if(kind==='erase'&&stationAnchor(w.city,cell))return eraseArea(w,cell,cell);
  const existing=at(w.city,cell),farm=existing&&(existing.kind==='farm'||existing.kind==='farm-field')?farmAnchor(w.city,cell):undefined;
  const price=kind==='erase'?(existing?.developer?0:-Math.floor(building(farm?.kind??existing!.kind).cost*.75)):building(kind).cost;
  const r=((Math.trunc(rotation)%4)+4)%4;
  let city:City;
- if(kind==='farm')city=[...w.city,...farmCells(cell).map((c):Lot=>({...c,kind:c.x===cell.x&&c.z===cell.z?'farm':'farm-field',rotation:r}))];
+ if(kind!=='erase'&&isRailStation(kind))city=[...w.city,...stationLots({...cell,kind,rotation:r})];
+ else if(kind==='farm')city=[...w.city,...farmCells(cell).map((c):Lot=>({...c,kind:c.x===cell.x&&c.z===cell.z?'farm':'farm-field',rotation:r}))];
  else if(kind==='erase'&&farm){const keys=new Set(farmCells(farm).map(cellKey));city=w.city.filter(l=>!keys.has(cellKey(l)));}
  else city=editCity(w.city,cell,kind,rotation,w.size);
  const market=w.market?.nodes&&kind==='erase'?{...w.market,nodes:Object.fromEntries(Object.entries(w.market.nodes).filter(([key])=>analyzeCity(city).index.has(key)))}:w.market;
  const next={...w,city,...(market?{market}:{}),cash:w.mode==='sandbox'?w.cash:Math.min(1e9,w.cash-price)};
- return clearZones({...next,population:Math.min(w.population,metrics(next).capacity)},new Set((kind==='farm'?farmCells(cell):farm?farmCells(farm):[cell]).map(cellKey)));
+ return clearZones({...next,population:Math.min(w.population,metrics(next).capacity)},new Set((kind==='farm'?farmCells(cell):kind!=='erase'&&isRailStation(kind)?stationLots({...cell,kind,rotation:r}):farm?farmCells(farm):[cell]).map(cellKey)));
 }
 export type RoadPreviewCell=Cell&{status:Placement|'existing';crossing?:0|1};
 export type RoadPlan={kind:RouteBuildKind;cells:RoadPreviewCell[];cost:number;count:number;valid:boolean};
@@ -131,7 +133,7 @@ export function planRoad(w:World,start:Cell,end:Cell,kind:RouteBuildKind,alterna
   const existing=at(w.city,c);let status:RoadPreviewCell['status'];
   let crossing:0|1|undefined;
   if(kind==='rail-track'?!!existing&&hasRail(existing)&&ownsCell(w,c):(existing&&isRoad(existing.kind)&&ownsCell(w,c))||!existing&&isGateway(c,w.size))status='existing';
-  else if(existing&&ownsCell(w,c)&&(kind==='rail-track'&&isRoad(existing.kind)&&existing.kind!=='highway'||isRail(existing.kind)&&kind!=='rail-track'&&kind!=='highway')){
+  else if(existing&&ownsCell(w,c)&&(kind==='rail-track'&&isRoad(existing.kind)&&existing.kind!=='highway'||isRail(existing.kind)&&!existing.platform&&kind!=='rail-track'&&kind!=='highway')){
    // A level crossing is only legal where two straight, perpendicular routes intersect.
    const oldMask=NEIGHBORS.reduce((mask,d,i)=>{const other=at(w.city,{x:c.x+d.x,z:c.z+d.z});return mask|((other&&(kind==='rail-track'?isRoad(other.kind)&&roadAllows(other,c):hasRail(other)&&railAllows(other,c)))?1<<i:0);},0);
    const newMask=NEIGHBORS.reduce((mask,d,i)=>{const other={x:c.x+d.x,z:c.z+d.z},lot=at(w.city,other);return mask|((pathKeys.has(cellKey(other))||lot&&(kind==='rail-track'?hasRail(lot)&&railAllows(lot,c):isRoad(lot.kind)&&roadAllows(lot,c)))?1<<i:0);},0);
@@ -142,7 +144,7 @@ export function planRoad(w:World,start:Cell,end:Cell,kind:RouteBuildKind,alterna
   cells.push({...c,status,...(crossing!==undefined?{crossing}:{})});
  }
  // Do not create a turn or spur through an existing level crossing.
- for(const c of cells){const l=at(w.city,c);if(l?.rail===undefined)continue;const allowed=kind==='rail-track'?railAllows:roadAllows;if(NEIGHBORS.some(d=>{const other={x:c.x+d.x,z:c.z+d.z};return pathKeys.has(cellKey(other))&&!allowed(l,other);})){c.status='occupied';valid=false;}}
+ for(const c of cells){const l=at(w.city,c);if(!l||l.rail===undefined&&!l.platform)continue;const allowed=kind==='rail-track'?railAllows:roadAllows;if(NEIGHBORS.some(d=>{const other={x:c.x+d.x,z:c.z+d.z};return pathKeys.has(cellKey(other))&&!allowed(l,other);})){c.status='occupied';valid=false;}}
  return {kind,cells,cost:w.mode==='sandbox'?0:cost,count,valid};
 }
 export function buildRoad(w:World,start:Cell,end:Cell,kind:RouteBuildKind,rotation=0,alternate=false):World{
@@ -163,10 +165,10 @@ export function planErase(w:World,start:Cell,end:Cell):RoadPlan{
  const selected=new Set<string>(),objects=new Set<string>(),occupied=occupiedCity(w);let refund=0;
  for(let z=minZ;z<=maxZ;z++)for(let x=minX;x<=maxX;x++){
   const c={x,z},lot=at(occupied,c);if(!lot||!ownsCell(w,c))continue;
-  const anchor=lot.kind==='farm'||lot.kind==='farm-field'?farmAnchor(occupied,c):undefined;
+  const station=stationAnchor(occupied,c),anchor=station??(lot.kind==='farm'||lot.kind==='farm-field'?farmAnchor(occupied,c):undefined);
   const root=anchor??lot,key=cellKey(root);if(objects.has(key))continue;
   objects.add(key);refund+=root.developer?0:Math.floor(building(root.kind).cost*.75);
-  for(const tile of anchor?farmCells(anchor):[c]){
+  for(const tile of station?[station,...(at(occupied,stationTrackCell(station))?.platform?[stationTrackCell(station)]:[])]:anchor?farmCells(anchor):[c]){
    const k=cellKey(tile);if(selected.has(k)||!at(occupied,tile))continue;
    selected.add(k);cells.push({...tile,status:'ok'});
   }
@@ -212,7 +214,7 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
    if(!l||!validCell(l,w.version===1?w.size:next.size)||!ownsCell(next,l)||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||seen.has(cellKey(l)))return null;
    const terrain=cellTerrain(next,l);
    if(isRoad(l.kind)?!terrain.roadable:!terrain.buildable)return null;
-   if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)))return null;if(l.rail!==undefined&&((l.rail!==0&&l.rail!==1)||!isRoad(l.kind)||l.kind==='highway'))return null;seen.add(cellKey(l));city.push({x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{}),...(l.rail!==undefined?{rail:l.rail as 0|1}:{})});
+   if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)))return null;if(l.platform!==undefined&&(l.platform!==true||l.kind!=='rail-track'||l.rail!==undefined))return null;if(l.rail!==undefined&&((l.rail!==0&&l.rail!==1)||!isRoad(l.kind)||l.kind==='highway'))return null;seen.add(cellKey(l));city.push({x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{}),...(l.rail!==undefined?{rail:l.rail as 0|1}:{}),...(l.platform===true?{platform:true as const}:{})});
   }
   if(w.chapter!==undefined){if(mode!=='career'||!Number.isInteger(w.chapter)||w.chapter<0||w.chapter>4||!finite(w.chapterStarted)||w.chapterStarted>w.seconds)return null;const goals=decodeChapterGoals(w.chapterGoals,w.chapter);if(!goals)return null;next.chapter=w.chapter;next.chapterStarted=w.chapterStarted;next.chapterGoals=goals;}
   if(w.guided!==undefined){if(typeof w.guided!=='boolean')return null;next.guided=w.guided;}
@@ -230,8 +232,8 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
    next.retool={key:r.key,kind,since:r.since,last:r.last};
   }
   if(w.commissioning!==undefined){if((!chapterCareer(next)&&!next.zones)||!w.commissioning||typeof w.commissioning!=='object'||Array.isArray(w.commissioning)||Object.keys(w.commissioning).length>next.size**2)return null;const commissioning:Record<string,number>={};for(const [key,started] of Object.entries(w.commissioning)){if(!/^\d{1,3}:\d{1,3}$/.test(key)||!finite(started)||started>next.seconds||next.seconds-started>20)return null;commissioning[key]=started;}next.commissioning=commissioning;}
-  if(w.construction!==undefined){if((!chapterCareer(next)&&!next.zones)||!Array.isArray(w.construction)||w.construction.length>next.size**2)return null;const orders:ConstructionOrder[]=[];let check:World={...next,mode:'sandbox'};for(const o of w.construction){const l=o?.lot;if(!l||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||!finite(o.readyAt)||o.readyAt<next.seconds||o.readyAt>next.seconds+8||buildDuration(l.kind)<=0||placement(check,l,l.kind)!=='ok')return null;if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)||!next.zones?.some(z=>cellKey(z)===cellKey(l)&&z.type===zoneTypeFor(l.kind))))return null;const order:ConstructionOrder={lot:{x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{})},readyAt:o.readyAt};orders.push(order);check={...check,city:[...check.city,...orderLots(order)]};}next.construction=orders;}
-  for(const l of city){if(l.kind==='farm'&&!farmCells(l).every(c=>{const x=at(city,c);return x?.kind===(c.x===l.x&&c.z===l.z?'farm':'farm-field');}))return null;if(l.kind==='farm-field'&&!farmAnchor(city,l))return null;}
+  if(w.construction!==undefined){if((!chapterCareer(next)&&!next.zones)||!Array.isArray(w.construction)||w.construction.length>next.size**2)return null;const orders:ConstructionOrder[]=[];let check:World={...next,mode:'sandbox'};for(const o of w.construction){const l=o?.lot;if(!l||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||!finite(o.readyAt)||o.readyAt<next.seconds||o.readyAt>next.seconds+8||buildDuration(l.kind)<=0||placement(check,l,l.kind,l.rotation)!=='ok')return null;if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)||!next.zones?.some(z=>cellKey(z)===cellKey(l)&&z.type===zoneTypeFor(l.kind))))return null;const order:ConstructionOrder={lot:{x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{})},readyAt:o.readyAt};orders.push(order);check={...check,city:[...check.city,...orderLots(order)]};}next.construction=orders;}
+  for(const l of city){if(l.platform){const owner=stationAnchor(city,l);if(!owner||l.rotation%2!==(owner.rotation+1)%2)return null;}if(l.kind==='farm'&&!farmCells(l).every(c=>{const x=at(city,c);return x?.kind===(c.x===l.x&&c.z===l.z?'farm':'farm-field');}))return null;if(l.kind==='farm-field'&&!farmAnchor(city,l))return null;}
   if(next.population>metrics(next).capacity)return null;
   return next;
  }catch{return null;}

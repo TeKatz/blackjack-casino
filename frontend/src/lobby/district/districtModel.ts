@@ -49,10 +49,10 @@ export const BUILDINGS=[
  {id:'country-road',pack:'roads',file:'road-straight',en:'Country road',de:'Landstraße',category:'infrastructure',cost:15,capacity:0,rank:0},
  {id:'avenue',pack:'roads',file:'road-straight',en:'Main road',de:'Hauptstraße',category:'infrastructure',cost:75,capacity:0,rank:1},
  {id:'highway',pack:'roads',file:'road-straight',en:'Highway',de:'Highway',category:'infrastructure',cost:150,capacity:0,rank:2},
- {id:'bus-stop',pack:'kenney/roads-2.2',file:'road-sign-object-street',en:'Bus stop',de:'Bushaltestelle',category:'infrastructure',cost:120,capacity:0,rank:1},
+ {id:'bus-stop',pack:'city-kit-cc0',file:'bus-stop',en:'Bus stop',de:'Bushaltestelle',category:'infrastructure',cost:120,capacity:0,rank:1},
  {id:'rail-track',pack:'kenney/train-1.1',file:'railroad-straight',en:'Railway track',de:'Bahngleis',category:'infrastructure',cost:65,capacity:0,rank:3},
- {id:'passenger-station',pack:'commercial',file:'building-b',en:'Passenger station',de:'Personenbahnhof',category:'infrastructure',cost:1200,capacity:0,rank:3},
- {id:'freight-terminal',pack:'kenney/industrial-2.0',file:'building-j',en:'Rail freight terminal',de:'Güterbahnhof',category:'infrastructure',cost:1700,capacity:0,rank:3},
+ {id:'passenger-station',pack:'city-kit-cc0',file:'passenger-station',en:'Passenger station',de:'Personenbahnhof',category:'infrastructure',cost:1200,capacity:0,rank:3},
+ {id:'freight-terminal',pack:'city-kit-cc0',file:'freight-terminal',en:'Rail freight terminal',de:'Güterbahnhof',category:'infrastructure',cost:1700,capacity:0,rank:3},
 ] as const;
 export type ModelAsset={id:string;pack:string;file:string};
 export const ROAD_MODELS=[
@@ -113,9 +113,9 @@ export const isRecreation=(kind:Kind)=>kind==='botanical-garden'||kind==='civic-
 export const isAccessRoad=(kind:Kind)=>isRoad(kind)&&kind!=='highway';
 export const roadSpeed:Record<RoadKind,number>={'country-road':.6,road:1,avenue:1.6,highway:2.4};
 export type Cell={x:number;z:number};
-export type Lot=Cell & {kind:Kind;rotation:number;developer?:true;rail?:0|1};
+export type Lot=Cell & {kind:Kind;rotation:number;developer?:true;rail?:0|1;platform?:true};
 export type City=readonly Lot[];
-export const asset=(b:ModelAsset,preview=false)=>'/district/'+b.pack+'/'+(preview?'previews/':'')+b.file+(preview?'.png':'.obj');
+export const asset=(b:ModelAsset,preview=false)=>'/district/'+b.pack+'/'+(preview?'previews/':'')+b.file+(preview?(b.pack==='city-kit-cc0'?'.jpg':'.png'):'.obj');
 export const validCell=({x,z}:Cell,size=GRID)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=0&&z>=0&&x<size&&z<size;
 const cityIndices=new WeakMap<City,Map<string,Lot>>();
 export const at=(city:City,cell:Cell)=>{
@@ -131,7 +131,11 @@ export function editCity(city:City,cell:Cell,kind:Kind|'erase',rotation=0,size=G
 }
 export const farmCells=(c:Cell):Cell[]=>Array.from({length:9},(_,i)=>({x:c.x+i%3-1,z:c.z+Math.floor(i/3)-1}));
 export function farmAnchor(city:City,c:Cell):Lot|undefined{return farmCells(c).map(p=>at(city,p)).find(l=>l?.kind==='farm');}
+export function stationTrackCell(l:Lot):Cell{const d=NEIGHBORS[(3+l.rotation)%4];return {x:l.x+d.x,z:l.z+d.z};}
+export function stationLots(l:Lot):Lot[]{return [l,{...stationTrackCell(l),kind:'rail-track',rotation:(l.rotation+1)%4,platform:true}];}
+export function stationAnchor(city:City,c:Cell):Lot|undefined{const l=at(city,c);if(!l)return undefined;if(isRailStation(l.kind))return l;if(!l.platform)return undefined;return NEIGHBORS.map(d=>at(city,{x:c.x+d.x,z:c.z+d.z})).find((a):a is Lot=>!!a&&isRailStation(a.kind)&&cellKey(stationTrackCell(a))===cellKey(c));}
 export function frontageCells(l:Lot):Cell[]{
+
  if(l.kind!=='farm')return NEIGHBORS.map(d=>({x:l.x+d.x,z:l.z+d.z}));
  const cells:Cell[]=[];for(let i=-1;i<=1;i++){cells.push({x:l.x+i,z:l.z-2},{x:l.x+i,z:l.z+2},{x:l.x-2,z:l.z+i},{x:l.x+2,z:l.z+i});}return cells;
 }
@@ -247,7 +251,7 @@ export function railShape(mask:number,rotation=0):{id:string;rotation:number}{
 }
 // A crossing stores the railway axis on the original road lot (0=Z, 1=X).
 export const hasRail=(lot:Lot)=>isRail(lot.kind)||lot.rail!==undefined;
-export const railAllows=(lot:Lot,other:Cell)=>lot.rail===undefined|| (lot.rail===0?other.x===lot.x:other.z===lot.z);
+export const railAllows=(lot:Lot,other:Cell)=>lot.platform?(lot.rotation%2===0?other.x===lot.x:other.z===lot.z):lot.rail===undefined|| (lot.rail===0?other.x===lot.x:other.z===lot.z);
 export const roadAllows=(lot:Lot,other:Cell)=>lot.rail===undefined|| (lot.rail===0?other.z===lot.z:other.x===lot.x);
 export function railNeighbors(city:City,lot:Lot):Lot[]{return NEIGHBORS.flatMap(d=>{const other=at(city,{x:lot.x+d.x,z:lot.z+d.z});return other&&hasRail(other)&&railAllows(lot,other)&&railAllows(other,lot)?[other]:[];});}
 export function railMask(city:City,lot:Lot){return roadMask(lot,new Set(railNeighbors(city,lot).map(cellKey)));}

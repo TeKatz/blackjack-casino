@@ -5,6 +5,11 @@ Die folgenden Hinweise lizenzieren nicht das Gesamtspiel.
 
 ASSET CREDITS / ASSET-NACHWEISE
 
+Midnight District: Kit Cidade Low Poly — Kayque Rotondo and Cláudia Dias Roxinol
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://github.com/kayquer/kit-cidade-lowpoly
+Converted and adapted from the owner-supplied archive at 4545073dfe82620e6ebaf4173121d79f39f48e3f; original license included. AI-assisted original asset creation documented by the author.
+
 Midnight District: Kenney Train Kit 1.1 — Kenney; additional credits Guus Vermeulen and Tony Schaer
 License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
 Source: https://kenney.nl/assets/train-kit
