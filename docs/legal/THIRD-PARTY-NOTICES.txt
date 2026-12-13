@@ -5,6 +5,16 @@ Die folgenden Hinweise lizenzieren nicht das Gesamtspiel.
 
 ASSET CREDITS / ASSET-NACHWEISE
 
+Midnight District: Kenney Watercraft Kit 2.1 — Kenney
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://kenney.nl/assets/watercraft-pack
+Selected original models, textures and previews verified against the owner-supplied Watercraft Kit 2.1 archive. Pack license included.
+
+Midnight District: Kenney Pirate Kit 2.1 — Kenney
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://kenney.nl/assets/pirate-kit
+Selected original dock models, textures and previews verified against the owner-supplied Pirate Kit 2.1 archive. Pack license included.
+
 Midnight District: Shipping Container — Quaternius
 License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
 Source: https://poly.pizza/m/dQXRtm5GbO

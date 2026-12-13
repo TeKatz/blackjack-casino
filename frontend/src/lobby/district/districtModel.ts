@@ -50,6 +50,13 @@ export const BUILDINGS=[
  {id:'avenue',pack:'roads',file:'road-straight',en:'Main road',de:'Hauptstraße',category:'infrastructure',cost:75,capacity:0,rank:1},
  {id:'highway',pack:'roads',file:'road-straight',en:'Highway',de:'Highway',category:'infrastructure',cost:150,capacity:0,rank:2},
  {id:'bus-stop',pack:'city-kit-cc0',file:'bus-stop',en:'Bus stop',de:'Bushaltestelle',category:'infrastructure',cost:120,capacity:0,rank:1},
+ {id:'cargo-harbor',pack:'city-kit-cc0',file:'cargo-harbor',en:'Cargo harbor',de:'Güterhafen',category:'infrastructure',cost:2400,capacity:0,rank:3},
+ {id:'ferry-terminal',pack:'kenney/pirate-2.1',file:'structure-platform-dock',en:'Passenger landing',de:'Personenanleger',category:'infrastructure',cost:950,capacity:0,rank:2},
+ {id:'fish-farm',pack:'city-kit-cc0',file:'fish-farm',en:'Fish farm',de:'Fischzucht',category:'industrial',cost:850,capacity:0,rank:2},
+ {id:'waterfront-pier',pack:'kenney/pirate-2.1',file:'structure-platform-dock-small',en:'Leisure pier',de:'Freizeitsteg',category:'nature',cost:180,capacity:0,rank:1},
+ {id:'waterfront-park',pack:'city-kit-cc0',file:'waterfront-park',en:'Waterfront park',de:'Uferpark',category:'nature',cost:420,capacity:0,rank:1},
+ {id:'floating-garden',pack:'city-kit-cc0',file:'floating-garden',en:'Floating garden',de:'Schwimmender Garten',category:'nature',cost:280,capacity:0,rank:1},
+ {id:'navigation-buoy',pack:'kenney/watercraft-2.1',file:'buoy',en:'Navigation buoy',de:'Navigationsboje',category:'nature',cost:45,capacity:0,rank:1},
  {id:'rail-track',pack:'kenney/train-1.1',file:'railroad-straight',en:'Railway track',de:'Bahngleis',category:'infrastructure',cost:65,capacity:0,rank:3},
  {id:'passenger-station',pack:'city-kit-cc0',file:'passenger-station',en:'Passenger station',de:'Personenbahnhof',category:'infrastructure',cost:1200,capacity:0,rank:3},
  {id:'freight-terminal',pack:'city-kit-cc0',file:'freight-terminal',en:'Rail freight terminal',de:'Güterbahnhof',category:'infrastructure',cost:1700,capacity:0,rank:3},
@@ -75,7 +82,8 @@ export const RAIL_MODELS:readonly ModelAsset[]=[
  {id:'rail-switch-curve',pack:'kenney/train-1.1',file:'railroad-rail-corner-small'},
  ...['train-diesel-b','train-electric-city-a','train-electric-city-b','train-carriage-box','train-carriage-container-blue'].map(file=>({id:file,pack:'kenney/train-1.1',file}))
 ];
-export const MODELS=[...BUILDINGS.filter(b=>b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets,...RAIL_MODELS];
+export const WATER_MODELS:readonly ModelAsset[]=[...['ship-cargo-c','ship-ocean-liner-small','boat-fishing-small','boat-sail-a'].map(file=>({id:file,pack:'kenney/watercraft-2.1',file})),{id:'harbor-dock',pack:'kenney/pirate-2.1',file:'structure-platform-dock-small'}];
+export const MODELS=[...BUILDINGS.filter(b=>b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets,...RAIL_MODELS,...WATER_MODELS];
 export function visualHash(x:number,z:number){return ((Math.imul(x+1,73856093)^Math.imul(z+1,19349663))>>>0);}
 export function visualModel(lot:Lot):string{
  const variants=VARIANT_FILES[lot.kind];if(!variants)return lot.kind;
@@ -110,7 +118,10 @@ export type RouteBuildKind=RoadKind|'rail-track'|'erase';
 export const isRailStation=(kind:Kind):kind is 'passenger-station'|'freight-terminal'=>kind==='passenger-station'||kind==='freight-terminal';
 export const isUtility=(kind:Kind):kind is UtilityKind=>Object.prototype.hasOwnProperty.call(UTILITY_RULES,kind);
 export const isOffice=(kind:Kind)=>kind==='office'||kind==='office-tower'||kind==='business-skyscraper';
-export const isRecreation=(kind:Kind)=>kind==='botanical-garden'||kind==='civic-plaza'||kind==='recreation-park';
+export const isWaterDecoration=(kind:Kind)=>kind==='floating-garden'||kind==='navigation-buoy';
+export const isShoreBuilding=(kind:Kind)=>kind==='cargo-harbor'||kind==='ferry-terminal'||kind==='fish-farm'||kind==='waterfront-pier'||kind==='waterfront-park';
+export const isWaterBuilding=(kind:Kind)=>isShoreBuilding(kind)||isWaterDecoration(kind);
+export const isRecreation=(kind:Kind)=>kind==='waterfront-park'||kind==='floating-garden'||kind==='waterfront-pier'||kind==='botanical-garden'||kind==='civic-plaza'||kind==='recreation-park';
 export const isAccessRoad=(kind:Kind)=>isRoad(kind)&&kind!=='highway';
 export const roadSpeed:Record<RoadKind,number>={'country-road':.6,road:1,avenue:1.6,highway:2.4};
 export type Cell={x:number;z:number};

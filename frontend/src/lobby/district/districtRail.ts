@@ -86,7 +86,7 @@ export function railPlan(w:World,m:Metrics){
  const nearbyCache=new Map<string,Station[]>();
  const nearby=(stop:CommutePair['home'])=>{const key=cellKey(stop.lot),old=nearbyCache.get(key);if(old)return old;const groups=new Set(stop.roads.flatMap(k=>{const road=graph.roads.get(k);return road?[road.component]:[];}));const result=passenger.filter(s=>dist(s.lot,stop.lot)<=8&&s.roadGroups.some(id=>groups.has(id))).sort((a,b)=>dist(a.lot,stop.lot)-dist(b.lot,stop.lot)||a.key.localeCompare(b.key)).slice(0,4);nearbyCache.set(key,result);return result;};
  const byKey=new Map(passenger.map(s=>[s.key,s]));
- if(passenger.length>=2)for(const pair of [...population.commutes].sort((a,b)=>Number(!!b.rail)-Number(!!a.rail))){if(!pair.rail&&dist(pair.home.lot,pair.work.lot)<4)continue;let found=false;
+ if(passenger.length>=2)for(const pair of [...population.commutes].sort((a,b)=>Number(!!b.rail)-Number(!!a.rail))){if(pair.ferry||!pair.rail&&dist(pair.home.lot,pair.work.lot)<4)continue;let found=false;
   const origins=pair.rail?[byKey.get(pair.rail.from)].filter((s):s is Station=>!!s):nearby(pair.home),destinations=pair.rail?[byKey.get(pair.rail.to)].filter((s):s is Station=>!!s):nearby(pair.work);
   for(const a of origins){if(found)break;for(const b of destinations){
    const route=railLoop(network,a,b);if(!route)continue;const key=[a.key,b.key].sort().join('>'),component=network.tracks.get(cellKey(route[0]))!.component;let candidate=candidates.get(key);

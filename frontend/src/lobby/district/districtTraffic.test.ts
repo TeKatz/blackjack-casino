@@ -2,8 +2,10 @@ import {describe,it,expect} from 'vitest';
 import {DistrictTraffic,findRoute,lanePath,trafficGraph,trafficLimit,routeTime,claimsConflict} from './districtTraffic';
 import {editCity,cellKey} from './districtModel';
 import {railNetwork,railRoute,railLoop,railTrackStatus,railPlan,railDiagnostics,DistrictRail} from './districtRail';
+import {waterNetwork,waterSite,shoreBerth,regionalWaterRoute,waterRoute,navigable} from './districtWaterNetwork';
+import {DistrictWater,waterPlan} from './districtWater';
 import {initialWorld,metrics} from './districtEconomy';
-import type {City,Kind} from './districtModel';
+import type {City,Kind,Lot} from './districtModel';
 const add=(city:City,x:number,z:number,kind:Kind)=>editCity(city,{x,z},kind);
 function town():City{
  let city:City=[];
@@ -184,4 +186,29 @@ it('validates a circuit, keeps the full train visible during station stops, and 
  expect(simulation.advance(35100,broken,invalid,true,false,[],()=>false)).toEqual([]);
  const repaired=railPlan(w,operational);expect(repaired.lines).toHaveLength(1);
  expect(railDiagnostics(w,m,railPlan(w,m)).some(s=>s.status==='staff')).toBe(true);
+});
+
+it('distinguishes a landlocked lake from a regional waterway and keeps ferry service on navigable water',()=>{
+ const w={...initialWorld('sandbox',41721,12),parcels:Array.from({length:25},(_,i)=>i)};
+ const buoy:City=[{x:0,z:0,kind:'navigation-buoy',rotation:0}];
+ const network=waterNetwork(buoy,w),sites:Lot[]=[];
+ for(let z=1;z<w.size-1;z++)for(let x=1;x<w.size-1;x++)for(let rotation=0;rotation<4;rotation++){
+  const lot:Lot={x,z,kind:'ferry-terminal',rotation};if(waterSite(w,lot))sites.push(lot);
+ }
+ const connected=sites.map(lot=>({lot,berth:shoreBerth(w,lot)!})).filter(s=>network.tiles.has(cellKey(s.berth)));
+ const inland=connected.filter(s=>!network.gateways.has(network.tiles.get(cellKey(s.berth))!.component));
+ const regional=connected.find(s=>network.gateways.has(network.tiles.get(cellKey(s.berth))!.component));
+ expect(inland.length).toBeGreaterThan(1);expect(regional).toBeDefined();
+ const a=inland[0],b=inland.find(s=>Math.abs(s.lot.x-a.lot.x)+Math.abs(s.lot.z-a.lot.z)>4&&!!waterRoute(network,a.berth,s.berth))!;
+ expect(b).toBeDefined();
+ const path=waterRoute(network,a.berth,b.berth)!;expect(path.every(c=>navigable(w,c))).toBe(true);
+ const harbor=(s:typeof a)=>({lot:{...s.lot,kind:'cargo-harbor' as const},key:cellKey(s.lot),berth:s.berth,component:network.tiles.get(cellKey(s.berth))!.component,roadGroups:[]});
+ expect(regionalWaterRoute(network,harbor(a))).toBeNull();expect(regionalWaterRoute(network,harbor(regional!))).not.toBeNull();
+ const roads:City=[a,b].map(s=>{const dx=Math.sign(s.berth.x-s.lot.x),dz=Math.sign(s.berth.z-s.lot.z);return {x:s.lot.x-dx,z:s.lot.z-dz,kind:'road' as const,rotation:0};});
+ const city:City=[a.lot,b.lot,...roads],world={...w,city},m=metrics(world),keys=[cellKey(a.lot),cellKey(b.lot)];
+ const operational={...m,population:{...m.population,staffing:new Map(keys.map(k=>[k,1]))},utilities:{...m.utilities,lots:new Map(keys.map(k=>[k,{power:1,water:1}]))}};
+ const plan=waterPlan(world,operational);expect(plan.lines).toHaveLength(1);
+ const sim=new DistrictWater();let spawned=false,stationary=0,last='';
+ for(let now=0;now<60000;now+=200){const poses=sim.advance(now,world,plan,true,false,[],()=>false);if(poses.length){spawned=true;const sig=poses.map(p=>p.x+':'+p.z).join();if(sig===last)stationary++;last=sig;expect(poses.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.z))).toBe(true);}else if(spawned)throw Error('Local ferry despawned');}
+ expect(spawned).toBe(true);expect(stationary).toBeGreaterThan(5);expect(sim.stats.completed).toBeGreaterThan(0);expect(sim.stats.riders).toBe(0);
 });

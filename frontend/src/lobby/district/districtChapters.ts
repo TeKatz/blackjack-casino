@@ -18,7 +18,7 @@ type GoalDef={id:ChapterGoalId;en:string;de:string;target:number};
 export type ChapterProgress=GoalDef&{value:number};
 const goalIds:readonly string[]=CHAPTERS.flatMap<string>(c=>c.goals.map(g=>g.id));
 export const chapterIndex=(w:World)=>w.chapter??0;
-const explicit:Partial<Record<Kind,number>>={'house-a':0,'house-b':0,'house-c':0,tree:0,park:0,shop:0,road:0,'country-road':0,avenue:1,highway:3,'house-d':1,'house-e':1,'house-f':1,'house-g':2,office:1,'botanical-garden':1,'recreation-park':1,'civic-plaza':2,'apartment-tower':3,'residential-skyscraper':4,'office-tower':3,'business-skyscraper':4,'metalworks':3,'technology-plant':4,'large-factory':3,logistics:2,'distribution-center':3,'bus-stop':1,'rail-track':2,'passenger-station':2,'freight-terminal':2};
+const explicit:Partial<Record<Kind,number>>={'house-a':0,'house-b':0,'house-c':0,tree:0,park:0,shop:0,road:0,'country-road':0,avenue:1,highway:3,'house-d':1,'house-e':1,'house-f':1,'house-g':2,office:1,'botanical-garden':1,'recreation-park':1,'civic-plaza':2,'apartment-tower':3,'residential-skyscraper':4,'office-tower':3,'business-skyscraper':4,'metalworks':3,'technology-plant':4,'large-factory':3,logistics:2,'distribution-center':3,'bus-stop':1,'rail-track':2,'passenger-station':2,'freight-terminal':2,'cargo-harbor':2,'ferry-terminal':1,'fish-farm':2,'waterfront-pier':1,'waterfront-park':1,'floating-garden':1,'navigation-buoy':1};
 export function buildingChapter(kind:Kind):number{
  if(explicit[kind]!==undefined)return explicit[kind]!;
  if(isUtility(kind))return kind==='wind-turbine'||kind==='water-tower'?0:kind==='solar-farm'?1:kind==='waterworks'?2:kind==='power-station'?3:4;

@@ -613,7 +613,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "source": "https://github.com/kayquer/kit-cidade-lowpoly",
       "asset": "frontend/public/district/city-kit-cc0/",
-      "changes": "Owner-supplied archive revision 4545073dfe82620e6ebaf4173121d79f39f48e3f; original GLB geometry adapted to OBJ/MTL retaining diffuse colors. Station cropped to remove decorative train and terrain. Original preview JPGs and CC0 license retained. Author describes AI-assisted Blender/Python asset creation. Transparent PNG catalog thumbnails rendered from the adapted geometry; source JPG previews retained.",
+      "changes": "Owner-supplied archive revision 4545073dfe82620e6ebaf4173121d79f39f48e3f; original GLB geometry adapted to OBJ/MTL retaining diffuse colors. Station cropped to remove decorative train and terrain. Original preview JPGs and CC0 license retained. Author describes AI-assisted Blender/Python asset creation. Transparent PNG catalog thumbnails rendered from the adapted geometry; source JPG previews retained. Across the Water: cargo harbor, fish farm, waterfront park and floating garden converted from the same verified source GLBs, cropped to omit the decorative ship/water/grass where appropriate; transparent catalog renders of the adapted meshes.",
       "required": false,
       "identity": "documented",
       "sourcePaths": [
@@ -637,6 +637,40 @@
       "sourcePaths": [
         "frontend/public/district/quaternius-container/*.obj",
         "frontend/public/district/quaternius-container/*.mtl"
+      ]
+    },
+    {
+      "area": "Midnight District",
+      "title": "Kenney Watercraft Kit 2.1",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/watercraft-pack",
+      "asset": "frontend/public/district/kenney/watercraft-2.1/",
+      "changes": "Selected original OBJ, MTL, PNG texture and previews verified against the owner-supplied archive. Runtime mesh normalization and scaling only; pack license retained.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/public/district/kenney/watercraft-2.1/**/*.obj",
+        "frontend/public/district/kenney/watercraft-2.1/**/*.mtl",
+        "frontend/public/district/kenney/watercraft-2.1/**/*.png"
+      ]
+    },
+    {
+      "area": "Midnight District",
+      "title": "Kenney Pirate Kit 2.1",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/pirate-kit",
+      "asset": "frontend/public/district/kenney/pirate-2.1/",
+      "changes": "Selected original OBJ, MTL, PNG texture and previews verified against the owner-supplied archive. Runtime mesh normalization and scaling only; pack license retained.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/public/district/kenney/pirate-2.1/**/*.obj",
+        "frontend/public/district/kenney/pirate-2.1/**/*.mtl",
+        "frontend/public/district/kenney/pirate-2.1/**/*.png"
       ]
     }
   ],

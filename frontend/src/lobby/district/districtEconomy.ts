@@ -1,4 +1,4 @@
-import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,accessCity,accessLinks,isRail,hasRail,roadAllows,railAllows,isRailStation,stationLots,stationAnchor,stationTrackCell} from './districtModel';
+import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,accessCity,accessLinks,isRail,hasRail,roadAllows,railAllows,isRailStation,stationLots,stationAnchor,stationTrackCell,isWaterBuilding,isWaterDecoration,isShoreBuilding} from './districtModel';
 import type {Cell,City,Kind,Lot} from './districtModel';
 import {analyzeCity} from './districtNeighborhood';
 import {populationReport} from './districtPopulation';
@@ -18,6 +18,7 @@ import type {ChapterGoalId} from './districtChapters';
 import type {MarketState,MarketReport,Taxes} from './districtMarket';
 import type {RouteBuildKind} from './districtModel';
 import {WORLD_SIZE,DENSE_WORLD_SIZE,START_PARCEL,parcelSize,adjacentParcel,validParcel,legacyParcels,parcelOf,cellTerrain} from './districtTerrain';
+import {waterSite} from './districtWaterNetwork';
 import {clearZones,decodeZones,growZones,upgradeZones,rebalanceIndustry,privateKind,zoneTypeFor} from './districtZones';
 import type {ZoneCell} from './districtZones';
 export type Mode='career'|'sandbox';
@@ -49,7 +50,7 @@ export function metrics(w:World):Metrics{
   return {l,cap,road,green,n,noise};
  });
  const neighborhoodHappiness=homes.length?Math.max(45,Math.min(100,Math.round(65+20*connected/homes.length+15*bonus/homes.length+5*amenities/homes.length+5*recreation/homes.length-penalty/homes.length))):65;
- const population=populationReport(city,w.size,w.population,utilityTransition(w)),jobs=population.employed+population.vacancies,workers=population.workers,employed=population.employed;
+ const population=populationReport(city,w.size,w.population,utilityTransition(w),w),jobs=population.employed+population.vacancies,workers=population.workers,employed=population.employed;
  const services=serviceReport(city,w.size,population),utilities=utilityReport(city,w.size,population,utilityTransition(w));
  const employment=workers?Math.round(employed/workers*100):0;
  const state=w.market??initialMarket();
@@ -92,8 +93,8 @@ export function placement(w:World,cell:Cell,kind:Kind|'erase',rotation=0):Placem
  if(!ownsCell(w,cell))return 'land';
  if(existing)return 'occupied';
  const terrain=cellTerrain(w,cell);
- if(!isRoad(kind)&&terrain.wet)return 'water';
- if(isRoad(kind)?!terrain.roadable:!terrain.buildable)return 'slope';
+ if(isWaterBuilding(kind)){if(!waterSite(w,{...cell,kind,rotation:((Math.trunc(rotation)%4)+4)%4}))return 'water';}
+ else {if(!isRoad(kind)&&terrain.wet)return 'water';if(isRoad(kind)?!terrain.roadable:!terrain.buildable)return 'slope';}
  if(!unlocked(w,kind))return 'locked';
  if(w.mode==='career'&&w.cash<building(kind).cost)return 'funds';
  return 'ok';
@@ -213,7 +214,7 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
   for(const l of w.city){
    if(!l||!validCell(l,w.version===1?w.size:next.size)||!ownsCell(next,l)||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||seen.has(cellKey(l)))return null;
    const terrain=cellTerrain(next,l);
-   if(isRoad(l.kind)?!terrain.roadable:!terrain.buildable)return null;
+   if(isWaterBuilding(l.kind)?!waterSite(next,l):isRoad(l.kind)?!terrain.roadable:!terrain.buildable)return null;
    if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)))return null;if(l.platform!==undefined&&(l.platform!==true||l.kind!=='rail-track'||l.rail!==undefined))return null;if(l.rail!==undefined&&((l.rail!==0&&l.rail!==1)||!isRoad(l.kind)||l.kind==='highway'))return null;seen.add(cellKey(l));city.push({x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{}),...(l.rail!==undefined?{rail:l.rail as 0|1}:{}),...(l.platform===true?{platform:true as const}:{})});
   }
   if(w.chapter!==undefined){if(mode!=='career'||!Number.isInteger(w.chapter)||w.chapter<0||w.chapter>4||!finite(w.chapterStarted)||w.chapterStarted>w.seconds)return null;const goals=decodeChapterGoals(w.chapterGoals,w.chapter);if(!goals)return null;next.chapter=w.chapter;next.chapterStarted=w.chapterStarted;next.chapterGoals=goals;}

@@ -17,6 +17,8 @@ export const initialMarket=():MarketState=>({stock:stock(),taxes:{...defaultTaxe
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 export const recipes:Partial<Record<Kind,{output:Stock;input:Stock;capacity:number;warehouse?:boolean}>>={
  farm:{output:stock(36),input:stock(),capacity:64},
+ 'fish-farm':{output:stock(20),input:stock(),capacity:80},
+ 'cargo-harbor':{output:stock(),input:stock(),capacity:320,warehouse:true},
  workshop:{output:stock(0,18,0,9),input:stock(9),capacity:36},
  warehouse:{output:stock(),input:stock(),capacity:120,warehouse:true},
  factory:{output:stock(0,28,30),input:stock(0,0,0,12),capacity:60},
@@ -40,12 +42,15 @@ export function marketProfile(city:City):Profile{
  const layout=analyzeCity(city),p:Profile={nodes:[],retail:0,offices:0,maintenance:0,jobs:0,storage:0};
  for(const lot of city){
   const n=layout.lots.get(cellKey(lot))!,access=n.roads?1:.5,recipe=recipes[lot.kind];p.jobs+=jobsFor(lot.kind);
-  if(recipe){p.nodes.push({lot,key:cellKey(lot),recipe,access,bonus:lot.kind==='farm'?1:1+n.industrialBonus});p.storage+=recipe.capacity;}
+  if(recipe){p.nodes.push({lot,key:cellKey(lot),recipe,access,bonus:lot.kind==='farm'||lot.kind==='fish-farm'?1:1+n.industrialBonus});p.storage+=recipe.capacity;}
   if(lot.kind==='shop')p.retail+=32*access;
   if(isOffice(lot.kind))p.offices+=jobsFor(lot.kind)*access;
   if(isRoad(lot.kind))p.maintenance+=(roadCosts[lot.kind]??0)+(lot.rail!==undefined?.30:0);
   else if(isRail(lot.kind))p.maintenance+=.30;
   else if(lot.kind==='bus-stop')p.maintenance+=.6;
+  else if(lot.kind==='cargo-harbor')p.maintenance+=8;
+  else if(lot.kind==='ferry-terminal')p.maintenance+=3;
+  else if(lot.kind==='navigation-buoy')p.maintenance+=.08;
   else if(lot.kind==='passenger-station'||lot.kind==='freight-terminal')p.maintenance+=lot.kind==='freight-terminal'?6:4;
   else if(isService(lot.kind))p.maintenance+=SERVICE_RULES[lot.kind].maintenance;
    else if(isUtility(lot.kind))p.maintenance+=UTILITY_RULES[lot.kind].maintenance;

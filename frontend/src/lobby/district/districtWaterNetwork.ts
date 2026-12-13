@@ -1,0 +1,67 @@
+import {accessRoadKeys,cellKey,NEIGHBORS,networkCity,isWaterBuilding,isWaterDecoration,isShoreBuilding,validCell} from './districtModel';
+import type {Cell,City,Lot} from './districtModel';
+import {cellTerrain,landscapeKey,terrainHeight,WATER,worldSize} from './districtTerrain';
+import type {Landscape} from './districtTerrain';
+import {trafficGraph} from './districtTraffic';
+
+export const waterDistance=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
+const keyCell=(key:string):Cell=>{const [x,z]=key.split(':').map(Number);return {x,z};};
+// A vessel's center and a conservative quarter-tile clearance must be wet.
+export const navigable=(land:Landscape,c:Cell)=>validCell(c,worldSize(land))&&[[0,0],[-.25,0],[.25,0],[0,-.25],[0,.25]].every(([x,z])=>terrainHeight(land,c.x+x,c.z+z)<WATER-.025);
+export function shoreBerth(land:Landscape,lot:Lot):Cell|null{
+ const d=NEIGHBORS[(3+lot.rotation)%4];
+ for(let i=1;i<=3;i++){const c={x:lot.x+d.x*i,z:lot.z+d.z*i};if(!validCell(c,worldSize(land)))break;if(navigable(land,c))return c;}
+ return null;
+}
+export function waterSite(land:Landscape,lot:Lot):boolean{
+ if(isWaterDecoration(lot.kind))return navigable(land,lot);
+ if(!isShoreBuilding(lot.kind))return false;
+ const t=cellTerrain(land,lot);return !t.wet&&t.slope<=.48&&!!shoreBerth(land,lot);
+}
+export type WaterPort={lot:Lot;key:string;berth:Cell;component:number;roadGroups:number[]};
+type Tile={cell:Cell;neighbors:string[];component:number};
+export type WaterNetwork={tiles:Map<string,Tile>;ports:WaterPort[];gateways:Map<number,Cell[]>;routes:Map<string,readonly Cell[]|null>};
+const cached=new WeakMap<City,Map<string,WaterNetwork>>();
+const terrainCache=new Map<string,Map<string,Cell>>();
+function waterCells(land:Landscape){
+ const key=landscapeKey(land),old=terrainCache.get(key);if(old)return old;
+ const cells=new Map<string,Cell>(),size=worldSize(land);
+ for(let z=0;z<size;z++)for(let x=0;x<size;x++){const c={x,z};if(navigable(land,c))cells.set(cellKey(c),c);}
+ if(terrainCache.size>=3)terrainCache.clear();terrainCache.set(key,cells);return cells;
+}
+export function waterNetwork(city:City,land:Landscape):WaterNetwork{
+ const key=landscapeKey(land);let byLand=cached.get(city);if(!byLand){byLand=new Map();cached.set(city,byLand);}
+ const old=byLand.get(key);if(old)return old;
+ const tiles=new Map<string,Tile>(),ports:WaterPort[]=[],gateways=new Map<number,Cell[]>(),routes=new Map<string,readonly Cell[]|null>();
+ const result={tiles,ports,gateways,routes};byLand.set(key,result);
+ if(!city.some(l=>isWaterBuilding(l.kind)))return result;
+ // Current low road bridges and floating structures are physical obstructions,
+ // not water passages. Never let a vessel clip through a road or island.
+ const size=worldSize(land),occupied=new Set(networkCity(city,land.size??size).map(cellKey));
+ for(const [k,c] of waterCells(land))if(!occupied.has(k))tiles.set(k,{cell:c,neighbors:[],component:-1});
+ for(const t of tiles.values())t.neighbors=NEIGHBORS.flatMap(d=>{const c={x:t.cell.x+d.x,z:t.cell.z+d.z};return tiles.has(cellKey(c))&&terrainHeight(land,t.cell.x+d.x*.5,t.cell.z+d.z*.5)<WATER-.025?[cellKey(c)]:[];});
+ let component=0;
+ for(const [k,t] of tiles){if(t.component>=0)continue;const queue=[k];t.component=component;for(let i=0;i<queue.length;i++){const node=tiles.get(queue[i])!,c=node.cell;if(c.x===0||c.z===0||c.x===size-1||c.z===size-1){const edge=gateways.get(component)??[];edge.push(c);gateways.set(component,edge);}for(const n of node.neighbors){const next=tiles.get(n)!;if(next.component<0){next.component=component;queue.push(n);}}}component++;}
+ const roads=trafficGraph(networkCity(city,land.size??size)),berths=new Set<string>();
+ for(const lot of city){if(!isShoreBuilding(lot.kind)||lot.kind==='waterfront-park')continue;const berth=shoreBerth(land,lot),tile=berth&&tiles.get(cellKey(berth));if(!berth||!tile||berths.has(cellKey(berth)))continue;
+  const d=NEIGHBORS[(3+lot.rotation)%4],distance=waterDistance(lot,berth);
+  if(Array.from({length:distance},(_,i)=>({x:lot.x+d.x*(i+1),z:lot.z+d.z*(i+1)})).some(c=>occupied.has(cellKey(c))))continue;
+  const roadGroups=[...new Set(accessRoadKeys(city,lot).flatMap(k=>{const r=roads.roads.get(k);return r?[r.component]:[];}))];
+  berths.add(cellKey(berth));ports.push({lot,key:cellKey(lot),berth,component:tile.component,roadGroups});
+ }
+ return result;
+}
+export function waterRoute(n:WaterNetwork,from:Cell,to:Cell):readonly Cell[]|null{
+ const a=cellKey(from),b=cellKey(to),cacheKey=a+'>'+b;if(n.routes.has(cacheKey))return n.routes.get(cacheKey)!;
+ const first=n.tiles.get(a),last=n.tiles.get(b);if(a===b||!first||!last||first.component!==last.component)return null;
+ const queue=[a],parents=new Map<string,string>([[a,a]]);
+ for(let i=0;i<queue.length&&!parents.has(b);i++)for(const q of n.tiles.get(queue[i])!.neighbors)if(!parents.has(q)){parents.set(q,queue[i]);queue.push(q);}
+ let result:Cell[]|null=null;if(parents.has(b)){const p=[b];while(p[p.length-1]!==a)p.push(parents.get(p[p.length-1])!);result=p.reverse().map(keyCell);}
+ if(n.routes.size>=512)n.routes.clear();n.routes.set(cacheKey,result);return result;
+}
+export function regionalWaterRoute(n:WaterNetwork,p:WaterPort):readonly Cell[]|null{
+ const gateways=n.gateways.get(p.component);if(!gateways?.length)return null;
+ let best:readonly Cell[]|null=null;
+ for(const c of [...gateways].sort((a,b)=>waterDistance(a,p.berth)-waterDistance(b,p.berth)).slice(0,8)){const route=waterRoute(n,p.berth,c);if(route&&(!best||route.length<best.length))best=route;}
+ return best;
+}

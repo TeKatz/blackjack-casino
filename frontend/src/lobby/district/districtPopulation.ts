@@ -3,21 +3,24 @@ import type {City,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 import {trafficGraph} from './districtTraffic';
 import type {Stop} from './districtTraffic';
+import {landscapeKey} from './districtTerrain';
+import type {Landscape} from './districtTerrain';
+import {waterNetwork,waterRoute} from './districtWaterNetwork';
 import {railNetwork,railLoop} from './districtRail';
 import type {Station} from './districtRail';
 import {utilityReport} from './districtUtilities';
 import type {UtilityPair} from './districtUtilities';
 export type HomePopulation={lot:Lot;capacity:number;residents:number;workers:number;employed:number;connected:boolean;happiness:number};
 export type Workplace={lot:Lot;jobs:number;filled:number};
-export type CommutePair={home:Stop;work:Stop;workers:number;weight:number;rail?:{from:string;to:string}};
+export type CommutePair={home:Stop;work:Stop;workers:number;weight:number;rail?:{from:string;to:string};ferry?:{from:string;to:string}};
 export type PopulationReport={residents:number;workers:number;employed:number;unemployed:number;vacancies:number;housingVacancies:number;connectedResidents:number;walkingWorkers:number;commutingWorkers:number;homes:ReadonlyMap<string,HomePopulation>;workplaces:ReadonlyMap<string,Workplace>;staffing:ReadonlyMap<string,number>;commutes:readonly CommutePair[];commuteWeight:number;occupiedStops:readonly Stop[]};
 type Home={lot:Lot;capacity:number;stop?:Stop;happiness:number;nearby:readonly string[];components:readonly number[]};
 type Work={lot:Lot;jobs:number;stop?:Stop;priority:0|1|2|3};
 // Priority is municipal operation first, not distance or construction order.
-export const jobPriority=(lot:Lot):0|1|2|3=>isUtility(lot.kind)?0:isService(lot.kind)||lot.kind==='passenger-station'||lot.kind==='freight-terminal'?1:isOffice(lot.kind)?3:2;
+export const jobPriority=(lot:Lot):0|1|2|3=>isUtility(lot.kind)?0:isService(lot.kind)||lot.kind==='passenger-station'||lot.kind==='freight-terminal'||lot.kind==='cargo-harbor'||lot.kind==='ferry-terminal'?1:isOffice(lot.kind)?3:2;
 type Profile={homes:Home[];work:Map<string,Work>;groups:Map<number,string[]>;capacity:number};
 const profiles=new WeakMap<City,Map<number,Profile>>();
-const reports=new WeakMap<Profile,{report:PopulationReport;power:number;water:number}>();
+const reports=new WeakMap<Profile,{report:PopulationReport;power:number;water:number;land:string}>();
 const distance=(a:Lot,b:Lot)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 const components=(stop:Stop|undefined,graph:ReturnType<typeof trafficGraph>)=>[...new Set(stop?.roads.map(k=>graph.roads.get(k)!.component)??[])];
 function profile(city:City,size:number):Profile{
@@ -35,18 +38,18 @@ function profile(city:City,size:number):Profile{
  const result={homes,work,groups,capacity};bySize.set(size,result);return result;
 }
 // Deterministic resident cohorts; cache until the layout or integer population changes.
-export function populationReport(city:City,size:number,population:number,transition:UtilityPair={power:0,water:0}):PopulationReport{
- const p=profile(city,size),residents=Math.max(0,Math.min(p.capacity,Math.floor(population))),old=reports.get(p);if(old?.report.residents===residents&&old.power===transition.power&&old.water===transition.water)return old.report;
+export function populationReport(city:City,size:number,population:number,transition:UtilityPair={power:0,water:0},land?:Landscape):PopulationReport{
+ const p=profile(city,size),residents=Math.max(0,Math.min(p.capacity,Math.floor(population))),old=reports.get(p);if(old?.report.residents===residents&&old.power===transition.power&&old.water===transition.water&&old.land===(land?landscapeKey(land):''))return old.report;
  const homes=new Map<string,HomePopulation>(),workplaces=new Map<string,Workplace>(),staffing=new Map<string,number>(),commutes:CommutePair[]=[],occupiedStops:Stop[]=[];
  for(const [key,w] of p.work)workplaces.set(key,{lot:w.lot,jobs:w.jobs,filled:0});
  let allocated=0,allocatedWorkers=0,capacitySoFar=0,employed=0,walkingWorkers=0,commutingWorkers=0,connectedResidents=0,commuteWeight=0;
  const workers=Math.floor(residents*.65);
- const assign=(h:Home,home:HomePopulation,key:string,walking:boolean,limit:number,rail?:CommutePair['rail'])=>{
+ const assign=(h:Home,home:HomePopulation,key:string,walking:boolean,limit:number,rail?:CommutePair['rail'],ferry?:CommutePair['ferry'])=>{
   const w=workplaces.get(key)!,count=Math.min(home.workers-home.employed,Math.min(w.jobs,limit)-w.filled);if(count<=0)return;
   w.filled+=count;home.employed+=count;employed+=count;
   const stop=p.work.get(key)!.stop;
   if(walking||!h.stop||!stop||h.stop.roads.some(k=>stop.roads.includes(k))){walkingWorkers+=count;return;}
-  commutingWorkers+=count;commuteWeight+=count;commutes.push({home:h.stop,work:stop,workers:count,weight:commuteWeight,...(rail?{rail}:{})});
+  commutingWorkers+=count;commuteWeight+=count;commutes.push({home:h.stop,work:stop,workers:count,weight:commuteWeight,...(rail?{rail}:{}),...(ferry?{ferry}:{})});
  };
  for(const h of p.homes){
   capacitySoFar+=h.capacity;const total=p.capacity?Math.floor(residents*capacitySoFar/p.capacity):0,count=total-allocated;allocated=total;
@@ -77,21 +80,23 @@ export function populationReport(city:City,size:number,population:number,transit
  // First finish local hiring, including all municipal priority passes.
  // Rail never supplies its own bootstrap staff: both stations must already be
  // locally staffed and powered before remote jobs become reachable.
- if(employed<workers&&city.filter(l=>l.kind==='passenger-station').length>=2){
+ const assignRemote=(mode:'rail'|'ferry')=>{if(employed>=workers||city.filter(l=>l.kind===(mode==='rail'?'passenger-station':'ferry-terminal')).length<2||mode==='ferry'&&!land)return;
   for(const [key,work] of workplaces)staffing.set(key,work.filled/work.jobs);
   const local:PopulationReport={residents,workers,employed,unemployed:workers-employed,vacancies:0,housingVacancies:p.capacity-residents,connectedResidents,walkingWorkers,commutingWorkers,homes,workplaces,staffing,commutes,commuteWeight,occupiedStops};
-  const power=utilityReport(city,size,local,transition),network=railNetwork(city,size),graph=trafficGraph(networkCity(city,size));
-  const stations=network.stations.filter(s=>s.lot.kind==='passenger-station'&&s.roadGroups.length>0&&(staffing.get(s.key)??0)>=.25&&(power.lots.get(s.key)?.power??0)>=.35);
-  const capacity=new Map<string,number>(),nearby=new Map<string,Station[]>();
-  const near=(stop:Stop):Station[]=>{const key=cellKey(stop.lot),old=nearby.get(key);if(old)return old;const groups=components(stop,graph);const next=stations.filter(s=>distance(s.lot,stop.lot)<=8&&s.roadGroups.some(id=>groups.includes(id))).sort((a,b)=>distance(a.lot,stop.lot)-distance(b.lot,stop.lot)||a.key.localeCompare(b.key)).slice(0,4);nearby.set(key,next);return next;};
-  const eligibleWork=[...p.work].filter(([key,work])=>!!work.stop&&work.lot.kind!=='passenger-station'&&work.lot.kind!=='freight-terminal'&&workplaces.get(key)!.filled<work.jobs).sort((a,b)=>a[1].priority-b[1].priority||a[0].localeCompare(b[0]));
+  const power=utilityReport(city,size,local,transition),network=railNetwork(city,size),water=land&&mode==='ferry'?waterNetwork(city,land):undefined,graph=trafficGraph(networkCity(city,size));
+  type RemoteStop=Pick<Station,'key'|'lot'|'roadGroups'>;
+  const stations:RemoteStop[]=(mode==='rail'?network.stations.filter(s=>s.lot.kind==='passenger-station'):water?.ports.filter(s=>s.lot.kind==='ferry-terminal')??[]).filter(s=>s.roadGroups.length>0&&(staffing.get(s.key)??0)>=.25&&(power.lots.get(s.key)?.power??0)>=.35);
+  const connected=(a:RemoteStop,b:RemoteStop)=>{if(a.key===b.key)return false;if(mode==='rail'){const from=network.stations.find(s=>s.key===a.key),to=network.stations.find(s=>s.key===b.key);return !!from&&!!to&&!!railLoop(network,from,to);}const from=water?.ports.find(s=>s.key===a.key),to=water?.ports.find(s=>s.key===b.key);return !!water&&!!from&&!!to&&!!waterRoute(water,from.berth,to.berth);};
+  const capacity=new Map<string,number>(),nearby=new Map<string,RemoteStop[]>();
+  const near=(stop:Stop):RemoteStop[]=>{const key=cellKey(stop.lot),old=nearby.get(key);if(old)return old;const groups=components(stop,graph);const next=stations.filter(s=>distance(s.lot,stop.lot)<=8&&s.roadGroups.some(id=>groups.includes(id))).sort((a,b)=>distance(a.lot,stop.lot)-distance(b.lot,stop.lot)||a.key.localeCompare(b.key)).slice(0,4);nearby.set(key,next);return next;};
+  const eligibleWork=[...p.work].filter(([key,work])=>!!work.stop&&work.lot.kind!=='passenger-station'&&work.lot.kind!=='freight-terminal'&&work.lot.kind!=='ferry-terminal'&&work.lot.kind!=='cargo-harbor'&&workplaces.get(key)!.filled<work.jobs).sort((a,b)=>a[1].priority-b[1].priority||a[0].localeCompare(b[0]));
   for(const [key,work] of eligibleWork){const stop=work.stop!,destGroups=components(stop,graph),destinations=near(stop);if(!destinations.length)continue;
    for(const h of p.homes){const home=homes.get(cellKey(h.lot))!,target=workplaces.get(key)!;if(target.filled>=target.jobs)break;if(!h.stop||home.employed>=home.workers||h.components.some(id=>destGroups.includes(id)))continue;
-    let assigned=false;for(const a of near(h.stop)){if(assigned)break;for(const b of destinations){if(!railLoop(network,a,b))continue;const line=[a.key,b.key].sort().join('>'),remaining=48-(capacity.get(line)??0);if(remaining<=0)continue;const count=Math.min(remaining,target.jobs-target.filled,home.workers-home.employed);if(count<=0)continue;assign(h,home,key,false,target.filled+count,{from:a.key,to:b.key});capacity.set(line,(capacity.get(line)??0)+count);assigned=true;break;}}
+    let assigned=false;for(const a of near(h.stop)){if(assigned)break;for(const b of destinations){if(!connected(a,b))continue;const line=[a.key,b.key].sort().join('>'),remaining=(mode==='rail'?48:24)-(capacity.get(line)??0);if(remaining<=0)continue;const count=Math.min(remaining,target.jobs-target.filled,home.workers-home.employed);if(count<=0)continue;assign(h,home,key,false,target.filled+count,mode==='rail'?{from:a.key,to:b.key}:undefined,mode==='ferry'?{from:a.key,to:b.key}:undefined);capacity.set(line,(capacity.get(line)??0)+count);assigned=true;break;}}
    }
   }
- }
+ };assignRemote('rail');assignRemote('ferry');
  let vacancies=0;for(const [key,w] of workplaces){vacancies+=w.jobs-w.filled;staffing.set(key,w.filled/w.jobs);}
  const result={residents,workers,employed,unemployed:workers-employed,vacancies,housingVacancies:p.capacity-residents,connectedResidents,walkingWorkers,commutingWorkers,homes,workplaces,staffing,commutes,commuteWeight,occupiedStops};
- reports.set(p,{report:result,power:transition.power,water:transition.water});return result;
+ reports.set(p,{report:result,power:transition.power,water:transition.water,land:land?landscapeKey(land):''});return result;
 }

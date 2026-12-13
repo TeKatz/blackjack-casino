@@ -8,6 +8,7 @@ import type {World} from './districtEconomy';
 import {noteLocalDelivery,chapterCareer,chapterIndex} from './districtChapters';
 import {projectRemaining,canCreditProject,creditProject} from './districtProjects';
 import {railNetwork,railRegionalGroups,railFeederTargets} from './districtRail';
+import {waterRegionalGroups,waterFeederTargets} from './districtWater';
 import {populationReport} from './districtPopulation';
 import {utilityReport} from './districtUtilities';
 import {utilityTransition} from './districtFlow';
@@ -21,14 +22,14 @@ function stops(g:TrafficGraph,w:World){
 }
 function railContext(w:World){
  const city=accessCity(w.city,w.zones),network=railNetwork(city,w.size);
- if(!network.stations.some(s=>s.lot.kind==='freight-terminal'))return null;
- const transition=utilityTransition(w),population=populationReport(city,w.size,w.population,transition),utilities=utilityReport(city,w.size,population,transition);
+ if(!network.stations.some(s=>s.lot.kind==='freight-terminal')&&!city.some(l=>l.kind==='cargo-harbor'))return null;
+ const transition=utilityTransition(w),population=populationReport(city,w.size,w.population,transition,w),utilities=utilityReport(city,w.size,population,transition);
  return {population,utilities};
 }
 export function hasExternalFreight(w:World):boolean{
  const graph=trafficGraph(networkCity(accessCity(w.city,w.zones),w.size)),components=new Set(gatewayCells(w.size).map(cellKey).flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];}));
  if([...stops(graph,w).values()].some(s=>s.roads.some(k=>components.has(graph.roads.get(k)!.component))))return true;
- const context=railContext(w);return !!context&&railRegionalGroups(w,context).size>0;
+ const context=railContext(w);return !!context&&(railRegionalGroups(w,context).size>0||waterRegionalGroups(w,context).size>0);
 }
 function bestRoute(graph:TrafficGraph,from:Stop,to:Stop):readonly string[]|null{
  let best:readonly string[]|null=null,time=Infinity;
@@ -94,10 +95,10 @@ export class FreightDispatcher{
   // Deliver actual local surplus to an operational rail terminal before generic
   // warehouse stocking/export. Other freight terminals are not feeder sources.
   const rail=railContext(w);
-  if(rail){const targets=railFeederTargets(w,rail,active);
-   for(const to of candidates.filter(n=>n.lot.kind==='freight-terminal'&&targets.has(n.key))){
+  if(rail){const targets=new Map([...railFeederTargets(w,rail,active),...waterFeederTargets(w,rail,active)]);
+   for(const to of candidates.filter(n=>(n.lot.kind==='freight-terminal'||n.lot.kind==='cargo-harbor')&&targets.has(n.key))){
     for(const g of GOODS){const room=Math.min(needed(to,g),targets.get(to.key)![g]-nodeStock(state,to.key,to.lot.kind).output[g]-(incoming.get(to.key+'|'+g)??0));if(room<3)continue;
-     const sources=suppliers.get(g)!.filter(n=>n.key!==to.key&&n.lot.kind!=='freight-terminal').sort((a,b)=>Math.abs(a.lot.x-to.lot.x)+Math.abs(a.lot.z-to.lot.z)-Math.abs(b.lot.x-to.lot.x)-Math.abs(b.lot.z-to.lot.z));
+     const sources=suppliers.get(g)!.filter(n=>n.key!==to.key&&n.lot.kind!=='freight-terminal'&&n.lot.kind!=='cargo-harbor').sort((a,b)=>Math.abs(a.lot.x-to.lot.x)+Math.abs(a.lot.z-to.lot.z)-Math.abs(b.lot.x-to.lot.x)-Math.abs(b.lot.z-to.lot.z));
      for(const from of sources.slice(0,12)){const result=order(access.get(from.key)!,access.get(to.key)!,g,Math.min(CAPACITY,room,available(from,g)));if(result)return result;}
     }
    }
@@ -106,7 +107,7 @@ export class FreightDispatcher{
   for(let i=0;i<scan;i++){
    const from=candidates[(start+i)%candidates.length];
    for(const g of GOODS){const qty=available(from,g);if(qty<8)continue;
-    if(!from.recipe.warehouse){const stores=candidates.filter(n=>n.recipe.warehouse&&needed(n,g)>=8).sort((a,b)=>Math.abs(a.lot.x-from.lot.x)+Math.abs(a.lot.z-from.lot.z)-Math.abs(b.lot.x-from.lot.x)-Math.abs(b.lot.z-from.lot.z));
+    if(!from.recipe.warehouse){const stores=candidates.filter(n=>n.recipe.warehouse&&n.lot.kind!=='cargo-harbor'&&needed(n,g)>=8).sort((a,b)=>Math.abs(a.lot.x-from.lot.x)+Math.abs(a.lot.z-from.lot.z)-Math.abs(b.lot.x-from.lot.x)-Math.abs(b.lot.z-from.lot.z));
      for(const to of stores.slice(0,8)){const result=order(access.get(from.key)!,access.get(to.key)!,g,Math.min(CAPACITY,qty,needed(to,g)));if(result)return result;}}
     // Do not drain a project's requested goods through normal export while it is active.
     if(project&&!w.projects?.paused&&projectRemaining(w,project,g)>1e-8)continue;
@@ -121,7 +122,7 @@ export function projectSupplyStatus(w:World,staffing:ReadonlyMap<string,number>)
  const id=w.projects?.active;if(!id)return [];
  const city=accessCity(w.city,w.zones),graph=trafficGraph(networkCity(city,w.size)),access=stops(graph,w),state=w.market??initialMarket();
  const external=new Set(gatewayCells(w.size).map(cellKey).flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];}));
- const rail=railContext(w);if(rail)for(const component of railRegionalGroups(w,rail))external.add(component);
+ const rail=railContext(w);if(rail){for(const component of railRegionalGroups(w,rail))external.add(component);for(const component of waterRegionalGroups(w,rail))external.add(component);}
  const reachable=(key:string)=>access.get(key)?.roads.some(k=>external.has(graph.roads.get(k)!.component))??false;
  const nodes=marketProfile(city).nodes;
  return GOODS.filter(g=>projectRemaining(w,id,g)>1e-8).map(g=>{

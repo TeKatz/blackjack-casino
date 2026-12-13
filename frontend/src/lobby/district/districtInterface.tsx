@@ -47,6 +47,7 @@ const paths:Record<string,ReactNode>={
  water:<path d="M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"/>,
  residential:<><path d="m3 11 9-8 9 8M5 10v11h14V10M10 21v-7h4v7"/></>,
  commercial:<><path d="M4 10v11h16V10M3 10l2-7h14l2 7M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M9 21v-6h6v6"/></>,
+ waterfront:<><path d="M3 16c2 2 4 2 6 0 2 2 4 2 6 0 2 2 4 2 6 0M3 20c2 2 4 2 6 0 2 2 4 2 6 0 2 2 4 2 6 0M4 13h16l-3 3H7zM12 3v10M12 4l5 6h-5"/></>,
  infrastructure:<><path d="M6 3 3 21M18 3l3 18M12 3v3m0 4v4m0 4v3"/></>,
  nature:<><path d="M12 22v-6M5 16h14l-4-5h3l-6-9-6 9h3l-4 5Z"/></>,
  industrial:<><path d="M3 21V10l7-4v7l7-4v12H3ZM17 12h4V3h-4M7 17h1m4 0h1"/></>,

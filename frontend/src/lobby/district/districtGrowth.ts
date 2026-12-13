@@ -10,6 +10,7 @@ import {projectRemaining} from './districtProjects';
 import {canUnlockBuilding,systemAvailable} from './districtFlow';
 import {chapterCareer,chapterIndex} from './districtChapters';
 import {railFreightSupply,railRegionalGroups} from './districtRail';
+import {waterFreightSupply,waterRegionalGroups} from './districtWater';
 
 export type GrowthReason='ready'|'housing'|'workers'|'utilities'|'goods'|'inputs'|'road'|'locked'|'land';
 export type Sector='residential'|'commercial'|'industrial';
@@ -50,10 +51,10 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
  };
  for(const lot of city)add(lot,false);
  for(const o of w.construction??[])add(o.lot,true);
- const inboundRail=railFreightSupply(w,m);
- if(regionalTradeAvailable(w))for(const id of railRegionalGroups(w,m))group(id).external=true;
+ const inboundRail=railFreightSupply(w,m),inboundWater=waterFreightSupply(w,m);
+ if(regionalTradeAvailable(w)){for(const id of railRegionalGroups(w,m))group(id).external=true;for(const id of waterRegionalGroups(w,m))group(id).external=true;}
  // A worker assigned across the rail network is counted in the destination labor budget only.
- for(const c of m.population.commutes){if(!c.rail)continue;const from=graph.roads.get(c.home.roads[0])?.component,to=graph.roads.get(c.work.roads[0])?.component;if(from!==undefined&&to!==undefined&&from!==to){group(from).workers=Math.max(0,group(from).workers-c.workers);group(to).workers+=c.workers;}}
+ for(const c of m.population.commutes){if(!c.rail&&!c.ferry)continue;const from=graph.roads.get(c.home.roads[0])?.component,to=graph.roads.get(c.work.roads[0])?.component;if(from!==undefined&&to!==undefined&&from!==to){group(from).workers=Math.max(0,group(from).workers-c.workers);group(to).workers+=c.workers;}}
  const deficits={power:0,water:0};
  for(const g of groups.values())for(const k of ['power','water'] as const)deficits[k]+=Math.max(0,g.utilities[k]-g.capacity[k]);
  const totalResidents=[...groups.values()].reduce((n,g)=>n+g.residents,0);
@@ -69,7 +70,7 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
   // raw producers and real import access. A circular pair of idle factories
   // cannot magically become a viable supply chain.
   g.viableSupply={...g.inventory};
-  const railStock=inboundRail.get(g.id);if(railStock)for(const k of GOODS)g.viableSupply[k]+=railStock[k];
+  const railStock=inboundRail.get(g.id);if(railStock)for(const k of GOODS)g.viableSupply[k]+=railStock[k];const waterStock=inboundWater.get(g.id);if(waterStock)for(const k of GOODS)g.viableSupply[k]+=waterStock[k];
   const remaining=[...g.producers];
   for(let pass=0;pass<GOODS.length;pass++){
    let changed=false;
