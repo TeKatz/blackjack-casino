@@ -621,6 +621,22 @@
         "frontend/public/district/city-kit-cc0/*.mtl",
         "frontend/public/district/city-kit-cc0/previews/*.jpg"
       ]
+    },
+    {
+      "area": "Midnight District",
+      "title": "Shipping Container",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://poly.pizza/m/dQXRtm5GbO",
+      "asset": "frontend/public/district/quaternius-container/",
+      "changes": "Owner-uploaded GLB; source positions welded and quantized to 16 levels per axis, original triangle winding and colors retained for a small loading-area prop. No new modeled geometry.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/public/district/quaternius-container/*.obj",
+        "frontend/public/district/quaternius-container/*.mtl"
+      ]
     }
   ],
   "projectArtwork": [

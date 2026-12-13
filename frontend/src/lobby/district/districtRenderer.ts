@@ -1,4 +1,4 @@
-import {asset,MODELS,GRID,cellKey,cameraBasis,parseObj,roadMask,roadShape,isRoad,isService,SERVICE_RULES,materialPalette,visualModel,visualHash,FOREST_MODELS,CROP_MODELS,PARK_MODELS,isRecreation,accessLinks,isRail,railShape,hasRail,railMask,railVisuals,roadAllows,isRailStation,stationTrackCell} from './districtModel';
+import {asset,MODELS,GRID,cellKey,cameraBasis,parseObj,roadMask,roadShape,isRoad,isService,SERVICE_RULES,materialPalette,visualModel,visualHash,FOREST_MODELS,CROP_MODELS,PARK_MODELS,isRecreation,accessLinks,isRail,railShape,hasRail,railMask,railVisuals,roadAllows,isRailStation,stationTrackCell,stationAnchor} from './districtModel';
 import type {City,Cell,Kind,Lot,RoadKind,ServiceKind} from './districtModel';
 import {analyzeCity,lotDetails,frontage,influence,neighborhood} from './districtNeighborhood';
 import type {Detail,Surface,ViewMode} from './districtNeighborhood';
@@ -199,8 +199,8 @@ export class DistrictRenderer{
   const assets=[...MODELS,...VEHICLE_MODELS];
   const data=await Promise.all(assets.map(async b=>{
    const response=await fetch(asset(b),{signal});if(!response.ok)throw Error('Missing model '+b.file);
-   const obj=await response.text(),footprint=b.id==='rail-track'||b.id==='rail-overlay'?1:b.id==='rail-corner'?.623056:b.id==='rail-switch-curve'?.5875:b.id==='city-bus'?.48:b.id==='passenger-station'?1.0:b.pack==='kenney/train-1.1'?.55:b.pack==='roads'?1:b.pack==='cars'?vehicleModelLength[b.id as VehicleModel]:.94;
-   if(b.pack==='kenney/nature-2.1'||b.pack==='city-kit-cc0'){
+   const obj=await response.text(),footprint=b.id==='rail-track'||b.id==='rail-overlay'?1:b.id==='rail-corner'?.623056:b.id==='rail-switch-curve'?.5875:b.id==='shipping-container'?.44:b.id==='city-bus'?.48:b.id==='passenger-station'?1.0:b.pack==='kenney/train-1.1'?.55:b.pack==='roads'?1:b.pack==='cars'?vehicleModelLength[b.id as VehicleModel]:.94;
+   if(b.pack==='kenney/nature-2.1'||b.pack==='city-kit-cc0'||b.pack==='quaternius-container'){
     const material=await fetch(asset(b).replace(/\.obj$/,'.mtl'),{signal});if(!material.ok)throw Error('Missing materials '+b.file);
     const palette=materialPalette(await material.text());
     return {id:b.id,pack:b.pack,mesh:parseObj(obj,footprint,palette.uv),palette};
@@ -212,7 +212,7 @@ export class DistrictRenderer{
    if(b.id==='rail-corner'||b.id==='rail-switch-curve')for(let i=0;i<mesh.length;i+=8){const dx=mesh[i]+.5,dz=mesh[i+2]+.5,len=Math.hypot(dx,dz);if(len>.001){const radius=.5+(len-.5)*1.30;mesh[i]=-.5+dx*radius/len;mesh[i+2]=-.5+dz*radius/len;}mesh[i+1]*=1.6;}
    return {id:b.id,pack:b.pack,mesh,palette:undefined};
   }));
-  const images=await Promise.all([...new Set(assets.map(m=>m.pack))].filter(pack=>pack!=='kenney/nature-2.1'&&pack!=='city-kit-cc0').map(async pack=>({pack,image:await imageAt('/district/'+pack+'/Textures/colormap.png')})));
+  const images=await Promise.all([...new Set(assets.map(m=>m.pack))].filter(pack=>pack!=='kenney/nature-2.1'&&pack!=='city-kit-cc0'&&pack!=='quaternius-container').map(async pack=>({pack,image:await imageAt('/district/'+pack+'/Textures/colormap.png')})));
   if(this.disposed||signal.aborted)return;
   const textures=new Map<string,WebGLTexture>();
   for(const {pack,image} of images){const gl=this.gl,t=this.texture();gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);textures.set(pack,t);}
@@ -359,6 +359,7 @@ export class DistrictRenderer{
    }
    if(!rail)list.push({x:lot.x,z:lot.z,id:shape.id,key:cellKey(lot),turn:shape.rotation,tint:isRoad(lot.kind)?roadColors[lot.kind]:[.97,.98,1],scale:isRecreation(lot.kind)?.52:road||n.zone==='nature'?1:.86,road,lift:road?.004:foundation(land,lot.x,lot.z)+.009,height:terrainHeight(land,lot.x,lot.z),heights:road?roadCorners(land,lot):undefined});
    if(hasRail(lot))for(const model of railVisuals(lot.platform?0:railMask(city,lot),lot.rail??lot.rotation,lot.rail!==undefined))list.push({x:lot.x,z:lot.z,id:model.id,key:cellKey(lot),turn:model.rotation,tint:[1,1,1],scale:1,road:true,lift:lot.rail!==undefined?.036:model.id==='rail-switch-curve'?.025:.020,height:terrainHeight(land,lot.x,lot.z),heights:roadCorners(land,lot)});
+   if(lot.platform){const owner=stationAnchor(city,lot);if(owner?.kind==='freight-terminal'){const x=lot.x+(owner.x-lot.x)*.34,z=lot.z+(owner.z-lot.z)*.34;list.push({x,z,id:'shipping-container',key:cellKey(lot),turn:owner.rotation,tint:[1,1,1],scale:1,road:false,lift:roadHeight(land,x,z)+.035,height:terrainHeight(land,x,z)});}}
    if(isRecreation(lot.kind)){
     const details=lot.kind==='civic-plaza'?[PARK_MODELS[2],PARK_MODELS[3],PARK_MODELS[2],PARK_MODELS[3]]:lot.kind==='botanical-garden'?[PARK_MODELS[0],PARK_MODELS[1],PARK_MODELS[4],PARK_MODELS[2]]:[PARK_MODELS[2],PARK_MODELS[0],PARK_MODELS[2],PARK_MODELS[1]];
     for(let i=0;i<4;i++){const x=lot.x+(i%2?.32:-.32),z=lot.z+(i<2?.32:-.32);list.push({x,z,id:details[i],key:cellKey(lot),turn:i,tint:[1,1,1],scale:.22,road:false,lift:foundation(land,lot.x,lot.z)+.012,height:terrainHeight(land,lot.x,lot.z)});}

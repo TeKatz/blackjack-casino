@@ -5,6 +5,11 @@ Die folgenden Hinweise lizenzieren nicht das Gesamtspiel.
 
 ASSET CREDITS / ASSET-NACHWEISE
 
+Midnight District: Shipping Container — Quaternius
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://poly.pizza/m/dQXRtm5GbO
+Owner-provided GLB adapted to a small loading-area prop; welded and quantized source geometry, original material colors retained.
+
 Midnight District: Kit Cidade Low Poly — Kayque Rotondo and Cláudia Dias Roxinol
 License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
 Source: https://github.com/kayquer/kit-cidade-lowpoly

@@ -69,6 +69,7 @@ export const CROP_MODELS=["crops_wheatStageB","crops_cornStageD","crops_leafsSta
 export const PARK_MODELS=["flower_yellowA","flower_purpleB","plant_bushSmall","rock_smallFlatA","flower_redC"] as const;
 const natureAssets:ModelAsset[]=[...FOREST_MODELS,...CROP_MODELS,...PARK_MODELS].map(file=>({id:file,pack:'kenney/nature-2.1',file}));
 export const RAIL_MODELS:readonly ModelAsset[]=[
+ {id:'shipping-container',pack:'quaternius-container',file:'shipping-container'},
  {id:'rail-corner',pack:'kenney/train-1.1',file:'railroad-corner-small'},
  {id:'rail-overlay',pack:'kenney/train-1.1',file:'railroad-rail-straight'},
  {id:'rail-switch-curve',pack:'kenney/train-1.1',file:'railroad-rail-corner-small'},

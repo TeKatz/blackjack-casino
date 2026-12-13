@@ -98,7 +98,7 @@ test('District model packs contain licensed geometry, materials and textures',()
   }
   for(const file of files){
    const obj=readFileSync(join(dir,file),'utf8');
-   assert.match(obj,/^v\s/m);assert.match(obj,/^vt\s/m);assert.match(obj,/^f\s/m);
+   assert.match(obj,/^v\s/m);if(materialType==='colormap')assert.match(obj,/^vt\s/m);else assert.match(obj,/^usemtl\s/m);assert.match(obj,/^f\s/m);
    const name=file.slice(0,-4),mtl=readFileSync(join(dir,name+'.mtl'),'utf8');
    if(materialType==='colormap')assert.match(mtl,/map_Kd\s+Textures\/colormap\.png/i);
    else {
@@ -111,12 +111,12 @@ test('District model packs contain licensed geometry, materials and textures',()
     assert.deepEqual(readFileSync(join(dir,entry.preview)).subarray(0,8),png);
    }
   }
-  for(const file of readdirSync(join(dir,'previews')).filter(name=>name.endsWith('.png')))assert.deepEqual(readFileSync(join(dir,'previews',file)).subarray(0,8),png);
+  if(existsSync(join(dir,'previews')))for(const file of readdirSync(join(dir,'previews'))){const bytes=readFileSync(join(dir,'previews',file));if(file.endsWith('.png'))assert.deepEqual(bytes.subarray(0,8),png);if(file.endsWith('.jpg'))assert.deepEqual([...bytes.subarray(0,3)],[255,216,255]);}
  };
  // Legacy runtime packs retain the original texture contract. The imported library
  // has its own manifest and nested, versioned pack directories.
  for(const pack of readdirSync(root,{withFileTypes:true}).filter(e=>e.isDirectory()&&e.name!=='kenney').map(e=>e.name))
-  checkPack(join(root,pack),'colormap');
+  checkPack(join(root,pack),['city-kit-cc0','quaternius-container'].includes(pack)?'mtl-colors':'colormap');
  const library=join(root,'kenney'),manifest=JSON.parse(readFileSync(join(library,'manifest.json'),'utf8'));
  assert.equal(manifest.format,1);
  assert.ok(Array.isArray(manifest.packs)&&manifest.packs.length>0);
