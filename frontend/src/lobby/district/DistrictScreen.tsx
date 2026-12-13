@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {LobbyMode} from '../lobbyBridge';
-import {asset,at,BUILDINGS,DISTRICT_MODE_ID,GRID,RANKS,cellKey,roadMask,roadShape,isRoad,roadSpeed,cameraBasis,networkCity,accessCity,isGateway,highwayGateways,externalRailEntry,externalRailExit,isService,SERVICE_KINDS,SERVICE_RULES,visualModel,frontageCells,isAccessRoad,isUtility,UTILITY_RULES,isRail,isRailStation,stationAnchor,hasRail,isWaterBuilding,isShoreBuilding} from './districtModel';
+import {asset,at,BUILDINGS,DISTRICT_MODE_ID,GRID,RANKS,cellKey,roadMask,roadShape,isRoad,roadSpeed,cameraBasis,networkCity,accessCity,isGateway,highwayGateways,externalRailEntry,externalRailExit,externalRailLots,isService,SERVICE_KINDS,SERVICE_RULES,visualModel,frontageCells,isAccessRoad,isUtility,UTILITY_RULES,isRail,isRailStation,stationAnchor,hasRail,isWaterBuilding,isShoreBuilding} from './districtModel';
 import type {Cell,Kind,ServiceKind} from './districtModel';
 import {building,build,buildRoad,planRoad,changeTax,canBuyParcel,buyParcel,adjacentLand,expansionCost,expansionRank,newWorld,loadWorld,metrics,placement,saveWorld,tick,unlocked,pendingAt,buildDuration,orderLots} from './districtEconomy';
 import type {Mode,World,RoadPlan} from './districtEconomy';
@@ -126,11 +126,14 @@ export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
   const markers:Marker[]=highwayGateways(world.size).map(g=>{
    const groups=new Set(g.cells.flatMap(c=>{const node=graph.roads.get(cellKey(c));return node?[node.component]:[];}));
    const connected=world.city.some(l=>isRoad(l.kind)&&groups.has(graph.roads.get(cellKey(l))?.component??-1));
-   return {id:'road:'+g.id,kind:'road',cell:g.cell,direction:g.direction,connected,owned:owned(g.cell),trail:[g.cell,...(g.id==='west'?g.cells.slice(1):[])]};
+   return {id:'road:'+g.id,kind:'road',cell:g.cell,direction:g.direction,connected,owned:owned(g.cell),trail:[g.cell]};
   });
   if(world.size>=60){
-   const cell=externalRailEntry(world.size),exit=railway.network.tracks.get(cellKey(externalRailExit(world.size))),connected=!!exit&&[...railway.network.tracks.values()].some(t=>t.cell.x>=0&&t.cell.z>=0&&t.cell.x<world.size&&t.cell.z<world.size&&t.component===exit.component);
-   markers.push({id:'rail',kind:'rail',cell,direction:{x:0,z:-1},connected,owned:owned(cell),trail:[cell,{x:cell.x,z:-1}]});
+   const publicLots=externalRailLots(world.size),ends=[externalRailEntry(world.size),externalRailExit(world.size)];
+   const groups=new Set(ends.flatMap(c=>{const track=railway.network.tracks.get(cellKey(c));return track?[track.component]:[];}));
+   const connected=world.city.some(l=>hasRail(l)&&groups.has(railway.network.tracks.get(cellKey(l))?.component??-1));
+   const cell=publicLots[Math.floor(publicLots.length/2)];
+   markers.push({id:'rail',kind:'rail',cell,direction:{x:0,z:-1},connected,owned:publicLots.some(owned),trail:[]});
   }
   const exits=new Set(waterways.ports.filter(p=>p.lot.kind==='cargo-harbor').flatMap(p=>{const route=regionalWaterRoute(waterways.network,p);return route?.length?[cellKey(route[route.length-1])]:[];}));
   for(const outlet of regionalWaterOutlets(world)){

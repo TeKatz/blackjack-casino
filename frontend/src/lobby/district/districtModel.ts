@@ -154,25 +154,29 @@ export function frontageCells(l:Lot):Cell[]{
 export type HighwayGateway={id:string;cell:Cell;direction:Cell;cells:Cell[]};
 export function highwayGateways(size:number):HighwayGateway[]{
  const middle=Math.floor(size/2),north:HighwayGateway={id:'north',cell:{x:middle,z:0},direction:{x:0,z:-1},cells:Array.from({length:9},(_,i)=>({x:middle-4+i,z:0}))};
- // The west approach is outside the buildable map, leaving all saved lots
- // and zones intact. The player must buy and build the first in-map road.
- return size>=60?[north,{id:'west',cell:{x:0,z:middle},direction:{x:-1,z:0},cells:[-3,-2,-1].map(x=>({x,z:middle}))}]:[north];
+ const south={x:Math.floor(size*.25),z:size-1};
+ return size>=60?[north,{id:'south',cell:south,direction:{x:0,z:1},cells:[south]}]:[north];
 }
 export const gatewayCells=(size:number):Cell[]=>highwayGateways(size).flatMap(g=>g.cells);
-export const isGateway=(c:Cell,size:number)=>c.z===0&&Math.abs(c.x-Math.floor(size/2))<=4;
-// Public regional track is outside the playable border: never reserves, charges
-// or changes an existing owned tile. Players must build the first in-map tile.
-export const externalRailEntry=(size:number):Cell=>({x:Math.floor(size*.30),z:0});
-export const externalRailExit=(size:number):Cell=>({x:-1,z:Math.floor(size*.18)});
+export const isOriginalGateway=(c:Cell,size:number)=>c.z===0&&Math.abs(c.x-Math.floor(size/2))<=4;
+export const isGateway=(c:Cell,size:number)=>isOriginalGateway(c,size)||size>=60&&c.z===size-1&&c.x===Math.floor(size*.25);
+export const externalRailEntry=(size:number):Cell=>({x:Math.round(size*.095),z:0});
+export const externalRailExit=(size:number):Cell=>({x:0,z:Math.round(size*.145)});
+const publicRailCache=new Map<number,Lot[]>(),publicRailKeys=new Map<number,Set<string>>();
+// Cut across the north-west corner, not around the outside of the board.
+// Two gently staggered grid bends approximate the requested corner arc.
 export function externalRailLots(size:number):Lot[]{
  if(size<60)return [];
- const entry=externalRailEntry(size),exit=externalRailExit(size),lots:Lot[]=[];
- // A continuous public line rounds the north-west corner, keeping the
- // previous north entry tile. It occupies no player-owned terrain.
- for(let x=-1;x<=entry.x;x++)lots.push({x,z:-1,kind:'rail-track',rotation:1});
- for(let z=0;z<=exit.z;z++)lots.push({x:-1,z,kind:'rail-track',rotation:0});
- return lots;
+ const cached=publicRailCache.get(size);if(cached)return cached;
+ const entry=externalRailEntry(size),exit=externalRailExit(size),lots:Lot[]=[{...exit,kind:'rail-track',rotation:1}];
+ const midX=Math.round(size*.055),midZ=Math.round(size*.085);
+ let x=exit.x,z=exit.z;
+ const walk=(axis:'x'|'z',end:number)=>{while((axis==='x'?x:z)!==end){if(axis==='x')x+=Math.sign(end-x);else z+=Math.sign(end-z);lots.push({x,z,kind:'rail-track',rotation:axis==='x'?1:0});}};
+ walk('x',midX);walk('z',midZ);walk('x',entry.x);walk('z',0);
+ publicRailCache.set(size,lots);publicRailKeys.set(size,new Set(lots.map(cellKey)));return lots;
 }
+export function isPublicRail(c:Cell,size:number){if(size<60)return false;externalRailLots(size);return publicRailKeys.get(size)!.has(cellKey(c));}
+export const isPublicRoute=(c:Cell,size:number)=>isGateway(c,size)||isPublicRail(c,size);
 
 /** A private last-mile connection is NOT a road. Its parent chain stays inside
  * designated land or previously developed private lots. Multiple road seeds
@@ -215,7 +219,7 @@ const networks=new WeakMap<City,Map<number,City>>();
 export function networkCity(city:City,size:number):City{
  let cache=networks.get(city);if(!cache){cache=new Map();networks.set(city,cache);}
  const old=cache.get(size);if(old)return old;
- const roads:Lot[]=gatewayCells(size).filter(c=>!at(city,c)).map(c=>({...c,kind:'highway',rotation:0}));
+ const roads:Lot[]=gatewayCells(size).filter(c=>!at(city,c)).map(c=>({...c,kind:'highway',rotation:c.z===size-1?1:0}));
  const result=[...city,...roads,...externalRailLots(size).filter(c=>!at(city,c))];const access=privateAccess.get(city);if(access)privateAccess.set(result,access);cache.set(size,result);return result;
 }
 export function cameraBasis(turn:number){const a=Math.PI/4+turn*Math.PI/2;return [Math.cos(a),Math.sin(a)] as const;}

@@ -1,4 +1,4 @@
-import {accessCity,accessRoadKeys,at,cellKey,isRailStation,NEIGHBORS,networkCity,hasRail,railNeighbors,stationTrackCell,externalRailExit} from './districtModel';
+import {accessCity,accessRoadKeys,at,cellKey,isRailStation,NEIGHBORS,networkCity,hasRail,railNeighbors,stationTrackCell,externalRailEntry,externalRailExit} from './districtModel';
 import type {Cell,City,Lot} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
 import {GOODS,initialMarket,marketProfile,nodeStock,inputTarget,stock} from './districtMarket';
@@ -26,7 +26,7 @@ export function railNetwork(city:City,size:number):RailNetwork{
  const straight=(k:string)=>{const t=tracks.get(k);return !!t&&t.cell.rail===undefined&&(t.neighbors.length<2||t.neighbors.length===2&&dist(tracks.get(t.neighbors[0])!.cell,tracks.get(t.neighbors[1])!.cell)===2&&(tracks.get(t.neighbors[0])!.cell.x===tracks.get(t.neighbors[1])!.cell.x||tracks.get(t.neighbors[0])!.cell.z===tracks.get(t.neighbors[1])!.cell.z));};
  for(const lot of city){if(!isRailStation(lot.kind))continue;const roadGroups=[...new Set(accessRoadKeys(city,lot).flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];}))],own=cellKey(stationTrackCell(lot)),integrated=tracks.get(own)?.cell.platform===true,adjacent=integrated?[own]:neighbors(lot).filter(straight);if(adjacent.length)stations.push({lot,key:cellKey(lot),tracks:adjacent,roadGroups});}
  const gateways:Station[]=[];for(const [key,t] of tracks){const c=t.cell;
-  if(size>=60&&key===cellKey(externalRailExit(size))){gateways.push({lot:c,key,tracks:[key],roadGroups:[],external:true});continue;}
+  if(size>=60&&(key===cellKey(externalRailExit(size))||key===cellKey(externalRailEntry(size)))){gateways.push({lot:c,key,tracks:[key],roadGroups:[],external:true});continue;}
   if(c.rail!==undefined||t.neighbors.length!==1)continue;const neighbor=tracks.get(t.neighbors[0])!.cell;
   // Retain existing player-built edge exits as well as the public route.
   if(c.x===0&&neighbor.x===1||c.x===size-1&&neighbor.x===size-2||c.z===0&&neighbor.z===1||c.z===size-1&&neighbor.z===size-2)gateways.push({lot:c,key,tracks:[key],roadGroups:[],external:true});

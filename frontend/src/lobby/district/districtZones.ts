@@ -1,4 +1,4 @@
-import {at,BUILDINGS,cellKey,validCell,NEIGHBORS,isGateway,visualHash,accessCity,accessLinks,zoneAccess,MAX_ZONE_DEPTH} from './districtModel';
+import {at,BUILDINGS,cellKey,validCell,NEIGHBORS,isOriginalGateway,isPublicRoute,visualHash,accessCity,accessLinks,zoneAccess,MAX_ZONE_DEPTH} from './districtModel';
 import type {Cell,Kind,Lot} from './districtModel';
 import type {World,Metrics,ConstructionOrder} from './districtEconomy';
 import {parcelOf,parcelSize,cellTerrain} from './districtTerrain';
@@ -45,7 +45,7 @@ export function planZone(w:World,a:Cell,b:Cell,tool:ZoneTool):ZonePreview{
   const c={x,z},key=cellKey(c),old=existing.get(key),lot=at(w.city,c)??pending.get(key);
   let valid=false,unchanged=false;
   if(tool.type==='remove')valid=!!old&&owns(w,c);
-  else if(zoneUnlocked(w,tool.type,tool.density)&&owns(w,c)&&!isGateway(c,w.size)&&!farmPending.has(key)&&(!lot||lot.developer===true&&zoneTypeFor(lot.kind)===tool.type)){
+  else if(zoneUnlocked(w,tool.type,tool.density)&&owns(w,c)&&!isPublicRoute(c,w.size)&&!farmPending.has(key)&&(!lot||lot.developer===true&&zoneTypeFor(lot.kind)===tool.type)){
    const t=cellTerrain(w,c);unchanged=t.buildable&&!t.wet&&!!old&&old.type===tool.type&&old.density===tool.density;valid=t.buildable&&!t.wet&&!unchanged;
   }
   cells.push({...c,valid,...(unchanged?{unchanged:true}:{}),...(!valid&&!unchanged?{reason:'blocked' as const}:{})});
@@ -74,7 +74,7 @@ export function paintZone(w:World,a:Cell,b:Cell,tool:ZoneTool):World{
 }
 export function decodeZones(raw:unknown,w:World):ZoneCell[]|null{
  if(!Array.isArray(raw)||raw.length>w.size**2)return null;const result:ZoneCell[]=[],seen=new Set<string>();
- for(const z of raw){if(!z||!owns(w,z)||!ZONE_TYPES.includes(z.type)||![1,2,3].includes(z.density)||!zoneUnlocked(w,z.type,z.density)||seen.has(cellKey(z))||isGateway(z,w.size))return null;
+ for(const z of raw){if(!z||!owns(w,z)||!ZONE_TYPES.includes(z.type)||![1,2,3].includes(z.density)||!zoneUnlocked(w,z.type,z.density)||seen.has(cellKey(z))||isOriginalGateway(z,w.size))return null;
  const t=cellTerrain(w,z),lot=at(w.city,z);if(!t.buildable||t.wet||lot&&(!lot.developer||zoneTypeFor(lot.kind)!==z.type))return null;seen.add(cellKey(z));result.push({x:z.x,z:z.z,type:z.type,density:z.density});}
  return result;
 }
@@ -103,7 +103,7 @@ export function zoneStatus(w:World,z:ZoneCell,m:Metrics):'built'|'building'|'roa
 export function growthSummary(w:World,m:Metrics){
  const plan=planGrowth(w,m),occupied=new Set((w.construction??[]).map(o=>cellKey(o.lot)));
  const reasons:Record<ZoneType,GrowthReason>={residential:'land',commercial:'land',industrial:'land'},potential={residential:0,commercial:0,industrial:0};
- for(const z of w.zones??[]){if(at(w.city,z)||occupied.has(cellKey(z)))continue;const c=candidate(w,z,m,plan);if(c.decision.score>potential[z.type]){potential[z.type]=Math.min(100,Math.round(c.decision.score));reasons[z.type]='ready';}else if(!potential[z.type])reasons[z.type]=c.decision.reason;}
+ for(const z of w.zones??[]){if(at(w.city,z)||isPublicRoute(z,w.size)||occupied.has(cellKey(z)))continue;const c=candidate(w,z,m,plan);if(c.decision.score>potential[z.type]){potential[z.type]=Math.min(100,Math.round(c.decision.score));reasons[z.type]='ready';}else if(!potential[z.type])reasons[z.type]=c.decision.reason;}
  return {...plan,potential,reasons};
 }
 export function growZones(w:World,m:Metrics):World{
@@ -117,7 +117,7 @@ export function growZones(w:World,m:Metrics):World{
   const plan=planGrowth(w,m);
   let best:{lot:Lot;score:number}|undefined;
   for(const z of w.zones){
-   if(at(w.city,z)||occupied.has(cellKey(z))||!links.has(cellKey(z)))continue;
+   if(at(w.city,z)||isPublicRoute(z,w.size)||occupied.has(cellKey(z))||!links.has(cellKey(z)))continue;
    const choice=candidate(w,z,m,plan),kind=choice.kind;if(!kind)continue;
    const neighbors=NEIGHBORS.map(n=>at(w.city,{x:z.x+n.x,z:z.z+n.z}));
    const green=neighbors.filter(n=>n&&definition(n.kind).category==='nature').length,industry=neighbors.filter(n=>n&&zoneTypeFor(n.kind)==='industrial').length;const score=choice.decision.score+(MAX_ZONE_DEPTH+1-links.get(cellKey(z))!.depth)*4+neighbors.filter(n=>n&&zoneTypeFor(n.kind)===z.type).length*2+(z.type==='residential'?green*4-industry*5:0)+(visualHash(z.x,z.z)%100)/100;

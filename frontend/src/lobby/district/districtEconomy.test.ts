@@ -123,15 +123,18 @@ it('previews and demolishes an area atomically, expands farms once and keeps the
  expect(decodeWorld(JSON.stringify(after),'career')).toEqual(after);
  // Expanded worlds have two actual freight approaches and a continuous
  // external railway, without inserting any public lots into saved cities.
- const size=180,west=highwayGateways(size)[1],entry=externalRailEntry(size),exit=externalRailExit(size);
- const city=[{...west.cell,kind:'road' as const,rotation:0},{...entry,kind:'rail-track' as const,rotation:0}];
- const graph=trafficGraph(networkCity(city,size)),roads=west.cells.map(cellKey);
+ const size=180,south=highwayGateways(size)[1],entry=externalRailEntry(size),exit=externalRailExit(size);
+ const publicLine=externalRailLots(size),middle=publicLine[Math.floor(publicLine.length/2)],adjacent={x:middle.x,z:middle.z+1};
+ const city=[{x:south.cell.x,z:south.cell.z-1,kind:'road' as const,rotation:0},{...adjacent,kind:'rail-track' as const,rotation:0}];
+ const graph=trafficGraph(networkCity(city,size)),roads=south.cells.map(cellKey);
  expect(highwayGateways(size)).toHaveLength(2);
- expect(roads.every(k=>graph.roads.get(k)?.component===graph.roads.get(cellKey(west.cell))?.component&&graph.roads.has(k))).toBe(true);
+ expect(south.cells).toEqual([{x:45,z:179}]);
+ expect(roads.every(k=>graph.roads.get(k)?.component===graph.roads.get(cellKey(city[0]))?.component&&graph.roads.has(k))).toBe(true);
  const tracks=railNetwork(city,size);
  expect(tracks.gateways.some(g=>g.key===cellKey(exit))).toBe(true);
  expect(tracks.tracks.get(cellKey(entry))?.component).toBe(tracks.tracks.get(cellKey(exit))?.component);
- expect(externalRailLots(size).every(l=>l.x<0||l.z<0)).toBe(true);
+ expect(publicLine.every(l=>l.x>=0&&l.z>=0&&l.x<size&&l.z<size)).toBe(true);
+ expect(tracks.tracks.get(cellKey(adjacent))?.component).toBe(tracks.tracks.get(cellKey(exit))?.component);
  expect(city).toHaveLength(2);
 });
 
