@@ -5,7 +5,7 @@ import {GOODS,initialMarket,marketProfile,nodeStock,inputTarget,stock} from './d
 import type {Good,Shipment,Stock} from './districtMarket';
 import {trafficGraph} from './districtTraffic';
 import {projectRemaining} from './districtProjects';
-import {chapterCareer,chapterIndex} from './districtChapters';
+import {chapterCareer,chapterReached} from './districtChapters';
 import type {PopulationReport,CommutePair} from './districtPopulation';
 
 type Track={cell:Lot;neighbors:string[];component:number};
@@ -108,7 +108,7 @@ export function railPlan(w:World,m:Metrics){
 // A forecast may recognize reachable existing rail stocks, never hypothetical
 // supply, and each origin's available stock is counted at most once.
 export function railRegionalGroups(w:World,m:Pick<Metrics,'population'|'utilities'>):Set<number>{
- const {network,stations}=operating(w,m),groups=new Set<number>();if(chapterCareer(w)&&chapterIndex(w)<2)return groups;
+ const {network,stations}=operating(w,m),groups=new Set<number>();if(chapterCareer(w)&&!chapterReached(w,4,2))return groups;
  for(const station of stations)if(station.lot.kind==='freight-terminal'&&network.gateways.some(g=>!!railRoute(network,station,g)))for(const id of station.roadGroups)groups.add(id);
  return groups;
 }
@@ -117,7 +117,7 @@ export function railFeederTargets(w:World,m:Pick<Metrics,'population'|'utilities
  const {network,stations}=operating(w,m),terminals=stations.filter(s=>s.lot.kind==='freight-terminal'),state=w.market??initialMarket(),city=accessCity(w.city,w.zones),graph=trafficGraph(networkCity(city,w.size)),nodes=marketProfile(city).nodes;
  const groups=new Map(nodes.map(n=>[n.key,accessRoadKeys(city,n.lot).flatMap(k=>{const road=graph.roads.get(k);return road?[road.component]:[];})]));
  const result=new Map<string,Stock>();
- for(const from of terminals){const targets=stock(),external=(!chapterCareer(w)||chapterIndex(w)>=2)&&network.gateways.some(g=>!!railRoute(network,from,g));
+ for(const from of terminals){const targets=stock(),external=(!chapterCareer(w)||chapterReached(w,4,2))&&network.gateways.some(g=>!!railRoute(network,from,g));
   for(const to of terminals){if(!railLoop(network,from,to))continue;const shared=from.roadGroups.some(id=>to.roadGroups.includes(id));if(shared&&dist(from.lot,to.lot)<10)continue;
    const dest=nodeStock(state,to.key,to.lot.kind).output;
    for(const good of GOODS){const need=nodes.reduce((sum,n)=>{if(n.recipe.warehouse||!groups.get(n.key)?.some(id=>to.roadGroups.includes(id))||shared&&dist(n.lot,to.lot)>8)return sum;return sum+Math.max(0,inputTarget(n.lot.kind,good)-nodeStock(state,n.key,n.lot.kind).input[good]-reservation(active,n.key,good,'to'));},0);
@@ -149,7 +149,7 @@ export function railDiagnostics(w:World,m:Metrics,plan:RailPlan):StationStatus[]
   const key=cellKey(lot),station=n.stations.find(s=>s.key===key),rear=n.tracks.get(cellKey(stationTrackCell(lot))),legacy=neighbors(lot).map(k=>n.tracks.get(k)).filter((t):t is Track=>!!t&&t.cell.rail===undefined);
   const road=accessRoadKeys(city,lot).some(k=>graph.roads.has(k)),track=!!rear?.cell.platform||!!station?.tracks.length||legacy.length>0,connected=station?.tracks.some(k=>!!n.tracks.get(k)?.neighbors.length)??(rear?.neighbors.length??0)>0;
   const staff=m.population.staffing.get(key)??0,power=m.utilities.lots.get(key)?.power??0;
-  const destinations=station?n.stations.filter(s=>s.key!==key&&s.lot.kind===lot.kind&&!!railRoute(n,station,s)):[],regional=!!station&&lot.kind==='freight-terminal'&&(!chapterCareer(w)||chapterIndex(w)>=2)&&n.gateways.some(g=>!!railRoute(n,station,g));
+  const destinations=station?n.stations.filter(s=>s.key!==key&&s.lot.kind===lot.kind&&!!railRoute(n,station,s)):[],regional=!!station&&lot.kind==='freight-terminal'&&(!chapterCareer(w)||chapterReached(w,4,2))&&n.gateways.some(g=>!!railRoute(n,station,g));
   const loops=station?destinations.filter(s=>!!railLoop(n,station,s)):[];
   const onlineDestinations=loops.filter(s=>online.has(s.key)).length+Number(regional);
   const routeValid=loops.length>0||regional;
@@ -218,7 +218,7 @@ function freightTrain(w:World,plan:RailPlan,active:readonly Shipment[],busy:Read
   }
  }
  // Regional train cargo uses the same shipment accounting as road freight.
- if(!pair&&(!chapterCareer(w)||chapterIndex(w)>=2))for(const terminal of terminals)for(const gateway of plan.network.gateways){if(stationKey&&terminal.key!==stationKey)continue;
+ if(!pair&&(!chapterCareer(w)||chapterReached(w,4,2)))for(const terminal of terminals)for(const gateway of plan.network.gateways){if(stationKey&&terminal.key!==stationKey)continue;
   const route=railRoute(plan.network,terminal,gateway);if(!route||!acceptRoute(route,false,terminal)||route.some(c=>busy.has(cellKey(c))))continue;
   const component=plan.network.tracks.get(cellKey(route[0]))!.component,inv=nodeStock(state,terminal.key,terminal.lot.kind).output;
   for(const good of GOODS){

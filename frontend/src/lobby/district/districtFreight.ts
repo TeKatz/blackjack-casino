@@ -5,7 +5,7 @@ import type {Shipment,Good} from './districtMarket';
 import {findRoute,routeTime,trafficGraph} from './districtTraffic';
 import type {TrafficGraph,FreightTrip} from './districtTraffic';
 import type {World} from './districtEconomy';
-import {noteLocalDelivery,chapterCareer,chapterIndex} from './districtChapters';
+import {noteLocalDelivery,chapterCareer,chapterReached} from './districtChapters';
 import {projectRemaining,canCreditProject,creditProject} from './districtProjects';
 import {railNetwork,railRegionalGroups,railFeederTargets} from './districtRail';
 import {waterRegionalGroups,waterFeederTargets} from './districtWater';
@@ -41,7 +41,7 @@ export class FreightDispatcher{
  private projectTurn=0;
  next(w:World,graph:TrafficGraph,active:readonly Shipment[]):FreightTrip|null{
   const CAPACITY=truckCapacity(w),state=w.market??initialMarket(),p=marketProfile(accessCity(w.city,w.zones)),access=stops(graph,w);
-  const external:Stop[]=(chapterCareer(w)&&chapterIndex(w)<2?[]:gatewayCells(w.size)).flatMap(c=>{const key=cellKey(c),r=graph.roads.get(key);return r?[{key:null,lot:{...c,kind:r.kind,rotation:0},roads:[key]}]:[];});
+  const external:Stop[]=(chapterCareer(w)&&!chapterReached(w,4,2)?[]:gatewayCells(w.size)).flatMap(c=>{const key=cellKey(c),r=graph.roads.get(key);return r?[{key:null,lot:{...c,kind:r.kind,rotation:0},roads:[key]}]:[];});
   // Reserve quantities from each source and destination until its truck arrives or is cancelled.
   const outgoing=new Map<string,number>(),incoming=new Map<string,number>();
   for(const a of active){if(a.from!==null){const k=a.from+'|'+a.good;outgoing.set(k,(outgoing.get(k)??0)+a.amount);}if(a.to!==null){const k=a.to+'|'+a.good;incoming.set(k,(incoming.get(k)??0)+a.amount);}}

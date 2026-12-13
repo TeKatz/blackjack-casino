@@ -220,7 +220,7 @@ it('stages new careers without changing old unlocks or sandbox and explains real
 });
 
 it('requires manual chapter advancement, preserves earned goals and completes reserved construction without double charging',()=>{
- const w:World={...initialWorld('career',41721,12),guided:true,chapter:0,chapterStarted:0,chapterGoals:[]};
+ const w:World={...initialWorld('career',41721,12),guided:true,chapter:0,chapterSchema:2,chapterStarted:0,chapterGoals:[]};
  expect(unlocked({...w,rank:8},'farm')).toBe(false);
  expect(advanceChapter(w,metrics(w)).chapter).toBe(0);
  expect(utilityTransition({...w,rank:8,population:3000,seconds:3600})).toEqual({power:0,water:0});
@@ -240,12 +240,15 @@ it('requires manual chapter advancement, preserves earned goals and completes re
  const next=advanceChapter(ready,metrics(ready));expect(next.chapter).toBe(1);
  expect(unlocked(next,'police-station')).toBe(true);expect(unlocked(next,'farm')).toBe(false);
  expect(decodeWorld(JSON.stringify(next),'career')).toEqual(next);
+ let progression=ready;for(let i=0;i<10;i++){progression={...progression,chapterGoals:CHAPTERS.slice(0,i+1).flatMap<ChapterGoalId>(c=>c.goals.map(g=>g.id))};progression=advanceChapter(progression,metrics(progression));expect(progression.chapter).toBe(i+1);expect(decodeWorld(JSON.stringify(progression),'career')).toEqual(progression);}
+ expect(CHAPTERS[10].goals).toHaveLength(0);expect(advanceChapter(progression,metrics(progression)).chapter).toBe(10);
+ const legacy=decodeWorld(JSON.stringify({...w,chapterSchema:undefined,chapter:1,chapterGoals:earned}),'career')!;expect(legacy.chapter).toBe(2);expect(legacy.legacyChapter).toBe(1);expect(unlocked(legacy,'ferry-terminal')).toBe(true);
  const migrated=adoptChapters(initialWorld('career',41721,12),['farm','wind-turbine'],false);
- expect(migrated.chapter).toBe(2);expect(unlocked(migrated,'farm')).toBe(true);expect(unlocked(migrated,'wind-turbine')).toBe(true);
+ expect(migrated.chapter).toBe(4);expect(unlocked(migrated,'farm')).toBe(true);expect(unlocked(migrated,'wind-turbine')).toBe(true);
 });
 
 it('persists zones, develops only road-connected demanded lots without city costs, and never refunds private buildings',()=>{
- const w:World={...initialWorld('career',41721,12),guided:true,chapter:0,chapterStarted:0,chapterGoals:[],zones:[]};
+ const w:World={...initialWorld('career',41721,12),guided:true,chapter:0,chapterSchema:2,chapterStarted:0,chapterGoals:[],zones:[]};
  const road=build(w,{x:2,z:3},'road'),c={x:2,z:2},far={x:5,z:5};
  const tool={type:'residential',density:1} as const;
  const zoned=paintZone(paintZone(road,c,c,tool),far,far,tool);
@@ -301,7 +304,7 @@ it('reserves reachable essential jobs ahead of private employment and keeps traf
  expect(sim.stats.vehicles).toBe(0);
 });
 
-it('dispatches regional cargo despite continuous local import demand and counts actual deliveries towards chapter V',()=>{
+it('dispatches regional cargo despite continuous local import demand and counts actual deliveries towards phase X',()=>{
  let w:World={...initialWorld('sandbox',41721,12),rank:8};
  const x=Math.floor(w.size/2);
  // Synthetic road graph: independent of the legacy parcel/terrain fixture.
@@ -314,7 +317,7 @@ it('dispatches regional cargo despite continuous local import demand and counts 
  expect(projectSupplyStatus(w,new Map()).find(v=>v.good==='materials')?.reachableStock).toBe(120);
  if(!first)throw Error('missing project truck');
  const delivered=receiveFreight(w,first.cargo);expect(delivered.projects?.delivered['regional-depot']?.materials).toBe(12);
- const career:World={...delivered,mode:'career',chapter:4,chapterStarted:0,chapterGoals:CHAPTERS.slice(0,4).flatMap<ChapterGoalId>(c=>c.goals.map(g=>g.id))};
+ const career:World={...delivered,mode:'career',chapter:9,chapterSchema:2,chapterStarted:0,chapterGoals:CHAPTERS.slice(0,9).flatMap<ChapterGoalId>(c=>c.goals.map(g=>g.id))};
  expect(chapterProgress(career,metrics(career)).find(g=>g.id==='region-project')?.value).toBe(12);
 });
 

@@ -3,7 +3,7 @@ import type {Cell,Kind,Lot} from './districtModel';
 import type {World,Metrics,ConstructionOrder} from './districtEconomy';
 import {parcelOf,parcelSize,cellTerrain} from './districtTerrain';
 import {canUnlockBuilding,systemAvailable} from './districtFlow';
-import {chapterCareer,chapterIndex} from './districtChapters';
+import {chapterCareer,chapterReached} from './districtChapters';
 import {jobsFor} from './districtNeighborhood';
 import {recipes,GOODS,nodeStock,initialMarket,stock} from './districtMarket';
 import {planGrowth,assessGrowth,industryFit} from './districtGrowth';
@@ -26,7 +26,7 @@ export function zoneUnlocked(w:World,type:ZoneType,density:Density){
  if(w.mode==='sandbox')return true;
  if(type==='industrial'&&!systemAvailable(w,'goods'))return false;
  if(density===1)return true;
- return chapterCareer(w)?chapterIndex(w)>=(density===2?(type==='industrial'?2:1):3):POOLS[type][density].some(k=>canUnlockBuilding(w,k));
+ return chapterCareer(w)?chapterReached(w,density===2?(type==='industrial'?5:1):8,density===2?(type==='industrial'?2:1):3):POOLS[type][density].some(k=>canUnlockBuilding(w,k));
 }
 export const zoneAt=(w:World,c:Cell)=>w.zones?.find(z=>cellKey(z)===cellKey(c));
 export function clearZones(w:World,keys:ReadonlySet<string>):World{

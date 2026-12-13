@@ -4,14 +4,14 @@ import type {World,Metrics} from './districtEconomy';
 import {GOODS,marketProfile,nodeStock,inputTarget,initialMarket,stock} from './districtMarket';
 import type {Good,Shipment,Stock} from './districtMarket';
 import {trafficGraph} from './districtTraffic';
-import {chapterCareer,chapterIndex} from './districtChapters';
+import {chapterCareer,chapterReached} from './districtChapters';
 import {projectRemaining} from './districtProjects';
 import type {PopulationReport,CommutePair} from './districtPopulation';
 import {waterNetwork,waterRoute,regionalWaterRoute,waterDistance,shoreBerth} from './districtWaterNetwork';
 import type {WaterNetwork,WaterPort} from './districtWaterNetwork';
 
 type Context=Pick<Metrics,'population'|'utilities'>;
-const regionalAllowed=(w:World)=>!chapterCareer(w)||chapterIndex(w)>=2;
+const regionalAllowed=(w:World)=>!chapterCareer(w)||chapterReached(w,4,2);
 export function operatingWater(w:World,m:Context){
  const city=accessCity(w.city,w.zones),network=waterNetwork(city,w),ports=network.ports.filter(p=>p.roadGroups.length>0&&(p.lot.kind==='waterfront-pier'||(m.population.staffing.get(p.key)??0)>=.25&&(m.utilities.lots.get(p.key)?.power??0)>=.35));
  return {network,ports};
