@@ -323,7 +323,7 @@ export class DistrictTraffic{
   // Separate role budgets. Freight slots never become civilian cars.
   const tripPopulation=populationPlan?Math.min(residents,populationPlan.commutingWorkers*3+(g.shops.length?residents*.5:0)):residents;
   this.civilianLimit=civilian?trafficLimit(tripPopulation,g.roads.size,g.homes.length+g.work.length):0;
-  this.freightLimit=freight?Math.min(28,Math.max(1,Math.floor(residents/100)+Math.floor(g.industry.length/4)),Math.max(1,Math.floor(g.roads.size*.35))):0;
+  this.freightLimit=freight?Math.min(28,Math.max(1,Math.ceil(residents/100)+Math.floor(g.industry.length/4)),Math.max(1,Math.floor(g.roads.size*.35))):0;
   this.serviceLimit=services?.dispatch.length?Math.min(8,Math.max(1,Math.floor(residents/180)),Math.max(1,Math.floor(g.roads.size*.12))):0;
   this.limit=Math.min(MAX_CARS,this.civilianLimit+this.freightLimit+this.serviceLimit);
   if(!enabled){this.agents=[];this.claims.clear();this.last=null;this.accumulator=0;return [];}
