@@ -1,4 +1,4 @@
-import {BUILDINGS,isUtility,accessCity,accessRoadKeys} from './districtModel';
+import {BUILDINGS,isUtility,accessCity,accessRoadKeys,isService,isRoad,isRail,isRailStation,isShoreBuilding} from './districtModel';
 import type {Kind} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
 import {GOODS,recipes} from './districtMarket';
@@ -64,6 +64,12 @@ export const CHAPTERS=[
     "en": "Happiness %",
     "de": "Zufriedenheit %",
     "target": 75
+   },
+   {
+    "id": "phase-neighborhood-jobs",
+    "en": "Additional job capacity since phase start",
+    "de": "Neue Arbeitsplätze seit Phasenbeginn",
+    "target": 6
    }
   ]
  },
@@ -100,6 +106,12 @@ export const CHAPTERS=[
     "en": "Happiness %",
     "de": "Zufriedenheit %",
     "target": 80
+   },
+   {
+    "id": "phase-public",
+    "en": "Additional connected services or bus stops",
+    "de": "Neue angeschlossene Dienste oder Bushaltestellen",
+    "target": 1
    }
   ]
  },
@@ -129,7 +141,13 @@ export const CHAPTERS=[
     "id": "infrastructure-connected",
     "en": "Connected residents",
     "de": "Einwohner mit Straßenanschluss",
-    "target": 60
+    "target": 80
+   },
+   {
+    "id": "phase-utilities",
+    "en": "Additional connected utility facilities",
+    "de": "Neue angeschlossene Versorgungsanlagen",
+    "target": 1
    }
   ]
  },
@@ -147,7 +165,7 @@ export const CHAPTERS=[
     "id": "economy-residents",
     "en": "Residents",
     "de": "Einwohner",
-    "target": 120
+    "target": 135
    },
    {
     "id": "economy-production",
@@ -189,6 +207,12 @@ export const CHAPTERS=[
     "id": "logistics-jobs",
     "en": "Filled jobs",
     "de": "Besetzte Arbeitsplätze",
+    "target": 40
+   },
+   {
+    "id": "phase-storage",
+    "en": "Additional connected storage capacity",
+    "de": "Neue angeschlossene Lagerkapazität",
     "target": 35
    }
   ]
@@ -207,7 +231,7 @@ export const CHAPTERS=[
     "id": "mobility-connected",
     "en": "Connected residents",
     "de": "Einwohner mit Straßenanschluss",
-    "target": 120
+    "target": 140
    },
    {
     "id": "mobility-jobs",
@@ -220,6 +244,12 @@ export const CHAPTERS=[
     "en": "Residents with street access %",
     "de": "Einwohner mit Straßenanschluss %",
     "target": 75
+   },
+   {
+    "id": "phase-mobility",
+    "en": "New road / rail tiles (station or bus stop = 4)",
+    "de": "Neue Straßen- / Gleisfelder (Bahnhof oder Haltestelle = 4)",
+    "target": 4
    }
   ]
  },
@@ -249,7 +279,13 @@ export const CHAPTERS=[
     "id": "waterfront-residents",
     "en": "Residents",
     "de": "Einwohner",
-    "target": 180
+    "target": 200
+   },
+   {
+    "id": "phase-waterfront",
+    "en": "Additional connected water or waterfront facilities",
+    "de": "Neue angeschlossene Wasser- oder Uferanlagen",
+    "target": 1
    }
   ]
  },
@@ -286,6 +322,12 @@ export const CHAPTERS=[
     "en": "Filled jobs",
     "de": "Besetzte Arbeitsplätze",
     "target": 60
+   },
+   {
+    "id": "phase-urban",
+    "en": "Additional housing capacity",
+    "de": "Neue Wohnraumkapazität",
+    "target": 24
    }
   ]
  },
@@ -316,6 +358,12 @@ export const CHAPTERS=[
     "en": "Goods delivered to regional projects",
     "de": "Waren an Regionalprojekte geliefert",
     "target": 60
+   },
+   {
+    "id": "phase-regional",
+    "en": "Goods delivered since phase start",
+    "de": "Wareneinheiten geliefert seit Phasenbeginn",
+    "target": 24
    }
   ]
  },
@@ -339,6 +387,29 @@ export type ChapterGoalId=typeof CHAPTERS[number]['goals'][number]['id'];
 type GoalDef={id:ChapterGoalId;en:string;de:string;target:number};
 export type ChapterProgress=GoalDef&{value:number};
 const goalIds:readonly string[]=CHAPTERS.flatMap<string>(c=>c.goals.map(g=>g.id));
+const freshGoals:ReadonlySet<string>=new Set(["phase-neighborhood-jobs","phase-public","phase-utilities","phase-storage","phase-mobility","phase-waterfront","phase-urban","phase-regional"]);
+const phaseGoal=(index:number):ChapterGoalId|undefined=>(CHAPTERS[index].goals as readonly GoalDef[]).find(g=>freshGoals.has(g.id))?.id;
+function connectedStorage(w:World){const city=accessCity(w.city,w.zones);return city.reduce((n,l)=>n+(recipes[l.kind]?.warehouse&&accessRoadKeys(city,l).length?recipes[l.kind]!.capacity:0),0);}
+function regionalDelivered(w:World){return Math.floor(PROJECTS.reduce((n,p)=>n+GOODS.reduce((s,g)=>s+Math.min(p.required[g],w.projects?.delivered[p.id]?.[g]??0),0),0));}
+function phaseActivity(id:ChapterGoalId,w:World,m:Metrics):number{
+ switch(id){
+ case 'phase-neighborhood-jobs':return m.jobs;
+ case 'phase-public':{const city=accessCity(w.city,w.zones);return city.filter(l=>(isService(l.kind)||l.kind==='bus-stop')&&accessRoadKeys(city,l).length>0).length;}
+ case 'phase-utilities':return [...m.utilities.facilities.values()].filter(f=>f.connected&&(f.capacity.power>0||f.capacity.water>0)).length;
+ case 'phase-storage':return connectedStorage(w);
+ case 'phase-mobility':return w.city.reduce((n,l)=>n+(isRoad(l.kind)||isRail(l.kind)&&!l.platform?1:isRailStation(l.kind)||l.kind==='bus-stop'?4:0),0);
+ case 'phase-waterfront':{const city=accessCity(w.city,w.zones);return city.filter(l=>(l.kind==='water-tower'||l.kind==='waterworks'||l.kind==='regional-waterworks'||isShoreBuilding(l.kind))&&accessRoadKeys(city,l).length>0).length;}
+ case 'phase-urban':return m.capacity;
+ case 'phase-regional':return regionalDelivered(w);
+ default:return 0;
+ }
+}
+// Existing saves start tracking their current phase on the first simulation tick.
+// Subsequent phase starts take an exact snapshot before any new construction.
+export function ensureChapterBaseline(w:World,m:Metrics):World{
+ if(!chapterCareer(w)||w.chapterBaseline!==undefined)return w;
+ const id=phaseGoal(chapterIndex(w));return id?{...w,chapterBaseline:phaseActivity(id,w,m)}:w;
+}
 const legacyExplicit:Partial<Record<Kind,number>>={'house-a':0,'house-b':0,'house-c':0,tree:0,park:0,shop:0,road:0,'country-road':0,avenue:1,highway:3,'house-d':1,'house-e':1,'house-f':1,'house-g':2,office:1,'botanical-garden':1,'recreation-park':1,'civic-plaza':2,'apartment-tower':3,'residential-skyscraper':4,'office-tower':3,'business-skyscraper':4,'metalworks':3,'technology-plant':4,'large-factory':3,logistics:2,'distribution-center':3,'bus-stop':1,'rail-track':2,'passenger-station':2,'freight-terminal':2,'cargo-harbor':2,'ferry-terminal':1,'fish-farm':2,'waterfront-pier':1,'waterfront-park':1,'floating-garden':1,'navigation-buoy':1};
 function legacyBuildingChapter(kind:Kind):number{
  if(legacyExplicit[kind]!==undefined)return legacyExplicit[kind]!;
@@ -363,6 +434,8 @@ export function migrateChapterProgress(raw:unknown,index:number):{chapter:number
 }
 export function chapterGoalValue(id:ChapterGoalId,w:World,m:Metrics):number{
  switch(id){
+ case 'phase-neighborhood-jobs':case 'phase-public':case 'phase-utilities':case 'phase-storage':case 'phase-mobility':case 'phase-waterfront':case 'phase-urban':case 'phase-regional':
+  return w.chapterBaseline===undefined?0:Math.max(0,Math.floor(phaseActivity(id,w,m)-w.chapterBaseline));
  case 'neighborhood-residents':case 'waterfront-residents':case 'settlement-residents':case 'community-residents':case 'economy-residents':case 'modern-residents':case 'region-residents':return Math.floor(w.population);
  case 'mobility-connected':case 'infrastructure-connected':case 'settlement-connected':return m.population.connectedResidents;
  case 'neighborhood-jobs':case 'logistics-jobs':case 'mobility-jobs':case 'settlement-jobs':case 'community-jobs':case 'modern-jobs':return m.employed;
@@ -373,10 +446,10 @@ export function chapterGoalValue(id:ChapterGoalId,w:World,m:Metrics):number{
  case 'neighborhood-happiness':case 'community-happiness':return m.happiness;
  case 'logistics-production':case 'economy-production':return Math.floor(GOODS.reduce((n,g)=>n+m.market.goods[g].production,0));
  case 'economy-delivery':return w.chapterGoals?.includes(id)?1:0;
- case 'economy-storage':{const city=accessCity(w.city,w.zones);return city.reduce((n,l)=>n+(recipes[l.kind]?.warehouse&&accessRoadKeys(city,l).length?recipes[l.kind]!.capacity:0),0);}
+ case 'economy-storage':return connectedStorage(w);
  case 'local-power':case 'local-water':case 'modern-power':case 'modern-water':{const key=id.endsWith('power')?'power':'water';return [...m.utilities.facilities.values()].some(f=>f.connected&&f.capacity[key]>0)&&m.population.residents>=60?Math.floor(m.utilities.coverage[key]*100):0;}
  case 'region-connection':return hasExternalFreight(w)?1:0;
- case 'region-project':return Math.floor(PROJECTS.reduce((n,p)=>n+GOODS.reduce((s,g)=>s+Math.min(p.required[g],w.projects?.delivered[p.id]?.[g]??0),0),0));
+ case 'region-project':return regionalDelivered(w);
  }
 }
 export function chapterProgress(w:World,m:Metrics,index=chapterIndex(w)):ChapterProgress[]{
@@ -397,12 +470,15 @@ export function advanceChapter(w:World,m:Metrics):World{
  if(!chapterCareer(w))return w;
  const saved=recordChapterGoals(w,m),index=chapterIndex(saved);
  if(index>=CHAPTERS.length-1||!CHAPTERS[index].goals.every(g=>saved.chapterGoals?.includes(g.id)))return saved;
- return {...saved,chapter:index+1,chapterStarted:saved.seconds};
+ const id=phaseGoal(index+1);
+ return {...saved,chapter:index+1,chapterStarted:saved.seconds,chapterBaseline:id?phaseActivity(id,saved,m):0};
 }
 export function decodeChapterGoals(raw:unknown,chapter:number):ChapterGoalId[]|null{
  if(!Array.isArray(raw)||raw.length>goalIds.length||new Set(raw).size!==raw.length||!raw.every(x=>typeof x==='string'&&CHAPTERS.slice(0,chapter+1).some(c=>c.goals.some(g=>g.id===x))))return null;
- if(!CHAPTERS.slice(0,chapter).every(c=>c.goals.every(g=>raw.includes(g.id))))return null;
- return raw as ChapterGoalId[];
+ const previous=CHAPTERS.slice(0,chapter).flatMap<ChapterGoalId>(c=>c.goals.map(g=>g.id));
+ if(!previous.every(id=>raw.includes(id)||freshGoals.has(id)))return null;
+ // Grandfather new objectives in phases completed before this update.
+ return [...raw,...previous.filter(id=>freshGoals.has(id)&&!raw.includes(id))] as ChapterGoalId[];
 }
 
 export function adoptChapters(w:World,oldUnlocked:readonly Kind[],oldProjects:boolean):World{
@@ -417,6 +493,14 @@ export function chapterAdvice(goals:readonly ChapterProgress[],language:'de'|'en
  switch(g.id){
  case 'mobility-connected':case 'infrastructure-connected':case 'settlement-connected':return t('Zone housing along streets and let at least '+g.target+' connected residents move in.','Weise Wohnflächen entlang von Straßen aus und lass mindestens '+g.target+' angeschlossene Einwohner einziehen.');
  case 'settlement-jobs':case 'community-jobs':case 'modern-jobs':return t('Connect shops, offices or other available workplaces to homes.','Verbinde Geschäfte, Büros oder andere verfügbare Arbeitsplätze mit Wohngebieten.');
+ case 'phase-neighborhood-jobs':return t('Create a few more jobs through businesses or public services.','Schaffe weitere Arbeitsplätze durch Gewerbe oder öffentliche Dienste.');
+ case 'phase-public':return t('Connect an additional public service or bus stop to a street.','Schließe einen weiteren öffentlichen Dienst oder eine Bushaltestelle an eine Straße an.');
+ case 'phase-utilities':return t('Connect one additional power or water facility.','Schließe eine weitere Strom- oder Wasseranlage an.');
+ case 'phase-storage':return t('Expand connected storage with a tank, warehouse or logistics center.','Erweitere angeschlossenen Lagerraum mit Tank, Lagerhalle oder Logistikzentrum.');
+ case 'phase-mobility':return t('Extend streets or tracks, or add a station or bus stop.','Erweitere Straßen oder Gleise oder ergänze einen Bahnhof oder eine Haltestelle.');
+ case 'phase-waterfront':return t('Connect a new waterfront facility, water tower or waterworks.','Schließe eine neue Uferanlage, einen Wasserturm oder ein Wasserwerk an.');
+ case 'phase-urban':return t('Create more housing through new construction or higher-density development.','Schaffe weiteren Wohnraum durch Neubauten oder höhere Baudichte.');
+ case 'phase-regional':return t('Deliver more goods to a regional project. Only arrivals in this phase count.','Liefere weitere Waren an ein Regionalprojekt. Nur Ankünfte in dieser Phase zählen.');
  case 'community-service':return t('Place a public service near occupied homes. Use its coverage preview.','Platziere einen öffentlichen Dienst nahe bewohnter Häuser. Nutze die Abdeckungsvorschau.');
  case 'community-happiness':return t('Improve street access, add greenery and provide services.','Verbessere Straßenanschlüsse, ergänze Grünflächen und öffentliche Dienste.');
  case 'logistics-production':case 'economy-production':return t('A connected farm or workshop with workers produces local goods.','Eine angeschlossene Farm oder Werkstatt mit Personal produziert lokale Waren.');

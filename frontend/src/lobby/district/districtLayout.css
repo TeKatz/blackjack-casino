@@ -308,3 +308,36 @@
 @keyframes district-roadmap-glow{50%{box-shadow:0 0 14px #9bd4ac88}}
 @media(max-width:850px){.district-market-viewport>.district-roadmap{grid-template-columns: minmax(145px,.8fr) minmax(0,1.2fr);gap:8px}.district-roadmap-copy strong{font-size:.75em}}
 @media(prefers-reduced-motion:reduce){.district-screen .district-roadmap-detail,.district-screen .district-roadmap button[data-state=current] .district-roadmap-node{animation:none!important}.district-roadmap .district-market-track i{transition:none!important}}
+
+/* Phase reward overlay and discoverable unlocks. Uses the existing artwork. */
+.district-unlock-dialog{--unlock-accent:#a3d8ad;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:14px;width:min(760px,92vw);max-height:86vh;padding:24px;box-sizing:border-box;overflow:hidden;border:1px solid #557a6c;border-top:3px solid var(--unlock-accent);border-radius:16px;background:linear-gradient(145deg,#24413f,#142b32 65%);box-shadow:0 24px 70px #0009;color:#e3eee6}
+.district-unlock-dialog[data-tone=utility],.district-unlock-dialog[data-tone=industry],.district-unlock-dialog[data-tone=logistics]{--unlock-accent:#dec080}
+.district-unlock-dialog[data-tone=water],.district-unlock-dialog[data-tone=mobility]{--unlock-accent:#8bc9df}
+.district-unlock-dialog[data-tone=urban],.district-unlock-dialog[data-tone=region],.district-unlock-dialog[data-tone=future]{--unlock-accent:#c9b0e1}
+.district-unlock-hero{display:flex;align-items:center;gap:18px;border-bottom:1px solid #45655e;padding-bottom:15px}
+.district-unlock-emblem{display:grid;place-items:center;flex:none;width:68px;height:68px;border:1px solid var(--unlock-accent);border-radius:14px;color:var(--unlock-accent);background:#10282f;font-size:34px;box-shadow:0 0 24px #a3d8ad18}
+.district-unlock-hero small{font-size:.77em;letter-spacing:.13em;color:var(--unlock-accent);font-weight:700}
+.district-unlock-hero h2{margin:4px 0;font-size:1.55em;line-height:1.15}
+.district-unlock-hero p,.district-unlock-future p{margin:4px 0;color:#a8c0b9;line-height:1.4;font-size:.9em}
+.district-unlock-content{display:grid;align-content:start;gap:16px;min-height:0;overflow:auto;scrollbar-width:thin;padding-right:5px}
+.district-unlock-content section{display:grid;gap:8px;min-width:0}
+.district-unlock-content h3{margin:0;color:#c9ddd1;font-size:.91em;display:flex;justify-content:space-between}
+.district-unlock-content h3 b{color:var(--unlock-accent)}
+.district-unlock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.district-unlock-card{display:grid;grid-template-rows:66px auto auto;gap:4px;align-content:start;min-width:0;padding:9px;text-align:center;background:#12292f;border:1px solid #36534d;border-radius:9px}
+.district-unlock-card img{width:100%;height:66px;object-fit:contain}
+.district-unlock-card strong{font-size:.83em;line-height:1.15;overflow-wrap:anywhere}
+.district-unlock-card small{font-size:.72em;color:#8da9a0}
+.district-unlock-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px}
+.district-unlock-options>div{display:flex;align-items:center;gap:9px;background:#172e34;border:1px solid #3b5852;border-radius:8px;padding:10px;font-size:.83em}
+.district-unlock-options>div>span,.district-unlock-options svg{color:var(--unlock-accent)}
+.district-unlock-dialog footer{border-top:1px solid #45655e;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:13px}
+.district-unlock-dialog footer small{color:#92ada5;font-size:.78em;line-height:1.3}
+.district-unlock-continue{white-space:nowrap;flex:none}
+.district-unlock-future{border:1px dashed var(--unlock-accent);border-radius:10px;padding:16px;color:var(--unlock-accent)}
+.district-screen[data-motion=true] .district-unlock-dialog{animation:district-unlock-enter 280ms ease-out both}
+@keyframes district-unlock-enter{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.district-screen button[data-new-unlock=true]{border-color:#b4d99e!important;box-shadow:inset 0 0 0 1px #b4d99e55,0 0 8px #b4d99e28}
+.district-screen[data-motion=true] button[data-new-unlock=true]{animation:district-unlock-glow 2.2s ease-in-out 3}
+@keyframes district-unlock-glow{50%{box-shadow:inset 0 0 0 1px #c3e6af88,0 0 14px #b4d99e55}}
+@media(prefers-reduced-motion:reduce){.district-screen .district-unlock-dialog,.district-screen button[data-new-unlock=true]{animation:none!important}}

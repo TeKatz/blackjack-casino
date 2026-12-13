@@ -237,7 +237,10 @@ it('requires manual chapter advancement, preserves earned goals and completes re
  const erased=eraseArea(queued,cell,cell);expect(erased.cash).toBe(4937);expect(erased.construction).toHaveLength(0);
  const earned:ChapterGoalId[]=CHAPTERS[0].goals.map(g=>g.id),ready={...w,chapterGoals:earned,rank:8};
  expect(tick(ready,1).chapter).toBe(0);expect(chapterProgress(ready,metrics(ready)).every(g=>g.value===g.target)).toBe(true);
- const next=advanceChapter(ready,metrics(ready));expect(next.chapter).toBe(1);
+ const next=advanceChapter(ready,metrics(ready));expect(next.chapter).toBe(1);expect(next.chapterBaseline).toBe(0);
+ const existingJobs:World={...ready,city:[{x:1,z:1,kind:'shop',rotation:0}]};const newPhase=advanceChapter(existingJobs,metrics(existingJobs));
+ expect(newPhase.chapterBaseline).toBe(6);expect(chapterProgress(newPhase,metrics(newPhase)).find(g=>g.id==='phase-neighborhood-jobs')?.value).toBe(0);
+ const extraJobs:World={...newPhase,city:[...newPhase.city,{x:2,z:1,kind:'shop',rotation:0}]};expect(chapterProgress(extraJobs,metrics(extraJobs)).find(g=>g.id==='phase-neighborhood-jobs')?.value).toBe(6);expect(decodeWorld(JSON.stringify(extraJobs),'career')).toEqual(extraJobs);
  expect(unlocked(next,'police-station')).toBe(true);expect(unlocked(next,'farm')).toBe(false);
  expect(decodeWorld(JSON.stringify(next),'career')).toEqual(next);
  let progression:World=ready;for(let i=0;i<10;i++){progression={...progression,chapterGoals:CHAPTERS.slice(0,i+1).flatMap<ChapterGoalId>(c=>c.goals.map(g=>g.id))};progression=advanceChapter(progression,metrics(progression));expect(progression.chapter).toBe(i+1);expect(decodeWorld(JSON.stringify(progression),'career')).toEqual(progression);}

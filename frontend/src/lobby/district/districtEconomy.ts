@@ -13,7 +13,7 @@ import type {UtilityReport} from './districtUtilities';
 import {decodeProjects} from './districtProjects';
 import {canUnlockBuilding,growthPace,utilityTransition,starterRetailSupport,systemAvailable} from './districtFlow';
 import type {ProjectState} from './districtProjects';
-import {chapterCareer,chapterIndex,recordChapterGoals,decodeChapterGoals,migrateChapterProgress,FINAL_CHAPTER} from './districtChapters';
+import {chapterCareer,chapterIndex,recordChapterGoals,decodeChapterGoals,migrateChapterProgress,FINAL_CHAPTER,ensureChapterBaseline} from './districtChapters';
 import type {ChapterGoalId} from './districtChapters';
 import type {MarketState,MarketReport,Taxes} from './districtMarket';
 import type {RouteBuildKind} from './districtModel';
@@ -22,7 +22,7 @@ import {waterSite} from './districtWaterNetwork';
 import {clearZones,decodeZones,growZones,upgradeZones,rebalanceIndustry,privateKind,zoneTypeFor} from './districtZones';
 import type {ZoneCell} from './districtZones';
 export type Mode='career'|'sandbox';
-export type World={version:2;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number;seed:number;legacySize:number;parcels:readonly number[];market?:MarketState;autoDevelopment?:boolean;milestones?:MilestoneId[];projects?:ProjectState;guided?:boolean;guideSeen?:number;chapter?:number;chapterSchema?:2;legacyChapter?:number;chapterStarted?:number;chapterGoals?:ChapterGoalId[];construction?:ConstructionOrder[];commissioning?:Record<string,number>;zones?:ZoneCell[];retool?:{key:string;kind:Kind|null;since:number;last:number}};
+export type World={version:2;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number;seed:number;legacySize:number;parcels:readonly number[];market?:MarketState;autoDevelopment?:boolean;milestones?:MilestoneId[];projects?:ProjectState;guided?:boolean;guideSeen?:number;chapter?:number;chapterSchema?:2;legacyChapter?:number;chapterStarted?:number;chapterBaseline?:number;chapterGoals?:ChapterGoalId[];construction?:ConstructionOrder[];commissioning?:Record<string,number>;zones?:ZoneCell[];retool?:{key:string;kind:Kind|null;since:number;last:number}};
 export type ConstructionOrder={lot:Lot;readyAt:number};
 export const initialWorld=(mode:Mode,seed=Math.floor(Math.random()*2147483647),legacySize=0,size=WORLD_SIZE):World=>({version:2,mode,city:[],size:legacySize?WORLD_SIZE:size,cash:5000,population:0,rank:0,seconds:0,seed,legacySize,parcels:legacySize?legacyParcels(legacySize):[START_PARCEL]});
 export const newWorld=(mode:Mode,seed?:number):World=>({...initialWorld(mode,seed,0,OPEN_WORLD_SIZE),zones:[],...(mode==='career'?{guided:true,guideSeen:-1,chapter:0,chapterSchema:2,chapterStarted:0,chapterGoals:[]}:{})});
@@ -83,7 +83,7 @@ export function tick(w:World,seconds:number):World{
  const dt=Math.min(5,seconds),m=metrics(w),factors=new Map(m.utilities.production);for(const [key,started] of Object.entries(w.commissioning??{})){factors.set(key,(factors.get(key)??1)*Math.min(1,.35+.65*Math.max(0,w.seconds-started)/20));}const step=stepMarket(accessCity(w.city,w.zones),w.population,m.employed,w.market??initialMarket(),dt,m.population.staffing,factors,starterRetailSupport(w)),population=Math.max(0,Math.min(m.capacity,w.population+m.growth*dt/60));
  let rank=w.rank;
  for(let i=rank+1;i<RANKS.length;i++)if(population>=RANKS[i].population)rank=i;
- let next:World={...w,population,rank,seconds:w.seconds+dt,market:step.state,cash:w.mode==='sandbox'?w.cash:Math.min(1e9,Math.max(0,w.cash+step.cash))};
+ let next:World={...ensureChapterBaseline(w,m),population,rank,seconds:w.seconds+dt,market:step.state,cash:w.mode==='sandbox'?w.cash:Math.min(1e9,Math.max(0,w.cash+step.cash))};
  if(Math.floor(next.seconds/45)>Math.floor(w.seconds/45)){const city=evolveCity(next,m);if(city!==w.city)next={...next,city};if(next.zones?.length){next=upgradeZones(next,metrics(next));next=rebalanceIndustry(next,metrics(next));}}
  if(next.commissioning)next={...next,commissioning:Object.fromEntries(Object.entries(next.commissioning).filter(([key,start])=>next.seconds-start<20&&next.city.some(l=>cellKey(l)===key&&!!recipes[l.kind]&&!recipes[l.kind]!.warehouse)))};
  next=finishConstruction(next);
@@ -225,7 +225,7 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
    if(isWaterBuilding(l.kind)?!waterSite(next,l):isRoad(l.kind)?!terrain.roadable:!terrain.buildable)return null;
    if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)))return null;if(l.platform!==undefined&&(l.platform!==true||l.kind!=='rail-track'||l.rail!==undefined))return null;if(l.rail!==undefined&&((l.rail!==0&&l.rail!==1)||!isRoad(l.kind)||l.kind==='highway'))return null;seen.add(cellKey(l));city.push({x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{}),...(l.rail!==undefined?{rail:l.rail as 0|1}:{}),...(l.platform===true?{platform:true as const}:{})});
   }
-  if(w.chapter!==undefined){if(mode!=='career'||!Number.isInteger(w.chapter)||w.chapter<0||w.chapter>FINAL_CHAPTER||!finite(w.chapterStarted)||w.chapterStarted>w.seconds)return null;if(w.chapterSchema===undefined){const migration=migrateChapterProgress(w.chapterGoals,w.chapter);if(!migration)return null;Object.assign(next,migration);}else{if(w.chapterSchema!==2||w.legacyChapter!==undefined&&(!Number.isInteger(w.legacyChapter)||w.legacyChapter<0||w.legacyChapter>4))return null;const goals=decodeChapterGoals(w.chapterGoals,w.chapter);if(!goals)return null;next.chapter=w.chapter;next.chapterSchema=2;next.chapterGoals=goals;if(w.legacyChapter!==undefined)next.legacyChapter=w.legacyChapter;}next.chapterStarted=w.chapterStarted;}
+  if(w.chapter!==undefined){if(mode!=='career'||!Number.isInteger(w.chapter)||w.chapter<0||w.chapter>FINAL_CHAPTER||!finite(w.chapterStarted)||w.chapterStarted>w.seconds)return null;if(w.chapterSchema===undefined){const migration=migrateChapterProgress(w.chapterGoals,w.chapter);if(!migration)return null;Object.assign(next,migration);}else{if(w.chapterSchema!==2||w.legacyChapter!==undefined&&(!Number.isInteger(w.legacyChapter)||w.legacyChapter<0||w.legacyChapter>4))return null;const goals=decodeChapterGoals(w.chapterGoals,w.chapter);if(!goals)return null;next.chapter=w.chapter;next.chapterSchema=2;next.chapterGoals=goals;if(w.legacyChapter!==undefined)next.legacyChapter=w.legacyChapter;}next.chapterStarted=w.chapterStarted;if(w.chapterBaseline!==undefined){if(!finite(w.chapterBaseline)||w.chapterBaseline>1e9)return null;next.chapterBaseline=w.chapterBaseline;}}
   if(w.guided!==undefined){if(typeof w.guided!=='boolean')return null;next.guided=w.guided;}
   if(w.guideSeen!==undefined){if(!Number.isInteger(w.guideSeen)||w.guideSeen< -1||w.guideSeen>5)return null;next.guideSeen=w.guideSeen;}
   if(w.autoDevelopment!==undefined){if(typeof w.autoDevelopment!=='boolean')return null;next.autoDevelopment=w.autoDevelopment;}
