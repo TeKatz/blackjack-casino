@@ -1,4 +1,4 @@
-import {at,BUILDINGS,cellKey,validCell,NEIGHBORS,isAccessRoad,isGateway,visualHash} from './districtModel';
+import {at,BUILDINGS,cellKey,validCell,NEIGHBORS,isGateway,visualHash,accessCity,accessLinks,zoneAccess,MAX_ZONE_DEPTH} from './districtModel';
 import type {Cell,Kind,Lot} from './districtModel';
 import type {World,Metrics,ConstructionOrder} from './districtEconomy';
 import {parcelOf,parcelSize,cellTerrain} from './districtTerrain';
@@ -12,7 +12,7 @@ export type ZoneType=typeof ZONE_TYPES[number];
 export type Density=1|2|3;
 export type ZoneCell=Cell&{type:ZoneType;density:Density};
 export type ZoneTool={type:ZoneType;density:Density}|{type:'remove'};
-export type ZonePreview={tool:ZoneTool;cells:(Cell&{valid:boolean;unchanged?:boolean})[];count:number};
+export type ZonePreview={tool:ZoneTool;cells:(Cell&{valid:boolean;unchanged?:boolean;reason?:'blocked'|'distance';depth?:number})[];count:number;unreachable?:number};
 const POOLS:Record<ZoneType,Record<Density,readonly Kind[]>>={
  residential:{1:['house-a','house-b','house-c','house-e'],2:['house-d','house-f','house-g'],3:['apartment-tower','residential-skyscraper']},
  commercial:{1:['shop'],2:['office'],3:['office-tower','business-skyscraper']},
@@ -32,7 +32,7 @@ export function clearZones(w:World,keys:ReadonlySet<string>):World{
  return {...w,zones:w.zones.filter(z=>!keys.has(cellKey(z)))};
 }
 const owns=(w:World,c:Cell)=>validCell(c,w.size)&&w.parcels.includes(parcelOf(c,parcelSize(w)));
-const access=(w:World,c:Cell)=>NEIGHBORS.some(n=>{const l=at(w.city,{x:c.x+n.x,z:c.z+n.z});return !!l&&isAccessRoad(l.kind);});
+export const zoneDepth=(w:World,c:Cell)=>accessLinks(accessCity(w.city,w.zones)).get(cellKey(c))?.depth;
 export function planZone(w:World,a:Cell,b:Cell,tool:ZoneTool):ZonePreview{
  const cells:ZonePreview['cells']=[];if(!validCell(a,w.size)||!validCell(b,w.size))return {tool,cells,count:0};
  const existing=new Map((w.zones??[]).map(z=>[cellKey(z),z])),pending=new Map((w.construction??[]).map(o=>[cellKey(o.lot),o.lot]));
@@ -46,9 +46,20 @@ export function planZone(w:World,a:Cell,b:Cell,tool:ZoneTool):ZonePreview{
   else if(zoneUnlocked(w,tool.type,tool.density)&&owns(w,c)&&!isGateway(c,w.size)&&!farmPending.has(key)&&(!lot||lot.developer===true&&zoneTypeFor(lot.kind)===tool.type)){
    const t=cellTerrain(w,c);unchanged=t.buildable&&!t.wet&&!!old&&old.type===tool.type&&old.density===tool.density;valid=t.buildable&&!t.wet&&!unchanged;
   }
-  cells.push({...c,valid,...(unchanged?{unchanged:true}:{})});if(valid)count++;
+  cells.push({...c,valid,...(unchanged?{unchanged:true}:{}),...(!valid&&!unchanged?{reason:'blocked' as const}:{})});
  }
- return {tool,cells,count};
+ if(tool.type==='remove')return {tool,cells,count:cells.filter(c=>c.valid).length};
+ // Evaluate the entire prospective rectangle together. Existing designations
+ // provide continuity, but pending municipal footprints are excluded.
+ const prospective=new Map(existing);
+ for(const c of cells)if(c.valid||c.unchanged)prospective.set(cellKey(c),{x:c.x,z:c.z,type:tool.type,density:tool.density});
+ const links=zoneAccess(w.city,[...prospective.values()].filter(c=>!farmPending.has(cellKey(c))&&(!pending.has(cellKey(c))||pending.get(cellKey(c))!.developer)));
+ let unreachable=0;
+ for(const c of cells){if(!c.valid&&!c.unchanged)continue;const depth=links.get(cellKey(c))?.depth;
+  if(depth===undefined||depth>MAX_ZONE_DEPTH){c.valid=false;c.unchanged=false;c.reason='distance';unreachable++;}
+  else {c.depth=depth;if(c.valid)count++;}
+ }
+ return {tool,cells,count,unreachable};
 }
 export function paintZone(w:World,a:Cell,b:Cell,tool:ZoneTool):World{
  const plan=planZone(w,a,b,tool);if(!plan.count)return w;
@@ -77,8 +88,7 @@ const candidateKind=(w:World,z:ZoneCell,m:Metrics):Kind|undefined=>{
 };
 function shortage(k:Kind,m:Metrics){const r=recipes[k];if(!r)return 0;return GOODS.reduce((n,g)=>n+(r.output[g]>0?Math.max(0,m.market.goods[g].demand+m.market.goods[g].industrialUse-m.market.goods[g].production):0),0);}
 export function zoneStatus(w:World,z:ZoneCell,m:Metrics):'built'|'building'|'road'|'demand'|'ready'{
- if(at(w.city,z))return 'built';if(w.construction?.some(o=>cellKey(o.lot)===cellKey(z)))return 'building';
- if(!access(w,z))return 'road';
+ if(at(w.city,z))return 'built';if(!zoneDepth(w,z))return 'road';if(w.construction?.some(o=>cellKey(o.lot)===cellKey(z)))return 'building';
  return candidateKind(w,z,m)&&demandFor(w,z.type,m)>0?'ready':'demand';
 }
 function demandFor(w:World,type:ZoneType,m:Metrics){
@@ -102,14 +112,14 @@ export function growZones(w:World,m:Metrics):World{
  // scale slowly with city size. No forced construction merely because land is zoned.
  const orders=w.construction??[],privateOrders=orders.filter(o=>o.lot.developer);
  if(privateOrders.length<Math.min(6,1+Math.floor(w.population/180))){
-  const occupied=new Set(orders.map(o=>cellKey(o.lot)));
+  const occupied=new Set(orders.flatMap(o=>o.lot.kind==='farm'?Array.from({length:9},(_,i)=>cellKey({x:o.lot.x+i%3-1,z:o.lot.z+Math.floor(i/3)-1})): [cellKey(o.lot)])),links=accessLinks(accessCity(w.city,w.zones));
   const demands=Object.fromEntries(ZONE_TYPES.map(t=>[t,demandFor(w,t,m)])) as Record<ZoneType,number>;
   let best:{lot:Lot;score:number}|undefined;
   for(const z of w.zones){
-   if(!demands[z.type]||at(w.city,z)||occupied.has(cellKey(z))||!access(w,z))continue;
+   if(!demands[z.type]||at(w.city,z)||occupied.has(cellKey(z))||!links.has(cellKey(z)))continue;
    const kind=candidateKind(w,z,m);if(!kind)continue;
    const neighbors=NEIGHBORS.map(n=>at(w.city,{x:z.x+n.x,z:z.z+n.z}));
-   const green=neighbors.filter(n=>n&&definition(n.kind).category==='nature').length,industry=neighbors.filter(n=>n&&zoneTypeFor(n.kind)==='industrial').length;const score=demands[z.type]+neighbors.filter(n=>n&&zoneTypeFor(n.kind)===z.type).length*2+(z.type==='residential'?green*4-industry*5:0)+(visualHash(z.x,z.z)%100)/100;
+   const green=neighbors.filter(n=>n&&definition(n.kind).category==='nature').length,industry=neighbors.filter(n=>n&&zoneTypeFor(n.kind)==='industrial').length;const score=demands[z.type]+(MAX_ZONE_DEPTH+1-links.get(cellKey(z))!.depth)*4+neighbors.filter(n=>n&&zoneTypeFor(n.kind)===z.type).length*2+(z.type==='residential'?green*4-industry*5:0)+(visualHash(z.x,z.z)%100)/100;
    if(!best||score>best.score)best={lot:{x:z.x,z:z.z,kind,rotation:0,developer:true},score};
   }
   if(best){const duration=definition(best.lot.kind).cost>=2000?8:3;const order:ConstructionOrder={lot:best.lot,readyAt:w.seconds+duration};next={...w,construction:[...orders,order]};}
@@ -122,7 +132,7 @@ export function upgradeZones(w:World,m:Metrics):World{
  if(!(w.autoDevelopment??w.mode==='career')||!w.zones?.length)return w;
  const zones=new Map(w.zones.map(z=>[cellKey(z),z]));
  let best:{lot:Lot;kind:Kind;score:number}|undefined;
- for(const lot of w.city){if(!lot.developer)continue;const key=cellKey(lot),z=zones.get(key);if(!z||!access(w,z))continue;
+ for(const lot of w.city){if(!lot.developer)continue;const key=cellKey(lot),z=zones.get(key);if(!z||!zoneDepth(w,z))continue;
   const pool=available(w,z),current=pool.indexOf(lot.kind);
   // Allow moving up into a deliberately rezoned higher density, never downgrade.
   const kind=current<0?pool.find(k=>definition(k).cost>definition(lot.kind).cost):pool[current+1];

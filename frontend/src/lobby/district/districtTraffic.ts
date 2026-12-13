@@ -1,4 +1,4 @@
-import {NEIGHBORS,cellKey,isRoad,isAccessRoad,roadSpeed,at,frontageCells,SERVICE_RULES} from './districtModel';
+import {NEIGHBORS,cellKey,isRoad,isAccessRoad,roadSpeed,at,accessRoadKeys,accessLinks,SERVICE_RULES} from './districtModel';
 import type {Cell,City,Lot,ModelAsset,RoadKind} from './districtModel';
 import type {Shipment} from './districtMarket';
 import type {PopulationReport} from './districtPopulation';
@@ -22,7 +22,7 @@ export function vehicleModel(kind:VehicleKind,id:number):VehicleModel{
 const STEP=1/15,LANE=.17,MAX_CARS=80;
 type Point={x:number;z:number};
 type Road={cell:Cell;kind:RoadKind;neighbors:string[];component:number};
-export type Stop={lot:Lot;roads:string[]};
+export type Stop={lot:Lot;roads:string[];accessDepth?:number};
 export type TrafficGraph={roads:Map<string,Road>;homes:Stop[];work:Stop[];shops:Stop[];industry:Stop[];routes:Map<string,readonly string[]|null>};
 const graphs=new WeakMap<City,TrafficGraph>();
 const dist=(a:Point,b:Point)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
@@ -37,7 +37,7 @@ export function trafficGraph(city:City):TrafficGraph{
  for(const r of roads.values())r.neighbors=NEIGHBORS.map(d=>cellKey(add(r.cell,d))).filter(k=>roads.has(k));
  let component=0;
  for(const [key,r] of roads){if(r.component>=0)continue;const queue=[key];r.component=component;for(let i=0;i<queue.length;i++)for(const k of roads.get(queue[i])!.neighbors){const n=roads.get(k)!;if(n.component<0){n.component=component;queue.push(k);}}component++;}
- const stops=city.filter(l=>!isRoad(l.kind)).map(l=>({lot:l,roads:frontageCells(l).map(cellKey).filter(k=>{const r=roads.get(k);return !!r&&isAccessRoad(r.kind);})})).filter(s=>s.roads.length>0);
+ const links=accessLinks(city),stops=city.filter(l=>!isRoad(l.kind)).map(l=>({lot:l,roads:accessRoadKeys(city,l),accessDepth:links.get(cellKey(l))?.depth??1})).filter(s=>s.roads.length>0);
  const graph:TrafficGraph={roads,homes:stops.filter(s=>categoryOf(s.lot.kind)==='residential'),work:stops.filter(s=>jobsFor(s.lot.kind)>0),shops:stops.filter(s=>categoryOf(s.lot.kind)==='commercial'),industry:stops.filter(s=>categoryOf(s.lot.kind)==='industrial'&&jobsFor(s.lot.kind)>0),routes:new Map()};
  graphs.set(city,graph);return graph;
 }
@@ -211,9 +211,9 @@ export class DistrictTraffic{
   for(const a of this.agents){
    const current=a.segments[a.index].key,origin=at(city,a.origin),dest=at(city,a.destination);
    if(!origin||origin.kind!==a.origin.kind||!dest||dest.kind!==a.destination.kind||!graph.roads.has(current)){this.cancelled++;if(a.cargo)this.freightCancelled++;if(a.service)this.serviceCancelled++;continue;}
-   const remaining=a.route.slice(a.index),end=remaining[remaining.length-1],valid=remaining.every((key,i)=>graph.roads.has(key)&&(!i||graph.roads.get(remaining[i-1])!.neighbors.includes(key)))&&(a.cargo?.to===null?cellKey(dest)===end:frontageCells(dest).some(c=>cellKey(c)===end)&&isAccessRoad(graph.roads.get(end)!.kind));
+   const remaining=a.route.slice(a.index),end=remaining[remaining.length-1],valid=remaining.every((key,i)=>graph.roads.has(key)&&(!i||graph.roads.get(remaining[i-1])!.neighbors.includes(key)))&&(a.cargo?.to===null?cellKey(dest)===end:accessRoadKeys(city,dest).includes(end));
    if(!valid){
-    const choices=(a.cargo?.to===null?[dest]:frontageCells(dest)).map(c=>{const key=cellKey(c),r=graph.roads.get(key);return r&&(a.cargo?.to===null||isAccessRoad(r.kind))?findRoute(graph,current,key):null;}).filter((r):r is readonly string[]=>!!r&&r.length>1).sort((x,y)=>routeTime(graph,x)-routeTime(graph,y));
+    const choices=(a.cargo?.to===null?[cellKey(dest)]:accessRoadKeys(city,dest)).map(key=>{const r=graph.roads.get(key);return r&&(a.cargo?.to===null||isAccessRoad(r.kind))?findRoute(graph,current,key):null;}).filter((r):r is readonly string[]=>!!r&&r.length>1).sort((x,y)=>routeTime(graph,x)-routeTime(graph,y));
     if(!choices.length){this.cancelled++;if(a.cargo)this.freightCancelled++;if(a.service)this.serviceCancelled++;continue;}
     a.route=choices[0];a.segments=lanePath(graph,a.route);a.index=0;a.progress=0;a.speed=0;a.wait=0;this.rerouted++;
    }else{
@@ -274,6 +274,7 @@ export class DistrictTraffic{
   const cargo=this.agents.flatMap(a=>a.cargo?[a.cargo]:[]);
   const serviceTrip=this.serviceTrip();
   const freightTrip=!serviceTrip&&this.freight&&cargo.length<28?this.freight.next(this.graph,cargo):null;
+  if(freightTrip&&freightTrip.route.length===1){this.freight?.arrived(freightTrip.cargo);this.freightCompleted++;return;}
   const trip=serviceTrip??freightTrip??(this.civilian&&this.agents.length-cargo.length<Math.max(0,this.limit-(this.freight?Math.min(12,Math.floor(this.limit/3)):0))?this.makeTrip():null);if(!trip)return;const segments=lanePath(this.graph,trip.route),id=this.nextId++;
   if(!this.free(segments[0].claim,id))return;
   const initial={...trip,id,segments,index:0,progress:0},p=pose(initial);

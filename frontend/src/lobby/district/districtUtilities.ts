@@ -1,4 +1,4 @@
-import {BUILDINGS,UTILITY_RULES,isUtility,isRoad,cellKey,frontageCells,isAccessRoad,networkCity} from './districtModel';
+import {BUILDINGS,UTILITY_RULES,isUtility,isRoad,cellKey,accessRoadKeys,networkCity} from './districtModel';
 import type {City,Lot} from './districtModel';
 import {jobsFor,categoryOf} from './districtNeighborhood';
 import {trafficGraph} from './districtTraffic';
@@ -29,7 +29,7 @@ export function utilityReport(city:City,size:number,population:PopulationReport,
  for(const lot of city){
   if(isRoad(lot.kind)||lot.kind==='farm-field'||categoryOf(lot.kind)==='nature')continue;
   const key=cellKey(lot);
-  const road=frontageCells(lot).map(cellKey).map(k=>graph.roads.get(k)).find(r=>r&&isAccessRoad(r.kind));
+  const road=accessRoadKeys(city,lot).map(k=>graph.roads.get(k)).find(r=>!!r);
   const g=group(road?.component??-1);
   if(isUtility(lot.kind)){
    const r=UTILITY_RULES[lot.kind],staff=population.staffing.get(key)??0,factor=road ? .5+.5*staff : 0,c=pair(r.power*factor,r.water*factor);

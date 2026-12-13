@@ -1,4 +1,4 @@
-import {cellKey,gatewayCells,frontageCells,isAccessRoad,networkCity} from './districtModel';
+import {cellKey,gatewayCells,accessRoadKeys,accessCity,networkCity} from './districtModel';
 import type {Lot} from './districtModel';
 import {GOODS,marketProfile,nodeStock,inputTarget,initialMarket,settleShipment} from './districtMarket';
 import type {Shipment,Good} from './districtMarket';
@@ -12,22 +12,22 @@ type Stop={lot:Lot;roads:string[];key:string|null};
 const stopCache=new WeakMap<TrafficGraph,Map<string,Stop>>();
 function stops(g:TrafficGraph,w:World){
  let result=stopCache.get(g);if(result)return result;
- result=new Map();for(const n of marketProfile(w.city).nodes){const roads=frontageCells(n.lot).map(cellKey).filter(k=>{const r=g.roads.get(k);return !!r&&isAccessRoad(r.kind);});if(roads.length)result.set(n.key,{lot:n.lot,roads,key:n.key});}
+ const city=accessCity(w.city,w.zones);result=new Map();for(const n of marketProfile(city).nodes){const roads=accessRoadKeys(city,n.lot).filter(k=>g.roads.has(k));if(roads.length)result.set(n.key,{lot:n.lot,roads,key:n.key});}
  stopCache.set(g,result);return result;
 }
 export function hasExternalFreight(w:World):boolean{
- const graph=trafficGraph(networkCity(w.city,w.size)),components=new Set(gatewayCells(w.size).map(cellKey).flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];}));
+ const graph=trafficGraph(networkCity(accessCity(w.city,w.zones),w.size)),components=new Set(gatewayCells(w.size).map(cellKey).flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];}));
  return [...stops(graph,w).values()].some(s=>s.roads.some(k=>components.has(graph.roads.get(k)!.component)));
 }
 function bestRoute(graph:TrafficGraph,from:Stop,to:Stop):readonly string[]|null{
  let best:readonly string[]|null=null,time=Infinity;
- for(const a of from.roads)for(const b of to.roads){if(a===b)continue;const route=findRoute(graph,a,b);if(!route||route.length<2)continue;const cost=routeTime(graph,route);if(cost<time){best=route;time=cost;}}
+ for(const a of from.roads)for(const b of to.roads){if(a===b){if(from.key!==null&&to.key!==null&&from.key!==to.key)return [a];continue;}const route=findRoute(graph,a,b);if(!route||route.length<2)continue;const cost=routeTime(graph,route);if(cost<time){best=route;time=cost;}}
  return best;
 }
 export class FreightDispatcher{
  private cursor=0;
  next(w:World,graph:TrafficGraph,active:readonly Shipment[]):FreightTrip|null{
-  const state=w.market??initialMarket(),p=marketProfile(w.city),access=stops(graph,w);
+  const state=w.market??initialMarket(),p=marketProfile(accessCity(w.city,w.zones)),access=stops(graph,w);
   const external:Stop[]=(chapterCareer(w)&&chapterIndex(w)<4?[]:gatewayCells(w.size)).flatMap(c=>{const key=cellKey(c),r=graph.roads.get(key);return r?[{key:null,lot:{...c,kind:r.kind,rotation:0},roads:[key]}]:[];});
   // Reserve quantities from each source and destination until its truck arrives or is cancelled.
   const outgoing=new Map<string,number>(),incoming=new Map<string,number>();

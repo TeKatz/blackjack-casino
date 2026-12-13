@@ -27,7 +27,7 @@ function layout(city:City,size:number):Layout{
   for(const k of station.stop.roads){dist.set(k,0);buckets[0].push(k);}
   for(let cost=0;cost<=max;cost++)for(const key of buckets[cost]){
    if(dist.get(key)!==cost)continue;
-   for(const h of homesByRoad.get(key)??[]){const hk=cellKey(h.lot);if(!seen.has(hk)){seen.add(hk);candidates.push({station,home:h,cost});}}
+   for(const h of homesByRoad.get(key)??[]){const hk=cellKey(h.lot);const total=cost+2*((h.accessDepth??1)-1);if(total<=max&&!seen.has(hk)){seen.add(hk);candidates.push({station,home:h,cost:total});}}
    const road=g.roads.get(key)!;
    for(const next of road.neighbors){const d=cost+Math.ceil(1/roadSpeed[road.kind]+1/roadSpeed[g.roads.get(next)!.kind]);if(d<=max&&d<(dist.get(next)??Infinity)){dist.set(next,d);buckets[d].push(next);}}
   }
@@ -75,7 +75,7 @@ export function previewService(city:City,size:number,cell:Cell,kind:ServiceKind,
  for(const key of starts){dist.set(key,0);buckets[0].push(key);}
  for(let cost=0;cost<=r.range;cost++)for(const key of buckets[cost]){
   if(dist.get(key)!==cost)continue;roads.add(key);
-  for(const h of byRoad.get(key)??[])reachable.add(cellKey(h.lot));
+  for(const h of byRoad.get(key)??[])if(cost+2*((h.accessDepth??1)-1)<=r.range)reachable.add(cellKey(h.lot));
   const road=g.roads.get(key)!;
   for(const next of road.neighbors){const d=cost+Math.ceil(1/roadSpeed[road.kind]+1/roadSpeed[g.roads.get(next)!.kind]);if(d<=r.range&&d<(dist.get(next)??Infinity)){dist.set(next,d);buckets[d].push(next);}}
  }

@@ -1,4 +1,4 @@
-import {BUILDINGS,cellKey,isRecreation,SERVICE_KINDS} from './districtModel';
+import {BUILDINGS,cellKey,isRecreation,SERVICE_KINDS,accessCity} from './districtModel';
 import type {City,Kind,Lot} from './districtModel';
 import {analyzeCity} from './districtNeighborhood';
 import type {World,Metrics} from './districtEconomy';
@@ -22,7 +22,7 @@ export function landValues(city:City,services:ServiceReport):UrbanReport{
  return {values,average:values.size?Math.round(sum/values.size):0,recreation,dense,eligible:0};
 }
 export function eligibleDevelopment(w:World,m:Pick<Metrics,'population'|'employment'|'market'|'urban'>):Lot[]{
- const layout=analyzeCity(w.city),result:Lot[]=[];
+ const layout=analyzeCity(accessCity(w.city,w.zones)),result:Lot[]=[];
  if((chapterCareer(w)?chapterIndex(w)<3:w.rank<5)||m.employment<55)return result;
  for(const lot of w.city){
   if(lot.developer)continue;

@@ -120,12 +120,50 @@ export function frontageCells(l:Lot):Cell[]{
 }
 export const gatewayCells=(size:number):Cell[]=>Array.from({length:9},(_,i)=>({x:Math.floor(size/2)-4+i,z:0}));
 export const isGateway=(c:Cell,size:number)=>c.z===0&&Math.abs(c.x-Math.floor(size/2))<=4;
+
+/** A private last-mile connection is NOT a road. Its parent chain stays inside
+ * designated land or previously developed private lots. Multiple road seeds
+ * compete at distance 1, then 2, then 3; sorted seeds resolve ties consistently.
+ * No connection through water, public buildings, or unowned tiles can be added
+ * by zoning (placement validates the allowed cells before this search). */
+export const MAX_ZONE_DEPTH=3;
+export type AccessLink={cell:Cell;road:string;parent:Cell;depth:number};
+export function zoneAccess(city:City,cells:readonly Cell[]):ReadonlyMap<string,AccessLink>{
+ const allowed=new Map<string,Cell>();
+ for(const c of cells){const l=at(city,c);if(!l||l.developer)allowed.set(cellKey(c),{x:c.x,z:c.z});}
+ for(const l of city)if(l.developer)allowed.set(cellKey(l),{x:l.x,z:l.z});
+ const links=new Map<string,AccessLink>(),queue:AccessLink[]=[];
+ const streets=city.filter(l=>isAccessRoad(l.kind)).sort((a,b)=>a.z-b.z||a.x-b.x);
+ for(const road of streets)for(const d of NEIGHBORS){const key=cellKey({x:road.x+d.x,z:road.z+d.z}),cell=allowed.get(key);if(!cell||links.has(key))continue;const link={cell,road:cellKey(road),parent:{x:road.x,z:road.z},depth:1};links.set(key,link);queue.push(link);}
+ for(let i=0;i<queue.length;i++){const a=queue[i];if(a.depth>=MAX_ZONE_DEPTH)continue;for(const d of NEIGHBORS){const key=cellKey({x:a.cell.x+d.x,z:a.cell.z+d.z}),cell=allowed.get(key);if(!cell||links.has(key))continue;const link={cell,road:a.road,parent:a.cell,depth:a.depth+1};links.set(key,link);queue.push(link);}}
+ return links;
+}
+const privateAccess=new WeakMap<City,ReadonlyMap<string,AccessLink>>();
+const preparedCities=new WeakMap<City,WeakMap<readonly Cell[],City>>();
+const EMPTY_ZONES:readonly Cell[]=[];
+// Derived, immutable simulation view; never serialized. Identity changes only
+// when the actual lots or zoning change, preserving existing topology caches.
+export function accessCity(city:City,zones:readonly Cell[]=EMPTY_ZONES):City{
+ if(!zones.length&&!city.some(l=>l.developer))return city;
+ let byZone=preparedCities.get(city);if(!byZone){byZone=new WeakMap();preparedCities.set(city,byZone);}
+ const old=byZone.get(zones);if(old)return old;
+ const view=[...city];privateAccess.set(view,zoneAccess(city,zones));byZone.set(zones,view);return view;
+}
+export function accessLinks(city:City):ReadonlyMap<string,AccessLink>{
+ let links=privateAccess.get(city);if(!links){links=zoneAccess(city,[]);privateAccess.set(city,links);}return links;
+}
+export function accessRoadKeys(city:City,lot:Lot):string[]{
+ const direct=frontageCells(lot).map(cellKey).filter(key=>{const [x,z]=key.split(':').map(Number),r=at(city,{x,z});return !!r&&isAccessRoad(r.kind);});
+ if(direct.length||!lot.developer)return direct;
+ const link=accessLinks(city).get(cellKey(lot));return link?[link.road]:[];
+}
+
 const networks=new WeakMap<City,Map<number,City>>();
 export function networkCity(city:City,size:number):City{
  let cache=networks.get(city);if(!cache){cache=new Map();networks.set(city,cache);}
  const old=cache.get(size);if(old)return old;
  const roads:Lot[]=gatewayCells(size).filter(c=>!at(city,c)).map(c=>({...c,kind:'highway',rotation:0}));
- const result=[...city,...roads];cache.set(size,result);return result;
+ const result=[...city,...roads];const access=privateAccess.get(city);if(access)privateAccess.set(result,access);cache.set(size,result);return result;
 }
 export function cameraBasis(turn:number){const a=Math.PI/4+turn*Math.PI/2;return [Math.cos(a),Math.sin(a)] as const;}
 export function groundCell(px:number,py:number,width:number,height:number,turn:number,scale:number,size=GRID,panX=0,panY=0):Cell|null{

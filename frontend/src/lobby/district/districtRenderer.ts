@@ -1,4 +1,4 @@
-import {asset,MODELS,GRID,cellKey,cameraBasis,parseObj,roadMask,roadShape,isRoad,isService,SERVICE_RULES,materialPalette,visualModel,visualHash,FOREST_MODELS,CROP_MODELS,PARK_MODELS,isRecreation} from './districtModel';
+import {asset,MODELS,GRID,cellKey,cameraBasis,parseObj,roadMask,roadShape,isRoad,isService,SERVICE_RULES,materialPalette,visualModel,visualHash,FOREST_MODELS,CROP_MODELS,PARK_MODELS,isRecreation,accessLinks} from './districtModel';
 import type {City,Cell,Kind,Lot,RoadKind,ServiceKind} from './districtModel';
 import {analyzeCity,lotDetails,frontage,influence,neighborhood} from './districtNeighborhood';
 import type {Detail,Surface,ViewMode} from './districtNeighborhood';
@@ -312,6 +312,24 @@ export class DistrictRenderer{
     }
     for(const d of lotDetails(n,overlay))push(d);
    }
+   if(!overlay){
+    // Local access strips run along plot margins, not through the model center.
+    // Only show links actually serving developed rear lots, including their
+    // undeveloped approach plots. No extra road tiles or traffic agents.
+    const links=accessLinks(city),edges=new Set<string>();
+    for(const lot of city){if(!lot.developer)continue;let link=links.get(cellKey(lot));if(!link||link.depth<2)continue;
+     while(link){const {cell,parent}=link,key=cellKey(cell);if(edges.has(key))break;edges.add(key);
+      const dx=parent.x-cell.x,dz=parent.z-cell.z;
+      const width=.085,margin=.445;
+      // Connect the fixed northwest corner of each tile to its parent's
+      // corner along their shared margin; stop at the public road edge.
+      const distance=link.depth===1?(dx<0||dz<0? .055:.945):1;
+      const startX=cell.x-margin,startZ=cell.z-margin;
+      push({surface:'path',x:startX+dx*distance/2,z:startZ+dz*distance/2,width:dx?distance+width:width,depth:dz?distance+width:width,height:0,bottom:.032});
+      if(link.depth===1)break;link=links.get(cellKey(parent));
+     }
+    }
+   }
    return [...groups.values()].map(({surface,data,chunk}):[Surface,Mesh,number]=>[surface,this.mesh(new Float32Array(data),this.ground.texture),chunk]);
   };
   this.detailCache={city,size,landKey,normal:generate(false),zones:generate(true)};return this.detailCache;
@@ -398,7 +416,7 @@ export class DistrictRenderer{
   const visibleChunks=new Set(chunks.map(c=>c.id));
   for(const [surface,mesh,chunk] of mode==='zones'?details.zones:details.normal)if(visibleChunks.has(chunk))this.draw(mesh,center,center,0,surfaceColors[surface],size);
   const zoneColors:Record<ZoneType,Color>={residential:[.35,.76,.44],commercial:[.32,.62,.91],industrial:[.92,.71,.29]};
-  const zoningTiles:Instance[]=[];for(const z of zones){const key=cellKey(z);if(!visible(z.x,z.z,1,terrainHeight(land,z.x,z.z))||pendingKeys.has(key)||(!showZoning&&occupiedCells.has(key)))continue;zoningTiles.push({x:z.x,z:z.z,turn:0,tint:zoneColors[z.type].map(v=>Math.min(1,v*(.76+z.density*.12))) as unknown as Color,lift:foundation(land,z.x,z.z)+.018});}
+  const access=accessLinks(city),zoningTiles:Instance[]=[];for(const z of zones){const key=cellKey(z);if(!visible(z.x,z.z,1,terrainHeight(land,z.x,z.z))||pendingKeys.has(key)||(!showZoning&&occupiedCells.has(key)))continue;zoningTiles.push({x:z.x,z:z.z,turn:0,tint:!access.has(key)?[.48,.37,.31]:zoneColors[z.type].map(v=>Math.min(1,v*(.76+z.density*.12))) as unknown as Color,lift:foundation(land,z.x,z.z)+.018});}
   this.drawBatch(this.ground,zoningTiles,size,.88,false,showZoning?.84:.68);
   const constructionTiles:Instance[]=pendingLots.filter(l=>visible(l.x,l.z,2,terrainHeight(land,l.x,l.z))) .map((l):Instance=>({x:l.x,z:l.z,turn:0,tint:[.83,.64,.32],lift:foundation(land,l.x,l.z)+.021}));this.drawBatch(this.ground,constructionTiles,size,.88);
   const coverageKind=activeService??(mode==='services'?serviceKind:null);
@@ -422,7 +440,7 @@ export class DistrictRenderer{
     this.draw(this.ground,lot.x,lot.z,0,value==='positive'?[.36,.95,.48]:[.97,.28,.21],size,.91,foundation(land,lot.x,lot.z)+.012);
    }
   }
-  if(zonePreview){const tiles:Instance[]=zonePreview.cells.filter(c=>visible(c.x,c.z,1,terrainHeight(land,c.x,c.z))) .map((c):Instance=>({...c,turn:0,tint:c.valid?(zonePreview.tool.type==='remove'?[.87,.65,.31]:zoneColors[zonePreview.tool.type]):c.unchanged?[.47,.60,.48]:[.74,.22,.21],lift:Math.max(WATER,cellTerrain(land,c).high)+.045}));this.drawBatch(this.ground,tiles,size,.96,false,.86);}
+  if(zonePreview){const tiles:Instance[]=zonePreview.cells.filter(c=>visible(c.x,c.z,1,terrainHeight(land,c.x,c.z))) .map((c):Instance=>({...c,turn:0,tint:c.valid?(zonePreview.tool.type==='remove'?[.87,.65,.31]:zoneColors[zonePreview.tool.type]):c.unchanged?[.47,.60,.48]:c.reason==='distance'?[.79,.25,.23]:[.47,.49,.50],lift:Math.max(WATER,cellTerrain(land,c).high)+.045}));this.drawBatch(this.ground,tiles,size,.96,false,.86);}
   if(hover&&!roadPreview&&!zonePreview&&(mode==='normal'||mode==='influence')){
    const occupied=occupiedCells.has(cellKey(hover))||pendingKeys.has(cellKey(hover));
    const color:readonly [number,number,number]=erase?occupied?[.74,.26,.23]:[.42,.45,.46]:!allowed?[.75,.34,.25]:[.43,.79,.53];
