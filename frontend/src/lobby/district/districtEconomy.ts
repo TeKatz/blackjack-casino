@@ -17,7 +17,7 @@ import {chapterCareer,chapterIndex,recordChapterGoals,decodeChapterGoals} from '
 import type {ChapterGoalId} from './districtChapters';
 import type {MarketState,MarketReport,Taxes} from './districtMarket';
 import type {RouteBuildKind} from './districtModel';
-import {WORLD_SIZE,DENSE_WORLD_SIZE,START_PARCEL,parcelSize,adjacentParcel,validParcel,legacyParcels,parcelOf,cellTerrain} from './districtTerrain';
+import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,START_PARCEL,parcelSize,adjacentParcel,validParcel,legacyParcels,parcelOf,cellTerrain} from './districtTerrain';
 import {waterSite} from './districtWaterNetwork';
 import {clearZones,decodeZones,growZones,upgradeZones,rebalanceIndustry,privateKind,zoneTypeFor} from './districtZones';
 import type {ZoneCell} from './districtZones';
@@ -25,7 +25,7 @@ export type Mode='career'|'sandbox';
 export type World={version:2;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number;seed:number;legacySize:number;parcels:readonly number[];market?:MarketState;autoDevelopment?:boolean;milestones?:MilestoneId[];projects?:ProjectState;guided?:boolean;guideSeen?:number;chapter?:number;chapterStarted?:number;chapterGoals?:ChapterGoalId[];construction?:ConstructionOrder[];commissioning?:Record<string,number>;zones?:ZoneCell[];retool?:{key:string;kind:Kind|null;since:number;last:number}};
 export type ConstructionOrder={lot:Lot;readyAt:number};
 export const initialWorld=(mode:Mode,seed=Math.floor(Math.random()*2147483647),legacySize=0,size=WORLD_SIZE):World=>({version:2,mode,city:[],size:legacySize?WORLD_SIZE:size,cash:5000,population:0,rank:0,seconds:0,seed,legacySize,parcels:legacySize?legacyParcels(legacySize):[START_PARCEL]});
-export const newWorld=(mode:Mode,seed?:number):World=>({...initialWorld(mode,seed,0,DENSE_WORLD_SIZE),zones:[],...(mode==='career'?{guided:true,guideSeen:-1,chapter:0,chapterStarted:0,chapterGoals:[]}:{})});
+export const newWorld=(mode:Mode,seed?:number):World=>({...initialWorld(mode,seed,0,OPEN_WORLD_SIZE),zones:[],...(mode==='career'?{guided:true,guideSeen:-1,chapter:0,chapterStarted:0,chapterGoals:[]}:{})});
 export const building=(kind:Kind)=>BUILDINGS.find(b=>b.id===kind)!;
 export const unlocked=canUnlockBuilding;
 export const expansionCost=(w:World)=>1500+Math.max(0,w.parcels.length-1)*750;
@@ -202,7 +202,7 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
    // area is rounded up to four full parcels, without charging the player.
    next={...initialWorld(mode,41721,w.size),cash:w.cash,population:w.population,rank:w.rank,seconds:w.seconds};
   }else{
-   if(![WORLD_SIZE,DENSE_WORLD_SIZE].includes(w.size)||w.size===DENSE_WORLD_SIZE&&w.legacySize!==0||!Number.isInteger(w.seed)||w.seed<0||w.seed>2147483647||![0,12,18,24].includes(w.legacySize)||!Array.isArray(w.parcels)||!w.parcels.length||w.parcels.length>25||!w.parcels.every(validParcel)||new Set(w.parcels).size!==w.parcels.length||w.city.length>w.size**2)return null;
+   if(![WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE].includes(w.size)||w.size!==WORLD_SIZE&&w.legacySize!==0||!Number.isInteger(w.seed)||w.seed<0||w.seed>2147483647||![0,12,18,24].includes(w.legacySize)||!Array.isArray(w.parcels)||!w.parcels.length||w.parcels.length>25||!w.parcels.every(validParcel)||new Set(w.parcels).size!==w.parcels.length||w.city.length>w.size**2)return null;
    const required=w.legacySize?legacyParcels(w.legacySize):[START_PARCEL];
    if(!required.every(p=>w.parcels.includes(p)))return null;
    const connected=new Set<number>([required[0]]);

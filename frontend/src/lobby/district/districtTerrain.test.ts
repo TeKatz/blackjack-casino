@@ -1,18 +1,30 @@
 import {describe,it,expect} from 'vitest';
 import {initialWorld,newWorld,build,placement,buyParcel,canBuyParcel,decodeWorld,expansionCost,ownsCell} from './districtEconomy';
-import {WORLD_SIZE,DENSE_WORLD_SIZE,parcelSize,parcelCenter,START_PARCEL,WATER,terrainHeight,terrainBlend,terrainNormal,cellTerrain,roadHeight,roadCorners,pickTerrain,parcelOf,clipWaterTriangle,parcelBorders} from './districtTerrain';
+import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,WATER_DEPTH,parcelSize,parcelCenter,START_PARCEL,WATER,terrainHeight,terrainBlend,terrainNormal,cellTerrain,roadHeight,roadCorners,pickTerrain,parcelOf,clipWaterTriangle,parcelBorders} from './districtTerrain';
 import {cameraBasis} from './districtModel';
+import {waterSite} from './districtWaterNetwork';
 describe('Beyond the Horizon',()=>{
- it('offers four times as many lots in new cities without changing the saved classic grid',()=>{
-  const w=newWorld('sandbox',8721),classic=initialWorld('sandbox',8721);
-  expect(w.size).toBe(DENSE_WORLD_SIZE);expect(parcelSize(w)).toBe(24);expect(parcelSize(classic)).toBe(12);
-  expect(parcelCenter(12,parcelSize(w))).toEqual({x:59.5,z:59.5});
-  for(let z=48;z<72;z++)for(let x=48;x<72;x++)expect(placement(w,{x,z},'house-a')).toBe('ok');
-  expect(placement(w,{x:72,z:48},'house-a')).toBe('land');
-  const built=build(build(w,{x:48,z:48},'house-a'),{x:49,z:48},'road');
+ it('expands new cities with gentle buildable plains and consistent navigable shores without changing old maps',()=>{
+  const w=newWorld('sandbox',8721),classic=initialWorld('sandbox',8721),dense=initialWorld('sandbox',8721,0,DENSE_WORLD_SIZE);
+  expect(w.size).toBe(OPEN_WORLD_SIZE);expect(parcelSize(w)).toBe(36);expect(parcelSize(classic)).toBe(12);expect(parcelSize(dense)).toBe(24);
+  expect(parcelCenter(12,parcelSize(w))).toEqual({x:89.5,z:89.5});
+  for(let z=72;z<108;z++)for(let x=72;x<108;x++)expect(placement(w,{x,z},'house-a')).toBe('ok');
+  expect(placement(w,{x:108,z:72},'house-a')).toBe('land');
+  const built=build(build(w,{x:72,z:72},'house-a'),{x:73,z:72},'road');
   expect(decodeWorld(JSON.stringify(built),'sandbox')).toEqual(built);
   expect(decodeWorld(JSON.stringify(classic),'sandbox')).toEqual(classic);
-  expect(placement(buyParcel(w,13),{x:72,z:48},'road')).toBe('ok');
+  expect(decodeWorld(JSON.stringify(dense),'sandbox')).toEqual(dense);
+  expect(placement(buyParcel(w,13),{x:108,z:72},'road')).toBe('ok');
+  let dry=0,buildable=0,roadable=0,riverPorts=0,lakePorts=0,deepRiver=false,deepLake=false;
+  for(let z=0;z<w.size;z++)for(let x=0;x<w.size;x++){
+   const c={x,z},t=cellTerrain(w,c),h=terrainHeight(w,x,z);
+   if(!t.wet){dry++;if(t.buildable)buildable++;}
+   if(t.roadable)roadable++;
+   if(Math.abs(h-(WATER-WATER_DEPTH))<1e-8){if(x>100)deepRiver=true;else deepLake=true;}
+   if(!t.wet&&h<WATER+.29&&[0,1,2,3].some(rotation=>waterSite(w,{...c,kind:'cargo-harbor',rotation}))){if(x>100)riverPorts++;else lakePorts++;}
+  }
+  expect(dry/w.size**2).toBeGreaterThan(.84);expect(buildable/dry).toBeGreaterThan(.99);expect(roadable).toBe(w.size**2);
+  expect(deepRiver&&deepLake).toBe(true);expect(riverPorts).toBeGreaterThan(100);expect(lakePorts).toBeGreaterThan(50);
  });
  it('clips water to the submerged portion of each terrain triangle',()=>{
   const dry=[[0,1,0],[1,1,0],[0,1,1]] as const,wet=[[0,-1,0],[1,-1,0],[0,-1,1]] as const;

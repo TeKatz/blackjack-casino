@@ -3,8 +3,13 @@ import type {Cell} from './districtModel';
 export const PARCEL=12,PARCEL_SIDE=5,WORLD_SIZE=PARCEL*PARCEL_SIDE,START_PARCEL=12;
 export const WATER=.12,BRIDGE=.27;
 export const DENSE_WORLD_SIZE=WORLD_SIZE*2;
+// A separate size versions the heightfield: old saved cities keep their exact terrain.
+export const OPEN_WORLD_SIZE=WORLD_SIZE*3;
+export const BANK_GRADE=.14,WATER_DEPTH=.42;
+const BANK_HEIGHT=.28;
 export type Landscape={seed:number;legacySize:number;size?:number};
-export const worldSize=(l:Landscape)=>l.size===DENSE_WORLD_SIZE?DENSE_WORLD_SIZE:WORLD_SIZE;
+export const worldSize=(l:Landscape)=>l.size===OPEN_WORLD_SIZE?OPEN_WORLD_SIZE:l.size===DENSE_WORLD_SIZE?DENSE_WORLD_SIZE:WORLD_SIZE;
+export const heightDensity=(l:Landscape)=>worldSize(l)===OPEN_WORLD_SIZE?1:worldSize(l)/WORLD_SIZE;
 export const parcelSize=(l:Landscape)=>worldSize(l)/PARCEL_SIDE;
 export const landscapeKey=(l:Landscape)=>l.seed+':'+l.legacySize+':'+worldSize(l);
 export const parcelOf=(c:Cell,size=PARCEL)=>Math.floor(c.z/size)*PARCEL_SIDE+Math.floor(c.x/size);
@@ -34,8 +39,23 @@ function rawHeight(x:number,z:number,seed:number){
  h=mix(-.36,h,smooth(.78,1.42,lakeDist+(.5-noise(x/4,z/4,seed+33))*.20));
  return h;
 }
+// All waterways share a single bounded bank profile in actual building-tile units.
+function openHeight(x:number,z:number,seed:number){
+ const phase=hash(0,0,seed)*Math.PI*2;
+ // Broad floodplain with gentle, localized relief, not a map-wide mountain ridge.
+ const plains=.40+.18*noise(x/32,z/32,seed)+.08*noise(x/13,z/13,seed+7);
+ const hill=.65*Math.exp(-((x-29)**2/420+(z-31)**2/560))+.48*Math.exp(-((x-154)**2/520+(z-146)**2/650));
+ const river=138+8*Math.sin(z*.035+phase)+3*Math.sin(z*.075+phase*.6);
+ // Conservative distance metrics have gradient at most one (including the river bends).
+ const riverBank=(Math.abs(x-river)-6)/1.13;
+ const lakeBank=(Math.hypot((x-42)/22,(z-129)/16)-1)*16;
+ const distance=Math.min(riverBank,lakeBank);
+ const bank=WATER+Math.max(-WATER_DEPTH,Math.min(BANK_HEIGHT,distance*BANK_GRADE));
+ return mix(bank,plains+hill,smooth(3,10,distance));
+}
 const heightCaches=new Map<string,Map<string,number>>();
 function computeHeight(l:Landscape,x:number,z:number){
+ if(worldSize(l)===OPEN_WORLD_SIZE)return openHeight(x,z,l.seed);
  const density=worldSize(l)/WORLD_SIZE;
  x=(x+.5)/density-.5;z=(z+.5)/density-.5;
  const h=rawHeight(x,z,l.seed);
@@ -55,10 +75,10 @@ export function terrainNormal(l:Landscape,x:number,z:number):[number,number,numb
  const dx=(terrainHeight(l,x-.15,z)-terrainHeight(l,x+.15,z))/.3,dz=(terrainHeight(l,x,z-.15)-terrainHeight(l,x,z+.15))/.3,n=Math.hypot(dx,1,dz);
  return [dx/n,1/n,dz/n];
 }
-export function terrainBlend(l:Landscape,x:number,z:number):[number,number]{
- const density=worldSize(l)/WORLD_SIZE,h=WATER+(terrainHeight(l,x,z)-WATER)/density,n=terrainNormal(l,x,z);
+export function terrainBlend(l:Landscape,x:number,z:number,n=terrainNormal(l,x,z)):[number,number]{
+ const density=heightDensity(l),h=WATER+(terrainHeight(l,x,z)-WATER)/density;
  const variation=(noise(x/(3.5*density),z/(3.5*density),l.seed+113)-.5)*.24;
- const rock=Math.max(smooth(1.15,3.05,h+variation),smooth(.12,.52,1-n[1]+variation*.25));
+ const rock=Math.max(worldSize(l)===OPEN_WORLD_SIZE?smooth(.94,1.35,h+variation):smooth(1.15,3.05,h+variation),smooth(.12,.52,1-n[1]+variation*.25));
  // The old wide height-only sand band tinted the entire level starter plateau.
  // Confine shore material to genuinely low ground; let grass dominate dry land.
  const shore=1-smooth(WATER+.035,WATER+.205,h+variation*.18);
@@ -84,8 +104,9 @@ export function pickTerrain(l:Landscape,px:number,py:number,width:number,height:
  const heightAt=surface??((x:number,z:number)=>Math.max(WATER,terrainHeight(l,x,z)));
  const size=worldSize(l),density=size/WORLD_SIZE,[c,s]=cameraBasis(turn),a=(px-width/2-panX)/scale,b=(py-height/2-panY)/scale;
  const position=(y:number)=>{const depth=(b+.866*y)/.5;return {x:a*c+depth*s+size/2-.5,z:-a*s+depth*c+size/2-.5};};
- let lastY=7*density;
- for(let y=lastY;y>=-.6*density;y-=.065*density){
+ const open=size===OPEN_WORLD_SIZE,step=open?.065:.065*density;
+ let lastY=open?2:7*density;
+ for(let y=lastY;y>=(open?-.65:-.6*density);y-=step){
   const p=position(y);
   if(p.x<-.5||p.z<-.5||p.x>=size-.5||p.z>=size-.5){lastY=y;continue;}
   if(y<=heightAt(p.x,p.z)){
@@ -97,11 +118,11 @@ export function pickTerrain(l:Landscape,px:number,py:number,width:number,height:
 }
 export function terrainTrees(l:Landscape):Cell[]{
  const result:Cell[]=[];
- const size=worldSize(l),density=size/WORLD_SIZE,step=density===2?3:2;
+ const size=worldSize(l),density=size/WORLD_SIZE,open=size===OPEN_WORLD_SIZE,step=open?4:density===2?3:2;
  for(let z=1;z<size;z+=step)for(let x=1;x<size;x+=step){
   if(parcelOf({x,z},parcelSize(l))===(l.legacySize?0:START_PARCEL)||l.legacySize&&x<Math.ceil(l.legacySize/PARCEL)*PARCEL&&z<Math.ceil(l.legacySize/PARCEL)*PARCEL)continue;
-  const h=WATER+(terrainHeight(l,x,z)-WATER)/density,patch=noise(x/(6*density),z/(6*density),l.seed+91);
-  if(h>WATER+.34&&h<2.1&&patch>.57&&hash(x,z,l.seed+77)>.54&&cellTerrain(l,{x,z}).buildable)result.push({x,z});
+  const h=WATER+(terrainHeight(l,x,z)-WATER)/heightDensity(l),patch=noise(x/(6*density),z/(6*density),l.seed+91);
+  if(h>WATER+.34&&h<2.1&&patch>(open?.65:.57)&&hash(x,z,l.seed+77)>.54&&cellTerrain(l,{x,z}).buildable)result.push({x,z});
  }
  return result;
 }

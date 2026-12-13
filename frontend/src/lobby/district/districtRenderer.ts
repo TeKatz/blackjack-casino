@@ -240,7 +240,7 @@ export class DistrictRenderer{
   const samples=new Map<string,number[]>();
   const sample=(x:number,z:number)=>{
    const key=x+':'+z;let v=samples.get(key);
-   if(!v){v=[x-size/2+.5,terrainHeight(land,x,z),z-size/2+.5,...terrainBlend(land,x,z),...terrainNormal(land,x,z)];samples.set(key,v);}return v;
+   if(!v){const normal=terrainNormal(land,x,z);v=[x-size/2+.5,terrainHeight(land,x,z),z-size/2+.5,...terrainBlend(land,x,z,normal),...normal];samples.set(key,v);}return v;
   };
   for(let cz=0;cz<size;cz+=parcel)for(let cx=0;cx<size;cx+=parcel){
    const data:number[]=[],water:number[]=[],edge:number[]=[],waterEdge:number[]=[];

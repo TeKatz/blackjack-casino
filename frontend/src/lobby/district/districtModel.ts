@@ -1,5 +1,5 @@
 export const GRID=12;
-export const MAX_GRID=120;
+export const MAX_GRID=180;
 export const RANKS=[{en:'Settlement',de:'Siedlung',population:0},{en:'Hamlet',de:'Weiler',population:24},{en:'Village',de:'Dorf',population:80},{en:'Town',de:'Kleinstadt',population:180},{en:'City',de:'Stadt',population:400},{en:'Metropolis',de:'Metropole',population:900},{en:'Regional capital',de:'Regionalzentrum',population:2200},{en:'Greater metropolis',de:'Großmetropole',population:6000},{en:'Megacity',de:'Megacity',population:15000}] as const;
 export type Category='residential'|'commercial'|'infrastructure'|'nature'|'industrial'|'services';
 export const DISTRICT_MODE_ID='midnight-district';
