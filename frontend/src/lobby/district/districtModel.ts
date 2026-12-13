@@ -49,6 +49,7 @@ export const BUILDINGS=[
  {id:'country-road',pack:'roads',file:'road-straight',en:'Country road',de:'Landstraße',category:'infrastructure',cost:15,capacity:0,rank:0},
  {id:'avenue',pack:'roads',file:'road-straight',en:'Main road',de:'Hauptstraße',category:'infrastructure',cost:75,capacity:0,rank:1},
  {id:'highway',pack:'roads',file:'road-straight',en:'Highway',de:'Highway',category:'infrastructure',cost:150,capacity:0,rank:2},
+ {id:'bus-stop',pack:'kenney/roads-2.2',file:'road-sign-object-street',en:'Bus stop',de:'Bushaltestelle',category:'infrastructure',cost:120,capacity:0,rank:1},
  {id:'rail-track',pack:'kenney/train-1.1',file:'railroad-straight',en:'Railway track',de:'Bahngleis',category:'infrastructure',cost:65,capacity:0,rank:3},
  {id:'passenger-station',pack:'commercial',file:'building-b',en:'Passenger station',de:'Personenbahnhof',category:'infrastructure',cost:1200,capacity:0,rank:3},
  {id:'freight-terminal',pack:'kenney/industrial-2.0',file:'building-j',en:'Rail freight terminal',de:'Güterbahnhof',category:'infrastructure',cost:1700,capacity:0,rank:3},

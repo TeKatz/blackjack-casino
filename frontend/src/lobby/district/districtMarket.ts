@@ -45,6 +45,7 @@ export function marketProfile(city:City):Profile{
   if(isOffice(lot.kind))p.offices+=jobsFor(lot.kind)*access;
   if(isRoad(lot.kind))p.maintenance+=roadCosts[lot.kind]??0;
   else if(isRail(lot.kind))p.maintenance+=.30;
+  else if(lot.kind==='bus-stop')p.maintenance+=.6;
   else if(lot.kind==='passenger-station'||lot.kind==='freight-terminal')p.maintenance+=lot.kind==='freight-terminal'?6:4;
   else if(isService(lot.kind))p.maintenance+=SERVICE_RULES[lot.kind].maintenance;
    else if(isUtility(lot.kind))p.maintenance+=UTILITY_RULES[lot.kind].maintenance;

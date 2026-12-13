@@ -5,6 +5,11 @@ Die folgenden Hinweise lizenzieren nicht das Gesamtspiel.
 
 ASSET CREDITS / ASSET-NACHWEISE
 
+Midnight District: Kenney Train Kit 1.1 — Kenney
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://kenney.nl/assets/train-kit
+Original model, texture and preview files; original pack license included in frontend/public/district/kenney/train-1.1/.
+
 Midnight District: Car Kit 2.0 — Kenney
 License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
 Source: https://kenney.nl/assets/car-kit

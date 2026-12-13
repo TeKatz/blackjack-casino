@@ -69,6 +69,7 @@ export function buildingPurpose(kind:Kind,language:'de'|'en'){
  const t=(en:string,de:string)=>language==='de'?de:en,b=BUILDINGS.find(b=>b.id===kind)!;
  if(isUtility(kind))return t('Supplies connected streets. Priority staffing; actual capacity depends on available workers.','Versorgt angeschlossene Straßen. Vorrang bei der Jobvergabe; Kapazität hängt vom verfügbaren Personal ab.');
  if(isService(kind))return t('Improves residential coverage along reachable roads. Staff have priority over private businesses.','Verbessert die Wohngebietsversorgung entlang erreichbarer Straßen. Personal hat Vorrang vor Privatbetrieben.');
+ if(kind==='bus-stop')return t('Connect stops to the same road network near homes and workplaces. Minibuses carry existing commuters.','Verbinde Haltestellen im selben Straßennetz nahe Wohnhäusern und Arbeitsplätzen. Kleinbusse befördern vorhandene Pendler.');
  if(isRail(kind))return t('Connect rail stations with a continuous track. Up to two neighboring track tiles.','Verbinde Bahnhöfe über durchgehende Gleise. Maximal zwei angrenzende Gleisfelder.');
  if(kind==='passenger-station')return t('Staffed, road-connected stations beside the same track carry existing commuters.','Besetzte, straßenverbundene Bahnhöfe am selben Gleis befördern vorhandene Pendler.');
  if(kind==='freight-terminal')return t('Road-to-rail goods transfer. Connect to another staffed freight terminal with local demand.','Verlädt Waren zwischen Straße und Schiene. Verbinde einen weiteren besetzten Güterbahnhof mit lokaler Nachfrage.');
