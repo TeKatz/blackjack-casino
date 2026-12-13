@@ -508,3 +508,13 @@
 @keyframes district-regional-beacon{50%{box-shadow:0 0 13px var(--route-color);opacity:.65}}
 .district-camera-dock .district-regional-focus .district-ui-icon{width:1.2em;height:1.2em;display:block;margin:auto}
 @media(prefers-reduced-motion:reduce){.district-screen .district-regional-pin:after{animation:none!important}}
+
+/* Camera dock: identical button boxes and true center alignment for both
+   font glyphs and SVG icons; visibility control only affects markers. */
+.district-screen .district-camera-dock{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:4px;padding:5px;border-radius:10px}
+.district-screen .district-camera-dock button{display:grid;place-items:center;align-content:center;justify-content:center;flex:0 0 auto;width:32px;height:32px;min-width:32px;min-height:32px;padding:0;line-height:1;font-size:17px;border-radius:6px;box-sizing:border-box}
+.district-screen .district-camera-dock button .district-ui-icon{display:block;width:19px;height:19px;margin:0}
+.district-regional-toggle-icon{position:relative;display:grid;place-items:center;width:22px;height:22px}
+.district-regional-toggle-icon i{position:absolute;width:25px;height:2px;left:-1px;top:10px;transform:rotate(-45deg);background:#dce7e1;box-shadow:0 0 2px #12232c;border-radius:1px;pointer-events:none}
+.district-screen .district-camera-dock .district-regional-toggle[aria-pressed=true]{color:#a6e5ad;border-color:#76a98a;background:#294a3f}
+@media(min-width:2200px){.district-screen .district-camera-dock button{width:38px;height:38px;min-width:38px;min-height:38px;font-size:19px}}

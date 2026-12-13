@@ -151,12 +151,28 @@ export function frontageCells(l:Lot):Cell[]{
  if(l.kind!=='farm')return NEIGHBORS.map(d=>({x:l.x+d.x,z:l.z+d.z}));
  const cells:Cell[]=[];for(let i=-1;i<=1;i++){cells.push({x:l.x+i,z:l.z-2},{x:l.x+i,z:l.z+2},{x:l.x-2,z:l.z+i},{x:l.x+2,z:l.z+i});}return cells;
 }
-export const gatewayCells=(size:number):Cell[]=>Array.from({length:9},(_,i)=>({x:Math.floor(size/2)-4+i,z:0}));
+export type HighwayGateway={id:string;cell:Cell;direction:Cell;cells:Cell[]};
+export function highwayGateways(size:number):HighwayGateway[]{
+ const middle=Math.floor(size/2),north:HighwayGateway={id:'north',cell:{x:middle,z:0},direction:{x:0,z:-1},cells:Array.from({length:9},(_,i)=>({x:middle-4+i,z:0}))};
+ // The west approach is outside the buildable map, leaving all saved lots
+ // and zones intact. The player must buy and build the first in-map road.
+ return size>=60?[north,{id:'west',cell:{x:0,z:middle},direction:{x:-1,z:0},cells:[-3,-2,-1].map(x=>({x,z:middle}))}]:[north];
+}
+export const gatewayCells=(size:number):Cell[]=>highwayGateways(size).flatMap(g=>g.cells);
 export const isGateway=(c:Cell,size:number)=>c.z===0&&Math.abs(c.x-Math.floor(size/2))<=4;
 // Public regional track is outside the playable border: never reserves, charges
 // or changes an existing owned tile. Players must build the first in-map tile.
 export const externalRailEntry=(size:number):Cell=>({x:Math.floor(size*.30),z:0});
-export function externalRailLots(size:number):Lot[]{if(size<60)return [];const {x}=externalRailEntry(size);return [-3,-2,-1].map(z=>({x,z,kind:'rail-track',rotation:0}));}
+export const externalRailExit=(size:number):Cell=>({x:-1,z:Math.floor(size*.18)});
+export function externalRailLots(size:number):Lot[]{
+ if(size<60)return [];
+ const entry=externalRailEntry(size),exit=externalRailExit(size),lots:Lot[]=[];
+ // A continuous public line rounds the north-west corner, keeping the
+ // previous north entry tile. It occupies no player-owned terrain.
+ for(let x=-1;x<=entry.x;x++)lots.push({x,z:-1,kind:'rail-track',rotation:1});
+ for(let z=0;z<=exit.z;z++)lots.push({x:-1,z,kind:'rail-track',rotation:0});
+ return lots;
+}
 
 /** A private last-mile connection is NOT a road. Its parent chain stays inside
  * designated land or previously developed private lots. Multiple road seeds

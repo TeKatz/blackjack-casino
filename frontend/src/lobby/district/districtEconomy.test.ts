@@ -2,7 +2,8 @@ import {describe,it,expect} from 'vitest';
 import {build,buildRoad,planRoad,planErase,eraseArea,changeTax,canExpand,decodeWorld,expand,initialWorld,loadWorld,metrics,saveWorld,tick,unlocked,placement} from './districtEconomy';
 import {FreightDispatcher,receiveFreight,projectSupplyStatus} from './districtFreight';
 import {DistrictTraffic,trafficGraph,trafficLimit} from './districtTraffic';
-import {networkCity,accessCity,accessRoadKeys} from './districtModel';
+import {networkCity,accessCity,accessRoadKeys,highwayGateways,externalRailEntry,externalRailExit,externalRailLots} from './districtModel';
+import {railNetwork} from './districtRail';
 import {populationReport} from './districtPopulation';
 import {autoDevelopment,eligibleDevelopment} from './districtUrban';
 import {guidedCareer,requiredRank,systemAvailable,growthPace,utilityTransition,starterRetailSupport,buildingFacts} from './districtFlow';
@@ -120,6 +121,18 @@ it('previews and demolishes an area atomically, expands farms once and keeps the
  expect(after.city).toHaveLength(1);expect(after.city[0]).toMatchObject({x:9,z:9});
  expect(eraseArea(after,{x:2,z:0},{x:4,z:0})).toBe(after);
  expect(decodeWorld(JSON.stringify(after),'career')).toEqual(after);
+ // Expanded worlds have two actual freight approaches and a continuous
+ // external railway, without inserting any public lots into saved cities.
+ const size=180,west=highwayGateways(size)[1],entry=externalRailEntry(size),exit=externalRailExit(size);
+ const city=[{...west.cell,kind:'road' as const,rotation:0},{...entry,kind:'rail-track' as const,rotation:0}];
+ const graph=trafficGraph(networkCity(city,size)),roads=west.cells.map(cellKey);
+ expect(highwayGateways(size)).toHaveLength(2);
+ expect(roads.every(k=>graph.roads.get(k)?.component===graph.roads.get(cellKey(west.cell))?.component&&graph.roads.has(k))).toBe(true);
+ const tracks=railNetwork(city,size);
+ expect(tracks.gateways.some(g=>g.key===cellKey(exit))).toBe(true);
+ expect(tracks.tracks.get(cellKey(entry))?.component).toBe(tracks.tracks.get(cellKey(exit))?.component);
+ expect(externalRailLots(size).every(l=>l.x<0||l.z<0)).toBe(true);
+ expect(city).toHaveLength(2);
 });
 
 it('matches resident cohorts to walking or road-accessible jobs and refreshes after road removal',()=>{
