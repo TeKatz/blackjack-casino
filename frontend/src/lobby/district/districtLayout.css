@@ -257,3 +257,18 @@
  .district-screen[data-playing=true] .district-city-first .district-demand-bars>div{height:8px}
 }
 @media(max-height:700px){.district-screen .district-parcel-dialog{grid-template-rows:64px minmax(0,1fr) 82px 36px;gap:8px;padding:12px}.district-parcel-dialog .district-land-heading{height:64px}.district-parcel-dialog .district-land-summary{height:82px}.district-parcel-dialog .district-land-actions,.district-parcel-dialog .district-land-actions button{height:36px;min-height:36px}}
+
+/* Organic Growth: use the existing fixed catalog footprint, not an extra HUD. */
+.district-screen[data-playing=true] .district-horizontal-catalog>button.district-zone-card{--zone:#9dd8ac;border-color:var(--zone);background:linear-gradient(145deg,#2c4844,#192f38)}
+.district-screen[data-playing=true] .district-horizontal-catalog>button[data-zone-type=commercial]{--zone:#8fbfe7;background:linear-gradient(145deg,#294357,#192f38)}
+.district-screen[data-playing=true] .district-horizontal-catalog>button[data-zone-type=industrial]{--zone:#e1bd7f;background:linear-gradient(145deg,#4b4331,#222f32)}
+.district-zone-card-art{display:grid;place-items:center;align-content:center;gap:4px;width:100%;height:100%;min-height:0;color:var(--zone);background:repeating-linear-gradient(90deg,transparent 0 15px,#ffffff0a 15px 16px),repeating-linear-gradient(0deg,transparent 0 15px,#ffffff0a 15px 16px);border:1px dashed #ffffff30;border-radius:5px}
+.district-zone-card-art>.district-ui-icon{width:30px;height:30px}
+.district-zone-card-art>span{font-size:10px;letter-spacing:3px}
+.district-screen[data-playing=true] .district-horizontal-catalog>button.district-zone-card[aria-pressed=true]{box-shadow:inset 0 -3px var(--zone);border-color:var(--zone)}
+.district-zone-card .district-card-facts{font-size:.68em;color:#bed3c8;text-align:center}
+.district-zone-tool-detail{gap:8px}
+.district-zone-tool-detail>small{color:#a7bfba;line-height:1.35}
+.district-zone-drag-hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:4;display:grid;gap:4px;padding:8px 12px;border:1px solid #6b9783;border-radius:8px;background:#142b34ef;pointer-events:none;white-space:nowrap;font-size:.85em}
+.district-zone-drag-hint span{color:#b4d2c1;font-size:.85em}
+.district-build-nav .district-dezone[aria-pressed=true]{border-color:#e1bd7f;box-shadow:inset 0 -2px #e1bd7f}

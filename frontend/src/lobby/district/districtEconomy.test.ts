@@ -9,6 +9,7 @@ import {guidedCareer,requiredRank,systemAvailable,growthPace,utilityTransition,s
 import {CHAPTERS,advanceChapter,adoptChapters,chapterProgress} from './districtChapters';
 import type {ChapterGoalId} from './districtChapters';
 import type {World} from './districtEconomy';
+import {paintZone,growZones,zoneUnlocked} from './districtZones';
 import {stock,initialMarket,decodeMarket} from './districtMarket';
 import {acceptProject,projectComplete,projectProgress,toggleProjectPause} from './districtProjects';
 import {roadShape,roadMask,cellKey,groundCell,cameraBasis} from './districtModel';
@@ -239,4 +240,21 @@ it('requires manual chapter advancement, preserves earned goals and completes re
  expect(decodeWorld(JSON.stringify(next),'career')).toEqual(next);
  const migrated=adoptChapters(initialWorld('career',41721,12),['farm','wind-turbine'],false);
  expect(migrated.chapter).toBe(3);expect(unlocked(migrated,'farm')).toBe(true);expect(unlocked(migrated,'wind-turbine')).toBe(true);
+});
+
+it('persists zones, develops only road-connected demanded lots without city costs, and never refunds private buildings',()=>{
+ const w:World={...initialWorld('career',41721,12),guided:true,chapter:0,chapterStarted:0,chapterGoals:[],zones:[]};
+ const road=build(w,{x:2,z:3},'road'),c={x:2,z:2},far={x:5,z:5};
+ const tool={type:'residential',density:1} as const;
+ const zoned=paintZone(paintZone(road,c,c,tool),far,far,tool);
+ expect(zoned.cash).toBe(road.cash);expect(zoned.zones).toHaveLength(2);
+ expect(zoneUnlocked(zoned,'industrial',1)).toBe(false);expect(zoneUnlocked(zoned,'residential',3)).toBe(false);
+ const developing=growZones(zoned,metrics(zoned));expect(developing.construction).toHaveLength(1);
+ expect(developing.construction![0].lot).toMatchObject({...c,developer:true});expect(developing.cash).toBe(zoned.cash);
+ expect(decodeWorld(JSON.stringify(developing),'career')).toEqual(developing);
+ const complete=tick(developing,3);expect(complete.city.some(l=>l.developer&&cellKey(l)===cellKey(c))).toBe(true);
+ const dezoned=paintZone(complete,c,c,{type:'remove'});expect(dezoned.city).toEqual(complete.city);
+ const erased=eraseArea(dezoned,c,c);expect(erased.cash).toBe(dezoned.cash);
+ expect(paintZone(developing,c,c,{type:'remove'}).construction).toHaveLength(0);
+ expect(decodeWorld(JSON.stringify(complete),'career')).toEqual(complete);
 });

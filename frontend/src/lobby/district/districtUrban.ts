@@ -25,6 +25,7 @@ export function eligibleDevelopment(w:World,m:Pick<Metrics,'population'|'employm
  const layout=analyzeCity(w.city),result:Lot[]=[];
  if((chapterCareer(w)?chapterIndex(w)<3:w.rank<5)||m.employment<55)return result;
  for(const lot of w.city){
+  if(lot.developer)continue;
   const next=upgrades[lot.kind];if(!next)continue;
   const key=cellKey(lot),n=layout.lots.get(key)!,b=BUILDINGS.find(b=>b.id===next)!;
   if((chapterCareer(w)?chapterIndex(w)<buildingChapter(next):w.rank<b.rank)||!n.roads||(m.urban.values.get(key)??0)<72)continue;
