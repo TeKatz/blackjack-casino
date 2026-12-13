@@ -3,7 +3,7 @@ import type {City,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 import {trafficGraph} from './districtTraffic';
 import type {Stop} from './districtTraffic';
-import {railNetwork,railRoute} from './districtRail';
+import {railNetwork,railLoop} from './districtRail';
 import type {Station} from './districtRail';
 import {utilityReport} from './districtUtilities';
 import type {UtilityPair} from './districtUtilities';
@@ -81,13 +81,13 @@ export function populationReport(city:City,size:number,population:number,transit
   for(const [key,work] of workplaces)staffing.set(key,work.filled/work.jobs);
   const local:PopulationReport={residents,workers,employed,unemployed:workers-employed,vacancies:0,housingVacancies:p.capacity-residents,connectedResidents,walkingWorkers,commutingWorkers,homes,workplaces,staffing,commutes,commuteWeight,occupiedStops};
   const power=utilityReport(city,size,local,transition),network=railNetwork(city,size),graph=trafficGraph(networkCity(city,size));
-  const stations=network.stations.filter(s=>s.lot.kind==='passenger-station'&&(staffing.get(s.key)??0)>=.25&&(power.lots.get(s.key)?.power??0)>=.35);
+  const stations=network.stations.filter(s=>s.lot.kind==='passenger-station'&&s.roadGroups.length>0&&(staffing.get(s.key)??0)>=.25&&(power.lots.get(s.key)?.power??0)>=.35);
   const capacity=new Map<string,number>(),nearby=new Map<string,Station[]>();
   const near=(stop:Stop):Station[]=>{const key=cellKey(stop.lot),old=nearby.get(key);if(old)return old;const groups=components(stop,graph);const next=stations.filter(s=>distance(s.lot,stop.lot)<=8&&s.roadGroups.some(id=>groups.includes(id))).sort((a,b)=>distance(a.lot,stop.lot)-distance(b.lot,stop.lot)||a.key.localeCompare(b.key)).slice(0,4);nearby.set(key,next);return next;};
   const eligibleWork=[...p.work].filter(([key,work])=>!!work.stop&&work.lot.kind!=='passenger-station'&&work.lot.kind!=='freight-terminal'&&workplaces.get(key)!.filled<work.jobs).sort((a,b)=>a[1].priority-b[1].priority||a[0].localeCompare(b[0]));
   for(const [key,work] of eligibleWork){const stop=work.stop!,destGroups=components(stop,graph),destinations=near(stop);if(!destinations.length)continue;
    for(const h of p.homes){const home=homes.get(cellKey(h.lot))!,target=workplaces.get(key)!;if(target.filled>=target.jobs)break;if(!h.stop||home.employed>=home.workers||h.components.some(id=>destGroups.includes(id)))continue;
-    let assigned=false;for(const a of near(h.stop)){if(assigned)break;for(const b of destinations){if(!railRoute(network,a,b))continue;const line=[a.key,b.key].sort().join('>'),remaining=48-(capacity.get(line)??0);if(remaining<=0)continue;const count=Math.min(remaining,target.jobs-target.filled,home.workers-home.employed);if(count<=0)continue;assign(h,home,key,false,target.filled+count,{from:a.key,to:b.key});capacity.set(line,(capacity.get(line)??0)+count);assigned=true;break;}}
+    let assigned=false;for(const a of near(h.stop)){if(assigned)break;for(const b of destinations){if(!railLoop(network,a,b))continue;const line=[a.key,b.key].sort().join('>'),remaining=48-(capacity.get(line)??0);if(remaining<=0)continue;const count=Math.min(remaining,target.jobs-target.filled,home.workers-home.employed);if(count<=0)continue;assign(h,home,key,false,target.filled+count,{from:a.key,to:b.key});capacity.set(line,(capacity.get(line)??0)+count);assigned=true;break;}}
    }
   }
  }
