@@ -6,7 +6,7 @@ import {networkCity,accessCity,accessRoadKeys} from './districtModel';
 import {populationReport} from './districtPopulation';
 import {autoDevelopment,eligibleDevelopment} from './districtUrban';
 import {guidedCareer,requiredRank,systemAvailable,growthPace,utilityTransition,starterRetailSupport,buildingFacts} from './districtFlow';
-import {CHAPTERS,advanceChapter,adoptChapters,chapterProgress} from './districtChapters';
+import {CHAPTERS,advanceChapter,adoptChapters,chapterProgress,migrateChapterBalance} from './districtChapters';
 import type {ChapterGoalId} from './districtChapters';
 import type {World} from './districtEconomy';
 import {planGrowth,assessGrowth,industryFit} from './districtGrowth';
@@ -238,6 +238,9 @@ it('requires manual chapter advancement, preserves earned goals and completes re
  const earned:ChapterGoalId[]=CHAPTERS[0].goals.map(g=>g.id),ready={...w,chapterGoals:earned,rank:8};
  expect(tick(ready,1).chapter).toBe(0);expect(chapterProgress(ready,metrics(ready)).every(g=>g.value===g.target)).toBe(true);
  const next=advanceChapter(ready,metrics(ready));expect(next.chapter).toBe(1);expect(next.chapterBaseline).toBe(0);
+ const oldBalance:World={...next,chapterBalance:undefined,chapterGoals:[...earned,'neighborhood-residents','neighborhood-happiness','phase-neighborhood-jobs']};const rebalanced=migrateChapterBalance(oldBalance);
+ expect(rebalanced.chapterGoals).toEqual([...earned,'neighborhood-happiness']);expect(migrateChapterBalance(rebalanced)).toBe(rebalanced);
+ expect(CHAPTERS[6].goals.find(g=>g.id==='mobility-connected')?.target).toBe(1100);
  const existingJobs:World={...ready,city:[{x:1,z:1,kind:'shop',rotation:0}]};const newPhase=advanceChapter(existingJobs,metrics(existingJobs));
  expect(newPhase.chapterBaseline).toBe(6);expect(chapterProgress(newPhase,metrics(newPhase)).find(g=>g.id==='phase-neighborhood-jobs')?.value).toBe(0);
  const extraJobs:World={...newPhase,city:[...newPhase.city,{x:2,z:1,kind:'shop',rotation:0}]};expect(chapterProgress(extraJobs,metrics(extraJobs)).find(g=>g.id==='phase-neighborhood-jobs')?.value).toBe(6);expect(decodeWorld(JSON.stringify(extraJobs),'career')).toEqual(extraJobs);
