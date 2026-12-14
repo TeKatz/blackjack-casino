@@ -137,6 +137,7 @@ export class DistrictRenderer{
  private disposed=false;
  private visibleWater=false;
  renderScale=1;
+ treeDensity:0|50|100=100;
  get hasVisibleWater(){return this.visibleWater;}
  private uniforms:Record<string,WebGLUniformLocation|null>={};
  private attributes:number[];
@@ -432,7 +433,7 @@ export class DistrictRenderer{
   for(const chunk of chunks){parcelUniforms(chunk);if(chunk.water)this.draw(chunk.water,center,center,0,[1,1,1],size);if(chunk.waterEdge)this.draw(chunk.waterEdge,center,center,0,[1,1,1],size);}
   gl.uniform1f(u.uSurface,0);
   const forest=new Map<string,Instance[]>();
-  for(const p of terrain.trees)if(!occupiedCells.has(cellKey(p))&&!pendingKeys.has(cellKey(p))&&!zoneKeys.has(cellKey(p))){
+  for(const p of terrain.trees)if(this.treeDensity>0&&(this.treeDensity===100||visualHash(p.x,p.z)%2===0)&&!occupiedCells.has(cellKey(p))&&!pendingKeys.has(cellKey(p))&&!zoneKeys.has(cellKey(p))){
    const y=terrainHeight(land,p.x,p.z);if(!visible(p.x,p.z,1.2,y))continue;
    const hash=visualHash(p.x,p.z),id=FOREST_MODELS[hash%FOREST_MODELS.length];let group=forest.get(id);if(!group){group=[];forest.set(id,group);}
    group.push({...p,turn:hash%4,tint:[.89,.96,.89],lift:y});
