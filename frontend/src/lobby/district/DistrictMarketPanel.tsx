@@ -46,7 +46,7 @@ export function DistrictMarketPanel({language,world,metrics,freight,serviceTraff
  const showNeighbor=neighborAvailable(world),neighborLevel=neighborStage(projects),neighborContract=nextNeighborProject(projects);
  const neighborPriorPopulation=neighborLevel?NEIGHBOR_STAGES[neighborLevel-1].population:0,neighborStageFraction=neighborLevel<NEIGHBOR_STAGES.length?NEIGHBOR_STAGES[neighborLevel].contracts.reduce((sum,c)=>sum+projectProgress(c.id,projects),0)/2:0;
  const neighborPopulation=neighborPriorPopulation+Math.floor(((NEIGHBOR_STAGES[neighborLevel]?.population??neighborPriorPopulation)-neighborPriorPopulation)*neighborStageFraction);
- const requirement=useMemo(()=>tab==='megaprojects'&&neighborContract&&!projects.active&&neighborUnlocked(world)&&world.mode==='career'?neighborRequirements(world,neighborContract.id):null,[tab,world,neighborContract,projects.active]);
+ const requirement=useMemo(()=>tab==='megaprojects'&&neighborContract&&!projects.active&&neighborUnlocked(world)&&world.mode==='career'?neighborRequirements(world,neighborContract.id,metrics):null,[tab,world,neighborContract,projects.active,metrics]);
  const researchProgress=100*GOODS.reduce((n,g)=>n+(world.research?.delivered[g]??0),0)/GOODS.reduce((n,g)=>n+researchTotal[g],0);
  const growth=useMemo(()=>tab==='overview'||tab==='population'?growthSummary(world,metrics):null,[tab,world,metrics]),constructionLimits=zoneConstructionLimits(world.population);
  const m=metrics.market,f=m.finance,fmt=(n:number)=>n.toLocaleString(language==='de'?'de-DE':'en-US',{maximumFractionDigits:1}),money=(n:number)=>'$'+fmt(n);

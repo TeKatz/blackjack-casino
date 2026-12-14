@@ -47,6 +47,8 @@ export function expand(w:World):World{const id=availableParcels(w).find(p=>canBu
 export type Metrics={capacity:number;happiness:number;income:number;growth:number;connected:number;homes:number;jobs:number;workers:number;employed:number;employment:number;industryIncome:number;commerceIncome:number;residentialZones:number;industrialZones:number;market:MarketReport;population:PopulationReport;services:ServiceReport;urban:UrbanReport;utilities:UtilityReport;immigration:number;emigration:number};
 // Worlds are replaced immutably by the economy and editor. Share the exact snapshot report between UI and tick.
 const metricCache=new WeakMap<World,Metrics>();
+// Only install a report calculated for this exact immutable snapshot.
+export function rememberMetrics(w:World,report:Metrics){metricCache.set(w,report);}
 export function metrics(w:World):Metrics{const cached=metricCache.get(w);if(cached)return cached;const report=computeMetrics(w);metricCache.set(w,report);return report;}
 function computeMetrics(w:World):Metrics{
  const city=accessCity(w.city,w.zones),layout=analyzeCity(city),homes=city.filter(l=>building(l.kind).capacity>0);
