@@ -19,7 +19,7 @@ export const CITY_PREVIEW:readonly PreviewPart[]=[
  {model:building('shop'),x:1,z:1},{model:building('office'),x:2,z:1},
  {model:building('tree'),x:1,z:2,scale:.65},{model:building('park'),x:2,z:2},
 ];
-export function DistrictPreview({model,parts,size='small',road,priority=false}:{model?:ModelAsset;parts?:readonly PreviewPart[];size?:PreviewSize;road?:string;priority?:boolean}){
+export function DistrictPreview({model,parts,size='small',road,priority=false,fallbackSrc}:{model?:ModelAsset;parts?:readonly PreviewPart[];size?:PreviewSize;road?:string;priority?:boolean;fallbackSrc?:string}){
  const scene=parts??(model?[{model}]:[]),key=previewKey(scene,size);
  const ref=useRef<HTMLSpanElement>(null),[result,setResult]=useState<{key:string;url:string}|null>(null);
  useEffect(()=>{
@@ -30,5 +30,5 @@ export function DistrictPreview({model,parts,size='small',road,priority=false}:{
   return()=>{alive=false;observer?.disconnect();};
  // The key contains every scene parameter. Parent renders must not restart work.
  },[key,priority]);
- return <span ref={ref} className={'district-hi-preview district-hi-preview--'+size} aria-hidden="true">{result?.key===key?<img src={result.url} alt="" draggable={false} data-road={road}/>:<span className="district-hi-preview-placeholder"/>}</span>;
+ return <span ref={ref} className={'district-hi-preview district-hi-preview--'+size} aria-hidden="true">{result?.key===key?<img src={result.url} alt="" draggable={false} data-road={road}/>:fallbackSrc?<img className="district-hi-preview-fallback" src={fallbackSrc} alt="" draggable={false}/>:<span className="district-hi-preview-placeholder"/>}</span>;
 }

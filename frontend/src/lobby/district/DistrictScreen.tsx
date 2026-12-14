@@ -52,7 +52,7 @@ import {readSlots,writeSlot,readPreferences,writePreferences,GRAPHICS_SCALE,DEFA
 import type {SlotId,CitySave,Graphics,Preferences} from './districtSession';
 import './districtSession.css';
 export function districtLobbyMode(language:'de'|'en'):LobbyMode{return {id:DISTRICT_MODE_ID,title:'Midnight District',category:language==='de'?'Entspannt':'Relaxed games',description:language==='de'?'Baue deine eigene kleine Stadt. Ganz ohne Zeitdruck.':'Build your own little city, one block at a time.',enabled:true,secondary:false};}
-export function DistrictTileArt(){return <div className="district-tile" aria-hidden="true"><DistrictPreview parts={CITY_PREVIEW} size="medium"/></div>;}
+export function DistrictTileArt({fallbackSrc}:{fallbackSrc?:string}={}){return <div className="district-tile" aria-hidden="true"><DistrictPreview parts={CITY_PREVIEW} size="medium" fallbackSrc={fallbackSrc}/></div>;}
 type Props={language:'de'|'en';onBack:()=>void;motionEnabled?:boolean};
 const FACT_ICONS:Record<string,string>={'⌂':'residential','▦':'jobs','🌾':'food','▣':'consumer','▤':'materials','⚙':'industrialGoods','⬡':'metals','▧':'technology','♣':'nature','✦':'police-station','▲':'fire-station','✚':'hospital','◆':'school'};
 function Fact({fact}:{fact:BuildingFact}){const icon=fact.tone==='power'||fact.tone==='water'?fact.tone:FACT_ICONS[fact.icon];return <span className="district-building-fact" data-tone={fact.tone} title={fact.label+' · '+fact.value} aria-label={fact.label+' '+fact.value}>{icon?<UiIcon name={icon}/>:<i aria-hidden="true">{fact.icon}</i>}<b>{fact.value}</b></span>;}

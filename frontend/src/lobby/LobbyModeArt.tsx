@@ -17,7 +17,7 @@ export function LobbyModeArt({id,format}:{id:string;format:LobbyArtFormat}){
  const source=lobbyArtSource(id,format);
  return <div className={'lobby-mode-keyart keyart-'+format+' keyart-'+id} data-art-mode={id} data-art-format={format} aria-hidden="true">
   {id==='nine-lives'&&<div className="keyart-cat-photo"/>}
-  {id===DISTRICT_MODE_ID?<DistrictTileArt/>:source&&<img className="keyart-plate" src={source} alt="" draggable={false}/>}
+  {id===DISTRICT_MODE_ID?<DistrictTileArt fallbackSrc={source}/>:source&&<img className="keyart-plate" src={source} alt="" draggable={false}/>}
   {id==='midnight-gambit'&&<div className="keyart-gambit-cast">
    <div className="keyart-gambit-atmosphere"/>
    <div className="keyart-gambit-hero" data-gambit-unit="hero-2"><GambitPortrait hero={2}/></div>
