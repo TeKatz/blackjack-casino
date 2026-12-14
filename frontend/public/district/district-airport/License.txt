@@ -1,1 +1,2 @@
 Original procedurally authored placeholder geometry and previews for Midnight District. No downloaded Airport Pack assets or other third-party models are incorporated. These project-owned placeholder assets are distributed under the applicable repository license.
+Generated with ChatGPT (OpenAI) using programmatic geometry and rasterized previews. See the repository-root LICENSE and frontend/src/lobby/asset-licenses.json for scope and provenance. No standalone open-license grant is made.

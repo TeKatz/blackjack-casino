@@ -86,8 +86,15 @@ test('registered lobby artwork exists offline and satisfies its own format contr
 });
 test('District model packs contain licensed geometry, materials and textures',()=>{
  const root=join(frontend,'public/district');
- const checkPack=(dir,materialType,models)=>{
-  assert.match(readFileSync(join(dir,'License.txt'),'utf8'),/Creative Commons Zero|CC0/i);
+ const checkPack=(dir,materialType,models,projectOwned=false)=>{
+  const license=readFileSync(join(dir,'License.txt'),'utf8');
+  if(projectOwned){
+   assert.match(license,/Original procedurally authored placeholder geometry/);
+   assert.match(license,/applicable repository license/);
+   assert.match(license,/No downloaded Airport Pack assets or other third-party models/);
+   const registry=JSON.parse(readFileSync(join(frontend,'src/lobby/asset-licenses.json'),'utf8'));
+   assert.ok(registry.projectArtwork.some(group=>group.paths.includes('frontend/public/district/district-airport/')&&group.generator?.includes('ChatGPT')&&group.rightsNote?.includes('repository license')),dir+' project provenance');
+  }else assert.match(license,/Creative Commons Zero|CC0/i);
   assert.ok(['colormap','mtl-colors'].includes(materialType),'Unknown material format: '+dir);
   if(materialType==='colormap')assert.deepEqual(readFileSync(join(dir,'Textures/colormap.png')).subarray(0,8),png);
   const files=readdirSync(dir).filter(name=>name.endsWith('.obj'));
@@ -116,7 +123,7 @@ test('District model packs contain licensed geometry, materials and textures',()
  // Legacy runtime packs retain the original texture contract. The imported library
  // has its own manifest and nested, versioned pack directories.
  for(const pack of readdirSync(root,{withFileTypes:true}).filter(e=>e.isDirectory()&&e.name!=='kenney').map(e=>e.name))
-  checkPack(join(root,pack),['city-kit-cc0','quaternius-container'].includes(pack)?'mtl-colors':'colormap');
+  checkPack(join(root,pack),['city-kit-cc0','quaternius-container','district-airport'].includes(pack)?'mtl-colors':'colormap',undefined,pack==='district-airport');
  const library=join(root,'kenney'),manifest=JSON.parse(readFileSync(join(library,'manifest.json'),'utf8'));
  assert.equal(manifest.format,1);
  assert.ok(Array.isArray(manifest.packs)&&manifest.packs.length>0);

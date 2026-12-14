@@ -204,6 +204,8 @@ Project owner declaration, 2026-12-08: previously undocumented project-generated
 
 ASTER Hotline: Yuki and Sora photographs were taken by the project owner, who confirmed commercial use in The Midnight Club on 2026-12-08. This permission does not grant a standalone open license to the photos.
 
+Midnight District airport placeholders: original project-authored OBJ/MTL geometry and PNG previews created with ChatGPT (OpenAI) assistance. No downloaded airport pack assets are included. Project license applies to the extent protected by law; no public-domain dedication. See Licenses/ASSET-LICENSES.json and the airport pack's License.txt.
+
 SOFTWARE AND FULL LICENSES
 
 Godot: MIT and bundled third-party notices, ModernFrontend/manor3d/GODOT-LICENSE.txt and GODOT-COPYRIGHT.txt.

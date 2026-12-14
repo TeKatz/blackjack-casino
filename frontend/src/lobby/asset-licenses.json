@@ -732,6 +732,15 @@
       "generator": "ChatGPT (OpenAI), programmatic vector artwork and Web Audio synthesis",
       "evidence": "Six canonical static SVG drawings with distinct native color identities, gold mount geometry and original gradients. Audio produced from oscillator envelopes at runtime; no audio samples.",
       "rightsNote": "Project artwork and source code under the repository license; not an external asset pack."
+    },
+    {
+      "paths": [
+        "frontend/public/district/district-airport/"
+      ],
+      "status": "Original project-authored low-poly placeholder geometry, material colors and rendered PNG previews, created with ChatGPT assistance; no imported airport asset pack",
+      "generator": "ChatGPT (OpenAI), programmatic OBJ/MTL geometry and rasterized previews",
+      "evidence": "Eleven original placeholder models and five catalog previews introduced in airport prototype commit 1fd31e0aaab2451eeb435d3081599b09e3f30d32. Downloaded LowPolyAirportPack_v1.0.zip was not imported.",
+      "rightsNote": "Project artwork subject to the applicable repository license to the extent protected by law; not an external asset pack or public-domain dedication."
     }
   ]
 }
