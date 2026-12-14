@@ -5,6 +5,36 @@ Die folgenden Hinweise lizenzieren nicht das Gesamtspiel.
 
 ASSET CREDITS / ASSET-NACHWEISE
 
+Midnight District: Building Kit 1.0 — Kenney
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://www.kenney.nl
+Changes / notes: Pack title, creator and license documented by the bundled License.txt. Original models, materials and textures; previews generated from model geometry at runtime. Original license: frontend/public/district/kenney/building-1.0/License.txt.
+
+Midnight District: City Kit (Commercial) 2.1 — Kenney
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://kenney.nl/assets/city-kit-commercial
+Changes / notes: Pack title, creator and license documented by the bundled License.txt. Original models, materials and textures; previews generated from model geometry at runtime. Original license: frontend/public/district/kenney/commercial-2.1/License.txt.
+
+Midnight District: City Kit (Industrial) 2.0 — Kenney
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://kenney.nl/assets/city-kit-industrial
+Changes / notes: Pack title, creator and license documented by the bundled License.txt. Original models, materials and textures; previews generated from model geometry at runtime. Original license: frontend/public/district/kenney/industrial-2.0/License.txt.
+
+Midnight District: Nature Kit 2.1 — Kenney
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://www.kenney.nl
+Changes / notes: Pack title, creator and license documented by the bundled License.txt. Original models, materials and textures; previews generated from model geometry at runtime. Original license: frontend/public/district/kenney/nature-2.1/License.txt.
+
+Midnight District: City Kit (Roads) 2.2 — Kenney
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://kenney.nl/assets/city-kit-roads
+Changes / notes: Pack title, creator and license documented by the bundled License.txt. Original models, materials and textures; previews generated from model geometry at runtime. Original license: frontend/public/district/kenney/roads-2.2/License.txt.
+
+Midnight District: City Kit (Suburban) 2.0 (updated pack) — Kenney
+License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://kenney.nl/assets/city-kit-suburban
+Changes / notes: Pack title, creator and license documented by the bundled License.txt. Original models, materials and textures; previews generated from model geometry at runtime. Original license: frontend/public/district/kenney/suburban-2.0/License.txt.
+
 Midnight District: Kenney Watercraft Kit 2.1 — Kenney
 License: CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
 Source: https://kenney.nl/assets/watercraft-pack
