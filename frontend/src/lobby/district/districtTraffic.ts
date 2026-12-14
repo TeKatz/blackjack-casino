@@ -1,3 +1,4 @@
+import {busAgentBudget,freightAgentBudget,serviceAgentBudget} from './districtScaling';
 import {NEIGHBORS,cellKey,isRoad,isAccessRoad,roadAllows,roadSpeed,at,accessRoadKeys,accessLinks,SERVICE_RULES} from './districtModel';
 import type {Cell,City,Lot,ModelAsset,RoadKind} from './districtModel';
 import type {Shipment} from './districtMarket';
@@ -210,6 +211,7 @@ export class DistrictTraffic{
  private accumulator=0;
  private spawnClock=0;
  private essentialClock=0;
+ private essentialTurn=0;
  private density:TrafficDensity=DEFAULT_TRAFFIC_DENSITY;
  private readonly load=new TrafficLoadController();
  private civilianSpawn=.42;
@@ -315,7 +317,7 @@ export class DistrictTraffic{
   return true;
  }
  private serviceTrip(active:number,busy:ReadonlySet<string>):Trip|null{
-  const g=this.graph,plan=this.services;if(!g||!plan?.dispatch.length||this.serviceClock<3.2)return null;
+  const g=this.graph,plan=this.services;if(!g||!plan?.dispatch.length||this.serviceClock<Math.max(1.2,3.2/Math.sqrt(Math.max(1,this.serviceLimit/8))))return null;
   if(active>=this.serviceLimit)return null;
   const pairs=plan.dispatch;
   for(let i=0;i<Math.min(24,pairs.length);i++){
@@ -326,7 +328,7 @@ export class DistrictTraffic{
   return null;
  }
  private busTrip(occupied:ReadonlySet<string>):Trip|null{
-  if(!this.busLines.length||this.busClock<1.6||occupied.size>=this.busLimit)return null;
+  if(!this.busLines.length||this.busClock<Math.max(.55,1.6/Math.sqrt(Math.max(1,this.busLimit/6)))||occupied.size>=this.busLimit)return null;
   for(let i=0;i<this.busLines.length;i++){const line=this.busLines[this.busCursor++%this.busLines.length];if(occupied.has(line.key))continue;
    const reverse=this.busDirections.get(line.key)??false;
    return {origin:reverse?line.to:line.from,destination:reverse?line.from:line.to,route:reverse?line.reverse:line.route,kind:'delivery',bus:{key:line.key,riders:line.riders}};
@@ -339,7 +341,10 @@ export class DistrictTraffic{
   if(essential){
    const cargo:Shipment[]=[],busy=new Set<string>(),buses=new Set<string>();let serviceCount=0;
    for(const a of this.agents){if(a.cargo)cargo.push(a.cargo);if(a.service){serviceCount++;busy.add(cellKey(a.origin));}if(a.bus)buses.add(a.bus.key);}
-   trip=this.serviceTrip(serviceCount,busy)??this.busTrip(buses)??(this.freight&&cargo.length<this.freightLimit?this.freight.next(this.graph,cargo):null);
+   const freight=()=>this.freight&&cargo.length<this.freightLimit?this.freight.next(this.graph!,cargo):null;
+   const service=()=>this.serviceTrip(serviceCount,busy),bus=()=>this.busTrip(buses);
+   const priority=this.essentialTurn++%4;
+   trip=priority===0?service()??freight()??bus():priority===2?bus()??freight()??service():freight()??service()??bus();
   }else if(this.civilian&&this.eligible&&this.agents.length<this.limit){
    let count=0;for(const a of this.agents)if(!a.cargo&&!a.service&&!a.bus)count++;
    if(count<this.civilianLimit)trip=this.makeTrip();
@@ -396,9 +401,9 @@ export class DistrictTraffic{
   // Separate role budgets. Freight slots never become civilian cars.
   const tripPopulation=populationPlan?Math.min(residents,populationPlan.commutingWorkers*3+(g.shops.length?residents*.5:0)):residents;
   const preset=TRAFFIC_PRESETS[this.density];
-  this.freightLimit=freight?Math.min(preset.freight,Math.max(1,Math.ceil(residents/100)+Math.floor(g.industry.length/4)),Math.max(1,Math.floor(g.roads.size*.35))):0;
-  this.serviceLimit=services?.dispatch.length?Math.min(preset.service,Math.max(1,Math.floor(residents/180)),Math.max(1,Math.floor(g.roads.size*.12))):0;
-  this.busLimit=Math.min(6,busLines.length);
+  this.freightLimit=freight?freightAgentBudget(residents,g.roads.size,g.industry.length+g.shops.length,preset.max,preset.freight):0;
+  this.serviceLimit=services?.dispatch.length?serviceAgentBudget(residents,g.roads.size,services.facilities.size,preset.max,preset.service):0;
+  this.busLimit=Math.min(busLines.length,busAgentBudget(residents,g.roads.size,busLines.length+1,preset.max));
   const protectedSlots=this.freightLimit+this.serviceLimit+this.busLimit;
   this.civilianLimit=civilian?Math.floor(Math.min(Math.max(0,preset.max-protectedSlots),trafficLimit(tripPopulation,g.roads.size,g.homes.length+g.work.length,this.density))*this.load.scale):0;
   this.limit=this.civilianLimit+protectedSlots;
@@ -418,5 +423,5 @@ export class DistrictTraffic{
  get serviceStats(){return {active:this.agents.filter(a=>!!a.service).length,waiting:this.agents.filter(a=>!!a.service&&a.wait>.2).length,completed:this.serviceCompleted,cancelled:this.serviceCancelled,averageSeconds:this.serviceCompleted?Math.round(this.serviceSeconds/this.serviceCompleted*10)/10:0};}
  get busStats(){return {active:this.agents.filter(a=>a.bus).length,riders:this.busRiders,completed:this.busCompleted};}
  get stats(){return {vehicles:this.agents.length,completed:this.completed,rerouted:this.rerouted,cancelled:this.cancelled};}
- reset(){this.load.reset();this.shipmentSnapshot=null;this.essentialClock=0;this.closedCrossings=new Set();this.busLines=[];this.busLimit=0;this.busClock=0;this.busCursor=0;this.busRiders=0;this.busCompleted=0;this.busDirections.clear();this.city=null;this.graph=null;this.agents=[];this.claims.clear();this.last=null;this.accumulator=0;this.spawnClock=0;this.eligible=false;this.limit=0;this.civilianLimit=0;this.freightLimit=0;this.serviceLimit=0;this.completed=0;this.rerouted=0;this.cancelled=0;this.freightCompleted=0;this.freightCancelled=0;this.freight=undefined;this.population=undefined;this.services=undefined;this.serviceClock=0;this.serviceCursor=0;this.serviceCompleted=0;this.serviceCancelled=0;this.serviceSeconds=0;}
+ reset(){this.load.reset();this.shipmentSnapshot=null;this.essentialClock=0;this.essentialTurn=0;this.closedCrossings=new Set();this.busLines=[];this.busLimit=0;this.busClock=0;this.busCursor=0;this.busRiders=0;this.busCompleted=0;this.busDirections.clear();this.city=null;this.graph=null;this.agents=[];this.claims.clear();this.last=null;this.accumulator=0;this.spawnClock=0;this.eligible=false;this.limit=0;this.civilianLimit=0;this.freightLimit=0;this.serviceLimit=0;this.completed=0;this.rerouted=0;this.cancelled=0;this.freightCompleted=0;this.freightCancelled=0;this.freight=undefined;this.population=undefined;this.services=undefined;this.serviceClock=0;this.serviceCursor=0;this.serviceCompleted=0;this.serviceCancelled=0;this.serviceSeconds=0;}
 }

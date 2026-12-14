@@ -1,10 +1,11 @@
+import {MAX_AIRCRAFT_AGENTS,airAgentBudget,flightPassengers} from './districtScaling';
 import {at,cellKey,NEIGHBORS,isAirport,isAccessRoad,roadMask} from './districtModel';
 import type {Cell,City,Lot} from './districtModel';
 import {roadHeight,landscapeKey} from './districtTerrain';
 import type {Landscape} from './districtTerrain';
 import type {World,Metrics} from './districtEconomy';
 
-export const MIN_RUNWAY=8,MAX_AIRCRAFT=4;
+export const MIN_RUNWAY=8,MAX_AIRCRAFT=MAX_AIRCRAFT_AGENTS;
 export const MAX_RUNWAY_GRADE=.36;
 const distance=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 const neighbors=(c:Cell)=>NEIGHBORS.map(d=>({x:c.x+d.x,z:c.z+d.z}));
@@ -13,6 +14,8 @@ const roadConnected=(city:City,lot:Lot)=>neighbors(lot).some(c=>{const r=at(city
 export type AirportStatus='short-runway'|'uneven-runway'|'no-taxiway'|'no-gate'|'no-terminal'|'no-tower'|'no-road'|'no-staff'|'no-power'|'ready';
 type AirportRoute={id:string;network:string;runway:readonly Lot[];taxi:readonly Cell[];gate:Lot;terminal:Lot;tower:Lot;keys:readonly string[]};
 export type AirportPlan={routes:readonly AirportRoute[];status:ReadonlyMap<string,AirportStatus>;online:number};
+const networkCounts=new WeakMap<AirportPlan,number>();
+function networkCount(plan:AirportPlan){let n=networkCounts.get(plan);if(n===undefined){n=new Set(plan.routes.map(r=>r.network)).size;networkCounts.set(plan,n);}return n;}
 const EMPTY_PLAN:AirportPlan={routes:[],status:new Map(),online:0};
 type Topology={routes:AirportRoute[];status:Map<string,AirportStatus>};
 const cached=new WeakMap<City,{land:string;topology:Topology}>();
@@ -144,12 +147,13 @@ export class DistrictAir{
   if(paused){this.last=null;return this.flights.map(pose);}
   const dt=this.last===null?0:Math.min(.25,Math.max(0,(now-this.last)/1000));this.last=now;this.clock+=dt;
   for(let i=this.flights.length-1;i>=0;i--){const f=this.flights[i];f.elapsed+=dt;while(f.elapsed>=f.segments[f.index].duration){f.elapsed-=f.segments[f.index].duration;f.index++;if(f.index===f.segments.length){this.flights.splice(i,1);this.cooldown.set(f.route.network,this.clock+5);completed(f.passengers);break;}}}
-  if(this.flights.length<MAX_AIRCRAFT&&plan.routes.length){
+  const limit=airAgentBudget(networkCount(plan),w.population,w.mode==='sandbox');
+  if(this.flights.length<limit&&plan.routes.length){
    // One plane per connected taxi network and runway. No crossing or stand conflicts.
    for(let i=0;i<plan.routes.length;i++){
     const r=plan.routes[(this.cursor+i)%plan.routes.length],blocked=this.flights.some(f=>f.route.network===r.network||f.route.keys.some(k=>r.keys.includes(k)));
     if(blocked||(this.cooldown.get(r.network)??0)>this.clock)continue;
-    const passengers=Math.min(96,Math.floor(w.population/160));if(!passengers&&w.mode!=='sandbox')continue;
+    const passengers=flightPassengers(w.population,limit);if(!passengers&&w.mode!=='sandbox')continue;
     this.flights.push({route:r,segments:segments(r,w),index:0,elapsed:0,passengers});this.cursor=(this.cursor+i+1)%plan.routes.length;break;
    }
   }

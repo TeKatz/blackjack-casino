@@ -5,9 +5,12 @@ import {jobsFor} from './districtNeighborhood';
 import {trafficGraph} from './districtTraffic';
 import {GOODS,recipes,stock,nodeStock,initialMarket} from './districtMarket';
 import type {Good,Stock} from './districtMarket';
+import type {IndustrySpecialization} from './districtZones';
 import {utilityDemand} from './districtUtilities';
 import {projectRemaining} from './districtProjects';
-import {canUnlockBuilding,systemAvailable} from './districtFlow';
+import {projectPlanningRate} from './districtScaling';
+import {researchCenter,researchRemaining} from './districtResearch';
+import {canUnlockBuilding,systemAvailable,utilityTransition} from './districtFlow';
 import {chapterCareer,chapterReached} from './districtChapters';
 import {railFreightSupply,railRegionalGroups} from './districtRail';
 import {waterFreightSupply,waterRegionalGroups} from './districtWater';
@@ -33,7 +36,7 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
  const component=(c:Cell)=>{const l=links.get(cellKey(c));if(l)return graph.roads.get(l.road)?.component;const keys=accessRoadKeys(city,{...c,kind:'house-a',rotation:0});return keys.length?graph.roads.get(keys[0])?.component:undefined;};
  for(const r of graph.roads.values())group(r.component).roadCount++;
  for(const c of gatewayCells(w.size)){const r=graph.roads.get(cellKey(c));if(r)group(r.component).external=regionalTradeAvailable(w);}
- const state=w.market??initialMarket();
+ const state=w.market??initialMarket(),specializations=new Map((w.zones??[]).flatMap(z=>z.specialization?[[cellKey(z),z.specialization] as const]:[]));
  const add=(lot:Lot,pending:boolean)=>{
   if(isRoad(lot.kind)||lot.kind==='farm-field')return;
   const key=cellKey(lot),roads=accessRoadKeys(city,lot),id=roads.length?graph.roads.get(roads[0])?.component:component(lot);
@@ -45,7 +48,14 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
   if(lot.kind==='shop'){g.retail+=32;g.shops++;}
   else if(isOffice(lot.kind))g.officeJobs+=jobs;
   else if(recipe&&!recipe.warehouse)g.industryJobs+=jobs;
-  if(recipe){if(!recipe.warehouse&&GOODS.some(k=>recipe.output[k]>0))g.producers.push(lot.kind);const inv=nodeStock(state,key,lot.kind),factor=pending?1:Math.max(.35,m.population.staffing.get(key)??0);
+  const special=specializations.get(key);
+  if(recipe&&special){
+   // Closed districts participate in the public economy only through their
+   // finished product. Internal intermediates are neither public supply nor
+   // public input demand. Only the warehouse's stock is externally usable.
+   g.supply[special.product]+=recipe.output[special.product];
+   if(!pending&&lot.kind==='district-storage')g.inventory[special.product]+=nodeStock(state,key,lot.kind).output[special.product];
+  }else if(recipe){if(!recipe.warehouse&&GOODS.some(k=>recipe.output[k]>0))g.producers.push(lot.kind);const inv=nodeStock(state,key,lot.kind),factor=pending?1:Math.max(.35,m.population.staffing.get(key)??0);
    for(const k of GOODS){g.supply[k]+=recipe.output[k];g.demand[k]+=recipe.input[k]*factor;if(!pending)g.inventory[k]+=inv.output[k];}
   }
  };
@@ -60,10 +70,11 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
  const totalResidents=[...groups.values()].reduce((n,g)=>n+g.residents,0);
  const totalRoads=[...groups.values()].reduce((n,g)=>n+g.roadCount,0);
  const externalGroups=[...groups.values()].filter(g=>g.external&&g.jobs+g.pendingJobs+g.housing>0);
- const externalWeight=externalGroups.reduce((n,g)=>n+Math.max(1,g.workers),0);
+ const externalWeight=externalGroups.reduce((n,g)=>n+Math.max(1,g.workers),0),externalWorkers=externalGroups.reduce((n,g)=>n+g.workers,0);
+ const center=researchCenter(w),researchRoad=center?accessRoadKeys(city,center).find(k=>graph.roads.has(k)):undefined,researchComponent=researchRoad?graph.roads.get(researchRoad)?.component:undefined,transition=utilityTransition(w);
  for(const g of groups.values()){
   // Allocate the same fixed regional allowance proportionally to deficits.
-  for(const k of ['power','water'] as const){const localGap=Math.max(0,g.utilities[k]-g.capacity[k]),regional=100*(deficits[k]?localGap/deficits[k]:totalResidents?g.residents/totalResidents:g.roadCount/Math.max(1,totalRoads));g.capacity[k]+=regional;}
+  for(const k of ['power','water'] as const){const localGap=Math.max(0,g.utilities[k]-g.capacity[k]),regional=Math.max(100,deficits[k]*transition[k])*(deficits[k]?localGap/deficits[k]:totalResidents?g.residents/totalResidents:g.roadCount/Math.max(1,totalRoads));g.capacity[k]+=regional;}
   const residents=g.residents+Math.min(g.pendingHousing+Math.max(0,g.housing-g.residents),Math.max(8,g.residents*.10));
   g.demand.food+=residents*.32;g.demand.consumer+=residents*.22;
   // Reachable upstream production is a fixed point starting at actual stock,
@@ -82,7 +93,8 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
    if(!changed)break;
   }
   const project=w.projects?.active;
-  if(project&&!w.projects?.paused&&g.external&&externalWeight)for(const k of GOODS)g.demand[k]+=Math.min(45,projectRemaining(w,project,k)/8)*Math.max(1,g.workers)/externalWeight;
+  if(project&&!w.projects?.paused&&g.external&&externalWeight)for(const k of GOODS)g.demand[k]+=projectPlanningRate(projectRemaining(w,project,k),externalWorkers)*Math.max(1,g.workers)/externalWeight;
+  if(center&&g.id===researchComponent)for(const k of GOODS)g.demand[k]+=projectPlanningRate(researchRemaining(w,k),g.workers,true);
   refreshShortages(w,g);
  }
  const plan:GrowthPlan={groups,component,pendingJobs:[...groups.values()].reduce((n,g)=>n+g.pendingJobs,0),pendingHousing:[...groups.values()].reduce((n,g)=>n+g.pendingHousing,0),freeWorkers:[...groups.values()].reduce((n,g)=>n+Math.max(0,g.workers-g.jobs-g.pendingJobs),0),potential:{residential:0,commercial:0,industrial:0}};
@@ -113,7 +125,7 @@ function refreshShortages(w:World,g:GrowthGroup){
 export function growthBatch(w:World,m:Metrics):GrowthPlan{
  const base=planGrowth(w,m);return {...base,groups:new Map(base.groups)};
 }
-export function reserveGrowth(w:World,plan:GrowthPlan,lot:Lot):void{
+export function reserveGrowth(w:World,plan:GrowthPlan,lot:Lot,special?:IndustrySpecialization):void{
  const id=plan.component(lot),old=id===undefined?undefined:plan.groups.get(id);if(id===undefined||!old)return;
  const g:GrowthGroup={...old,demand:{...old.demand},supply:{...old.supply},viableSupply:{...old.viableSupply},shortage:{...old.shortage},utilities:{...old.utilities}};
  const forecastResidents=(group:GrowthGroup)=>group.residents+Math.min(group.pendingHousing+Math.max(0,group.housing-group.residents),Math.max(8,group.residents*.10));
@@ -125,7 +137,8 @@ export function reserveGrowth(w:World,plan:GrowthPlan,lot:Lot):void{
  if(lot.kind==='shop'){g.retail+=32;g.shops++;}
  else if(isOffice(lot.kind))g.officeJobs+=jobs;
  else if(recipe&&!recipe.warehouse)g.industryJobs+=jobs;
- if(recipe){
+ if(recipe&&special)g.supply[special.product]+=recipe.output[special.product];
+ else if(recipe){
   const viable=!recipe.warehouse&&(g.external||GOODS.every(k=>!recipe.input[k]||g.viableSupply[k]>=Math.min(3,recipe.input[k]*.25)));
   for(const k of GOODS){g.supply[k]+=recipe.output[k];g.demand[k]+=recipe.input[k];if(viable)g.viableSupply[k]+=recipe.output[k];}
  }

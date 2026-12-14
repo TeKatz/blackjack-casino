@@ -1,4 +1,4 @@
-import {initialResearch,decodeResearch,researchAvailable} from './districtResearch';
+import {initialResearch,decodeResearch,researchAvailable,researchCenter,researchRemaining} from './districtResearch';
 import type {ResearchState} from './districtResearch';
 import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,isOriginalGateway,isPublicRoute,isPublicRail,accessCity,accessLinks,isRail,hasRail,roadAllows,railAllows,isRailStation,stationLots,stationAnchor,stationTrackCell,isWaterBuilding,isWaterDecoration,isShoreBuilding,isDistrictIndustry,isResearch,researchCells,researchAnchor,isService,serviceRules,serviceTier,nextServiceTier} from './districtModel';
 import type {Cell,City,Kind,Lot,ServiceTier} from './districtModel';
@@ -9,10 +9,11 @@ import {landValues,eligibleDevelopment,evolveCity,awardMilestones,decodeMileston
 import type {UrbanReport,MilestoneId} from './districtUrban';
 import type {ServiceReport} from './districtServices';
 import type {PopulationReport} from './districtPopulation';
-import {initialMarket,marketReport,stepMarket,decodeMarket,recipes} from './districtMarket';
+import {initialMarket,marketReport,stepMarket,decodeMarket,recipes,GOODS,stock} from './districtMarket';
 import {utilityReport} from './districtUtilities';
 import type {UtilityReport} from './districtUtilities';
-import {decodeProjects} from './districtProjects';
+import {decodeProjects,projectRemaining} from './districtProjects';
+import {projectPlanningRate,housingArrivalWeight,housingArrivalHeadroom} from './districtScaling';
 import {canUnlockBuilding,growthPace,utilityTransition,starterRetailSupport,systemAvailable} from './districtFlow';
 import type {ProjectState} from './districtProjects';
 import {chapterCareer,chapterIndex,recordChapterGoals,decodeChapterGoals,migrateChapterProgress,FINAL_CHAPTER,ensureChapterBaseline,migrateChapterBalance} from './districtChapters';
@@ -64,7 +65,9 @@ function computeMetrics(w:World):Metrics{
  const employment=workers?Math.round(employed/workers*100):0;
  const state=w.market??initialMarket();
  const pendingHousing=(w.construction??[]).reduce((n,o)=>n+building(o.lot.kind).capacity,0),pendingJobs=(w.construction??[]).reduce((n,o)=>n+jobsFor(o.lot.kind,o.lot.serviceTier),0);
- const market=marketReport(city,w.population,capacity,workers,employed,state,Math.min(100,neighborhoodHappiness+12*services.quality),population.staffing,pendingHousing,pendingJobs);
+ const projectDemand=stock(),project=w.projects?.active,center=researchCenter(w);
+ for(const good of GOODS)projectDemand[good]=(project&&!w.projects?.paused?projectPlanningRate(projectRemaining(w,project,good),workers):0)+(center?projectPlanningRate(researchRemaining(w,good),workers,true):0);
+ const market=marketReport(city,w.population,capacity,workers,employed,state,Math.min(100,neighborhoodHappiness+12*services.quality),population.staffing,pendingHousing,pendingJobs,projectDemand,(w.construction??[]).filter(o=>o.lot.kind==='shop').length*32);
  // Before industrial zoning opens, commercial demand also reflects the need
  // for new jobs. Existing vacancies and construction already cover that need.
  if(!systemAvailable(w,'goods')){
@@ -77,8 +80,8 @@ function computeMetrics(w:World):Metrics{
  const employmentBoost=.70+.50*(workers?employed/workers:1);
  const urban=landValues(city,services),qualityContext={population,services,utilities,urban};
  const qualityFactor=(key:string)=>chapterCareer(w)&&chapterIndex(w)>=1 ? .76+.24*homeDevelopmentQuality(qualityContext,key)/100 : 1;
- const potential=weights.reduce((sum,h)=>sum+qualityFactor(cellKey(h.l))*(h.road?1.8:.6)*(h.green?1.2:1)*(1+Math.min(.15,h.n.same*.05)+(h.n.commerce?.05:0))*(1-h.noise/100),0)*employmentBoost*(1+.18*services.quality)*(.85+.15*market.coverage)*(.70+.30*utilities.quality)*(1+(10-state.taxes.residential)*.025);
- const immigration=w.population>=capacity?0:potential*growthPace(w)*Math.min(1,Math.max(.25,(capacity-w.population)/Math.max(1,capacity)*2));
+ const potential=weights.reduce((sum,h)=>sum+qualityFactor(cellKey(h.l))*housingArrivalWeight(h.cap,w.population)*(h.road?1.8:.6)*(h.green?1.2:1)*(1+Math.min(.15,h.n.same*.05)+(h.n.commerce?.05:0))*(1-h.noise/100),0)*employmentBoost*(1+.18*services.quality)*(.85+.15*market.coverage)*(.70+.30*utilities.quality)*(1+(10-state.taxes.residential)*.025);
+ const immigration=w.population>=capacity?0:potential*growthPace(w)*housingArrivalHeadroom(w.population,capacity,jobs+pendingJobs-workers);
  const emigration=w.population>0&&state.taxes.residential>=14&&happiness<58?Math.min(w.population*.005,homes.length*.2):0;
  const growth=immigration-emigration;
  urban.eligible=eligibleDevelopment(w,{population,employment,market,urban}).length;

@@ -10,6 +10,8 @@ import type {Good} from './districtMarket';
 import {industryBlueprintUnlocked} from './districtProjects';
 import {planGrowth,assessGrowth,industryFit,growthBatch,reserveGrowth} from './districtGrowth';
 import type {GrowthPlan,GrowthDecision,GrowthReason} from './districtGrowth';
+import {ZONE_GROWTH_INTERVAL,zoneConstructionLimits} from './districtScaling';
+export {ZONE_GROWTH_INTERVAL,zoneConstructionLimits} from './districtScaling';
 
 export const ZONE_TYPES=['residential','commercial','industrial'] as const;
 export type ZoneType=typeof ZONE_TYPES[number];
@@ -120,10 +122,6 @@ export function growthSummary(w:World,m:Metrics){
 }
 // Construction starts every two simulation seconds. Mature cities can run
 // multiple projects concurrently; small settlements still grow at a modest pace.
-export const ZONE_GROWTH_INTERVAL=2;
-export function zoneConstructionLimits(population:number){
- return {starts:Math.min(8,2+Math.floor(Math.max(0,population)/1800)),concurrent:Math.min(32,4+Math.floor(Math.max(0,population)/500))};
-}
 export function growZones(w:World,m:Metrics):World{
  if(!w.zones?.length)return w;
  const orders=w.construction??[],limits=zoneConstructionLimits(w.population);
@@ -165,10 +163,11 @@ export function growZones(w:World,m:Metrics):World{
    if(!best||score>best.score)best={queue:q,lot:{x:z.x,z:z.z,kind,rotation:0,developer:true},score};
   }
   if(!best)break;
+  const special=best.queue.sites[best.queue.cursor].zone.specialization;
   best.queue.cursor++;best.queue.developed++;
   const lot=best.lot,duration=definition(lot.kind).cost>=2000?8:3;
   added.push({lot,readyAt:w.seconds+duration});
-  reserveGrowth(w,plan,lot);
+  reserveGrowth(w,plan,lot,special);
   // Only the affected component's candidate scores have changed.
   const cache=candidateCache.get(plan);if(cache)for(const type of ZONE_TYPES)for(const density of [1,2,3])cache.delete(best.queue.component+'|'+type+'|'+density);
  }

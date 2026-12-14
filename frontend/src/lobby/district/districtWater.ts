@@ -1,3 +1,4 @@
+import {waterCargoCapacity,transportFeederTarget,exportSurplus,waterAgentBudget} from './districtScaling';
 import {accessCity,accessRoadKeys,cellKey,networkCity,isShoreBuilding} from './districtModel';
 import type {Cell,Lot} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
@@ -66,10 +67,10 @@ export function waterFeederTargets(w:World,m:Context,active:readonly Shipment[])
  const result=new Map<string,Stock>();if(!w.city.some(l=>l.kind==='cargo-harbor'))return result;
  const {network,ports}=operatingWater(w,m),harbors=ports.filter(p=>p.lot.kind==='cargo-harbor'),f=freightContext(w,active);
  for(const a of harbors){const targets=stock(),external=regionalAllowed(w)&&!!regionalWaterRoute(network,a);
-  for(const b of harbors){if(a===b||!waterRoute(network,a.berth,b.berth))continue;const shared=a.roadGroups.some(id=>b.roadGroups.includes(id));if(shared&&waterDistance(a.lot,b.lot)<12)continue;
-   for(const g of GOODS)targets[g]=Math.min(160,targets[g]+Math.max(0,f.demand(b,g,shared)-f.inventory(b)[g]-reserve(active,b.key,g,'to')));
+  for(const b of harbors){if(a===b)continue;const route=waterRoute(network,a.berth,b.berth);if(!route)continue;const shared=a.roadGroups.some(id=>b.roadGroups.includes(id));if(shared&&waterDistance(a.lot,b.lot)<12)continue;
+   for(const g of GOODS)targets[g]=Math.min(inputTarget(a.lot.kind,g),targets[g]+Math.min(waterCargoCapacity(route.length,inputTarget(b.lot.kind,g)),Math.max(0,f.demand(b,g,shared)-f.inventory(b)[g]-reserve(active,b.key,g,'to'))));
   }
-  if(external)for(const g of GOODS)if(f.producer(a,g))targets[g]=Math.min(320,Math.max(targets[g],Math.min(160,f.demand(a,g))+Math.min(160,Math.max(48,f.projectNeed(g)))));
+  if(external)for(const g of GOODS)if(f.producer(a,g))targets[g]=Math.max(targets[g],transportFeederTarget(inputTarget(a.lot.kind,g),f.demand(a,g),f.projectNeed(g),160));
   if(GOODS.some(g=>targets[g]>=3))result.set(a.key,targets);
  }
  return result;
@@ -90,15 +91,15 @@ function cargoOrder(w:World,plan:WaterPlan,active:readonly Shipment[],allow:(a:W
  for(const a of harbors){if(origin&&a.key!==origin)continue;const inv=f.inventory(a);
   for(const b of harbors){if(a===b||destination&&b.key!==destination)continue;const shared=a.roadGroups.some(id=>b.roadGroups.includes(id));if(shared&&waterDistance(a.lot,b.lot)<12)continue;
    const route=waterRoute(plan.network,a.berth,b.berth);if(!route)continue;const target=f.inventory(b);
-   for(const g of GOODS){const incoming=reserve(active,b.key,g,'to'),amount=Math.min(160,inputTarget(b.lot.kind,g)-target[g]-incoming,f.demand(b,g,shared)-target[g]-incoming,inv[g]-reserve(active,a.key,g,'from')-Math.min(16,f.demand(a,g,true)));
+   for(const g of GOODS){const incoming=reserve(active,b.key,g,'to'),amount=Math.min(waterCargoCapacity(route.length,Math.min(inputTarget(a.lot.kind,g),inputTarget(b.lot.kind,g))),inputTarget(b.lot.kind,g)-target[g]-incoming,f.demand(b,g,shared)-target[g]-incoming,inv[g]-reserve(active,a.key,g,'from')-Math.min(16,f.demand(a,g,true)));
     if(amount>=3)offer(a,b,route,{from:a.key,to:b.key,fromKind:a.lot.kind,toKind:b.lot.kind,good:g,amount},false);}
   }
   if(destination||origin||!regionalAllowed(w))continue;const route=regionalWaterRoute(plan.network,a);if(!route)continue;
-  for(const g of GOODS){const incoming=reserve(active,a.key,g,'to'),outgoing=reserve(active,a.key,g,'from'),need=f.demand(a,g),amount=Math.min(160,inputTarget(a.lot.kind,g)-inv[g]-incoming,need-inv[g]-incoming-f.supply(a,g));
+  for(const g of GOODS){const incoming=reserve(active,a.key,g,'to'),outgoing=reserve(active,a.key,g,'from'),need=f.demand(a,g),harborCapacity=inputTarget(a.lot.kind,g),load=waterCargoCapacity(route.length,harborCapacity),amount=Math.min(load,harborCapacity-inv[g]-incoming,need-inv[g]-incoming-f.supply(a,g));
    if(amount>=3)offer(a,undefined,route,{from:null,to:a.key,fromKind:null,toKind:a.lot.kind,good:g,amount},true);
-   if(!f.producer(a,g))continue;const remaining=f.projectNeed(g),surplus=inv[g]-outgoing-Math.min(need,160);
-   if(f.project&&remaining>0&&surplus>=Math.min(3,remaining))offer(a,undefined,route,{from:a.key,to:null,fromKind:a.lot.kind,toKind:null,good:g,amount:Math.min(160,surplus,remaining),projectId:f.project},true);
-   else if(remaining<=0&&surplus>=24&&!(f.project&&!w.projects?.paused&&projectRemaining(w,f.project,g)>0))offer(a,undefined,route,{from:a.key,to:null,fromKind:a.lot.kind,toKind:null,good:g,amount:Math.min(160,surplus)},true);
+   if(!f.producer(a,g))continue;const remaining=f.projectNeed(g),surplus=exportSurplus(inv[g],outgoing,need,harborCapacity);
+   if(f.project&&remaining>0&&surplus>=Math.min(3,remaining))offer(a,undefined,route,{from:a.key,to:null,fromKind:a.lot.kind,toKind:null,good:g,amount:Math.min(load,surplus,remaining),projectId:f.project},true);
+   else if(remaining<=0&&surplus>=24&&!(f.project&&!w.projects?.paused&&projectRemaining(w,f.project,g)>0))offer(a,undefined,route,{from:a.key,to:null,fromKind:a.lot.kind,toKind:null,good:g,amount:Math.min(load,surplus)},true);
   }
  }
  return preferProject?projectBest??best:best??projectBest;
@@ -176,7 +177,8 @@ export class DistrictWater{
   if(!settled)for(const b of this.boats)if(b.model==='ship-cargo-c'&&!b.regional&&!b.moving&&!b.cargo&&b.from.port&&b.to.port){
    const order=cargoOrder(w,plan,[...otherCargo,...this.activeShipments],()=>true,false,b.from.key,b.to.key);if(order)b.cargo=order.shipment;
   }
-  if(this.clock>=1.8&&!settled&&this.boats.length<12){this.clock=0;
+  const fleetBudget=waterAgentBudget(plan.ports.length);
+  if(this.clock>=Math.max(.8,1.8/Math.sqrt(Math.max(1,fleetBudget/12)))&&!settled&&this.boats.length<fleetBudget){this.clock=0;
    const reservedPorts=new Set(this.boats.flatMap(b=>[b.from,b.to].flatMap(e=>e.port?[e.key]:[]))),available=(a:WaterPort,b?:WaterPort)=>!reservedPorts.has(a.key)&&(!b||!reservedPorts.has(b.key));
    const ferry=()=>{for(let i=0;i<plan.lines.length;i++){const l=plan.lines[this.cursor++%plan.lines.length];if(!available(l.from,l.to)||!routeClear(l.route))continue;return createBoat(l.key,'ship-ocean-liner-small',endpoint(l.from),endpoint(l.to),l.route,l.riders);}return null;};
    const cargo=()=>{const order=cargoOrder(w,plan,[...otherCargo,...this.activeShipments],(a,b,route)=>available(a,b)&&routeClear(route),this.turn%3===0);if(!order)return null;

@@ -147,7 +147,7 @@ export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
  const railStatus=useMemo(()=>railDiagnostics(world,m,railway),[world,m,railway]);
  const waterways=useMemo(()=>waterPlan(world,m,railway.roadPopulation),[world,m,railway.roadPopulation]);
  const harborStatus=useMemo(()=>waterDiagnostics(world,m,waterways),[world,m,waterways]);
- const buses=useMemo(()=>busPlan(world,waterways.roadPopulation),[world,waterways.roadPopulation]);
+ const buses=useMemo(()=>busPlan(world,waterways.roadPopulation,TRAFFIC_PRESETS[trafficDensity].max),[world,waterways.roadPopulation,trafficDensity]);
  const showPower=systemAvailable(world,'power'),showWater=systemAvailable(world,'water'),showServices=systemAvailable(world,'services'),showGoods=systemAvailable(world,'goods'),showProjects=systemAvailable(world,'projects')&&projectAvailable(world,3);
  const chapter=chapterIndex(world),chapterData=CHAPTERS[chapter],chapterGoals=useMemo(()=>chapterCareer(world)?chapterProgress(world,m):[],[world,m]);
  const program=useMemo(()=>chapterProgramProgress(world,m),[world,m]);

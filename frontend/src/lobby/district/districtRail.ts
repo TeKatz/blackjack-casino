@@ -1,3 +1,4 @@
+import {railCargoCapacity,transportFeederTarget,exportSurplus,railAgentBudget,trainsPerLoop} from './districtScaling';
 import {accessCity,accessRoadKeys,at,cellKey,isRailStation,NEIGHBORS,networkCity,hasRail,railNeighbors,stationTrackCell,externalRailEntry,externalRailExit} from './districtModel';
 import type {Cell,City,Lot} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
@@ -124,15 +125,15 @@ export function railFeederTargets(w:World,m:Pick<Metrics,'population'|'utilities
  const groups=new Map(nodes.map(n=>[n.key,accessRoadKeys(city,n.lot).flatMap(k=>{const road=graph.roads.get(k);return road?[road.component]:[];})]));
  const result=new Map<string,Stock>();
  for(const from of terminals){const targets=stock(),external=(!chapterCareer(w)||chapterReached(w,4,2))&&network.gateways.some(g=>!!railRoute(network,from,g));
-  for(const to of terminals){if(!railLoop(network,from,to))continue;const shared=from.roadGroups.some(id=>to.roadGroups.includes(id));if(shared&&dist(from.lot,to.lot)<10)continue;
+  for(const to of terminals){const loop=railLoop(network,from,to);if(!loop)continue;const shared=from.roadGroups.some(id=>to.roadGroups.includes(id));if(shared&&dist(from.lot,to.lot)<10)continue;
    const dest=nodeStock(state,to.key,to.lot.kind).output;
    for(const good of GOODS){const need=nodes.reduce((sum,n)=>{if(n.recipe.warehouse||!groups.get(n.key)?.some(id=>to.roadGroups.includes(id))||shared&&dist(n.lot,to.lot)>8)return sum;return sum+Math.max(0,inputTarget(n.lot.kind,good)-nodeStock(state,n.key,n.lot.kind).input[good]-reservation(active,n.key,good,'to'));},0);
-    targets[good]=Math.min(120,targets[good]+Math.max(0,need-dest[good]-reservation(active,to.key,good,'to')));
+    targets[good]=Math.min(inputTarget(from.lot.kind,good),targets[good]+Math.min(railCargoCapacity(loop.length,inputTarget(to.lot.kind,good)),Math.max(0,need-dest[good]-reservation(active,to.key,good,'to'))));
    }
   }
   if(external)for(const good of GOODS){const producer=nodes.some(n=>n.recipe.output[good]>0&&(m.population.staffing.get(n.key)??0)>0&&groups.get(n.key)?.some(id=>from.roadGroups.includes(id)));if(!producer)continue;const project=w.projects?.active,need=project&&!w.projects?.paused?Math.max(0,projectRemaining(w,project,good)-active.filter(a=>a.projectId===project&&a.good===good).reduce((sum,a)=>sum+a.amount,0)):0;
    const reserve=nodes.reduce((sum,n)=>{if(n.recipe.warehouse||!groups.get(n.key)?.some(id=>from.roadGroups.includes(id)))return sum;return sum+Math.max(0,inputTarget(n.lot.kind,good)-nodeStock(state,n.key,n.lot.kind).input[good]-reservation(active,n.key,good,'to'));},0);
-   targets[good]=Math.min(240,Math.max(targets[good],Math.min(120,reserve)+(need>0?Math.min(120,Math.max(24,need)):48)));
+   targets[good]=Math.max(targets[good],transportFeederTarget(inputTarget(from.lot.kind,good),reserve,need,120));
   }
   if(GOODS.some(g=>targets[g]>=3))result.set(from.key,targets);
  }
@@ -219,7 +220,7 @@ function freightTrain(w:World,plan:RailPlan,active:readonly Shipment[],busy:Read
  let best:Train|null=null,bestAmount=0,projectBest:Train|null=null,projectAmount=0;
  for(const from of terminals)for(const to of terminals){if(from===to||stationKey&&from.key!==stationKey&&to.key!==stationKey||pair&&(from.key!==pair.from||pair.to!==undefined&&to.key!==pair.to))continue;const shared=from.roadGroups.some(id=>to.roadGroups.includes(id));if(shared&&dist(from.lot,to.lot)<10)continue;const route=railLoop(plan.network,from,to);if(!route||!acceptRoute(route,true,from))continue;const component=plan.network.tracks.get(cellKey(route[0]))!.component;
   const origin=nodeStock(state,from.key,from.lot.kind).output,dest=nodeStock(state,to.key,to.lot.kind).output;
-  for(const good of GOODS){const room=inputTarget(to.lot.kind,good)-dest[good]-reservation(active,to.key,good,'to'),need=localDemand(to,good,shared)-dest[good]-reservation(active,to.key,good,'to'),available=origin[good]-reservation(active,from.key,good,'from')-Math.min(12,localDemand(from,good,true));const amount=Math.min(120,room,need,available);
+  for(const good of GOODS){const room=inputTarget(to.lot.kind,good)-dest[good]-reservation(active,to.key,good,'to'),need=localDemand(to,good,shared)-dest[good]-reservation(active,to.key,good,'to'),available=origin[good]-reservation(active,from.key,good,'from')-Math.min(12,localDemand(from,good,true));const amount=Math.min(railCargoCapacity(route.length,Math.min(inputTarget(from.lot.kind,good),inputTarget(to.lot.kind,good))),room,need,available);
    if(amount<3||amount<=bestAmount)continue;bestAmount=amount;best=makeTrain(from,to,route,component,0,{from:from.key,to:to.key,fromKind:from.lot.kind,toKind:to.lot.kind,good,amount},true);
   }
  }
@@ -230,13 +231,13 @@ function freightTrain(w:World,plan:RailPlan,active:readonly Shipment[],busy:Read
   for(const good of GOODS){
    const demand=localDemand(terminal,good,false),incoming=reservation(active,terminal.key,good,'to'),outgoing=reservation(active,terminal.key,good,'from');
    const localOutput=nodes.reduce((sum,n)=>sum+(n.recipe.output[good]>0&&groups.get(n.key)?.some(id=>terminal.roadGroups.includes(id))?Math.max(0,nodeStock(state,n.key,n.lot.kind).output[good]-reservation(active,n.key,good,'from')):0),0);
-   const imports=Math.min(120,inputTarget(terminal.lot.kind,good)-inv[good]-incoming,demand-inv[good]-incoming-localOutput);
+   const terminalCapacity=inputTarget(terminal.lot.kind,good),load=railCargoCapacity(route.length,terminalCapacity),imports=Math.min(load,terminalCapacity-inv[good]-incoming,demand-inv[good]-incoming-localOutput);
    if(imports>=3&&imports>bestAmount){bestAmount=imports;best=makeTrain(gateway,terminal,[...route].reverse(),component,0,{from:null,to:terminal.key,fromKind:null,toKind:terminal.lot.kind,good,amount:imports});}
    const project=w.projects?.active,remaining=project&&!w.projects?.paused?projectRemaining(w,project,good)-active.filter(a=>a.projectId===project&&a.good===good).reduce((n,a)=>n+a.amount,0):0;
    if(project&&!w.projects?.paused&&remaining<=0&&projectRemaining(w,project,good)>0)continue;
    const localProducer=nodes.some(n=>n.recipe.output[good]>0&&groups.get(n.key)?.some(id=>terminal.roadGroups.includes(id)));
    if(!localProducer)continue;
-   const surplus=Math.max(0,inv[good]-outgoing-Math.min(demand,120)),amount=Math.min(120,surplus,remaining>0?remaining:Infinity);
+   const surplus=exportSurplus(inv[good],outgoing,demand,terminalCapacity),amount=Math.min(load,surplus,remaining>0?remaining:Infinity);
    if(project&&remaining>0&&amount>=Math.min(3,remaining)&&amount>projectAmount){projectAmount=amount;projectBest=makeTrain(terminal,gateway,route,component,0,{from:terminal.key,to:null,fromKind:terminal.lot.kind,toKind:null,good,amount,projectId:project});}
    else if(remaining<=0&&amount>=24&&amount>bestAmount){bestAmount=amount;best=makeTrain(terminal,gateway,route,component,0,{from:terminal.key,to:null,fromKind:terminal.lot.kind,toKind:null,good,amount});}
   }
@@ -309,11 +310,12 @@ export class DistrictRail{
    remaining.push(t);
   }
   this.trains=remaining;
-  if(this.clock>=1.5){this.clock=0;
+  const fleetBudget=railAgentBudget(plan.stations.length,plan.network.tracks.size);
+  if(this.clock>=Math.max(.75,1.5/Math.sqrt(Math.max(1,fleetBudget/8)))&&this.trains.length<fleetBudget){this.clock=0;
    const canRoute=(route:readonly Cell[],loop:boolean,freight:boolean)=>{
     const cycle=loop?route.map(cellKey).join('|'):undefined,keys=new Set(route.map(cellKey)),same=this.trains.filter(t=>cycle&&t.cycle===cycle);
-    if(same.some(t=>t.freight===freight))return false;
-    if(same.length&&route.length<8)return false;
+    if(!freight&&same.some(t=>!t.freight))return false;
+    if(same.length>=trainsPerLoop(route.length))return false;
     return !this.trains.some(t=>(!cycle||t.cycle!==cycle)&&t.route.some(c=>keys.has(cellKey(c))));
    };
    const canSpawn=(t:Train)=>!t.cycle||this.trains.every(o=>o.cycle!==t.cycle||Math.min(wrap(t.progress-o.progress,t.length),wrap(o.progress-t.progress,t.length))>Math.max(tail(t),tail(o))+1.2);
