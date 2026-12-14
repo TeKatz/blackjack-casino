@@ -1,4 +1,4 @@
-import {commercialInvestmentDemand,householdDemandScale,cargoBufferFactor,retailCapacityPerShop} from './districtScaling';
+import {commercialInvestmentDemand,householdDemandScale,cargoBufferFactor,retailCapacityPerShop,housingEmploymentFactor} from './districtScaling';
 import {cellKey,isRoad,isRail,at,isService,serviceRules,isOffice,isRecreation,isUtility,UTILITY_RULES,housingReserveTarget} from './districtModel';
 import type {City,Kind,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
@@ -117,7 +117,7 @@ export function marketReport(city:City,population:number,capacity:number,workers
  const officeStaffing=local?city.reduce((sum,l)=>sum+(isOffice(l.kind)?jobsFor(l.kind)*(local.get(cellKey(l))??0)*(analyzeCity(city).lots.get(cellKey(l))!.roads?1:.5):0),0):p.offices*staffing;
  const retailDemand=foodDemand+consumerDemand,coverage=retailDemand?clamp((r.sold.food+r.sold.consumer)/retailDemand):1,finance=finances(p,population,staffing,state.taxes,r,officeStaffing);
  const shortage=GOODS.reduce((v,g)=>v+Math.max(0,demand[g]+projectDemand[g]-r.production[g]),0),totalDemand=GOODS.reduce((v,g)=>v+demand[g]+projectDemand[g],0);
- const housingReserve=housingReserveTarget(population,p.jobs+pendingJobs-workers),vacancy=Math.max(0,capacity+pendingHousing-population),housingNeed=clamp(1-vacancy/housingReserve);
+ const housingReserve=housingReserveTarget(population,p.jobs+pendingJobs-workers),vacancy=Math.max(0,capacity+pendingHousing-population),housingNeed=clamp(1-vacancy/housingReserve)*housingEmploymentFactor(population,workers,employed+pendingJobs,pendingHousing);
  return {goods,projectDemand,finance,coverage,staffing,retailCapacity:local?p.nodes.reduce((sum,n)=>sum+(n.lot.kind==='shop'?shopRate*n.access*(local.get(n.key)??0):0),0):p.retail*buffer*staffing,storage:Math.max(1,p.storage*2*buffer),industryIncome:finance.industrial,commerceIncome:finance.commercial,demand:{residential:Math.round(housingNeed*(.8+.2*clamp(happiness/100))*100),commercial:commercialInvestmentDemand(population,workers,p.jobs+pendingJobs,(p.retail+pendingRetail)*buffer),industrial:Math.round(clamp((totalDemand?shortage/totalDemand:0)*.72+(workers?Math.max(0,workers-employed)/workers:0)*.28)*100)}};
 }
 export function stepMarket(city:City,population:number,employed:number,state:MarketState,seconds:number,local?:ReadonlyMap<string,number>,utilityFactors?:ReadonlyMap<string,number>,starterRetail=0):{state:MarketState;cash:number}{

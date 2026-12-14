@@ -13,6 +13,14 @@ export function householdRetailDemand(residents:number,cityPopulation=residents)
 export function logisticsBlend(population:number){return clamp((positive(population)-1500)/48500,0,1);}
 export function cargoBufferFactor(population:number){return 1+2*logisticsBlend(population);}
 export function retailCapacityPerShop(population:number){return 32*cargoBufferFactor(population);}
+// Preserve starter settlement growth, then require job opportunities before
+// creating more housing. Pending jobs and housing are forecast together.
+export function housingEmploymentFactor(population:number,workers:number,opportunities:number,pendingHousing=0){
+ const maturity=clamp((positive(population)-200)/800,0,1);
+ const workforce=positive(workers)+positive(pendingHousing)*.65;
+ const ratio=workforce?positive(opportunities)/workforce:1;
+ return 1-maturity+maturity*clamp((ratio-.65)/.20,0,1);
+}
 export function housingReserveTarget(residents:number,unfilledJobs=0){
  const p=positive(residents);
  return Math.max(10,Math.min(240,p*.12)+Math.max(0,p-2000)*.06+Math.min(positive(unfilledJobs)*.8,Math.max(24,p*.10)));
@@ -126,5 +134,8 @@ export function commercialInvestmentDemand(residents:number,workers:number,commi
  const retail=householdRetailDemand(residents);
  const retailPressure=retail?clamp(1-positive(committedRetail)/retail,0,1):0;
  const jobPressure=workers?clamp((workers*.8-committedJobs)/workers,0,1):0;
- return Math.round((retailPressure*.65+jobPressure*.35)*100);
+ // A shortage of jobs is itself a reason for commercial investment, even
+ // when existing shops already cover all retail demand.
+ const maturity=clamp((positive(residents)-200)/800,0,1);
+ return Math.round(100*Math.max(retailPressure*.65+jobPressure*.35,maturity*clamp(jobPressure*3,0,1)));
 }

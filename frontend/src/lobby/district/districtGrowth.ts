@@ -8,14 +8,14 @@ import type {Good,Stock} from './districtMarket';
 import type {IndustrySpecialization} from './districtZones';
 import {utilityDemand} from './districtUtilities';
 import {projectRemaining} from './districtProjects';
-import {projectPlanningRate,householdDemandScale,householdRetailDemand,retailCapacityPerShop} from './districtScaling';
+import {projectPlanningRate,householdDemandScale,householdRetailDemand,retailCapacityPerShop,housingEmploymentFactor} from './districtScaling';
 import {researchCenter,researchRemaining} from './districtResearch';
 import {canUnlockBuilding,systemAvailable,utilityTransition} from './districtFlow';
 import {chapterCareer,chapterReached} from './districtChapters';
 import {railFreightSupply,railRegionalGroups} from './districtRail';
 import {waterFreightSupply,waterRegionalGroups} from './districtWater';
 
-export type GrowthReason='ready'|'housing'|'workers'|'utilities'|'goods'|'inputs'|'road'|'locked'|'land';
+export type GrowthReason='ready'|'housing'|'employment'|'workers'|'utilities'|'goods'|'inputs'|'road'|'locked'|'land';
 export type Sector='residential'|'commercial'|'industrial';
 export type GrowthDecision={score:number;reason:GrowthReason};
 type Pair={power:number;water:number};
@@ -180,12 +180,16 @@ export function assessGrowth(w:World,m:Metrics,plan:GrowthPlan,cell:Cell,kind:Ki
  const incomingWorkers=Math.floor(Math.min(spareHousing,Math.max(6,g.residents*.10))*.65*.65);
  if(sector==='residential'){
   const starter=g.housing+g.pendingHousing<36;
-  const target=housingReserveTarget(g.residents,-labor);
+  const cityFactor=housingEmploymentFactor(w.population,m.workers,m.employed+plan.pendingJobs,plan.pendingHousing);
+  const localFactor=housingEmploymentFactor(w.population,g.workers,g.jobs+g.pendingJobs,g.pendingHousing);
+  const employmentFactor=Math.min(cityFactor,localFactor);
+  if(employmentFactor<=0)return denied('employment');
+  const target=housingReserveTarget(g.residents,-labor)*employmentFactor;
   if(!starter&&(capacity<=0||spareHousing>=target||spareHousing+capacity>Math.max(24,target*2,Math.max(0,-labor)*1.6)))return denied('housing');
   // Additional housing can cure a staffing shortage even with strained utilities.
   if(!starter&&coverage<.40&&labor>=0&&spareHousing>0)return denied('utilities');
   const pressure=starter?90:48+Math.min(36,Math.max(0,-labor)*1.1)+Math.min(12,g.residents/30);
-  return allowed(pressure*(.6+.4*coverage)-Math.max(0,capacity-target)*.25);
+  return allowed((pressure*(.6+.4*coverage)-Math.max(0,capacity-target)*.25)*employmentFactor);
  }
  if(!systemAvailable(w,'goods')&&sector==='industrial')return denied('locked');
  const starterShop=kind==='shop'&&!old&&g.shops===0&&g.housing+g.pendingHousing>=8&&g.workers+incomingWorkers>=Math.min(3,jobs);
@@ -222,6 +226,6 @@ export function assessGrowth(w:World,m:Metrics,plan:GrowthPlan,cell:Cell,kind:Ki
  return allowed((48+Math.min(42,fit.score*1.5))*coverage);
 }
 export function growthReasonLabel(reason:GrowthReason,lang:'de'|'en'){
- const labels:Record<GrowthReason,[string,string]>={ready:['Ready for investment','Bereit für Investitionen'],housing:['Housing reserve already sufficient (including construction)','Wohnraumreserve bereits ausreichend (inkl. Baustellen)'],workers:['Not enough reachable workers','Zu wenig erreichbare Arbeitskräfte'],utilities:['Utility capacity is strained','Versorgungskapazität ausgelastet'],goods:['Existing businesses cover demand','Vorhandene Betriebe decken den Bedarf'],inputs:['Missing upstream goods or import access','Vorprodukte oder Importanschluss fehlen'],road:['No street access','Kein Straßenanschluss'],locked:['Not yet unlocked','Noch nicht freigeschaltet'],land:['No vacant designated land','Keine freien ausgewiesenen Bauflächen']};
+ const labels:Record<GrowthReason,[string,string]>={ready:['Ready for investment','Bereit für Investitionen'],housing:['Housing reserve already sufficient (including construction)','Wohnraumreserve bereits ausreichend (inkl. Baustellen)'],employment:['Not enough jobs for additional residents','Zu wenige Arbeitsplätze für weitere Einwohner'],workers:['Not enough reachable workers','Zu wenig erreichbare Arbeitskräfte'],utilities:['Utility capacity is strained','Versorgungskapazität ausgelastet'],goods:['Existing businesses cover demand','Vorhandene Betriebe decken den Bedarf'],inputs:['Missing upstream goods or import access','Vorprodukte oder Importanschluss fehlen'],road:['No street access','Kein Straßenanschluss'],locked:['Not yet unlocked','Noch nicht freigeschaltet'],land:['No vacant designated land','Keine freien ausgewiesenen Bauflächen']};
  return labels[reason][lang==='de'?1:0];
 }

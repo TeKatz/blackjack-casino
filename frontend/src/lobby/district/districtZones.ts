@@ -10,7 +10,7 @@ import type {Good} from './districtMarket';
 import {industryBlueprintUnlocked} from './districtProjects';
 import {planGrowth,assessGrowth,industryFit,growthBatch,reserveGrowth} from './districtGrowth';
 import type {GrowthPlan,GrowthDecision,GrowthReason} from './districtGrowth';
-import {ZONE_GROWTH_INTERVAL,zoneConstructionLimits} from './districtScaling';
+import {ZONE_GROWTH_INTERVAL,zoneConstructionLimits,housingEmploymentFactor} from './districtScaling';
 export {ZONE_GROWTH_INTERVAL,zoneConstructionLimits} from './districtScaling';
 
 export const ZONE_TYPES=['residential','commercial','industrial'] as const;
@@ -120,7 +120,7 @@ function candidate(w:World,z:ZoneCell,m:Metrics,plan:GrowthPlan):Candidate{
  let cache=candidateCache.get(plan);if(!cache){cache=new Map();candidateCache.set(plan,cache);}
  const cacheKey=plan.component(z)+'|'+z.type+'|'+z.density,existing=cache.get(cacheKey);if(existing)return existing;
  const choices=available(w,z);let best:Candidate={decision:{score:0,reason:'locked'}};
- for(const kind of choices){const decision=assessGrowth(w,m,plan,z,kind,z.type);if(!decision.score){if(!best.kind&&(best.decision.reason==='locked'||decision.reason==='workers'||decision.reason==='inputs'&&best.decision.reason==='goods'))best={decision};continue;}
+ for(const kind of choices){const decision=assessGrowth(w,m,plan,z,kind,z.type);if(!decision.score){if(!best.kind&&(best.decision.reason==='locked'||decision.reason==='workers'||decision.reason==='employment'||decision.reason==='inputs'&&best.decision.reason==='goods'))best={decision};continue;}
   // Prefer larger permitted density only when the forecast supports it.
   const preference=POOLS[z.type][z.density].includes(kind)?3:0;
   const score=decision.score+preference;
@@ -130,7 +130,7 @@ function candidate(w:World,z:ZoneCell,m:Metrics,plan:GrowthPlan):Candidate{
 }
 export function zoneHousingReserve(w:World,z:ZoneCell,m:Metrics):{vacant:number;pending:number;target:number}|null{
  if(z.type!=='residential')return null;const p=planGrowth(w,m),id=p.component(z),g=id===undefined?undefined:p.groups.get(id);if(!g)return null;
- return {vacant:Math.max(0,g.housing-g.residents),pending:g.pendingHousing,target:Math.ceil(housingReserveTarget(g.residents,g.jobs+g.pendingJobs-g.workers))};
+ return {vacant:Math.max(0,g.housing-g.residents),pending:g.pendingHousing,target:Math.ceil(housingReserveTarget(g.residents,g.jobs+g.pendingJobs-g.workers)*Math.min(housingEmploymentFactor(w.population,m.workers,m.employed+p.pendingJobs,p.pendingHousing),housingEmploymentFactor(w.population,g.workers,g.jobs+g.pendingJobs,g.pendingHousing)))};
 }
 export function zoneGrowthReason(w:World,z:ZoneCell,m:Metrics):GrowthReason{return candidate(w,z,m,planGrowth(w,m)).decision.reason;}
 export function zoneStatus(w:World,z:ZoneCell,m:Metrics):'built'|'building'|'road'|'demand'|'ready'{
@@ -214,7 +214,11 @@ export function growZones(w:World,m:Metrics):World{
   added.push({lot,readyAt:w.seconds+duration});
   reserveGrowth(w,plan,lot,special);
   // Only the affected component's candidate scores have changed.
-  const cache=candidateCache.get(plan);if(cache)for(const type of ZONE_TYPES)for(const density of [1,2,3])cache.delete(best.queue.component+'|'+type+'|'+density);
+  const cache=candidateCache.get(plan);if(cache){for(const type of ZONE_TYPES)for(const density of [1,2,3])cache.delete(best.queue.component+'|'+type+'|'+density);
+   // Housing also shares a citywide workforce budget. Reservations can change
+   // residential eligibility in other road components in this same batch.
+   if(definition(lot.kind).capacity>0||jobsFor(lot.kind)>0)for(const key of cache.keys())if(key.includes('|residential|'))cache.delete(key);
+  }
  }
  return added.length?{...w,construction:[...orders,...added]}:w;
 }

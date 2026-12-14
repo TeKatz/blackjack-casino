@@ -16,7 +16,7 @@ import type {World} from './districtEconomy';
 import {planGrowth,assessGrowth,industryFit} from './districtGrowth';
 import {paintZone,planZone,growZones,zoneUnlocked,zoneDepth} from './districtZones';
 import {stock,initialMarket,decodeMarket,marketReport,settleShipment,inputTarget,stepMarket} from './districtMarket';
-import {householdRetailDemand,retailCapacityPerShop,roadCargoCapacity,railCargoCapacity,waterCargoCapacity} from './districtScaling';
+import {householdRetailDemand,retailCapacityPerShop,roadCargoCapacity,railCargoCapacity,waterCargoCapacity,housingEmploymentFactor,commercialInvestmentDemand} from './districtScaling';
 import {acceptProject,projectComplete,projectProgress,toggleProjectPause} from './districtProjects';
 import {roadShape,roadMask,cellKey,groundCell,cameraBasis} from './districtModel';
 describe('District foundations',()=>{
@@ -473,4 +473,20 @@ it('balances metropolitan household demand and bulk freight without inventing re
  expect(roadCargoCapacity(population,24,240)).toBeGreaterThan(roadCargoCapacity(100,24,80));
  expect(railCargoCapacity(24,720,population)).toBeGreaterThan(railCargoCapacity(24,240));
  expect(waterCargoCapacity(24,960,population)).toBeGreaterThan(waterCargoCapacity(24,320));
+});
+
+it('suppresses metropolitan housing demand when employment is low and restores it as jobs become available',()=>{
+ const residents=248632,workers=160233,employed=88128;
+ expect(housingEmploymentFactor(residents,workers,employed)).toBe(0);
+ expect(marketReport([],residents,residents,workers,employed).demand.residential).toBe(0);
+ expect(housingEmploymentFactor(residents,workers,workers*.75)).toBeCloseTo(.5);
+ expect(housingEmploymentFactor(residents,workers,workers*.85)).toBeCloseTo(1);
+ expect(housingEmploymentFactor(100,65,0)).toBe(1);
+ expect(housingEmploymentFactor(residents,workers,workers*.85,10000)).toBeLessThan(1);
+ expect(commercialInvestmentDemand(residents,workers,88212,householdRetailDemand(residents))).toBeGreaterThan(60);
+ const start=buildRoad(initialWorld('sandbox',41721,12),{x:1,z:1},{x:8,z:1},'road'),cell={x:2,z:2};
+ const w={...paintZone({...start,zones:[]},cell,cell,{type:'residential',density:1}),population:residents};
+ const base=metrics(w),m={...base,workers,employed,employment:55},plan=planGrowth(w,m);
+ expect(assessGrowth(w,m,plan,cell,'house-a','residential')).toEqual({score:0,reason:'employment'});
+ expect(growZones(w,m)).toBe(w);
 });
