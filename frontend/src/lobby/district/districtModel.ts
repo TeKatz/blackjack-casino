@@ -121,6 +121,19 @@ export const SERVICE_RULES={
  hospital:{en:'Health',de:'Gesundheit',jobs:12,capacity:1200,range:96,maintenance:16,tint:[.83,1,.92] as const,icon:'✚',color:'#8ee5cf'},
  school:{en:'Education',de:'Bildung',jobs:8,capacity:800,range:64,maintenance:9,tint:[1,.86,.48] as const,icon:'◆',color:'#e4c66c'}
 } as const;
+export type ServiceTier=1|2|3;
+type ServiceUpgrade={capacity:number;jobs:number;maintenance:number;cost:number};
+export const SERVICE_UPGRADES:Record<ServiceKind,Record<2|3,ServiceUpgrade>>={
+ 'police-station':{2:{capacity:2500,jobs:14,maintenance:20,cost:6000},3:{capacity:7000,jobs:30,maintenance:42,cost:18000}},
+ 'fire-station':{2:{capacity:3000,jobs:18,maintenance:24,cost:7500},3:{capacity:8000,jobs:38,maintenance:50,cost:21000}},
+ hospital:{2:{capacity:4500,jobs:28,maintenance:38,cost:10000},3:{capacity:12000,jobs:60,maintenance:84,cost:30000}},
+ school:{2:{capacity:3000,jobs:18,maintenance:22,cost:6500},3:{capacity:8000,jobs:40,maintenance:48,cost:20000}}
+};
+export function serviceRules(kind:ServiceKind,tier:ServiceTier=1){
+ const base=SERVICE_RULES[kind];return tier===1?{...base,cost:0}:{...base,...SERVICE_UPGRADES[kind][tier],range:Math.round(base.range*(tier===2?1.4:1.96))};
+}
+export const serviceTier=(lot:Lot):ServiceTier=>lot.serviceTier??1;
+export const nextServiceTier=(tier:ServiceTier):2|3|null=>tier===1?2:tier===2?3:null;
 export const isService=(kind:Kind):kind is ServiceKind=>(SERVICE_KINDS as readonly Kind[]).includes(kind);
 export type RoadKind='country-road'|'road'|'avenue'|'highway';
 export const isRoad=(kind:Kind):kind is RoadKind=>kind==='road'||kind==='country-road'||kind==='avenue'||kind==='highway';
@@ -150,7 +163,7 @@ export const isRecreation=(kind:Kind)=>kind==='waterfront-park'||kind==='floatin
 export const isAccessRoad=(kind:Kind)=>isRoad(kind)&&kind!=='highway';
 export const roadSpeed:Record<RoadKind,number>={'country-road':.6,road:1,avenue:1.6,highway:2.4};
 export type Cell={x:number;z:number};
-export type Lot=Cell & {kind:Kind;rotation:number;developer?:true;rail?:0|1;platform?:true};
+export type Lot=Cell & {kind:Kind;rotation:number;developer?:true;rail?:0|1;platform?:true;serviceTier?:ServiceTier};
 export type City=readonly Lot[];
 export const asset=(b:ModelAsset,preview=false)=>'/district/'+b.pack+'/'+(preview?'previews/':'')+b.file+(preview?'.png':'.obj');
 export const validCell=({x,z}:Cell,size=GRID)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=0&&z>=0&&x<size&&z<size;

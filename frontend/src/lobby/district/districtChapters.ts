@@ -157,8 +157,8 @@ export const CHAPTERS=[
   "de": "Lokale Produktion",
   "descriptionEn": "Produce and deliver real goods through your street network.",
   "descriptionDe": "Produziere und liefere echte Waren über dein Straßennetz.",
-  "unlockEn": "Factories, materials plants and improved warehouses",
-  "unlockDe": "Fabriken, Baustoffwerke und größere Lager",
+  "unlockEn": "Factories, materials plants, improved warehouses and district service upgrades",
+  "unlockDe": "Fabriken, Baustoffwerke, größere Lager und Bezirksdienste (Stufe II)",
   "icon": "⚙",
   "tone": "industry",
   "goals": [
@@ -265,8 +265,8 @@ export const CHAPTERS=[
   "de": "Ufer & Versorgung",
   "descriptionEn": "Develop the waterfront where suitable, or strengthen the inland water supply.",
   "descriptionDe": "Entwickle geeignete Ufer oder stärke alternativ die Wasserversorgung im Landesinneren.",
-  "unlockEn": "High density, stronger utilities, advanced industry and airports",
-  "unlockDe": "Hohe Dichte, stärkere Versorgung, fortgeschrittene Industrie und Flughäfen",
+  "unlockEn": "High density, stronger utilities, advanced industry, airports and metropolitan services",
+  "unlockDe": "Hohe Dichte, stärkere Versorgung, Industrie, Flughäfen und Großstadtdienste (Stufe III)",
   "icon": "≈",
   "tone": "water",
   "goals": [

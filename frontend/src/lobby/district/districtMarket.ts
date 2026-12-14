@@ -1,4 +1,4 @@
-import {cellKey,isRoad,isRail,at,isService,SERVICE_RULES,isOffice,isRecreation,isUtility,UTILITY_RULES} from './districtModel';
+import {cellKey,isRoad,isRail,at,isService,serviceRules,isOffice,isRecreation,isUtility,UTILITY_RULES} from './districtModel';
 import type {City,Kind,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 export const GOODS=['food','consumer','materials','industrial','metals','technology'] as const;
@@ -48,7 +48,7 @@ export function marketProfile(city:City):Profile{
  const old=profiles.get(city);if(old)return old;
  const layout=analyzeCity(city),p:Profile={nodes:[],retail:0,offices:0,maintenance:0,jobs:0,storage:0};
  for(const lot of city){
-  const n=layout.lots.get(cellKey(lot))!,access=n.roads?1:.5,recipe=recipes[lot.kind];p.jobs+=jobsFor(lot.kind);
+  const n=layout.lots.get(cellKey(lot))!,access=n.roads?1:.5,recipe=recipes[lot.kind];p.jobs+=jobsFor(lot.kind,lot.serviceTier);
   if(recipe){p.nodes.push({lot,key:cellKey(lot),recipe,access,bonus:lot.kind==='farm'||lot.kind==='fish-farm'?1:1+n.industrialBonus});p.storage+=recipe.capacity;}
   if(lot.kind==='shop')p.retail+=32*access;
   if(isOffice(lot.kind))p.offices+=jobsFor(lot.kind)*access;
@@ -59,7 +59,7 @@ export function marketProfile(city:City):Profile{
   else if(lot.kind==='ferry-terminal')p.maintenance+=3;
   else if(lot.kind==='navigation-buoy')p.maintenance+=.08;
   else if(lot.kind==='passenger-station'||lot.kind==='freight-terminal')p.maintenance+=lot.kind==='freight-terminal'?6:4;
-  else if(isService(lot.kind))p.maintenance+=SERVICE_RULES[lot.kind].maintenance;
+  else if(isService(lot.kind))p.maintenance+=serviceRules(lot.kind,lot.serviceTier).maintenance;
    else if(isUtility(lot.kind))p.maintenance+=UTILITY_RULES[lot.kind].maintenance;
    else if(isRecreation(lot.kind))p.maintenance+=1.2;
    else if(lot.kind==='park'||lot.kind==='tree')p.maintenance+=lot.kind==='park'?.4:.06;

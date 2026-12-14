@@ -1,4 +1,4 @@
-import {BUILDINGS,NEIGHBORS,cellKey,isAccessRoad,isRoad,frontageCells,isService,SERVICE_RULES,isRecreation,isUtility,UTILITY_RULES,accessLinks,isWaterBuilding} from './districtModel';
+import {BUILDINGS,NEIGHBORS,cellKey,isAccessRoad,isRoad,frontageCells,isService,serviceRules,serviceTier,isRecreation,isUtility,UTILITY_RULES,accessLinks,isWaterBuilding} from './districtModel';
 import type {Category,Cell,City,Kind,Lot,AccessLink} from './districtModel';
 export type Zone='residential'|'commercial'|'industrial'|'nature'|'infrastructure'|'services'|'empty';
 export type ViewMode='normal'|'zones'|'influence'|'services'|'land-value'|'utilities';
@@ -9,7 +9,7 @@ const distance=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 export type Neighborhood={lot:Lot;zone:Zone;sides:readonly Zone[];same:number;roads:number;industry:number;green:boolean;recreation:boolean;commerce:boolean;industrialBonus:number;access?:AccessLink};
 export const industrialJobs:Partial<Record<Kind,number>>={'district-food':12,'district-consumer':20,'district-industrial':16,'district-materials':16,'district-metals':28,'district-technology':48,'district-storage':6,farm:12,'fish-farm':6,workshop:8,warehouse:6,factory:20,logistics:30,'large-factory':55,'materials-plant':16,metalworks:28,'technology-plant':48,'distribution-center':36};
 export const industryRate:Partial<Record<Kind,number>>={workshop:35,warehouse:20,factory:95,logistics:125,'large-factory':240,'materials-plant':65,metalworks:80,'technology-plant':110,'distribution-center':150};
-export const jobsFor=(kind:Kind)=>industrialJobs[kind]??(isUtility(kind)?UTILITY_RULES[kind].jobs:isService(kind)?SERVICE_RULES[kind].jobs:kind==='passenger-station'?4:kind==='freight-terminal'?6:kind==='cargo-harbor'?8:kind==='ferry-terminal'?4:kind==='airport-terminal'?24:kind==='airport-tower'?8:kind==='shop'?6:kind==='office'?20:kind==='office-tower'?64:kind==='business-skyscraper'?140:0);
+export const jobsFor=(kind:Kind,tier:import('./districtModel').ServiceTier=1)=>industrialJobs[kind]??(isUtility(kind)?UTILITY_RULES[kind].jobs:isService(kind)?serviceRules(kind,tier).jobs:kind==='passenger-station'?4:kind==='freight-terminal'?6:kind==='cargo-harbor'?8:kind==='ferry-terminal'?4:kind==='airport-terminal'?24:kind==='airport-tower'?8:kind==='shop'?6:kind==='office'?20:kind==='office-tower'?64:kind==='business-skyscraper'?140:0);
 export const isIndustrial=(kind:Kind)=>categoryOf(kind)==='industrial';
 export const isLogistics=(kind:Kind)=>kind==='warehouse'||kind==='logistics'||kind==='tank'||kind==='distribution-center'||kind==='freight-terminal'||kind==='cargo-harbor';
 export function neighborhood(lot:Lot,index:ReadonlyMap<string,Lot>,access?:AccessLink):Neighborhood{
@@ -76,7 +76,7 @@ export function lotDetails(n:Neighborhood,overlay=false):Detail[]{
  rect(overlay?zoneSurface[zone]!:material,0,0,1,1);
  if(overlay)return result;
  if(zone==='nature'){if(isRecreation(lot.kind)){rect('path',0,0,.18,.98,0,.005);rect('path',0,0,.98,.18,0,.005);if(lot.kind==='civic-plaza')rect('paving',0,0,.76,.76,0,.006);}return result;}
- if(isService(lot.kind)){const pad:Surface=lot.kind==='police-station'?'policePad':lot.kind==='fire-station'?'firePad':lot.kind==='hospital'?'healthPad':'schoolPad';for(const d of NEIGHBORS)rect(pad,d.x*.46,d.z*.46,d.x?.065:.93,d.z?.065:.93,0,.009);}
+ if(isService(lot.kind)){const pad:Surface=lot.kind==='police-station'?'policePad':lot.kind==='fire-station'?'firePad':lot.kind==='hospital'?'healthPad':'schoolPad';for(const d of NEIGHBORS)rect(pad,d.x*.46,d.z*.46,d.x?.065:.93,d.z?.065:.93,0,.009);const tier=serviceTier(lot);if(!overlay&&tier>1)for(let i=0;i<tier;i++){const x=(i-(tier-1)/2)*.14;rect(pad,x,.43,.09,.10,.045,.015);rect(pad,x,-.43,.09,.10,.045,.015);}}
  for(let i=0;i<4;i++){
   const side=sides[i],d=NEIGHBORS[i],alongX=d.x!==0;
   if(side===zone)continue;

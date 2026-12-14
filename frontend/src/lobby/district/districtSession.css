@@ -141,3 +141,19 @@
 .district-research-requirements{display:grid;gap:6px;padding:11px;background:#20323a;border:1px solid #607c82;border-radius:7px;font-size:.86em}
 .district-research-requirements span[data-ready=true]{color:#a1e5b3}.district-research-requirements span[data-ready=false]{color:#f1bf9d}
 @media(max-width:900px){.district-research-stages,.district-research-nodes{grid-template-columns:1fr 1fr}.district-research-hero{grid-template-columns:1fr}}
+
+/* Public Services 2.0: in-place upgrades and capacity diagnostics. */
+.district-service-upgrade{display:grid;gap:6px;border-top:1px solid #536e79;padding-top:8px;min-width:215px}
+.district-service-tier-title{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.district-service-tier-title>b{background:#34576b;color:#d4edf9;border:1px solid #7098b0;border-radius:4px;padding:3px 7px;white-space:nowrap}
+.district-service-tier-title>span{font-size:.84em;color:#d3e2e8}
+.district-service-upgrade-stat{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.81em}
+.district-service-upgrade-stat b{font-variant-numeric:tabular-nums;white-space:nowrap;color:#e0edf3}
+.district-service-upgrade-track{height:5px;border-radius:4px;background:#233943;overflow:hidden}
+.district-service-upgrade-track i{height:100%;display:block;background:#80b8be;border-radius:4px}
+.district-service-upgrade small{font-size:.76em;line-height:1.35;color:#a8c0c8}
+.district-service-upgrade small[data-warning=true]{color:#eac18a}
+.district-service-upgrade-next{display:grid;gap:6px;padding:8px;border:1px solid #527d91;border-radius:6px;background:#1a303d}
+.district-service-upgrade-next button{width:100%;padding:7px;border:1px solid #6fa7bc;border-radius:5px;background:#325e72;color:#e2f1f8;font-weight:600;cursor:pointer}
+.district-service-upgrade-next button:disabled{opacity:.55;cursor:not-allowed}
+.district-inspection-presence:has(.district-service-upgrade) .district-click-inspect{max-height:min(67vh,680px);overflow-y:auto;overscroll-behavior:contain}

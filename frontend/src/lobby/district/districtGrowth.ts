@@ -37,7 +37,7 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
  const add=(lot:Lot,pending:boolean)=>{
   if(isRoad(lot.kind)||lot.kind==='farm-field')return;
   const key=cellKey(lot),roads=accessRoadKeys(city,lot),id=roads.length?graph.roads.get(roads[0])?.component:component(lot);
-  if(id===undefined)return;const g=group(id),h=m.population.homes.get(key),jobs=jobsFor(lot.kind),recipe=recipes[lot.kind];
+  if(id===undefined)return;const g=group(id),h=m.population.homes.get(key),jobs=jobsFor(lot.kind,lot.serviceTier),recipe=recipes[lot.kind];
   if(pending){g.pendingHousing+=cap(lot.kind);g.pendingJobs+=jobs;}
   else{g.housing+=h?.capacity??cap(lot.kind);g.residents+=h?.residents??0;g.workers+=h?.workers??0;g.jobs+=jobs;}
   if(isUtility(lot.kind)){const r=UTILITY_RULES[lot.kind],actual=m.utilities.facilities.get(key)?.capacity;g.capacity.power+=pending?r.power*.5:actual?.power??0;g.capacity.water+=pending?r.water*.5:actual?.water??0;}

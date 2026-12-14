@@ -14,7 +14,7 @@ const base=pair(100,100);
 const meta=new Map(BUILDINGS.map(b=>[b.id,b]));
 export function utilityDemand(lot:Lot):UtilityPair{
  if(isRoad(lot.kind)||isRail(lot.kind)||lot.kind==='airport-runway'||lot.kind==='airport-taxiway'||lot.kind==='airport-gate'||lot.kind==='research-pad'||lot.kind==='research-center'||lot.kind==='bus-stop'||lot.kind==='farm-field'||categoryOf(lot.kind)==='nature')return pair();
- const b=meta.get(lot.kind)!,jobs=jobsFor(lot.kind);
+ const b=meta.get(lot.kind)!,jobs=jobsFor(lot.kind,lot.serviceTier);
  if(isUtility(lot.kind))return pair(); // basic municipal operation is included in maintenance
  if(b.capacity)return pair(b.capacity*.28,b.capacity*.34);
  if(b.category==='industrial')return pair(Math.max(2,jobs*1.6),Math.max(1,jobs*1.1));

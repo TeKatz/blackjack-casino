@@ -28,7 +28,7 @@ function profile(city:City,size:number):Profile{
  const old=bySize.get(size);if(old)return old;
  const layout=analyzeCity(city),graph=trafficGraph(networkCity(city,size)),stops=new Map([...graph.homes,...graph.work].map(s=>[cellKey(s.lot),s]));
  const work=new Map<string,Work>(),groups=new Map<number,string[]>(),homes:Home[]=[];let capacity=0;
- for(const lot of city){const jobs=jobsFor(lot.kind);if(!jobs)continue;const key=cellKey(lot),stop=stops.get(key);work.set(key,{lot,jobs,stop,priority:jobPriority(lot)});for(const id of components(stop,graph)){let g=groups.get(id);if(!g){g=[];groups.set(id,g);}g.push(key);}}
+ for(const lot of city){const jobs=jobsFor(lot.kind,lot.serviceTier);if(!jobs)continue;const key=cellKey(lot),stop=stops.get(key);work.set(key,{lot,jobs,stop,priority:jobPriority(lot)});for(const id of components(stop,graph)){let g=groups.get(id);if(!g){g=[];groups.set(id,g);}g.push(key);}}
  for(const lot of city){const b=BUILDINGS.find(b=>b.id===lot.kind)!;if(!b.capacity)continue;
   const key=cellKey(lot),n=layout.lots.get(key)!,stop=stops.get(key),cap=b.capacity+(n.green?Math.max(1,Math.round(b.capacity*.1)):0);
   const nearby:string[]=[];for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){if(Math.abs(dx)+Math.abs(dz)>2)continue;const k=cellKey({x:lot.x+dx,z:lot.z+dz});if(work.has(k))nearby.push(k);}

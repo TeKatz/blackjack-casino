@@ -1,7 +1,7 @@
 import {initialResearch,decodeResearch,researchAvailable} from './districtResearch';
 import type {ResearchState} from './districtResearch';
-import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,isOriginalGateway,isPublicRoute,isPublicRail,accessCity,accessLinks,isRail,hasRail,roadAllows,railAllows,isRailStation,stationLots,stationAnchor,stationTrackCell,isWaterBuilding,isWaterDecoration,isShoreBuilding,isDistrictIndustry,isResearch,researchCells,researchAnchor} from './districtModel';
-import type {Cell,City,Kind,Lot} from './districtModel';
+import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,isOriginalGateway,isPublicRoute,isPublicRail,accessCity,accessLinks,isRail,hasRail,roadAllows,railAllows,isRailStation,stationLots,stationAnchor,stationTrackCell,isWaterBuilding,isWaterDecoration,isShoreBuilding,isDistrictIndustry,isResearch,researchCells,researchAnchor,isService,serviceRules,serviceTier,nextServiceTier} from './districtModel';
+import type {Cell,City,Kind,Lot,ServiceTier} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 import {populationReport} from './districtPopulation';
 import {serviceReport} from './districtServices';
@@ -60,7 +60,7 @@ function computeMetrics(w:World):Metrics{
  });
  const neighborhoodHappiness=homes.length?Math.max(45,Math.min(100,Math.round(65+20*connected/homes.length+15*bonus/homes.length+5*amenities/homes.length+5*recreation/homes.length-penalty/homes.length))):65;
  const population=populationReport(city,w.size,w.population,utilityTransition(w),w),jobs=population.employed+population.vacancies,workers=population.workers,employed=population.employed;
- const services=serviceReport(city,w.size,population),utilities=utilityReport(city,w.size,population,utilityTransition(w));
+ const utilities=utilityReport(city,w.size,population,utilityTransition(w)),services=serviceReport(city,w.size,population,utilities);
  const employment=workers?Math.round(employed/workers*100):0;
  const state=w.market??initialMarket();
  const market=marketReport(city,w.population,capacity,workers,employed,state,Math.min(100,neighborhoodHappiness+12*services.quality),population.staffing);
@@ -122,6 +122,21 @@ export function placement(w:World,cell:Cell,kind:Kind|'erase',rotation=0,legacyP
  if(!unlocked(w,kind))return 'locked';
  if(w.mode==='career'&&w.cash<building(kind).cost)return 'funds';
  return 'ok';
+}
+export const serviceUpgradePhase=(tier:2|3)=>tier===2?5:8;
+export function serviceUpgradeUnlocked(w:World,tier:2|3){
+ return w.mode==='sandbox'||(chapterCareer(w)?chapterIndex(w)>=serviceUpgradePhase(tier):w.rank>=(tier===2?4:7));
+}
+export type ServiceUpgradePlan={tier:2|3;cost:number;available:boolean;reason:'ok'|'locked'|'funds'};
+export function planServiceUpgrade(w:World,cell:Cell):ServiceUpgradePlan|null{
+ const lot=at(w.city,cell);if(!lot||!isService(lot.kind))return null;
+ const tier=nextServiceTier(serviceTier(lot));if(tier===null)return null;
+ const cost=w.mode==='sandbox'?0:serviceRules(lot.kind,tier).cost,reason=!serviceUpgradeUnlocked(w,tier)?'locked':w.cash<cost?'funds':'ok';
+ return {tier,cost,available:reason==='ok',reason};
+}
+export function upgradeService(w:World,cell:Cell):World{
+ const plan=planServiceUpgrade(w,cell);if(!plan?.available)return w;
+ const key=cellKey(cell);return {...w,cash:w.cash-plan.cost,city:w.city.map(l=>cellKey(l)===key?{...l,serviceTier:plan.tier}:l)};
 }
 export function build(w:World,cell:Cell,kind:Kind|'erase',rotation=0):World{
  if(kind!=='erase'&&isDistrictIndustry(kind))return w; // Blueprint-only private construction.
@@ -254,7 +269,7 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
    if(!l||!validCell(l,w.version===1?w.size:next.size)||!ownsCell(next,l)||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||seen.has(cellKey(l)))return null;
    const terrain=cellTerrain(next,l);
    if(isWaterBuilding(l.kind)?!waterSite(next,l):isRoad(l.kind)?!terrain.roadable:!terrain.buildable)return null;
-   if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)))return null;if(l.platform!==undefined&&(l.platform!==true||l.kind!=='rail-track'||l.rail!==undefined))return null;if(l.rail!==undefined&&((l.rail!==0&&l.rail!==1)||!isRoad(l.kind)||l.kind==='highway'))return null;seen.add(cellKey(l));city.push({x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{}),...(l.rail!==undefined?{rail:l.rail as 0|1}:{}),...(l.platform===true?{platform:true as const}:{})});
+   if(l.serviceTier!==undefined&&(!isService(l.kind)||![1,2,3].includes(l.serviceTier)))return null;if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)))return null;if(l.platform!==undefined&&(l.platform!==true||l.kind!=='rail-track'||l.rail!==undefined))return null;if(l.rail!==undefined&&((l.rail!==0&&l.rail!==1)||!isRoad(l.kind)||l.kind==='highway'))return null;seen.add(cellKey(l));city.push({x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{}),...(l.rail!==undefined?{rail:l.rail as 0|1}:{}),...(l.platform===true?{platform:true as const}:{}),...(l.serviceTier===2||l.serviceTier===3?{serviceTier:l.serviceTier as ServiceTier}:{})});
   }
   if(w.chapter!==undefined){if(mode!=='career'||!Number.isInteger(w.chapter)||w.chapter<0||w.chapter>FINAL_CHAPTER||!finite(w.chapterStarted)||w.chapterStarted>w.seconds)return null;if(w.chapterSchema===undefined){const migration=migrateChapterProgress(w.chapterGoals,w.chapter);if(!migration)return null;Object.assign(next,migration);}else{if(w.chapterSchema!==2||w.legacyChapter!==undefined&&(!Number.isInteger(w.legacyChapter)||w.legacyChapter<0||w.legacyChapter>4))return null;const goals=decodeChapterGoals(w.chapterGoals,w.chapter);if(!goals)return null;next.chapter=w.chapter;next.chapterSchema=2;next.chapterGoals=goals;if(w.legacyChapter!==undefined)next.legacyChapter=w.legacyChapter;}next.chapterStarted=w.chapterStarted;if(w.chapterBalance!==undefined){if(w.chapterBalance!==1)return null;next.chapterBalance=1;}if(w.chapterBaseline!==undefined){if(!finite(w.chapterBaseline)||w.chapterBaseline>1e9)return null;next.chapterBaseline=w.chapterBaseline;}}
   if(w.chapterProgram!==undefined){if(mode!=='career'||w.chapterSchema!==2||next.chapter===undefined)return null;const program=decodeChapterProgram(w.chapterProgram,next.chapter);if(!program)return null;next.chapterProgram=program;}
