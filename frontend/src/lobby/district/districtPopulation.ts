@@ -23,14 +23,15 @@ const profiles=new WeakMap<City,Map<number,Profile>>();
 const reports=new WeakMap<Profile,{report:PopulationReport;power:number;water:number;land:string}>();
 const distance=(a:Lot,b:Lot)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 const components=(stop:Stop|undefined,graph:ReturnType<typeof trafficGraph>)=>[...new Set(stop?.roads.map(k=>graph.roads.get(k)!.component)??[])];
+const residentialCapacity=new Map(BUILDINGS.filter(b=>b.capacity>0).map(b=>[b.id,b.capacity]));
 function profile(city:City,size:number):Profile{
  let bySize=profiles.get(city);if(!bySize){bySize=new Map();profiles.set(city,bySize);}
  const old=bySize.get(size);if(old)return old;
  const layout=analyzeCity(city),graph=trafficGraph(networkCity(city,size)),stops=new Map([...graph.homes,...graph.work].map(s=>[cellKey(s.lot),s]));
  const work=new Map<string,Work>(),groups=new Map<number,string[]>(),homes:Home[]=[];let capacity=0;
  for(const lot of city){const jobs=jobsFor(lot.kind,lot.serviceTier);if(!jobs)continue;const key=cellKey(lot),stop=stops.get(key);work.set(key,{lot,jobs,stop,priority:jobPriority(lot)});for(const id of components(stop,graph)){let g=groups.get(id);if(!g){g=[];groups.set(id,g);}g.push(key);}}
- for(const lot of city){const b=BUILDINGS.find(b=>b.id===lot.kind)!;if(!b.capacity)continue;
-  const key=cellKey(lot),n=layout.lots.get(key)!,stop=stops.get(key),cap=b.capacity+(n.green?Math.max(1,Math.round(b.capacity*.1)):0);
+ for(const lot of city){const base=residentialCapacity.get(lot.kind);if(!base)continue;
+  const key=cellKey(lot),n=layout.lots.get(key)!,stop=stops.get(key),cap=base+(n.green?Math.max(1,Math.round(base*.1)):0);
   const nearby:string[]=[];for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){if(Math.abs(dx)+Math.abs(dz)>2)continue;const k=cellKey({x:lot.x+dx,z:lot.z+dz});if(work.has(k))nearby.push(k);}
   nearby.sort((a,b)=>distance(lot,work.get(a)!.lot)-distance(lot,work.get(b)!.lot)||a.localeCompare(b));
   homes.push({lot,capacity:cap,stop,happiness:Math.max(45,Math.min(100,65+(stop?20:0)+(n.green?15:0)+(n.recreation?5:0)+(n.commerce?5:0)-Math.min(12,n.industry*4)*(n.green?.5:1))),nearby,components:components(stop,graph)});capacity+=cap;

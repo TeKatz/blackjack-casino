@@ -99,7 +99,7 @@ export function tick(w:World,seconds:number):World{
  for(let i=rank+1;i<RANKS.length;i++)if(population>=RANKS[i].population)rank=i;
  let next:World={...ensureChapterBaseline(w,m),population,rank,seconds:w.seconds+dt,market:step.state,cash:w.mode==='sandbox'?w.cash:Math.min(1e9,Math.max(0,w.cash+step.cash))};
  if(Math.floor(next.seconds/45)>Math.floor(w.seconds/45)){const city=evolveCity(next,m);if(city!==w.city)next={...next,city};if(next.zones?.length){next=upgradeZones(next,metrics(next));next=rebalanceIndustry(next,metrics(next));}}
- if(next.commissioning)next={...next,commissioning:Object.fromEntries(Object.entries(next.commissioning).filter(([key,start])=>next.seconds-start<20&&next.city.some(l=>cellKey(l)===key&&!!recipes[l.kind]&&!recipes[l.kind]!.warehouse)))};
+ if(next.commissioning)next={...next,commissioning:Object.fromEntries(Object.entries(next.commissioning).filter(([key,start])=>next.seconds-start<20&&(()=>{const [x,z]=key.split(':').map(Number),l=at(next.city,{x,z});return !!l&&!!recipes[l.kind]&&!recipes[l.kind]!.warehouse;})()))};
  next=finishConstruction(next);
  if(Math.floor(next.seconds/ZONE_GROWTH_INTERVAL)>Math.floor(w.seconds/ZONE_GROWTH_INTERVAL)&&next.zones?.some(z=>!at(next.city,z)))next=growZones(next,metrics(next));
  return recordChapterGoals(awardMilestones(next,m),next.city===w.city&&next.zones===w.zones?m:metrics(next));

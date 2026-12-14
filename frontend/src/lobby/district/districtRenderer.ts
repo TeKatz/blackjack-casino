@@ -25,6 +25,18 @@ import type {RoadPlan} from './districtEconomy';
 import type {ZoneCell,ZonePreview,ZoneType} from './districtZones';
 import {farmCells,researchCells,NEIGHBORS,at} from './districtModel';
 function NEIGHBOR_ROAD_KEYS(city:City,lot:Lot,roads:ReadonlySet<string>){return NEIGHBORS.flatMap(d=>{const c={x:lot.x+d.x,z:lot.z+d.z},other=at(city,c);return roads.has(cellKey(c))&&other&&roadAllows(lot,other)&&roadAllows(other,lot)?[cellKey(c)]:[];});}
+function changedRenderParcels(before:City,after:City,land:Landscape):Set<number>{
+ const dirty=new Set<number>(),size=worldSize(land),step=parcelSize(land);
+ const mark=(c:Cell)=>{const x0=Math.floor(Math.max(0,c.x-4)/step),x1=Math.floor(Math.min(size-1,c.x+4)/step),z0=Math.floor(Math.max(0,c.z-4)/step),z1=Math.floor(Math.min(size-1,c.z+4)/step);
+  for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)dirty.add(parcelOf({x:x*step,z:z*step},step));};
+ const old=analyzeCity(before).index,next=analyzeCity(after).index;
+ for(const [key,l] of next){const a=old.get(key);if(!a||a!==l&&(a.kind!==l.kind||a.rotation!==l.rotation||a.rail!==l.rail||a.platform!==l.platform||a.developer!==l.developer||a.serviceTier!==l.serviceTier))mark(l);}
+ for(const [key,l] of old)if(!next.has(key))mark(l);
+ const a=accessLinks(before),b=accessLinks(after);
+ for(const [key,l] of b){const p=a.get(key);if(!p||p.road!==l.road||p.depth!==l.depth||cellKey(p.parent)!==cellKey(l.parent))mark(l.cell);}
+ for(const [key,l] of a)if(!b.has(key))mark(l.cell);
+ return dirty;
+}
 type Color=readonly [number,number,number];
 const surfaceColors:Record<Surface,Color>={soil:[.36,.25,.13],crop:[.64,.72,.24],cropGreen:[.37,.59,.22],cropGold:[.77,.68,.28],farmTrack:[.60,.47,.30],lawn:[.40,.56,.34],concrete:[.54,.55,.55],paving:[.48,.57,.60],path:[.76,.75,.66],fence:[.77,.67,.48],industrialFence:[.36,.40,.43],hedge:[.23,.43,.24],residentialZone:[.28,.82,.39],commercialZone:[.26,.59,.97],industrialZone:[.93,.67,.21],natureZone:[.34,.74,.68],serviceZone:[.69,.51,.91],policePad:[.28,.53,.98],firePad:[.95,.28,.18],healthPad:[.23,.86,.72],schoolPad:[.92,.76,.25],foundation:[.43,.44,.39],bridge:[.43,.47,.49],roadMark:[.83,.88,.84],highwayMark:[.97,.78,.28]};
 const roadColors:Record<RoadKind,Color>={'country-road':[1.08,.88,.66],road:[.93,.96,1],avenue:[.76,.88,1.08],highway:[.60,.70,.84]};
@@ -141,8 +153,8 @@ export class DistrictRenderer{
  private landTexture:WebGLTexture;
  private staticCache:{city:City;key:string;lots:Map<number,StaticLot[]>;roads:Set<string>}|null=null;
  private terrainCache:{key:string;chunks:TerrainChunk[];trees:Cell[]}|null=null;
- private detailCache:{city:City;size:number;landKey:string;normal:[Surface,Mesh,number][]|null;zones:[Surface,Mesh,number][]|null}|null=null;
- private viewCache:{city:City;landKey:string;viewKey:string;pending:readonly Lot[];zones:readonly ZoneCell[];parcels:readonly number[];treeDensity:number;forest:Map<string,Instance[]>|null;normal:Map<string,InstanceBatch>|null;zoning:Map<boolean,Instance[]>;construction:Instance[]|null;pendingKeys:Set<string>;zoneKeys:Set<string>;owned:Set<number>}|null=null;
+ private detailCache:{city:City;size:number;landKey:string;normal:Map<number,[Surface,Mesh,number][]>;zones:Map<number,[Surface,Mesh,number][]>}|null=null;
+ private viewCache:{city:City;landKey:string;viewKey:string;pending:readonly Lot[];zones:readonly ZoneCell[];parcels:readonly number[];treeDensity:number;forest:Map<string,Instance[]>|null;normal:Map<string,InstanceBatch>|null;effectKey:string;animatedLots:StaticLot[];zoning:Map<boolean,Instance[]>;construction:Instance[]|null;pendingKeys:Set<string>;zoneKeys:Set<string>;owned:Set<number>}|null=null;
  private stableBuffers=new Map<readonly Instance[],WebGLBuffer>();
  private clearStableBuffers(){for(const buffer of this.stableBuffers.values())this.gl.deleteBuffer(buffer);this.stableBuffers.clear();}
  private lastViewKey='';
@@ -292,19 +304,24 @@ export class DistrictRenderer{
   }
   this.terrainCache={key,chunks,trees:terrainTrees(land)};return this.terrainCache;
  }
- private detailMeshes(city:City,size:number,land:Landscape,overlay:boolean):[Surface,Mesh,number][]{
+ private detailMeshes(city:City,size:number,land:Landscape,overlay:boolean,visibleChunks:ReadonlySet<number>):[Surface,Mesh,number][]{
   const landKey=landscapeKey(land),mode=overlay?'zones':'normal';
-  if(this.detailCache?.city!==city||this.detailCache.size!==size||this.detailCache.landKey!==landKey){
-   if(this.detailCache)for(const [,m] of [...(this.detailCache.normal??[]),...(this.detailCache.zones??[])])this.removeMesh(m);
-   this.detailCache={city,size,landKey,normal:null,zones:null};
+  if(!this.detailCache||this.detailCache.size!==size||this.detailCache.landKey!==landKey){
+   if(this.detailCache)for(const map of [this.detailCache.normal,this.detailCache.zones])for(const list of map.values())for(const [,m] of list)this.removeMesh(m);
+   this.detailCache={city,size,landKey,normal:new Map(),zones:new Map()};
+  }else if(this.detailCache.city!==city){
+   const dirty=changedRenderParcels(this.detailCache.city,city,land);
+   for(const map of [this.detailCache.normal,this.detailCache.zones])for(const chunk of dirty){for(const [,m] of map.get(chunk)??[])this.removeMesh(m);map.delete(chunk);}
+   this.detailCache.city=city;
   }
-  const cached=this.detailCache[mode];if(cached)return cached;
+  const cached=this.detailCache[mode],missing=new Set([...visibleChunks].filter(chunk=>!cached.has(chunk)));
+  if(!missing.size)return [...visibleChunks].flatMap(chunk=>cached.get(chunk)??[]);
   const layout=analyzeCity(city);
   const generate=(overlay:boolean):[Surface,Mesh,number][]=>{
    const groups=new Map<string,{surface:Surface;chunk:number;data:number[]}>();
    const group=(surface:Surface,chunk:number)=>{const key=surface+':'+chunk;let g=groups.get(key);if(!g){g={surface,chunk,data:[]};groups.set(key,g);}return g.data;};
    const push=(d:Detail)=>{
-    const v=group(d.surface,parcelOf({x:Math.round(d.x),z:Math.round(d.z)},parcelSize(land)));
+    const chunk=parcelOf({x:Math.round(d.x),z:Math.round(d.z)},parcelSize(land));if(!missing.has(chunk))return;const v=group(d.surface,chunk);
     const x=d.x-size/2+.5,z=d.z-size/2+.5,x0=x-d.width/2,x1=x+d.width/2,z0=z-d.depth/2,z1=z+d.depth/2,y=d.bottom+foundation(land,d.x,d.z),y1=y+d.height;
     const quad=(p:number[][],n:number[])=>{for(const i of [0,1,2,0,2,3])v!.push(...p[i],0,0,...n);};
     // Grounds, access strips and fences use the same heightfield as adjoining roads.
@@ -324,7 +341,7 @@ export class DistrictRenderer{
     }
    };
    for(const n of layout.lots.values()){
-    const lot=n.lot,base=foundation(land,lot.x,lot.z),ground=cellTerrain(land,lot);
+    const lot=n.lot;if(!missing.has(parcelOf(lot,parcelSize(land))))continue;const base=foundation(land,lot.x,lot.z),ground=cellTerrain(land,lot);
     if(!overlay&&!isWaterBuilding(lot.kind)&&!hasRail(lot)&&!isRoad(lot.kind)&&n.zone!=='nature'&&lot.kind!=='farm-field'&&lot.kind!=='bus-stop'){
      const half=.30,low=Math.min(...[-half,half].flatMap(x=>[-half,half].map(z=>terrainHeight(land,lot.x+x,lot.z+z))));
      if(base-low>.015)push({surface:'foundation',x:lot.x,z:lot.z,width:.60,depth:.60,height:base-low,bottom:low-base});
@@ -371,15 +388,20 @@ export class DistrictRenderer{
    }
    return [...groups.values()].map(({surface,data,chunk}):[Surface,Mesh,number]=>[surface,this.mesh(new Float32Array(data),this.ground.texture),chunk]);
   };
-  const result=generate(overlay);this.detailCache[mode]=result;return result;
+  for(const chunk of missing)cached.set(chunk,[]);
+  for(const entry of generate(overlay))cached.get(entry[2])!.push(entry);
+  return [...visibleChunks].flatMap(chunk=>cached.get(chunk)??[]);
  }
  private staticLots(city:City,land:Landscape){
   const stage=researchStage(land as World),key=landscapeKey(land)+':research:'+stage;if(this.staticCache?.city===city&&this.staticCache.key===key)return this.staticCache;
-  const layout=analyzeCity(city),roads=new Set(city.filter(l=>isRoad(l.kind)).map(cellKey)),lots=new Map<number,StaticLot[]>();
+  const previous=this.staticCache?.key===key?this.staticCache:null,dirty=previous?changedRenderParcels(previous.city,city,land):null;
+  const layout=analyzeCity(city),roads=new Set(city.filter(l=>isRoad(l.kind)).map(cellKey)),lots=new Map<number,StaticLot[]>(previous?.lots);
+  if(dirty)for(const id of dirty)lots.delete(id);
   const research=city.find(l=>l.kind==='research-center');
   for(const lot of city){
+   const chunk=parcelOf({x:Math.max(0,Math.min(worldSize(land)-1,lot.x)),z:Math.max(0,Math.min(worldSize(land)-1,lot.z))},parcelSize(land));if(dirty&&!dirty.has(chunk))continue;
    const n=layout.lots.get(cellKey(lot))!,road=isRoad(lot.kind),rail=isRail(lot.kind),roadConnections=road?roadMask(lot,new Set(NEIGHBOR_ROAD_KEYS(city,lot,roads))):0,shape=isAirport(lot.kind)?airportSurface(city,lot):rail?railShape(railMask(city,lot),lot.rotation):road?roadShape(lot.kind==='highway'&&lot.z===worldSize(land)-1&&lot.x===Math.floor(worldSize(land)*.25)?roadConnections|10:roadConnections,lot.rotation):{id:visualModel(lot),rotation:n.zone==='nature'||isRailStation(lot.kind)||isWaterBuilding(lot.kind)?lot.rotation:frontage(n)};
-   const id=parcelOf({x:Math.max(0,Math.min(worldSize(land)-1,lot.x)),z:Math.max(0,Math.min(worldSize(land)-1,lot.z))},parcelSize(land));let list=lots.get(id);if(!list){list=[];lots.set(id,list);}
+   const id=chunk;let list=lots.get(id);if(!list){list=[];lots.set(id,list);}
    if((lot.kind==='research-center'||lot.kind==='research-pad')&&research){
     const dx=lot.x-research.x+2,dz=lot.z-research.z+2,lift=foundation(land,lot.x,lot.z)+.012,height=terrainHeight(land,lot.x,lot.z),key=cellKey(lot);
     list.push({x:lot.x,z:lot.z,id:'__research-ground',key,turn:0,tint:stage===0?[.61,.48,.30]:stage<3?[.69,.67,.59]:[.67,.76,.76],scale:.98,road:false,lift,height});
@@ -451,7 +473,7 @@ export class DistrictRenderer{
   const viewKey=[rect.width,rect.height,turn,zoom,panX,panY].join(':');
   if(viewKey===this.lastViewKey)this.stableFrames++;else{this.lastViewKey=viewKey;this.stableFrames=0;}
   if(!this.viewCache||this.viewCache.city!==city||this.viewCache.landKey!==terrain.key||this.viewCache.viewKey!==viewKey||this.viewCache.pending!==pendingLots||this.viewCache.zones!==zones||this.viewCache.parcels!==parcels||this.viewCache.treeDensity!==this.treeDensity){
-   this.clearStableBuffers();this.viewCache={city,landKey:terrain.key,viewKey,pending:pendingLots,zones,parcels,treeDensity:this.treeDensity,forest:null,normal:null,zoning:new Map(),construction:null,pendingKeys:new Set(pendingLots.map(cellKey)),zoneKeys:new Set(zones.map(cellKey)),owned:new Set(parcels)};
+   this.clearStableBuffers();this.viewCache={city,landKey:terrain.key,viewKey,pending:pendingLots,zones,parcels,treeDensity:this.treeDensity,forest:null,normal:null,effectKey:'',animatedLots:[],zoning:new Map(),construction:null,pendingKeys:new Set(pendingLots.map(cellKey)),zoneKeys:new Set(zones.map(cellKey)),owned:new Set(parcels)};
   }
   const cache=this.viewCache,pendingKeys=cache.pendingKeys,zoneKeys=cache.zoneKeys,persistent=this.stableFrames>=2;
   const visible=(x:number,z:number,radius:number,height=0)=>{
@@ -479,8 +501,8 @@ export class DistrictRenderer{
    group.push({...p,turn:hash%4,tint:[.89,.96,.89],lift:y});
   }cache.forest=forest;}
   for(const [id,items] of forest){const mesh=this.meshes.get(id);if(mesh)this.drawBatch(mesh,items,size,.60,false,1,persistent);}
-  const details=this.detailMeshes(city,size,land,mode==='zones');
   const visibleChunks=new Set(chunks.map(c=>c.id));
+  const details=this.detailMeshes(city,size,land,mode==='zones',visibleChunks);
   for(const [surface,mesh,chunk] of details)if(visibleChunks.has(chunk))this.draw(mesh,center,center,0,surfaceColors[surface],size);
   const zoneColors:Record<ZoneType,Color>={residential:[.35,.76,.44],commercial:[.32,.62,.91],industrial:[.92,.71,.29]};
   const access=accessLinks(city),oldZoning=cache.zoning.get(showZoning),zoningTiles:Instance[]=oldZoning??[];if(!oldZoning){for(const z of zones){const key=cellKey(z);if(!visible(z.x,z.z,1,terrainHeight(land,z.x,z.z))||pendingKeys.has(key)||(!showZoning&&occupiedCells.has(key)))continue;zoningTiles.push({x:z.x,z:z.z,turn:0,tint:!access.has(key)?[.48,.37,.31]:z.specialization?[.43,.79,.70]:zoneColors[z.type].map(v=>Math.min(1,v*(.76+z.density*.12))) as unknown as Color,lift:foundation(land,z.x,z.z)+.018});}cache.zoning.set(showZoning,zoningTiles);}
@@ -540,7 +562,9 @@ export class DistrictRenderer{
    this.draw(this.ground,rejection.cell.x,rejection.cell.z,0,[.76,.24+.2*t,.22],size,.98,Math.max(WATER,cellTerrain(land,rejection.cell).high)+.028);
   }
   const buildingEffects=new Map(effects.filter(e=>e.kind==='build').map(e=>[cellKey(e.lot),e]));
-  const canCache=mode==='normal'&&!coverageKind&&!activeUtility&&!buildingEffects.size;
+  const canCache=mode==='normal'&&!coverageKind&&!activeUtility;
+  const effectKey=[...buildingEffects.values()].filter(e=>visible(e.lot.x,e.lot.z,3,terrainHeight(land,e.lot.x,e.lot.z))).map(e=>cellKey(e.lot)).sort().join('|');
+  if(canCache&&cache.effectKey!==effectKey){if(cache.normal)for(const b of cache.normal.values()){const buffer=this.stableBuffers.get(b.items);if(buffer){gl.deleteBuffer(buffer);this.stableBuffers.delete(b.items);}}cache.normal=null;cache.animatedLots=[];cache.effectKey=effectKey;}
   const cachedBatches=canCache?cache.normal:null,batches=cachedBatches??new Map<string,InstanceBatch>();
   if(!cachedBatches){for(const chunk of chunks)for(const lot of statics.lots.get(chunk.id)??[]){
    if(!visible(lot.x,lot.z,3,lot.height))continue;
@@ -550,12 +574,13 @@ export class DistrictRenderer{
    const value=mode==='land-value'?urban?.values.get(lot.key):undefined,utility=activeUtility?utilities?.lots.get(lot.key)?.[activeUtility]:undefined;
    const tint:Color=utility!==undefined?(utility>=.99?[.70,1,.75]:utility>=.65?[1,.86,.54]:[1,.57,.53]):value!==undefined?(value>=72?[.70,1,.75]:value>=45?[1,.86,.54]:[1,.57,.53]):coverage!==undefined&&!lot.road?(potential?[.55,.91,1]:coverage>=.999?[.70,1,.75]:(coverage>0||coverageKind!==null&&services?.reachable.get(lot.key)?.[coverageKind])?[1,.86,.54]:[1,.57,.53]):mode==='zones'&&!lot.road?[.75,.78,.76]:lot.tint;
    const effect=buildingEffects.get(lot.key);
-   if(effect){const pose=buildPose((now-effect.start)/BUILD_MS);this.draw(mesh,lot.x,lot.z,lot.turn,tint,size,lot.road?1:pose.scale*lot.scale,lot.lift+pose.lift,1,lot.heights);continue;}
+   if(effect){if(canCache)cache.animatedLots.push(lot);else{const pose=buildPose((now-effect.start)/BUILD_MS);this.draw(mesh,lot.x,lot.z,lot.turn,tint,size,lot.road?1:pose.scale*lot.scale,lot.lift+pose.lift,1,lot.heights);}continue;}
    const key=lot.id+':'+lot.scale+':'+lot.road;let batch=batches.get(key);
    if(!batch){batch={mesh,scale:lot.scale,road:lot.road,items:[]};batches.set(key,batch);}
    batch.items.push((mode==='zones'||coverage!==undefined||value!==undefined||utility!==undefined)&&!lot.road?{...lot,tint}:lot);
   }if(canCache)cache.normal=batches;}
   for(const b of batches.values())this.drawBatch(b.mesh,b.items,size,b.scale,b.road,1,canCache&&persistent);
+  if(canCache)for(const lot of cache.animatedLots){const effect=buildingEffects.get(lot.key),mesh=lot.id==='__research-ground'?this.ground:this.meshes.get(lot.id);if(!effect||!mesh)continue;const pose=buildPose((now-effect.start)/BUILD_MS);this.draw(mesh,lot.x,lot.z,lot.turn,lot.tint,size,lot.road?1:pose.scale*lot.scale,lot.lift+pose.lift,1,lot.heights);}
   for(const key of closedCrossings){const [x,z]=key.split(':').map(Number);if(visible(x,z,1,roadHeight(land,x,z)))this.draw(this.ground,x,z,0,[1,.22,.13],size,.14,roadHeight(land,x,z)+.12);}
   this.drawVehicles(vehicles,size,land,now,visible);
   for(const v of airPoses){if(!visible(v.x,v.z,2,v.height))continue;const mesh=this.meshes.get('airport-aircraft');if(mesh)this.draw(mesh,v.x,v.z,v.turn,[1,1,1],size,.82,v.height);}

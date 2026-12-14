@@ -35,6 +35,9 @@ type Tile={cell:Cell;neighbors:string[];component:number};
 export type WaterNetwork={tiles:Map<string,Tile>;ports:WaterPort[];gateways:Map<number,Cell[]>;routes:Map<string,readonly Cell[]|null>};
 const cached=new WeakMap<City,Map<string,WaterNetwork>>();
 const terrainCache=new Map<string,Map<string,Cell>>();
+// Water connectivity changes only with terrain or occupied water cells.
+// Residential growth on dry land must not rebuild the entire navigation graph.
+const waterTopology=new Map<string,{blocked:string;tiles:WaterNetwork['tiles'];gateways:WaterNetwork['gateways'];routes:WaterNetwork['routes']}>();
 function waterCells(land:Landscape){
  const key=landscapeKey(land),old=terrainCache.get(key);if(old)return old;
  const cells=new Map<string,Cell>(),size=worldSize(land);
@@ -44,16 +47,22 @@ function waterCells(land:Landscape){
 export function waterNetwork(city:City,land:Landscape):WaterNetwork{
  const key=landscapeKey(land);let byLand=cached.get(city);if(!byLand){byLand=new Map();cached.set(city,byLand);}
  const old=byLand.get(key);if(old)return old;
- const tiles=new Map<string,Tile>(),ports:WaterPort[]=[],gateways=new Map<number,Cell[]>(),routes=new Map<string,readonly Cell[]|null>();
+ let tiles=new Map<string,Tile>(),gateways=new Map<number,Cell[]>(),routes=new Map<string,readonly Cell[]|null>();const ports:WaterPort[]=[];
  const result={tiles,ports,gateways,routes};byLand.set(key,result);
  if(!city.some(l=>isWaterBuilding(l.kind)))return result;
  // Current low road bridges and floating structures are physical obstructions,
  // not water passages. Never let a vessel clip through a road or island.
  const size=worldSize(land),occupied=new Set(networkCity(city,land.size??size).map(cellKey));
- for(const [k,c] of waterCells(land))if(!occupied.has(k))tiles.set(k,{cell:c,neighbors:[],component:-1});
+ const cells=waterCells(land),blocked=[...occupied].filter(k=>cells.has(k)).sort().join('|'),prior=waterTopology.get(key);
+ if(prior?.blocked===blocked){tiles=prior.tiles;gateways=prior.gateways;routes=prior.routes;}
+ else{
+ for(const [k,c] of cells)if(!occupied.has(k))tiles.set(k,{cell:c,neighbors:[],component:-1});
  for(const t of tiles.values())t.neighbors=NEIGHBORS.flatMap(d=>{const c={x:t.cell.x+d.x,z:t.cell.z+d.z};return tiles.has(cellKey(c))&&terrainHeight(land,t.cell.x+d.x*.5,t.cell.z+d.z*.5)<WATER-.025?[cellKey(c)]:[];});
  let component=0;
  for(const [k,t] of tiles){if(t.component>=0)continue;const queue=[k];t.component=component;for(let i=0;i<queue.length;i++){const node=tiles.get(queue[i])!,c=node.cell;if(c.x===0||c.z===0||c.x===size-1||c.z===size-1){const edge=gateways.get(component)??[];edge.push(c);gateways.set(component,edge);}for(const n of node.neighbors){const next=tiles.get(n)!;if(next.component<0){next.component=component;queue.push(n);}}}component++;}
+ if(waterTopology.size>=3&&!waterTopology.has(key))waterTopology.clear();waterTopology.set(key,{blocked,tiles,gateways,routes});
+ }
+ result.tiles=tiles;result.gateways=gateways;result.routes=routes;
  const roads=trafficGraph(networkCity(city,land.size??size)),berths=new Set<string>();
  for(const lot of city){if(!isShoreBuilding(lot.kind)||lot.kind==='waterfront-park')continue;const berth=shoreBerth(land,lot),tile=berth&&tiles.get(cellKey(berth));if(!berth||!tile||berths.has(cellKey(berth)))continue;
   const d=NEIGHBORS[(3+lot.rotation)%4],distance=waterDistance(lot,berth);
