@@ -5,6 +5,7 @@ import type {Shipment,Good} from './districtMarket';
 import {findRoute,routeTime,trafficGraph} from './districtTraffic';
 import type {TrafficGraph,FreightTrip} from './districtTraffic';
 import type {World} from './districtEconomy';
+import type {IndustrySpecialization,ZoneCell} from './districtZones';
 import {noteLocalDelivery,chapterCareer,chapterReached} from './districtChapters';
 import {noteProgramDelivery} from './districtPrograms';
 import {projectRemaining,canCreditProject,creditProject} from './districtProjects';
@@ -37,11 +38,28 @@ function bestRoute(graph:TrafficGraph,from:Stop,to:Stop):readonly string[]|null{
  for(const a of from.roads)for(const b of to.roads){if(a===b){if(from.key!==null&&to.key!==null&&from.key!==to.key)return [a];continue;}const route=findRoute(graph,a,b);if(!route||route.length<2)continue;const cost=routeTime(graph,route);if(cost<time){best=route;time=cost;}}
  return best;
 }
+// The district's own output is moved by the same real freight agents as other
+// goods. Only the district warehouse can sell or export its finished product;
+// intermediate inputs and outputs never leave the designated production chain.
+const districtGroups=new WeakMap<readonly ZoneCell[],ReadonlyMap<string,IndustrySpecialization>>();
+function specializations(w:World):ReadonlyMap<string,IndustrySpecialization>{
+ const zones=w.zones;if(!zones)return new Map();let result=districtGroups.get(zones);
+ if(!result){result=new Map(zones.flatMap(z=>z.specialization?[[cellKey(z),z.specialization] as const]:[]));districtGroups.set(zones,result);}
+ return result;
+}
+function districtShipmentAllowed(groups:ReadonlyMap<string,IndustrySpecialization>,from:string|null,to:string|null,g:Good):boolean{
+ const a=from===null?undefined:groups.get(from),b=to===null?undefined:groups.get(to);
+ if(!a&&!b)return true;
+ if(a&&b&&a.district===b.district)return b.kind!=='district-storage'||g===b.product;
+ if(b)return false;
+ return !!a&&a.kind==='district-storage'&&g===a.product;
+}
 export class FreightDispatcher{
  private cursor=0;
  private projectTurn=0;
+ private districtTurn=0;
  next(w:World,graph:TrafficGraph,active:readonly Shipment[]):FreightTrip|null{
-  const CAPACITY=truckCapacity(w),state=w.market??initialMarket(),p=marketProfile(accessCity(w.city,w.zones)),access=stops(graph,w);
+  const CAPACITY=truckCapacity(w),state=w.market??initialMarket(),p=marketProfile(accessCity(w.city,w.zones)),access=stops(graph,w),groups=specializations(w);
   const external:Stop[]=(chapterCareer(w)&&!chapterReached(w,4,2)?[]:gatewayCells(w.size)).flatMap(c=>{const key=cellKey(c),r=graph.roads.get(key);return r?[{key:null,lot:{...c,kind:r.kind,rotation:0},roads:[key]}]:[];});
   // Reserve quantities from each source and destination until its truck arrives or is cancelled.
   const outgoing=new Map<string,number>(),incoming=new Map<string,number>();
@@ -49,6 +67,7 @@ export class FreightDispatcher{
   const candidates=p.nodes.filter(n=>access.has(n.key)),available=(n:typeof candidates[number],g:Good)=>Math.max(0,nodeStock(state,n.key,n.lot.kind).output[g]-(outgoing.get(n.key+'|'+g)??0));
   const needed=(n:typeof candidates[number],g:Good)=>{const inv=nodeStock(state,n.key,n.lot.kind),channel=n.recipe.warehouse?'output':'input';return Math.max(0,inputTarget(n.lot.kind,g)-inv[channel][g]-(incoming.get(n.key+'|'+g)??0));};
   const order=(from:Stop,to:Stop,good:Good,amount:number,projectId?:string):FreightTrip|null=>{
+   if(!districtShipmentAllowed(groups,from.key,to.key,good))return null;
    const route=bestRoute(graph,from,to);if(!route)return null;
    // Use actual graph lots for gateway endpoints, so road edits can invalidate the trip.
    const endpoint=(s:Stop,key:string):Lot=>s.key===null?{...graph.roads.get(key)!.cell,kind:graph.roads.get(key)!.kind,rotation:0}:s.lot;
@@ -59,6 +78,25 @@ export class FreightDispatcher{
   const suppliers=new Map<Good,typeof candidates>();for(const g of GOODS)suppliers.set(g,candidates.filter(n=>available(n,g)>=3));
   const start=this.cursor++%candidates.length,scan=Math.min(48,candidates.length);
   const project=w.projects?.active;
+  const internalTrip=():FreightTrip|null=>{
+   if(!groups.size)return null;
+   const targets=candidates.filter(n=>groups.has(n.key));if(!targets.length)return null;
+   const scan=Math.min(48,targets.length),offset=this.districtTurn%targets.length;this.districtTurn=(offset+scan)%targets.length;
+   const localSuppliers=new Map<string,typeof candidates>();for(const from of targets){const id=groups.get(from.key)!.district;const group=localSuppliers.get(id)??[];group.push(from);localSuppliers.set(id,group);}
+   for(let i=0;i<scan;i++){
+    const to=targets[(i+offset)%targets.length],special=groups.get(to.key)!;
+    for(const g of GOODS){
+     if(to.recipe.warehouse&&g!==special.product)continue;
+     const room=needed(to,g);if(room<3)continue;
+     for(const from of localSuppliers.get(special.district)??[]){
+      if(from.key===to.key||from.recipe.warehouse||available(from,g)<3)continue;
+      const trip=order(access.get(from.key)!,access.get(to.key)!,g,Math.min(CAPACITY,room,available(from,g)));if(trip)return trip;
+     }
+    }
+   }
+   return null;
+  };
+  if(groups.size&&this.cursor%2===0){const trip=internalTrip();if(trip)return trip;}
   const projectTrip=():FreightTrip|null=>{
   // Second: one active regional project draws only local output surplus.
   // Active truck reservations prevent duplicate deliveries and protect local stocks.
@@ -68,6 +106,7 @@ export class FreightDispatcher{
     const remaining=projectRemaining(w,project,g)-reserved;if(remaining<=1e-8)continue;
     for(let i=0;i<candidates.length;i++){
      const from=candidates[(start+i)%candidates.length];
+     if(!districtShipmentAllowed(groups,from.key,null,g))continue;
      if(!from.recipe.warehouse&&!from.recipe.output[g]&&available(from,g)<=0)continue;
      const sourceComponents=new Set(access.get(from.key)!.roads.map(k=>graph.roads.get(k)!.component));
      const localNeed=candidates.some(n=>n.key!==from.key&&!n.recipe.warehouse&&needed(n,g)>2&&access.get(n.key)!.roads.some(k=>sourceComponents.has(graph.roads.get(k)!.component)));
@@ -84,14 +123,15 @@ export class FreightDispatcher{
   if(scheduled){const trip=projectTrip();if(trip)return trip;}
   // First: feed local processors and retailers. Try nearby suppliers before the outside highway.
   for(let i=0;i<scan;i++){
-   const to=candidates[(start+i)%candidates.length];if(to.recipe.warehouse)continue;
+   const to=candidates[(start+i)%candidates.length];if(to.recipe.warehouse||groups.has(to.key))continue;
    for(const g of GOODS){const room=needed(to,g),target=inputTarget(to.lot.kind,g);if(!target||room<Math.min(6,target*.5))continue;
     const targetComponents=new Set(access.get(to.key)!.roads.map(k=>graph.roads.get(k)!.component));
-    const sources=suppliers.get(g)!.filter(n=>n.key!==to.key&&access.get(n.key)!.roads.some(k=>targetComponents.has(graph.roads.get(k)!.component))).sort((a,b)=>Math.abs(a.lot.x-to.lot.x)+Math.abs(a.lot.z-to.lot.z)-Math.abs(b.lot.x-to.lot.x)-Math.abs(b.lot.z-to.lot.z));
+    const sources=suppliers.get(g)!.filter(n=>n.key!==to.key&&districtShipmentAllowed(groups,n.key,to.key,g)&&access.get(n.key)!.roads.some(k=>targetComponents.has(graph.roads.get(k)!.component))).sort((a,b)=>Math.abs(a.lot.x-to.lot.x)+Math.abs(a.lot.z-to.lot.z)-Math.abs(b.lot.x-to.lot.x)-Math.abs(b.lot.z-to.lot.z));
     for(const from of sources.slice(0,12)){const result=order(access.get(from.key)!,access.get(to.key)!,g,Math.min(CAPACITY,room,available(from,g)));if(result)return result;}
     for(const from of external){const result=order(from,access.get(to.key)!,g,Math.min(CAPACITY,room));if(result)return result;}
    }
   }
+  if(groups.size&&this.cursor%2!==0){const trip=internalTrip();if(trip)return trip;}
   if(!scheduled){const trip=projectTrip();if(trip)return trip;}
   // Deliver actual local surplus to an operational rail terminal before generic
   // warehouse stocking/export. Other freight terminals are not feeder sources.
@@ -99,7 +139,7 @@ export class FreightDispatcher{
   if(rail){const targets=new Map([...railFeederTargets(w,rail,active),...waterFeederTargets(w,rail,active)]);
    for(const to of candidates.filter(n=>(n.lot.kind==='freight-terminal'||n.lot.kind==='cargo-harbor')&&targets.has(n.key))){
     for(const g of GOODS){const room=Math.min(needed(to,g),targets.get(to.key)![g]-nodeStock(state,to.key,to.lot.kind).output[g]-(incoming.get(to.key+'|'+g)??0));if(room<3)continue;
-     const sources=suppliers.get(g)!.filter(n=>n.key!==to.key&&n.lot.kind!=='freight-terminal'&&n.lot.kind!=='cargo-harbor').sort((a,b)=>Math.abs(a.lot.x-to.lot.x)+Math.abs(a.lot.z-to.lot.z)-Math.abs(b.lot.x-to.lot.x)-Math.abs(b.lot.z-to.lot.z));
+     const sources=suppliers.get(g)!.filter(n=>n.key!==to.key&&districtShipmentAllowed(groups,n.key,to.key,g)&&n.lot.kind!=='freight-terminal'&&n.lot.kind!=='cargo-harbor').sort((a,b)=>Math.abs(a.lot.x-to.lot.x)+Math.abs(a.lot.z-to.lot.z)-Math.abs(b.lot.x-to.lot.x)-Math.abs(b.lot.z-to.lot.z));
      for(const from of sources.slice(0,12)){const result=order(access.get(from.key)!,access.get(to.key)!,g,Math.min(CAPACITY,room,available(from,g)));if(result)return result;}
     }
    }
@@ -108,7 +148,7 @@ export class FreightDispatcher{
   for(let i=0;i<scan;i++){
    const from=candidates[(start+i)%candidates.length];
    for(const g of GOODS){const qty=available(from,g);if(qty<8)continue;
-    if(!from.recipe.warehouse){const stores=candidates.filter(n=>n.recipe.warehouse&&n.lot.kind!=='cargo-harbor'&&needed(n,g)>=8).sort((a,b)=>Math.abs(a.lot.x-from.lot.x)+Math.abs(a.lot.z-from.lot.z)-Math.abs(b.lot.x-from.lot.x)-Math.abs(b.lot.z-from.lot.z));
+    if(!from.recipe.warehouse){const stores=candidates.filter(n=>n.recipe.warehouse&&n.lot.kind!=='cargo-harbor'&&districtShipmentAllowed(groups,from.key,n.key,g)&&needed(n,g)>=8).sort((a,b)=>Math.abs(a.lot.x-from.lot.x)+Math.abs(a.lot.z-from.lot.z)-Math.abs(b.lot.x-from.lot.x)-Math.abs(b.lot.z-from.lot.z));
      for(const to of stores.slice(0,8)){const result=order(access.get(from.key)!,access.get(to.key)!,g,Math.min(CAPACITY,qty,needed(to,g)));if(result)return result;}}
     // Do not drain a project's requested goods through normal export while it is active.
     if(project&&!w.projects?.paused&&projectRemaining(w,project,g)>1e-8)continue;
@@ -125,15 +165,15 @@ export function projectSupplyStatus(w:World,staffing:ReadonlyMap<string,number>)
  const external=new Set(gatewayCells(w.size).map(cellKey).flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];}));
  const rail=railContext(w);if(rail){for(const component of railRegionalGroups(w,rail))external.add(component);for(const component of waterRegionalGroups(w,rail))external.add(component);}
  const reachable=(key:string)=>access.get(key)?.roads.some(k=>external.has(graph.roads.get(k)!.component))??false;
- const nodes=marketProfile(city).nodes;
+ const nodes=marketProfile(city).nodes,groups=specializations(w);
  return GOODS.filter(g=>projectRemaining(w,id,g)>1e-8).map(g=>{
-  const producers=nodes.filter(n=>n.recipe.output[g]>0),connected=producers.filter(n=>reachable(n.key)),staffed=connected.filter(n=>(staffing.get(n.key)??0)>0);
-  const reachableStock=nodes.reduce((sum,n)=>sum+(reachable(n.key)?nodeStock(state,n.key,n.lot.kind).output[g]:0),0);
+  const producers=nodes.filter(n=>n.recipe.output[g]>0&&(!groups.has(n.key)||groups.get(n.key)!.product===g)),connected=producers.filter(n=>reachable(n.key)),staffed=connected.filter(n=>(staffing.get(n.key)??0)>0);
+  const reachableStock=nodes.reduce((sum,n)=>sum+(reachable(n.key)&&districtShipmentAllowed(groups,n.key,null,g)?nodeStock(state,n.key,n.lot.kind).output[g]:0),0);
   return {good:g,remaining:projectRemaining(w,id,g),reachableStock,producers:producers.length,connectedProducers:connected.length,staffedProducers:staffed.length,waitingInputs:staffed.length>0&&staffed.every(n=>GOODS.some(k=>n.recipe.input[k]>0&&nodeStock(state,n.key,n.lot.kind).input[k]<.1))};
  });
 }
 export function receiveFreight(w:World,cargo:Shipment,transport:'road'|'rail'|'water'='road'):World{
- if(cargo.projectId&&!canCreditProject(w,cargo))return w;
+ if(!districtShipmentAllowed(specializations(w),cargo.from,cargo.to,cargo.good)||cargo.projectId&&!canCreditProject(w,cargo))return w;
  const state=w.market??initialMarket(),next=settleShipment(w.city,state,cargo);if(next===state)return w;
  const updated=noteProgramDelivery({...w,market:next},cargo,transport);return cargo.projectId?creditProject(updated,cargo):cargo.from!==null&&cargo.to!==null?noteLocalDelivery(updated):updated;
 }

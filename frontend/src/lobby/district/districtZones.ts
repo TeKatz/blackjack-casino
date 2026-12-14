@@ -1,18 +1,21 @@
-import {at,BUILDINGS,cellKey,validCell,NEIGHBORS,isOriginalGateway,isPublicRoute,visualHash,accessCity,accessLinks,zoneAccess,MAX_ZONE_DEPTH} from './districtModel';
-import type {Cell,Kind,Lot} from './districtModel';
+import {at,BUILDINGS,cellKey,validCell,NEIGHBORS,isOriginalGateway,isPublicRoute,visualHash,accessCity,accessLinks,zoneAccess,MAX_ZONE_DEPTH,isDistrictIndustry} from './districtModel';
+import type {Cell,Kind,Lot,DistrictIndustryKind} from './districtModel';
 import type {World,Metrics,ConstructionOrder} from './districtEconomy';
 import {parcelOf,parcelSize,cellTerrain} from './districtTerrain';
 import {canUnlockBuilding,systemAvailable} from './districtFlow';
 import {chapterCareer,chapterReached} from './districtChapters';
 import {jobsFor} from './districtNeighborhood';
 import {recipes,GOODS,nodeStock,initialMarket,stock} from './districtMarket';
+import type {Good} from './districtMarket';
+import {industryBlueprintUnlocked} from './districtProjects';
 import {planGrowth,assessGrowth,industryFit} from './districtGrowth';
 import type {GrowthPlan,GrowthDecision,GrowthReason} from './districtGrowth';
 
 export const ZONE_TYPES=['residential','commercial','industrial'] as const;
 export type ZoneType=typeof ZONE_TYPES[number];
 export type Density=1|2|3;
-export type ZoneCell=Cell&{type:ZoneType;density:Density};
+export type IndustrySpecialization={kind:DistrictIndustryKind;product:Good;district:string};
+export type ZoneCell=Cell&{type:ZoneType;density:Density;specialization?:IndustrySpecialization};
 export type ZoneTool={type:ZoneType;density:Density}|{type:'remove'};
 export type ZonePreview={tool:ZoneTool;cells:(Cell&{valid:boolean;unchanged?:boolean;reason?:'blocked'|'distance';depth?:number})[];count:number;unreachable?:number};
 const POOLS:Record<ZoneType,Record<Density,readonly Kind[]>>={
@@ -20,8 +23,8 @@ const POOLS:Record<ZoneType,Record<Density,readonly Kind[]>>={
  commercial:{1:['shop'],2:['office'],3:['office-tower','business-skyscraper']},
  industrial:{1:['workshop'],2:['factory','materials-plant'],3:['large-factory','metalworks','technology-plant']}
 };
-export function privateKind(kind:Kind){return ZONE_TYPES.some(t=>([1,2,3] as const).some(d=>POOLS[t][d].includes(kind)));}
-export function zoneTypeFor(kind:Kind):ZoneType|undefined{return ZONE_TYPES.find(t=>([1,2,3] as const).some(d=>POOLS[t][d].includes(kind)));}
+export function privateKind(kind:Kind){return isDistrictIndustry(kind)||ZONE_TYPES.some(t=>([1,2,3] as const).some(d=>POOLS[t][d].includes(kind)));}
+export function zoneTypeFor(kind:Kind):ZoneType|undefined{return isDistrictIndustry(kind)?'industrial':ZONE_TYPES.find(t=>([1,2,3] as const).some(d=>POOLS[t][d].includes(kind)));}
 export function zoneUnlocked(w:World,type:ZoneType,density:Density){
  if(w.mode==='sandbox')return true;
  if(type==='industrial'&&!systemAvailable(w,'goods'))return false;
@@ -44,8 +47,8 @@ export function planZone(w:World,a:Cell,b:Cell,tool:ZoneTool):ZonePreview{
  for(let z=Math.min(a.z,b.z);z<=Math.max(a.z,b.z);z++)for(let x=Math.min(a.x,b.x);x<=Math.max(a.x,b.x);x++){
   const c={x,z},key=cellKey(c),old=existing.get(key),lot=at(w.city,c)??pending.get(key);
   let valid=false,unchanged=false;
-  if(tool.type==='remove')valid=!!old&&owns(w,c);
-  else if(zoneUnlocked(w,tool.type,tool.density)&&owns(w,c)&&!isPublicRoute(c,w.size)&&!farmPending.has(key)&&(!lot||lot.developer===true&&zoneTypeFor(lot.kind)===tool.type)){
+  if(tool.type==='remove')valid=!!old&&owns(w,c)&&(!old.specialization||!at(w.city,c));
+  else if(!old?.specialization&&!isDistrictIndustry(lot?.kind??'road')&&zoneUnlocked(w,tool.type,tool.density)&&owns(w,c)&&!isPublicRoute(c,w.size)&&!farmPending.has(key)&&(!lot||lot.developer===true&&zoneTypeFor(lot.kind)===tool.type)){
    const t=cellTerrain(w,c);unchanged=t.buildable&&!t.wet&&!!old&&old.type===tool.type&&old.density===tool.density;valid=t.buildable&&!t.wet&&!unchanged;
   }
   cells.push({...c,valid,...(unchanged?{unchanged:true}:{}),...(!valid&&!unchanged?{reason:'blocked' as const}:{})});
@@ -75,15 +78,20 @@ export function paintZone(w:World,a:Cell,b:Cell,tool:ZoneTool):World{
 export function decodeZones(raw:unknown,w:World):ZoneCell[]|null{
  if(!Array.isArray(raw)||raw.length>w.size**2)return null;const result:ZoneCell[]=[],seen=new Set<string>();
  for(const z of raw){if(!z||!owns(w,z)||!ZONE_TYPES.includes(z.type)||![1,2,3].includes(z.density)||!zoneUnlocked(w,z.type,z.density)||seen.has(cellKey(z))||isOriginalGateway(z,w.size))return null;
- const t=cellTerrain(w,z),lot=at(w.city,z);if(!t.buildable||t.wet||lot&&(!lot.developer||zoneTypeFor(lot.kind)!==z.type))return null;seen.add(cellKey(z));result.push({x:z.x,z:z.z,type:z.type,density:z.density});}
+ const t=cellTerrain(w,z),lot=at(w.city,z);if(!t.buildable||t.wet||lot&&(!lot.developer||zoneTypeFor(lot.kind)!==z.type))return null;seen.add(cellKey(z));const s=z.specialization;
+  if(s!==undefined){if(z.type!=='industrial'||z.density!==3||!s||!isDistrictIndustry(s.kind)||!GOODS.includes(s.product)||typeof s.district!=='string'||!/^([a-z]+):\d{1,3}:\d{1,3}:[0-3]$/.test(s.district)||!s.district.startsWith(s.product+':')||!industryBlueprintUnlocked(w,s.product)||lot&&lot.kind!==s.kind)return null;}
+  else if(lot&&isDistrictIndustry(lot.kind))return null;
+  result.push({x:z.x,z:z.z,type:z.type,density:z.density,...(s?{specialization:{kind:s.kind,product:s.product,district:s.district}}:{})});}
  return result;
 }
 const definition=(k:Kind)=>BUILDINGS.find(b=>b.id===k)!;
-const permitted=(z:ZoneCell)=> ([1,2,3] as const).filter(d=>d<=z.density).flatMap(d=>[...POOLS[z.type][d]]);
+const permitted=(z:ZoneCell):Kind[]=>z.specialization?[z.specialization.kind]:([1,2,3] as const).filter(d=>d<=z.density).flatMap(d=>[...POOLS[z.type][d]]);
 const available=(w:World,z:ZoneCell)=>permitted(z).filter(k=>canUnlockBuilding(w,k));
 type Candidate={kind?:Kind;decision:GrowthDecision};
 const candidateCache=new WeakMap<GrowthPlan,Map<string,Candidate>>();
 function candidate(w:World,z:ZoneCell,m:Metrics,plan:GrowthPlan):Candidate{
+ // A blueprint fixes the industry mix. Construction is gradual and production still requires real workers and utilities.
+ if(z.specialization)return industryBlueprintUnlocked(w,z.specialization.product)?{kind:z.specialization.kind,decision:{score:110,reason:'ready'}}:{decision:{score:0,reason:'locked'}};
  let cache=candidateCache.get(plan);if(!cache){cache=new Map();candidateCache.set(plan,cache);}
  const cacheKey=plan.component(z)+'|'+z.type+'|'+z.density,existing=cache.get(cacheKey);if(existing)return existing;
  const choices=available(w,z);let best:Candidate={decision:{score:0,reason:'locked'}};
@@ -158,7 +166,7 @@ export function rebalanceIndustry(w:World,m:Metrics):World{
  if(!w.zones?.length||!(w.autoDevelopment??w.mode==='career'))return w;
  const plan=planGrowth(w,m),zones=new Map(w.zones.map(z=>[cellKey(z),z])),state=w.market??initialMarket();
  let best:{key:string;lot:Lot;kind:Kind;score:number}|undefined;
- for(const lot of w.city){const key=cellKey(lot),z=zones.get(key);if(!lot.developer||z?.type!=='industrial')continue;
+ for(const lot of w.city){const key=cellKey(lot),z=zones.get(key);if(!lot.developer||z?.type!=='industrial'||z.specialization||isDistrictIndustry(lot.kind))continue;
   const id=plan.component(lot),g=id===undefined?undefined:plan.groups.get(id),r=recipes[lot.kind];if(!g||!r||r.warehouse)continue;
   const inv=nodeStock(state,key,lot.kind);
   for(const kind of available(w,z)){if(kind===lot.kind)continue;const replacement=recipes[kind];if(!replacement)continue;

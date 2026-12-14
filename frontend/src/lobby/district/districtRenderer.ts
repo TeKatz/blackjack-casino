@@ -1,3 +1,4 @@
+import type {IndustryBlueprintPlan} from './districtIndustry';
 import type {AirportBlueprintPlan,AirportGuide} from './districtAirportBuilder';
 import {airportSurface} from './districtAirport';
 import type {AirPose} from './districtAirport';
@@ -425,7 +426,7 @@ export class DistrictRenderer{
   for(const [id,batch] of batches){const mesh=this.meshes.get(id);if(mesh)this.drawBatch(mesh,batch,size);}
   this.drawBatch(this.ground,beacons,size,.065);
  }
- render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null,services?:ServiceReport,serviceKind:ServiceKind='police-station',activeService:ServiceKind|null=null,servicePreview:ServicePreview|null=null,urban?:UrbanReport,utilities?:UtilityReport,activeUtility:'power'|'water'|null=null,pendingLots:readonly Lot[]=[],zones:readonly ZoneCell[]=[],showZoning=false,zonePreview:ZonePreview|null=null,railPoses:readonly RailPose[]=[],closedCrossings:ReadonlySet<string>=new Set(),waterPoses:readonly WaterPose[]=[],airPoses:readonly AirPose[]=[],blueprint:AirportBlueprintPlan|null=null,airportGuide:AirportGuide|null=null){
+ render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null,services?:ServiceReport,serviceKind:ServiceKind='police-station',activeService:ServiceKind|null=null,servicePreview:ServicePreview|null=null,urban?:UrbanReport,utilities?:UtilityReport,activeUtility:'power'|'water'|null=null,pendingLots:readonly Lot[]=[],zones:readonly ZoneCell[]=[],showZoning=false,zonePreview:ZonePreview|null=null,railPoses:readonly RailPose[]=[],closedCrossings:ReadonlySet<string>=new Set(),waterPoses:readonly WaterPose[]=[],airPoses:readonly AirPose[]=[],blueprint:AirportBlueprintPlan|IndustryBlueprintPlan|null=null,airportGuide:AirportGuide|null=null){
   if(this.disposed)return;
   const gl=this.gl,canvas=this.canvas,rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
   const dpr=Math.min(Math.min(window.devicePixelRatio||1,1.5)*this.renderScale,Math.sqrt(4500000*this.renderScale*this.renderScale/(rect.width*rect.height))),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
@@ -469,7 +470,7 @@ export class DistrictRenderer{
   const visibleChunks=new Set(chunks.map(c=>c.id));
   for(const [surface,mesh,chunk] of details)if(visibleChunks.has(chunk))this.draw(mesh,center,center,0,surfaceColors[surface],size);
   const zoneColors:Record<ZoneType,Color>={residential:[.35,.76,.44],commercial:[.32,.62,.91],industrial:[.92,.71,.29]};
-  const access=accessLinks(city),oldZoning=cache.zoning.get(showZoning),zoningTiles:Instance[]=oldZoning??[];if(!oldZoning){for(const z of zones){const key=cellKey(z);if(!visible(z.x,z.z,1,terrainHeight(land,z.x,z.z))||pendingKeys.has(key)||(!showZoning&&occupiedCells.has(key)))continue;zoningTiles.push({x:z.x,z:z.z,turn:0,tint:!access.has(key)?[.48,.37,.31]:zoneColors[z.type].map(v=>Math.min(1,v*(.76+z.density*.12))) as unknown as Color,lift:foundation(land,z.x,z.z)+.018});}cache.zoning.set(showZoning,zoningTiles);}
+  const access=accessLinks(city),oldZoning=cache.zoning.get(showZoning),zoningTiles:Instance[]=oldZoning??[];if(!oldZoning){for(const z of zones){const key=cellKey(z);if(!visible(z.x,z.z,1,terrainHeight(land,z.x,z.z))||pendingKeys.has(key)||(!showZoning&&occupiedCells.has(key)))continue;zoningTiles.push({x:z.x,z:z.z,turn:0,tint:!access.has(key)?[.48,.37,.31]:z.specialization?[.43,.79,.70]:zoneColors[z.type].map(v=>Math.min(1,v*(.76+z.density*.12))) as unknown as Color,lift:foundation(land,z.x,z.z)+.018});}cache.zoning.set(showZoning,zoningTiles);}
   this.drawBatch(this.ground,zoningTiles,size,.88,false,showZoning?.84:.68,persistent);
   const constructionTiles=cache.construction??(cache.construction=pendingLots.filter(l=>visible(l.x,l.z,2,terrainHeight(land,l.x,l.z))).map((l):Instance=>({x:l.x,z:l.z,turn:0,tint:[.83,.64,.32],lift:foundation(land,l.x,l.z)+.021})));this.drawBatch(this.ground,constructionTiles,size,.88,false,1,persistent);
   const coverageKind=activeService??(mode==='services'?serviceKind:null);
@@ -508,7 +509,7 @@ export class DistrictRenderer{
    const previewRoads=blueprint.previewRoads;
    const batches=new Map<string,InstanceBatch>();
    for(const c of blueprint.cells){if(c.status!=='ok'||!visible(c.x,c.z,2,terrainHeight(land,c.x,c.z)))continue;
-    const road=isRoad(c.kind)||isAirportPavement(c.kind),shape=isAirport(c.kind)?airportSurface(blueprint.previewCity,c):roadShape(roadMask(c,previewRoads),c.rotation),mesh=this.meshes.get(shape.id);if(!mesh)continue;
+    const road=isRoad(c.kind)||isAirportPavement(c.kind),shape=isAirport(c.kind)?airportSurface(blueprint.previewCity,c):isRoad(c.kind)?roadShape(roadMask(c,previewRoads),c.rotation):{id:visualModel(c),rotation:c.rotation},mesh=this.meshes.get(shape.id);if(!mesh)continue;
     const key=shape.id+':'+Number(road);let batch=batches.get(key);if(!batch){batch={mesh,scale:1,road,items:[]};batches.set(key,batch);}
     batch.items.push({x:c.x,z:c.z,turn:shape.rotation,tint:blueprint.valid?[.62,1,.76]:[.93,.78,.48],lift:road?.045:foundation(land,c.x,c.z)+.045,heights:road?roadCorners(land,c):undefined});
    }

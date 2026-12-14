@@ -65,6 +65,13 @@ export const BUILDINGS=[
  {id:'airport-gate',pack:'district-airport',file:'airport-gate',en:'Aircraft stand',de:'Flugzeugstellplatz',category:'infrastructure',cost:650,capacity:0,rank:8},
  {id:'airport-terminal',pack:'district-airport',file:'airport-terminal',en:'Passenger terminal',de:'Passagierterminal',category:'infrastructure',cost:4800,capacity:0,rank:8},
  {id:'airport-tower',pack:'district-airport',file:'airport-tower',en:'Control tower',de:'Kontrolltower',category:'infrastructure',cost:2100,capacity:0,rank:8},
+ {id:'district-food',pack:'kenney/industrial-2.0',file:'building-i',en:'Food grower',de:'Lebensmittelbetrieb',category:'industrial',cost:900,capacity:0,rank:8},
+ {id:'district-consumer',pack:'industrial',file:'building-d',en:'Consumer goods works',de:'Konsumgüterwerk',category:'industrial',cost:1100,capacity:0,rank:8},
+ {id:'district-industrial',pack:'industrial',file:'building-h',en:'Industrial goods works',de:'Industriegüterwerk',category:'industrial',cost:900,capacity:0,rank:8},
+ {id:'district-materials',pack:'kenney/industrial-2.0',file:'building-a',en:'Specialized materials works',de:'Spezialisiertes Baustoffwerk',category:'industrial',cost:1800,capacity:0,rank:8},
+ {id:'district-metals',pack:'kenney/industrial-2.0',file:'building-r',en:'Specialized metalworks',de:'Spezialisiertes Metallwerk',category:'industrial',cost:2900,capacity:0,rank:8},
+ {id:'district-technology',pack:'kenney/industrial-2.0',file:'building-s',en:'Specialized technology works',de:'Spezialisiertes Technologiewerk',category:'industrial',cost:5800,capacity:0,rank:8},
+ {id:'district-storage',pack:'kenney/industrial-2.0',file:'building-j',en:'District warehouse',de:'Quartierslager',category:'industrial',cost:650,capacity:0,rank:8},
 ] as const;
 export type ModelAsset={id:string;pack:string;file:string};
 export const ROAD_MODELS=[
@@ -89,9 +96,13 @@ export const RAIL_MODELS:readonly ModelAsset[]=[
 ];
 export const WATER_MODELS:readonly ModelAsset[]=[...['ship-cargo-c','ship-ocean-liner-small','boat-fishing-small','boat-sail-a'].map(file=>({id:file,pack:'kenney/watercraft-2.1',file})),{id:'harbor-dock',pack:'kenney/pirate-2.1',file:'structure-platform-dock-small'}];
 export const AIRPORT_MODELS:readonly ModelAsset[]=['airport-runway-end','airport-taxi-straight','airport-taxi-bend','airport-taxi-end','airport-taxi-t','airport-aircraft'].map(file=>({id:file,pack:'district-airport',file}));
-export const MODELS=[...BUILDINGS.filter(b=>b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets,...RAIL_MODELS,...WATER_MODELS,...AIRPORT_MODELS];
+export const DISTRICT_INDUSTRY_MODELS={'district-food':'farm','district-consumer':'factory','district-industrial':'workshop','district-materials':'materials-plant','district-metals':'metalworks','district-technology':'technology-plant','district-storage':'warehouse'} as const;
+export type DistrictIndustryKind=keyof typeof DISTRICT_INDUSTRY_MODELS;
+export const isDistrictIndustry=(kind:Kind):kind is DistrictIndustryKind=>Object.prototype.hasOwnProperty.call(DISTRICT_INDUSTRY_MODELS,kind);
+export const MODELS=[...BUILDINGS.filter(b=>!isDistrictIndustry(b.id)&&b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets,...RAIL_MODELS,...WATER_MODELS,...AIRPORT_MODELS];
 export function visualHash(x:number,z:number){return ((Math.imul(x+1,73856093)^Math.imul(z+1,19349663))>>>0);}
 export function visualModel(lot:Lot):string{
+ if(isDistrictIndustry(lot.kind))return DISTRICT_INDUSTRY_MODELS[lot.kind];
  const variants=VARIANT_FILES[lot.kind];if(!variants)return lot.kind;
  const index=visualHash(lot.x,lot.z)%(variants[1].length+1);
  return index===0?lot.kind:lot.kind+'-variant-'+(index-1);

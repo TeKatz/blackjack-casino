@@ -8,10 +8,27 @@ export const PROJECTS=[
  {id:'river-crossing',en:'Regional bridge',de:'Regionale Brücke',descriptionEn:'Supply materials and metals for a major river crossing.',descriptionDe:'Liefere Baustoffe und Metalle für eine große Flussquerung.',rank:4,required:stock(0,0,600,0,360),reward:9500},
  {id:'research-campus',en:'Regional research campus',de:'Regionaler Forschungscampus',descriptionEn:'Equip a new technology and research center.',descriptionDe:'Statte ein neues Technologie- und Forschungszentrum aus.',rank:5,required:stock(0,0,360,360,240,160),reward:18000}
 ] as const;
-export type ProjectId=typeof PROJECTS[number]['id'];
+export const NEIGHBOR_STAGES=[
+ {good:'food',en:"The Settlement",de:"Die Siedlung",population:160,contracts:[{id:'neighbor-food-1',en:"Survey and foundations",de:"Vermessung und Fundamente",required:stock(1200,0,1800,0,0,0)},{id:'neighbor-food-2',en:"Farms and first homes",de:"Höfe und erste Wohnhäuser",required:stock(2400,600,1600,600,0,0)}]},
+ {good:'consumer',en:"The Township",de:"Die Kleinstadt",population:480,contracts:[{id:'neighbor-consumer-1',en:"Main street",de:"Hauptstraße",required:stock(1800,1200,2400,800,0,0)},{id:'neighbor-consumer-2',en:"Local shopping district",de:"Lokales Handelsviertel",required:stock(2000,3200,2400,1400,0,0)}]},
+ {good:'materials',en:"Infrastructure expansion",de:"Infrastrukturausbau",population:1000,contracts:[{id:'neighbor-materials-1',en:"Water and roads",de:"Wasser und Straßen",required:stock(1200,800,5000,1800,400,0)},{id:'neighbor-materials-2',en:"Public infrastructure",de:"Öffentliche Infrastruktur",required:stock(1800,1200,7000,2400,800,0)}]},
+ {good:'industrial',en:"Industrial City",de:"Industriestadt",population:2200,contracts:[{id:'neighbor-industrial-1',en:"Industrial estate",de:"Industriegebiet",required:stock(2000,1500,5000,5200,1200,0)},{id:'neighbor-industrial-2',en:"Manufacturing hub",de:"Produktionszentrum",required:stock(2800,2400,6000,8000,2000,0)}]},
+ {good:'metals',en:"Heavy industry",de:"Schwerindustrie",population:4200,contracts:[{id:'neighbor-metals-1',en:"Foundry foundations",de:"Fundamente der Metallwerke",required:stock(2400,1600,6000,4800,4200,0)},{id:'neighbor-metals-2',en:"Steel and logistics hub",de:"Stahl- und Logistikzentrum",required:stock(3000,2600,8000,6500,7200,600)}]},
+ {good:'technology',en:"The Sister City",de:"Die Partnerstadt",population:7500,contracts:[{id:'neighbor-technology-1',en:"Research infrastructure",de:"Forschungsinfrastruktur",required:stock(3200,3000,8000,6500,5000,2800)},{id:'neighbor-technology-2',en:"Innovation metropolis",de:"Innovationsmetropole",required:stock(4000,4000,10000,8000,7000,6000)}]}
+] as const;
+export type NeighborProjectId=typeof NEIGHBOR_STAGES[number]['contracts'][number]['id'];
+export type ProjectId=typeof PROJECTS[number]['id']|NeighborProjectId;
+export type ProjectDefinition={id:ProjectId;en:string;de:string;descriptionEn:string;descriptionDe:string;rank:number;required:Stock;reward:number};
+export const NEIGHBOR_PROJECTS:readonly ProjectDefinition[]=NEIGHBOR_STAGES.flatMap<ProjectDefinition>(stage=>stage.contracts.map(c=>({...c,descriptionEn:stage.en+' · External settlement development',descriptionDe:stage.de+' · Externe Siedlungsentwicklung',rank:8,reward:0})));
+export const ALL_PROJECTS:readonly ProjectDefinition[]=[...PROJECTS,...NEIGHBOR_PROJECTS];
+export const neighborAvailable=(w:World)=>w.mode==='sandbox'||w.mode==='career'&&(w.chapter??-1)>=10;
+export const nextNeighborProject=(s:ProjectState)=>NEIGHBOR_PROJECTS.find(p=>!projectComplete(p.id,s));
+export const neighborStage=(s:ProjectState)=>NEIGHBOR_STAGES.filter(stage=>stage.contracts.every(c=>projectComplete(c.id,s))).length;
+export function industryBlueprintUnlocked(w:World,good:Good){return w.mode==='sandbox'||neighborAvailable(w)&&!!NEIGHBOR_STAGES.find(stage=>stage.good===good)?.contracts.every(c=>projectComplete(c.id,w.projects??initialProjects()));}
+export function contractAvailable(w:World,id:ProjectId){const p=projectDefinition(id);if(!p)return false;return id.startsWith('neighbor-')?neighborAvailable(w)&&nextNeighborProject(w.projects??initialProjects())?.id===id:projectAvailable(w,p.rank);}
 export type ProjectState={active:ProjectId|null;delivered:Partial<Record<ProjectId,Stock>>;paused:boolean};
 export const initialProjects=():ProjectState=>({active:null,delivered:{},paused:false});
-export const projectDefinition=(id:unknown)=>PROJECTS.find(p=>p.id===id);
+export const projectDefinition=(id:unknown)=>ALL_PROJECTS.find(p=>p.id===id);
 export function projectComplete(id:ProjectId,s:ProjectState){
  const p=projectDefinition(id)!;return GOODS.every(g=>(s.delivered[id]?.[g]??0)>=p.required[g]-1e-8);
 }
@@ -20,7 +37,7 @@ export function projectProgress(id:ProjectId,s:ProjectState){
 }
 export function projectRemaining(w:World,id:ProjectId,g:Good){return Math.max(0,projectDefinition(id)!.required[g]-(w.projects?.delivered[id]?.[g]??0));}
 export function acceptProject(w:World,id:ProjectId):World{
- const p=projectDefinition(id),s=w.projects??initialProjects();if(!p||s.active||projectComplete(id,s)||!projectAvailable(w,p.rank))return w;
+ const p=projectDefinition(id),s=w.projects??initialProjects();if(!p||s.active||projectComplete(id,s)||!contractAvailable(w,id))return w;
  return {...w,projects:{...s,active:id,paused:false}};
 }
 export function toggleProjectPause(w:World):World{
@@ -48,6 +65,8 @@ export function decodeProjects(raw:unknown):ProjectState|null{
  }
  const result:ProjectState={active:s.active,paused:s.paused,delivered};
  if(s.active===null&&s.paused||s.active&&projectComplete(s.active,result))return null;
- if(PROJECTS.some(p=>delivered[p.id]&&!projectComplete(p.id,result)&&s.active!==p.id))return null;
+ if(ALL_PROJECTS.some(p=>delivered[p.id]&&!projectComplete(p.id,result)&&s.active!==p.id))return null;
+ // Neighbor contracts are sequential, including partially delivered saves.
+ let unfinished=false;for(const p of NEIGHBOR_PROJECTS){if(unfinished&&(delivered[p.id]||result.active===p.id))return null;if(!projectComplete(p.id,result))unfinished=true;}
  return result;
 }

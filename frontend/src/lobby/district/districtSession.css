@@ -92,3 +92,25 @@
 .district-airport-checks>div[data-done=true]{color:#a4e0b0}.district-airport-checks>div[data-done=true] i{border-color:#75b789;background:#254e3b}
 .district-airport-checks>div[data-current=true]{color:#f1dba0}.district-airport-checks>div[data-current=true] i{border-color:#d1b468;background:#524731}
 .district-airport-next{justify-self:start;max-width:100%;font-size:.84em;padding:4px 9px;border-radius:5px;background:#2b4d57;border:1px solid #71939e;color:#e4f3f5}
+
+/* Beyond the Borders – persistent external settlement overview and blueprint cards. */
+.district-neighbor{display:grid;gap:14px;align-content:start}
+.district-neighbor-hero{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;padding:18px;border:1px solid #587b70;border-radius:10px;background:linear-gradient(135deg,#203f43,#142b35)}
+.district-neighbor-hero h3{margin:5px 0;color:#e3f2e9;font-size:1.35em}
+.district-neighbor-hero p{color:#b7cec6;line-height:1.45;font-size:.88em}
+.district-neighbor-hero small{color:#9bc9b7;font-size:.77em}
+.district-neighbor-stats{display:flex;gap:25px;margin-top:12px}
+.district-neighbor-stats span{display:grid;gap:2px}.district-neighbor-stats strong{font-size:1.5em;color:#e8f4e9;font-variant-numeric:tabular-nums}
+.district-neighbor-landscape{position:relative;min-height:145px;border:1px solid #89a187;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(45deg,#527955 0 23px,#587e57 24px 46px);box-shadow:inset 0 0 35px #203d35}
+.district-neighbor-road{position:absolute;left:0;right:0;top:48%;height:13%;background:#405158;border-block:1px solid #7e9690}
+.district-neighbor-landscape>i{position:absolute;left:var(--x);bottom:var(--y);height:var(--h);width:7%;min-width:9px;background:linear-gradient(90deg,#9db9af 0 71%,#78948e 72%);border-top:5px solid #d5dac4;box-shadow:3px 4px 0 #25413385}
+.district-neighbor-landscape>i:nth-of-type(3n){background:linear-gradient(90deg,#d2b88b 0 71%,#a28e6f 72%);border-top-color:#e4cc9d}
+.district-neighbor-landscape>i[data-tall=true]{height:calc(var(--h) + 22px);background:repeating-linear-gradient(0deg,#7299ad 0 4px,#bfd1cf 5px 7px);border-top-color:#bad5e1}
+.district-neighbor-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.district-neighbor-stages article{min-width:0;display:grid;gap:4px;padding:10px;border:1px solid #3e5860;border-radius:7px;background:#1a3039;color:#9eb4b6;font-size:.81em}
+.district-neighbor-stages article strong{color:#d7e7e4;font-size:1.05em}.district-neighbor-stages article b{color:#c6d6c6}.district-neighbor-stages article[data-current=true]{border-color:#d1b56c;background:#3e3c2d}.district-neighbor-stages article[data-done=true]{border-color:#76b493;background:#234b3e}
+.district-neighbor-contract{display:grid;gap:10px;padding:15px;background:#1b303a;border:1px solid #526f74;border-radius:9px}
+.district-neighbor-contract .district-project-resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.district-industry-minimap i[data-part=district-food]{background:#94bd73}.district-industry-minimap i[data-part=district-consumer]{background:#cfaa72}.district-industry-minimap i[data-part=district-materials]{background:#c9ae94}.district-industry-minimap i[data-part=district-industrial]{background:#ad9980}.district-industry-minimap i[data-part=district-metals]{background:#a4b7c5}.district-industry-minimap i[data-part=district-technology]{background:#74afcc}.district-industry-minimap i[data-part=district-storage]{background:#e2d9be}
+.district-screen[data-playing=true] .district-horizontal-catalog>button.district-industry-blueprint-card{border-color:#8c9d6f;background:linear-gradient(140deg,#40533a,#253c39)}
+@media(max-width:900px){.district-neighbor-hero{grid-template-columns:1fr}.district-neighbor-stages{grid-template-columns:repeat(2,minmax(0,1fr))}}

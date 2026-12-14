@@ -1,4 +1,4 @@
-import {BUILDINGS,accessCity,accessRoadKeys,accessLinks,networkCity,cellKey,gatewayCells,isUtility,UTILITY_RULES,isRoad,isOffice} from './districtModel';
+import {BUILDINGS,accessCity,accessRoadKeys,accessLinks,networkCity,cellKey,gatewayCells,isUtility,UTILITY_RULES,isRoad,isOffice,isDistrictIndustry} from './districtModel';
 import type {Kind,Lot,Cell} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
 import {jobsFor} from './districtNeighborhood';
@@ -22,7 +22,7 @@ const definitions=new Map<Kind,typeof BUILDINGS[number]>(BUILDINGS.map(b=>[b.id,
 const cap=(k:Kind)=>definitions.get(k)!.capacity;
 const pair=()=>({power:0,water:0});
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
-const goodsKinds=Object.keys(recipes) as Kind[];
+const goodsKinds=(Object.keys(recipes) as Kind[]).filter(k=>!isDistrictIndustry(k));
 const newGroup=(id:number):GrowthGroup=>({id,residents:0,workers:0,jobs:0,pendingJobs:0,housing:0,pendingHousing:0,retail:0,shops:0,officeJobs:0,industryJobs:0,external:false,roadCount:0,demand:stock(),supply:stock(),inventory:stock(),viableSupply:stock(),producers:[],shortage:stock(),utilities:pair(),capacity:pair()});
 export function regionalTradeAvailable(w:World){return !chapterCareer(w)||chapterReached(w,4,2);}
 const forecastCache=new WeakMap<World,{metrics:Metrics;plan:GrowthPlan}>();

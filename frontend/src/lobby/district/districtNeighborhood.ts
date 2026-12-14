@@ -7,7 +7,7 @@ const categoriesByKind=new Map(BUILDINGS.map(b=>[b.id,b.category]));
 export const categoryOf=(kind:Kind):Category=>categoriesByKind.get(kind)!;
 const distance=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 export type Neighborhood={lot:Lot;zone:Zone;sides:readonly Zone[];same:number;roads:number;industry:number;green:boolean;recreation:boolean;commerce:boolean;industrialBonus:number;access?:AccessLink};
-export const industrialJobs:Partial<Record<Kind,number>>={farm:12,'fish-farm':6,workshop:8,warehouse:6,factory:20,logistics:30,'large-factory':55,'materials-plant':16,metalworks:28,'technology-plant':48,'distribution-center':36};
+export const industrialJobs:Partial<Record<Kind,number>>={'district-food':12,'district-consumer':20,'district-industrial':16,'district-materials':16,'district-metals':28,'district-technology':48,'district-storage':6,farm:12,'fish-farm':6,workshop:8,warehouse:6,factory:20,logistics:30,'large-factory':55,'materials-plant':16,metalworks:28,'technology-plant':48,'distribution-center':36};
 export const industryRate:Partial<Record<Kind,number>>={workshop:35,warehouse:20,factory:95,logistics:125,'large-factory':240,'materials-plant':65,metalworks:80,'technology-plant':110,'distribution-center':150};
 export const jobsFor=(kind:Kind)=>industrialJobs[kind]??(isUtility(kind)?UTILITY_RULES[kind].jobs:isService(kind)?SERVICE_RULES[kind].jobs:kind==='passenger-station'?4:kind==='freight-terminal'?6:kind==='cargo-harbor'?8:kind==='ferry-terminal'?4:kind==='airport-terminal'?24:kind==='airport-tower'?8:kind==='shop'?6:kind==='office'?20:kind==='office-tower'?64:kind==='business-skyscraper'?140:0);
 export const isIndustrial=(kind:Kind)=>categoryOf(kind)==='industrial';

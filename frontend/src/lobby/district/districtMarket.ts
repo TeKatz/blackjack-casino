@@ -30,6 +30,13 @@ export const recipes:Partial<Record<Kind,{output:Stock;input:Stock;capacity:numb
  'technology-plant':{output:stock(0,0,0,0,0,32),input:stock(0,0,0,14,18),capacity:100},
  'distribution-center':{output:stock(),input:stock(),capacity:400,warehouse:true},
  'freight-terminal':{output:stock(),input:stock(),capacity:240,warehouse:true},
+ 'district-food':{output:stock(36),input:stock(),capacity:100},
+ 'district-consumer':{output:stock(0,36),input:stock(12),capacity:100},
+ 'district-industrial':{output:stock(0,0,0,32),input:stock(8),capacity:100},
+ 'district-materials':{output:stock(0,0,40),input:stock(0,0,0,8),capacity:100},
+ 'district-metals':{output:stock(0,0,0,0,30),input:stock(0,0,10,10),capacity:100},
+ 'district-technology':{output:stock(0,0,0,0,0,24),input:stock(0,0,0,10,12),capacity:100},
+ 'district-storage':{output:stock(),input:stock(),capacity:240,warehouse:true},
  shop:{output:stock(),input:stock(),capacity:80}
 };
 const roadCosts:Partial<Record<Kind,number>>={'country-road':.12,road:.24,avenue:.65,highway:1.2};
@@ -115,7 +122,7 @@ export function stepMarket(city:City,population:number,employed:number,state:Mar
  for(const g of GOODS){actual.imports[g]=pending.imports[g]/dt;actual.exports[g]=pending.exports[g]/dt;actual.delivered[g]=pending.delivered[g]/dt;}
  for(const n of p.nodes){
   const old=nodeStock(state,n.key,n.lot.kind),inv:Inventory={kind:n.lot.kind,input:{...old.input},output:{...old.output}};
-  if(n.recipe.warehouse)for(const g of GOODS){const q=Math.min(legacy[g],Math.max(0,n.recipe.capacity-inv.output[g]));inv.output[g]+=q;legacy[g]-=q;}
+  if(n.recipe.warehouse&&n.lot.kind!=='district-storage')for(const g of GOODS){const q=Math.min(legacy[g],Math.max(0,n.recipe.capacity-inv.output[g]));inv.output[g]+=q;legacy[g]-=q;}
   if(n.lot.kind==='shop'){
    const fraction=p.retail?32*n.access/p.retail:0,desired=stock(population*.32*fraction,population*.22*fraction),maxSales=32*n.access*(local?.get(n.key)??staffing)*(utilityFactors?.get(n.key)??1);
    const scale=clamp(maxSales/Math.max(.000001,desired.food+desired.consumer));
