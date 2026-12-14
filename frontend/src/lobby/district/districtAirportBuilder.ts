@@ -108,7 +108,9 @@ export function airportGuide(w:World,plan:AirportPlan,hover:Cell|null,selected:K
  else if(selected==='airport-taxiway')candidates=[...ends,...taxi].flatMap(adjacent);
  else if(selected==='airport-gate')candidates=taxi.flatMap(adjacent);
  else if(selected==='airport-terminal')candidates=gates.flatMap(adjacent);
- else if(selected==='airport-tower')for(const terminal of terminals)for(let x=-6;x<=6;x++)for(let z=-6;z<=6;z++)if(Math.abs(x)+Math.abs(z)<=6)candidates.push({x:terminal.x+x,z:terminal.z+z});
+ else if(selected==='airport-tower'){
+  for(const terminal of terminals)for(let x=-6;x<=6;x++)for(let z=-6;z<=6;z++)if(Math.abs(x)+Math.abs(z)<=6)candidates.push({x:terminal.x+x,z:terminal.z+z});
+ }
  else if(selected==='road')candidates=[...terminals,...towers].flatMap(adjacent);
  const unique=[...new Map(candidates.map(c=>[cellKey(c),{x:c.x,z:c.z}])).values()];
  unique.sort((a,b)=>selected==='airport-tower'?Number(adjacent(b).some(c=>accessRoad(w.city,c)))-Number(adjacent(a).some(c=>accessRoad(w.city,c)))||(hover?dist(a,hover)-dist(b,hover):dist(a,runway)-dist(b,runway)):(hover?dist(a,hover)-dist(b,hover):dist(a,runway)-dist(b,runway)));
