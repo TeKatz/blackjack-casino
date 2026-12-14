@@ -1,3 +1,4 @@
+import {researchCenter,researchRemaining,researchStage,RESEARCH_STAGES,receiveResearch} from './districtResearch';
 import {cellKey,gatewayCells,accessRoadKeys,accessCity,networkCity} from './districtModel';
 import type {Lot} from './districtModel';
 import {GOODS,marketProfile,nodeStock,inputTarget,initialMarket,settleShipment} from './districtMarket';
@@ -58,6 +59,7 @@ export class FreightDispatcher{
  private cursor=0;
  private projectTurn=0;
  private districtTurn=0;
+ private researchTurn=0;
  next(w:World,graph:TrafficGraph,active:readonly Shipment[]):FreightTrip|null{
   const CAPACITY=truckCapacity(w),state=w.market??initialMarket(),p=marketProfile(accessCity(w.city,w.zones)),access=stops(graph,w),groups=specializations(w);
   const external:Stop[]=(chapterCareer(w)&&!chapterReached(w,4,2)?[]:gatewayCells(w.size)).flatMap(c=>{const key=cellKey(c),r=graph.roads.get(key);return r?[{key:null,lot:{...c,kind:r.kind,rotation:0},roads:[key]}]:[];});
@@ -78,6 +80,18 @@ export class FreightDispatcher{
   const suppliers=new Map<Good,typeof candidates>();for(const g of GOODS)suppliers.set(g,candidates.filter(n=>available(n,g)>=3));
   const start=this.cursor++%candidates.length,scan=Math.min(48,candidates.length);
   const project=w.projects?.active;
+  const researchTrip=():FreightTrip|null=>{
+   if(!w.research||researchStage(w)>=RESEARCH_STAGES.length)return null;const center=researchCenter(w);if(!center)return null;const key=cellKey(center);
+   const roads=accessRoadKeys(accessCity(w.city,w.zones),center).filter(k=>graph.roads.has(k));if(!roads.length)return null;
+   const to:Stop={lot:center,key,roads};
+   const components=new Set(roads.map(k=>graph.roads.get(k)!.component));
+   for(const g of GOODS){const room=researchRemaining(w,g)-(incoming.get(key+'|'+g)??0);if(room<=1e-8)continue;
+    const sources=candidates.filter(n=>districtShipmentAllowed(groups,n.key,key,g)&&available(n,g)>=Math.min(3,room)&&access.get(n.key)!.roads.some(k=>components.has(graph.roads.get(k)!.component))).sort((a,b)=>Math.abs(a.lot.x-center.x)+Math.abs(a.lot.z-center.z)-Math.abs(b.lot.x-center.x)-Math.abs(b.lot.z-center.z));
+    for(const from of sources.slice(0,16)){const result=order(access.get(from.key)!,to,g,Math.min(CAPACITY,room,available(from,g)));if(result)return result;}
+   }return null;
+  };
+  const researchScheduled=!!w.research&&this.researchTurn++%3===0;
+  if(researchScheduled){const trip=researchTrip();if(trip)return trip;}
   const internalTrip=():FreightTrip|null=>{
    if(!groups.size)return null;
    const targets=candidates.filter(n=>groups.has(n.key));if(!targets.length)return null;
@@ -144,6 +158,7 @@ export class FreightDispatcher{
     }
    }
   }
+  if(!researchScheduled){const trip=researchTrip();if(trip)return trip;}
   // Third: use reachable warehouses as buffers, or export surplus if a truck can reach the edge.
   for(let i=0;i<scan;i++){
    const from=candidates[(start+i)%candidates.length];
@@ -174,6 +189,7 @@ export function projectSupplyStatus(w:World,staffing:ReadonlyMap<string,number>)
 }
 export function receiveFreight(w:World,cargo:Shipment,transport:'road'|'rail'|'water'='road'):World{
  if(!districtShipmentAllowed(specializations(w),cargo.from,cargo.to,cargo.good)||cargo.projectId&&!canCreditProject(w,cargo))return w;
+ if(cargo.toKind==='research-center')return transport==='road'?receiveResearch(w,cargo):w;
  const state=w.market??initialMarket(),next=settleShipment(w.city,state,cargo);if(next===state)return w;
  const updated=noteProgramDelivery({...w,market:next},cargo,transport);return cargo.projectId?creditProject(updated,cargo):cargo.from!==null&&cargo.to!==null?noteLocalDelivery(updated):updated;
 }

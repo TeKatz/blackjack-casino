@@ -72,6 +72,8 @@ export const BUILDINGS=[
  {id:'district-metals',pack:'kenney/industrial-2.0',file:'building-r',en:'Specialized metalworks',de:'Spezialisiertes Metallwerk',category:'industrial',cost:2900,capacity:0,rank:8},
  {id:'district-technology',pack:'kenney/industrial-2.0',file:'building-s',en:'Specialized technology works',de:'Spezialisiertes Technologiewerk',category:'industrial',cost:5800,capacity:0,rank:8},
  {id:'district-storage',pack:'kenney/industrial-2.0',file:'building-j',en:'District warehouse',de:'Quartierslager',category:'industrial',cost:650,capacity:0,rank:8},
+ {id:'research-center',pack:'kenney/commercial-2.1',file:'building-skyscraper-b',en:'Industrial Research Center (6 × 6)',de:'Industrieforschungszentrum (6 × 6)',category:'infrastructure',cost:12000,capacity:0,rank:8},
+ {id:'research-pad',pack:'kenney/commercial-2.1',file:'building-skyscraper-b',en:'Research campus site',de:'Forschungscampus',category:'infrastructure',cost:0,capacity:0,rank:8},
 ] as const;
 export type ModelAsset={id:string;pack:string;file:string};
 export const ROAD_MODELS=[
@@ -99,9 +101,11 @@ export const AIRPORT_MODELS:readonly ModelAsset[]=['airport-runway-end','airport
 export const DISTRICT_INDUSTRY_MODELS={'district-food':'farm','district-consumer':'factory','district-industrial':'workshop','district-materials':'materials-plant','district-metals':'metalworks','district-technology':'technology-plant','district-storage':'warehouse'} as const;
 export type DistrictIndustryKind=keyof typeof DISTRICT_INDUSTRY_MODELS;
 export const isDistrictIndustry=(kind:Kind):kind is DistrictIndustryKind=>Object.prototype.hasOwnProperty.call(DISTRICT_INDUSTRY_MODELS,kind);
-export const MODELS=[...BUILDINGS.filter(b=>!isDistrictIndustry(b.id)&&b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets,...RAIL_MODELS,...WATER_MODELS,...AIRPORT_MODELS];
+export function isResearch(kind:Kind){return kind==='research-center'||kind==='research-pad';}
+export const MODELS=[...BUILDINGS.filter(b=>!isResearch(b.id)&&!isDistrictIndustry(b.id)&&b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets,...RAIL_MODELS,...WATER_MODELS,...AIRPORT_MODELS];
 export function visualHash(x:number,z:number){return ((Math.imul(x+1,73856093)^Math.imul(z+1,19349663))>>>0);}
 export function visualModel(lot:Lot):string{
+ if(isResearch(lot.kind))return 'office-tower';
  if(isDistrictIndustry(lot.kind))return DISTRICT_INDUSTRY_MODELS[lot.kind];
  const variants=VARIANT_FILES[lot.kind];if(!variants)return lot.kind;
  const index=visualHash(lot.x,lot.z)%(variants[1].length+1);
@@ -167,7 +171,10 @@ export function farmAnchor(city:City,c:Cell):Lot|undefined{return farmCells(c).m
 export function stationTrackCell(l:Lot):Cell{const d=NEIGHBORS[(3+l.rotation)%4];return {x:l.x+d.x,z:l.z+d.z};}
 export function stationLots(l:Lot):Lot[]{return [l,{...stationTrackCell(l),kind:'rail-track',rotation:(l.rotation+1)%4,platform:true}];}
 export function stationAnchor(city:City,c:Cell):Lot|undefined{const l=at(city,c);if(!l)return undefined;if(isRailStation(l.kind))return l;if(!l.platform)return undefined;return NEIGHBORS.map(d=>at(city,{x:c.x+d.x,z:c.z+d.z})).find((a):a is Lot=>!!a&&isRailStation(a.kind)&&cellKey(stationTrackCell(a))===cellKey(c));}
+export function researchCells(c:Cell):Cell[]{return Array.from({length:36},(_,i)=>({x:c.x+i%6-2,z:c.z+Math.floor(i/6)-2}));}
+export function researchAnchor(city:City,c:Cell):Lot|undefined{const lot=at(city,c);if(!lot||!isResearch(lot.kind))return;return city.find(l=>l.kind==='research-center'&&c.x>=l.x-2&&c.x<=l.x+3&&c.z>=l.z-2&&c.z<=l.z+3);}
 export function frontageCells(l:Lot):Cell[]{
+ if(l.kind==='research-center'){const cells:Cell[]=[];for(let i=-2;i<=3;i++)cells.push({x:l.x+i,z:l.z-3},{x:l.x+i,z:l.z+4},{x:l.x-3,z:l.z+i},{x:l.x+4,z:l.z+i});return cells;}
 
  if(l.kind!=='farm')return NEIGHBORS.map(d=>({x:l.x+d.x,z:l.z+d.z}));
  const cells:Cell[]=[];for(let i=-1;i<=1;i++){cells.push({x:l.x+i,z:l.z-2},{x:l.x+i,z:l.z+2},{x:l.x-2,z:l.z+i},{x:l.x+2,z:l.z+i});}return cells;

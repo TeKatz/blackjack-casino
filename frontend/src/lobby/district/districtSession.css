@@ -114,3 +114,30 @@
 .district-industry-minimap i[data-part=district-food]{background:#94bd73}.district-industry-minimap i[data-part=district-consumer]{background:#cfaa72}.district-industry-minimap i[data-part=district-materials]{background:#c9ae94}.district-industry-minimap i[data-part=district-industrial]{background:#ad9980}.district-industry-minimap i[data-part=district-metals]{background:#a4b7c5}.district-industry-minimap i[data-part=district-technology]{background:#74afcc}.district-industry-minimap i[data-part=district-storage]{background:#e2d9be}
 .district-screen[data-playing=true] .district-horizontal-catalog>button.district-industry-blueprint-card{border-color:#8c9d6f;background:linear-gradient(140deg,#40533a,#253c39)}
 @media(max-width:900px){.district-neighbor-hero{grid-template-columns:1fr}.district-neighbor-stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Industrial Research Center: staged site overview and extensible research tree */
+.district-research{display:grid;gap:14px;align-content:start}
+.district-research-hero{display:grid;grid-template-columns:1fr auto;gap:18px;padding:17px;border-radius:10px;border:1px solid #7593a1;background:linear-gradient(130deg,#203f50,#172f3a)}
+.district-research-hero small,.district-research-tree header small{color:#8ac7df;font-size:.76em;letter-spacing:.08em}
+.district-research-hero h3,.district-research-tree h3{margin:5px 0;color:#e0f0f7}
+.district-research-hero p{color:#b9cdd5;line-height:1.45;font-size:.88em}
+.district-research-hero b{color:#b9dfd0;font-size:.85em}
+.district-research-progress{display:grid;align-content:center;justify-items:center;gap:8px;min-width:145px;padding:10px;border:1px solid #567d91;border-radius:8px}
+.district-research-progress strong{font-size:2em;color:#d4eef9;font-variant-numeric:tabular-nums}
+.district-research-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.district-research-stages article,.district-research-nodes article{display:grid;align-content:start;gap:7px;min-width:0;background:#1a3039;border:1px solid #526e77;border-radius:8px;padding:12px}
+.district-research-stages article[data-current=true]{border-color:#d0b46a;background:#3e3a2b}
+.district-research-stages article[data-done=true],.district-research-nodes article[data-unlocked=true],.district-research-root[data-unlocked=true]{border-color:#76b493;background:#234b3e}
+.district-research-stages h3{font-size:1em;margin:0}.district-research-stages small,.district-research-nodes small{font-size:.76em;color:#afc7c8}
+.district-research-tree{display:grid;justify-items:center;gap:0;padding:16px;border:1px solid #476676;border-radius:10px;background:#172b35}
+.district-research-tree header{justify-self:start;margin-bottom:12px}
+.district-research-root{display:grid;justify-items:center;gap:5px;border:1px solid #647b84;background:#233842;padding:10px 24px;border-radius:8px;min-width:220px;text-align:center}
+.district-research-root small,.district-research-nodes span{font-size:.82em;color:#b1c7ce}
+.district-research-link{height:18px;width:2px;background:#688c89}
+.district-research-link[data-future=true]{background:repeating-linear-gradient(#71828d 0 3px,transparent 4px 7px)}
+.district-research-nodes{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;max-width:760px;padding:8px 0;border-block:1px solid #557c7f}
+.district-research-nodes article:not([data-unlocked=true]){opacity:.68}
+.district-research-future{padding:10px 24px;border:1px dashed #77858a;border-radius:7px;color:#91a5ad}
+.district-research-requirements{display:grid;gap:6px;padding:11px;background:#20323a;border:1px solid #607c82;border-radius:7px;font-size:.86em}
+.district-research-requirements span[data-ready=true]{color:#a1e5b3}.district-research-requirements span[data-ready=false]{color:#f1bf9d}
+@media(max-width:900px){.district-research-stages,.district-research-nodes{grid-template-columns:1fr 1fr}.district-research-hero{grid-template-columns:1fr}}
