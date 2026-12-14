@@ -61,9 +61,9 @@ export function waterFeederTargets(w:World,m:Context,active:readonly Shipment[])
  const {network,ports}=operatingWater(w,m),harbors=ports.filter(p=>p.lot.kind==='cargo-harbor'),f=freightContext(w,active);
  for(const a of harbors){const targets=stock(),external=regionalAllowed(w)&&!!regionalWaterRoute(network,a);
   for(const b of harbors){if(a===b)continue;const route=waterRoute(network,a.berth,b.berth);if(!route)continue;const shared=a.roadGroups.some(id=>b.roadGroups.includes(id));if(shared&&waterDistance(a.lot,b.lot)<12)continue;
-   for(const g of GOODS)targets[g]=Math.min(inputTarget(a.lot.kind,g),targets[g]+Math.min(waterCargoCapacity(route.length,inputTarget(b.lot.kind,g)),Math.max(0,f.demand(b,g,shared)-f.inventory(b)[g]-f.reservations.amount(b.key,g,'to'))));
+   for(const g of GOODS)targets[g]=Math.min(inputTarget(a.lot.kind,g,w.population),targets[g]+Math.min(waterCargoCapacity(route.length,inputTarget(b.lot.kind,g,w.population),w.population),Math.max(0,f.demand(b,g,shared)-f.inventory(b)[g]-f.reservations.amount(b.key,g,'to'))));
   }
-  if(external)for(const g of GOODS)if(f.producer(a,g))targets[g]=Math.max(targets[g],transportFeederTarget(inputTarget(a.lot.kind,g),f.demand(a,g),f.projectNeed(g),160));
+  if(external)for(const g of GOODS)if(f.producer(a,g))targets[g]=Math.max(targets[g],transportFeederTarget(inputTarget(a.lot.kind,g,w.population),f.demand(a,g),f.projectNeed(g),waterCargoCapacity(12,inputTarget(a.lot.kind,g,w.population),w.population)));
   if(GOODS.some(g=>targets[g]>=3))result.set(a.key,targets);
  }
  return result;
@@ -97,11 +97,11 @@ function cargoOrder(w:World,plan:WaterPlan,active:readonly Shipment[],allow:(a:W
  const offer=(a:WaterPort,b:WaterPort|undefined,route:readonly Cell[],shipment:Shipment,regional:boolean)=>{if(shipment.amount<=0)return;if(probe){probe(a,b);return;}const o={from:a,to:b,route,shipment,regional};if(shipment.projectId){if(!projectBest||shipment.amount>projectBest.shipment.amount)projectBest=o;}else if(!best||shipment.amount>best.shipment.amount)best=o;};
  for(const a of harbors){if(origin&&a.key!==origin)continue;const inv=f.inventory(a);
   for(const {to:b,route,shared} of dispatch.local.get(a.key)??[]){if(destination&&b.key!==destination||!allow(a,b,route))continue;const target=f.inventory(b);
-   for(const g of GOODS){const incoming=f.reservations.amount(b.key,g,'to'),amount=Math.min(waterCargoCapacity(route.length,Math.min(inputTarget(a.lot.kind,g),inputTarget(b.lot.kind,g))),inputTarget(b.lot.kind,g)-target[g]-incoming,f.demand(b,g,shared)-target[g]-incoming,inv[g]-f.reservations.amount(a.key,g,'from')-Math.min(16,f.demand(a,g,true)));
+   for(const g of GOODS){const incoming=f.reservations.amount(b.key,g,'to'),amount=Math.min(waterCargoCapacity(route.length,Math.min(inputTarget(a.lot.kind,g,w.population),inputTarget(b.lot.kind,g,w.population)),w.population),inputTarget(b.lot.kind,g,w.population)-target[g]-incoming,f.demand(b,g,shared)-target[g]-incoming,inv[g]-f.reservations.amount(a.key,g,'from')-Math.min(16,f.demand(a,g,true)));
     if(amount>=3)offer(a,b,route,{from:a.key,to:b.key,fromKind:a.lot.kind,toKind:b.lot.kind,good:g,amount},false);}
   }
   if(destination||origin||!regionalAllowed(w))continue;const route=dispatch.regional.get(a.key);if(!route||!allow(a,undefined,route))continue;
-  for(const g of GOODS){const incoming=f.reservations.amount(a.key,g,'to'),outgoing=f.reservations.amount(a.key,g,'from'),need=f.demand(a,g),harborCapacity=inputTarget(a.lot.kind,g),load=waterCargoCapacity(route.length,harborCapacity),amount=Math.min(load,harborCapacity-inv[g]-incoming,need-inv[g]-incoming-f.supply(a,g));
+  for(const g of GOODS){const incoming=f.reservations.amount(a.key,g,'to'),outgoing=f.reservations.amount(a.key,g,'from'),need=f.demand(a,g),harborCapacity=inputTarget(a.lot.kind,g,w.population),load=waterCargoCapacity(route.length,harborCapacity,w.population),amount=Math.min(load,harborCapacity-inv[g]-incoming,need-inv[g]-incoming-f.supply(a,g));
    if(amount>=3)offer(a,undefined,route,{from:null,to:a.key,fromKind:null,toKind:a.lot.kind,good:g,amount},true);
    if(!f.producer(a,g))continue;const remaining=f.projectNeed(g),surplus=exportSurplus(inv[g],outgoing,need,harborCapacity);
    if(f.project&&remaining>0&&surplus>=Math.min(3,remaining))offer(a,undefined,route,{from:a.key,to:null,fromKind:a.lot.kind,toKind:null,good:g,amount:Math.min(load,surplus,remaining),projectId:f.project},true);

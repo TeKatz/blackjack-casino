@@ -15,7 +15,8 @@ import {chapterProgramProgress,fundChapterProgram,noteProgramDelivery,noteProgra
 import type {World} from './districtEconomy';
 import {planGrowth,assessGrowth,industryFit} from './districtGrowth';
 import {paintZone,planZone,growZones,zoneUnlocked,zoneDepth} from './districtZones';
-import {stock,initialMarket,decodeMarket} from './districtMarket';
+import {stock,initialMarket,decodeMarket,marketReport,settleShipment,inputTarget,stepMarket} from './districtMarket';
+import {householdRetailDemand,retailCapacityPerShop,roadCargoCapacity,railCargoCapacity,waterCargoCapacity} from './districtScaling';
 import {acceptProject,projectComplete,projectProgress,toggleProjectPause} from './districtProjects';
 import {roadShape,roadMask,cellKey,groundCell,cameraBasis} from './districtModel';
 describe('District foundations',()=>{
@@ -449,4 +450,27 @@ describe('Airport builder',()=>{
   expect(buildAirportBlueprint(broke,'regional',anchor,0)).toBe(broke);
   expect(buildAirportBlueprint(base,'metropolitan',{x:0,z:0},0)).toBe(base);
  });
+});
+
+it('balances metropolitan household demand and bulk freight without inventing retail stock or changing starter rates',()=>{
+ const population=248230,city=[{x:1,z:1,kind:'shop' as const,rotation:0},{x:1,z:2,kind:'road' as const,rotation:0}];
+ expect(householdRetailDemand(100)).toBeCloseTo(54);
+ expect(retailCapacityPerShop(100)).toBe(32);
+ expect(householdRetailDemand(population)).toBeGreaterThan(householdRetailDemand(100000));
+ expect(householdRetailDemand(population)).toBeLessThan(5000);
+ expect(retailCapacityPerShop(population)).toBe(96);
+ const state=initialMarket(),report=marketReport(city,population,population,100000,6,state,65,new Map([['1:1',1]]));
+ expect(report.goods.food.demand+report.goods.consumer.demand).toBeCloseTo(householdRetailDemand(population));
+ expect(report.retailCapacity).toBe(96);
+ expect(stepMarket(city,population,6,state,5,new Map([['1:1',1]])).state.rates?.sold.food).toBe(0);
+ expect(inputTarget('shop','food',population)).toBe(240);
+ expect(inputTarget('shop','food',100)).toBe(80);
+ const shipment={from:null,to:'1:1',fromKind:null,toKind:'shop' as const,good:'food' as const,amount:160};
+ expect(settleShipment(city,state,shipment,100)).toBe(state);
+ const delivered=settleShipment(city,state,shipment,population);
+ expect(delivered.nodes?.['1:1'].input.food).toBe(160);
+ expect(stepMarket(city,population,6,delivered,5,new Map([['1:1',1]])).state.rates?.sold.food).toBeGreaterThan(0);
+ expect(roadCargoCapacity(population,24,240)).toBeGreaterThan(roadCargoCapacity(100,24,80));
+ expect(railCargoCapacity(24,720,population)).toBeGreaterThan(railCargoCapacity(24,240));
+ expect(waterCargoCapacity(24,960,population)).toBeGreaterThan(waterCargoCapacity(24,320));
 });

@@ -133,12 +133,12 @@ export function railFeederTargets(w:World,m:Pick<Metrics,'population'|'utilities
   for(const to of terminals){const loop=railLoop(network,from,to);if(!loop)continue;const shared=from.roadGroups.some(id=>to.roadGroups.includes(id));if(shared&&dist(from.lot,to.lot)<10)continue;
    const dest=nodeStock(state,to.key,to.lot.kind).output;
    for(const good of GOODS){const need=f.demand(to,good,shared,true);
-    targets[good]=Math.min(inputTarget(from.lot.kind,good),targets[good]+Math.min(railCargoCapacity(loop.length,inputTarget(to.lot.kind,good)),Math.max(0,need-dest[good]-f.reservations.amount(to.key,good,'to'))));
+    targets[good]=Math.min(inputTarget(from.lot.kind,good,w.population),targets[good]+Math.min(railCargoCapacity(loop.length,inputTarget(to.lot.kind,good,w.population),w.population),Math.max(0,need-dest[good]-f.reservations.amount(to.key,good,'to'))));
    }
   }
   if(external)for(const good of GOODS){const producer=nodes.some(n=>n.recipe.output[good]>0&&(m.population.staffing.get(n.key)??0)>0&&groups.get(n.key)?.some(id=>from.roadGroups.includes(id)));if(!producer)continue;const project=w.projects?.active,need=project&&!w.projects?.paused?Math.max(0,projectRemaining(w,project,good)-f.reservations.project(project,good)):0;
    const reserve=f.demand(from,good,false,true);
-   targets[good]=Math.max(targets[good],transportFeederTarget(inputTarget(from.lot.kind,good),reserve,need,120));
+   targets[good]=Math.max(targets[good],transportFeederTarget(inputTarget(from.lot.kind,good,w.population),reserve,need,railCargoCapacity(12,inputTarget(from.lot.kind,good,w.population),w.population)));
   }
   if(GOODS.some(g=>targets[g]>=3))result.set(from.key,targets);
  }
@@ -285,7 +285,7 @@ function freightTrain(w:World,plan:RailPlan,active:readonly Shipment[],busy:Read
  };
  for(const {from,to,shared,route,component} of dispatch.local){if(stationKey&&from.key!==stationKey&&to.key!==stationKey||pair&&(from.key!==pair.from||pair.to!==undefined&&to.key!==pair.to)||!acceptRoute(route,true,from))continue;
   const origin=nodeStock(state,from.key,from.lot.kind).output,dest=nodeStock(state,to.key,to.lot.kind).output;
-  for(const good of GOODS){const room=inputTarget(to.lot.kind,good)-dest[good]-f.reservations.amount(to.key,good,'to'),need=localDemand(to,good,shared)-dest[good]-f.reservations.amount(to.key,good,'to'),available=origin[good]-f.reservations.amount(from.key,good,'from')-Math.min(12,localDemand(from,good,true));const amount=Math.min(railCargoCapacity(route.length,Math.min(inputTarget(from.lot.kind,good),inputTarget(to.lot.kind,good))),room,need,available);
+  for(const good of GOODS){const room=inputTarget(to.lot.kind,good,w.population)-dest[good]-f.reservations.amount(to.key,good,'to'),need=localDemand(to,good,shared)-dest[good]-f.reservations.amount(to.key,good,'to'),available=origin[good]-f.reservations.amount(from.key,good,'from')-Math.min(12,localDemand(from,good,true));const amount=Math.min(railCargoCapacity(route.length,Math.min(inputTarget(from.lot.kind,good,w.population),inputTarget(to.lot.kind,good,w.population)),w.population),room,need,available);
    if(amount>=3)offer(from,to,route,component,{from:from.key,to:to.key,fromKind:from.lot.kind,toKind:to.lot.kind,good,amount},true);
   }
  }
@@ -295,7 +295,7 @@ function freightTrain(w:World,plan:RailPlan,active:readonly Shipment[],busy:Read
   for(const good of GOODS){
    const demand=localDemand(terminal,good,false),incoming=f.reservations.amount(terminal.key,good,'to'),outgoing=f.reservations.amount(terminal.key,good,'from');
    const localOutput=f.supply(terminal,good,true);
-   const terminalCapacity=inputTarget(terminal.lot.kind,good),load=railCargoCapacity(route.length,terminalCapacity),imports=Math.min(load,terminalCapacity-inv[good]-incoming,demand-inv[good]-incoming-localOutput);
+   const terminalCapacity=inputTarget(terminal.lot.kind,good,w.population),load=railCargoCapacity(route.length,terminalCapacity,w.population),imports=Math.min(load,terminalCapacity-inv[good]-incoming,demand-inv[good]-incoming-localOutput);
    if(imports>=3)offer(gateway,terminal,[...route].reverse(),component,{from:null,to:terminal.key,fromKind:null,toKind:terminal.lot.kind,good,amount:imports});
    const project=w.projects?.active,remaining=project&&!w.projects?.paused?projectRemaining(w,project,good)-f.reservations.project(project,good):0;
    if(project&&!w.projects?.paused&&remaining<=0&&projectRemaining(w,project,good)>0)continue;

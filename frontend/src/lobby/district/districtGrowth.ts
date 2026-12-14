@@ -8,7 +8,7 @@ import type {Good,Stock} from './districtMarket';
 import type {IndustrySpecialization} from './districtZones';
 import {utilityDemand} from './districtUtilities';
 import {projectRemaining} from './districtProjects';
-import {projectPlanningRate} from './districtScaling';
+import {projectPlanningRate,householdDemandScale,householdRetailDemand,retailCapacityPerShop} from './districtScaling';
 import {researchCenter,researchRemaining} from './districtResearch';
 import {canUnlockBuilding,systemAvailable,utilityTransition} from './districtFlow';
 import {chapterCareer,chapterReached} from './districtChapters';
@@ -45,7 +45,7 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
   else{g.housing+=h?.capacity??cap(lot.kind);g.residents+=h?.residents??0;g.workers+=h?.workers??0;g.jobs+=jobs;}
   if(isUtility(lot.kind)){const r=UTILITY_RULES[lot.kind],actual=m.utilities.facilities.get(key)?.capacity;g.capacity.power+=pending?r.power*.5:actual?.power??0;g.capacity.water+=pending?r.water*.5:actual?.water??0;}
   else{const d=utilityDemand(lot);g.utilities.power+=d.power;g.utilities.water+=d.water;}
-  if(lot.kind==='shop'){g.retail+=32;g.shops++;}
+  if(lot.kind==='shop'){g.retail+=retailCapacityPerShop(w.population);g.shops++;}
   else if(isOffice(lot.kind))g.officeJobs+=jobs;
   else if(recipe&&!recipe.warehouse)g.industryJobs+=jobs;
   const special=specializations.get(key);
@@ -76,7 +76,7 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
   // Allocate the same fixed regional allowance proportionally to deficits.
   for(const k of ['power','water'] as const){const localGap=Math.max(0,g.utilities[k]-g.capacity[k]),regional=Math.max(100,deficits[k]*transition[k])*(deficits[k]?localGap/deficits[k]:totalResidents?g.residents/totalResidents:g.roadCount/Math.max(1,totalRoads));g.capacity[k]+=regional;}
   const residents=g.residents+Math.min(g.pendingHousing+Math.max(0,g.housing-g.residents),Math.max(8,g.residents*.10));
-  g.demand.food+=residents*.32;g.demand.consumer+=residents*.22;
+  const householdScale=householdDemandScale(w.population);g.demand.food+=residents*.32*householdScale;g.demand.consumer+=residents*.22*householdScale;
   // Reachable upstream production is a fixed point starting at actual stock,
   // raw producers and real import access. A circular pair of idle factories
   // cannot magically become a viable supply chain.
@@ -138,10 +138,10 @@ export function reserveGrowth(w:World,plan:GrowthPlan,lot:Lot,special?:IndustryS
  const forecastResidents=(group:GrowthGroup)=>group.residents+Math.min(group.pendingHousing+Math.max(0,group.housing-group.residents),Math.max(8,group.residents*.10));
  const before=forecastResidents(g),jobs=jobsFor(lot.kind),housing=cap(lot.kind);
  g.pendingJobs+=jobs;g.pendingHousing+=housing;
- const extra=forecastResidents(g)-before;g.demand.food+=extra*.32;g.demand.consumer+=extra*.22;
+ const extra=forecastResidents(g)-before;const householdScale=householdDemandScale(w.population);g.demand.food+=extra*.32*householdScale;g.demand.consumer+=extra*.22*householdScale;
  const demand=utilityDemand(lot);g.utilities.power+=demand.power;g.utilities.water+=demand.water;
  const recipe=recipes[lot.kind];
- if(lot.kind==='shop'){g.retail+=32;g.shops++;}
+ if(lot.kind==='shop'){g.retail+=retailCapacityPerShop(w.population);g.shops++;}
  else if(isOffice(lot.kind))g.officeJobs+=jobs;
  else if(recipe&&!recipe.warehouse)g.industryJobs+=jobs;
  if(recipe&&special)g.supply[special.product]+=recipe.output[special.product];
@@ -199,7 +199,7 @@ export function assessGrowth(w:World,m:Metrics,plan:GrowthPlan,cell:Cell,kind:Ki
  if(!starterShop&&coverage<.65&&jobs>0)return denied('utilities');
  if(sector==='commercial'){
   if(kind==='shop'){
-   const retailGap=Math.max(0,g.residents*.54-g.retail+(old==='shop'?32:0));
+   const retailGap=Math.max(0,householdRetailDemand(g.residents,w.population)-g.retail+(old==='shop'?retailCapacityPerShop(w.population):0));
    if(!starterShop&&!earlyJobDemand&&retailGap<Math.max(3,8-g.residents*.01))return denied('goods');
    return allowed((starterShop?88:Math.max(52+Math.min(35,retailGap),earlyJobDemand?65+Math.min(25,jobGap*2):0))*coverage);
   }
@@ -207,11 +207,11 @@ export function assessGrowth(w:World,m:Metrics,plan:GrowthPlan,cell:Cell,kind:Ki
   // labor required to make and distribute everyday goods.
   if(earlyCommerce){
    if(!earlyJobDemand||jobs<=0||labor<Math.min(jobs,6))return denied('workers');
-   const retailReserve=g.residents*.54>g.retail?6:0;
+   const retailReserve=householdRetailDemand(g.residents,w.population)>g.retail?6:0;
    if(labor+incomingWorkers-minimumWorkers<retailReserve)return denied('goods');
    return allowed((72+Math.min(23,jobGap*1.5))*coverage);
   }
-  const unmetSupply=GOODS.reduce((n,k)=>n+g.shortage[k],0),reserve=g.residents*.54>g.retail?6:0;
+  const unmetSupply=GOODS.reduce((n,k)=>n+g.shortage[k],0),reserve=householdRetailDemand(g.residents,w.population)>g.retail?6:0;
   if(labor+incomingWorkers-jobs<reserve||systemAvailable(w,'goods')&&unmetSupply>12&&labor-jobs<Math.max(8,g.workers*.12))return denied('goods');
   if(jobs<=0||labor<Math.min(jobs,6))return denied('workers');
   return allowed((35+Math.min(35,labor*.5))*coverage);

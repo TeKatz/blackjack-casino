@@ -2,6 +2,7 @@ import {accessCity,accessRoadKeys,cellKey,networkCity} from './districtModel';
 import type {Lot} from './districtModel';
 import {GOODS,marketProfile,nodeStock,inputTarget,initialMarket,stock} from './districtMarket';
 import type {Good,Shipment,Stock,MarketState} from './districtMarket';
+import {cargoBufferFactor} from './districtScaling';
 import {trafficGraph} from './districtTraffic';
 import type {World} from './districtEconomy';
 
@@ -26,18 +27,18 @@ const intersects=(a:readonly number[],b:readonly number[])=>a.some(id=>b.include
 const distance=(a:Lot,b:Lot)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 const add=(total:Totals,node:NodeFacts)=>{for(const g of GOODS){if(!node.warehouse)total.demand[g]+=node.input[g];if(node.producer[g]){total.supply[g]+=node.output[g];total.producer[g]++;}}};
 const factsCache=new WeakMap<World,FreightFacts>();
-let recent:{city:World['city'];zones:World['zones'];size:number;market:MarketState|undefined;facts:FreightFacts}|null=null;
-export function rememberFreightFacts(w:World,facts:FreightFacts){factsCache.set(w,facts);recent={city:w.city,zones:w.zones,size:w.size,market:w.market,facts};}
+let recent:{city:World['city'];zones:World['zones'];size:number;buffer:number;market:MarketState|undefined;facts:FreightFacts}|null=null;
+export function rememberFreightFacts(w:World,facts:FreightFacts){factsCache.set(w,facts);recent={city:w.city,zones:w.zones,size:w.size,buffer:cargoBufferFactor(w.population),market:w.market,facts};}
 // Worker computes this report once; main can adopt the exact snapshot. It
 // contains unreserved quantities, not orders. Live reservations are subtracted
 // below, so a report can never authorize the same stock twice.
 export function freightFacts(w:World):FreightFacts{
  const old=factsCache.get(w);if(old)return old;
- if(recent&&recent.city===w.city&&recent.zones===w.zones&&recent.size===w.size&&recent.market===w.market){factsCache.set(w,recent.facts);return recent.facts;}
+ if(recent&&recent.city===w.city&&recent.zones===w.zones&&recent.size===w.size&&recent.buffer===cargoBufferFactor(w.population)&&recent.market===w.market){factsCache.set(w,recent.facts);return recent.facts;}
  const nodes=new Map<string,NodeFacts>(),areas=new Map<string,AreaFacts>();
  if(w.city.some(l=>l.kind==='cargo-harbor'||l.kind==='freight-terminal')){
   const index=topology(w),state=w.market??initialMarket();
-  for(const {node:n,groups} of index.nodes){const inv=nodeStock(state,n.key,n.lot.kind),input=stock(),producer=stock();for(const g of GOODS){input[g]=Math.max(0,inputTarget(n.lot.kind,g)-inv.input[g]);producer[g]=Number(n.recipe.output[g]>0);}nodes.set(n.key,{key:n.key,lot:n.lot,groups,warehouse:!!n.recipe.warehouse,input,output:inv.output,producer});}
+  for(const {node:n,groups} of index.nodes){const inv=nodeStock(state,n.key,n.lot.kind),input=stock(),producer=stock();for(const g of GOODS){input[g]=Math.max(0,inputTarget(n.lot.kind,g,w.population)-inv.input[g]);producer[g]=Number(n.recipe.output[g]>0);}nodes.set(n.key,{key:n.key,lot:n.lot,groups,warehouse:!!n.recipe.warehouse,input,output:inv.output,producer});}
   for(const [key,area] of index.areas){const all=emptyTotals(),near=emptyTotals(),railAll=emptyTotals(),railNear=emptyTotals();
    for(const node of nodes.values()){if(!intersects(node.groups,area.roadGroups))continue;const d=distance(node.lot,area.lot);add(all,node);if(d<=10)add(near,node);if(!node.warehouse){add(railAll,node);if(d<=8)add(railNear,node);}}
    areas.set(key,{area,all,near,railAll,railNear});

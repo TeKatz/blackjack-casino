@@ -1,8 +1,9 @@
 import {BUILDINGS,isUtility,isService,isRoad,isRail,isOffice,isRecreation,isWaterBuilding,UTILITY_RULES,SERVICE_RULES} from './districtModel';
 import type {Kind,Category} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
-import {GOODS,recipes} from './districtMarket';
+import {GOODS,recipes,inventoryCapacity} from './districtMarket';
 import type {Good} from './districtMarket';
+import {retailCapacityPerShop} from './districtScaling';
 import {utilityDemand} from './districtUtilities';
 import {jobsFor} from './districtNeighborhood';
 import {chapterCareer,chapterIndex,chapterBuildingAvailable,chapterReached} from './districtChapters';
@@ -47,7 +48,7 @@ export function cityHint(w:World,m:Metrics,language:'de'|'en',external:boolean):
 export const GOOD_INFO:Record<Good,{icon:string;en:string;de:string}>={food:{icon:'🌾',en:'Food',de:'Lebensmittel'},consumer:{icon:'▣',en:'Consumer goods',de:'Konsumgüter'},materials:{icon:'▤',en:'Materials',de:'Baustoffe'},industrial:{icon:'⚙',en:'Industrial goods',de:'Industriegüter'},metals:{icon:'⬡',en:'Metals',de:'Metalle'},technology:{icon:'▧',en:'Technology',de:'Technologie'}};
 export const GROUP_ICON:Record<CatalogGroup,string>={residential:'⌂',commercial:'▣',infrastructure:'↔',nature:'♣',industrial:'⚙',services:'✚',utilities:'ϟ',waterfront:'≈',airport:'✈'};
 export type BuildingFact={icon:string;value:string;label:string;tone:'neutral'|'input'|'output'|'power'|'water'};
-export function buildingFacts(kind:Kind,language:'de'|'en',detail=false,showPower=true,showWater=true):BuildingFact[]{
+export function buildingFacts(kind:Kind,language:'de'|'en',detail=false,showPower=true,showWater=true,population=0):BuildingFact[]{
  const b=BUILDINGS.find(b=>b.id===kind)!,out:BuildingFact[]=[],t=(en:string,de:string)=>language==='de'?de:en;
  const push=(icon:string,value:string,label:string,tone:BuildingFact['tone']='neutral')=>out.push({icon,value,label,tone});
  if(b.capacity)push('⌂',String(b.capacity),t('Housing places','Wohnplätze'));
@@ -55,12 +56,12 @@ export function buildingFacts(kind:Kind,language:'de'|'en',detail=false,showPowe
  if(isUtility(kind)){const r=UTILITY_RULES[kind];if(r.power)push('ϟ','+'+r.power,t('Nominal power capacity','Nennkapazität Strom'),'power');if(r.water)push('◈','+'+r.water,t('Nominal water capacity','Nennkapazität Wasser'),'water');}
  if(isService(kind)){const r=SERVICE_RULES[kind];push(r.icon,String(r.capacity),t('Maximum residents served','Maximal versorgte Einwohner'),'output');}
  const recipe=recipes[kind];
- if(recipe?.warehouse)push('▤',String(recipe.capacity),t('Storage per good','Lager je Warengruppe'));
+ if(recipe?.warehouse)push('▤',String(Math.round(inventoryCapacity(kind,population))),t('Storage per good','Lager je Warengruppe'));
  else if(recipe){
   for(const g of GOODS){if(recipe.output[g])push(GOOD_INFO[g].icon,detail?'+'+recipe.output[g]+'/min':'+',t('Produces ','Produziert ')+GOOD_INFO[g][language],'output');}
   for(const g of GOODS){if(recipe.input[g])push(GOOD_INFO[g].icon,detail?'−'+recipe.input[g]+'/min':'−',t('Consumes ','Verbraucht ')+GOOD_INFO[g][language],'input');}
  }
- if(kind==='shop'){push('▣',t('Retail','Verkauf'),t('Sells food and consumer goods','Verkauft Lebensmittel und Konsumgüter'),'output');for(const g of ['food','consumer'] as const)push(GOOD_INFO[g].icon,'−',t('Receives ','Erhält ')+GOOD_INFO[g][language],'input');}
+ if(kind==='shop'){push('▣',detail?Math.round(retailCapacityPerShop(population))+'/min':t('Retail','Verkauf'),t('Sells food and consumer goods','Verkauft Lebensmittel und Konsumgüter'),'output');for(const g of ['food','consumer'] as const)push(GOOD_INFO[g].icon,'−',t('Receives ','Erhält ')+GOOD_INFO[g][language],'input');}
  if(b.category==='nature')push('♣',t('Green','Grün'),t('Improves nearby housing and happiness','Verbessert Wohnumfeld und Zufriedenheit'),'output');
  if(!isRoad(kind)&&b.category!=='nature'&&!isUtility(kind)){const d=utilityDemand({x:0,z:0,kind,rotation:0});if(showPower&&d.power)push('ϟ',detail?'−'+Number(d.power.toFixed(1)):'−',t('Electricity demand','Strombedarf'),'power');if(showWater&&d.water)push('◈',detail?'−'+Number(d.water.toFixed(1)):'−',t('Water demand','Wasserbedarf'),'water');}
  return out;

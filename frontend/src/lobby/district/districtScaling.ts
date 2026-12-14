@@ -2,6 +2,17 @@
 // Explicit work/agent ceilings are safety budgets, not economic demand caps.
 const positive=(n:number)=>Math.max(0,Number.isFinite(n)?n:0);
 const clamp=(n:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,n));
+// Goods are consolidated gameplay units, not individual shopping baskets.
+ // Preserve the starter economy and keep the aggregate demand monotonically
+ // increasing even when dense residential buildings outgrow the map.
+export function householdDemandScale(population:number){
+ const p=positive(population);if(p<=1000)return 1;
+ return (1000+1500*Math.log1p((p-1000)/1500))/p;
+}
+export function householdRetailDemand(residents:number,cityPopulation=residents){return positive(residents)*.54*householdDemandScale(cityPopulation);}
+export function logisticsBlend(population:number){return clamp((positive(population)-1500)/48500,0,1);}
+export function cargoBufferFactor(population:number){return 1+2*logisticsBlend(population);}
+export function retailCapacityPerShop(population:number){return 32*cargoBufferFactor(population);}
 export function housingReserveTarget(residents:number,unfilledJobs=0){
  const p=positive(residents);
  return Math.max(10,Math.min(240,p*.12)+Math.max(0,p-2000)*.06+Math.min(positive(unfilledJobs)*.8,Math.max(24,p*.10)));
@@ -40,7 +51,7 @@ export function zoneConstructionLimits(population:number){
 // Loads represent consolidated freight, not larger rendered vehicles. Long
 // routes and larger loading facilities can consolidate more units. The caller
 // must still reserve real source stock, receiver room and contract remainder.
-export const MAX_ROAD_LOAD=240;
+export const MAX_ROAD_LOAD=720;
 export function roadCargoCapacity(population:number,routeTiles:number,loadingCapacity:number){
  const p=positive(population),base=12+12*Math.min(5,Math.floor(p/300));
  // Preserve early-town freight pacing. Consolidation ramps up as the city
@@ -49,13 +60,13 @@ export function roadCargoCapacity(population:number,routeTiles:number,loadingCap
  const distance=12*Math.floor(Math.sqrt(Math.max(0,routeTiles-6)/6));
  const hub=12*Math.floor(Math.sqrt(Math.max(0,loadingCapacity-80)/40));
  const extra=12*Math.floor((distance+hub)*blend/12);
- return Math.min(MAX_ROAD_LOAD,base+extra);
+ return Math.min(MAX_ROAD_LOAD,Math.floor((base+extra)*cargoBufferFactor(p)));
 }
-export function railCargoCapacity(routeTiles:number,terminalCapacity:number){
- return Math.max(1,Math.min(terminalCapacity,120+30*Math.floor(Math.sqrt(Math.max(0,routeTiles-12)/8))));
+export function railCargoCapacity(routeTiles:number,terminalCapacity:number,population=0){
+ return Math.max(1,Math.min(terminalCapacity,Math.floor((120+30*Math.floor(Math.sqrt(Math.max(0,routeTiles-12)/8)))*cargoBufferFactor(population))));
 }
-export function waterCargoCapacity(routeTiles:number,harborCapacity:number){
- return Math.max(1,Math.min(harborCapacity,160+40*Math.floor(Math.sqrt(Math.max(0,routeTiles-12)/6))));
+export function waterCargoCapacity(routeTiles:number,harborCapacity:number,population=0){
+ return Math.max(1,Math.min(harborCapacity,Math.floor((160+40*Math.floor(Math.sqrt(Math.max(0,routeTiles-12)/6)))*cargoBufferFactor(population))));
 }
 export function transportFeederTarget(terminalCapacity:number,localNeed:number,externalNeed:number,baseLoad:number){
  const capacity=positive(terminalCapacity),local=Math.min(capacity*.5,positive(localNeed));
@@ -100,7 +111,8 @@ export function freightAgentBudget(population:number,roads:number,stops:number,r
  // dispatch; the dispatcher itself determines whether a valid trip exists.
  if(!roads)return 0;
  const demand=Math.max(1,Math.ceil(positive(population)/100)+Math.floor(stops/4));
- return Math.min(Math.floor(roadAgentBudget*.48),baseline+Math.floor(Math.sqrt(stops)*2),demand,Math.max(1,Math.floor(roads*.35)));
+ const blend=logisticsBlend(population);
+ return Math.min(Math.floor(roadAgentBudget*(.48+.10*blend)),Math.floor((baseline+Math.floor(Math.sqrt(stops)*2))*(1+.5*blend)),demand,Math.max(1,Math.floor(roads*(.35+.10*blend))));
 }
 export function serviceAgentBudget(population:number,roads:number,facilities:number,roadAgentBudget:number,baseline:number){
  if(!facilities||!roads)return 0;
@@ -111,7 +123,7 @@ export function serviceAgentBudget(population:number,roads:number,facilities:num
 // Existing nominal retail and committed construction cover capacity; actual
 // sales/stock coverage remains a separate measure of the supply chain.
 export function commercialInvestmentDemand(residents:number,workers:number,committedJobs:number,committedRetail:number){
- const retail=positive(residents)*.54;
+ const retail=householdRetailDemand(residents);
  const retailPressure=retail?clamp(1-positive(committedRetail)/retail,0,1):0;
  const jobPressure=workers?clamp((workers*.8-committedJobs)/workers,0,1):0;
  return Math.round((retailPressure*.65+jobPressure*.35)*100);
