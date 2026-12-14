@@ -17,7 +17,9 @@ import {planGrowth,assessGrowth,industryFit} from './districtGrowth';
 import {paintZone,planZone,growZones,zoneUnlocked,zoneDepth} from './districtZones';
 import {stock,initialMarket,decodeMarket,marketReport,settleShipment,inputTarget,stepMarket} from './districtMarket';
 import {householdRetailDemand,retailCapacityPerShop,roadCargoCapacity,railCargoCapacity,waterCargoCapacity,housingEmploymentFactor,commercialInvestmentDemand} from './districtScaling';
-import {acceptProject,projectComplete,projectProgress,toggleProjectPause} from './districtProjects';
+import {acceptProject,projectComplete,projectProgress,toggleProjectPause,neighborRequirements} from './districtProjects';
+import {industryBlueprint} from './districtIndustry';
+import type {DistrictIndustryKind} from './districtModel';
 import {roadShape,roadMask,cellKey,groundCell,cameraBasis} from './districtModel';
 describe('District foundations',()=>{
  it('charges only successful construction and refunds less than cost',()=>{
@@ -489,4 +491,23 @@ it('suppresses metropolitan housing demand when employment is low and restores i
  const base=metrics(w),m={...base,workers,employed,employment:55},plan=planGrowth(w,m);
  expect(assessGrowth(w,m,plan,cell,'house-a','residential')).toEqual({score:0,reason:'employment'});
  expect(growZones(w,m)).toBe(w);
+});
+
+it('counts operational food districts without requiring decorative frontage to have staff or utilities',()=>{
+ const blueprint=industryBlueprint('food'),district='food:3:3:0';
+ const city=blueprint.lots.map(l=>({...l,x:l.x+2,z:l.z+2,...(l.kind==='road'?{}:{developer:true as const})}));
+ const zones=city.filter(l=>l.kind!=='road').map(l=>({x:l.x,z:l.z,type:'industrial' as const,density:3 as const,specialization:{kind:l.kind as DistrictIndustryKind,product:'food' as const,district}}));
+ const w:World={...initialWorld('sandbox',41721,12),city,zones};
+ const base=metrics(w),functional=city.filter(l=>l.kind!=='road'&&l.kind!=='district-frontage');
+ const staffing=new Map(functional.map(l=>[cellKey(l),1])),lots=new Map(functional.map(l=>[cellKey(l),{power:1,water:1}]));
+ const m={...base,population:{...base.population,staffing},utilities:{...base.utilities,lots}};
+ expect(neighborRequirements(w,'neighbor-food-2',m)?.count).toBe(1);
+ const legacy={...w,city:city.filter(l=>l.kind!=='district-frontage'),zones:zones.filter(z=>z.specialization.kind!=='district-frontage')};
+ expect(neighborRequirements(legacy,'neighbor-food-2',m)?.count).toBe(1);
+ const storage=functional.find(l=>l.kind==='district-storage')!;
+ expect(neighborRequirements({...w,city:city.filter(l=>cellKey(l)!==cellKey(storage))},'neighbor-food-2',m)?.count).toBe(0);
+ const unstaffed={...m,population:{...m.population,staffing:new Map(staffing).set(cellKey(storage),.49)}};
+ expect(neighborRequirements(w,'neighbor-food-2',unstaffed)?.count).toBe(0);
+ const underpowered={...m,utilities:{...m.utilities,lots:new Map(lots).set(cellKey(storage),{power:.64,water:1})}};
+ expect(neighborRequirements(w,'neighbor-food-2',underpowered)?.count).toBe(0);
 });

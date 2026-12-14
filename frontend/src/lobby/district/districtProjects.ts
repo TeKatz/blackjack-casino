@@ -54,7 +54,9 @@ export function neighborRequirements(w:World,id:ProjectId,m=metrics(w)){
  const index=NEIGHBOR_STAGES.findIndex(s=>s.contracts.some(c=>c.id===id));if(index<0)return null;
  const good=NEIGHBOR_STAGES[index].good,target=[1,2,3,4,5,6][index],rateTarget=[80,140,220,280,220,200][index];
  const city=accessCity(w.city,w.zones),byDistrict=new Map<string,{planned:number;built:number;staffed:number;output:boolean;storage:boolean}>();
- for(const z of w.zones??[]){const s=z.specialization;if(!s||s.product!==good)continue;const d=byDistrict.get(s.district)??{planned:0,built:0,staffed:0,output:false,storage:false};d.planned++;const l=at(city,z);if(l?.kind===s.kind){d.built++;const key=cellKey(l),staff=m.population.staffing.get(key)??0,utility=m.utilities.lots.get(key);if(staff>=.5&&utility&&Math.min(utility.power,utility.water)>=.65&&accessRoadKeys(city,l).length){d.staffed++;if(s.kind==='district-storage')d.storage=true;else if(s.kind==='district-'+good)d.output=true;}}byDistrict.set(s.district,d);}
+ // Decorative frontage has no workforce, utilities or production. It is not
+ // part of the operational contract, even in migrated or partially built districts.
+ for(const z of w.zones??[]){const s=z.specialization;if(!s||s.product!==good||s.kind==='district-frontage')continue;const d=byDistrict.get(s.district)??{planned:0,built:0,staffed:0,output:false,storage:false};d.planned++;const l=at(city,z);if(l?.kind===s.kind){d.built++;const key=cellKey(l),staff=m.population.staffing.get(key)??0,utility=m.utilities.lots.get(key);if(staff>=.5&&utility&&Math.min(utility.power,utility.water)>=.65&&accessRoadKeys(city,l).length){d.staffed++;if(s.kind==='district-storage')d.storage=true;else if(s.kind==='district-'+good)d.output=true;}}byDistrict.set(s.district,d);}
  const count=[...byDistrict.values()].filter(d=>d.planned>=5&&d.built===d.planned&&d.staffed===d.planned&&d.output&&d.storage).length;
  const rate=m.market.goods[good].production,external=hasExternalFreight(w);
  return {good,count,target,rate,rateTarget,external,ready:count>=target&&rate>=rateTarget&&external};
