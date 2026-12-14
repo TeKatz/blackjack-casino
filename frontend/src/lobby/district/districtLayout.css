@@ -564,3 +564,11 @@
 .district-traffic-roles{display:flex;flex-wrap:wrap;gap:4px 10px;color:#c1d5cc;font-size:.72em}
 .district-traffic-settings .district-traffic-warning,.district-traffic-adaptive[data-throttled=true]{color:#e4c38a}
 .district-traffic-adaptive[data-throttled=false]{color:#a6d7b6}
+
+/* Road layer controls sit inside the existing selection panel, not the HUD. */
+.district-road-level-tools{display:grid;gap:4px;margin:4px 0}
+.district-road-level-tools>div{display:flex;flex-wrap:wrap;gap:4px}
+.district-road-level-tools button{flex:1 1 auto;min-width:0;padding:5px 8px;font-size:.81em;white-space:nowrap;border:1px solid #496369;border-radius:6px;background:#1a3039;color:#b9d1d1}
+.district-road-level-tools button[aria-pressed=true]{background:#325b51;border-color:#94c8ab;color:#e3f7e9;box-shadow:inset 0 -2px #8bc7a2}
+.district-road-level-tools button:disabled{opacity:.42}
+.district-road-level-tools small{font-size:.74em;color:#aac0bd;line-height:1.25}

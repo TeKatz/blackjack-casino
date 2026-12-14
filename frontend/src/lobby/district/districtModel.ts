@@ -91,6 +91,7 @@ export const ROAD_MODELS=[
  {id:'road-bend',pack:'roads',file:'road-bend'},
  {id:'road-intersection',pack:'roads',file:'road-intersection'},
  {id:'road-crossroad',pack:'roads',file:'road-crossroad'},
+ {id:'road-bridge-deck',pack:'kenney/roads-2.2',file:'road-bridge'},
 ] as const;
 // Variant IDs are renderer-only; saved lots keep their existing functional kind.
 const VARIANT_FILES:Partial<Record<Kind,readonly [string,readonly string[]]>>={"house-a":["suburban-2.0",["building-type-i","building-type-n"]],"house-b":["suburban-2.0",["building-type-m","building-type-s"]],"house-c":["suburban-2.0",["building-type-j","building-type-r"]],"house-d":["suburban-2.0",["building-type-h","building-type-t"]],"house-e":["suburban-2.0",["building-type-o","building-type-u"]],"house-f":["suburban-2.0",["building-type-k","building-type-l"]],"house-g":["suburban-2.0",["building-type-p","building-type-q"]],"shop":["commercial-2.1",["building-c","building-d"]],"office":["commercial-2.1",["building-f","building-g"]],"residential-skyscraper":["commercial-2.1",["building-skyscraper-d"]]};
@@ -172,8 +173,10 @@ export const isWaterBuilding=(kind:Kind)=>isShoreBuilding(kind)||isWaterDecorati
 export const isRecreation=(kind:Kind)=>kind==='waterfront-park'||kind==='floating-garden'||kind==='waterfront-pier'||kind==='botanical-garden'||kind==='civic-plaza'||kind==='recreation-park'||kind==='autumn-grove'||kind==='flower-garden'||kind==='rock-garden'||kind==='monument-garden'||kind==='column-plaza';
 export const isAccessRoad=(kind:Kind)=>isRoad(kind)&&kind!=='highway';
 export const roadSpeed:Record<RoadKind,number>={'country-road':.6,road:1,avenue:1.6,highway:2.4};
-export type Cell={x:number;z:number};
-export type Lot=Cell & {kind:Kind;rotation:number;developer?:true;rail?:0|1;platform?:true;serviceTier?:ServiceTier};
+export type RoadLevel=0|1|2;
+export type RoadDirection=0|1|2|3;
+export type Cell={x:number;z:number;level?:RoadLevel};
+export type Lot=Cell & {kind:Kind;rotation:number;ramp?:RoadDirection;developer?:true;rail?:0|1;platform?:true;serviceTier?:ServiceTier};
 export type City=readonly Lot[];
 export const asset=(b:ModelAsset,preview=false)=>'/district/'+b.pack+'/'+(preview?'previews/':'')+b.file+(preview?'.png':'.obj');
 export const validCell=({x,z}:Cell,size=GRID)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=0&&z>=0&&x<size&&z<size;
@@ -247,7 +250,7 @@ export function zoneAccess(city:City,cells:readonly Cell[]):ReadonlyMap<string,A
  for(const c of cells){const l=at(city,c);if(!l||l.developer)allowed.set(cellKey(c),{x:c.x,z:c.z});}
  for(const l of city)if(l.developer)allowed.set(cellKey(l),{x:l.x,z:l.z});
  const links=new Map<string,AccessLink>(),queue:AccessLink[]=[];
- const streets=city.filter(l=>isAccessRoad(l.kind)).sort((a,b)=>a.z-b.z||a.x-b.x);
+ const streets=city.filter(groundFrontage).sort((a,b)=>a.z-b.z||a.x-b.x);
  for(const road of streets)for(const d of NEIGHBORS){const key=cellKey({x:road.x+d.x,z:road.z+d.z}),cell=allowed.get(key);if(!cell||links.has(key))continue;const link={cell,road:cellKey(road),parent:{x:road.x,z:road.z},depth:1};links.set(key,link);queue.push(link);}
  for(let i=0;i<queue.length;i++){const a=queue[i];if(a.depth>=MAX_ZONE_DEPTH)continue;for(const d of NEIGHBORS){const key=cellKey({x:a.cell.x+d.x,z:a.cell.z+d.z}),cell=allowed.get(key);if(!cell||links.has(key))continue;const link={cell,road:a.road,parent:a.cell,depth:a.depth+1};links.set(key,link);queue.push(link);}}
  return links;
@@ -267,7 +270,7 @@ export function accessLinks(city:City):ReadonlyMap<string,AccessLink>{
  let links=privateAccess.get(city);if(!links){links=zoneAccess(city,[]);privateAccess.set(city,links);}return links;
 }
 export function accessRoadKeys(city:City,lot:Lot):string[]{
- const direct=frontageCells(lot).map(cellKey).filter(key=>{const [x,z]=key.split(':').map(Number),r=at(city,{x,z});return !!r&&isAccessRoad(r.kind);});
+ const direct=frontageCells(lot).map(cellKey).filter(key=>{const [x,z]=key.split(':').map(Number),r=at(city,{x,z});return !!r&&groundFrontage(r);});
  if(direct.length||!lot.developer)return direct;
  const link=accessLinks(city).get(cellKey(lot));return link?[link.road]:[];
 }
@@ -323,7 +326,11 @@ export function parseObj(text:string,footprint=.94,materials?:ReadonlyMap<string
  return new Float32Array(out);
 }
 
-export const cellKey=({x,z}:Cell)=>x+':'+z;
+export const cellKey=({x,z,level}:Cell)=>x+':'+z+(level?':'+level:'');
+export const groundKey=({x,z}:Cell)=>x+':'+z;
+export const roadLevel=(c:Cell):RoadLevel=>c.level??0;
+export const groundFrontage=(l:Lot)=>isAccessRoad(l.kind)&&!roadLevel(l)&&l.ramp===undefined;
+export function hasOverhead(city:City,c:Cell){return !!at(city,{x:c.x,z:c.z,level:1})||!!at(city,{x:c.x,z:c.z,level:2});}
 export const NEIGHBORS=[{x:1,z:0},{x:0,z:1},{x:-1,z:0},{x:0,z:-1}] as const;
 export function roadMask(lot:Cell,roads:ReadonlySet<string>){return NEIGHBORS.reduce((mask,d,i)=>mask|(roads.has(cellKey({x:lot.x+d.x,z:lot.z+d.z}))?1<<i:0),0);}
 export function roadShape(mask:number,rotation=0):{id:string;rotation:number}{
@@ -345,7 +352,27 @@ export function railShape(mask:number,rotation=0):{id:string;rotation:number}{
 // A crossing stores the railway axis on the original road lot (0=Z, 1=X).
 export const hasRail=(lot:Lot)=>isRail(lot.kind)||lot.rail!==undefined;
 export const railAllows=(lot:Lot,other:Cell)=>lot.platform?(lot.rotation%2===0?other.x===lot.x:other.z===lot.z):lot.rail===undefined|| (lot.rail===0?other.x===lot.x:other.z===lot.z);
-export const roadAllows=(lot:Lot,other:Cell)=>lot.rail===undefined|| (lot.rail===0?other.z===lot.z:other.x===lot.x);
+export const roadAllows=(lot:Lot,other:Cell)=>(lot.rail===undefined|| (lot.rail===0?other.z===lot.z:other.x===lot.x))&&(lot.ramp===undefined||(NEIGHBORS[lot.ramp].x?other.z===lot.z:other.x===lot.x));
+ // Ramps occupy the lower deck's tile, with their two opposite edges at
+ // different elevations. Connections are based on shared edge elevation.
+ export function roadEdgeLevel(lot:Lot,direction:number):number|null{
+  const d=NEIGHBORS[direction],other={x:lot.x+d.x,z:lot.z+d.z};
+  if(!roadAllows(lot,other))return null;
+  if(lot.ramp===undefined)return roadLevel(lot);
+  if(direction===lot.ramp)return roadLevel(lot)+1;
+  return direction===(lot.ramp+2)%4?roadLevel(lot):null;
+ }
+ export function roadNeighbor(city:City,lot:Lot,direction:number):Lot|undefined{
+  const h=roadEdgeLevel(lot,direction);if(h===null)return;
+  const d=NEIGHBORS[direction],x=lot.x+d.x,z=lot.z+d.z;
+  for(const level of [h,h-1]){if(level<0||level>2)continue;const other=at(city,{x,z,level:level as RoadLevel});if(other&&isRoad(other.kind)&&roadEdgeLevel(other,(direction+2)%4)===h)return other;}
+ }
+ export function roadConnectionMask(city:City,lot:Lot){return NEIGHBORS.reduce((mask,_,i)=>mask|(roadNeighbor(city,lot,i)?1<<i:0),0);}
+ export const ROAD_LEVEL_HEIGHT=.85;
+ export function roadElevation(lot:Cell&{ramp?:RoadDirection},x=lot.x,z=lot.z){
+  const d=lot.ramp===undefined?undefined:NEIGHBORS[lot.ramp];
+  return ROAD_LEVEL_HEIGHT*(roadLevel(lot)+(d?Math.max(0,Math.min(1,.5+(x-lot.x)*d.x+(z-lot.z)*d.z)):0));
+ }
 export function railNeighbors(city:City,lot:Lot):Lot[]{return NEIGHBORS.flatMap(d=>{const other=at(city,{x:lot.x+d.x,z:lot.z+d.z});return other&&hasRail(other)&&railAllows(lot,other)&&railAllows(other,lot)?[other]:[];});}
 export function railMask(city:City,lot:Lot){return roadMask(lot,new Set(railNeighbors(city,lot).map(cellKey)));}
 export function railVisuals(mask:number,rotation=0,crossing=false):{id:string;rotation:number}[]{

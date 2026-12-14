@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {DistrictTraffic,findRoute,lanePath,trafficGraph,trafficLimit,routeTime,claimsConflict,TrafficLoadController,TRAFFIC_PRESETS} from './districtTraffic';
-import {editCity,cellKey} from './districtModel';
+import {editCity,cellKey,ROAD_LEVEL_HEIGHT} from './districtModel';
 import {railNetwork,railRoute,railLoop,railTrackStatus,railPlan,railDiagnostics,DistrictRail} from './districtRail';
 import {waterNetwork,waterSite,shoreBerth,regionalWaterRoute,waterRoute,navigable} from './districtWaterNetwork';
 import {DistrictWater,waterPlan} from './districtWater';
@@ -226,4 +226,19 @@ it('distinguishes a landlocked lake from a regional waterway and keeps ferry ser
  const sim=new DistrictWater();let spawned=false,stationary=0,last='';
  for(let now=0;now<60000;now+=200){const poses=sim.advance(now,world,plan,true,false,[],()=>false);if(poses.length){spawned=true;const sig=poses.map(p=>p.x+':'+p.z).join();if(sig===last)stationary++;last=sig;expect(poses.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.z))).toBe(true);}else if(spawned)throw Error('Local ferry despawned');}
  expect(spawned).toBe(true);expect(stationary).toBeGreaterThan(5);expect(sim.stats.completed).toBeGreaterThan(0);expect(sim.stats.riders).toBe(0);
+});
+
+it('keeps overpass traffic independent and connects different road levels only through ramps',()=>{
+ const road=(x:number,z:number,level?:1|2,ramp?:0|1|2|3):Lot=>({x,z,kind:'road',rotation:0,...(level?{level}:{}),...(ramp!==undefined?{ramp}:{})});
+ const lower:City=[road(1,4),road(2,4),road(3,4),road(4,4),road(5,4)];
+ const upper:City=[road(3,2,1),road(3,3,1),road(3,4,1),road(3,5,1)];
+ const split=trafficGraph([...lower,...upper]);
+ expect(findRoute(split,'1:4','3:2:1')).toBeNull();
+ expect(claimsConflict('3:4|junction','3:4:1|junction')).toBe(false);
+ const c:City=[...lower,...upper,road(3,6,undefined,3),road(3,7),road(2,7),road(1,7),road(1,6),road(1,5),road(3,1,1,3),road(3,0,2)];
+ const g=trafficGraph(c),route=findRoute(g,'1:4','3:0:2')!;
+ expect(route).toContain('3:6');expect(route).toContain('3:4:1');expect(route).toContain('3:1:1');
+ const path=lanePath(g,route);for(let i=1;i<path.length;i++)expect(path[i-1].elevations.at(-1)).toBeCloseTo(path[i].elevations[0]);
+ expect(path.find(p=>p.key==='3:6')!.elevations.at(-1)).toBeCloseTo(ROAD_LEVEL_HEIGHT);
+ expect(path.find(p=>p.key==='3:1:1')!.elevations.at(-1)).toBeCloseTo(ROAD_LEVEL_HEIGHT*2);
 });

@@ -1,4 +1,4 @@
-import {cellKey,networkCity,SERVICE_KINDS,SERVICE_RULES,serviceRules,serviceTier,isService,roadSpeed,frontageCells,isAccessRoad} from './districtModel';
+import {cellKey,networkCity,SERVICE_KINDS,SERVICE_RULES,serviceRules,serviceTier,isService,roadSpeed,frontageCells,groundFrontage} from './districtModel';
 import type {City,ServiceKind,ServiceTier,Cell} from './districtModel';
 import {trafficGraph} from './districtTraffic';
 import type {Stop,TrafficGraph} from './districtTraffic';
@@ -74,7 +74,7 @@ function previewHomeRoads(g:TrafficGraph){
 // A bounded traversal of the EXISTING network, with exactly the service report's
 // speed-weighted cost. No temporary city, job reassignment, save write or mutation.
 export function previewService(city:City,size:number,cell:Cell,kind:ServiceKind,population:PopulationReport,report:ServiceReport):ServicePreview{
- const g=trafficGraph(networkCity(city,size)),r=SERVICE_RULES[kind],starts=frontageCells({...cell,kind,rotation:0}).map(cellKey).filter(k=>{const road=g.roads.get(k);return !!road&&isAccessRoad(road.kind);});
+ const g=trafficGraph(networkCity(city,size)),r=SERVICE_RULES[kind],starts=frontageCells({...cell,kind,rotation:0}).map(cellKey).filter(k=>{const road=g.roads.get(k);return !!road&&groundFrontage(road.cell);});
  const buckets=Array.from({length:r.range+1},()=>[] as string[]),dist=new Map<string,number>(),reachable=new Set<string>(),roads=new Set<string>(),byRoad=previewHomeRoads(g);
  for(const key of starts){dist.set(key,0);buckets[0].push(key);}
  for(let cost=0;cost<=r.range;cost++)for(const key of buckets[cost]){

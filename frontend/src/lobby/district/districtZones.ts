@@ -1,4 +1,4 @@
-import {at,BUILDINGS,cellKey,validCell,NEIGHBORS,isOriginalGateway,isPublicRoute,visualHash,accessCity,accessLinks,zoneAccess,MAX_ZONE_DEPTH,isDistrictIndustry,housingReserveTarget,isRailStation,stationLots} from './districtModel';
+import {at,BUILDINGS,cellKey,validCell,NEIGHBORS,isOriginalGateway,isPublicRoute,visualHash,accessCity,accessLinks,zoneAccess,MAX_ZONE_DEPTH,isDistrictIndustry,housingReserveTarget,isRailStation,stationLots,hasOverhead} from './districtModel';
 import type {Cell,Kind,Lot,DistrictIndustryKind} from './districtModel';
 import type {World,Metrics,ConstructionOrder} from './districtEconomy';
 import {parcelOf,parcelSize,cellTerrain} from './districtTerrain';
@@ -32,7 +32,7 @@ export function restoreIndustryFrontage(w:World):World{
   const position=(dx:number,dz:number):Cell=>({x:x+(r===0?dx:r===1?-dz:r===2?-dx:dz),z:z+(r===0?dz:r===1?dx:r===2?-dz:-dx)});
   const expected=[position(-1,-1),position(0,-1),position(1,-1),position(-1,1),position(0,1)];
   if(!expected.every(c=>group.some(g=>cellKey(g)===cellKey(c))))continue;
-  const c=position(1,1),key=cellKey(c);if(!owns(w,c)||occupied.has(key)||zoned.has(key)||isPublicRoute(c,w.size))continue;
+  const c=position(1,1),key=cellKey(c);if(!owns(w,c)||occupied.has(key)||zoned.has(key)||isPublicRoute(c,w.size)||hasOverhead(w.city,c))continue;
   const terrain=cellTerrain(w,c);if(terrain.wet||!terrain.buildable)continue;
   additions.push({...c,kind:'district-frontage',rotation:(r+2)%4,developer:true});
   zones.push({...c,type:'industrial',density:3,specialization:{kind:'district-frontage',product:product as Good,district}});occupied.add(key);zoned.add(key);
@@ -72,7 +72,7 @@ export function planZone(w:World,a:Cell,b:Cell,tool:ZoneTool):ZonePreview{
   const c={x,z},key=cellKey(c),old=existing.get(key),lot=at(w.city,c)??pending.get(key);
   let valid=false,unchanged=false;
   if(tool.type==='remove')valid=!!old&&owns(w,c)&&(!old.specialization||!at(w.city,c));
-  else if(!old?.specialization&&!isDistrictIndustry(lot?.kind??'road')&&zoneUnlocked(w,tool.type,tool.density)&&owns(w,c)&&!isPublicRoute(c,w.size)&&!farmPending.has(key)&&(!lot||lot.developer===true&&zoneTypeFor(lot.kind)===tool.type)){
+  else if(!old?.specialization&&!isDistrictIndustry(lot?.kind??'road')&&zoneUnlocked(w,tool.type,tool.density)&&owns(w,c)&&!isPublicRoute(c,w.size)&&!farmPending.has(key)&&!hasOverhead(w.city,c)&&(!lot||lot.developer===true&&zoneTypeFor(lot.kind)===tool.type)){
    const t=cellTerrain(w,c);unchanged=t.buildable&&!t.wet&&!!old&&old.type===tool.type&&old.density===tool.density;valid=t.buildable&&!t.wet&&!unchanged;
   }
   cells.push({...c,valid,...(unchanged?{unchanged:true}:{}),...(!valid&&!unchanged?{reason:'blocked' as const}:{})});
@@ -167,7 +167,7 @@ function growthSites(w:World,plan:GrowthPlan):GrowthSiteGroup[]{
   const family=component+'|'+z.type+'|'+z.density+(z.specialization?'|'+z.specialization.product+'|'+z.specialization.kind:'');
   const groupKey=family+'|'+link.depth+'|'+Math.floor(z.x/8)+':'+Math.floor(z.z/8);
   let group=groups.get(groupKey);if(!group){group={component,total:0,vacant:[]};groups.set(groupKey,group);}
-  group.total++;if(!at(city,z))group.vacant.push({zone:z,key,bonus:bonuses.get(key)??0});
+  group.total++;if(!at(city,z)&&!hasOverhead(city,z))group.vacant.push({zone:z,key,bonus:bonuses.get(key)??0});
  }
  const result=[...groups.values()];bySize.set(w.size,result);return result;
 }
@@ -176,7 +176,7 @@ export function growZones(w:World,m:Metrics):World{
  const orders=w.construction??[],limits=zoneConstructionLimits(w.population);
  const slots=Math.min(limits.starts,limits.concurrent-orders.filter(o=>o.lot.developer).length);if(slots<=0)return w;
  const occupied=new Set(orders.flatMap(o=>o.lot.kind==='farm'?Array.from({length:9},(_,i)=>cellKey({x:o.lot.x+i%3-1,z:o.lot.z+Math.floor(i/3)-1})): [cellKey(o.lot)])),links=accessLinks(accessCity(w.city,w.zones));
- const vacant=w.zones.filter(z=>{const key=cellKey(z);return !at(w.city,z)&&!occupied.has(key)&&links.has(key)&&!isPublicRoute(z,w.size);});
+ const vacant=w.zones.filter(z=>{const key=cellKey(z);return !at(w.city,z)&&!hasOverhead(w.city,z)&&!occupied.has(key)&&links.has(key)&&!isPublicRoute(z,w.size);});
  if(!vacant.length)return w;
  const plan=growthBatch(w,m);
  // Economic choices are shared within a road component / zone family. Sort

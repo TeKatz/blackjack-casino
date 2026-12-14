@@ -1,5 +1,5 @@
-import {cameraBasis,validCell} from './districtModel';
-import type {Cell} from './districtModel';
+import {cameraBasis,validCell,roadElevation} from './districtModel';
+import type {Cell,RoadDirection} from './districtModel';
 export const PARCEL=12,PARCEL_SIDE=5,WORLD_SIZE=PARCEL*PARCEL_SIDE,START_PARCEL=12;
 export const WATER=.12,BRIDGE=.27;
 export const DENSE_WORLD_SIZE=WORLD_SIZE*2;
@@ -94,7 +94,11 @@ export function foundation(l:Landscape,x:number,z:number){const c={x:Math.round(
 export function roadCorners(l:Landscape,c:Cell):[number,number,number,number]{
  return [[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]].map(([x,z])=>Math.max(BRIDGE,terrainHeight(l,c.x+x,c.z+z)+.025)) as [number,number,number,number];
 }
-let roadHeightKey='',roadHeightCorners=new Map<number,[number,number,number,number]>();
+export function roadDeckCorners(l:Landscape,c:Cell&{ramp?:RoadDirection}):[number,number,number,number]{
+  const base=roadCorners(l,c);
+  return [[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]].map(([x,z],i)=>base[i]+roadElevation(c,c.x+x,c.z+z)) as [number,number,number,number];
+ }
+ let roadHeightKey='',roadHeightCorners=new Map<number,[number,number,number,number]>();
 export function roadHeight(l:Landscape,x:number,z:number){
  const cx=Math.round(x),cz=Math.round(z),size=worldSize(l),key=landscapeKey(l);
  if(key!==roadHeightKey){roadHeightKey=key;roadHeightCorners=new Map();}
@@ -104,13 +108,13 @@ export function roadHeight(l:Landscape,x:number,z:number){
  const [a,b,d,e]=corners,u=x-cx+.5,v=z-cz+.5;return mix(mix(a,b,u),mix(d,e,u),v);
 }
 // Orthographic picking against the heightfield (frontmost surface, including water).
-export function pickTerrain(l:Landscape,px:number,py:number,width:number,height:number,turn:number,scale:number,panX=0,panY=0,surface?:(x:number,z:number)=>number):Cell|null{
+export function pickTerrain(l:Landscape,px:number,py:number,width:number,height:number,turn:number,scale:number,panX=0,panY=0,surface?:(x:number,z:number)=>number,extraHeight=0):Cell|null{
  if(scale<=0)return null;
  const heightAt=surface??((x:number,z:number)=>Math.max(WATER,terrainHeight(l,x,z)));
  const size=worldSize(l),density=size/WORLD_SIZE,[c,s]=cameraBasis(turn),a=(px-width/2-panX)/scale,b=(py-height/2-panY)/scale;
  const position=(y:number)=>{const depth=(b+.866*y)/.5;return {x:a*c+depth*s+size/2-.5,z:-a*s+depth*c+size/2-.5};};
  const open=size===OPEN_WORLD_SIZE,step=open?.065:.065*density;
- let lastY=open?2:7*density;
+ let lastY=(open?2:7*density)+Math.max(0,extraHeight);
  for(let y=lastY;y>=(open?-.65:-.6*density);y-=step){
   const p=position(y);
   if(p.x<-.5||p.z<-.5||p.x>=size-.5||p.z>=size-.5){lastY=y;continue;}

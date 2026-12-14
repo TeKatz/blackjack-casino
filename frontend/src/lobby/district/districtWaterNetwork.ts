@@ -53,9 +53,9 @@ export function waterNetwork(city:City,land:Landscape):WaterNetwork{
  let tiles=new Map<string,Tile>(),gateways=new Map<number,Cell[]>(),routes=new Map<string,readonly Cell[]|null>();const ports:WaterPort[]=[];
  const result={tiles,ports,gateways,routes};byLand.set(key,result);
  if(!city.some(l=>isWaterBuilding(l.kind)))return result;
- // Current low road bridges and floating structures are physical obstructions,
- // not water passages. Never let a vessel clip through a road or island.
- const size=worldSize(land),occupied=new Set(networkCity(city,land.size??size).map(cellKey));
+ // Low road bridges and floating structures are physical obstructions;
+ // elevated bridge decks do not obstruct the navigable water surface.
+ const size=worldSize(land),occupied=new Set(networkCity(city,land.size??size).filter(l=>!l.level).map(cellKey));
  const cells=waterCells(land),blocked=[...occupied].filter(k=>cells.has(k)).sort().join('|'),prior=waterTopology.get(key);
  if(prior?.blocked===blocked){tiles=prior.tiles;gateways=prior.gateways;routes=prior.routes;}
  else{

@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
-import {initialWorld,newWorld,build,placement,buyParcel,canBuyParcel,decodeWorld,expansionCost,ownsCell} from './districtEconomy';
-import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,WATER_DEPTH,parcelSize,parcelCenter,START_PARCEL,WATER,terrainHeight,terrainBlend,terrainNormal,cellTerrain,roadHeight,roadCorners,pickTerrain,parcelOf,clipWaterTriangle,parcelBorders} from './districtTerrain';
-import {cameraBasis} from './districtModel';
+import {initialWorld,newWorld,build,buildRoad,planRoad,eraseArea,placement,buyParcel,canBuyParcel,decodeWorld,expansionCost,ownsCell} from './districtEconomy';
+import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,WATER_DEPTH,parcelSize,parcelCenter,START_PARCEL,WATER,terrainHeight,terrainBlend,terrainNormal,cellTerrain,roadHeight,roadCorners,roadDeckCorners,pickTerrain,parcelOf,clipWaterTriangle,parcelBorders} from './districtTerrain';
+import {cameraBasis,at,ROAD_LEVEL_HEIGHT} from './districtModel';
 import {waterSite} from './districtWaterNetwork';
 describe('Beyond the Horizon',()=>{
  it('expands new cities with gentle buildable plains and consistent navigable shores without changing old maps',()=>{
@@ -102,4 +102,20 @@ describe('Beyond the Horizon',()=>{
   const px=width/2+panX+(x*c-z*s)*scale,py=height/2+panY+((x*s+z*c)*.5-terrainHeight(w,cell.x,cell.z)*.866)*scale;
   expect(pickTerrain(w,px,py,width,height,turn,scale,panX,panY)).toEqual(cell);
  });
+});
+
+it('builds and saves separate road levels with ramps and removes only the selected layer',()=>{
+ let w=initialWorld('sandbox',41721,12);
+ w=buildRoad(w,{x:2,z:5},{x:8,z:5},'road');
+ w=buildRoad(w,{x:5,z:2},{x:5,z:8},'road',0,false,{level:1});
+ expect(at(w.city,{x:5,z:5})?.kind).toBe('road');expect(at(w.city,{x:5,z:5,level:1})?.kind).toBe('road');
+ expect(placement(w,{x:5,z:3},'house-a')).toBe('occupied');
+ w=buildRoad(w,{x:5,z:1},{x:5,z:2},'road',0,false,{level:0,ramp:true});
+ const ramp=at(w.city,{x:5,z:1})!;expect(ramp.ramp).toBe(1);
+ expect(roadDeckCorners(w,ramp)[2]-roadCorners(w,ramp)[2]).toBeCloseTo(ROAD_LEVEL_HEIGHT);
+ expect(planRoad(w,{x:5,z:1},{x:5,z:1},'road',false,0,{level:1}).valid).toBe(false);
+ w=buildRoad(w,{x:6,z:5},{x:6,z:5},'road',0,false,{level:2});
+ expect(decodeWorld(JSON.stringify(w),'sandbox')).toEqual(w);
+ const erased=eraseArea(w,{x:5,z:5},{x:5,z:5},1);
+ expect(at(erased.city,{x:5,z:5,level:1})).toBeUndefined();expect(at(erased.city,{x:5,z:5})?.kind).toBe('road');
 });

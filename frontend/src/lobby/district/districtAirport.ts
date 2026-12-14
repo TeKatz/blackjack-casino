@@ -1,5 +1,5 @@
 import {MAX_AIRCRAFT_AGENTS,airAgentBudget,flightPassengers} from './districtScaling';
-import {at,cellKey,NEIGHBORS,isAirport,isAccessRoad,roadMask} from './districtModel';
+import {at,cellKey,NEIGHBORS,isAirport,groundFrontage,roadMask} from './districtModel';
 import type {Cell,City,Lot} from './districtModel';
 import {roadHeight,landscapeKey} from './districtTerrain';
 import type {Landscape} from './districtTerrain';
@@ -10,7 +10,7 @@ export const MAX_RUNWAY_GRADE=.36;
 const distance=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 const neighbors=(c:Cell)=>NEIGHBORS.map(d=>({x:c.x+d.x,z:c.z+d.z}));
 const same=(a:Cell,b:Cell)=>a.x===b.x&&a.z===b.z;
-const roadConnected=(city:City,lot:Lot)=>neighbors(lot).some(c=>{const r=at(city,c);return !!r&&isAccessRoad(r.kind);});
+const roadConnected=(city:City,lot:Lot)=>neighbors(lot).some(c=>{const r=at(city,c);return !!r&&groundFrontage(r);});
 export type AirportStatus='short-runway'|'uneven-runway'|'no-taxiway'|'no-gate'|'no-terminal'|'no-tower'|'no-road'|'no-staff'|'no-power'|'ready';
 type AirportRoute={id:string;network:string;runway:readonly Lot[];taxi:readonly Cell[];gate:Lot;terminal:Lot;tower:Lot;keys:readonly string[]};
 export type AirportPlan={routes:readonly AirportRoute[];status:ReadonlyMap<string,AirportStatus>;online:number};

@@ -1,6 +1,6 @@
 import {initialResearch,decodeResearch,researchAvailable,researchCenter,researchRemaining} from './districtResearch';
 import type {ResearchState} from './districtResearch';
-import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,isOriginalGateway,isPublicRoute,isPublicRail,accessCity,accessLinks,isRail,hasRail,roadAllows,railAllows,isRailStation,stationLots,stationAnchor,stationTrackCell,isWaterBuilding,isWaterDecoration,isShoreBuilding,isDistrictIndustry,isResearch,researchCells,researchAnchor,isService,serviceRules,serviceTier,nextServiceTier} from './districtModel';
+import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,isOriginalGateway,isPublicRoute,isPublicRail,accessCity,accessLinks,isRail,hasRail,roadAllows,roadLevel,roadEdgeLevel,hasOverhead,railAllows,isRailStation,stationLots,stationAnchor,stationTrackCell,isWaterBuilding,isWaterDecoration,isShoreBuilding,isDistrictIndustry,isResearch,researchCells,researchAnchor,isService,serviceRules,serviceTier,nextServiceTier} from './districtModel';
 import type {Cell,City,Kind,Lot,ServiceTier} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 import {populationReport} from './districtPopulation';
@@ -21,7 +21,7 @@ import type {ChapterGoalId} from './districtChapters';
 import {decodeChapterProgram,homeDevelopmentQuality} from './districtPrograms';
 import type {ChapterProgramState} from './districtPrograms';
 import type {MarketState,MarketReport,Taxes} from './districtMarket';
-import type {RouteBuildKind} from './districtModel';
+import type {RouteBuildKind,RoadKind,RoadLevel,RoadDirection} from './districtModel';
 import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,START_PARCEL,parcelSize,adjacentParcel,validParcel,legacyParcels,parcelOf,cellTerrain} from './districtTerrain';
 import {waterSite} from './districtWaterNetwork';
 import {clearZones,decodeZones,growZones,upgradeZones,rebalanceIndustry,privateKind,zoneTypeFor,ZONE_GROWTH_INTERVAL,restoreIndustryFrontage} from './districtZones';
@@ -118,12 +118,13 @@ export function placement(w:World,cell:Cell,kind:Kind|'erase',rotation=0,legacyP
  const occupied=occupiedCity(w),existing=at(occupied,cell);
  if(kind==='erase')return existing?'ok':'empty';
  if(kind==='farm-field'||kind==='research-pad')return 'locked';
+ if(!isRoad(kind)&&!isRail(kind)&&hasOverhead(occupied,cell))return 'occupied';
  if(kind==='research-center'){
   if(!researchAvailable(w)||w.city.some(l=>isResearch(l.kind)))return 'locked';
-  for(const c of researchCells(cell)){if(!validCell(c,w.size))return 'outside';if(!ownsCell(w,c))return 'land';if(at(occupied,c)||isPublicRoute(c,w.size))return 'occupied';const t=cellTerrain(w,c);if(t.wet)return 'water';if(!t.buildable)return 'slope';}
+  for(const c of researchCells(cell)){if(!validCell(c,w.size))return 'outside';if(!ownsCell(w,c))return 'land';if(at(occupied,c)||hasOverhead(occupied,c)||isPublicRoute(c,w.size))return 'occupied';const t=cellTerrain(w,c);if(t.wet)return 'water';if(!t.buildable)return 'slope';}
  }
  const reserved=(c:Cell)=>legacyPublicOverlap?isOriginalGateway(c,w.size):isPublicRoute(c,w.size);
- if(kind==='farm'||isRailStation(kind)){for(const c of kind==='farm'?farmCells(cell):stationLots({...cell,kind,rotation:((Math.trunc(rotation)%4)+4)%4})){if(!validCell(c,w.size))return 'outside';if(!ownsCell(w,c))return 'land';if(at(occupied,c)||reserved(c))return 'occupied';const t=cellTerrain(w,c);if(t.wet)return 'water';if(!t.buildable)return 'slope';}}
+ if(kind==='farm'||isRailStation(kind)){for(const c of kind==='farm'?farmCells(cell):stationLots({...cell,kind,rotation:((Math.trunc(rotation)%4)+4)%4})){if(!validCell(c,w.size))return 'outside';if(!ownsCell(w,c))return 'land';if(at(occupied,c)||hasOverhead(occupied,c)||reserved(c))return 'occupied';const t=cellTerrain(w,c);if(t.wet)return 'water';if(!t.buildable)return 'slope';}}
  if(reserved(cell))return 'occupied';
  if(!ownsCell(w,cell))return 'land';
  if(existing)return 'occupied';
@@ -170,16 +171,46 @@ export function build(w:World,cell:Cell,kind:Kind|'erase',rotation=0):World{
  const next={...w,city,...(market?{market}:{}),cash:w.mode==='sandbox'?w.cash:Math.min(1e9,w.cash-price)};
  return clearZones({...next,population:Math.min(w.population,metrics(next).capacity)},new Set((kind==='farm'?farmCells(cell):kind!=='erase'&&isRailStation(kind)?stationLots({...cell,kind,rotation:r}):farm?farmCells(farm):[cell]).map(cellKey)));
 }
-export type RoadPreviewCell=Cell&{status:Placement|'existing';crossing?:0|1};
-export type RoadPlan={kind:RouteBuildKind;cells:RoadPreviewCell[];cost:number;count:number;valid:boolean;rotation?:number};
+export type RoadPreviewCell=Cell&{status:Placement|'existing';crossing?:0|1;ramp?:RoadDirection;bridge?:boolean};
+export type RoadPlan={kind:RouteBuildKind;cells:RoadPreviewCell[];cost:number;count:number;valid:boolean;rotation?:number;level?:RoadLevel};
+export type RoadBuildOptions={level:RoadLevel;ramp?:boolean};
 export function roadPath(start:Cell,end:Cell,alternate=false):Cell[]{
  const cells:Cell[]=[{...start}],p={...start};
  const xFirst=(Math.abs(end.x-start.x)>=Math.abs(end.z-start.z))!==alternate;
  const walk=(axis:'x'|'z')=>{while(p[axis]!==end[axis]){p[axis]+=Math.sign(end[axis]-p[axis]);cells.push({...p});}};
  if(xFirst){walk('x');walk('z');}else{walk('z');walk('x');}return cells;
 }
-export function planRoad(w:World,start:Cell,end:Cell,kind:RouteBuildKind,alternate=false,rotation=0):RoadPlan{
- if(kind==='erase')return planErase(w,start,end);
+// Elevated decks are independent of ground occupancy. A ramp owns both
+// vertical edge heights but is stored on the lower layer for stable keys.
+const roadPrice=(c:RoadPreviewCell,kind:RoadKind)=>Math.ceil(building(kind).cost*(1+roadLevel(c)*.65+(c.ramp!==undefined?.8:0)+(c.bridge?.35:0)));
+function stackedRoadPlan(w:World,start:Cell,end:Cell,kind:RoadKind,alternate:boolean,rotation:number,options:RoadBuildOptions):RoadPlan{
+ const level=options.level,dx=end.x-start.x,dz=end.z-start.z;
+ const direction=(dx||dz?(Math.abs(dx)>=Math.abs(dz)?dx>=0?0:2:dz>=0?1:3):((rotation%4)+4)%4) as RoadDirection;
+ const path=options.ramp?[start]:roadPath(start,end,alternate),cells:RoadPreviewCell[]=[];
+ let valid=true,cost=0,count=0;
+ const occupied=occupiedCity(w);
+ for(const p of path){
+  const c:Cell={x:p.x,z:p.z,...(level?{level}:{})},old=at(occupied,c),ground=at(occupied,{x:c.x,z:c.z}),lower=level?at(occupied,{x:c.x,z:c.z,level:(level-1) as RoadLevel}):undefined;
+  const terrain=validCell(c,w.size)?cellTerrain(w,c):undefined;
+  const ramp=options.ramp?direction:undefined,cell:RoadPreviewCell={...c,status:'ok',...(ramp!==undefined?{ramp}:{}),...(terrain?.wet?{bridge:true}:{})};
+  const upper=level<2?at(occupied,{x:c.x,z:c.z,level:(level+1) as RoadLevel}):undefined;
+  if(!terrain)cell.status='outside';
+  else if(!ownsCell(w,c))cell.status='land';
+  else if(!unlocked(w,kind)||options.ramp&&level===2)cell.status='locked';
+  else if(!terrain.roadable)cell.status='slope';
+  else if(level===0&&isPublicRoute(c,w.size))cell.status='occupied';
+  else if(level>0&&ground&&!isRoad(ground.kind)&&!isRail(ground.kind))cell.status='occupied';
+  else if(lower?.ramp!==undefined||ramp!==undefined&&upper)cell.status='occupied';
+  else if(old)cell.status=isRoad(old.kind)&&old.ramp===ramp&&!old.platform?'existing':'occupied';
+  if(cell.status==='ok'){const price=roadPrice(cell,kind);if(w.mode==='career'&&cost+price>w.cash)cell.status='funds';else{cost+=price;count++;}}
+  if(cell.status!=='ok'&&cell.status!=='existing')valid=false;
+  cells.push(cell);
+ }
+ return {kind,cells,cost:w.mode==='sandbox'?0:cost,count,valid,level};
+}
+export function planRoad(w:World,start:Cell,end:Cell,kind:RouteBuildKind,alternate=false,rotation=0,options:RoadBuildOptions={level:0}):RoadPlan{
+ if(kind==='erase')return planErase(w,start,end,options.level);
+ if(isRoad(kind)&&(options.level||options.ramp))return stackedRoadPlan(w,start,end,kind,alternate,rotation,options);
  if(kind==='airport-runway'||kind==='airport-taxiway'){
   const cells:RoadPreviewCell[]=[],r=kind==='airport-runway'&&(start.x!==end.x||start.z!==end.z)?(Math.abs(end.x-start.x)>=Math.abs(end.z-start.z)?1:0):rotation;
   if(!validCell(start,w.size)||!validCell(end,w.size))return {kind,cells,cost:0,count:0,valid:false,rotation:r};
@@ -199,38 +230,40 @@ export function planRoad(w:World,start:Cell,end:Cell,kind:RouteBuildKind,alterna
   const existing=at(w.city,c);let status:RoadPreviewCell['status'];
   let crossing:0|1|undefined;
   if(kind==='rail-track'?((!!existing&&hasRail(existing)||!existing&&isPublicRail(c,w.size))&&ownsCell(w,c)):(existing&&isRoad(existing.kind)&&ownsCell(w,c))||!existing&&isGateway(c,w.size)&&(isOriginalGateway(c,w.size)||ownsCell(w,c)))status='existing';
-  else if(existing&&ownsCell(w,c)&&(kind==='rail-track'&&isRoad(existing.kind)&&existing.kind!=='highway'||isRail(existing.kind)&&!existing.platform&&kind!=='rail-track'&&kind!=='highway')){
+  else if(existing&&ownsCell(w,c)&&(kind==='rail-track'&&isRoad(existing.kind)&&existing.kind!=='highway'&&existing.ramp===undefined||isRail(existing.kind)&&!existing.platform&&kind!=='rail-track'&&kind!=='highway')){
    // A level crossing is only legal where two straight, perpendicular routes intersect.
    const oldMask=NEIGHBORS.reduce((mask,d,i)=>{const other=at(w.city,{x:c.x+d.x,z:c.z+d.z});return mask|((other&&(kind==='rail-track'?isRoad(other.kind)&&roadAllows(other,c):hasRail(other)&&railAllows(other,c)))?1<<i:0);},0);
    const newMask=NEIGHBORS.reduce((mask,d,i)=>{const other={x:c.x+d.x,z:c.z+d.z},lot=at(w.city,other);return mask|((pathKeys.has(cellKey(other))||lot&&(kind==='rail-track'?hasRail(lot)&&railAllows(lot,c):isRoad(lot.kind)&&roadAllows(lot,c)))?1<<i:0);},0);
    if((oldMask===5&&newMask===10||oldMask===10&&newMask===5)&&unlocked(w,kind)&&!cellTerrain(w,c).wet){crossing=(kind==='rail-track'?newMask:oldMask)===5?1:0;status='ok';}else status='occupied';
   }else status=placement(w,c,kind);
-  if(status==='ok'){const next=cost+building(kind).cost;if(w.mode==='career'&&next>w.cash)status='funds';else{cost=next;count++;}}
+  if(status==='ok'){const next=cost+(isRoad(kind)?roadPrice({...c,status,bridge:cellTerrain(w,c).wet},kind):building(kind).cost);if(w.mode==='career'&&next>w.cash)status='funds';else{cost=next;count++;}}
   if(status!=='ok'&&status!=='existing')valid=false;
-  cells.push({...c,status,...(crossing!==undefined?{crossing}:{})});
+  cells.push({...c,status,...(isRoad(kind)&&cellTerrain(w,c).wet?{bridge:true}:{}),...(crossing!==undefined?{crossing}:{})});
  }
  // Do not create a turn or spur through an existing level crossing.
- for(const c of cells){const l=at(w.city,c);if(!l||l.rail===undefined&&!l.platform)continue;const allowed=kind==='rail-track'?railAllows:roadAllows;if(NEIGHBORS.some(d=>{const other={x:c.x+d.x,z:c.z+d.z};return pathKeys.has(cellKey(other))&&!allowed(l,other);})){c.status='occupied';valid=false;}}
+ for(const c of cells){const l=at(w.city,c);if(!l||l.rail===undefined&&!l.platform&&l.ramp===undefined)continue;const allowed=kind==='rail-track'?railAllows:roadAllows;if(NEIGHBORS.some(d=>{const other={x:c.x+d.x,z:c.z+d.z};return pathKeys.has(cellKey(other))&&(!allowed(l,other)||isRoad(kind)&&l.ramp!==undefined&&roadEdgeLevel(l,NEIGHBORS.indexOf(d))!==0);})){c.status='occupied';valid=false;}}
  return {kind,cells,cost:w.mode==='sandbox'?0:cost,count,valid};
 }
-export function buildRoad(w:World,start:Cell,end:Cell,kind:RouteBuildKind,rotation=0,alternate=false):World{
- if(kind==='erase')return eraseArea(w,start,end);
- const plan=planRoad(w,start,end,kind,alternate,rotation);if(!plan.valid||!plan.count)return w;
+export function buildRoad(w:World,start:Cell,end:Cell,kind:RouteBuildKind,rotation=0,alternate=false,options:RoadBuildOptions={level:0}):World{
+ if(kind==='erase')return eraseArea(w,start,end,options.level);
+ const plan=planRoad(w,start,end,kind,alternate,rotation,options);if(!plan.valid||!plan.count)return w;
  const lots:Lot[]=plan.cells.filter(c=>c.status==='ok').map(c=>{
   const previous=at(w.city,c),r=((Math.trunc(plan.rotation??rotation)%4)+4)%4;
-  return c.crossing===undefined?{x:c.x,z:c.z,kind,rotation:r}:{x:c.x,z:c.z,kind:kind==='rail-track'?previous!.kind:kind,rotation:r,rail:c.crossing};
+  return c.crossing===undefined?{x:c.x,z:c.z,kind,rotation:r,...(c.level?{level:c.level}:{}),...(c.ramp!==undefined?{ramp:c.ramp}:{})}:{x:c.x,z:c.z,kind:kind==='rail-track'?previous!.kind:kind,rotation:r,rail:c.crossing};
  });
  const replaced=new Set(lots.map(cellKey));
- return clearZones({...w,city:[...w.city.filter(l=>!replaced.has(cellKey(l))),...lots],cash:w.cash-plan.cost},replaced);
+ const next={...w,city:[...w.city.filter(l=>!replaced.has(cellKey(l))),...lots],cash:w.cash-plan.cost};
+ return options.level&&isRoad(kind)?next:clearZones(next,replaced);
 }
 // Select a rectangular area, ignoring empty/unowned tiles and the generated public highway.
-export function planErase(w:World,start:Cell,end:Cell):RoadPlan{
+export function planErase(w:World,start:Cell,end:Cell,level:RoadLevel=0):RoadPlan{
  const cells:RoadPreviewCell[]=[],kind='erase' as const;
  if(!validCell(start,w.size)||!validCell(end,w.size))return {kind,cells,cost:0,count:0,valid:false};
  const minX=Math.min(start.x,end.x),maxX=Math.max(start.x,end.x),minZ=Math.min(start.z,end.z),maxZ=Math.max(start.z,end.z);
  const selected=new Set<string>(),objects=new Set<string>(),occupied=occupiedCity(w);let refund=0;
  for(let z=minZ;z<=maxZ;z++)for(let x=minX;x<=maxX;x++){
-  const c={x,z},lot=at(occupied,c);if(!lot||!ownsCell(w,c))continue;
+  const c:Cell={x,z,...(level?{level}:{})},lot=at(occupied,c);if(!lot||!ownsCell(w,c))continue;
+  if(level){if(!isRoad(lot.kind))continue;objects.add(cellKey(lot));refund+=Math.floor(building(lot.kind).cost*.75);cells.push({...c,status:'ok',...(lot.ramp!==undefined?{ramp:lot.ramp}:{})});continue;}
   const research=researchAnchor(occupied,c),station=stationAnchor(occupied,c),anchor=research??station??(lot.kind==='farm'||lot.kind==='farm-field'?farmAnchor(occupied,c):undefined);
   const root=anchor??lot,key=cellKey(root);if(objects.has(key))continue;
   objects.add(key);refund+=root.developer?0:Math.floor(building(root.kind).cost*.75);
@@ -239,11 +272,12 @@ export function planErase(w:World,start:Cell,end:Cell):RoadPlan{
    selected.add(k);cells.push({...tile,status:'ok'});
   }
  }
- return {kind,cells,cost:w.mode==='sandbox'?0:refund,count:objects.size,valid:objects.size>0};
+ return {kind,cells,cost:w.mode==='sandbox'?0:refund,count:objects.size,valid:objects.size>0,...(level?{level}:{})};
 }
-export function eraseArea(w:World,start:Cell,end:Cell):World{
- const plan=planErase(w,start,end);if(!plan.valid)return w;
+export function eraseArea(w:World,start:Cell,end:Cell,level:RoadLevel=0):World{
+ const plan=planErase(w,start,end,level);if(!plan.valid)return w;
  const keys=new Set(plan.cells.map(cellKey)),city=w.city.filter(l=>!keys.has(cellKey(l)));
+ if(level)return {...w,city,cash:w.mode==='sandbox'?w.cash:Math.min(1e9,w.cash+plan.cost)};
  const market=w.market?.nodes?{...w.market,nodes:Object.fromEntries(Object.entries(w.market.nodes).filter(([key])=>!keys.has(key)))}:w.market;
  const next={...w,city,...(w.city.some(l=>l.kind==='research-center'&&keys.has(cellKey(l)))?{research:initialResearch(w.research?.unlocked)}:{}),...(w.construction?{construction:w.construction.filter(o=>!orderLots(o).some(l=>keys.has(cellKey(l))))}:{}),...(market?{market}:{}),cash:w.mode==='sandbox'?w.cash:Math.min(1e9,w.cash+plan.cost)};
  return clearZones({...next,population:Math.min(w.population,metrics(next).capacity)},keys);
@@ -267,7 +301,7 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
    // area is rounded up to four full parcels, without charging the player.
    next={...initialWorld(mode,41721,w.size),cash:w.cash,population:w.population,rank:w.rank,seconds:w.seconds};
   }else{
-   if(![WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE].includes(w.size)||w.size!==WORLD_SIZE&&w.legacySize!==0||!Number.isInteger(w.seed)||w.seed<0||w.seed>2147483647||![0,12,18,24].includes(w.legacySize)||!Array.isArray(w.parcels)||!w.parcels.length||w.parcels.length>25||!w.parcels.every(validParcel)||new Set(w.parcels).size!==w.parcels.length||w.city.length>w.size**2)return null;
+   if(![WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE].includes(w.size)||w.size!==WORLD_SIZE&&w.legacySize!==0||!Number.isInteger(w.seed)||w.seed<0||w.seed>2147483647||![0,12,18,24].includes(w.legacySize)||!Array.isArray(w.parcels)||!w.parcels.length||w.parcels.length>25||!w.parcels.every(validParcel)||new Set(w.parcels).size!==w.parcels.length||w.city.length>w.size**2*3)return null;
    const required=w.legacySize?legacyParcels(w.legacySize):[START_PARCEL];
    if(!required.every(p=>w.parcels.includes(p)))return null;
    const connected=new Set<number>([required[0]]);
@@ -278,9 +312,11 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
   const seen=new Set<string>(),city:Lot[]=[];
   for(const l of w.city){
    if(!l||!validCell(l,w.version===1?w.size:next.size)||!ownsCell(next,l)||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||seen.has(cellKey(l)))return null;
+   if(l.level!==undefined&&(![0,1,2].includes(l.level)||!isRoad(l.kind)||l.level!==0&&(l.rail!==undefined||l.developer!==undefined||l.platform!==undefined)))return null;
+   if(l.ramp!==undefined&&(![0,1,2,3].includes(l.ramp)||!isRoad(l.kind)||(l.level??0)>=2||l.rail!==undefined||l.platform!==undefined||l.developer!==undefined))return null;
    const terrain=cellTerrain(next,l);
    if(isWaterBuilding(l.kind)?!waterSite(next,l):isRoad(l.kind)?!terrain.roadable:!terrain.buildable)return null;
-   if(l.serviceTier!==undefined&&(!isService(l.kind)||![1,2,3].includes(l.serviceTier)))return null;if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)))return null;if(l.platform!==undefined&&(l.platform!==true||l.kind!=='rail-track'||l.rail!==undefined))return null;if(l.rail!==undefined&&((l.rail!==0&&l.rail!==1)||!isRoad(l.kind)||l.kind==='highway'))return null;seen.add(cellKey(l));city.push({x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{}),...(l.rail!==undefined?{rail:l.rail as 0|1}:{}),...(l.platform===true?{platform:true as const}:{}),...(l.serviceTier===2||l.serviceTier===3?{serviceTier:l.serviceTier as ServiceTier}:{})});
+   if(l.serviceTier!==undefined&&(!isService(l.kind)||![1,2,3].includes(l.serviceTier)))return null;if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)))return null;if(l.platform!==undefined&&(l.platform!==true||l.kind!=='rail-track'||l.rail!==undefined))return null;if(l.rail!==undefined&&((l.rail!==0&&l.rail!==1)||!isRoad(l.kind)||l.kind==='highway'))return null;seen.add(cellKey(l));city.push({x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.level?{level:l.level as RoadLevel}:{}),...(l.ramp!==undefined?{ramp:l.ramp as RoadDirection}:{}),...(l.developer?{developer:true as const}:{}),...(l.rail!==undefined?{rail:l.rail as 0|1}:{}),...(l.platform===true?{platform:true as const}:{}),...(l.serviceTier===2||l.serviceTier===3?{serviceTier:l.serviceTier as ServiceTier}:{})});
   }
   if(w.chapter!==undefined){if(mode!=='career'||!Number.isInteger(w.chapter)||w.chapter<0||w.chapter>FINAL_CHAPTER||!finite(w.chapterStarted)||w.chapterStarted>w.seconds)return null;if(w.chapterSchema===undefined){const migration=migrateChapterProgress(w.chapterGoals,w.chapter);if(!migration)return null;Object.assign(next,migration);}else{if(w.chapterSchema!==2||w.legacyChapter!==undefined&&(!Number.isInteger(w.legacyChapter)||w.legacyChapter<0||w.legacyChapter>4))return null;const goals=decodeChapterGoals(w.chapterGoals,w.chapter);if(!goals)return null;next.chapter=w.chapter;next.chapterSchema=2;next.chapterGoals=goals;if(w.legacyChapter!==undefined)next.legacyChapter=w.legacyChapter;}next.chapterStarted=w.chapterStarted;if(w.chapterBalance!==undefined){if(w.chapterBalance!==1)return null;next.chapterBalance=1;}if(w.chapterBaseline!==undefined){if(!finite(w.chapterBaseline)||w.chapterBaseline>1e9)return null;next.chapterBaseline=w.chapterBaseline;}}
   if(w.chapterProgram!==undefined){if(mode!=='career'||w.chapterSchema!==2||next.chapter===undefined)return null;const program=decodeChapterProgram(w.chapterProgram,next.chapter);if(!program)return null;next.chapterProgram=program;}
@@ -292,6 +328,7 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
   if(w.market!==undefined){const market=decodeMarket(w.market);if(!market)return null;next={...next,market};}
   if(w.aviation!==undefined){const a=w.aviation;if(!a||![a.flights,a.passengers,a.revenue].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=1e9))return null;next.aviation={flights:a.flights,passengers:a.passengers,revenue:a.revenue};}
   next={...next,city};
+  for(const l of city){if(l.level){const ground=at(city,{x:l.x,z:l.z});if(ground&&!isRoad(ground.kind)&&!isRail(ground.kind))return null;}if(l.ramp!==undefined&&at(city,{x:l.x,z:l.z,level:(roadLevel(l)+1) as RoadLevel}))return null;}
   const centers=city.filter(l=>l.kind==='research-center'),pads=city.filter(l=>l.kind==='research-pad');
   if(centers.length>1||pads.length!==(centers.length?35:0)||centers.some(l=>!researchCells(l).every(c=>at(city,c)?.kind===(cellKey(c)===cellKey(l)?'research-center':'research-pad'))))return null;
   if(w.research!==undefined){const research=decodeResearch(w.research);if(!research||!centers.length&&Object.values(research.delivered).some(v=>v>0))return null;next.research=research;}

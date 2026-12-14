@@ -1,5 +1,5 @@
 import {busAgentBudget,freightAgentBudget,serviceAgentBudget} from './districtScaling';
-import {NEIGHBORS,cellKey,isRoad,isAccessRoad,roadAllows,roadSpeed,at,accessRoadKeys,accessLinks,SERVICE_RULES} from './districtModel';
+import {NEIGHBORS,cellKey,isRoad,isAccessRoad,roadNeighbor,roadElevation,roadSpeed,at,accessRoadKeys,accessLinks,SERVICE_RULES} from './districtModel';
 import type {Cell,City,Lot,ModelAsset,RoadKind} from './districtModel';
 import type {Shipment} from './districtMarket';
 import type {PopulationReport} from './districtPopulation';
@@ -65,14 +65,15 @@ export function trafficGraph(city:City):TrafficGraph{
  const cached=graphs.get(city);if(cached)return cached;
  const roads=new Map<string,Road>();
  for(const l of city)if(isRoad(l.kind))roads.set(cellKey(l),{cell:l,kind:l.kind,neighbors:[],component:-1});
- for(const r of roads.values())r.neighbors=NEIGHBORS.map(d=>cellKey(add(r.cell,d))).filter(k=>{const other=roads.get(k);return !!other&&roadAllows(r.cell,other.cell)&&roadAllows(other.cell,r.cell);});
+ for(const r of roads.values())r.neighbors=NEIGHBORS.flatMap((_,i)=>{const other=roadNeighbor(city,r.cell,i);return other?[cellKey(other)]:[];});
  let component=0;
  for(const [key,r] of roads){if(r.component>=0)continue;const queue=[key];r.component=component;for(let i=0;i<queue.length;i++)for(const k of roads.get(queue[i])!.neighbors){const n=roads.get(k)!;if(n.component<0){n.component=component;queue.push(k);}}component++;}
  const links=accessLinks(city),stops=city.filter(l=>!isRoad(l.kind)).map(l=>({lot:l,roads:accessRoadKeys(city,l),accessDepth:links.get(cellKey(l))?.depth??1})).filter(s=>s.roads.length>0);
  const graph:TrafficGraph={roads,homes:stops.filter(s=>categoryOf(s.lot.kind)==='residential'),work:stops.filter(s=>jobsFor(s.lot.kind)>0),shops:stops.filter(s=>categoryOf(s.lot.kind)==='commercial'),industry:stops.filter(s=>categoryOf(s.lot.kind)==='industrial'&&jobsFor(s.lot.kind)>0),routes:new Map()};
  graphs.set(city,graph);return graph;
 }
-export function findRoute(graph:TrafficGraph,start:string,end:string):readonly string[]|null{
+const travelCost=(r:Road)=>(r.cell.ramp===undefined?1:1.32)/roadSpeed[r.kind];
+ export function findRoute(graph:TrafficGraph,start:string,end:string):readonly string[]|null{
  const a=graph.roads.get(start),b=graph.roads.get(end);if(!a||!b||a.component!==b.component)return null;
  const cacheKey=start+'>'+end;if(graph.routes.has(cacheKey)){const hit=graph.routes.get(cacheKey)!;graph.routes.delete(cacheKey);graph.routes.set(cacheKey,hit);return hit;}
  type Entry={key:string;cost:number;score:number};
@@ -83,15 +84,15 @@ export function findRoute(graph:TrafficGraph,start:string,end:string):readonly s
  while(heap.length){
   const entry=pop();if(entry.cost!==g.get(entry.key))continue;let current=entry.key;
   if(current===end){result=[current];while(parent.has(current)){current=parent.get(current)!;result.push(current);}result.reverse();break;}
-  for(const next of graph.roads.get(current)!.neighbors){const cost=entry.cost+.5/roadSpeed[graph.roads.get(current)!.kind]+.5/roadSpeed[graph.roads.get(next)!.kind];if(cost<(g.get(next)??Infinity)){parent.set(next,current);g.set(next,cost);push(next,cost);}}
+  for(const next of graph.roads.get(current)!.neighbors){const cost=entry.cost+.5*travelCost(graph.roads.get(current)!)+.5*travelCost(graph.roads.get(next)!);if(cost<(g.get(next)??Infinity)){parent.set(next,current);g.set(next,cost);push(next,cost);}}
  }
  if(graph.routes.size>=ROUTE_CACHE_LIMIT){const oldest=graph.routes.keys().next().value;if(oldest!==undefined)graph.routes.delete(oldest);}
  graph.routes.set(cacheKey,result);return result;
 }
 export function routeTime(graph:TrafficGraph,route:readonly string[]):number{
- let time=0;for(let i=1;i<route.length;i++)time+=.5/roadSpeed[graph.roads.get(route[i-1])!.kind]+.5/roadSpeed[graph.roads.get(route[i])!.kind];return time;
+ let time=0;for(let i=1;i<route.length;i++)time+=.5*travelCost(graph.roads.get(route[i-1])!)+.5*travelCost(graph.roads.get(route[i])!);return time;
 }
-type Segment={key:string;claim:string;points:Point[];lengths:number[];length:number;incoming:Point;outgoing:Point;speed:number};
+type Segment={key:string;claim:string;points:Point[];elevations:number[];lengths:number[];length:number;incoming:Point;outgoing:Point;speed:number};
 type Trip={origin:Lot;destination:Lot;route:readonly string[];kind:VehicleKind;cargo?:Shipment;service?:ServiceKind;bus?:{key:string;riders:number}};
 export type FreightTrip=Trip&{cargo:Shipment};
 export type FreightHooks={next:(graph:TrafficGraph,active:readonly Shipment[])=>FreightTrip|null;arrived:(cargo:Shipment)=>void};
@@ -106,8 +107,9 @@ function connection(graph:TrafficGraph,a:Stop,b:Stop):readonly string[]|null{
 const directionKey=(p:Point)=>p.x+','+p.z;
 function laneClaim(road:Road,incoming:Point,outgoing:Point):string{
  const key=cellKey(road.cell),entry=cellKey(add(road.cell,incoming,-1)),exit=cellKey(add(road.cell,outgoing));
+ const includes=(k:string)=>road.neighbors.some(n=>n===k||n.startsWith(k+':'));
  if(road.neighbors.length>=3&&entry!==exit)return key+'|'+directionKey(incoming)+'>'+directionKey(outgoing);
- if(road.neighbors.length===2&&entry!==exit&&road.neighbors.includes(entry)&&road.neighbors.includes(exit))return key+'|'+directionKey(outgoing);
+ if(road.neighbors.length===2&&entry!==exit&&includes(entry)&&includes(exit))return key+'|'+directionKey(outgoing);
  return key+'|junction';
 }
 const isMovement=(claim:string)=>claim.includes('>');
@@ -155,8 +157,8 @@ export function lanePath(graph:TrafficGraph,route:readonly string[]):Segment[]{
   const from=!prev&&entry ? .5 : 0,to=!next&&exit ? .5 : 1;
   const points:Point[]=[];
   for(let j=0;j<=12;j++){const t=from+(to-from)*j/12,u=1-t;points.push(straight?{x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t}:{x:u*u*a.x+2*u*t*control.x+t*t*b.x,z:u*u*a.z+2*u*t*control.z+t*t*b.z});}
-  const lengths=[0];for(let j=1;j<points.length;j++)lengths.push(lengths[j-1]+Math.hypot(points[j].x-points[j-1].x,points[j].z-points[j-1].z));
-  return {key,claim:laneClaim(road,incoming,outgoing),points,lengths,length:lengths[lengths.length-1],incoming,outgoing,speed:roadSpeed[road.kind]};
+  const elevations=points.map(p=>roadElevation(road.cell,p.x,p.z)),lengths=[0];for(let j=1;j<points.length;j++)lengths.push(lengths[j-1]+Math.hypot(points[j].x-points[j-1].x,points[j].z-points[j-1].z,elevations[j]-elevations[j-1]));
+  return {key,claim:laneClaim(road,incoming,outgoing),points,elevations,lengths,length:lengths[lengths.length-1],incoming,outgoing,speed:roadSpeed[road.kind]};
  });
 }
 // Immutable path geometry is shared by trips using the same cached route.
@@ -171,17 +173,18 @@ function cachedLanePath(graph:TrafficGraph,route:readonly string[]):Segment[]{
  while(cache.paths.size>=96||cache.segments+path.length>6000){const oldest=cache.paths.keys().next().value;if(oldest===undefined)break;cache.segments-=cache.paths.get(oldest)!.length;cache.paths.delete(oldest);}
  cache.paths.set(route,path);cache.segments+=path.length;return path;
 }
-export type VehiclePose={id:number;kind:VehicleKind;model?:VehicleModel;service?:ServiceKind;bus?:boolean;x:number;z:number;turn:number;tint:readonly [number,number,number]};
+export type VehiclePose={id:number;kind:VehicleKind;model?:VehicleModel;service?:ServiceKind;bus?:boolean;x:number;z:number;elevation?:number;slopeX?:number;slopeZ?:number;turn:number;tint:readonly [number,number,number]};
 type Agent=Trip&{id:number;segments:Segment[];index:number;progress:number;speed:number;wait:number;reserved:string[];tail:string|null;elapsed:number;previous:VehiclePose;current:VehiclePose;nextClaimKeys?:string[]};
 const colors:readonly (readonly [number,number,number])[]=[[1,1,1],[.75,.9,1],[1,.81,.72],[.87,1,.85],[.9,.86,1]];
 function pose(a:Pick<Agent,'id'|'kind'|'segments'|'index'|'progress'|'service'|'bus'>):VehiclePose{
  const s=a.segments[a.index],d=Math.max(0,Math.min(s.length,a.progress));let i=1;while(i<s.lengths.length-1&&s.lengths[i]<d)i++;
  const p=s.points[i-1],q=s.points[i],t=(d-s.lengths[i-1])/Math.max(.000001,s.lengths[i]-s.lengths[i-1]);
- return {id:a.id,kind:a.kind,model:a.bus?'city-bus':vehicleModel(a.kind,a.id),service:a.service,...(a.bus?{bus:true}:{}),x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,turn:-Math.atan2(q.x-p.x,q.z-p.z)/(Math.PI/2),tint:a.bus?[1,1,1]:a.service?SERVICE_RULES[a.service].tint:colors[a.id%colors.length]};
+ const dx=q.x-p.x,dz=q.z-p.z,dy=s.elevations[i]-s.elevations[i-1],horizontal=Math.max(.000001,dx*dx+dz*dz);
+ return {id:a.id,kind:a.kind,model:a.bus?'city-bus':vehicleModel(a.kind,a.id),service:a.service,...(a.bus?{bus:true}:{}),x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,elevation:s.elevations[i-1]+dy*t,slopeX:dy*dx/horizontal,slopeZ:dy*dz/horizontal,turn:-Math.atan2(q.x-p.x,q.z-p.z)/(Math.PI/2),tint:a.bus?[1,1,1]:a.service?SERVICE_RULES[a.service].tint:colors[a.id%colors.length]};
 }
 function lerpPose(a:VehiclePose,b:VehiclePose,t:number):VehiclePose{
  const turnDelta=((b.turn-a.turn+6)%4)-2;
- return {...b,x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,turn:a.turn+turnDelta*t};
+ return {...b,x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,elevation:(a.elevation??0)+((b.elevation??0)-(a.elevation??0))*t,slopeX:(a.slopeX??0)+((b.slopeX??0)-(a.slopeX??0))*t,slopeZ:(a.slopeZ??0)+((b.slopeZ??0)-(a.slopeZ??0))*t,turn:a.turn+turnDelta*t};
 }
 export function trafficLimit(population:number,roadCount:number,stops:number,density:TrafficDensity=DEFAULT_TRAFFIC_DENSITY):number{
  const preset=TRAFFIC_PRESETS[density],p=Math.max(0,population);
