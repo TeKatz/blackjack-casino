@@ -1,8 +1,9 @@
+import {freightContext as indexedFreightContext} from './districtFreightIndex';
 import {waterCargoCapacity,transportFeederTarget,exportSurplus,waterAgentBudget} from './districtScaling';
 import {accessCity,accessRoadKeys,cellKey,networkCity,isShoreBuilding} from './districtModel';
 import type {Cell,Lot} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
-import {GOODS,marketProfile,nodeStock,inputTarget,initialMarket,stock} from './districtMarket';
+import {GOODS,nodeStock,inputTarget,initialMarket,stock} from './districtMarket';
 import type {Good,Shipment,Stock} from './districtMarket';
 import {trafficGraph} from './districtTraffic';
 import {chapterCareer,chapterReached} from './districtChapters';
@@ -51,24 +52,16 @@ export function waterRegionalGroups(w:World,m:Context):Set<number>{
  const groups=new Set<number>();if(!regionalAllowed(w)||!w.city.some(l=>l.kind==='cargo-harbor'))return groups;
  const {network,ports}=operatingWater(w,m);for(const p of ports)if(p.lot.kind==='cargo-harbor'&&regionalWaterRoute(network,p))for(const id of p.roadGroups)groups.add(id);return groups;
 }
-const reserve=(active:readonly Shipment[],key:string,g:Good,direction:'from'|'to')=>active.reduce((sum,c)=>sum+(c[direction]===key&&c.good===g?c.amount:0),0);
 function freightContext(w:World,active:readonly Shipment[]){
- const city=accessCity(w.city,w.zones),graph=trafficGraph(networkCity(city,w.size)),nodes=marketProfile(city).nodes,state=w.market??initialMarket();
- const groups=new Map(nodes.map(n=>[n.key,accessRoadKeys(city,n.lot).flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];})]));
- const local=(p:WaterPort,n:typeof nodes[number],near=false)=>groups.get(n.key)?.some(id=>p.roadGroups.includes(id))&&(!near||waterDistance(p.lot,n.lot)<=10);
- const demand=(p:WaterPort,g:Good,near=false)=>nodes.reduce((sum,n)=>sum+(!n.recipe.warehouse&&local(p,n,near)?Math.max(0,inputTarget(n.lot.kind,g)-nodeStock(state,n.key,n.lot.kind).input[g]-reserve(active,n.key,g,'to')):0),0);
- const supply=(p:WaterPort,g:Good)=>nodes.reduce((sum,n)=>sum+(n.recipe.output[g]>0&&local(p,n)?Math.max(0,nodeStock(state,n.key,n.lot.kind).output[g]-reserve(active,n.key,g,'from')):0),0);
- const producer=(p:WaterPort,g:Good)=>nodes.some(n=>n.recipe.output[g]>0&&local(p,n));
- const inventory=(p:WaterPort)=>nodeStock(state,p.key,p.lot.kind).output;
- const project=w.projects?.active,projectNeed=(g:Good)=>project&&!w.projects?.paused?Math.max(0,projectRemaining(w,project,g)-active.filter(a=>a.projectId===project&&a.good===g).reduce((sum,a)=>sum+a.amount,0)):0;
- return {demand,supply,producer,inventory,project,projectNeed};
+ const indexed=indexedFreightContext(w,active),project=w.projects?.active;
+ return {...indexed,project,projectNeed:(g:Good)=>project&&!w.projects?.paused?Math.max(0,projectRemaining(w,project,g)-indexed.reservations.project(project,g)):0};
 }
 export function waterFeederTargets(w:World,m:Context,active:readonly Shipment[]):Map<string,Stock>{
  const result=new Map<string,Stock>();if(!w.city.some(l=>l.kind==='cargo-harbor'))return result;
  const {network,ports}=operatingWater(w,m),harbors=ports.filter(p=>p.lot.kind==='cargo-harbor'),f=freightContext(w,active);
  for(const a of harbors){const targets=stock(),external=regionalAllowed(w)&&!!regionalWaterRoute(network,a);
   for(const b of harbors){if(a===b)continue;const route=waterRoute(network,a.berth,b.berth);if(!route)continue;const shared=a.roadGroups.some(id=>b.roadGroups.includes(id));if(shared&&waterDistance(a.lot,b.lot)<12)continue;
-   for(const g of GOODS)targets[g]=Math.min(inputTarget(a.lot.kind,g),targets[g]+Math.min(waterCargoCapacity(route.length,inputTarget(b.lot.kind,g)),Math.max(0,f.demand(b,g,shared)-f.inventory(b)[g]-reserve(active,b.key,g,'to'))));
+   for(const g of GOODS)targets[g]=Math.min(inputTarget(a.lot.kind,g),targets[g]+Math.min(waterCargoCapacity(route.length,inputTarget(b.lot.kind,g)),Math.max(0,f.demand(b,g,shared)-f.inventory(b)[g]-f.reservations.amount(b.key,g,'to'))));
   }
   if(external)for(const g of GOODS)if(f.producer(a,g))targets[g]=Math.max(targets[g],transportFeederTarget(inputTarget(a.lot.kind,g),f.demand(a,g),f.projectNeed(g),160));
   if(GOODS.some(g=>targets[g]>=3))result.set(a.key,targets);
@@ -84,18 +77,18 @@ export function waterFreightSupply(w:World,m:Context):Map<number,Stock>{
  return result;
 }
 type CargoOrder={from:WaterPort;to?:WaterPort;route:readonly Cell[];shipment:Shipment;regional:boolean};
-function cargoOrder(w:World,plan:WaterPlan,active:readonly Shipment[],allow:(a:WaterPort,b:WaterPort|undefined,route:readonly Cell[])=>boolean=()=>true,preferProject=false,origin?:string,destination?:string):CargoOrder|null{
+function cargoOrder(w:World,plan:WaterPlan,active:readonly Shipment[],allow:(a:WaterPort,b:WaterPort|undefined,route:readonly Cell[])=>boolean=()=>true,preferProject=false,origin?:string,destination?:string,probe?:(a:WaterPort,b:WaterPort|undefined)=>void):CargoOrder|null{
  const harbors=plan.ports.filter(p=>p.lot.kind==='cargo-harbor');if(!harbors.length)return null;
  const f=freightContext(w,active);let best:CargoOrder|null=null,projectBest:CargoOrder|null=null;
- const offer=(a:WaterPort,b:WaterPort|undefined,route:readonly Cell[],shipment:Shipment,regional:boolean)=>{if(shipment.amount<=0||!allow(a,b,route))return;const o={from:a,to:b,route,shipment,regional};if(shipment.projectId){if(!projectBest||shipment.amount>projectBest.shipment.amount)projectBest=o;}else if(!best||shipment.amount>best.shipment.amount)best=o;};
+ const offer=(a:WaterPort,b:WaterPort|undefined,route:readonly Cell[],shipment:Shipment,regional:boolean)=>{if(shipment.amount<=0||!allow(a,b,route))return;if(probe){probe(a,b);return;}const o={from:a,to:b,route,shipment,regional};if(shipment.projectId){if(!projectBest||shipment.amount>projectBest.shipment.amount)projectBest=o;}else if(!best||shipment.amount>best.shipment.amount)best=o;};
  for(const a of harbors){if(origin&&a.key!==origin)continue;const inv=f.inventory(a);
   for(const b of harbors){if(a===b||destination&&b.key!==destination)continue;const shared=a.roadGroups.some(id=>b.roadGroups.includes(id));if(shared&&waterDistance(a.lot,b.lot)<12)continue;
    const route=waterRoute(plan.network,a.berth,b.berth);if(!route)continue;const target=f.inventory(b);
-   for(const g of GOODS){const incoming=reserve(active,b.key,g,'to'),amount=Math.min(waterCargoCapacity(route.length,Math.min(inputTarget(a.lot.kind,g),inputTarget(b.lot.kind,g))),inputTarget(b.lot.kind,g)-target[g]-incoming,f.demand(b,g,shared)-target[g]-incoming,inv[g]-reserve(active,a.key,g,'from')-Math.min(16,f.demand(a,g,true)));
+   for(const g of GOODS){const incoming=f.reservations.amount(b.key,g,'to'),amount=Math.min(waterCargoCapacity(route.length,Math.min(inputTarget(a.lot.kind,g),inputTarget(b.lot.kind,g))),inputTarget(b.lot.kind,g)-target[g]-incoming,f.demand(b,g,shared)-target[g]-incoming,inv[g]-f.reservations.amount(a.key,g,'from')-Math.min(16,f.demand(a,g,true)));
     if(amount>=3)offer(a,b,route,{from:a.key,to:b.key,fromKind:a.lot.kind,toKind:b.lot.kind,good:g,amount},false);}
   }
   if(destination||origin||!regionalAllowed(w))continue;const route=regionalWaterRoute(plan.network,a);if(!route)continue;
-  for(const g of GOODS){const incoming=reserve(active,a.key,g,'to'),outgoing=reserve(active,a.key,g,'from'),need=f.demand(a,g),harborCapacity=inputTarget(a.lot.kind,g),load=waterCargoCapacity(route.length,harborCapacity),amount=Math.min(load,harborCapacity-inv[g]-incoming,need-inv[g]-incoming-f.supply(a,g));
+  for(const g of GOODS){const incoming=f.reservations.amount(a.key,g,'to'),outgoing=f.reservations.amount(a.key,g,'from'),need=f.demand(a,g),harborCapacity=inputTarget(a.lot.kind,g),load=waterCargoCapacity(route.length,harborCapacity),amount=Math.min(load,harborCapacity-inv[g]-incoming,need-inv[g]-incoming-f.supply(a,g));
    if(amount>=3)offer(a,undefined,route,{from:null,to:a.key,fromKind:null,toKind:a.lot.kind,good:g,amount},true);
    if(!f.producer(a,g))continue;const remaining=f.projectNeed(g),surplus=exportSurplus(inv[g],outgoing,need,harborCapacity);
    if(f.project&&remaining>0&&surplus>=Math.min(3,remaining))offer(a,undefined,route,{from:a.key,to:null,fromKind:a.lot.kind,toKind:null,good:g,amount:Math.min(load,surplus,remaining),projectId:f.project},true);
@@ -107,12 +100,13 @@ function cargoOrder(w:World,plan:WaterPlan,active:readonly Shipment[],allow:(a:W
 export type WaterStatus={key:string;lot:Lot;road:boolean;staff:number;power:number;water:boolean;external:boolean;destinations:number;status:'water'|'road'|'staff'|'power'|'destination'|'no-cargo'|'ready'|'local'|'fishing'|'leisure';riders:number;stock:number};
 export function waterDiagnostics(w:World,m:Context,plan:WaterPlan):WaterStatus[]{
  const city=accessCity(w.city,w.zones),graph=trafficGraph(networkCity(city,w.size)),online=new Set(plan.ports.map(p=>p.key)),state=w.market??initialMarket();
+ const ready=new Set<string>();cargoOrder(w,plan,[],()=>true,false,undefined,undefined,(a,b)=>{ready.add(a.key);if(b)ready.add(b.key);});
  return city.filter(l=>isShoreBuilding(l.kind)&&l.kind!=='waterfront-park').map(lot=>{
   const key=cellKey(lot),p=plan.network.ports.find(p=>p.key===key),road=accessRoadKeys(city,lot).some(k=>graph.roads.has(k)),staff=m.population.staffing.get(key)??0,power=m.utilities.lots.get(key)?.power??0;
   const water=!!p,external=!!p&&lot.kind==='cargo-harbor'&&regionalAllowed(w)&&!!regionalWaterRoute(plan.network,p);
   const destinations=p?plan.ports.filter(q=>q.key!==key&&q.lot.kind===lot.kind&&!!waterRoute(plan.network,p.berth,q.berth)).length:0;
   const riders=plan.lines.filter(l=>l.from.key===key||l.to.key===key).reduce((n,l)=>n+l.riders,0),inventory=lot.kind==='cargo-harbor'?GOODS.reduce((n,g)=>n+nodeStock(state,key,lot.kind).output[g],0):0;
-  const status:WaterStatus['status']=!water?'water':!road?'road':lot.kind==='waterfront-pier'?'leisure':staff<.25?'staff':power<.35?'power':lot.kind==='fish-farm'?'fishing':lot.kind==='ferry-terminal'?(destinations?'ready':'destination'):!destinations&&!external?'local':online.has(key)&&cargoOrder(w,plan,[],(a,b)=>a.key===key||b?.key===key)?'ready':'no-cargo';
+  const status:WaterStatus['status']=!water?'water':!road?'road':lot.kind==='waterfront-pier'?'leisure':staff<.25?'staff':power<.35?'power':lot.kind==='fish-farm'?'fishing':lot.kind==='ferry-terminal'?(destinations?'ready':'destination'):!destinations&&!external?'local':online.has(key)&&ready.has(key)?'ready':'no-cargo';
   return {key,lot,road,staff,power,water,external,destinations,status,riders,stock:inventory};
  });
 }
@@ -134,11 +128,11 @@ function excursion(n:WaterNetwork,p:WaterPort):readonly Cell[]|null{
  for(const c of candidates.slice(0,8)){const r=waterRoute(n,p.berth,c.cell);if(r&&r.length<=14)return r;}return null;
 }
 export class DistrictWater{
- private boats:Boat[]=[];private last:number|null=null;private clock=0;private cursor=0;private turn=0;private goods=0;private riders=0;private completed=0;private eligible=false;private network:WaterNetwork|null=null;
+ private boats:Boat[]=[];private last:number|null=null;private clock=0;private cursor=0;private turn=0;private goods=0;private riders=0;private completed=0;private eligible=false;private network:WaterNetwork|null=null;private reloadAt=new WeakMap<Boat,number>();private reloadCursor=0;
  get activeShipments():readonly Shipment[]{return this.boats.flatMap(b=>b.cargo?[b.cargo]:[]);}
  get active(){return this.eligible||this.boats.length>0;}
  get stats():WaterStats{return {active:this.boats.length,goods:this.goods,riders:this.riders,completed:this.completed,dockedKeys:[...new Set(this.boats.filter(b=>!b.moving).flatMap(b=>b.from.port?[b.from.key]:[]))].sort(),portKeys:[...new Set(this.boats.flatMap(b=>[b.from,b.to].flatMap(e=>e.port?[e.key]:[])))].sort()};}
- reset(){this.boats=[];this.last=null;this.clock=0;this.cursor=0;this.turn=0;this.goods=0;this.riders=0;this.completed=0;this.eligible=false;this.network=null;}
+ reset(){this.reloadAt=new WeakMap();this.reloadCursor=0;this.boats=[];this.last=null;this.clock=0;this.cursor=0;this.turn=0;this.goods=0;this.riders=0;this.completed=0;this.eligible=false;this.network=null;}
  advance(now:number,w:World,plan:WaterPlan,enabled:boolean,paused:boolean,otherCargo:readonly Shipment[],arrive:(cargo:Shipment)=>boolean):readonly WaterPose[]{
   if(!enabled){this.reset();return [];}
   this.eligible=plan.lines.length>0||plan.ports.some(p=>p.lot.kind==='cargo-harbor'||p.lot.kind==='fish-farm'||p.lot.kind==='waterfront-pier');
@@ -167,15 +161,19 @@ export class DistrictWater{
     if(b.model==='ship-ocean-liner-small'){this.riders+=Math.min(b.riders,plan.lines.find(l=>l.key===b.key)?.riders??0);}
     if(b.regional&&!arrived.port)continue; // actual map-edge departure only
     const old=b.from;b.from=arrived;b.to=old;b.route=[...b.route].reverse();b.progress=0;b.moving=false;b.dwell=b.model==='ship-cargo-c'?4:b.model==='ship-ocean-liner-small'?3:2;
-    b.returning=!b.returning;
+    b.returning=!b.returning;this.reloadAt.delete(b);
    }
    keep.push(b);
   }
   this.boats=keep;
   // Reload a persistent local freighter only from its actual berth, reserving
   // against trucks, trains and ships. Empty return legs produce no goods.
-  if(!settled)for(const b of this.boats)if(b.model==='ship-cargo-c'&&!b.regional&&!b.moving&&!b.cargo&&b.from.port&&b.to.port){
-   const order=cargoOrder(w,plan,[...otherCargo,...this.activeShipments],()=>true,false,b.from.key,b.to.key);if(order)b.cargo=order.shipment;
+  if(!settled){const waiting=this.boats.filter(b=>b.model==='ship-cargo-c'&&!b.regional&&!b.moving&&!b.cargo&&b.from.port&&b.to.port);
+   // Limit failed reload searches; waiting vessels retain their normal dwell.
+   for(let i=0;i<waiting.length;i++){const b=waiting[(this.reloadCursor+i)%waiting.length];if(now<(this.reloadAt.get(b)??0))continue;
+    this.reloadCursor=(this.reloadCursor+i+1)%waiting.length;this.reloadAt.set(b,now+750);
+    const order=cargoOrder(w,plan,[...otherCargo,...this.activeShipments],()=>true,false,b.from.key,b.to.key);if(order)b.cargo=order.shipment;break;
+   }
   }
   const fleetBudget=waterAgentBudget(plan.ports.length);
   if(this.clock>=Math.max(.8,1.8/Math.sqrt(Math.max(1,fleetBudget/12)))&&!settled&&this.boats.length<fleetBudget){this.clock=0;

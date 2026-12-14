@@ -80,9 +80,12 @@ export function waterRoute(n:WaterNetwork,from:Cell,to:Cell):readonly Cell[]|nul
  let result:Cell[]|null=null;if(parents.has(b)){const p=[b];while(p[p.length-1]!==a)p.push(parents.get(p[p.length-1])!);result=p.reverse().map(keyCell);}
  if(n.routes.size>=512)n.routes.clear();n.routes.set(cacheKey,result);return result;
 }
+const regionalRoutes=new WeakMap<WaterNetwork['tiles'],Map<string,readonly Cell[]|null>>();
 export function regionalWaterRoute(n:WaterNetwork,p:WaterPort):readonly Cell[]|null{
- const gateways=n.gateways.get(p.component);if(!gateways?.length)return null;
+ let cache=regionalRoutes.get(n.tiles);if(!cache){cache=new Map();regionalRoutes.set(n.tiles,cache);}
+ const key=cellKey(p.berth);if(cache.has(key))return cache.get(key)!;
+ const gateways=n.gateways.get(p.component);if(!gateways?.length){cache.set(key,null);return null;}
  let best:readonly Cell[]|null=null;
  for(const c of [...gateways].sort((a,b)=>waterDistance(a,p.berth)-waterDistance(b,p.berth)).slice(0,8)){const route=waterRoute(n,p.berth,c);if(route&&(!best||route.length<best.length))best=route;}
- return best;
+ cache.set(key,best);return best;
 }

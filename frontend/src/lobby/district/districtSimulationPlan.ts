@@ -1,3 +1,5 @@
+import {freightFacts} from './districtFreightIndex';
+import type {FreightFacts} from './districtFreightIndex';
 import {metrics,tick,beginEconomyProfile,endEconomyProfile} from './districtEconomy';
 import type {World,Metrics,EconomyProfile} from './districtEconomy';
 import {airportPlan} from './districtAirport';
@@ -20,7 +22,7 @@ export type SimulationPlan={
  waterways:WaterPlan;harborStatus:ReturnType<typeof waterDiagnostics>;
  buses:ReturnType<typeof busPlan>;externalConnected:boolean;
  chapterGoals:ReturnType<typeof chapterProgress>;program:ReturnType<typeof chapterProgramProgress>;
- metricsMs:number;planMs:number;transportMs:{air:number;rail:number;water:number;bus:number;diagnostics:number;goals:number};
+ freight:FreightFacts;metricsMs:number;planMs:number;transportMs:{air:number;rail:number;water:number;bus:number;diagnostics:number;goals:number};
 };
 // Reuse passenger plans only when every structural and staffing dependency is unchanged.
 let transitCache:{city:ReturnType<typeof accessCity>;worldCity:World['city'];mode:World['mode'];size:number;seed:number;legacySize:number;parcels:World['parcels'];population:Metrics['population'];utilities:Metrics['utilities'];aviationPlan:SimulationPlan['aviationPlan'];railway:RailPlan;waterways:WaterPlan}|null=null;
@@ -34,9 +36,9 @@ export function computeSimulationPlan(w:World,roadBudget:number):SimulationPlan{
  transitCache={city,worldCity:w.city,mode:w.mode,size:w.size,seed:w.seed,legacySize:w.legacySize,parcels:w.parcels,population:m.population,utilities:m.utilities,aviationPlan,railway,waterways};
  t=performance.now();const buses=busPlan(w,waterways.roadPopulation,roadBudget),bus=performance.now()-t;
  t=performance.now();
- const railStatus=railDiagnostics(w,m,railway),harborStatus=waterDiagnostics(w,m,waterways),externalConnected=hasExternalFreight(w);
+ const freight=freightFacts(w),railStatus=railDiagnostics(w,m,railway),harborStatus=waterDiagnostics(w,m,waterways),externalConnected=hasExternalFreight(w);
  const diagnostics=performance.now()-t;t=performance.now();const chapterGoals=chapterCareer(w)?chapterProgress(w,m):[],program=chapterProgramProgress(w,m),goals=performance.now()-t;
- return {metrics:m,aviationPlan,railway,railStatus,waterways,harborStatus,buses,externalConnected,chapterGoals,program,metricsMs,planMs:performance.now()-start,transportMs:{air,rail,water,bus,diagnostics,goals}};
+ return {metrics:m,freight,aviationPlan,railway,railStatus,waterways,harborStatus,buses,externalConnected,chapterGoals,program,metricsMs,planMs:performance.now()-start,transportMs:{air,rail,water,bus,diagnostics,goals}};
 }
 export type SimulationChange={lot:Lot;model:string;rotation:number;developed:boolean};
 export type SimulationResult={world:World;plan:SimulationPlan;changes:SimulationChange[];tickMs:number;economy:EconomyProfile};

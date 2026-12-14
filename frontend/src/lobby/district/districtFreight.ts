@@ -1,3 +1,4 @@
+import {freightReservations} from './districtFreightIndex';
 import {researchCenter,researchRemaining,researchStage,RESEARCH_STAGES,receiveResearch} from './districtResearch';
 import {cellKey,gatewayCells,accessRoadKeys,accessCity,networkCity} from './districtModel';
 import type {Lot} from './districtModel';
@@ -69,9 +70,10 @@ export class FreightDispatcher{
   const CAPACITY=MAX_ROAD_LOAD,state=w.market??initialMarket(),p=marketProfile(accessCity(w.city,w.zones)),access=stops(graph,w),groups=specializations(w);
   const external:Stop[]=(chapterCareer(w)&&!chapterReached(w,4,2)?[]:gatewayCells(w.size)).flatMap(c=>{const key=cellKey(c),r=graph.roads.get(key);return r?[{key:null,lot:{...c,kind:r.kind,rotation:0},roads:[key]}]:[];});
   // Reserve quantities from each source and destination until its truck arrives or is cancelled.
-  const outgoing=new Map<string,number>(),incoming=new Map<string,number>();
-  for(const a of active){if(a.from!==null){const k=a.from+'|'+a.good;outgoing.set(k,(outgoing.get(k)??0)+a.amount);}if(a.to!==null){const k=a.to+'|'+a.good;incoming.set(k,(incoming.get(k)??0)+a.amount);}}
-  const candidates=p.nodes.filter(n=>access.has(n.key)),inventories=new Map(candidates.map(n=>[n.key,nodeStock(state,n.key,n.lot.kind)]));
+  const reserved=freightReservations(active),outgoing=new Map<string,number>(),incoming=new Map<string,number>();
+   for(const [key,values] of reserved.from)for(const g of GOODS)if(values[g])outgoing.set(key+'|'+g,values[g]);
+   for(const [key,values] of reserved.to)for(const g of GOODS)if(values[g])incoming.set(key+'|'+g,values[g]);
+   const candidates=p.nodes.filter(n=>access.has(n.key)),inventories=new Map(candidates.map(n=>[n.key,nodeStock(state,n.key,n.lot.kind)]));
   const available=(n:typeof candidates[number],g:Good)=>Math.max(0,inventories.get(n.key)!.output[g]-(outgoing.get(n.key+'|'+g)??0));
   const needed=(n:typeof candidates[number],g:Good)=>{const inv=inventories.get(n.key)!,channel=n.recipe.warehouse?'output':'input';return Math.max(0,inputTarget(n.lot.kind,g)-inv[channel][g]-(incoming.get(n.key+'|'+g)??0));};
   const order=(from:Stop,to:Stop,good:Good,amount:number,projectId?:string):FreightTrip|null=>{

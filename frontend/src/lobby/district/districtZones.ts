@@ -26,7 +26,8 @@ const POOLS:Record<ZoneType,Record<Density,readonly Kind[]>>={
  industrial:{1:['workshop'],2:['factory','materials-plant'],3:['large-factory','metalworks','technology-plant']}
 };
 export function privateKind(kind:Kind){return isDistrictIndustry(kind)||ZONE_TYPES.some(t=>([1,2,3] as const).some(d=>POOLS[t][d].includes(kind)));}
-export function zoneTypeFor(kind:Kind):ZoneType|undefined{return isDistrictIndustry(kind)?'industrial':ZONE_TYPES.find(t=>([1,2,3] as const).some(d=>POOLS[t][d].includes(kind)));}
+const typeByKind=new Map<Kind,ZoneType>();for(const t of ZONE_TYPES)for(const d of [1,2,3] as const)for(const k of POOLS[t][d])typeByKind.set(k,t);
+export function zoneTypeFor(kind:Kind):ZoneType|undefined{return isDistrictIndustry(kind)?'industrial':typeByKind.get(kind);}
 export function zoneUnlocked(w:World,type:ZoneType,density:Density){
  if(w.mode==='sandbox')return true;
  if(type==='industrial'&&!systemAvailable(w,'goods'))return false;
@@ -86,7 +87,8 @@ export function decodeZones(raw:unknown,w:World):ZoneCell[]|null{
   result.push({x:z.x,z:z.z,type:z.type,density:z.density,...(s?{specialization:{kind:s.kind,product:s.product,district:s.district}}:{})});}
  return result;
 }
-const definition=(k:Kind)=>BUILDINGS.find(b=>b.id===k)!;
+const definitions=new Map(BUILDINGS.map(b=>[b.id,b]));
+const definition=(k:Kind)=>definitions.get(k)!;
 const permitted=(z:ZoneCell):Kind[]=>z.specialization?[z.specialization.kind]:([1,2,3] as const).filter(d=>d<=z.density).flatMap(d=>[...POOLS[z.type][d]]);
 const available=(w:World,z:ZoneCell)=>permitted(z).filter(k=>canUnlockBuilding(w,k));
 type Candidate={kind?:Kind;decision:GrowthDecision};
@@ -122,6 +124,13 @@ export function growthSummary(w:World,m:Metrics){
 }
 // Construction starts every two simulation seconds. Mature cities can run
 // multiple projects concurrently; small settlements still grow at a modest pace.
+const siteBonusCache=new WeakMap<World['city'],WeakMap<NonNullable<World['zones']>,Map<string,number>>>();
+function siteBonuses(w:World){
+ let byZone=siteBonusCache.get(w.city);if(!byZone){byZone=new WeakMap();siteBonusCache.set(w.city,byZone);}
+ const zones=w.zones!,old=byZone.get(zones);if(old)return old;
+ const result=new Map<string,number>();for(const z of zones){if(z.type!=='residential')continue;let bonus=0;for(const n of NEIGHBORS){const lot=at(w.city,{x:z.x+n.x,z:z.z+n.z});if(!lot)continue;if(definition(lot.kind).category==='nature')bonus+=1.5;if(zoneTypeFor(lot.kind)==='industrial')bonus-=2;}result.set(cellKey(z),bonus);}
+ byZone.set(zones,result);return result;
+}
 export function growZones(w:World,m:Metrics):World{
  if(!w.zones?.length)return w;
  const orders=w.construction??[],limits=zoneConstructionLimits(w.population);
@@ -135,7 +144,7 @@ export function growZones(w:World,m:Metrics):World{
  // for every additional building in the batch.
  type Site={zone:ZoneCell;bonus:number};
  type Queue={component:number;sites:Site[];cursor:number;total:number;developed:number};
- const queues=new Map<string,Queue>(),vacantKeys=new Set(vacant.map(cellKey)),round=Math.floor(w.seconds/ZONE_GROWTH_INTERVAL);
+ const queues=new Map<string,Queue>(),vacantKeys=new Set(vacant.map(cellKey)),round=Math.floor(w.seconds/ZONE_GROWTH_INTERVAL),bonuses=siteBonuses(w);
  // Balance completed and reserved lots across depth bands and local blocks.
  // All three legal depths are eligible immediately; no street-edge bonus.
  for(const z of w.zones){
@@ -146,11 +155,9 @@ export function growZones(w:World,m:Metrics):World{
   let q=queues.get(groupKey);if(!q){q={component,sites:[],cursor:0,total:0,developed:0};queues.set(groupKey,q);}
   q.total++;
   if(!vacantKeys.has(key)){q.developed++;continue;}
-  const neighbors=NEIGHBORS.map(n=>at(w.city,{x:z.x+n.x,z:z.z+n.z}));
-  const green=neighbors.filter(n=>n&&definition(n.kind).category==='nature').length,industry=neighbors.filter(n=>n&&zoneTypeFor(n.kind)==='industrial').length;
   // Small, changing, deterministic preference; no adjacency snowballing.
   const variation=(visualHash(z.x+round*19,z.z+(w.seed%997))%1000)/1000*4;
-  const bonus=(z.type==='residential'?green*1.5-industry*2:0)+variation;
+  const bonus=(bonuses.get(key)??0)+variation;
   q.sites.push({zone:z,bonus});
  }
  for(const q of queues.values())q.sites.sort((a,b)=>b.bonus-a.bonus);

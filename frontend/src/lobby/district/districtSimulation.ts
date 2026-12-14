@@ -31,6 +31,8 @@ export class DistrictSimulation {
  private id=0;
  private conflicts=0;
  retries=0;
+ editRetries=0;
+ eventRetries=0;
  failed=false;
  error='';
  waitMs=0;
@@ -100,9 +102,11 @@ export class DistrictSimulation {
   const start=performance.now();
   // Direct player edits invalidate speculative work, but should not trigger
   // the traffic hold used to resolve repeated cargo settlement conflicts.
-  if(!p||p.invalid||p.live!==current){this.retries++;this.conflicts=0;this.syncMs=performance.now()-start;return null;}
+  if(!p||p.invalid||p.live!==current){this.retries++;this.editRetries++;this.conflicts=0;this.syncMs=performance.now()-start;return null;}
+  // A zero-time plan-only request does not modify authoritative state.
+  if(result.world===p.base){this.conflicts=0;this.syncMs=performance.now()-start;return current;}
   let next=result.world;
-  for(const event of p.events){const applied=applySimulationEvent(next,event);if(applied===next){this.retries++;this.conflicts++;this.syncMs=performance.now()-start;return null;}next=applied;}
+  for(const event of p.events){const applied=applySimulationEvent(next,event);if(applied===next){this.retries++;this.eventRetries++;this.conflicts++;this.syncMs=performance.now()-start;return null;}next=applied;}
   this.conflicts=0;this.syncMs=performance.now()-start;return next;
  }
  private fail(message:string){
