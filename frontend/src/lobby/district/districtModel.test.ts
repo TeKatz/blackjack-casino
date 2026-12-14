@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
-import {BUILDINGS,editCity,groundCell,cameraBasis,GRID,parseObj} from './districtModel';
-import type {City} from './districtModel';
+import {BUILDINGS,editCity,groundCell,cameraBasis,GRID,parseObj,MODELS,visualModel,visualVariantCount,cellKey} from './districtModel';
+import type {City,Lot} from './districtModel';
+import {urbanAppearance,urbanComplexAt} from './districtArchitecture';
 describe('Midnight District prototype',()=>{
  it('places each model, rejects occupied/outside lots, and removes only selected lots',()=>{
   let city:City=[];for(let i=0;i<BUILDINGS.length;i++)city=editCity(city,{x:i%GRID,z:Math.floor(i/GRID)},BUILDINGS[i].id,-1);
@@ -18,4 +19,34 @@ describe('Midnight District prototype',()=>{
   const data=parseObj('v 0 0 0\nv 2 0 0\nv 2 0 2\nv 0 0 2\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nf 1/1 2/2 3/3 4/4');
   expect(data.length).toBe(48);expect([...data].every(Number.isFinite)).toBe(true);expect(data[0]).toBeCloseTo(-.47);expect(()=>parseObj('')).toThrow();
  });
+});
+
+it('uses stable seeded urban variants and assembles disjoint visual complexes without changing the lots',()=>{
+ const models=new Set(MODELS.map(m=>m.id));
+ for(const kind of ['apartment-tower','residential-skyscraper','office-tower','business-skyscraper','factory','shop'] as const){
+  const variants=new Set<string>(),sizes=new Set<number>();
+  for(let x=0;x<40;x++){
+   const lot:Lot={x,z:12,kind,rotation:0,developer:true};
+   const model=visualModel(lot,41721),appearance=urbanAppearance(lot,41721)!;
+   expect(models.has(model)).toBe(true);
+   expect(visualModel({...lot},41721)).toBe(model);
+   expect(urbanAppearance({...lot},41721)).toEqual(appearance);
+   variants.add(model);sizes.add(appearance.scale);
+  }
+  expect(visualVariantCount(kind)).toBeGreaterThanOrEqual(3);
+  expect(variants.size).toBeGreaterThanOrEqual(3);
+  expect(sizes.size).toBe(3);
+ }
+ const city:City=Array.from({length:64},(_,i):Lot=>({x:i%8,z:Math.floor(i/8),kind:'residential-skyscraper',rotation:0,developer:true}));
+ const index=new Map(city.map(l=>[cellKey(l),l])),seen=new Set<string>();
+ const groups=city.flatMap(l=>{const group=urbanComplexAt(index,l,41721);return group?[group]:[];});
+ expect(groups.length).toBeGreaterThan(0);
+ for(const group of groups){
+  expect(group.members).toHaveLength(4);expect(models.has(group.model)).toBe(true);
+  for(const member of group.members){const key=cellKey(member);expect(seen.has(key)).toBe(false);seen.add(key);}
+  const missing=new Map(index);missing.delete(cellKey(group.members[3]));
+  expect(urbanComplexAt(missing,group.members[0],41721)).toBeNull();
+ }
+ expect(city).toHaveLength(64);
+ expect(city.every(l=>l.kind==='residential-skyscraper')).toBe(true);
 });

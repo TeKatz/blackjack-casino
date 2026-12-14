@@ -94,8 +94,29 @@ export const ROAD_MODELS=[
  {id:'road-bridge-deck',pack:'kenney/roads-2.2',file:'road-bridge'},
 ] as const;
 // Variant IDs are renderer-only; saved lots keep their existing functional kind.
-const VARIANT_FILES:Partial<Record<Kind,readonly [string,readonly string[]]>>={"house-a":["suburban-2.0",["building-type-i","building-type-n"]],"house-b":["suburban-2.0",["building-type-m","building-type-s"]],"house-c":["suburban-2.0",["building-type-j","building-type-r"]],"house-d":["suburban-2.0",["building-type-h","building-type-t"]],"house-e":["suburban-2.0",["building-type-o","building-type-u"]],"house-f":["suburban-2.0",["building-type-k","building-type-l"]],"house-g":["suburban-2.0",["building-type-p","building-type-q"]],"shop":["commercial-2.1",["building-c","building-d"]],"office":["commercial-2.1",["building-f","building-g"]],"residential-skyscraper":["commercial-2.1",["building-skyscraper-d"]]};
-const variantAssets:ModelAsset[]=Object.entries(VARIANT_FILES).flatMap(([kind,[pack,files]])=>files.map((file,i)=>({id:kind+'-variant-'+i,pack:'kenney/'+pack,file})));
+const VARIANT_FILES:Partial<Record<Kind,readonly [string,readonly string[]]>>={"house-a":["suburban-2.0",["building-type-i","building-type-n"]],"house-b":["suburban-2.0",["building-type-m","building-type-s"]],"house-c":["suburban-2.0",["building-type-j","building-type-r"]],"house-d":["suburban-2.0",["building-type-h","building-type-t"]],"house-e":["suburban-2.0",["building-type-o","building-type-u"]],"house-f":["suburban-2.0",["building-type-k","building-type-l"]],"house-g":["suburban-2.0",["building-type-p","building-type-q"]],"shop":["commercial-2.1",["building-c","building-d","building-h"]],"office":["commercial-2.1",["building-f","building-g","building-i","building-l"]],"apartment-tower":["commercial-2.1",["building-l","building-skyscraper-c","building-skyscraper-e"]],"residential-skyscraper":["commercial-2.1",["building-skyscraper-d","building-skyscraper-a","building-skyscraper-e"]],"office-tower":["commercial-2.1",["building-skyscraper-a","building-skyscraper-e","building-l"]],"business-skyscraper":["commercial-2.1",["building-skyscraper-b","building-skyscraper-d","building-skyscraper-c"]],"workshop":["industrial-2.0",["building-k","building-g"]],"factory":["industrial-2.0",["building-b","building-e"]],"large-factory":["industrial-2.0",["building-c","building-q"]],"logistics":["industrial-2.0",["building-n","building-g"]],"warehouse":["industrial-2.0",["building-g","building-k"]],"materials-plant":["industrial-2.0",["building-c","building-b"]],"metalworks":["industrial-2.0",["building-e","building-b"]],"technology-plant":["industrial-2.0",["building-n","building-c"]],"distribution-center":["industrial-2.0",["building-g","building-b"]]};
+const variantAssets:ModelAsset[]=[];
+const variantIds=new Map<Kind,readonly string[]>();
+// Share normalized meshes for identical existing files. Variant identifiers
+// never enter the simulation or saved lots.
+const visualAssetIds=new Map<string,string>();
+for(const b of BUILDINGS)if(!b.id.startsWith('district-')&&b.id!=='research-center'&&b.id!=='research-pad'&&b.id!=='farm-field')visualAssetIds.set(b.pack+'/'+b.file,b.id);
+for(const [kind,[pack,files]] of Object.entries(VARIANT_FILES) as [Kind,readonly [string,readonly string[]]][]){
+ const ids:string[]=[kind];
+ for(const [i,file] of files.entries()){
+  const fullPack='kenney/'+pack,key=fullPack+'/'+file;
+  let id=visualAssetIds.get(key);
+  if(!id){id=kind+'-variant-'+i;visualAssetIds.set(key,id);variantAssets.push({id,pack:fullPack,file});}
+  if(!ids.includes(id))ids.push(id);
+ }
+ variantIds.set(kind,ids);
+}
+export const URBAN_COMPLEX_MODELS:readonly ModelAsset[]=[
+ {id:'urban-residential-complex',pack:'kenney/commercial-2.1',file:'building-l'},
+ {id:'urban-residential-court',pack:'kenney/commercial-2.1',file:'low-detail-building-wide-b'},
+ {id:'urban-business-complex',pack:'kenney/commercial-2.1',file:'building-j'},
+ {id:'urban-business-court',pack:'kenney/commercial-2.1',file:'low-detail-building-wide-a'}
+];
 export const FOREST_MODELS=["tree_oak","tree_default","tree_pineTallA","tree_pineRoundB","tree_fat"] as const;
 export const CROP_MODELS=["crops_wheatStageB","crops_cornStageD","crops_leafsStageB","crop_pumpkin"] as const;
 export const PARK_MODELS=["flower_yellowA","flower_purpleB","plant_bushSmall","rock_smallFlatA","flower_redC"] as const;
@@ -113,16 +134,27 @@ export const DISTRICT_INDUSTRY_MODELS={'district-food':'farm','district-consumer
 export type DistrictIndustryKind=keyof typeof DISTRICT_INDUSTRY_MODELS;
 export const isDistrictIndustry=(kind:Kind):kind is DistrictIndustryKind=>Object.prototype.hasOwnProperty.call(DISTRICT_INDUSTRY_MODELS,kind);
 export function isResearch(kind:Kind){return kind==='research-center'||kind==='research-pad';}
-export const MODELS=[...BUILDINGS.filter(b=>!isResearch(b.id)&&!isDistrictIndustry(b.id)&&b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets,...RAIL_MODELS,...WATER_MODELS,...AIRPORT_MODELS,{id:'research-landmark',pack:'kenney/commercial-2.1',file:'building-n'},{id:'district-frontage-model',pack:'kenney/industrial-2.0',file:'building-p'}];
+export const MODELS=[...BUILDINGS.filter(b=>!isResearch(b.id)&&!isDistrictIndustry(b.id)&&b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...URBAN_COMPLEX_MODELS,...natureAssets,...RAIL_MODELS,...WATER_MODELS,...AIRPORT_MODELS,{id:'research-landmark',pack:'kenney/commercial-2.1',file:'building-n'},{id:'district-frontage-model',pack:'kenney/industrial-2.0',file:'building-p'}];
 export function visualHash(x:number,z:number){return ((Math.imul(x+1,73856093)^Math.imul(z+1,19349663))>>>0);}
-export function visualModel(lot:Lot):string{
+// Avalanche the coordinate hash to prevent repeating stripes in long rows.
+export function architectureHash(x:number,z:number,seed=0){
+ let h=(visualHash(x,z)^Math.imul(seed|0,0x9e3779b1))>>>0;
+ h=Math.imul(h^(h>>>16),0x7feb352d);h=Math.imul(h^(h>>>15),0x846ca68b);
+ return (h^(h>>>16))>>>0;
+}
+export function architectureDistrict(x:number,z:number,seed=0){
+ return architectureHash(Math.floor(x/10),Math.floor(z/10),seed^0x45d9f3b)%4;
+}
+export function visualModel(lot:Lot,seed=0):string{
  if(isResearch(lot.kind))return 'research-landmark';
  if(isDistrictIndustry(lot.kind))return DISTRICT_INDUSTRY_MODELS[lot.kind];
- const variants=VARIANT_FILES[lot.kind];if(!variants)return lot.kind;
- const index=visualHash(lot.x,lot.z)%(variants[1].length+1);
- return index===0?lot.kind:lot.kind+'-variant-'+(index-1);
+ const ids=variantIds.get(lot.kind);if(!ids||ids.length<2)return lot.kind;
+ const h=architectureHash(lot.x,lot.z,seed),district=architectureDistrict(lot.x,lot.z,seed);
+ // Districts favor neighboring styles, with individual variation mixed in.
+ const index=h%5<3?(district+((h>>>8)%2))%ids.length:(h>>>16)%ids.length;
+ return ids[index];
 }
-export function visualVariantCount(kind:Kind){return 1+(VARIANT_FILES[kind]?.[1].length??0);}
+export function visualVariantCount(kind:Kind){return variantIds.get(kind)?.length??1;}
 export type Kind=typeof BUILDINGS[number]['id'];
 export const SERVICE_KINDS=['police-station','fire-station','hospital','school'] as const;
 export type ServiceKind=typeof SERVICE_KINDS[number];

@@ -515,7 +515,7 @@ export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
   if(lot&&motion){
    const roads=new Set((removed?before.city:next.city).filter(l=>isRoad(l.kind)).map(cellKey));
    const n=analyzeCity(removed?accessCity(before.city,before.zones):accessCity(next.city,next.zones)).lots.get(cellKey(lot))!;
-   const shape=isAirport(lot.kind)?airportSurface(removed?before.city:next.city,lot):isRoad(lot.kind)?roadShape(roadMask(lot,roads),lot.rotation):{id:visualModel(lot),rotation:n.zone==='nature'||isRailStation(lot.kind)||isAirport(lot.kind)?lot.rotation:frontage(n)};
+   const shape=isAirport(lot.kind)?airportSurface(removed?before.city:next.city,lot):isRoad(lot.kind)?roadShape(roadMask(lot,roads),lot.rotation):{id:visualModel(lot,next.seed),rotation:n.zone==='nature'||isRailStation(lot.kind)||isAirport(lot.kind)?lot.rotation:frontage(n)};
    const effect:BuildEffect={kind:removed?'remove':'build',lot,start:now,model:shape.id,rotation:shape.rotation};
    effects.current=[...effects.current.filter(e=>cellKey(e.lot)!==cellKey(cell)),effect].slice(-24);
   }
