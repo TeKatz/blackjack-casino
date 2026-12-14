@@ -60,6 +60,11 @@ export const BUILDINGS=[
  {id:'rail-track',pack:'kenney/train-1.1',file:'railroad-straight',en:'Railway track',de:'Bahngleis',category:'infrastructure',cost:65,capacity:0,rank:3},
  {id:'passenger-station',pack:'city-kit-cc0',file:'passenger-station',en:'Passenger station',de:'Personenbahnhof',category:'infrastructure',cost:1200,capacity:0,rank:3},
  {id:'freight-terminal',pack:'city-kit-cc0',file:'freight-terminal',en:'Rail freight terminal',de:'Güterbahnhof',category:'infrastructure',cost:1700,capacity:0,rank:3},
+ {id:'airport-runway',pack:'district-airport',file:'airport-runway',en:'Runway segment',de:'Landebahnsegment',category:'infrastructure',cost:250,capacity:0,rank:8},
+ {id:'airport-taxiway',pack:'district-airport',file:'airport-taxiway',en:'Taxiway',de:'Rollweg',category:'infrastructure',cost:110,capacity:0,rank:8},
+ {id:'airport-gate',pack:'district-airport',file:'airport-gate',en:'Aircraft stand',de:'Flugzeugstellplatz',category:'infrastructure',cost:650,capacity:0,rank:8},
+ {id:'airport-terminal',pack:'district-airport',file:'airport-terminal',en:'Passenger terminal',de:'Passagierterminal',category:'infrastructure',cost:4800,capacity:0,rank:8},
+ {id:'airport-tower',pack:'district-airport',file:'airport-tower',en:'Control tower',de:'Kontrolltower',category:'infrastructure',cost:2100,capacity:0,rank:8},
 ] as const;
 export type ModelAsset={id:string;pack:string;file:string};
 export const ROAD_MODELS=[
@@ -83,7 +88,8 @@ export const RAIL_MODELS:readonly ModelAsset[]=[
  ...['train-diesel-b','train-electric-city-a','train-electric-city-b','train-carriage-box','train-carriage-container-blue'].map(file=>({id:file,pack:'kenney/train-1.1',file}))
 ];
 export const WATER_MODELS:readonly ModelAsset[]=[...['ship-cargo-c','ship-ocean-liner-small','boat-fishing-small','boat-sail-a'].map(file=>({id:file,pack:'kenney/watercraft-2.1',file})),{id:'harbor-dock',pack:'kenney/pirate-2.1',file:'structure-platform-dock-small'}];
-export const MODELS=[...BUILDINGS.filter(b=>b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets,...RAIL_MODELS,...WATER_MODELS];
+export const AIRPORT_MODELS:readonly ModelAsset[]=['airport-runway-end','airport-taxi-straight','airport-taxi-bend','airport-taxi-end','airport-taxi-t','airport-aircraft'].map(file=>({id:file,pack:'district-airport',file}));
+export const MODELS=[...BUILDINGS.filter(b=>b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets,...RAIL_MODELS,...WATER_MODELS,...AIRPORT_MODELS];
 export function visualHash(x:number,z:number){return ((Math.imul(x+1,73856093)^Math.imul(z+1,19349663))>>>0);}
 export function visualModel(lot:Lot):string{
  const variants=VARIANT_FILES[lot.kind];if(!variants)return lot.kind;
@@ -113,8 +119,12 @@ export const UTILITY_RULES={
  'regional-waterworks':{power:0,water:3400,jobs:18,maintenance:42,clean:true}
 } as const;
 export type UtilityKind=keyof typeof UTILITY_RULES;
+export const AIRPORT_KINDS=['airport-runway','airport-taxiway','airport-gate','airport-terminal','airport-tower'] as const;
+export type AirportKind=typeof AIRPORT_KINDS[number];
+export const isAirport=(kind:Kind):kind is AirportKind=>(AIRPORT_KINDS as readonly Kind[]).includes(kind);
+export const isAirportPavement=(kind:Kind)=>kind==='airport-runway'||kind==='airport-taxiway'||kind==='airport-gate';
 export const isRail=(kind:Kind):kind is 'rail-track'=>kind==='rail-track';
-export type RouteBuildKind=RoadKind|'rail-track'|'erase';
+export type RouteBuildKind=RoadKind|'rail-track'|'airport-runway'|'airport-taxiway'|'erase';
 export const isRailStation=(kind:Kind):kind is 'passenger-station'|'freight-terminal'=>kind==='passenger-station'||kind==='freight-terminal';
 export const isUtility=(kind:Kind):kind is UtilityKind=>Object.prototype.hasOwnProperty.call(UTILITY_RULES,kind);
 export const isOffice=(kind:Kind)=>kind==='office'||kind==='office-tower'||kind==='business-skyscraper';

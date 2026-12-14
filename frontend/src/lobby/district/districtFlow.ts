@@ -18,8 +18,8 @@ export const growthPace=(w:World)=>chapterCareer(w)?([.65,.72,.75,.78,.8,.83,.85
 const transitionElapsed=(w:World)=>Math.max(0,w.seconds-(w.chapterStarted??w.seconds));
 export const starterRetailSupport=(w:World)=>chapterCareer(w)?!chapterReached(w,4,2)?1:chapterIndex(w)===4?Math.max(.25,1-transitionElapsed(w)/400):0:!guidedCareer(w)?0:w.rank<2?1:w.rank===2?Math.max(0,Math.min(1,1-(w.population-80)/100)):0;
 export const utilityTransition=(w:World)=>chapterCareer(w)?{power:0,water:0}:!guidedCareer(w)?{power:0,water:0}:{power:w.rank<3?1:Math.max(0,Math.min(1,1-(w.population-180)/220)),water:w.rank<4?1:Math.max(0,Math.min(1,1-(w.population-400)/500))};
-export type CatalogGroup=Category|'utilities'|'waterfront';
-export const catalogGroup=(kind:Kind):CatalogGroup=>isUtility(kind)?'utilities':isWaterBuilding(kind)?'waterfront':BUILDINGS.find(b=>b.id===kind)!.category;
+export type CatalogGroup=Category|'utilities'|'waterfront'|'airport';
+export const catalogGroup=(kind:Kind):CatalogGroup=>kind.startsWith('airport-')?'airport':isUtility(kind)?'utilities':isWaterBuilding(kind)?'waterfront':BUILDINGS.find(b=>b.id===kind)!.category;
 export const GUIDE=[
  {icon:'⌂',en:'Found a neighborhood',de:'Ein Viertel entsteht',bodyEn:'Connect a few homes to a street, then add a small shop and greenery. New residents arrive gradually. A fixed regional utility allowance helps you get started; build local plants as needed. Temporary support supplies small shops.',bodyDe:'Verbinde einige Häuser mit einer Straße und ergänze ein kleines Geschäft und Grünflächen. Einwohner ziehen langsam ein. Eine feste regionale Grundversorgung erleichtert den Start. Ergänze lokale Anlagen bei Bedarf. Starthilfe unterstützt kleine Geschäfte.'},
  {icon:'✚',en:'Care for your residents',de:'Für Einwohner sorgen',bodyEn:'Police and fire services now open up. Their build preview shows coverage. Services improve quality of life; there is no disaster timer.',bodyDe:'Polizei und Feuerwehr werden freigeschaltet. Die Bauvorschau zeigt die Abdeckung. Dienste verbessern die Lebensqualität – es gibt keinen Katastrophen-Countdown.'},
@@ -45,7 +45,7 @@ export function cityHint(w:World,m:Metrics,language:'de'|'en',external:boolean):
  return {group:'nature',text:t('Your city has room to grow. Add greenery or let it develop at its own pace.','Deine Stadt hat Raum zum Wachsen. Ergänze Grünflächen oder lass sie in Ruhe weiterwachsen.')};
 }
 export const GOOD_INFO:Record<Good,{icon:string;en:string;de:string}>={food:{icon:'🌾',en:'Food',de:'Lebensmittel'},consumer:{icon:'▣',en:'Consumer goods',de:'Konsumgüter'},materials:{icon:'▤',en:'Materials',de:'Baustoffe'},industrial:{icon:'⚙',en:'Industrial goods',de:'Industriegüter'},metals:{icon:'⬡',en:'Metals',de:'Metalle'},technology:{icon:'▧',en:'Technology',de:'Technologie'}};
-export const GROUP_ICON:Record<CatalogGroup,string>={residential:'⌂',commercial:'▣',infrastructure:'↔',nature:'♣',industrial:'⚙',services:'✚',utilities:'ϟ',waterfront:'≈'};
+export const GROUP_ICON:Record<CatalogGroup,string>={residential:'⌂',commercial:'▣',infrastructure:'↔',nature:'♣',industrial:'⚙',services:'✚',utilities:'ϟ',waterfront:'≈',airport:'✈'};
 export type BuildingFact={icon:string;value:string;label:string;tone:'neutral'|'input'|'output'|'power'|'water'};
 export function buildingFacts(kind:Kind,language:'de'|'en',detail=false,showPower=true,showWater=true):BuildingFact[]{
  const b=BUILDINGS.find(b=>b.id===kind)!,out:BuildingFact[]=[],t=(en:string,de:string)=>language==='de'?de:en;
@@ -69,6 +69,11 @@ export function buildingPurpose(kind:Kind,language:'de'|'en'){
  const t=(en:string,de:string)=>language==='de'?de:en,b=BUILDINGS.find(b=>b.id===kind)!;
  if(isUtility(kind))return t('Supplies connected streets. Priority staffing; actual capacity depends on available workers.','Versorgt angeschlossene Straßen. Vorrang bei der Jobvergabe; Kapazität hängt vom verfügbaren Personal ab.');
  if(isService(kind))return t('Improves residential coverage along reachable roads. Staff have priority over private businesses.','Verbessert die Wohngebietsversorgung entlang erreichbarer Straßen. Personal hat Vorrang vor Privatbetrieben.');
+ if(kind==='airport-runway')return t('Build at least eight straight, aligned runway tiles on level land. Connect a taxiway at either end.','Baue mindestens acht gerade, gleich ausgerichtete Landebahnfelder auf ebenem Gelände. Schließe an einem Ende einen Rollweg an.');
+ if(kind==='airport-taxiway')return t('Connect runway ends to aircraft stands. Turns and intersections connect automatically.','Verbinde Landebahnenden mit Stellplätzen. Kurven und Kreuzungen verbinden sich automatisch.');
+ if(kind==='airport-gate')return t('Place beside a passenger terminal and connect to a taxiway. One aircraft parks here for turnaround.','Neben ein Passagierterminal setzen und mit einem Rollweg verbinden. Hier wird ein Flugzeug abgefertigt.');
+ if(kind==='airport-terminal')return t('Connect a road and an adjacent aircraft stand. Needs staff, power and a nearby control tower.','Straße und angrenzenden Stellplatz anschließen. Benötigt Personal, Strom und einen nahen Kontrolltower.');
+ if(kind==='airport-tower')return t('Connect a road within six tiles of the terminal. Staff and electricity enable flight operations.','Straßenanschluss innerhalb von sechs Feldern zum Terminal. Personal und Strom ermöglichen den Flugbetrieb.');
  if(kind==='bus-stop')return t('Connect stops to the same road network near homes and workplaces. City buses carry existing commuters.','Verbinde Haltestellen im selben Straßennetz nahe Wohnhäusern und Arbeitsplätzen. Stadtbusse befördern vorhandene Pendler.');
  if(kind==='cargo-harbor')return t('Build on a bank, rotate the rear toward navigable water and connect a road. Ships transfer real cargo; only a water route to the map edge enables regional trade.','Am Ufer bauen, Rückseite zum schiffbaren Wasser drehen und Straße anschließen. Schiffe transportieren echte Waren; Regionalhandel nur bei Wasserweg zum Kartenrand.');
  if(kind==='ferry-terminal')return t('Place two staffed, powered landings on the same navigable water body. Ferries connect commuter routes, including disconnected road networks.','Zwei besetzte, versorgte Anleger am selben schiffbaren Gewässer bauen. Fähren verbinden Pendlerwege auch zwischen getrennten Straßennetzen.');

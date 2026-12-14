@@ -435,11 +435,12 @@ function legacyBuildingChapter(kind:Kind):number{
 
 const explicit:Partial<Record<Kind,number>>={'house-a':0,'house-b':0,'house-c':0,tree:0,park:0,shop:0,road:0,'country-road':0,'house-d':1,'house-e':1,'house-f':1,office:1,'police-station':1,'fire-station':1,avenue:2,'bus-stop':2,school:2,hospital:2,'botanical-garden':2,'recreation-park':2,'house-g':4,highway:4,farm:4,'farm-field':4,workshop:4,warehouse:4,tank:4,factory:5,'materials-plant':5,logistics:5,'rail-track':6,'passenger-station':6,'freight-terminal':6,'cargo-harbor':7,'ferry-terminal':7,'fish-farm':7,'waterfront-pier':7,'waterfront-park':7,'floating-garden':7,'navigation-buoy':7,'civic-plaza':8,'apartment-tower':8,'office-tower':8,'metalworks':8,'large-factory':8,'distribution-center':8,'residential-skyscraper':9,'business-skyscraper':9,'technology-plant':9};
 export function buildingChapter(kind:Kind):number{
+ if(kind.startsWith('airport-'))return 10;
  if(explicit[kind]!==undefined)return explicit[kind]!;
  if(isUtility(kind))return kind==='wind-turbine'||kind==='water-tower'?0:kind==='solar-farm'||kind==='waterworks'?3:kind==='power-station'?8:9;
  return Math.min(9,BUILDINGS.find(b=>b.id===kind)!.rank);
 }
-export const chapterBuildingAvailable=(w:World,kind:Kind)=>chapterReached(w,buildingChapter(kind),legacyBuildingChapter(kind));
+export const chapterBuildingAvailable=(w:World,kind:Kind)=>kind.startsWith('airport-')?chapterIndex(w)>=10:chapterReached(w,buildingChapter(kind),legacyBuildingChapter(kind));
 const legacyGoals=[['settlement-residents','settlement-connected','settlement-jobs'],['community-residents','community-jobs','community-service','community-happiness'],['economy-residents','economy-production','economy-delivery','economy-storage'],['modern-residents','modern-power','modern-water','modern-jobs'],['region-residents','region-connection','region-project']] as const;
 export function migrateChapterProgress(raw:unknown,index:number):{chapter:number;chapterGoals:ChapterGoalId[];legacyChapter:number;chapterSchema:2}|null{
  if(index<0||index>=legacyGoals.length||!Array.isArray(raw)||new Set(raw).size!==raw.length||!raw.every(id=>legacyGoals.slice(0,index+1).some(goals=>(goals as readonly string[]).includes(id)))||!legacyGoals.slice(0,index).every(goals=>goals.every(id=>raw.includes(id))))return null;

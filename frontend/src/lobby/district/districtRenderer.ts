@@ -1,3 +1,6 @@
+import {airportSurface} from './districtAirport';
+import type {AirPose} from './districtAirport';
+import {isAirport,isAirportPavement} from './districtModel';
 import {asset,MODELS,GRID,cellKey,cameraBasis,parseObj,roadMask,roadShape,isRoad,isService,SERVICE_RULES,materialPalette,visualModel,visualHash,FOREST_MODELS,CROP_MODELS,PARK_MODELS,isRecreation,accessLinks,isRail,railShape,hasRail,railMask,railVisuals,roadAllows,isRailStation,stationTrackCell,stationAnchor,isWaterBuilding,isWaterDecoration,isShoreBuilding} from './districtModel';
 import type {City,Cell,Kind,Lot,RoadKind,ServiceKind} from './districtModel';
 import {analyzeCity,lotDetails,frontage,influence,neighborhood} from './districtNeighborhood';
@@ -209,8 +212,8 @@ export class DistrictRenderer{
   const assets=[...MODELS,...VEHICLE_MODELS];
   const data=await Promise.all(assets.map(async b=>{
    const response=await fetch(asset(b),{signal});if(!response.ok)throw Error('Missing model '+b.file);
-   const obj=await response.text(),footprint=b.id==='ship-cargo-c'?.94:b.id==='ship-ocean-liner-small'?.76:b.id==='boat-fishing-small'?.46:b.id==='boat-sail-a'?.36:b.id==='navigation-buoy'?.19:b.id==='harbor-dock'?.82:b.id==='rail-track'||b.id==='rail-overlay'?1:b.id==='rail-corner'?.623056:b.id==='rail-switch-curve'?.5875:b.id==='shipping-container'?.44:b.id==='city-bus'?.48:b.id==='passenger-station'?1.0:b.pack==='kenney/train-1.1'?.55:b.pack==='roads'?1:b.pack==='cars'?vehicleModelLength[b.id as VehicleModel]:.94;
-   if(b.pack==='kenney/nature-2.1'||b.pack==='city-kit-cc0'||b.pack==='quaternius-container'){
+   const obj=await response.text(),footprint=b.pack==='district-airport'?1:b.id==='ship-cargo-c'?.94:b.id==='ship-ocean-liner-small'?.76:b.id==='boat-fishing-small'?.46:b.id==='boat-sail-a'?.36:b.id==='navigation-buoy'?.19:b.id==='harbor-dock'?.82:b.id==='rail-track'||b.id==='rail-overlay'?1:b.id==='rail-corner'?.623056:b.id==='rail-switch-curve'?.5875:b.id==='shipping-container'?.44:b.id==='city-bus'?.48:b.id==='passenger-station'?1.0:b.pack==='kenney/train-1.1'?.55:b.pack==='roads'?1:b.pack==='cars'?vehicleModelLength[b.id as VehicleModel]:.94;
+   if(b.pack==='kenney/nature-2.1'||b.pack==='city-kit-cc0'||b.pack==='quaternius-container'||b.pack==='district-airport'){
     const material=await fetch(asset(b).replace(/\.obj$/,'.mtl'),{signal});if(!material.ok)throw Error('Missing materials '+b.file);
     const palette=materialPalette(await material.text());
     return {id:b.id,pack:b.pack,mesh:parseObj(obj,footprint,palette.uv),palette};
@@ -222,7 +225,7 @@ export class DistrictRenderer{
    if(b.id==='rail-corner'||b.id==='rail-switch-curve')for(let i=0;i<mesh.length;i+=8){const dx=mesh[i]+.5,dz=mesh[i+2]+.5,len=Math.hypot(dx,dz);if(len>.001){const radius=.5+(len-.5)*1.30;mesh[i]=-.5+dx*radius/len;mesh[i+2]=-.5+dz*radius/len;}mesh[i+1]*=1.6;}
    return {id:b.id,pack:b.pack,mesh,palette:undefined};
   }));
-  const images=await Promise.all([...new Set(assets.map(m=>m.pack))].filter(pack=>pack!=='kenney/nature-2.1'&&pack!=='city-kit-cc0'&&pack!=='quaternius-container').map(async pack=>({pack,image:await imageAt('/district/'+pack+'/Textures/colormap.png')})));
+  const images=await Promise.all([...new Set(assets.map(m=>m.pack))].filter(pack=>pack!=='kenney/nature-2.1'&&pack!=='city-kit-cc0'&&pack!=='quaternius-container'&&pack!=='district-airport').map(async pack=>({pack,image:await imageAt('/district/'+pack+'/Textures/colormap.png')})));
   if(this.disposed||signal.aborted)return;
   const textures=new Map<string,WebGLTexture>();
   for(const {pack,image} of images){const gl=this.gl,t=this.texture();gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);textures.set(pack,t);}
@@ -370,7 +373,7 @@ export class DistrictRenderer{
   const key=landscapeKey(land);if(this.staticCache?.city===city&&this.staticCache.key===key)return this.staticCache;
   const layout=analyzeCity(city),roads=new Set(city.filter(l=>isRoad(l.kind)).map(cellKey)),lots=new Map<number,StaticLot[]>();
   for(const lot of city){
-   const n=layout.lots.get(cellKey(lot))!,road=isRoad(lot.kind),rail=isRail(lot.kind),roadConnections=road?roadMask(lot,new Set(NEIGHBOR_ROAD_KEYS(city,lot,roads))):0,shape=rail?railShape(railMask(city,lot),lot.rotation):road?roadShape(lot.kind==='highway'&&lot.z===worldSize(land)-1&&lot.x===Math.floor(worldSize(land)*.25)?roadConnections|10:roadConnections,lot.rotation):{id:visualModel(lot),rotation:n.zone==='nature'||isRailStation(lot.kind)||isWaterBuilding(lot.kind)?lot.rotation:frontage(n)};
+   const n=layout.lots.get(cellKey(lot))!,road=isRoad(lot.kind),rail=isRail(lot.kind),roadConnections=road?roadMask(lot,new Set(NEIGHBOR_ROAD_KEYS(city,lot,roads))):0,shape=isAirport(lot.kind)?airportSurface(city,lot):rail?railShape(railMask(city,lot),lot.rotation):road?roadShape(lot.kind==='highway'&&lot.z===worldSize(land)-1&&lot.x===Math.floor(worldSize(land)*.25)?roadConnections|10:roadConnections,lot.rotation):{id:visualModel(lot),rotation:n.zone==='nature'||isRailStation(lot.kind)||isWaterBuilding(lot.kind)?lot.rotation:frontage(n)};
    const id=parcelOf({x:Math.max(0,Math.min(worldSize(land)-1,lot.x)),z:Math.max(0,Math.min(worldSize(land)-1,lot.z))},parcelSize(land));let list=lots.get(id);if(!list){list=[];lots.set(id,list);}
    if(lot.kind==='farm-field'){
     // Small original crop meshes in two rows, on the same logical field tile.
@@ -382,7 +385,7 @@ export class DistrictRenderer{
     }
     continue;
    }
-   if(!rail)list.push({x:lot.x,z:lot.z,id:shape.id,key:cellKey(lot),turn:shape.rotation,tint:isRoad(lot.kind)?roadColors[lot.kind]:[.97,.98,1],scale:isWaterBuilding(lot.kind)?1:isRecreation(lot.kind)?.52:road||n.zone==='nature'?1:.86,road,lift:road?.004:isWaterDecoration(lot.kind)?WATER+.012:isWaterBuilding(lot.kind)?terrainHeight(land,lot.x,lot.z)+.012:n.zone==='nature'||lot.kind==='bus-stop'?roadHeight(land,lot.x,lot.z)+.009:foundation(land,lot.x,lot.z)+.009,height:terrainHeight(land,lot.x,lot.z),heights:road?roadCorners(land,lot):undefined});
+   if(!rail)list.push({x:lot.x,z:lot.z,id:shape.id,key:cellKey(lot),turn:shape.rotation,tint:isRoad(lot.kind)?roadColors[lot.kind]:[.97,.98,1],scale:isAirport(lot.kind)||isWaterBuilding(lot.kind)?1:isRecreation(lot.kind)?.52:road||n.zone==='nature'?1:.86,road:road||isAirportPavement(lot.kind),lift:road||isAirportPavement(lot.kind)?.004:isWaterDecoration(lot.kind)?WATER+.012:isWaterBuilding(lot.kind)?terrainHeight(land,lot.x,lot.z)+.012:n.zone==='nature'||lot.kind==='bus-stop'?roadHeight(land,lot.x,lot.z)+.009:foundation(land,lot.x,lot.z)+.009,height:terrainHeight(land,lot.x,lot.z),heights:road||isAirportPavement(lot.kind)?roadCorners(land,lot):undefined});
    if(hasRail(lot))for(const model of railVisuals(lot.platform?0:railMask(city,lot),lot.rail??lot.rotation,lot.rail!==undefined))list.push({x:lot.x,z:lot.z,id:model.id,key:cellKey(lot),turn:model.rotation,tint:[1,1,1],scale:1,road:true,lift:lot.rail!==undefined?.036:model.id==='rail-switch-curve'?.025:.020,height:terrainHeight(land,lot.x,lot.z),heights:roadCorners(land,lot)});
    if(lot.platform){const owner=stationAnchor(city,lot);if(owner?.kind==='freight-terminal'){const x=lot.x+(owner.x-lot.x)*.34,z=lot.z+(owner.z-lot.z)*.34;list.push({x,z,id:'shipping-container',key:cellKey(lot),turn:owner.rotation,tint:[1,1,1],scale:1,road:false,lift:roadHeight(land,x,z)+.035,height:terrainHeight(land,x,z)});}}
    if(isShoreBuilding(lot.kind)&&lot.kind!=='waterfront-park'){const berth=shoreBerth(land,lot);if(berth){const dx=Math.sign(berth.x-lot.x),dz=Math.sign(berth.z-lot.z),distance=Math.abs(berth.x-lot.x)+Math.abs(berth.z-lot.z);const blocked=Array.from({length:distance},(_,i)=>({x:lot.x+dx*(i+1),z:lot.z+dz*(i+1)})).some(c=>layout.index.has(cellKey(c)));for(let i=.65;!blocked&&i<distance-.28;i+=.8){const x=lot.x+dx*i,z=lot.z+dz*i;list.push({x,z,id:'harbor-dock',key:cellKey(lot),turn:lot.rotation,tint:[1,1,1],scale:.85,road:false,lift:Math.max(WATER+.012,terrainHeight(land,x,z)),height:terrainHeight(land,x,z)});}}}
@@ -421,7 +424,7 @@ export class DistrictRenderer{
   for(const [id,batch] of batches){const mesh=this.meshes.get(id);if(mesh)this.drawBatch(mesh,batch,size);}
   this.drawBatch(this.ground,beacons,size,.065);
  }
- render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null,services?:ServiceReport,serviceKind:ServiceKind='police-station',activeService:ServiceKind|null=null,servicePreview:ServicePreview|null=null,urban?:UrbanReport,utilities?:UtilityReport,activeUtility:'power'|'water'|null=null,pendingLots:readonly Lot[]=[],zones:readonly ZoneCell[]=[],showZoning=false,zonePreview:ZonePreview|null=null,railPoses:readonly RailPose[]=[],closedCrossings:ReadonlySet<string>=new Set(),waterPoses:readonly WaterPose[]=[]){
+ render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null,services?:ServiceReport,serviceKind:ServiceKind='police-station',activeService:ServiceKind|null=null,servicePreview:ServicePreview|null=null,urban?:UrbanReport,utilities?:UtilityReport,activeUtility:'power'|'water'|null=null,pendingLots:readonly Lot[]=[],zones:readonly ZoneCell[]=[],showZoning=false,zonePreview:ZonePreview|null=null,railPoses:readonly RailPose[]=[],closedCrossings:ReadonlySet<string>=new Set(),waterPoses:readonly WaterPose[]=[],airPoses:readonly AirPose[]=[]){
   if(this.disposed)return;
   const gl=this.gl,canvas=this.canvas,rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
   const dpr=Math.min(Math.min(window.devicePixelRatio||1,1.5)*this.renderScale,Math.sqrt(4500000*this.renderScale*this.renderScale/(rect.width*rect.height))),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
@@ -518,6 +521,7 @@ export class DistrictRenderer{
   for(const b of batches.values())this.drawBatch(b.mesh,b.items,size,b.scale,b.road,1,canCache&&persistent);
   for(const key of closedCrossings){const [x,z]=key.split(':').map(Number);if(visible(x,z,1,roadHeight(land,x,z)))this.draw(this.ground,x,z,0,[1,.22,.13],size,.14,roadHeight(land,x,z)+.12);}
   this.drawVehicles(vehicles,size,land,now,visible);
+  for(const v of airPoses){if(!visible(v.x,v.z,2,v.height))continue;const mesh=this.meshes.get('airport-aircraft');if(mesh)this.draw(mesh,v.x,v.z,v.turn,[1,1,1],size,.82,v.height);}
   for(const v of waterPoses){if(!visible(v.x,v.z,1.3,WATER))continue;const mesh=this.meshes.get(v.model);if(mesh)this.draw(mesh,v.x,v.z,v.turn,[1,1,1],size,1,WATER+.014+v.rock);}
   for(const v of railPoses){const height=roadHeight(land,v.x,v.z);if(!visible(v.x,v.z,1,height))continue;const mesh=this.meshes.get(v.model);if(mesh)this.draw(mesh,v.x,v.z,v.turn,[1,1,1],size,1,height+.062);}
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
@@ -527,7 +531,7 @@ export class DistrictRenderer{
    const {lot}=effect;
    if(effect.kind==='remove'&&!occupiedCells.has(cellKey(lot))){
     const mesh=this.meshes.get(effect.model),pose=removePose(t);
-    if(mesh)this.draw(mesh,lot.x,lot.z,effect.rotation,[.94,.84,.71],size,pose.scale*(isRoad(lot.kind)||lot.kind==='tree'||lot.kind==='park'?1:.86),pose.lift+(isRoad(lot.kind)?0:foundation(land,lot.x,lot.z)),pose.alpha,isRoad(lot.kind)?roadCorners(land,lot):undefined);
+    if(mesh)this.draw(mesh,lot.x,lot.z,effect.rotation,[.94,.84,.71],size,pose.scale*(isAirport(lot.kind)||isRoad(lot.kind)||lot.kind==='tree'||lot.kind==='park'?1:.86),pose.lift+(isAirportPavement(lot.kind)||isRoad(lot.kind)?0:foundation(land,lot.x,lot.z)),pose.alpha,isAirportPavement(lot.kind)||isRoad(lot.kind)?roadCorners(land,lot):undefined);
    }
    for(let i=0;i<6;i++){
     const a=i*Math.PI/3,dist=.24+.39*ease(t),alpha=(1-t)*.65;
@@ -538,6 +542,9 @@ export class DistrictRenderer{
    // Red overlays on every affected lot, including a farm's full footprint.
    const tiles=roadPreview.cells.filter(c=>visible(c.x,c.z,1,terrainHeight(land,c.x,c.z))).map(c=>({...c,turn:0,tint:[1,.22,.19] as Color,lift:Math.max(WATER,cellTerrain(land,c).high)+.09}));
    this.drawBatch(this.ground,tiles,size,.94,false,.75);
+  }else if(roadPreview&&(roadPreview.kind==='airport-runway'||roadPreview.kind==='airport-taxiway')){
+   const planned:City=[...city,...roadPreview.cells.filter(c=>c.status==='ok').map(c=>({x:c.x,z:c.z,kind:roadPreview.kind as 'airport-runway'|'airport-taxiway',rotation:roadPreview.rotation??rotation}))];
+   for(const c of roadPreview.cells){const good=c.status==='ok',existing=c.status==='existing',shape=airportSurface(planned,{...c,kind:roadPreview.kind,rotation:roadPreview.rotation??rotation}),mesh=this.meshes.get(shape.id);if(good&&mesh)this.draw(mesh,c.x,c.z,shape.rotation,[.64,1,.75],size,1,.04,.78,roadCorners(land,c));else this.draw(this.ground,c.x,c.z,0,existing?[.51,.79,1]:[1,.26,.24],size,.94,existing?roadHeight(land,c.x,c.z)+.065:Math.max(WATER,cellTerrain(land,c).high)+.09,.72);}
   }else if(roadPreview){
    const rail=roadPreview.kind==='rail-track',combined=rail?new Set(city.filter(hasRail).map(cellKey)):new Set(roads);for(const c of roadPreview.cells)if(c.status==='ok'||c.status==='existing')combined.add(cellKey(c));
    for(const c of roadPreview.cells){
@@ -550,8 +557,8 @@ export class DistrictRenderer{
   }
   if(!roadPreview&&!zonePreview&&hover&&kind&&kind!=='erase'&&mode==='normal'&&!occupiedCells.has(cellKey(hover))&&!pendingKeys.has(cellKey(hover))){
    const candidate:Lot={...hover,kind,rotation},n=neighborhood(candidate,layout.index);
-   const shape=isRail(kind)?railShape(roadMask(hover,new Set(city.filter(hasRail).map(cellKey))),rotation):isRoad(kind)?roadShape(roadMask(hover,roads),rotation):{id:visualModel(candidate),rotation:n.zone==='nature'||isRailStation(kind)||isWaterBuilding(kind)?rotation:frontage(n)};const mesh=this.meshes.get(shape.id);
-   if(mesh)this.draw(mesh,hover.x,hover.z,shape.rotation,allowed?[.78,1,.83]:[1,.49,.49],size,isRoad(kind)||isRail(kind)||isWaterBuilding(kind)||n.zone==='nature'?1:.86,isRoad(kind)||isRail(kind)?.015:isWaterDecoration(kind)?WATER+.015:isWaterBuilding(kind)?terrainHeight(land,hover.x,hover.z)+.015:foundation(land,hover.x,hover.z)+.015,.68,isRoad(kind)||isRail(kind)?roadCorners(land,hover):undefined);
+   const shape=isAirport(kind)?airportSurface(city,{...hover,kind,rotation}):isRail(kind)?railShape(roadMask(hover,new Set(city.filter(hasRail).map(cellKey))),rotation):isRoad(kind)?roadShape(roadMask(hover,roads),rotation):{id:visualModel(candidate),rotation:n.zone==='nature'||isRailStation(kind)||isWaterBuilding(kind)?rotation:frontage(n)};const mesh=this.meshes.get(shape.id);
+   if(mesh)this.draw(mesh,hover.x,hover.z,shape.rotation,allowed?[.78,1,.83]:[1,.49,.49],size,isAirport(kind)||isRoad(kind)||isRail(kind)||isWaterBuilding(kind)||n.zone==='nature'?1:.86,isAirportPavement(kind)||isRoad(kind)||isRail(kind)?.015:isWaterDecoration(kind)?WATER+.015:isWaterBuilding(kind)?terrainHeight(land,hover.x,hover.z)+.015:foundation(land,hover.x,hover.z)+.015,.68,isAirportPavement(kind)||isRoad(kind)||isRail(kind)?roadCorners(land,hover):undefined);
    if(isShoreBuilding(kind)&&kind!=='waterfront-park'){const berth=shoreBerth(land,candidate);if(berth){this.draw(this.ground,berth.x,berth.z,0,allowed?[.2,.72,.68]:[1,.26,.23],size,.85,WATER+.02,.65);}}
    if(isRailStation(kind)){const c=stationTrackCell(candidate),track=this.meshes.get('rail-track');if(c.x>=0&&c.z>=0&&c.x<size&&c.z<size){this.draw(this.ground,c.x,c.z,0,allowed?[.26,.65,.42]:[.95,.20,.16],size,.93,Math.max(WATER,cellTerrain(land,c).high)+.012,.45);if(track)this.draw(track,c.x,c.z,(rotation+1)%4,allowed?[.78,1,.83]:[1,.49,.49],size,1,.04,.90,roadCorners(land,c));}}
   }

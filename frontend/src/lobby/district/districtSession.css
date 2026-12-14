@@ -59,3 +59,5 @@
 @media(min-width:1250px){.district-front[data-settings=true] .district-settings-body,.district-pause-dialog[data-settings=true] .district-settings-body{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.district-settings-body>.district-setting-group:only-child{grid-column:1/-1}}
 @media(max-width:900px){.district-front[data-settings=true]{grid-template-columns:1fr}.district-front[data-settings=true] .district-front-panel{margin:auto}}
 @media(max-width:600px){.district-settings-navigation{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.district-build-nav button[data-category=airport]{--district-category:#9dc8e5}.district-role-icon[data-group=airport]{color:#a7d7f0}
