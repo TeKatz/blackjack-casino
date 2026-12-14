@@ -18,7 +18,9 @@ export function operatingWater(w:World,m:Context){
 }
 type FerryLine={key:string;from:WaterPort;to:WaterPort;route:readonly Cell[];riders:number};
 export function waterPlan(w:World,m:Context,population:PopulationReport=m.population){
- const {network,ports}=operatingWater(w,m),ferries=ports.filter(p=>p.lot.kind==='ferry-terminal'),graph=trafficGraph(networkCity(accessCity(w.city,w.zones),w.size));
+ const {network,ports}=operatingWater(w,m),ferries=ports.filter(p=>p.lot.kind==='ferry-terminal');
+ if(ferries.length<2)return {network,ports,lines:[] as FerryLine[],roadPopulation:population};
+ const graph=trafficGraph(networkCity(accessCity(w.city,w.zones),w.size));
  const nearbyCache=new Map<string,WaterPort[]>(),byKey=new Map(ferries.map(p=>[p.key,p]));
  const nearby=(stop:CommutePair['home'])=>{const key=cellKey(stop.lot),old=nearbyCache.get(key);if(old)return old;const groups=new Set(stop.roads.flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];}));const result=ferries.filter(p=>waterDistance(p.lot,stop.lot)<=8&&p.roadGroups.some(id=>groups.has(id))).sort((a,b)=>waterDistance(a.lot,stop.lot)-waterDistance(b.lot,stop.lot)||a.key.localeCompare(b.key)).slice(0,4);nearbyCache.set(key,result);return result;};
  const candidates=new Map<string,{line:FerryLine;assigned:Map<CommutePair,number>}>();

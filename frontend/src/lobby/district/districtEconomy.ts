@@ -28,7 +28,8 @@ export type World={version:2;mode:Mode;city:City;size:number;cash:number;populat
 export type ConstructionOrder={lot:Lot;readyAt:number};
 export const initialWorld=(mode:Mode,seed=Math.floor(Math.random()*2147483647),legacySize=0,size=WORLD_SIZE):World=>({version:2,mode,city:[],size:legacySize?WORLD_SIZE:size,cash:5000,population:0,rank:0,seconds:0,seed,legacySize,parcels:legacySize?legacyParcels(legacySize):[START_PARCEL]});
 export const newWorld=(mode:Mode,seed?:number):World=>({...initialWorld(mode,seed,0,OPEN_WORLD_SIZE),zones:[],...(mode==='career'?{guided:true,guideSeen:-1,chapter:0,chapterSchema:2,chapterBalance:1,chapterStarted:0,chapterGoals:[]}:{})});
-export const building=(kind:Kind)=>BUILDINGS.find(b=>b.id===kind)!;
+const buildingsByKind=new Map(BUILDINGS.map(b=>[b.id,b]));
+export const building=(kind:Kind)=>buildingsByKind.get(kind)!;
 export const unlocked=canUnlockBuilding;
 export const expansionCost=(w:World)=>1500+Math.max(0,w.parcels.length-1)*750;
 export const expansionRank=(w:World)=>Math.min(4,1+Math.floor(w.parcels.length/5));
@@ -40,7 +41,10 @@ export const canExpand=(w:World)=>availableParcels(w).some(id=>canBuyParcel(w,id
 export function buyParcel(w:World,id:number):World{return canBuyParcel(w,id)?{...w,parcels:[...w.parcels,id],cash:w.mode==='sandbox'?w.cash:w.cash-expansionCost(w)}:w;}
 export function expand(w:World):World{const id=availableParcels(w).find(p=>canBuyParcel(w,p));return id===undefined?w:buyParcel(w,id);}
 export type Metrics={capacity:number;happiness:number;income:number;growth:number;connected:number;homes:number;jobs:number;workers:number;employed:number;employment:number;industryIncome:number;commerceIncome:number;residentialZones:number;industrialZones:number;market:MarketReport;population:PopulationReport;services:ServiceReport;urban:UrbanReport;utilities:UtilityReport;immigration:number;emigration:number};
-export function metrics(w:World):Metrics{
+// Worlds are replaced immutably by the economy and editor. Share the exact snapshot report between UI and tick.
+const metricCache=new WeakMap<World,Metrics>();
+export function metrics(w:World):Metrics{const cached=metricCache.get(w);if(cached)return cached;const report=computeMetrics(w);metricCache.set(w,report);return report;}
+function computeMetrics(w:World):Metrics{
  const city=accessCity(w.city,w.zones),layout=analyzeCity(city),homes=city.filter(l=>building(l.kind).capacity>0);
  let capacity=0,connected=0,bonus=0,amenities=0,recreation=0,penalty=0;
  const weights=homes.map(l=>{

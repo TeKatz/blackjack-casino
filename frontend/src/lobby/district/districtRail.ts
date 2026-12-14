@@ -86,6 +86,7 @@ type PassengerLine={from:Station;to:Station;route:readonly Cell[];component:numb
 export type RailPlan=ReturnType<typeof railPlan>;
 export function railPlan(w:World,m:Metrics){
  const {network,stations}=operating(w,m),population=m.population,passenger=stations.filter(s=>s.lot.kind==='passenger-station');
+ if(passenger.length<2)return {network,stations,lines:[] as PassengerLine[],roadPopulation:population};
  const candidates=new Map<string,{line:PassengerLine;commutes:Map<CommutePair,number>}>();
  const graph=trafficGraph(networkCity(accessCity(w.city,w.zones),w.size));
  const nearbyCache=new Map<string,Station[]>();

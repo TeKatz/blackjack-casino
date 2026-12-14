@@ -94,9 +94,14 @@ export function foundation(l:Landscape,x:number,z:number){const c={x:Math.round(
 export function roadCorners(l:Landscape,c:Cell):[number,number,number,number]{
  return [[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]].map(([x,z])=>Math.max(BRIDGE,terrainHeight(l,c.x+x,c.z+z)+.025)) as [number,number,number,number];
 }
+let roadHeightKey='',roadHeightCorners=new Map<number,[number,number,number,number]>();
 export function roadHeight(l:Landscape,x:number,z:number){
- const c={x:Math.round(x),z:Math.round(z)},[a,b,d,e]=roadCorners(l,c);
- const u=x-c.x+.5,v=z-c.z+.5;return mix(mix(a,b,u),mix(d,e,u),v);
+ const cx=Math.round(x),cz=Math.round(z),size=worldSize(l),key=landscapeKey(l);
+ if(key!==roadHeightKey){roadHeightKey=key;roadHeightCorners=new Map();}
+ const inBounds=cx>=0&&cx<size&&cz>=0&&cz<size,tile=cz*size+cx;
+ let corners=inBounds?roadHeightCorners.get(tile):undefined;
+ if(!corners){corners=roadCorners(l,{x:cx,z:cz});if(inBounds)roadHeightCorners.set(tile,corners);}
+ const [a,b,d,e]=corners,u=x-cx+.5,v=z-cz+.5;return mix(mix(a,b,u),mix(d,e,u),v);
 }
 // Orthographic picking against the heightfield (frontmost surface, including water).
 export function pickTerrain(l:Landscape,px:number,py:number,width:number,height:number,turn:number,scale:number,panX=0,panY=0,surface?:(x:number,z:number)=>number):Cell|null{
