@@ -672,6 +672,108 @@
         "frontend/public/district/kenney/pirate-2.1/**/*.mtl",
         "frontend/public/district/kenney/pirate-2.1/**/*.png"
       ]
+    },
+    {
+      "area": "Midnight District",
+      "title": "Building Kit 1.0",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.kenney.nl",
+      "asset": "frontend/public/district/kenney/building-1.0/",
+      "changes": "Pack title, creator and license documented by the bundled License.txt. Original models, materials and textures; previews generated from model geometry at runtime.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/public/district/kenney/building-1.0/**/*.obj",
+        "frontend/public/district/kenney/building-1.0/**/*.mtl",
+        "frontend/public/district/kenney/building-1.0/**/*.png"
+      ]
+    },
+    {
+      "area": "Midnight District",
+      "title": "City Kit (Commercial) 2.1",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/city-kit-commercial",
+      "asset": "frontend/public/district/kenney/commercial-2.1/",
+      "changes": "Pack title, creator and license documented by the bundled License.txt. Original models, materials and textures; previews generated from model geometry at runtime.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/public/district/kenney/commercial-2.1/**/*.obj",
+        "frontend/public/district/kenney/commercial-2.1/**/*.mtl",
+        "frontend/public/district/kenney/commercial-2.1/**/*.png"
+      ]
+    },
+    {
+      "area": "Midnight District",
+      "title": "City Kit (Industrial) 2.0",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/city-kit-industrial",
+      "asset": "frontend/public/district/kenney/industrial-2.0/",
+      "changes": "Pack title, creator and license documented by the bundled License.txt. Original models, materials and textures; previews generated from model geometry at runtime.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/public/district/kenney/industrial-2.0/**/*.obj",
+        "frontend/public/district/kenney/industrial-2.0/**/*.mtl",
+        "frontend/public/district/kenney/industrial-2.0/**/*.png"
+      ]
+    },
+    {
+      "area": "Midnight District",
+      "title": "Nature Kit 2.1",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.kenney.nl",
+      "asset": "frontend/public/district/kenney/nature-2.1/",
+      "changes": "Pack title, creator and license documented by the bundled License.txt. Original models, materials and textures; previews generated from model geometry at runtime.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/public/district/kenney/nature-2.1/**/*.obj",
+        "frontend/public/district/kenney/nature-2.1/**/*.mtl",
+        "frontend/public/district/kenney/nature-2.1/**/*.png"
+      ]
+    },
+    {
+      "area": "Midnight District",
+      "title": "City Kit (Roads) 2.2",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/city-kit-roads",
+      "asset": "frontend/public/district/kenney/roads-2.2/",
+      "changes": "Pack title, creator and license documented by the bundled License.txt. Original models, materials and textures; previews generated from model geometry at runtime.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/public/district/kenney/roads-2.2/**/*.obj",
+        "frontend/public/district/kenney/roads-2.2/**/*.mtl",
+        "frontend/public/district/kenney/roads-2.2/**/*.png"
+      ]
+    },
+    {
+      "area": "Midnight District",
+      "title": "City Kit (Suburban) 2.0 (updated pack)",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/city-kit-suburban",
+      "asset": "frontend/public/district/kenney/suburban-2.0/",
+      "changes": "Pack title, creator and license documented by the bundled License.txt. Original models, materials and textures; previews generated from model geometry at runtime.",
+      "required": false,
+      "identity": "documented",
+      "sourcePaths": [
+        "frontend/public/district/kenney/suburban-2.0/**/*.obj",
+        "frontend/public/district/kenney/suburban-2.0/**/*.mtl",
+        "frontend/public/district/kenney/suburban-2.0/**/*.png"
+      ]
     }
   ],
   "projectArtwork": [

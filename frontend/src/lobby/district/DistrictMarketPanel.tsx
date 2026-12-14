@@ -3,6 +3,7 @@ import {industryBlueprint,INDUSTRY_BLUEPRINTS} from './districtIndustry';
 import {RESEARCH_STAGES,researchTotal,researchStage,researchCenter,researchComplete,researchConnected,researchAvailable,researchReward} from './districtResearch';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {CSSProperties,ReactNode} from 'react';
+import {DistrictPreview,CITY_PREVIEW,RESEARCH_PREVIEW} from './DistrictPreview';
 import {UiIcon} from './districtInterface';
 import {growthSummary} from './districtZones';
 import {growthReasonLabel} from './districtGrowth';
@@ -76,11 +77,11 @@ export function DistrictMarketPanel({language,world,metrics,freight,serviceTraff
    <div className="district-dashboard-intro"><div><small>{t('LONG-TERM DEVELOPMENT','LANGFRISTIGE ENTWICKLUNG')}</small><h3>{t('Build beyond the ordinary','Über das Gewöhnliche hinaus bauen')}</h3><p>{t('Choose a project to see its construction stages, requirements and rewards.','Wähle ein Projekt, um Bauabschnitte, Voraussetzungen und Belohnungen zu sehen.')}</p></div></div>
    <div className="district-mega-grid">
     {showResearch&&<button type="button" className="district-mega-tile" data-project="research" onClick={()=>setTab('research')}>
-     <div className="district-mega-art"><img src="/district/kenney/commercial-2.1/previews/building-n.png" alt="" draggable={false}/><span>01 · {t('LOCAL CONSTRUCTION','LOKALER BAU')}</span></div>
+     <div className="district-mega-art"><DistrictPreview parts={RESEARCH_PREVIEW} size="medium" priority/><span>01 · {t('LOCAL CONSTRUCTION','LOKALER BAU')}</span></div>
      <div className="district-mega-copy"><div className="district-dashboard-status" data-tone={researchDone?'positive':center?'active':'neutral'}>{researchDone?t('Completed','Abgeschlossen'):center?t('Under construction','Im Bau'):t('Ready to start','Bereit zum Start')}</div><h3>Industrial Research Center</h3><p>{t('Construct a research campus and unlock specialized industrial districts.','Errichte einen Forschungscampus und schalte spezialisierte Industrieviertel frei.')}</p><div className="district-market-stock"><span>{researchIndex}/3 {t('stages','Bauabschnitte')}</span><b>{Math.min(100,Math.floor(researchProgress))}%</b></div><div className="district-market-track"><i style={{width:Math.min(100,researchProgress)+'%'}}/></div><div className="district-mega-bottom"><span>6 × 6 · $12,000</span><strong>{t('Open project','Projekt öffnen')} →</strong></div></div>
     </button>}
     {showNeighbor&&<button type="button" className="district-mega-tile" data-project="neighbor" onClick={()=>setTab('neighbor')}>
-     <div className="district-mega-art district-mega-city-art">{['building-skyscraper-a','building-skyscraper-e','building-n'].map(file=><img key={file} src={'/district/kenney/commercial-2.1/previews/'+file+'.png'} alt="" draggable={false}/>)}<span>02 · {t('REGIONAL EXPANSION','REGIONALE EXPANSION')}</span></div>
+     <div className="district-mega-art district-mega-city-art"><DistrictPreview parts={CITY_PREVIEW} size="medium" priority/><span>02 · {t('REGIONAL EXPANSION','REGIONALE EXPANSION')}</span></div>
      <div className="district-mega-copy"><div className="district-dashboard-status" data-tone={neighborLevel>=NEIGHBOR_STAGES.length?'positive':!neighborUnlocked(world)?'warning':'active'}>{neighborLevel>=NEIGHBOR_STAGES.length?t('Completed','Abgeschlossen'):!neighborUnlocked(world)?t('Research required','Forschung erforderlich'):t('Available','Verfügbar')}</div><h3>Beyond the Borders</h3><p>{t('Grow a neighboring city through real regional freight and construction contracts.','Entwickle eine Nachbarstadt durch echte regionale Fracht und Bauaufträge.')}</p><div className="district-market-stock"><span>{neighborLevel}/{NEIGHBOR_STAGES.length} {t('stages','Ausbaustufen')}</span><b>{Math.floor(100*(neighborLevel+neighborStageFraction)/NEIGHBOR_STAGES.length)}%</b></div><div className="district-market-track"><i style={{width:Math.min(100,100*(neighborLevel+neighborStageFraction)/NEIGHBOR_STAGES.length)+'%'}}/></div><div className="district-mega-bottom"><span>{fmt(neighborPopulation)} {t('residents','Einwohner')}</span><strong>{t('Open project','Projekt öffnen')} →</strong></div></div>
     </button>}
    </div>

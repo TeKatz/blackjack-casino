@@ -690,3 +690,7 @@
 @media(max-width:680px){.district-mega-grid{grid-template-columns:1fr}.district-dashboard-inline{flex-wrap:wrap}.district-logistics-mini{grid-template-columns:repeat(2,minmax(0,1fr))}.district-mega-breadcrumb{flex-wrap:wrap}.district-goods-flow{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.district-market .district-goods-card .district-market-track i{transition:none}}
 .district-screen[data-motion=false] .district-market .district-goods-card .district-market-track i{transition:none}
+
+/* Project cards use a coherent, rendered scene rather than overlapping tiny PNGs. */
+.district-mega-art>.district-hi-preview{position:absolute;inset:3px 6px 25px;width:auto;height:auto;z-index:1;font-size:inherit;letter-spacing:normal;text-shadow:none}
+.district-mega-art>.district-hi-preview>img{object-fit:contain;filter:drop-shadow(0 9px 11px #06192280)}
