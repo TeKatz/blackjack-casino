@@ -61,3 +61,34 @@
 @media(max-width:600px){.district-settings-navigation{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .district-build-nav button[data-category=airport]{--district-category:#9dc8e5}.district-role-icon[data-group=airport]{color:#a7d7f0}
+
+/* Airport Builder: a compact two-mode catalog, preserving the existing tray height. */
+.district-airport-catalog-wrap[data-airport=false]{display:contents}
+.district-airport-catalog-wrap[data-airport=true]{min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.district-airport-tabs{display:flex;align-items:center;gap:5px;flex:none}
+.district-airport-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:4px 11px;min-height:26px;border:1px solid #49666b;border-radius:6px;color:#b9ccd2;background:#20333c;font-size:.81em}
+.district-airport-tabs button[aria-pressed=true]{border-color:#9bd3e8;background:#2c5365;color:#e3f5fc}
+.district-airport-tabs .district-ui-icon{width:15px;height:15px}
+.district-screen[data-playing=true] .district-airport-catalog-wrap[data-airport=true] .district-horizontal-catalog{flex:1;height:auto;min-height:0}
+.district-screen[data-playing=true] .district-horizontal-catalog>button.district-airport-blueprint-card{flex-basis:clamp(128px,10.5vw,176px);width:clamp(128px,10.5vw,176px);max-width:176px;min-width:128px;border-color:#587d8d;background:linear-gradient(145deg,#294955,#1b303a)}
+.district-screen[data-playing=true] .district-horizontal-catalog>button.district-airport-blueprint-card[aria-pressed=true]{border-color:#a6e2f5;box-shadow:inset 0 -3px #8acbe0}
+.district-airport-miniwrap{width:100%;height:100%;min-height:0;display:grid;place-items:center;overflow:hidden}
+.district-airport-minimap{display:grid;width:min(100%,120px);max-height:100%;gap:1px;padding:4px;box-sizing:border-box;border:1px solid #7d9784;background:#58774f;border-radius:4px}
+.district-airport-minimap i{display:block;min-width:0;min-height:0;background:#53636b}
+.district-airport-minimap i[data-part=airport-runway]{background:#34434a;border-block:1px solid #d5dfd9}
+.district-airport-minimap i[data-part=airport-taxiway]{background:#c9ae65}
+.district-airport-minimap i[data-part=airport-gate]{background:#94a3a6}
+.district-airport-minimap i[data-part=airport-terminal]{background:#c7e0e6}
+.district-airport-minimap i[data-part=airport-tower]{background:#6ea5c5}
+.district-airport-minimap i[data-part=road]{background:#4b5056}
+.district-airport-specs{display:flex;flex-wrap:wrap;gap:5px;color:#d0e8ed}
+.district-airport-specs span{padding:3px 6px;border-radius:4px;background:#28434c;font-size:.86em}
+.district-airport-blueprint-detail small,.district-airport-guide small{line-height:1.28;color:#b3c9c6}
+.district-airport-blueprint-detail [data-valid=true],.district-airport-guide [data-valid=true]{color:#a1e5b3}
+.district-airport-blueprint-detail [data-valid=false],.district-airport-guide [data-valid=false]{color:#f3b4a1}
+.district-airport-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
+.district-airport-checks>div{display:flex;align-items:center;gap:5px;min-width:0;font-size:.83em;color:#9eb3b7}
+.district-airport-checks>div i{font-style:normal;display:grid;place-items:center;width:17px;height:17px;flex:none;border:1px solid #61797d;border-radius:50%;font-size:10px}
+.district-airport-checks>div[data-done=true]{color:#a4e0b0}.district-airport-checks>div[data-done=true] i{border-color:#75b789;background:#254e3b}
+.district-airport-checks>div[data-current=true]{color:#f1dba0}.district-airport-checks>div[data-current=true] i{border-color:#d1b468;background:#524731}
+.district-airport-next{justify-self:start;max-width:100%;font-size:.84em;padding:4px 9px;border-radius:5px;background:#2b4d57;border:1px solid #71939e;color:#e4f3f5}

@@ -5,7 +5,7 @@ import type {Landscape} from './districtTerrain';
 import type {World,Metrics} from './districtEconomy';
 
 export const MIN_RUNWAY=8,MAX_AIRCRAFT=4;
-const MAX_RUNWAY_GRADE=.36;
+export const MAX_RUNWAY_GRADE=.36;
 const distance=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 const neighbors=(c:Cell)=>NEIGHBORS.map(d=>({x:c.x+d.x,z:c.z+d.z}));
 const same=(a:Cell,b:Cell)=>a.x===b.x&&a.z===b.z;

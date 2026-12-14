@@ -1,3 +1,4 @@
+import type {AirportBlueprintPlan,AirportGuide} from './districtAirportBuilder';
 import {airportSurface} from './districtAirport';
 import type {AirPose} from './districtAirport';
 import {isAirport,isAirportPavement} from './districtModel';
@@ -424,7 +425,7 @@ export class DistrictRenderer{
   for(const [id,batch] of batches){const mesh=this.meshes.get(id);if(mesh)this.drawBatch(mesh,batch,size);}
   this.drawBatch(this.ground,beacons,size,.065);
  }
- render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null,services?:ServiceReport,serviceKind:ServiceKind='police-station',activeService:ServiceKind|null=null,servicePreview:ServicePreview|null=null,urban?:UrbanReport,utilities?:UtilityReport,activeUtility:'power'|'water'|null=null,pendingLots:readonly Lot[]=[],zones:readonly ZoneCell[]=[],showZoning=false,zonePreview:ZonePreview|null=null,railPoses:readonly RailPose[]=[],closedCrossings:ReadonlySet<string>=new Set(),waterPoses:readonly WaterPose[]=[],airPoses:readonly AirPose[]=[]){
+ render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null,services?:ServiceReport,serviceKind:ServiceKind='police-station',activeService:ServiceKind|null=null,servicePreview:ServicePreview|null=null,urban?:UrbanReport,utilities?:UtilityReport,activeUtility:'power'|'water'|null=null,pendingLots:readonly Lot[]=[],zones:readonly ZoneCell[]=[],showZoning=false,zonePreview:ZonePreview|null=null,railPoses:readonly RailPose[]=[],closedCrossings:ReadonlySet<string>=new Set(),waterPoses:readonly WaterPose[]=[],airPoses:readonly AirPose[]=[],blueprint:AirportBlueprintPlan|null=null,airportGuide:AirportGuide|null=null){
   if(this.disposed)return;
   const gl=this.gl,canvas=this.canvas,rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
   const dpr=Math.min(Math.min(window.devicePixelRatio||1,1.5)*this.renderScale,Math.sqrt(4500000*this.renderScale*this.renderScale/(rect.width*rect.height))),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
@@ -493,7 +494,29 @@ export class DistrictRenderer{
    }
   }
   if(zonePreview){const tiles:Instance[]=zonePreview.cells.filter(c=>visible(c.x,c.z,1,terrainHeight(land,c.x,c.z))) .map((c):Instance=>({...c,turn:0,tint:c.valid?(zonePreview.tool.type==='remove'?[.87,.65,.31]:zoneColors[zonePreview.tool.type]):c.unchanged?[.47,.60,.48]:c.reason==='distance'?[.79,.25,.23]:[.47,.49,.50],lift:Math.max(WATER,cellTerrain(land,c).high)+.045}));this.drawBatch(this.ground,tiles,size,.96,false,.86);}
-  if(hover&&!roadPreview&&!zonePreview&&(mode==='normal'||mode==='influence')){
+  if(airportGuide&&!blueprint&&!roadPreview&&!zonePreview&&mode==='normal'){
+   const suggestions:Instance[]=airportGuide.highlights.filter(c=>visible(c.x,c.z,1,terrainHeight(land,c.x,c.z))).map(c=>({...c,turn:0,tint:[.35,.96,.58],lift:Math.max(WATER,cellTerrain(land,c).high)+.055}));
+   this.drawBatch(this.ground,suggestions,size,.82,false,.74);
+  }
+  if(blueprint&&mode==='normal'){
+   const invalid:Instance[]=[],existing:Instance[]=[],good:Instance[]=[];
+   for(const c of blueprint.cells){if(c.x<0||c.z<0||c.x>=size||c.z>=size||!visible(c.x,c.z,2,terrainHeight(land,c.x,c.z)))continue;
+    const mark:Instance={x:c.x,z:c.z,turn:0,tint:c.status==='ok'?[.35,.92,.57]:c.status==='existing'?[.32,.72,1]:[1,.26,.23],lift:Math.max(WATER,cellTerrain(land,c).high)+.06};
+    (c.status==='ok'?good:c.status==='existing'?existing:invalid).push(mark);
+   }
+   this.drawBatch(this.ground,good,size,.95,false,.55);this.drawBatch(this.ground,existing,size,.92,false,.75);this.drawBatch(this.ground,invalid,size,.96,false,.88);
+   const previewRoads=blueprint.previewRoads;
+   const batches=new Map<string,InstanceBatch>();
+   for(const c of blueprint.cells){if(c.status!=='ok'||!visible(c.x,c.z,2,terrainHeight(land,c.x,c.z)))continue;
+    const road=isRoad(c.kind)||isAirportPavement(c.kind),shape=isAirport(c.kind)?airportSurface(blueprint.previewCity,c):roadShape(roadMask(c,previewRoads),c.rotation),mesh=this.meshes.get(shape.id);if(!mesh)continue;
+    const key=shape.id+':'+Number(road);let batch=batches.get(key);if(!batch){batch={mesh,scale:1,road,items:[]};batches.set(key,batch);}
+    batch.items.push({x:c.x,z:c.z,turn:shape.rotation,tint:blueprint.valid?[.62,1,.76]:[.93,.78,.48],lift:road?.045:foundation(land,c.x,c.z)+.045,heights:road?roadCorners(land,c):undefined});
+   }
+   for(const b of batches.values())this.drawBatch(b.mesh,b.items,size,b.scale,b.road,.69);
+   const links:Instance[]=blueprint.connections.filter(c=>visible(c.x,c.z,1,terrainHeight(land,c.x,c.z))).map(c=>({...c,turn:0,tint:[.32,.76,1],lift:Math.max(WATER,cellTerrain(land,c).high)+.075}));
+   this.drawBatch(this.ground,links,size,.64,false,.92);
+  }
+  if(hover&&!blueprint&&!roadPreview&&!zonePreview&&(mode==='normal'||mode==='influence')){
    const occupied=occupiedCells.has(cellKey(hover))||pendingKeys.has(cellKey(hover));
    const color:readonly [number,number,number]=erase?occupied?[.74,.26,.23]:[.42,.45,.46]:!allowed?[.75,.34,.25]:[.43,.79,.53];
    for(const c of kind==='farm'?farmCells(hover):[hover])this.draw(this.ground,c.x,c.z,0,color,size,.97,Math.max(WATER,cellTerrain(land,c).high)+.025);
@@ -555,7 +578,7 @@ export class DistrictRenderer{
     else this.draw(this.ground,c.x,c.z,0,tint,size,.94,existing?roadHeight(land,c.x,c.z)+.065:Math.max(WATER,cellTerrain(land,c).high)+.09,.72);
    }
   }
-  if(!roadPreview&&!zonePreview&&hover&&kind&&kind!=='erase'&&mode==='normal'&&!occupiedCells.has(cellKey(hover))&&!pendingKeys.has(cellKey(hover))){
+  if(!blueprint&&!roadPreview&&!zonePreview&&hover&&kind&&kind!=='erase'&&mode==='normal'&&!occupiedCells.has(cellKey(hover))&&!pendingKeys.has(cellKey(hover))){
    const candidate:Lot={...hover,kind,rotation},n=neighborhood(candidate,layout.index);
    const shape=isAirport(kind)?airportSurface(city,{...hover,kind,rotation}):isRail(kind)?railShape(roadMask(hover,new Set(city.filter(hasRail).map(cellKey))),rotation):isRoad(kind)?roadShape(roadMask(hover,roads),rotation):{id:visualModel(candidate),rotation:n.zone==='nature'||isRailStation(kind)||isWaterBuilding(kind)?rotation:frontage(n)};const mesh=this.meshes.get(shape.id);
    if(mesh)this.draw(mesh,hover.x,hover.z,shape.rotation,allowed?[.78,1,.83]:[1,.49,.49],size,isAirport(kind)||isRoad(kind)||isRail(kind)||isWaterBuilding(kind)||n.zone==='nature'?1:.86,isAirportPavement(kind)||isRoad(kind)||isRail(kind)?.015:isWaterDecoration(kind)?WATER+.015:isWaterBuilding(kind)?terrainHeight(land,hover.x,hover.z)+.015:foundation(land,hover.x,hover.z)+.015,.68,isAirportPavement(kind)||isRoad(kind)||isRail(kind)?roadCorners(land,hover):undefined);

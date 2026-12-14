@@ -1,3 +1,5 @@
+import {AIRPORT_BLUEPRINTS,planAirportBlueprint,buildAirportBlueprint,airportGuide} from './districtAirportBuilder';
+import {airportPlan} from './districtAirport';
 import {describe,it,expect} from 'vitest';
 import {build,buildRoad,planRoad,planErase,eraseArea,changeTax,canExpand,decodeWorld,expand,initialWorld,loadWorld,metrics,saveWorld,tick,unlocked,placement} from './districtEconomy';
 import {FreightDispatcher,receiveFreight,projectSupplyStatus} from './districtFreight';
@@ -422,4 +424,29 @@ it('places a station and its rotated rear platform atomically and demolishes bot
  expect(eraseArea(built,{x:5,z:4},{x:5,z:4}).city).toHaveLength(0);
  const rotated=build(w,{x:5,z:5},'freight-terminal',1);
  expect(rotated.city.find(l=>l.kind==='rail-track')).toMatchObject({x:6,z:5,rotation:2,platform:true});
+});
+
+
+describe('Airport builder',()=>{
+ it('places each rotated modular layout with a route for every stand, or rejects the whole plan',()=>{
+  const anchor={x:11,z:11},base=initialWorld('sandbox',41721,24);
+  for(const blueprint of AIRPORT_BLUEPRINTS)for(let rotation=0;rotation<4;rotation++){
+   const p=planAirportBlueprint(base,blueprint.id,anchor,rotation);
+   expect(p.valid,blueprint.id+' rotation '+rotation+' '+p.reason).toBe(true);
+   const next=buildAirportBlueprint(base,blueprint.id,anchor,rotation);
+   expect(next.city.length).toBe(blueprint.lots.length);
+   expect(next.cash).toBe(base.cash);
+   const air=airportPlan(next,metrics(next));
+   expect(new Set(air.routes.map(r=>cellKey(r.gate))).size,blueprint.id+' gate access').toBe(blueprint.stands);
+   expect(airportGuide(next,air,air.routes[0].runway[0],'airport-taxiway').stage).toBe(6);
+   expect(buildAirportBlueprint(next,blueprint.id,anchor,rotation)).toBe(next);
+  }
+  const career={...initialWorld('career',41721,24),rank:8,cash:100000};
+  const p=planAirportBlueprint(career,'regional',anchor,0);
+  expect(p.valid).toBe(true);
+  expect(buildAirportBlueprint(career,'regional',anchor,0).cash).toBe(career.cash-p.cost);
+  const broke={...career,cash:p.cost-1};
+  expect(buildAirportBlueprint(broke,'regional',anchor,0)).toBe(broke);
+  expect(buildAirportBlueprint(base,'metropolitan',{x:0,z:0},0)).toBe(base);
+ });
 });
