@@ -159,10 +159,16 @@ export function lanePath(graph:TrafficGraph,route:readonly string[]):Segment[]{
  });
 }
 // Immutable path geometry is shared by trips using the same cached route.
-const lanePaths=new WeakMap<TrafficGraph,WeakMap<readonly string[],Segment[]>>();
+// Geometry is much larger than route keys. Bound both entry count and total
+// segments so very long cross-map trips cannot accumulate a large mesh cache.
+type LaneCache={paths:Map<readonly string[],Segment[]>;segments:number};
+const lanePaths=new WeakMap<TrafficGraph,LaneCache>();
 function cachedLanePath(graph:TrafficGraph,route:readonly string[]):Segment[]{
- let cache=lanePaths.get(graph);if(!cache){cache=new WeakMap();lanePaths.set(graph,cache);}
- const old=cache.get(route);if(old)return old;const path=lanePath(graph,route);cache.set(route,path);return path;
+ let cache=lanePaths.get(graph);if(!cache){cache={paths:new Map(),segments:0};lanePaths.set(graph,cache);}
+ const old=cache.paths.get(route);if(old){cache.paths.delete(route);cache.paths.set(route,old);return old;}
+ const path=lanePath(graph,route);if(path.length>6000)return path;
+ while(cache.paths.size>=96||cache.segments+path.length>6000){const oldest=cache.paths.keys().next().value;if(oldest===undefined)break;cache.segments-=cache.paths.get(oldest)!.length;cache.paths.delete(oldest);}
+ cache.paths.set(route,path);cache.segments+=path.length;return path;
 }
 export type VehiclePose={id:number;kind:VehicleKind;model?:VehicleModel;service?:ServiceKind;bus?:boolean;x:number;z:number;turn:number;tint:readonly [number,number,number]};
 type Agent=Trip&{id:number;segments:Segment[];index:number;progress:number;speed:number;wait:number;reserved:string[];tail:string|null;elapsed:number;previous:VehiclePose;current:VehiclePose;nextClaimKeys?:string[]};
