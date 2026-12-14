@@ -100,7 +100,7 @@ function segments(r:AirportRoute,w:World):Segment[]{
  const outside=(c:Cell,dir:number,alt:number):Point=>({x:dx?dx*dir>0?w.size+3:-4:c.x,z:dz?dz*dir>0?w.size+3:-4:c.z,height:alt});
  const approach:Point={x:first.x-dx*5,z:first.z-dz*5,height:start.height+1.25},takeoff:Point={x:first.x-dx*5,z:first.z-dz*5,height:start.height+1.65};
  const taxi=groundPath(r.taxi),reverse=[...taxi].reverse(),park=taxi[taxi.length-1];
- const length=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
+ const length=(a:Cell,b:Cell)=>Math.hypot(a.x-b.x,a.z-b.z);
  const runwayLength=strip.length-1,gateHeading=heading(taxi[taxi.length-2],park);
  return [
   {phase:'approach',points:[outside(first,-1,start.height+6),approach,start],duration:Math.max(5,length(outside(first,-1,0),start)/12),heading:heading(approach,start)},
