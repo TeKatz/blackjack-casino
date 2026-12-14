@@ -8,7 +8,10 @@ import {chapterCareer,chapterReached,chapterBuildingAvailable} from './districtC
 export type UrbanReport={values:ReadonlyMap<string,number>;average:number;recreation:number;dense:number;eligible:number};
 const upgrades:Partial<Record<Kind,Kind>>={'house-f':'apartment-tower','house-g':'apartment-tower','apartment-tower':'residential-skyscraper',office:'office-tower','office-tower':'business-skyscraper'};
 export const autoDevelopment=(w:World)=>w.autoDevelopment??w.mode==='career';
+const landValueCache=new WeakMap<City,WeakMap<ServiceReport,UrbanReport>>();
 export function landValues(city:City,services:ServiceReport):UrbanReport{
+ let cache=landValueCache.get(city);if(!cache){cache=new WeakMap();landValueCache.set(city,cache);}
+ const old=cache.get(services);if(old)return {...old};
  const layout=analyzeCity(city),values=new Map<string,number>();let sum=0,recreation=0,dense=0;
  for(const n of layout.lots.values()){
   const kind=n.lot.kind;if(isRecreation(kind)||kind==='park')recreation++;
@@ -19,7 +22,7 @@ export function landValues(city:City,services:ServiceReport):UrbanReport{
   const value=Math.round(Math.max(0,Math.min(100,30+(n.roads?24:0)+(n.green?14:0)+(n.recreation?12:0)+(n.commerce?8:0)+Math.min(10,n.same*3)+bonus-Math.min(24,n.industry*7))));
   values.set(key,value);sum+=value;
  }
- return {values,average:values.size?Math.round(sum/values.size):0,recreation,dense,eligible:0};
+ const report={values,average:values.size?Math.round(sum/values.size):0,recreation,dense,eligible:0};cache.set(services,report);return {...report};
 }
 export function eligibleDevelopment(w:World,m:Pick<Metrics,'population'|'employment'|'market'|'urban'>):Lot[]{
  const layout=analyzeCity(accessCity(w.city,w.zones)),result:Lot[]=[];

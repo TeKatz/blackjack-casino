@@ -245,21 +245,25 @@ function freightTrain(w:World,plan:RailPlan,active:readonly Shipment[],busy:Read
  return preferProject?projectBest??best:best??projectBest;
 }
 export class DistrictRail{
+ private validatedNetwork:RailNetwork|null=null;private validatedStations:RailPlan['stations']|null=null;private validatedRoutes=new WeakMap<Train,readonly Cell[]>();
  private trains:Train[]=[];private last:number|null=null;private clock=0;private turn=0;private riders=0;private goods=0;private completed=0;private eligible=false;private lineCursor=0;private freightTurn=0;private gates=new Set<string>();
  get closedCrossings():ReadonlySet<string>{return this.gates;}
  get activeShipments():readonly Shipment[]{return this.trains.flatMap(t=>t.cargo?[t.cargo]:[]);}
  get active(){return this.eligible||this.trains.length>0;}
  get stats():RailStats{return {active:this.trains.length,riders:this.riders,goods:this.goods,completed:this.completed,stationKeys:[...new Set(this.trains.flatMap(t=>[t.from.key,t.to.key,...(t.stops??[]).map(s=>s.station.key)]))].sort(),stoppedStationKeys:[...new Set(this.trains.flatMap(t=>t.dwell>0?[t.cycle?t.stops![(t.nextStop+t.stops!.length-1)%t.stops!.length].station.key:t.to.key]:[]))].sort()};}
- reset(){this.trains=[];this.last=null;this.clock=0;this.turn=0;this.riders=0;this.goods=0;this.completed=0;this.eligible=false;this.gates.clear();this.lineCursor=0;this.freightTurn=0;}
+ reset(){this.validatedNetwork=null;this.validatedStations=null;this.validatedRoutes=new WeakMap();this.trains=[];this.last=null;this.clock=0;this.turn=0;this.riders=0;this.goods=0;this.completed=0;this.eligible=false;this.gates.clear();this.lineCursor=0;this.freightTurn=0;}
  advance(now:number,w:World,plan:RailPlan,enabled:boolean,paused:boolean,roadCargo:readonly Shipment[],arrive:(cargo:Shipment)=>boolean,roadOccupied:ReadonlySet<string>=new Set()):readonly RailPose[]{
   if(!enabled){this.reset();return [];}
   this.eligible=plan.lines.length>0||plan.stations.some(s=>s.lot.kind==='freight-terminal')&&(plan.stations.filter(s=>s.lot.kind==='freight-terminal').length>=2||plan.network.gateways.length>0);
-  const actualNetwork=railNetwork(accessCity(w.city,w.zones),w.size),operational=new Set(plan.stations.map(s=>s.key));
+  const actualNetwork=railNetwork(accessCity(w.city,w.zones),w.size);
+   if(this.validatedNetwork!==actualNetwork||this.validatedStations!==plan.stations){this.validatedNetwork=actualNetwork;this.validatedStations=plan.stations;this.validatedRoutes=new WeakMap();}
+   const operational=new Set(plan.stations.map(s=>s.key));
   const usable=(station:Station)=>station.external?actualNetwork.gateways.some(s=>s.key===station.key):operational.has(station.key)&&actualNetwork.stations.some(s=>s.key===station.key&&s.tracks.some(k=>station.tracks.includes(k)));
   const routeValid=(t:Train)=>t.route.every((c,i)=>{const a=actualNetwork.tracks.get(cellKey(c));return !!a&&a.cell.rail===(c as Lot).rail&&a.cell.platform===(c as Lot).platform&&(!i||a.neighbors.includes(cellKey(t.route[i-1])))&&(!t.cycle||i!==0||a.neighbors.includes(cellKey(t.route[t.route.length-1])));});
   const valid:Train[]=[];
-  for(const t of this.trains){if(!usable(t.from)||!usable(t.to)||!routeValid(t)||t.stops?.some(s=>!usable(s.station)))continue;
-   if(valid.some(o=>o.cycle!==t.cycle||!t.cycle?o.route.some(c=>t.route.some(p=>cellKey(p)===cellKey(c))):false))continue;valid.push(t);
+  for(const t of this.trains){if(this.validatedRoutes.get(t)!==t.route){if(!usable(t.from)||!usable(t.to)||!routeValid(t)||t.stops?.some(s=>!usable(s.station)))continue;this.validatedRoutes.set(t,t.route);}
+   // Spawn admission already prevents overlapping unrelated circuits; reversing a consist preserves its occupied route.
+    valid.push(t);
   }
   this.trains=valid;
   const tail=(t:Train)=>(t.models.length-1)*.59+.40;

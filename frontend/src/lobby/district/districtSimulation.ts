@@ -25,6 +25,7 @@ export class DistrictSimulation {
  private worker:Worker|null=null;
  private pending:Pending|null=null;
  private remote:World|null=null;
+ private lastWire:WirePlan|null=null;
  private rail:RailNetwork|null=null;
  private water:WaterNetwork|null=null;
  private id=0;
@@ -34,6 +35,10 @@ export class DistrictSimulation {
  error='';
  waitMs=0;
  syncMs=0;
+ workerCpuMs=0;
+ sendMs=0;
+ receiveMs=0;
+ get transferMs(){return Math.max(0,this.waitMs-this.workerCpuMs);}
  constructor(){
   try{
    this.worker=new Worker(new URL('./districtSimulation.worker.ts',import.meta.url),{type:'module'});
@@ -60,7 +65,7 @@ export class DistrictSimulation {
   const id=++this.id;
   this.pending={id,base:w,live:w,events:[],invalid:false,started:performance.now(),resolve};
   const request:SimulationRequest={id,patch:worldPatch(this.remote,w),seconds,roadBudget};
-  try{this.worker.postMessage(request);return true;}catch(error){this.fail(error instanceof Error?error.message:String(error));return false;}
+  try{const start=performance.now();this.worker.postMessage(request);this.sendMs=performance.now()-start;return true;}catch(error){this.fail(error instanceof Error?error.message:String(error));return false;}
  }
  private decodePlan(wire:WirePlan):SimulationPlan{
   const {railNetwork,waterNetwork,railway,waterways,...rest}=wire;
@@ -77,12 +82,15 @@ export class DistrictSimulation {
  private receive(message:SimulationResponse){
   const p=this.pending;if(!p||message.id!==p.id)return;
   if('error' in message){this.fail(message.error);return;}
-  let result:SimulationResult;
+  let result:SimulationResult;const receiveStart=performance.now();
   try{
-   const world=applyWorldPatch(p.base,message.patch),plan=this.decodePlan(message.plan);
-   this.remote=world;result={world,plan,changes:message.changes,tickMs:message.tickMs};
+   const wire={...this.lastWire,...message.plan} as WirePlan;
+    wire.railNetwork=message.plan.railNetwork;wire.waterNetwork=message.plan.waterNetwork;
+    const world=applyWorldPatch(p.base,message.patch),plan=this.decodePlan(wire);
+    this.lastWire=wire;
+   this.remote=world;result={world,plan,changes:message.changes,tickMs:message.tickMs,economy:message.economy};
   }catch(error){this.fail(error instanceof Error?error.message:String(error));return;}
-  this.waitMs=performance.now()-p.started;
+  this.receiveMs=performance.now()-receiveStart;this.workerCpuMs=message.workerCpuMs;this.waitMs=performance.now()-p.started;
   // Reconciliation is performed by commit(), synchronously inside resolve,
   // while the pending transaction is still accessible.
   try{p.resolve(result,this.waitMs);}finally{if(this.pending===p)this.pending=null;}
@@ -99,8 +107,8 @@ export class DistrictSimulation {
  }
  private fail(message:string){
   this.failed=true;this.error=message;this.worker?.terminate();this.worker=null;
-  const p=this.pending;this.pending=null;this.remote=null;this.rail=null;this.water=null;
+  const p=this.pending;this.pending=null;this.remote=null;this.rail=null;this.water=null;this.lastWire=null;
   p?.resolve(null,0);
  }
- dispose(){this.worker?.terminate();this.worker=null;this.pending=null;this.remote=null;this.rail=null;this.water=null;}
+ dispose(){this.worker?.terminate();this.worker=null;this.pending=null;this.remote=null;this.rail=null;this.water=null;this.lastWire=null;}
 }

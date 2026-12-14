@@ -10,12 +10,13 @@ export type BusLine={key:string;from:Lot;to:Lot;route:readonly string[];reverse:
 export type BusStats={active:number;riders:number;completed:number};
 export const initialBusStats=():BusStats=>({active:0,riders:0,completed:0});
 const distance=(a:Lot,b:Lot)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
-const cache=new WeakMap<World,{population:PopulationReport;budget:number;result:{lines:BusLine[];roadPopulation:PopulationReport}}>();
+const cache=new WeakMap<ReturnType<typeof trafficGraph>,{population:PopulationReport;budget:number;result:{lines:BusLine[];roadPopulation:PopulationReport}}>();
 export function busPlan(w:World,population:PopulationReport,roadAgentBudget=250):{lines:BusLine[];roadPopulation:PopulationReport}{
- const old=cache.get(w);if(old?.population===population&&old.budget===roadAgentBudget)return old.result;
+ 
  const city=accessCity(w.city,w.zones),graph=trafficGraph(networkCity(city,w.size));
+ const old=cache.get(graph);if(old?.population===population&&old.budget===roadAgentBudget)return old.result;
  const stops=city.filter(l=>l.kind==='bus-stop').map(l=>({lot:l,roads:accessRoadKeys(city,l).filter(k=>graph.roads.has(k))})).filter(s=>s.roads.length);
- const budget=busAgentBudget(population.residents,graph.roads.size,stops.length,roadAgentBudget),empty={lines:[],roadPopulation:population};if(stops.length<2||!population.commutes.length){cache.set(w,{population,budget:roadAgentBudget,result:empty});return empty;}
+ const budget=busAgentBudget(population.residents,graph.roads.size,stops.length,roadAgentBudget),empty={lines:[],roadPopulation:population};if(stops.length<2||!population.commutes.length){cache.set(graph,{population,budget:roadAgentBudget,result:empty});return empty;}
  const nearbyCache=new Map<string,Stop[]>();
  const nearby=(stop:Stop):Stop[]=>{
   const key=cellKey(stop.lot),old=nearbyCache.get(key);if(old)return old;
@@ -49,5 +50,5 @@ export function busPlan(w:World,population:PopulationReport,roadAgentBudget=250)
  let weight=0,diverted=0;
  const commutes=population.commutes.flatMap(pair=>{const taken=served.get(pair)??0,workers=pair.workers-taken;diverted+=taken;if(!workers)return [];weight+=workers;return [{...pair,workers,weight}];});
  const roadPopulation:PopulationReport=diverted?{...population,commutes,commuteWeight:weight,commutingWorkers:Math.max(0,population.commutingWorkers-diverted)}:population;
- const result={lines,roadPopulation};cache.set(w,{population,budget:roadAgentBudget,result});return result;
+ const result={lines,roadPopulation};cache.set(graph,{population,budget:roadAgentBudget,result});return result;
 }
