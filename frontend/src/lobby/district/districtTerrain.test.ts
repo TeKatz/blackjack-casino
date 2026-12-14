@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {initialWorld,newWorld,build,buildRoad,planRoad,eraseArea,placement,buyParcel,canBuyParcel,decodeWorld,expansionCost,ownsCell} from './districtEconomy';
 import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,WATER_DEPTH,parcelSize,parcelCenter,START_PARCEL,WATER,terrainHeight,terrainBlend,terrainNormal,cellTerrain,roadHeight,roadCorners,roadDeckCorners,pickTerrain,parcelOf,clipWaterTriangle,parcelBorders} from './districtTerrain';
-import {cameraBasis,at,ROAD_LEVEL_HEIGHT} from './districtModel';
+import {cameraBasis,at,ROAD_LEVEL_HEIGHT,roadNeighbor,cellKey} from './districtModel';
 import {waterSite} from './districtWaterNetwork';
 describe('Beyond the Horizon',()=>{
  it('expands new cities with gentle buildable plains and consistent navigable shores without changing old maps',()=>{
@@ -118,4 +118,32 @@ it('builds and saves separate road levels with ramps and removes only the select
  expect(decodeWorld(JSON.stringify(w),'sandbox')).toEqual(w);
  const erased=eraseArea(w,{x:5,z:5},{x:5,z:5},1);
  expect(at(erased.city,{x:5,z:5,level:1})).toBeUndefined();expect(at(erased.city,{x:5,z:5})?.kind).toBe('road');
+});
+
+it('plans ascending and descending drags atomically, including converting a straight road to a ramp',()=>{
+ let w=initialWorld('sandbox',41721,12);
+ w=buildRoad(w,{x:2,z:5},{x:3,z:5},'road');
+ const start={x:2,z:5},end={x:8,z:5};
+ const plan=planRoad(w,start,end,'road',false,0,{level:0,endLevel:2});
+ expect(plan.valid).toBe(true);
+ expect(plan.cells.filter(c=>c.ramp!==undefined)).toHaveLength(2);
+ expect(plan.cells[0].level??0).toBe(0);
+ expect(plan.cells.at(-1)?.level).toBe(2);
+ const built=buildRoad(w,start,end,'road',0,false,{level:0,endLevel:2});
+ expect(built).not.toBe(w);
+ expect(at(built.city,{x:3,z:5})?.ramp).toBe(0);
+ for(let i=0;i<plan.cells.length-1;i++){
+  const lot=at(built.city,plan.cells[i])!;
+  expect(cellKey(roadNeighbor(built.city,lot,0)!)).toBe(cellKey(plan.cells[i+1]));
+ }
+ const descent=planRoad(built,{x:8,z:5},{x:8,z:9},'road',false,0,{level:2,endLevel:0});
+ expect(descent.valid).toBe(true);
+ expect(descent.cells.filter(c=>c.ramp!==undefined).map(c=>c.ramp)).toEqual([3,3]);
+ const down=buildRoad(built,{x:8,z:5},{x:8,z:9},'road',0,false,{level:2,endLevel:0});
+ expect(at(down.city,{x:8,z:9})?.kind).toBe('road');
+ expect(decodeWorld(JSON.stringify(down),'sandbox')).toEqual(down);
+ expect(planRoad(w,{x:2,z:5},{x:2,z:5},'road',false,0,{level:0,endLevel:2}).valid).toBe(false);
+ const junction=buildRoad(w,{x:3,z:4},{x:3,z:5},'road');
+ const unsafe=planRoad(junction,{x:3,z:5},{x:4,z:5},'road',false,0,{level:0,ramp:true});
+ expect(unsafe.valid).toBe(false);
 });

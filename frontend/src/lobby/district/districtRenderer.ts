@@ -150,6 +150,8 @@ export class DistrictRenderer{
  private textures:WebGLTexture[]=[];
  private buffers:WebGLBuffer[]=[];
  private ground:Mesh;
+ private roadGhostOutline:Mesh;
+ private roadGhostPillar:Mesh;
  private landTexture:WebGLTexture;
  private staticCache:{city:City;key:string;lots:Map<number,StaticLot[]>;roads:Set<string>}|null=null;
  private terrainCache:{key:string;chunks:TerrainChunk[];trees:Cell[]}|null=null;
@@ -184,6 +186,18 @@ export class DistrictRenderer{
   this.landTexture=this.makeLandTexture();
   const plane=[[-.49,0,-.49],[.49,0,-.49],[.49,0,.49],[-.49,0,-.49],[.49,0,.49],[-.49,0,.49]].flatMap(v=>[...v,0,0,0,1,0]);
   this.ground=this.mesh(new Float32Array(plane),white);
+  // Construction guides are untextured UI geometry, not new city assets.
+  const quad=(p:number[][],normal:number[])=>[0,1,2,0,2,3].flatMap(i=>[...p[i],0,0,...normal]);
+  const strip=(x0:number,z0:number,x1:number,z1:number)=>quad([[x0,0,z0],[x1,0,z0],[x1,0,z1],[x0,0,z1]],[0,1,0]);
+  this.roadGhostOutline=this.mesh(new Float32Array([...strip(-.49,-.49,.49,-.435),...strip(-.49,.435,.49,.49),...strip(-.49,-.435,-.435,.435),...strip(.435,-.435,.49,.435)]),white);
+  const a=.12;
+  this.roadGhostPillar=this.mesh(new Float32Array([
+   ...quad([[-a,1,-a],[a,1,-a],[a,1,a],[-a,1,a]],[0,1,0]),
+   ...quad([[-a,0,-a],[-a,1,-a],[-a,1,a],[-a,0,a]],[-1,0,0]),
+   ...quad([[a,0,a],[a,1,a],[a,1,-a],[a,0,-a]],[1,0,0]),
+   ...quad([[a,0,-a],[a,1,-a],[-a,1,-a],[-a,0,-a]],[0,0,-1]),
+   ...quad([[-a,0,a],[-a,1,a],[a,1,a],[a,0,a]],[0,0,1])
+  ]),white);
  }
  private texture(){const gl=this.gl,t=gl.createTexture();if(!t)throw Error('Texture allocation failed');this.textures.push(t);gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;}
  private makeLandTexture(){
@@ -632,10 +646,34 @@ export class DistrictRenderer{
   }else if(roadPreview&&isRoad(roadPreview.kind)){
    const routeKind=roadPreview.kind,cached=roadPreviewCities.get(roadPreview);let planned:City;
    if(cached?.city===city)planned=cached.planned;else{const additions:Lot[]=roadPreview.cells.filter(c=>c.status==='ok').map(c=>({x:c.x,z:c.z,kind:routeKind,rotation,...(c.level?{level:c.level}:{}),...(c.ramp!==undefined?{ramp:c.ramp}:{})})),keys=new Set(additions.map(cellKey));planned=[...city.filter(l=>!keys.has(cellKey(l))),...additions];roadPreviewCities.set(roadPreview,{city,planned});}
-   for(const c of roadPreview.cells){const lot:Lot={...c,kind:routeKind,rotation},good=c.status==='ok',existing=c.status==='existing',mask=c.ramp!==undefined?(1<<c.ramp)|(1<<((c.ramp+2)%4)):roadConnectionMask(planned,lot),shape=roadShape(mask,rotation),mesh=this.meshes.get(shape.id),tint:Color=good?[.42,.94,.52]:existing?[.51,.79,1]:[1,.26,.24];
-    if(good&&mesh)this.draw(mesh,c.x,c.z,shape.rotation,tint,size,1,.045,.78,roadDeckCorners(land,lot));
-    else this.draw(this.ground,c.x,c.z,0,tint,size,.94,.075,.72,roadDeckCorners(land,lot));
+   const outlines:Instance[]=[],footprints:Instance[]=[];
+   for(const c of roadPreview.cells){
+    const original=c.status==='existing'?at(planned,c):undefined,lot:Lot=original??{...c,kind:routeKind,rotation};
+    const h=roadDeckCorners(land,lot),deck=roadHeight(land,c.x,c.z)+roadElevation(lot);
+    const good=c.status==='ok',existing=c.status==='existing',mask=lot.ramp!==undefined?(1<<lot.ramp)|(1<<((lot.ramp+2)%4)):roadConnectionMask(planned,lot);
+    const shape=roadShape(mask,rotation),mesh=this.meshes.get(shape.id),tint:Color=good?[.42,.98,.69]:existing?[.51,.79,1]:[1,.26,.24];
+    if(!visible(c.x,c.z,3,deck))continue;
+    const raised=roadLevel(lot)>0||lot.ramp!==undefined||c.bridge;
+    if(raised){
+     const ground=cellTerrain(land,c),base=Math.max(WATER,terrainHeight(land,c.x,c.z));
+     // Ground projection makes the selected level spatially legible.
+     footprints.push({x:c.x,z:c.z,turn:0,tint,lift:base+.035});
+     const clear=!isPublicRoute(lot,worldSize(land))&&(!roadLevel(lot)||!at(planned,{x:c.x,z:c.z,level:0})&&(roadLevel(lot)===1||!at(planned,{x:c.x,z:c.z,level:1})));
+     if(good&&clear&&(!ground.wet||!roadLevel(lot))&&deck-base>.14)this.draw(this.roadGhostPillar,c.x,c.z,0,tint,size,Math.max(.05,deck-base-.11),base,.63);
+     // Bridge model matches the actual deck; corners retain the road shape.
+     const bridge=this.meshes.get('road-bridge-deck');
+     if(good&&bridge&&(mask===5||mask===10))this.draw(bridge,c.x,c.z,shape.rotation,tint,size,1,.025,.75,h);
+    }
+    if(good&&mesh)this.draw(mesh,c.x,c.z,shape.rotation,tint,size,1,.065,.88,h);
+    else this.draw(this.ground,c.x,c.z,0,tint,size,.94,.085,.65,h);
+    outlines.push({x:c.x,z:c.z,turn:0,tint,lift:.095,heights:h});
    }
+   this.drawBatch(this.roadGhostOutline,footprints,size,1,false,.48);
+   // The thin outline stays visible even behind an existing overpass or
+   // building. The actual ghost meshes remain depth-tested for spatial context.
+   gl.disable(gl.DEPTH_TEST);
+   this.drawBatch(this.roadGhostOutline,outlines,size,1,true,.96);
+   gl.enable(gl.DEPTH_TEST);
   }else if(roadPreview){
    const rail=roadPreview.kind==='rail-track',combined=rail?new Set(city.filter(hasRail).map(cellKey)):new Set(roads);for(const c of roadPreview.cells)if(c.status==='ok'||c.status==='existing')combined.add(cellKey(c));
    for(const c of roadPreview.cells){

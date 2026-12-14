@@ -1,6 +1,6 @@
 import {initialResearch,decodeResearch,researchAvailable,researchCenter,researchRemaining} from './districtResearch';
 import type {ResearchState} from './districtResearch';
-import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,isOriginalGateway,isPublicRoute,isPublicRail,accessCity,accessLinks,isRail,hasRail,roadAllows,roadLevel,roadEdgeLevel,hasOverhead,railAllows,isRailStation,stationLots,stationAnchor,stationTrackCell,isWaterBuilding,isWaterDecoration,isShoreBuilding,isDistrictIndustry,isResearch,researchCells,researchAnchor,isService,serviceRules,serviceTier,nextServiceTier} from './districtModel';
+import {at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,isOriginalGateway,isPublicRoute,isPublicRail,networkCity,accessCity,accessLinks,isRail,hasRail,roadAllows,roadLevel,roadEdgeLevel,roadNeighbor,hasOverhead,railAllows,isRailStation,stationLots,stationAnchor,stationTrackCell,isWaterBuilding,isWaterDecoration,isShoreBuilding,isDistrictIndustry,isResearch,researchCells,researchAnchor,isService,serviceRules,serviceTier,nextServiceTier} from './districtModel';
 import type {Cell,City,Kind,Lot,ServiceTier} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 import {populationReport} from './districtPopulation';
@@ -172,8 +172,8 @@ export function build(w:World,cell:Cell,kind:Kind|'erase',rotation=0):World{
  return clearZones({...next,population:Math.min(w.population,metrics(next).capacity)},new Set((kind==='farm'?farmCells(cell):kind!=='erase'&&isRailStation(kind)?stationLots({...cell,kind,rotation:r}):farm?farmCells(farm):[cell]).map(cellKey)));
 }
 export type RoadPreviewCell=Cell&{status:Placement|'existing';crossing?:0|1;ramp?:RoadDirection;bridge?:boolean};
-export type RoadPlan={kind:RouteBuildKind;cells:RoadPreviewCell[];cost:number;count:number;valid:boolean;rotation?:number;level?:RoadLevel};
-export type RoadBuildOptions={level:RoadLevel;ramp?:boolean};
+export type RoadPlan={kind:RouteBuildKind;cells:RoadPreviewCell[];cost:number;count:number;valid:boolean;rotation?:number;level?:RoadLevel;endLevel?:RoadLevel};
+export type RoadBuildOptions={level:RoadLevel;ramp?:boolean;endLevel?:RoadLevel};
 export function roadPath(start:Cell,end:Cell,alternate=false):Cell[]{
  const cells:Cell[]=[{...start}],p={...start};
  const xFirst=(Math.abs(end.x-start.x)>=Math.abs(end.z-start.z))!==alternate;
@@ -183,34 +183,83 @@ export function roadPath(start:Cell,end:Cell,alternate=false):Cell[]{
 // Elevated decks are independent of ground occupancy. A ramp owns both
 // vertical edge heights but is stored on the lower layer for stable keys.
 const roadPrice=(c:RoadPreviewCell,kind:RoadKind)=>Math.ceil(building(kind).cost*(1+roadLevel(c)*.65+(c.ramp!==undefined?.8:0)+(c.bridge?.35:0)));
+// Plan a continuous route using edge heights, not just the height of each
+// tile. A mixed-height drag retains its starting level; ramps go on straight
+// interior tiles so both endpoints and corners remain usable.
 function stackedRoadPlan(w:World,start:Cell,end:Cell,kind:RoadKind,alternate:boolean,rotation:number,options:RoadBuildOptions):RoadPlan{
- const level=options.level,dx=end.x-start.x,dz=end.z-start.z;
- const direction=(dx||dz?(Math.abs(dx)>=Math.abs(dz)?dx>=0?0:2:dz>=0?1:3):((rotation%4)+4)%4) as RoadDirection;
- const path=options.ramp?[start]:roadPath(start,end,alternate),cells:RoadPreviewCell[]=[];
- let valid=true,cost=0,count=0;
- const occupied=occupiedCity(w);
- for(const p of path){
-  const c:Cell={x:p.x,z:p.z,...(level?{level}:{})},old=at(occupied,c),ground=at(occupied,{x:c.x,z:c.z}),lower=level?at(occupied,{x:c.x,z:c.z,level:(level-1) as RoadLevel}):undefined;
-  const terrain=validCell(c,w.size)?cellTerrain(w,c):undefined;
-  const ramp=options.ramp?direction:undefined,cell:RoadPreviewCell={...c,status:'ok',...(ramp!==undefined?{ramp}:{}),...(terrain?.wet?{bridge:true}:{})};
-  const upper=level<2?at(occupied,{x:c.x,z:c.z,level:(level+1) as RoadLevel}):undefined;
+ const level=options.level,endLevel=options.ramp?Math.min(2,level+1) as RoadLevel:options.endLevel??level;
+ const path=roadPath({x:start.x,z:start.z},{x:end.x,z:end.z},alternate),occupied=occupiedCity(w),network=networkCity(occupied,w.size);
+ const cells:RoadPreviewCell[]=[];let valid=true,cost=0,count=0;
+ const direction=(a:Cell,b:Cell)=>NEIGHBORS.findIndex(d=>d.x===b.x-a.x&&d.z===b.z-a.z) as RoadDirection;
+ const inspect=(p:Cell,h:RoadLevel,ramp?:RoadDirection):RoadPreviewCell=>{
+  const c:Cell={x:p.x,z:p.z,...(h?{level:h}:{})},old=at(occupied,c),ground=at(occupied,{x:c.x,z:c.z}),lower=h?at(occupied,{x:c.x,z:c.z,level:(h-1) as RoadLevel}):undefined;
+  const terrain=validCell(c,w.size)?cellTerrain(w,c):undefined,upper=h<2?at(occupied,{x:c.x,z:c.z,level:(h+1) as RoadLevel}):undefined;
+  const cell:RoadPreviewCell={...c,status:'ok',...(ramp!==undefined?{ramp}:{}),...(terrain?.wet?{bridge:true}:{})};
   if(!terrain)cell.status='outside';
   else if(!ownsCell(w,c))cell.status='land';
-  else if(!unlocked(w,kind)||options.ramp&&level===2)cell.status='locked';
+  else if(!unlocked(w,kind)||ramp!==undefined&&h===2)cell.status='locked';
   else if(!terrain.roadable)cell.status='slope';
-  else if(level===0&&isPublicRoute(c,w.size))cell.status='occupied';
-  else if(level>0&&ground&&!isRoad(ground.kind)&&!isRail(ground.kind))cell.status='occupied';
+  else if(h===0&&isPublicRoute(c,w.size))cell.status=ramp===undefined&&isGateway(c,w.size)?'existing':'occupied';
+  else if(h>0&&ground&&!isRoad(ground.kind)&&!isRail(ground.kind))cell.status='occupied';
   else if(lower?.ramp!==undefined||ramp!==undefined&&upper)cell.status='occupied';
-  else if(old)cell.status=isRoad(old.kind)&&old.ramp===ramp&&!old.platform?'existing':'occupied';
-  if(cell.status==='ok'){const price=roadPrice(cell,kind);if(w.mode==='career'&&cost+price>w.cash)cell.status='funds';else{cost+=price;count++;}}
-  if(cell.status!=='ok'&&cell.status!=='existing')valid=false;
-  cells.push(cell);
+  else if(old){
+   if(!isRoad(old.kind)||old.platform)cell.status='occupied';
+   else if(old.ramp===ramp)cell.status='existing';
+   else if(ramp!==undefined&&old.ramp===undefined&&old.rail===undefined&&
+    // Upgrading a straight road is legal, but never silently remove a side junction.
+    !NEIGHBORS.some((_,i)=>i!==ramp&&i!==(ramp+2)%4&&roadNeighbor(network,old,i)))cell.status='ok';
+   else cell.status='occupied';
+  }
+  return cell;
+ };
+ const usable=(c:RoadPreviewCell)=>c.status==='ok'||c.status==='existing';
+ const delta=endLevel-level,step=Math.sign(delta);
+ // Find the earliest feasible straight transition(s). Backtracking at most
+ // twice handles a blocked early ramp without discarding the whole drag.
+ const candidates=path.map((_,i)=>i).filter(i=>i>0&&i<path.length-1&&direction(path[i-1],path[i])===direction(path[i],path[i+1]));
+ let transition:number[]|null=null;
+ const make=(indices:readonly number[])=>{
+  let h=level;
+  return path.map((p,i)=>{
+   if(indices.includes(i)){const travel=direction(path[i-1],p),lower=Math.min(h,h+step) as RoadLevel,ramp=(step>0?travel:(travel+2)%4) as RoadDirection;h=(h+step) as RoadLevel;return inspect(p,lower,ramp);}
+   return inspect(p,h);
+  });
+ };
+ if(options.ramp){
+  const uphill=path.length>1?direction(path[0],path[1]):((rotation%4)+4)%4 as RoadDirection;
+  cells.push(inspect(path[0],level,uphill));
+  for(const p of path.slice(1))cells.push(inspect(p,endLevel));
+ }else if(delta){
+  // Test at most O(n^2) pairs only for a two-level change. Validate each
+  // candidate segment independently so normal drags stay inexpensive.
+  const first:RoadPreviewCell[]=path.map(p=>inspect(p,level)),last=path.map(p=>inspect(p,endLevel));
+  const prefix=[0],suffix=new Array<number>(path.length+1).fill(0);
+  for(let i=0;i<path.length;i++)prefix.push(prefix[i]+Number(!usable(first[i])));
+  for(let i=path.length-1;i>=0;i--)suffix[i]=suffix[i+1]+Number(!usable(last[i]));
+  const middle=path.map(p=>inspect(p,(level+step) as RoadLevel)),middlePrefix=[0];
+  for(const c of middle)middlePrefix.push(middlePrefix[middlePrefix.length-1]+Number(!usable(c)));
+  const rampAt=(i:number,h:RoadLevel)=>{const d=direction(path[i-1],path[i]);return inspect(path[i],Math.min(h,h+step) as RoadLevel,(step>0?d:(d+2)%4) as RoadDirection);};
+  for(const i of candidates){
+   if(prefix[i]||!usable(rampAt(i,level)))continue;
+   if(Math.abs(delta)===1){if(!suffix[i+1]){transition=[i];break;}}
+   else for(const j of candidates){if(j<=i||middlePrefix[j]-middlePrefix[i+1]||suffix[j+1]||!usable(rampAt(j,(level+step) as RoadLevel)))continue;transition=[i,j];break;}
+   if(transition)break;
+  }
+  if(transition)cells.push(...make(transition));
+  else {valid=false;const fallback=candidates.slice(0,Math.abs(delta));cells.push(...make(fallback));if(cells.every(usable)&&cells.length)cells[cells.length-1].status='occupied';}
+ }else cells.push(...path.map(p=>inspect(p,level)));
+ // Compare actual edge heights, including existing ramps and public roads.
+ const actual=(c:RoadPreviewCell):Lot=>c.status==='existing'?(at(network,c)??{...c,kind,rotation}):{...c,kind,rotation};
+ for(let i=1;i<cells.length;i++){const a=cells[i-1],b=cells[i];if(!usable(a)||!usable(b))continue;const d=direction(a,b),h=roadEdgeLevel(actual(a),d);if(h===null||h!==roadEdgeLevel(actual(b),(d+2)%4)){valid=false;if(b.status==='ok')b.status='occupied';else if(a.status==='ok')a.status='occupied';}}
+ for(const c of cells){
+  if(c.status==='ok'){const price=roadPrice(c,kind);if(w.mode==='career'&&cost+price>w.cash)c.status='funds';else{cost+=price;count++;}}
+  if(!usable(c))valid=false;
  }
- return {kind,cells,cost:w.mode==='sandbox'?0:cost,count,valid,level};
+ return {kind,cells,cost:w.mode==='sandbox'?0:cost,count,valid,level,endLevel};
 }
 export function planRoad(w:World,start:Cell,end:Cell,kind:RouteBuildKind,alternate=false,rotation=0,options:RoadBuildOptions={level:0}):RoadPlan{
  if(kind==='erase')return planErase(w,start,end,options.level);
- if(isRoad(kind)&&(options.level||options.ramp))return stackedRoadPlan(w,start,end,kind,alternate,rotation,options);
+ if(isRoad(kind)&&(options.level||options.ramp||options.endLevel!==undefined&&options.endLevel!==options.level))return stackedRoadPlan(w,start,end,kind,alternate,rotation,options);
  if(kind==='airport-runway'||kind==='airport-taxiway'){
   const cells:RoadPreviewCell[]=[],r=kind==='airport-runway'&&(start.x!==end.x||start.z!==end.z)?(Math.abs(end.x-start.x)>=Math.abs(end.z-start.z)?1:0):rotation;
   if(!validCell(start,w.size)||!validCell(end,w.size))return {kind,cells,cost:0,count:0,valid:false,rotation:r};
@@ -253,7 +302,7 @@ export function buildRoad(w:World,start:Cell,end:Cell,kind:RouteBuildKind,rotati
  });
  const replaced=new Set(lots.map(cellKey));
  const next={...w,city:[...w.city.filter(l=>!replaced.has(cellKey(l))),...lots],cash:w.cash-plan.cost};
- return options.level&&isRoad(kind)?next:clearZones(next,replaced);
+ return isRoad(kind)?clearZones(next,new Set(lots.filter(l=>!roadLevel(l)).map(cellKey))):clearZones(next,replaced);
 }
 // Select a rectangular area, ignoring empty/unowned tiles and the generated public highway.
 export function planErase(w:World,start:Cell,end:Cell,level:RoadLevel=0):RoadPlan{
