@@ -83,26 +83,55 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
   }
   const project=w.projects?.active;
   if(project&&!w.projects?.paused&&g.external&&externalWeight)for(const k of GOODS)g.demand[k]+=Math.min(45,projectRemaining(w,project,k)/8)*Math.max(1,g.workers)/externalWeight;
-  // Planned nameplate output already counts: a temporarily idle factory is
-  // not a reason to build a duplicate. Inventory covers a short horizon.
-  for(const k of GOODS)g.shortage[k]=Math.max(0,g.demand[k]-g.supply[k]-g.inventory[k]/3);
-  // Follow unmet downstream demand into upstream recipes. Max propagation,
-  // bounded depth and no additive recursion prevent circular recipe inflation.
-  for(let pass=0;pass<3;pass++){
-   const next={...g.shortage};
-   for(const k of GOODS){if(g.shortage[k]<1)continue;
-    const producer=goodsKinds.filter(id=>canUnlockBuilding(w,id)&&recipes[id]!.output[k]>0).sort((a,b)=>{
-     const cost=(id:Kind)=>GOODS.reduce((n,input)=>n+Math.max(0,recipes[id]!.input[input]-g.supply[input]-g.inventory[input]/3),0);
-     return cost(a)-cost(b)||jobsFor(a)-jobsFor(b);
-    })[0];
-    if(!producer)continue;const r=recipes[producer]!,scale=Math.min(1,g.shortage[k]/r.output[k]);
-    for(const input of GOODS)if(r.input[input])next[input]=Math.max(next[input],Math.max(0,g.demand[input]+r.input[input]*scale-g.supply[input]-g.inventory[input]/3));
-   }
-   g.shortage=next;
-  }
+  refreshShortages(w,g);
  }
  const plan:GrowthPlan={groups,component,pendingJobs:[...groups.values()].reduce((n,g)=>n+g.pendingJobs,0),pendingHousing:[...groups.values()].reduce((n,g)=>n+g.pendingHousing,0),freeWorkers:[...groups.values()].reduce((n,g)=>n+Math.max(0,g.workers-g.jobs-g.pendingJobs),0),potential:{residential:0,commercial:0,industrial:0}};
  forecastCache.set(w,{metrics:m,plan});return plan;
+}
+function refreshShortages(w:World,g:GrowthGroup){
+ // Planned nameplate output already counts: a temporarily idle factory is
+ // not a reason to build a duplicate. Inventory covers a short horizon.
+ for(const k of GOODS)g.shortage[k]=Math.max(0,g.demand[k]-g.supply[k]-g.inventory[k]/3);
+ // Follow unmet downstream demand into upstream recipes. Max propagation,
+ // bounded depth and no additive recursion prevent circular recipe inflation.
+ for(let pass=0;pass<3;pass++){
+  const next={...g.shortage};
+  for(const k of GOODS){if(g.shortage[k]<1)continue;
+   const producer=goodsKinds.filter(id=>canUnlockBuilding(w,id)&&recipes[id]!.output[k]>0).sort((a,b)=>{
+    const cost=(id:Kind)=>GOODS.reduce((n,input)=>n+Math.max(0,recipes[id]!.input[input]-g.supply[input]-g.inventory[input]/3),0);
+    return cost(a)-cost(b)||jobsFor(a)-jobsFor(b);
+   })[0];
+   if(!producer)continue;const r=recipes[producer]!,scale=Math.min(1,g.shortage[k]/r.output[k]);
+   for(const input of GOODS)if(r.input[input])next[input]=Math.max(next[input],Math.max(0,g.demand[input]+r.input[input]*scale-g.supply[input]-g.inventory[input]/3));
+  }
+  g.shortage=next;
+ }
+}
+// Batch forecasts share the road topology but never mutate the cached report.
+// Each accepted site immediately reserves its jobs, housing, utilities and
+// production so the next investment cannot spend the same headroom twice.
+export function growthBatch(w:World,m:Metrics):GrowthPlan{
+ const base=planGrowth(w,m);return {...base,groups:new Map(base.groups)};
+}
+export function reserveGrowth(w:World,plan:GrowthPlan,lot:Lot):void{
+ const id=plan.component(lot),old=id===undefined?undefined:plan.groups.get(id);if(id===undefined||!old)return;
+ const g:GrowthGroup={...old,demand:{...old.demand},supply:{...old.supply},viableSupply:{...old.viableSupply},shortage:{...old.shortage},utilities:{...old.utilities}};
+ const forecastResidents=(group:GrowthGroup)=>group.residents+Math.min(group.pendingHousing+Math.max(0,group.housing-group.residents),Math.max(8,group.residents*.10));
+ const before=forecastResidents(g),jobs=jobsFor(lot.kind),housing=cap(lot.kind);
+ g.pendingJobs+=jobs;g.pendingHousing+=housing;
+ const extra=forecastResidents(g)-before;g.demand.food+=extra*.32;g.demand.consumer+=extra*.22;
+ const demand=utilityDemand(lot);g.utilities.power+=demand.power;g.utilities.water+=demand.water;
+ const recipe=recipes[lot.kind];
+ if(lot.kind==='shop'){g.retail+=32;g.shops++;}
+ else if(isOffice(lot.kind))g.officeJobs+=jobs;
+ else if(recipe&&!recipe.warehouse)g.industryJobs+=jobs;
+ if(recipe){
+  const viable=!recipe.warehouse&&(g.external||GOODS.every(k=>!recipe.input[k]||g.viableSupply[k]>=Math.min(3,recipe.input[k]*.25)));
+  for(const k of GOODS){g.supply[k]+=recipe.output[k];g.demand[k]+=recipe.input[k];if(viable)g.viableSupply[k]+=recipe.output[k];}
+ }
+ refreshShortages(w,g);
+ plan.groups.set(id,g);plan.pendingJobs+=jobs;plan.pendingHousing+=housing;
+ plan.freeWorkers+=Math.max(0,g.workers-g.jobs-g.pendingJobs)-Math.max(0,old.workers-old.jobs-old.pendingJobs);
 }
 const denied=(reason:GrowthReason):GrowthDecision=>({score:0,reason});
 const allowed=(score:number):GrowthDecision=>({score:Math.max(1,Math.min(100,score)),reason:'ready'});

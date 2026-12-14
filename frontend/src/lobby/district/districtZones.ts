@@ -8,7 +8,7 @@ import {jobsFor} from './districtNeighborhood';
 import {recipes,GOODS,nodeStock,initialMarket,stock} from './districtMarket';
 import type {Good} from './districtMarket';
 import {industryBlueprintUnlocked} from './districtProjects';
-import {planGrowth,assessGrowth,industryFit} from './districtGrowth';
+import {planGrowth,assessGrowth,industryFit,growthBatch,reserveGrowth} from './districtGrowth';
 import type {GrowthPlan,GrowthDecision,GrowthReason} from './districtGrowth';
 
 export const ZONE_TYPES=['residential','commercial','industrial'] as const;
@@ -114,26 +114,53 @@ export function growthSummary(w:World,m:Metrics){
  for(const z of w.zones??[]){if(at(w.city,z)||isPublicRoute(z,w.size)||occupied.has(cellKey(z)))continue;const c=candidate(w,z,m,plan);if(c.decision.score>potential[z.type]){potential[z.type]=Math.min(100,Math.round(c.decision.score));reasons[z.type]='ready';}else if(!potential[z.type])reasons[z.type]=c.decision.reason;}
  return {...plan,potential,reasons};
 }
+// Construction starts every two simulation seconds. Mature cities can run
+// multiple projects concurrently; small settlements still grow at a modest pace.
+export const ZONE_GROWTH_INTERVAL=2;
+export function zoneConstructionLimits(population:number){
+ return {starts:Math.min(8,2+Math.floor(Math.max(0,population)/1800)),concurrent:Math.min(32,4+Math.floor(Math.max(0,population)/500))};
+}
 export function growZones(w:World,m:Metrics):World{
  if(!w.zones?.length)return w;
- let next=w;
- // One new private building at most per six simulated seconds; concurrent sites
- // scale slowly with city size. No forced construction merely because land is zoned.
- const orders=w.construction??[],privateOrders=orders.filter(o=>o.lot.developer);
- if(privateOrders.length<Math.min(6,1+Math.floor(w.population/180))){
-  const occupied=new Set(orders.flatMap(o=>o.lot.kind==='farm'?Array.from({length:9},(_,i)=>cellKey({x:o.lot.x+i%3-1,z:o.lot.z+Math.floor(i/3)-1})): [cellKey(o.lot)])),links=accessLinks(accessCity(w.city,w.zones));
-  const plan=planGrowth(w,m);
-  let best:{lot:Lot;score:number}|undefined;
-  for(const z of w.zones){
-   if(at(w.city,z)||isPublicRoute(z,w.size)||occupied.has(cellKey(z))||!links.has(cellKey(z)))continue;
-   const choice=candidate(w,z,m,plan),kind=choice.kind;if(!kind)continue;
-   const neighbors=NEIGHBORS.map(n=>at(w.city,{x:z.x+n.x,z:z.z+n.z}));
-   const green=neighbors.filter(n=>n&&definition(n.kind).category==='nature').length,industry=neighbors.filter(n=>n&&zoneTypeFor(n.kind)==='industrial').length;const score=choice.decision.score+(MAX_ZONE_DEPTH+1-links.get(cellKey(z))!.depth)*4+neighbors.filter(n=>n&&zoneTypeFor(n.kind)===z.type).length*2+(z.type==='residential'?green*4-industry*5:0)+(visualHash(z.x,z.z)%100)/100;
-   if(!best||score>best.score)best={lot:{x:z.x,z:z.z,kind,rotation:0,developer:true},score};
-  }
-  if(best){const duration=definition(best.lot.kind).cost>=2000?8:3;const order:ConstructionOrder={lot:best.lot,readyAt:w.seconds+duration};next={...w,construction:[...orders,order]};}
+ const orders=w.construction??[],limits=zoneConstructionLimits(w.population);
+ const slots=Math.min(limits.starts,limits.concurrent-orders.filter(o=>o.lot.developer).length);if(slots<=0)return w;
+ const occupied=new Set(orders.flatMap(o=>o.lot.kind==='farm'?Array.from({length:9},(_,i)=>cellKey({x:o.lot.x+i%3-1,z:o.lot.z+Math.floor(i/3)-1})): [cellKey(o.lot)])),links=accessLinks(accessCity(w.city,w.zones));
+ const vacant=w.zones.filter(z=>{const key=cellKey(z);return !at(w.city,z)&&!occupied.has(key)&&links.has(key)&&!isPublicRoute(z,w.size);});
+ if(!vacant.length)return w;
+ const plan=growthBatch(w,m);
+ // Economic choices are shared within a road component / zone family. Sort
+ // each queue once by local desirability instead of rescanning the entire city
+ // for every additional building in the batch.
+ type Site={zone:ZoneCell;bonus:number};
+ type Queue={component:number;sites:Site[];cursor:number};
+ const queues=new Map<string,Queue>();
+ for(const z of vacant){
+  const link=links.get(cellKey(z))!;
+  const component=plan.component(z);if(component===undefined)continue;
+  const neighbors=NEIGHBORS.map(n=>at(w.city,{x:z.x+n.x,z:z.z+n.z}));
+  const green=neighbors.filter(n=>n&&definition(n.kind).category==='nature').length,industry=neighbors.filter(n=>n&&zoneTypeFor(n.kind)==='industrial').length;
+  const bonus=(MAX_ZONE_DEPTH+1-link.depth)*4+neighbors.filter(n=>n&&zoneTypeFor(n.kind)===z.type).length*2+(z.type==='residential'?green*4-industry*5:0)+(visualHash(z.x,z.z)%100)/100;
+  const groupKey=component+'|'+z.type+'|'+z.density+(z.specialization?'|'+z.specialization.product+'|'+z.specialization.kind:'');
+  let q=queues.get(groupKey);if(!q){q={component,sites:[],cursor:0};queues.set(groupKey,q);}q.sites.push({zone:z,bonus});
  }
- return next;
+ for(const q of queues.values())q.sites.sort((a,b)=>b.bonus-a.bonus);
+ const added:ConstructionOrder[]=[];
+ for(let i=0;i<slots;i++){
+  let best:{queue:Queue;lot:Lot;score:number}|undefined;
+  for(const q of queues.values()){
+   const site=q.sites[q.cursor];if(!site)continue;const z=site.zone,choice=candidate(w,z,m,plan),kind=choice.kind;if(!kind)continue;
+   const score=choice.decision.score+site.bonus;
+   if(!best||score>best.score)best={queue:q,lot:{x:z.x,z:z.z,kind,rotation:0,developer:true},score};
+  }
+  if(!best)break;
+  best.queue.cursor++;
+  const lot=best.lot,duration=definition(lot.kind).cost>=2000?8:3;
+  added.push({lot,readyAt:w.seconds+duration});
+  reserveGrowth(w,plan,lot);
+  // Only the affected component's candidate scores have changed.
+  const cache=candidateCache.get(plan);if(cache)for(const type of ZONE_TYPES)for(const density of [1,2,3])cache.delete(best.queue.component+'|'+type+'|'+density);
+ }
+ return added.length?{...w,construction:[...orders,...added]}:w;
 }
 // Density is an explicit ceiling AND family, not a ladder that forces every
 // detached home into a skyscraper. Upgrades stay within the designated pool.
