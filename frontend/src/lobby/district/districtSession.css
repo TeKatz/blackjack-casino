@@ -157,3 +157,52 @@
 .district-service-upgrade-next button{width:100%;padding:7px;border:1px solid #6fa7bc;border-radius:5px;background:#325e72;color:#e2f1f8;font-weight:600;cursor:pointer}
 .district-service-upgrade-next button:disabled{opacity:.55;cursor:not-allowed}
 .district-inspection-presence:has(.district-service-upgrade) .district-click-inspect{max-height:min(67vh,680px);overflow-y:auto;overscroll-behavior:contain}
+
+
+/* Session menu 2.0: the saved city is the primary action, not another list item. */
+.district-screen .district-front-v2[data-settings=false]{grid-template-columns:minmax(0,1.08fr) minmax(430px,.92fr)}
+.district-front-v2 .district-front-panel{max-width:900px;gap:clamp(10px,1.35vh,20px)}
+.district-front-v2[data-page=home] .district-front-panel h1{font-size:clamp(44px,4.2vw,92px)}
+.district-front-v2 .district-front-visual{background:radial-gradient(ellipse at 38% 42%,#507365 0,#294c4e 30%,#152e3b 65%,#0f202c 100%)}
+.district-front-v2 .district-front-skyline{position:absolute;inset:0;isolation:isolate;overflow:hidden}
+.district-front-v2 .district-front-skyline .district-tile{opacity:.42;transform:scale(1.05);filter:saturate(.75)}
+.district-front-skyline>img{position:absolute;object-fit:contain;filter:drop-shadow(0 26px 26px #071820a0);width:45%;height:62%;top:12%;left:10%;z-index:1}
+.district-front-skyline>img:nth-of-type(2){left:48%;top:5%;width:48%;height:68%;z-index:0}
+.district-front-skyline>img:nth-of-type(3){left:30%;top:44%;width:37%;height:36%;z-index:2}
+.district-front-visual-copy{position:absolute;z-index:3;left:clamp(24px,5vw,84px);right:24px;bottom:clamp(24px,7vh,100px);display:grid;gap:9px;max-width:500px;text-shadow:0 2px 12px #0a1a22}
+.district-front-visual-copy small,.district-front-section-label{font-size:.72em;letter-spacing:.13em;font-weight:700;color:#9ebeb5}
+.district-front-visual-copy strong{font-size:clamp(24px,2.4vw,48px);line-height:1.12;color:#f0f3e8}
+.district-front-visual-copy>span{font-size:.9em;color:#bed3ca}
+.district-front-resume{display:grid;gap:14px;padding:clamp(12px,1.4vw,22px);border:1px solid #779b8270;border-radius:14px;background:linear-gradient(145deg,#2c4a43,#172e37);box-shadow:0 12px 32px #071b2340}
+.district-front-section-label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.district-front-section-label small{font-size:.95em;letter-spacing:0;font-weight:400;color:#aec4bf}
+.district-front-save-title,.district-front-no-save{display:flex;align-items:center;gap:12px;min-width:0}
+.district-front-save-title>.district-ui-icon,.district-front-no-save>.district-ui-icon{width:38px;height:38px;flex:none;padding:7px;box-sizing:border-box;border:1px solid #719a8b;border-radius:9px;color:#c7e3c9;background:#42625455}
+.district-front-save-title h2{overflow-wrap:anywhere;line-height:1.2}
+.district-front-save-title small,.district-front-no-save small{display:block;color:#abc8bf;font-size:.8em;margin-top:3px}
+.district-front-save-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.district-front-save-stats>div{display:grid;grid-template-columns:18px minmax(0,1fr);align-content:start;align-items:center;gap:4px;padding:9px 8px;min-width:0;border:1px solid #66877d47;background:#101f2955;border-radius:7px}
+.district-front-save-stats .district-ui-icon{width:15px;height:15px;color:#a6ceba}
+.district-front-save-stats small{font-size:.69em;color:#b5cbc2;overflow-wrap:anywhere}
+.district-front-save-stats strong{grid-column:1/-1;font-size:clamp(12px,1.1vw,21px);line-height:1.25;color:#e5eee1;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.district-front .district-front-resume-btn{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:10px;padding:12px 16px}
+.district-front-resume-btn .district-ui-icon{width:18px;height:18px}
+.district-front-v2 .district-front-action-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.district-front-v2 .district-front-action-grid>button{display:flex;align-items:center;gap:9px;padding:13px 10px;min-width:0;background:#1a3039;border-color:#496b646f}
+.district-front-action-grid>button>span:nth-child(2){display:grid;gap:4px;flex:1;min-width:0;white-space:normal}
+.district-front-nav-icon{flex:none;display:grid;place-items:center;width:34px;height:34px;background:#32534a;border-radius:7px;color:#b7d6b8}
+.district-front-nav-icon .district-ui-icon{width:19px;height:19px}
+.district-front-action-grid>button>.district-ui-icon{width:13px;height:13px;flex:none;color:#a9c5bb}
+.district-front-secondary{display:flex;justify-content:space-between;gap:8px}
+.district-front-secondary button{flex:1;background:transparent;border-color:#536b695c;font-size:.84em}
+.district-front-subheading{display:grid;gap:6px;border-bottom:1px solid #56766a55;padding-bottom:10px}
+.district-front-subheading>button{justify-self:start;padding:5px 9px;font-size:.8em}
+.district-front-subheading>small{color:#abc5bd;font-size:.8em}
+.district-front-v2 .district-save-card[data-slot-state=saved]{border-left:3px solid #83b79b}
+.district-front-v2 .district-save-card[data-slot-state=empty]{border-style:dashed;background:#152b34a0}
+.district-front-v2 .district-save-card[data-slot-state=damaged]{border-left:3px solid #d5a077}
+.district-save-slot-label{letter-spacing:.08em}
+@media(max-width:1050px){.district-screen .district-front-v2[data-settings=false]{grid-template-columns:minmax(0,.8fr) minmax(390px,1.2fr)}}
+@media(max-width:900px){.district-screen .district-front-v2[data-settings=false]{grid-template-columns:1fr}}
+@media(max-width:500px){.district-front-v2 .district-front-action-grid{grid-template-columns:1fr}.district-front-save-stats>div{grid-template-columns:1fr}.district-front-save-stats .district-ui-icon{display:none}.district-front-save-stats strong{font-size:12px}}
+@media(max-height:800px){.district-front-v2 .district-front-panel{padding:18px;gap:8px}.district-front-resume{gap:9px;padding:12px}.district-front-v2[data-page=home] .district-front-panel h1{font-size:clamp(38px,3.8vw,68px)}}
