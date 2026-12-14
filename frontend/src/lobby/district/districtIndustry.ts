@@ -23,6 +23,9 @@ export const INDUSTRY_BLUEPRINTS:readonly IndustryBlueprint[]=GOODS.map(id=>{
  const chain=[...chains[id],'district-storage' as const],width=Math.ceil(chain.length/2),height=3,lots:Lot[]=[];
  for(let x=0;x<width;x++)lots.push({x,z:1,kind:'road',rotation:1});
  chain.forEach((kind,i)=>lots.push({x:i%width,z:i<width?0:2,kind,rotation:i<width?0:2}));
+ // Odd chains leave one empty roadside plot. Fill it with a non-producing,
+ // zero-cost shell, not an additional factory or warehouse.
+ if(chain.length%2)lots.push({x:width-1,z:2,kind:'district-frontage',rotation:2});
  return {id,en:names[id][0],de:names[id][1],width,height,lots,access:[{x:-1,z:1},{x:width,z:1}],cost:lots.reduce((sum,l)=>sum+(l.kind==='road'?BUILDINGS.find(b=>b.id==='road')!.cost:0),0),output:chain.reduce((sum,k)=>sum+(recipes[k]?.output[id]??0),0)};
 });
 export const industryBlueprint=(id:Good)=>INDUSTRY_BLUEPRINTS.find(b=>b.id===id)!;
@@ -51,7 +54,7 @@ export function planIndustryBlueprint(w:World,id:Good,a:Cell,rotation:number):In
 }
 export function buildIndustryBlueprint(w:World,id:Good,a:Cell,rotation:number):World{
  const p=planIndustryBlueprint(w,id,a,rotation);if(!p.valid)return w;
- const district=id+':'+a.x+':'+a.z+':'+(((Math.trunc(rotation)%4)+4)%4),roads:Lot[]=[],zones:ZoneCell[]=[];
- for(const c of p.cells){if(c.status!=='ok')continue;if(c.kind==='road')roads.push({x:c.x,z:c.z,kind:c.kind,rotation:c.rotation});else zones.push({x:c.x,z:c.z,type:'industrial',density:3,specialization:{kind:c.kind as DistrictIndustryKind,product:id,district}});}
- return {...w,city:[...w.city,...roads],zones:[...(w.zones??[]),...zones],cash:w.cash-p.cost};
+ const district=id+':'+a.x+':'+a.z+':'+(((Math.trunc(rotation)%4)+4)%4),roads:Lot[]=[],decorations:Lot[]=[],zones:ZoneCell[]=[];
+ for(const c of p.cells){if(c.status!=='ok')continue;if(c.kind==='road')roads.push({x:c.x,z:c.z,kind:c.kind,rotation:c.rotation});else {zones.push({x:c.x,z:c.z,type:'industrial',density:3,specialization:{kind:c.kind as DistrictIndustryKind,product:id,district}});if(c.kind==='district-frontage')decorations.push({x:c.x,z:c.z,kind:c.kind,rotation:c.rotation,developer:true});}}
+ return {...w,city:[...w.city,...roads,...decorations],zones:[...(w.zones??[]),...zones],cash:w.cash-p.cost};
 }

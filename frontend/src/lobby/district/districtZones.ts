@@ -1,4 +1,4 @@
-import {at,BUILDINGS,cellKey,validCell,NEIGHBORS,isOriginalGateway,isPublicRoute,visualHash,accessCity,accessLinks,zoneAccess,MAX_ZONE_DEPTH,isDistrictIndustry,housingReserveTarget} from './districtModel';
+import {at,BUILDINGS,cellKey,validCell,NEIGHBORS,isOriginalGateway,isPublicRoute,visualHash,accessCity,accessLinks,zoneAccess,MAX_ZONE_DEPTH,isDistrictIndustry,housingReserveTarget,isRailStation,stationLots} from './districtModel';
 import type {Cell,Kind,Lot,DistrictIndustryKind} from './districtModel';
 import type {World,Metrics,ConstructionOrder} from './districtEconomy';
 import {parcelOf,parcelSize,cellTerrain} from './districtTerrain';
@@ -18,6 +18,27 @@ export type ZoneType=typeof ZONE_TYPES[number];
 export type Density=1|2|3;
 export type IndustrySpecialization={kind:DistrictIndustryKind;product:Good;district:string};
 export type ZoneCell=Cell&{type:ZoneType;density:Density;specialization?:IndustrySpecialization};
+// Upgrade intact old three-column blueprints only when their original empty
+// corner is still vacant, dry and owned. Never overwrite user construction.
+export function restoreIndustryFrontage(w:World):World{
+ if(!w.zones?.length)return w;
+ const groups=new Map<string,ZoneCell[]>();for(const z of w.zones){const spec=z.specialization;if(!spec||!['food','consumer','industrial'].includes(spec.product))continue;const group=groups.get(spec.district)??[];group.push(z);groups.set(spec.district,group);}
+ const occupied=new Set(w.city.map(cellKey)),zoned=new Set(w.zones.map(cellKey));
+ for(const o of w.construction??[]){occupied.add(cellKey(o.lot));if(isRailStation(o.lot.kind))for(const l of stationLots(o.lot))occupied.add(cellKey(l));if(o.lot.kind==='farm')for(let i=0;i<9;i++)occupied.add(cellKey({x:o.lot.x+i%3-1,z:o.lot.z+Math.floor(i/3)-1}));}
+ const additions:Lot[]=[],zones:ZoneCell[]=[];
+ for(const [district,group] of groups){
+  if(group.length!==5||group.some(z=>z.specialization?.kind==='district-frontage'))continue;
+  const [product,ax,az,ar]=district.split(':'),x=Number(ax),z=Number(az),r=Number(ar);
+  const position=(dx:number,dz:number):Cell=>({x:x+(r===0?dx:r===1?-dz:r===2?-dx:dz),z:z+(r===0?dz:r===1?dx:r===2?-dz:-dx)});
+  const expected=[position(-1,-1),position(0,-1),position(1,-1),position(-1,1),position(0,1)];
+  if(!expected.every(c=>group.some(g=>cellKey(g)===cellKey(c))))continue;
+  const c=position(1,1),key=cellKey(c);if(!owns(w,c)||occupied.has(key)||zoned.has(key)||isPublicRoute(c,w.size))continue;
+  const terrain=cellTerrain(w,c);if(terrain.wet||!terrain.buildable)continue;
+  additions.push({...c,kind:'district-frontage',rotation:(r+2)%4,developer:true});
+  zones.push({...c,type:'industrial',density:3,specialization:{kind:'district-frontage',product:product as Good,district}});occupied.add(key);zoned.add(key);
+ }
+ return additions.length?{...w,city:[...w.city,...additions],zones:[...w.zones,...zones]}:w;
+}
 export type ZoneTool={type:ZoneType;density:Density}|{type:'remove'};
 export type ZonePreview={tool:ZoneTool;cells:(Cell&{valid:boolean;unchanged?:boolean;reason?:'blocked'|'distance';depth?:number})[];count:number;unreachable?:number};
 const POOLS:Record<ZoneType,Record<Density,readonly Kind[]>>={
@@ -128,7 +149,7 @@ const siteBonusCache=new WeakMap<World['city'],WeakMap<NonNullable<World['zones'
 function siteBonuses(w:World){
  let byZone=siteBonusCache.get(w.city);if(!byZone){byZone=new WeakMap();siteBonusCache.set(w.city,byZone);}
  const zones=w.zones!,old=byZone.get(zones);if(old)return old;
- const result=new Map<string,number>();for(const z of zones){if(z.type!=='residential')continue;let bonus=0;for(const n of NEIGHBORS){const lot=at(w.city,{x:z.x+n.x,z:z.z+n.z});if(!lot)continue;if(definition(lot.kind).category==='nature')bonus+=1.5;if(zoneTypeFor(lot.kind)==='industrial')bonus-=2;}result.set(cellKey(z),bonus);}
+ const result=new Map<string,number>();for(const z of zones){if(z.type!=='residential')continue;let bonus=0;for(const n of NEIGHBORS){const lot=at(w.city,{x:z.x+n.x,z:z.z+n.z});if(!lot)continue;if(definition(lot.kind).category==='nature')bonus+=1.5;if(lot.kind!=='district-frontage'&&zoneTypeFor(lot.kind)==='industrial')bonus-=2;}result.set(cellKey(z),bonus);}
  byZone.set(zones,result);return result;
 }
 type GrowthSite={zone:ZoneCell;key:string;bonus:number};

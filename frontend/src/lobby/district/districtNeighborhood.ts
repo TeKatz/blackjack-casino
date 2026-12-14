@@ -19,9 +19,9 @@ export function neighborhood(lot:Lot,index:ReadonlyMap<string,Lot>,access?:Acces
  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
   if(Math.abs(dx)+Math.abs(dz)>2||(!dx&&!dz))continue;
   const n=index.get(cellKey({x:lot.x+dx,z:lot.z+dz}));if(!n)continue;
-  const cat=categoryOf(n.kind);if(cat==='nature')green=true;if(isRecreation(n.kind))recreation=true;if(cat==='commercial')commerce=true;if(cat==='industrial'&&n.kind!=='tank'&&n.kind!=='farm'&&n.kind!=='farm-field'&&n.kind!=='fish-farm'&&(!isUtility(n.kind)||!UTILITY_RULES[n.kind].clean))industry++;
+  if(n.kind==='district-frontage')continue;const cat=categoryOf(n.kind);if(cat==='nature')green=true;if(isRecreation(n.kind))recreation=true;if(cat==='commercial')commerce=true;if(cat==='industrial'&&n.kind!=='tank'&&n.kind!=='farm'&&n.kind!=='farm-field'&&n.kind!=='fish-farm'&&(!isUtility(n.kind)||!UTILITY_RULES[n.kind].clean))industry++;
  }
- const same=sides.filter(s=>s===zone).length,directRoads=(lot.kind==='farm'||lot.kind==='research-center')?frontageCells(lot).filter(c=>{const r=index.get(cellKey(c));return !!r&&isAccessRoad(r.kind);}).length:sides.filter(s=>s==='infrastructure').length;
+ const same=sides.filter((s,i)=>s===zone&&neighbors[i]?.kind!=='district-frontage').length,directRoads=(lot.kind==='farm'||lot.kind==='research-center')?frontageCells(lot).filter(c=>{const r=index.get(cellKey(c));return !!r&&isAccessRoad(r.kind);}).length:sides.filter(s=>s==='infrastructure').length;
  const logistics=neighbors.filter(n=>n&&isLogistics(n.kind)).length;
  return {lot,zone,sides,same,roads:directRoads||Number(!!access),access,industry,green,recreation,commerce,industrialBonus:Math.min(.4,same*.06+logistics*.08)};
 }
@@ -75,7 +75,7 @@ export function lotDetails(n:Neighborhood,overlay=false):Detail[]{
  const material:Surface=zone==='industrial'?'concrete':zone==='commercial'||zone==='services'?'paving':'lawn';
  rect(overlay?zoneSurface[zone]!:material,0,0,1,1);
  if(overlay)return result;
- if(zone==='nature'){if(isRecreation(lot.kind)){rect('path',0,0,.18,.98,0,.005);rect('path',0,0,.98,.18,0,.005);if(lot.kind==='civic-plaza')rect('paving',0,0,.76,.76,0,.006);}return result;}
+ if(zone==='nature'){if(isRecreation(lot.kind)){rect('path',0,0,.18,.98,0,.005);rect('path',0,0,.98,.18,0,.005);if(lot.kind==='civic-plaza'||lot.kind==='monument-garden'||lot.kind==='column-plaza')rect('paving',0,0,.76,.76,0,.006);}return result;}
  if(isService(lot.kind)){const pad:Surface=lot.kind==='police-station'?'policePad':lot.kind==='fire-station'?'firePad':lot.kind==='hospital'?'healthPad':'schoolPad';for(const d of NEIGHBORS)rect(pad,d.x*.46,d.z*.46,d.x?.065:.93,d.z?.065:.93,0,.009);const tier=serviceTier(lot);if(!overlay&&tier>1)for(let i=0;i<tier;i++){const x=(i-(tier-1)/2)*.14;rect(pad,x,.43,.09,.10,.045,.015);rect(pad,x,-.43,.09,.10,.045,.015);}}
  for(let i=0;i<4;i++){
   const side=sides[i],d=NEIGHBORS[i],alongX=d.x!==0;
@@ -95,7 +95,7 @@ export function lotDetails(n:Neighborhood,overlay=false):Detail[]{
  return result;
 }
 export function influence(source:Lot,target:Lot):'positive'|'negative'|'neutral'{
- const d=distance(source,target);if(!d)return 'neutral';
+ const d=distance(source,target);if(!d||source.kind==='district-frontage'||target.kind==='district-frontage')return 'neutral';
  const a=categoryOf(source.kind),b=categoryOf(target.kind);
  if(d<=2&&((a==='residential'&&b==='industrial')||(a==='industrial'&&b==='residential')))return 'negative';
  if(d<=2&&((a==='residential'&&(b==='nature'||b==='commercial'))||(b==='residential'&&(a==='nature'||a==='commercial'))))return 'positive';

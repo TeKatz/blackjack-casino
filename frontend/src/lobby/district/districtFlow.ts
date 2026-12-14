@@ -67,6 +67,7 @@ export function buildingFacts(kind:Kind,language:'de'|'en',detail=false,showPowe
  return out;
 }
 export function buildingPurpose(kind:Kind,language:'de'|'en'){
+ if(kind==='district-frontage')return language==='de'?'Dekoratives Nebengebäude des Industrieviertels. Keine Arbeitsplätze, Produktion oder Versorgungskosten.':'Decorative industrial frontage. No jobs, production or utility costs.';
  if(kind==='research-center')return language==='de'?'Reserviert 6 × 6 Felder. Drei Bauabschnitte werden durch lokale LKW-Lieferungen abgeschlossen.':'Reserves 6 × 6 tiles. Complete three construction stages through local truck deliveries.';
  const t=(en:string,de:string)=>language==='de'?de:en,b=BUILDINGS.find(b=>b.id===kind)!;
  if(isUtility(kind))return t('Supplies connected streets. Priority staffing; actual capacity depends on available workers.','Versorgt angeschlossene Straßen. Vorrang bei der Jobvergabe; Kapazität hängt vom verfügbaren Personal ab.');

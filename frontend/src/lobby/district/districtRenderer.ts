@@ -397,7 +397,7 @@ export class DistrictRenderer{
   const previous=this.staticCache?.key===key?this.staticCache:null,dirty=previous?changedRenderParcels(previous.city,city,land):null;
   const layout=analyzeCity(city),roads=new Set(city.filter(l=>isRoad(l.kind)).map(cellKey)),lots=new Map<number,StaticLot[]>(previous?.lots);
   if(dirty)for(const id of dirty)lots.delete(id);
-  const research=city.find(l=>l.kind==='research-center');
+  const research=city.find(l=>l.kind==='research-center'),researchBase=research?Math.max(...researchCells(research).map(c=>foundation(land,c.x,c.z))):0;
   for(const lot of city){
    const chunk=parcelOf({x:Math.max(0,Math.min(worldSize(land)-1,lot.x)),z:Math.max(0,Math.min(worldSize(land)-1,lot.z))},parcelSize(land));if(dirty&&!dirty.has(chunk))continue;
    const n=layout.lots.get(cellKey(lot))!,road=isRoad(lot.kind),rail=isRail(lot.kind),roadConnections=road?roadMask(lot,new Set(NEIGHBOR_ROAD_KEYS(city,lot,roads))):0,shape=isAirport(lot.kind)?airportSurface(city,lot):rail?railShape(railMask(city,lot),lot.rotation):road?roadShape(lot.kind==='highway'&&lot.z===worldSize(land)-1&&lot.x===Math.floor(worldSize(land)*.25)?roadConnections|10:roadConnections,lot.rotation):{id:visualModel(lot),rotation:n.zone==='nature'||isRailStation(lot.kind)||isWaterBuilding(lot.kind)?lot.rotation:frontage(n)};
@@ -405,12 +405,17 @@ export class DistrictRenderer{
    if((lot.kind==='research-center'||lot.kind==='research-pad')&&research){
     const dx=lot.x-research.x+2,dz=lot.z-research.z+2,lift=foundation(land,lot.x,lot.z)+.012,height=terrainHeight(land,lot.x,lot.z),key=cellKey(lot);
     list.push({x:lot.x,z:lot.z,id:'__research-ground',key,turn:0,tint:stage===0?[.61,.48,.30]:stage<3?[.69,.67,.59]:[.67,.76,.76],scale:.98,road:false,lift,height});
-    let model:string|undefined,scale=.82;
-    if(stage===0){if(dx===0&&dz===0||dx===5&&dz===5)model='warehouse';}
-    else if(stage===1){if(dx%2===0&&dz%2===0){model='warehouse';scale=.7;}}
-    else if(stage===2){if(dx%2===0&&dz%2===0)model='office';if(dx===2&&dz===2)model='office-tower';}
-    else {if(dx===2&&dz===2||dx===4&&dz===2){model='office-tower';scale=1.35;}else if((dx===1||dx===4)&&(dz===1||dz===4)){model='office';scale=1.05;}else if(dx===0||dx===5){if(dz%2===0){model='tree';scale=.65;}}else if(dx===3&&dz===4)model='civic-plaza';}
-    if(model)list.push({x:lot.x,z:lot.z,id:model,key,turn:0,tint:[.97,.98,1],scale,road:false,lift:lift+.025,height});continue;
+    // One coherent landmark spans the campus rather than a collection of
+    // normal offices. All meshes are unmodified existing Kenney assets.
+    if(lot.kind==='research-center'&&stage>0){
+     const x=research.x+.5,z=research.z+.35;
+     list.push({x,z,id:stage===1?'district-frontage-model':'research-landmark',key,turn:0,tint:stage===1?[.82,.83,.80]:stage===2?[.89,.94,.98]:[.97,.99,1],scale:stage===1?4.5:4.7,road:false,lift:researchBase+.042,height:researchBase});
+    }
+    if(stage===0&&((dx===0&&dz===0)||(dx===5&&dz===5)))list.push({x:lot.x,z:lot.z,id:'shipping-container',key,turn:0,tint:[1,1,1],scale:1.25,road:false,lift:lift+.025,height});
+    if(stage===3&&(dx===0||dx===5)&&(dz===0||dz===2||dz===4)){
+     list.push({x:lot.x,z:lot.z,id:'avenue-oak',key,turn:(dx+dz)%4,tint:[1,1,1],scale:.48,road:false,lift:lift+.025,height});
+    }
+    continue;
    }
    if(lot.kind==='farm-field'){
     // Small original crop meshes in two rows, on the same logical field tile.
@@ -427,7 +432,7 @@ export class DistrictRenderer{
    if(lot.platform){const owner=stationAnchor(city,lot);if(owner?.kind==='freight-terminal'){const x=lot.x+(owner.x-lot.x)*.34,z=lot.z+(owner.z-lot.z)*.34;list.push({x,z,id:'shipping-container',key:cellKey(lot),turn:owner.rotation,tint:[1,1,1],scale:1,road:false,lift:roadHeight(land,x,z)+.035,height:terrainHeight(land,x,z)});}}
    if(isShoreBuilding(lot.kind)&&lot.kind!=='waterfront-park'){const berth=shoreBerth(land,lot);if(berth){const dx=Math.sign(berth.x-lot.x),dz=Math.sign(berth.z-lot.z),distance=Math.abs(berth.x-lot.x)+Math.abs(berth.z-lot.z);const blocked=Array.from({length:distance},(_,i)=>({x:lot.x+dx*(i+1),z:lot.z+dz*(i+1)})).some(c=>layout.index.has(cellKey(c)));for(let i=.65;!blocked&&i<distance-.28;i+=.8){const x=lot.x+dx*i,z=lot.z+dz*i;list.push({x,z,id:'harbor-dock',key:cellKey(lot),turn:lot.rotation,tint:[1,1,1],scale:.85,road:false,lift:Math.max(WATER+.012,terrainHeight(land,x,z)),height:terrainHeight(land,x,z)});}}}
    if(isRecreation(lot.kind)&&!isWaterBuilding(lot.kind)){
-    const details=lot.kind==='civic-plaza'?[PARK_MODELS[2],PARK_MODELS[3],PARK_MODELS[2],PARK_MODELS[3]]:lot.kind==='botanical-garden'?[PARK_MODELS[0],PARK_MODELS[1],PARK_MODELS[4],PARK_MODELS[2]]:[PARK_MODELS[2],PARK_MODELS[0],PARK_MODELS[2],PARK_MODELS[1]];
+    const details=(lot.kind==='civic-plaza'||lot.kind==='monument-garden'||lot.kind==='column-plaza')?[PARK_MODELS[2],PARK_MODELS[3],PARK_MODELS[2],PARK_MODELS[3]]:lot.kind==='botanical-garden'?[PARK_MODELS[0],PARK_MODELS[1],PARK_MODELS[4],PARK_MODELS[2]]:[PARK_MODELS[2],PARK_MODELS[0],PARK_MODELS[2],PARK_MODELS[1]];
     for(let i=0;i<4;i++){const x=lot.x+(i%2?.32:-.32),z=lot.z+(i<2?.32:-.32);list.push({x,z,id:details[i],key:cellKey(lot),turn:i,tint:[1,1,1],scale:.22,road:false,lift:foundation(land,lot.x,lot.z)+.012,height:terrainHeight(land,lot.x,lot.z)});}
    }
   }
@@ -567,7 +572,7 @@ export class DistrictRenderer{
   if(canCache&&cache.effectKey!==effectKey){if(cache.normal)for(const b of cache.normal.values()){const buffer=this.stableBuffers.get(b.items);if(buffer){gl.deleteBuffer(buffer);this.stableBuffers.delete(b.items);}}cache.normal=null;cache.animatedLots=[];cache.effectKey=effectKey;}
   const cachedBatches=canCache?cache.normal:null,batches=cachedBatches??new Map<string,InstanceBatch>();
   if(!cachedBatches){for(const chunk of chunks)for(const lot of statics.lots.get(chunk.id)??[]){
-   if(!visible(lot.x,lot.z,3,lot.height))continue;
+   if(!visible(lot.x,lot.z,Math.max(3,lot.scale),lot.height))continue;
    const mesh=lot.id==='__research-ground'?this.ground:this.meshes.get(lot.id);if(!mesh)continue;
    const coverage=coverageKind?services?.homes.get(lot.key)?.[coverageKind]:undefined;
    const potential=coverage!==undefined&&coverage<1&&servicePreview?.reachable.has(lot.key);

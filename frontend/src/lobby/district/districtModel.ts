@@ -72,8 +72,18 @@ export const BUILDINGS=[
  {id:'district-metals',pack:'kenney/industrial-2.0',file:'building-r',en:'Specialized metalworks',de:'Spezialisiertes Metallwerk',category:'industrial',cost:2900,capacity:0,rank:8},
  {id:'district-technology',pack:'kenney/industrial-2.0',file:'building-s',en:'Specialized technology works',de:'Spezialisiertes Technologiewerk',category:'industrial',cost:5800,capacity:0,rank:8},
  {id:'district-storage',pack:'kenney/industrial-2.0',file:'building-j',en:'District warehouse',de:'Quartierslager',category:'industrial',cost:650,capacity:0,rank:8},
- {id:'research-center',pack:'kenney/commercial-2.1',file:'building-skyscraper-b',en:'Industrial Research Center (6 × 6)',de:'Industrieforschungszentrum (6 × 6)',category:'infrastructure',cost:12000,capacity:0,rank:8},
- {id:'research-pad',pack:'kenney/commercial-2.1',file:'building-skyscraper-b',en:'Research campus site',de:'Forschungscampus',category:'infrastructure',cost:0,capacity:0,rank:8},
+ {id:'district-frontage',pack:'kenney/industrial-2.0',file:'building-p',en:'Industrial frontage',de:'Industrie-Nebengebäude',category:'industrial',cost:0,capacity:0,rank:8},
+ {id:'avenue-oak',pack:'kenney/nature-2.1',file:'tree_oak_dark',en:'Avenue oak',de:'Alleeeiche',category:'nature',cost:250,capacity:0,rank:5},
+ {id:'ornamental-palm',pack:'kenney/nature-2.1',file:'tree_palmDetailedTall',en:'Ornamental palm',de:'Zierpalme',category:'nature',cost:320,capacity:0,rank:6},
+ {id:'ornamental-pine',pack:'kenney/nature-2.1',file:'tree_pineTallB_detailed',en:'Tall ornamental pine',de:'Hohe Zierkiefer',category:'nature',cost:280,capacity:0,rank:5},
+ {id:'autumn-grove',pack:'kenney/nature-2.1',file:'tree_plateau_fall',en:'Autumn garden',de:'Herbstgarten',category:'nature',cost:1000,capacity:0,rank:7},
+ {id:'shrub-garden',pack:'kenney/nature-2.1',file:'plant_bushLarge',en:'Ornamental shrubs',de:'Ziergehölze',category:'nature',cost:400,capacity:0,rank:5},
+ {id:'flower-garden',pack:'kenney/nature-2.1',file:'flower_purpleC',en:'Flower garden',de:'Blumengarten',category:'nature',cost:550,capacity:0,rank:6},
+ {id:'rock-garden',pack:'kenney/nature-2.1',file:'rock_largeC',en:'Rock garden',de:'Steingarten',category:'nature',cost:850,capacity:0,rank:7},
+ {id:'monument-garden',pack:'kenney/nature-2.1',file:'statue_ring',en:'Monument garden',de:'Monumentgarten',category:'nature',cost:2200,capacity:0,rank:8},
+ {id:'column-plaza',pack:'kenney/nature-2.1',file:'statue_column',en:'Column plaza',de:'Säulenplatz',category:'nature',cost:1600,capacity:0,rank:8},
+ {id:'research-center',pack:'kenney/commercial-2.1',file:'building-n',en:'Industrial Research Center (6 × 6)',de:'Industrieforschungszentrum (6 × 6)',category:'infrastructure',cost:12000,capacity:0,rank:8},
+ {id:'research-pad',pack:'kenney/commercial-2.1',file:'building-n',en:'Research campus site',de:'Forschungscampus',category:'infrastructure',cost:0,capacity:0,rank:8},
 ] as const;
 export type ModelAsset={id:string;pack:string;file:string};
 export const ROAD_MODELS=[
@@ -98,14 +108,14 @@ export const RAIL_MODELS:readonly ModelAsset[]=[
 ];
 export const WATER_MODELS:readonly ModelAsset[]=[...['ship-cargo-c','ship-ocean-liner-small','boat-fishing-small','boat-sail-a'].map(file=>({id:file,pack:'kenney/watercraft-2.1',file})),{id:'harbor-dock',pack:'kenney/pirate-2.1',file:'structure-platform-dock-small'}];
 export const AIRPORT_MODELS:readonly ModelAsset[]=['airport-runway-end','airport-taxi-straight','airport-taxi-bend','airport-taxi-end','airport-taxi-t','airport-aircraft'].map(file=>({id:file,pack:'district-airport',file}));
-export const DISTRICT_INDUSTRY_MODELS={'district-food':'farm','district-consumer':'factory','district-industrial':'workshop','district-materials':'materials-plant','district-metals':'metalworks','district-technology':'technology-plant','district-storage':'warehouse'} as const;
+export const DISTRICT_INDUSTRY_MODELS={'district-food':'farm','district-consumer':'factory','district-industrial':'workshop','district-materials':'materials-plant','district-metals':'metalworks','district-technology':'technology-plant','district-storage':'warehouse','district-frontage':'district-frontage-model'} as const;
 export type DistrictIndustryKind=keyof typeof DISTRICT_INDUSTRY_MODELS;
 export const isDistrictIndustry=(kind:Kind):kind is DistrictIndustryKind=>Object.prototype.hasOwnProperty.call(DISTRICT_INDUSTRY_MODELS,kind);
 export function isResearch(kind:Kind){return kind==='research-center'||kind==='research-pad';}
-export const MODELS=[...BUILDINGS.filter(b=>!isResearch(b.id)&&!isDistrictIndustry(b.id)&&b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets,...RAIL_MODELS,...WATER_MODELS,...AIRPORT_MODELS];
+export const MODELS=[...BUILDINGS.filter(b=>!isResearch(b.id)&&!isDistrictIndustry(b.id)&&b.id!=='farm-field'&&(b.pack!=='roads'||b.id==='road')),...ROAD_MODELS,...variantAssets,...natureAssets,...RAIL_MODELS,...WATER_MODELS,...AIRPORT_MODELS,{id:'research-landmark',pack:'kenney/commercial-2.1',file:'building-n'},{id:'district-frontage-model',pack:'kenney/industrial-2.0',file:'building-p'}];
 export function visualHash(x:number,z:number){return ((Math.imul(x+1,73856093)^Math.imul(z+1,19349663))>>>0);}
 export function visualModel(lot:Lot):string{
- if(isResearch(lot.kind))return 'office-tower';
+ if(isResearch(lot.kind))return 'research-landmark';
  if(isDistrictIndustry(lot.kind))return DISTRICT_INDUSTRY_MODELS[lot.kind];
  const variants=VARIANT_FILES[lot.kind];if(!variants)return lot.kind;
  const index=visualHash(lot.x,lot.z)%(variants[1].length+1);
@@ -159,7 +169,7 @@ export const isOffice=(kind:Kind)=>kind==='office'||kind==='office-tower'||kind=
 export const isWaterDecoration=(kind:Kind)=>kind==='floating-garden'||kind==='navigation-buoy';
 export const isShoreBuilding=(kind:Kind)=>kind==='cargo-harbor'||kind==='ferry-terminal'||kind==='fish-farm'||kind==='waterfront-pier'||kind==='waterfront-park';
 export const isWaterBuilding=(kind:Kind)=>isShoreBuilding(kind)||isWaterDecoration(kind);
-export const isRecreation=(kind:Kind)=>kind==='waterfront-park'||kind==='floating-garden'||kind==='waterfront-pier'||kind==='botanical-garden'||kind==='civic-plaza'||kind==='recreation-park';
+export const isRecreation=(kind:Kind)=>kind==='waterfront-park'||kind==='floating-garden'||kind==='waterfront-pier'||kind==='botanical-garden'||kind==='civic-plaza'||kind==='recreation-park'||kind==='autumn-grove'||kind==='flower-garden'||kind==='rock-garden'||kind==='monument-garden'||kind==='column-plaza';
 export const isAccessRoad=(kind:Kind)=>isRoad(kind)&&kind!=='highway';
 export const roadSpeed:Record<RoadKind,number>={'country-road':.6,road:1,avenue:1.6,highway:2.4};
 export type Cell={x:number;z:number};

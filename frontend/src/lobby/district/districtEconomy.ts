@@ -24,7 +24,7 @@ import type {MarketState,MarketReport,Taxes} from './districtMarket';
 import type {RouteBuildKind} from './districtModel';
 import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,START_PARCEL,parcelSize,adjacentParcel,validParcel,legacyParcels,parcelOf,cellTerrain} from './districtTerrain';
 import {waterSite} from './districtWaterNetwork';
-import {clearZones,decodeZones,growZones,upgradeZones,rebalanceIndustry,privateKind,zoneTypeFor,ZONE_GROWTH_INTERVAL} from './districtZones';
+import {clearZones,decodeZones,growZones,upgradeZones,rebalanceIndustry,privateKind,zoneTypeFor,ZONE_GROWTH_INTERVAL,restoreIndustryFrontage} from './districtZones';
 import type {ZoneCell} from './districtZones';
 export type Mode='career'|'sandbox';
 export type AviationRecord={flights:number;passengers:number;revenue:number};
@@ -309,7 +309,7 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
   if(w.construction!==undefined){if((!chapterCareer(next)&&!next.zones)||!Array.isArray(w.construction)||w.construction.length>next.size**2)return null;const orders:ConstructionOrder[]=[];let check:World={...next,mode:'sandbox'};for(const o of w.construction){const l=o?.lot;if(!l||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||!finite(o.readyAt)||o.readyAt<next.seconds||o.readyAt>next.seconds+8||buildDuration(l.kind)<=0||placement(check,l,l.kind,l.rotation,true)!=='ok')return null;if(l.developer!==undefined&&(l.developer!==true||!privateKind(l.kind)||!next.zones?.some(z=>cellKey(z)===cellKey(l)&&z.type===zoneTypeFor(l.kind)&&(!z.specialization||z.specialization.kind===l.kind))))return null;const order:ConstructionOrder={lot:{x:l.x,z:l.z,kind:l.kind,rotation:l.rotation,...(l.developer?{developer:true as const}:{})},readyAt:o.readyAt};orders.push(order);check={...check,city:[...check.city,...orderLots(order)]};}next.construction=orders;}
   for(const l of city){if(l.platform){const owner=stationAnchor(city,l);if(!owner||l.rotation%2!==(owner.rotation+1)%2)return null;}if(l.kind==='farm'&&!farmCells(l).every(c=>{const x=at(city,c);return x?.kind===(c.x===l.x&&c.z===l.z?'farm':'farm-field');}))return null;if(l.kind==='farm-field'&&!farmAnchor(city,l))return null;}
   if(next.population>metrics(next).capacity)return null;
-  return next;
+  return restoreIndustryFrontage(next);
  }catch{return null;}
 }
 export function loadWorld(mode:Mode,store?:Store):World|null{try{const raw=(store??window.localStorage).getItem(key(mode));const world=raw?decodeWorld(raw,mode):null;return world?migrateChapterBalance(world):null;}catch{return null;}}
