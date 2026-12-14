@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "Readable metropolitan project cards",
+      "titleDe": "Lesbare Megastrukturkarten",
+      "description": "Metropolitan project statistics use the full card width, and building previews fit without cropping in the project overview and detail view.",
+      "descriptionDe": "Die Kennzahlen der Megastrukturen nutzen die volle Kartenbreite. Gebäudevorschauen passen in der Projektübersicht und Detailansicht vollständig in den Bildbereich."
+    }
+  ]
+}

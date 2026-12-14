@@ -693,7 +693,8 @@
 
 /* Project cards use a coherent, rendered scene rather than overlapping tiny PNGs. */
 .district-mega-art>.district-hi-preview{position:absolute;inset:3px 6px 25px;width:auto;height:auto;z-index:1;font-size:inherit;letter-spacing:normal;text-shadow:none}
-.district-mega-art>.district-hi-preview>img{object-fit:contain;filter:drop-shadow(0 9px 11px #06192280)}
+/* Out of grid flow: the intrinsic image aspect ratio must not expand the preview track. */
+.district-mega-art>.district-hi-preview>img{position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;filter:drop-shadow(0 9px 11px #06192280)}
 
 /* Metropolitan infrastructure follows the existing project dashboard. */
 .district-market .district-metro-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -702,10 +703,13 @@
 .district-metro-detail .district-mega-art{min-height:180px;border-radius:10px}
 .district-metro-hero{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:14px;align-items:stretch}
 .district-metro-detail .district-growth-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Metropolitan metrics have no icon column, unlike the population dashboard. */
+.district-metro-detail .district-growth-grid>article{grid-template-columns:minmax(0,1fr)}
+.district-metro-detail .district-growth-grid>article>small{grid-column:1/-1;overflow-wrap:normal;word-break:normal}
 .district-metro-stage{display:grid;gap:8px;padding:12px;border:1px solid #54766b;border-radius:9px;background:#1a3036}
 .district-metro-stage header{display:flex;justify-content:space-between;gap:10px}
 .district-metro-stage .district-market-track{height:7px}
 .district-metro-stage[data-complete=true]{border-color:#82b89a}
 .district-metro-facility{display:grid;gap:6px;border:1px solid #4f7065;border-radius:8px;padding:12px;background:#20383a}
 @media(max-width:900px){.district-market .district-metro-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:680px){.district-market .district-metro-grid,.district-metro-hero{grid-template-columns:1fr}}
+@media(max-width:680px){.district-market .district-metro-grid,.district-metro-hero,.district-metro-detail .district-growth-grid{grid-template-columns:1fr}}
