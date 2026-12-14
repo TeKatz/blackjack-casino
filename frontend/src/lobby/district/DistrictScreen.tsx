@@ -17,9 +17,9 @@ import type {Cell,Kind,ServiceKind} from './districtModel';
 import {building,build,buildRoad,planRoad,changeTax,canBuyParcel,buyParcel,adjacentLand,expansionCost,expansionRank,newWorld,metrics,rememberMetrics,placement,unlocked,pendingAt,buildDuration,orderLots,planServiceUpgrade,upgradeService,serviceUpgradePhase} from './districtEconomy';
 import type {Mode,World,RoadPlan} from './districtEconomy';
 import type {RouteBuildKind} from './districtModel';
-import {DistrictRail,railStatusText,railTrackStatus,initialRailStats} from './districtRail';
-import {DistrictWater,waterStatusText,initialWaterStats} from './districtWater';
-import {regionalWaterRoute,regionalWaterOutlets,navigable} from './districtWaterNetwork';
+import {DistrictRail,railStatusText,railTrackStatus,initialRailStats,rememberRailNetwork,rememberRailGeometry,rememberRailDispatch} from './districtRail';
+import {DistrictWater,waterStatusText,initialWaterStats,rememberWaterDispatch} from './districtWater';
+import {regionalWaterRoute,regionalWaterOutlets,navigable,rememberWaterNetwork} from './districtWaterNetwork';
 import {initialBusStats} from './districtBus';
 import {DistrictMarketPanel} from './DistrictMarketPanel';
 import type {EconomyTab} from './DistrictMarketPanel';
@@ -362,6 +362,13 @@ export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
    // market/project counters while it computes; UI may be one tick behind,
    // but never seed the authoritative metric cache with a stale report.
    if(next===result.world){rememberMetrics(next,result.plan.metrics);rememberFreightFacts(next,result.plan.freight);}
+   // Reconciled deliveries change inventory, not the physical network.
+   // Seed the local topology cache only for the matching immutable snapshot.
+   if(next.city===result.world.city&&next.zones===result.world.zones&&next.size===result.world.size&&next.seed===result.world.seed&&next.legacySize===result.world.legacySize){
+    const city=accessCity(next.city,next.zones);
+    rememberRailNetwork(city,next.size,result.plan.railway.network);rememberWaterNetwork(city,next,result.plan.waterways.network);
+   }
+   rememberRailDispatch(result.plan.railway,result.plan.railDispatch);rememberWaterDispatch(result.plan.waterways,result.plan.waterDispatch);rememberRailGeometry(result.plan.railGeometry);
    simulationPlans.current.set(next,{roadBudget,plan:result.plan});latestPlan.current={world:next,roadBudget,plan:result.plan};
    const now=performance.now();
    for(const change of result.changes){

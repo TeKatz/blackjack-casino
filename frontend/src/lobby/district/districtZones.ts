@@ -131,6 +131,25 @@ function siteBonuses(w:World){
  const result=new Map<string,number>();for(const z of zones){if(z.type!=='residential')continue;let bonus=0;for(const n of NEIGHBORS){const lot=at(w.city,{x:z.x+n.x,z:z.z+n.z});if(!lot)continue;if(definition(lot.kind).category==='nature')bonus+=1.5;if(zoneTypeFor(lot.kind)==='industrial')bonus-=2;}result.set(cellKey(z),bonus);}
  byZone.set(zones,result);return result;
 }
+type GrowthSite={zone:ZoneCell;key:string;bonus:number};
+type GrowthSiteGroup={component:number;total:number;vacant:GrowthSite[]};
+const siteGroupsCache=new WeakMap<World['city'],WeakMap<NonNullable<World['zones']>,Map<number,GrowthSiteGroup[]>>>();
+function growthSites(w:World,plan:GrowthPlan):GrowthSiteGroup[]{
+ const zones=w.zones!,city=w.city;
+ let byZone=siteGroupsCache.get(city);if(!byZone){byZone=new WeakMap();siteGroupsCache.set(city,byZone);}
+ let bySize=byZone.get(zones);if(!bySize){bySize=new Map();byZone.set(zones,bySize);}
+ const old=bySize.get(w.size);if(old)return old;
+ const links=accessLinks(accessCity(city,zones)),bonuses=siteBonuses(w),groups=new Map<string,GrowthSiteGroup>();
+ for(const z of zones){
+  const key=cellKey(z),link=links.get(key);if(!link||isPublicRoute(z,w.size))continue;
+  const component=plan.component(z);if(component===undefined)continue;
+  const family=component+'|'+z.type+'|'+z.density+(z.specialization?'|'+z.specialization.product+'|'+z.specialization.kind:'');
+  const groupKey=family+'|'+link.depth+'|'+Math.floor(z.x/8)+':'+Math.floor(z.z/8);
+  let group=groups.get(groupKey);if(!group){group={component,total:0,vacant:[]};groups.set(groupKey,group);}
+  group.total++;if(!at(city,z))group.vacant.push({zone:z,key,bonus:bonuses.get(key)??0});
+ }
+ const result=[...groups.values()];bySize.set(w.size,result);return result;
+}
 export function growZones(w:World,m:Metrics):World{
  if(!w.zones?.length)return w;
  const orders=w.construction??[],limits=zoneConstructionLimits(w.population);
@@ -144,27 +163,25 @@ export function growZones(w:World,m:Metrics):World{
  // for every additional building in the batch.
  type Site={zone:ZoneCell;bonus:number};
  type Queue={component:number;sites:Site[];cursor:number;total:number;developed:number};
- const queues=new Map<string,Queue>(),vacantKeys=new Set(vacant.map(cellKey)),round=Math.floor(w.seconds/ZONE_GROWTH_INTERVAL),bonuses=siteBonuses(w);
- // Balance completed and reserved lots across depth bands and local blocks.
- // All three legal depths are eligible immediately; no street-edge bonus.
- for(const z of w.zones){
-  const key=cellKey(z),link=links.get(key);if(!link||isPublicRoute(z,w.size))continue;
-  const component=plan.component(z);if(component===undefined)continue;
-  const family=component+'|'+z.type+'|'+z.density+(z.specialization?'|'+z.specialization.product+'|'+z.specialization.kind:'');
-  const groupKey=family+'|'+link.depth+'|'+Math.floor(z.x/8)+':'+Math.floor(z.z/8);
-  let q=queues.get(groupKey);if(!q){q={component,sites:[],cursor:0,total:0,developed:0};queues.set(groupKey,q);}
-  q.total++;
-  if(!vacantKeys.has(key)){q.developed++;continue;}
-  // Small, changing, deterministic preference; no adjacency snowballing.
-  const variation=(visualHash(z.x+round*19,z.z+(w.seed%997))%1000)/1000*4;
-  const bonus=(bonuses.get(key)??0)+variation;
-  q.sites.push({zone:z,bonus});
+ const queues:Queue[]=[],round=Math.floor(w.seconds/ZONE_GROWTH_INTERVAL);
+ // Static grouping and built status persist until city or zoning changes.
+ // Only pending occupancy and the deterministic round variation are dynamic.
+ // No queue can contribute more than slots winners in a single batch.
+ for(const group of growthSites(w,plan)){
+  const q:Queue={component:group.component,sites:[],cursor:0,total:group.total,developed:group.total-group.vacant.length};
+  for(const entry of group.vacant){
+   if(occupied.has(entry.key)){q.developed++;continue;}
+   const z=entry.zone,variation=(visualHash(z.x+round*19,z.z+(w.seed%997))%1000)/1000*4,site={zone:z,bonus:entry.bonus+variation};
+   // Stable descending top-K, preserving the original sort's tie order.
+   let i=q.sites.length;while(i>0&&q.sites[i-1].bonus<site.bonus)i--;
+   if(i>=slots)continue;q.sites.splice(i,0,site);if(q.sites.length>slots)q.sites.pop();
+  }
+  if(q.sites.length)queues.push(q);
  }
- for(const q of queues.values())q.sites.sort((a,b)=>b.bonus-a.bonus);
  const added:ConstructionOrder[]=[];
  for(let i=0;i<slots;i++){
   let best:{queue:Queue;lot:Lot;score:number}|undefined;
-  for(const q of queues.values()){
+  for(const q of queues){
    const site=q.sites[q.cursor];if(!site)continue;const z=site.zone,choice=candidate(w,z,m,plan),kind=choice.kind;if(!kind)continue;
    const score=choice.decision.score+site.bonus+12*(1-q.developed/q.total);
    if(!best||score>best.score)best={queue:q,lot:{x:z.x,z:z.z,kind,rotation:0,developer:true},score};

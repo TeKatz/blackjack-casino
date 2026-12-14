@@ -44,6 +44,9 @@ function waterCells(land:Landscape){
  for(let z=0;z<size;z++)for(let x=0;x<size;x++){const c={x,z};if(navigable(land,c))cells.set(cellKey(c),c);}
  if(terrainCache.size>=3)terrainCache.clear();terrainCache.set(key,cells);return cells;
 }
+export function rememberWaterNetwork(city:City,land:Landscape,network:WaterNetwork){
+ const key=landscapeKey(land);let byLand=cached.get(city);if(!byLand){byLand=new Map();cached.set(city,byLand);}byLand.set(key,network);
+}
 export function waterNetwork(city:City,land:Landscape):WaterNetwork{
  const key=landscapeKey(land);let byLand=cached.get(city);if(!byLand){byLand=new Map();cached.set(city,byLand);}
  const old=byLand.get(key);if(old)return old;

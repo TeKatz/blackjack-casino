@@ -87,6 +87,7 @@ export class DistrictSimulation {
   let result:SimulationResult;const receiveStart=performance.now();
   try{
    const wire={...this.lastWire,...message.plan} as WirePlan;
+    if(message.metricsPatch){if(!this.lastWire)throw Error('Missing metrics baseline');wire.metrics={...this.lastWire.metrics,...message.metricsPatch};}
     wire.railNetwork=message.plan.railNetwork;wire.waterNetwork=message.plan.waterNetwork;
     const world=applyWorldPatch(p.base,message.patch),plan=this.decodePlan(wire);
     this.lastWire=wire;

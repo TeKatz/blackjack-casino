@@ -100,6 +100,12 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
  const plan:GrowthPlan={groups,component,pendingJobs:[...groups.values()].reduce((n,g)=>n+g.pendingJobs,0),pendingHousing:[...groups.values()].reduce((n,g)=>n+g.pendingHousing,0),freeWorkers:[...groups.values()].reduce((n,g)=>n+Math.max(0,g.workers-g.jobs-g.pendingJobs),0),potential:{residential:0,commercial:0,industrial:0}};
  forecastCache.set(w,{metrics:m,plan});return plan;
 }
+const producerChoices=new WeakMap<World,Map<Good,Kind[]>>();
+function producersFor(w:World,good:Good):Kind[]{
+ let choices=producerChoices.get(w);if(!choices){choices=new Map();producerChoices.set(w,choices);}
+ const old=choices.get(good);if(old)return old;
+ const result=goodsKinds.filter(id=>canUnlockBuilding(w,id)&&recipes[id]!.output[good]>0);choices.set(good,result);return result;
+}
 function refreshShortages(w:World,g:GrowthGroup){
  // Planned nameplate output already counts: a temporarily idle factory is
  // not a reason to build a duplicate. Inventory covers a short horizon.
@@ -109,10 +115,11 @@ function refreshShortages(w:World,g:GrowthGroup){
  for(let pass=0;pass<3;pass++){
   const next={...g.shortage};
   for(const k of GOODS){if(g.shortage[k]<1)continue;
-   const producer=goodsKinds.filter(id=>canUnlockBuilding(w,id)&&recipes[id]!.output[k]>0).sort((a,b)=>{
-    const cost=(id:Kind)=>GOODS.reduce((n,input)=>n+Math.max(0,recipes[id]!.input[input]-g.supply[input]-g.inventory[input]/3),0);
-    return cost(a)-cost(b)||jobsFor(a)-jobsFor(b);
-   })[0];
+   let producer:Kind|undefined,bestCost=Infinity,bestJobs=Infinity;
+   for(const id of producersFor(w,k)){
+    const cost=GOODS.reduce((n,input)=>n+Math.max(0,recipes[id]!.input[input]-g.supply[input]-g.inventory[input]/3),0),jobs=jobsFor(id);
+    if(cost<bestCost||cost===bestCost&&jobs<bestJobs){producer=id;bestCost=cost;bestJobs=jobs;}
+   }
    if(!producer)continue;const r=recipes[producer]!,scale=Math.min(1,g.shortage[k]/r.output[k]);
    for(const input of GOODS)if(r.input[input])next[input]=Math.max(next[input],Math.max(0,g.demand[input]+r.input[input]*scale-g.supply[input]-g.inventory[input]/3));
   }

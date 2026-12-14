@@ -16,6 +16,10 @@ export type RailNetwork={tracks:Map<string,Track>;stations:Station[];gateways:St
 const cached=new WeakMap<City,Map<number,RailNetwork>>();
 const dist=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 const neighbors=(c:Cell)=>NEIGHBORS.map(d=>cellKey({x:c.x+d.x,z:c.z+d.z}));
+// A committed worker plan already contains the exact immutable topology.
+export function rememberRailNetwork(city:City,size:number,network:RailNetwork){
+ let sizes=cached.get(city);if(!sizes){sizes=new Map();cached.set(city,sizes);}sizes.set(size,network);
+}
 export function railNetwork(city:City,size:number):RailNetwork{
  let sizes=cached.get(city);if(!sizes){sizes=new Map();cached.set(city,sizes);}
  const old=sizes.get(size);if(old)return old;
@@ -200,19 +204,76 @@ function cycleGeometry(route:readonly Cell[]){
  const lengths=[0];for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(points[i].x-points[i-1].x,points[i].z-points[i-1].z));
  return {points,lengths,length:lengths[lengths.length-1]};
 }
+export type RailGeometry={points:Cell[];lengths:number[];length:number;crossings:{key:string;distance:number}[];indices:Map<string,number>};
+const geometries=new Map<string,RailGeometry>();
+const routeKeys=new WeakMap<readonly Cell[],string>();
+function routeKey(route:readonly Cell[]):string{
+ const old=routeKeys.get(route);if(old!==undefined)return old;
+ const key=route.map(c=>cellKey(c)+((c as Lot).rail===undefined?'':'r')).join('|');routeKeys.set(route,key);return key;
+}
+const cycleKeys=new WeakMap<readonly Cell[],string>();
+function cycleKey(route:readonly Cell[]):string{
+ const old=cycleKeys.get(route);if(old!==undefined)return old;const key=route.map(cellKey).join('|');cycleKeys.set(route,key);return key;
+}
+const geometryKey=(route:readonly Cell[],loop:boolean)=>(loop?'L:':'R:')+routeKey(route);
+function rememberGeometry(key:string,g:RailGeometry){if(geometries.size>=256&&!geometries.has(key))geometries.delete(geometries.keys().next().value!);geometries.set(key,g);}
+function geometryFor(route:readonly Cell[],loop:boolean):RailGeometry{
+ const key=geometryKey(route,loop),old=geometries.get(key);if(old)return old;
+ const cycle=loop?cycleGeometry(route):null,points=cycle?.points??trackPoints(route),lengths=cycle?.lengths??[0];
+ if(!cycle)for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(points[i].x-points[i-1].x,points[i].z-points[i-1].z));
+ const indices=new Map<string,number>();for(let i=0;i<points.length;i++){const p=points[i];if(Number.isInteger(p.x)&&Number.isInteger(p.z)){const key=cellKey(p);if(!indices.has(key))indices.set(key,i);}}
+ const crossings=route.flatMap(c=>{if((c as Lot).rail===undefined)return [];const i=indices.get(cellKey(c));return i===undefined?[]:[{key:cellKey(c),distance:lengths[i]}];});
+ const result={points,lengths,length:lengths[lengths.length-1],indices,crossings};rememberGeometry(key,result);return result;
+}
+// Prewarm active passenger routes and already-discovered freight routes in
+// the worker. Bound the payload; rare routes still have an exact lazy fallback.
+const preparedGeometry=new WeakMap<RailNetwork,{routes:number;loops:number;lines:RailPlan['lines'];result:Map<string,RailGeometry>}>();
+export function prepareRailGeometry(plan:RailPlan):Map<string,RailGeometry>{
+ const n=plan.network,old=preparedGeometry.get(n);
+ if(old&&old.routes===n.routes.size&&old.loops===n.loops.size&&old.lines===plan.lines)return old.result;
+ const result=new Map<string,RailGeometry>();
+ const add=(route:readonly Cell[],loop:boolean)=>{if(result.size>=48||route.length<2)return;const key=geometryKey(route,loop);if(!result.has(key))result.set(key,geometryFor(route,loop));};
+ for(const line of plan.lines)add(line.route,true);
+ for(const route of n.loops.values())if(route)add(route,true);
+ for(const route of n.routes.values())if(route){add(route,false);add([...route].reverse(),false);}
+ const stable=old&&old.result.size===result.size&&[...result].every(([key,g])=>old.result.get(key)===g)?old.result:result;
+ preparedGeometry.set(n,{routes:n.routes.size,loops:n.loops.size,lines:plan.lines,result:stable});return stable;
+}
+export function rememberRailGeometry(prepared:ReadonlyMap<string,RailGeometry>){for(const [key,g] of prepared)rememberGeometry(key,g);}
+function stationPoint(g:RailGeometry,station:Station):number{
+ let best=Infinity;for(const key of station.tracks){const i=g.indices.get(key);if(i!==undefined)best=Math.min(best,i);}return Number.isFinite(best)?best:-1;
+}
 function makeTrain(from:Station,to:Station,route:readonly Cell[],component:number,riders:number,cargo?:Shipment,loop=false):Train{
  if(cargo&&!loop&&!from.external&&to.external){[from,to]=[to,from];route=[...route].reverse();}
- const geometry=loop?cycleGeometry(route):null,points=geometry?.points??trackPoints(route),lengths=geometry?.lengths??[0];if(!geometry)for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(points[i].x-points[i-1].x,points[i].z-points[i-1].z));
+ const geometry=geometryFor(route,loop),{points,lengths}=geometry;
  const models:RailModel[]=cargo?['train-diesel-b','train-carriage-box',...(cargo.amount>60?['train-carriage-container-blue' as const]:[])]:['train-electric-city-a','train-electric-city-b'];
- const length=lengths[lengths.length-1],stops=loop?[from,to].map(station=>{const i=points.findIndex(p=>station.tracks.includes(cellKey(p))&&Number.isInteger(p.x)&&Number.isInteger(p.z));return {station,distance:i<0?0:lengths[i]};}):undefined;
- return {freight:!!cargo,cycle:loop?route.map(cellKey).join('|'):undefined,stops,nextStop:loop?1:0,dwell:loop?2.5:0,speed:0,from,to,route,component,points,lengths,length,progress:stops?.[0].distance??0,models,cargo,riders,crossings:route.flatMap(c=>{if((c as Lot).rail===undefined)return [];const i=points.findIndex(p=>p.x===c.x&&p.z===c.z);return i<0?[]:[{key:cellKey(c),distance:lengths[i]}];})};
+ const length=lengths[lengths.length-1],stops=loop?[from,to].map(station=>{const i=stationPoint(geometry,station);return {station,distance:i<0?0:lengths[i]};}):undefined;
+ return {freight:!!cargo,cycle:loop?cycleKey(route):undefined,stops,nextStop:loop?1:0,dwell:loop?2.5:0,speed:0,from,to,route,component,points,lengths,length,progress:stops?.[0].distance??0,models,cargo,riders,crossings:geometry.crossings};
 }
 function poses(train:Train):RailPose[]{
- return train.models.flatMap((model,j)=>{const d=train.cycle?wrap(train.progress-j*.59,train.length):train.progress-j*.59;if(d<0||d>train.length)return [];let i=1;while(i<train.lengths.length-1&&train.lengths[i]<d)i++;const a=train.points[i-1],b=train.points[i],len=train.lengths[i]-train.lengths[i-1],t=len?Math.max(0,Math.min(1,(d-train.lengths[i-1])/len)):0;return [{model,x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,turn:Math.atan2(a.x-b.x,b.z-a.z)/(Math.PI/2)}];});
+ return train.models.flatMap((model,j)=>{const d=train.cycle?wrap(train.progress-j*.59,train.length):train.progress-j*.59;if(d<0||d>train.length)return [];let lo=1,hi=train.lengths.length-1;while(lo<hi){const mid=(lo+hi)>>1;if(train.lengths[mid]<d)lo=mid+1;else hi=mid;}const i=lo;const a=train.points[i-1],b=train.points[i],len=train.lengths[i]-train.lengths[i-1],t=len?Math.max(0,Math.min(1,(d-train.lengths[i-1])/len)):0;return [{model,x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,turn:Math.atan2(a.x-b.x,b.z-a.z)/(Math.PI/2)}];});
 }
+type RailLocalDispatch={from:Station;to:Station;route:readonly Cell[];component:number;shared:boolean};
+type RailRegionalDispatch={terminal:Station;gateway:Station;route:readonly Cell[];component:number};
+export type RailDispatch={local:RailLocalDispatch[];regional:RailRegionalDispatch[]};
+const dispatchCache=new WeakMap<RailNetwork,{key:string;dispatch:RailDispatch}>();
+const dispatchKey=(plan:RailPlan)=>plan.stations.filter(s=>s.lot.kind==='freight-terminal').map(s=>s.key).join('|');
+export function prepareRailDispatch(plan:RailPlan):RailDispatch{
+ const key=dispatchKey(plan),old=dispatchCache.get(plan.network);if(old?.key===key)return old.dispatch;
+ const terminals=plan.stations.filter(s=>s.lot.kind==='freight-terminal'),local:RailLocalDispatch[]=[],regional:RailRegionalDispatch[]=[];
+ for(const from of terminals)for(const to of terminals){
+  if(from===to)continue;const shared=from.roadGroups.some(id=>to.roadGroups.includes(id));if(shared&&dist(from.lot,to.lot)<10)continue;
+  const route=railLoop(plan.network,from,to);if(route)local.push({from,to,route,component:plan.network.tracks.get(cellKey(route[0]))!.component,shared});
+ }
+ for(const terminal of terminals)for(const gateway of plan.network.gateways){
+  const route=railRoute(plan.network,terminal,gateway);if(route)regional.push({terminal,gateway,route,component:plan.network.tracks.get(cellKey(route[0]))!.component});
+ }
+ const result={local,regional};dispatchCache.set(plan.network,{key,dispatch:result});return result;
+}
+export function rememberRailDispatch(plan:RailPlan,dispatch:RailDispatch){dispatchCache.set(plan.network,{key:dispatchKey(plan),dispatch});}
 function freightTrain(w:World,plan:RailPlan,active:readonly Shipment[],busy:ReadonlySet<string>,preferProject=false,stationKey?:string,acceptRoute:(route:readonly Cell[],loop:boolean,from:Station)=>boolean=()=>true,pair?:{from:string;to?:string},probe?:(from:Station,to:Station)=>void):Train|null{
  const terminals=plan.stations.filter(s=>s.lot.kind==='freight-terminal');if(!terminals.length)return null;
- const f=indexedFreightContext(w,active),state=w.market??initialMarket();
+ const f=indexedFreightContext(w,active),state=w.market??initialMarket(),dispatch=prepareRailDispatch(plan);
  const localDemand=(s:Station,g:Good,near:boolean)=>f.demand(s,g,near,true);
  type Order={from:Station;to:Station;route:readonly Cell[];component:number;cargo:Shipment;loop?:boolean};
  let best:Order|null=null,bestAmount=0,projectBest:Order|null=null,projectAmount=0;
@@ -222,16 +283,15 @@ function freightTrain(w:World,plan:RailPlan,active:readonly Shipment[],busy:Read
   if(cargo.projectId){if(cargo.amount>projectAmount){projectAmount=cargo.amount;projectBest=order;}}
   else if(cargo.amount>bestAmount){bestAmount=cargo.amount;best=order;}
  };
- for(const from of terminals)for(const to of terminals){if(from===to||stationKey&&from.key!==stationKey&&to.key!==stationKey||pair&&(from.key!==pair.from||pair.to!==undefined&&to.key!==pair.to))continue;const shared=from.roadGroups.some(id=>to.roadGroups.includes(id));if(shared&&dist(from.lot,to.lot)<10)continue;const route=railLoop(plan.network,from,to);if(!route||!acceptRoute(route,true,from))continue;const component=plan.network.tracks.get(cellKey(route[0]))!.component;
+ for(const {from,to,shared,route,component} of dispatch.local){if(stationKey&&from.key!==stationKey&&to.key!==stationKey||pair&&(from.key!==pair.from||pair.to!==undefined&&to.key!==pair.to)||!acceptRoute(route,true,from))continue;
   const origin=nodeStock(state,from.key,from.lot.kind).output,dest=nodeStock(state,to.key,to.lot.kind).output;
   for(const good of GOODS){const room=inputTarget(to.lot.kind,good)-dest[good]-f.reservations.amount(to.key,good,'to'),need=localDemand(to,good,shared)-dest[good]-f.reservations.amount(to.key,good,'to'),available=origin[good]-f.reservations.amount(from.key,good,'from')-Math.min(12,localDemand(from,good,true));const amount=Math.min(railCargoCapacity(route.length,Math.min(inputTarget(from.lot.kind,good),inputTarget(to.lot.kind,good))),room,need,available);
    if(amount>=3)offer(from,to,route,component,{from:from.key,to:to.key,fromKind:from.lot.kind,toKind:to.lot.kind,good,amount},true);
   }
  }
  // Regional train cargo uses the same shipment accounting as road freight.
- if(!pair&&(!chapterCareer(w)||chapterReached(w,4,2)))for(const terminal of terminals)for(const gateway of plan.network.gateways){if(stationKey&&terminal.key!==stationKey)continue;
-  const route=railRoute(plan.network,terminal,gateway);if(!route||!acceptRoute(route,false,terminal)||route.some(c=>busy.has(cellKey(c))))continue;
-  const component=plan.network.tracks.get(cellKey(route[0]))!.component,inv=nodeStock(state,terminal.key,terminal.lot.kind).output;
+ if(!pair&&(!chapterCareer(w)||chapterReached(w,4,2)))for(const {terminal,gateway,route,component} of dispatch.regional){if(stationKey&&terminal.key!==stationKey||!acceptRoute(route,false,terminal)||route.some(c=>busy.has(cellKey(c))))continue;
+  const inv=nodeStock(state,terminal.key,terminal.lot.kind).output;
   for(const good of GOODS){
    const demand=localDemand(terminal,good,false),incoming=f.reservations.amount(terminal.key,good,'to'),outgoing=f.reservations.amount(terminal.key,good,'from');
    const localOutput=f.supply(terminal,good,true);
@@ -301,11 +361,11 @@ export class DistrictRail{
     if(t.cycle){const stop=t.stops![t.nextStop];t.progress=stop.distance;t.dwell=t.freight?3.5:2.5;
      if(t.freight){
       if(t.cargo&&stop.station.key===t.cargo.to){if(arrive(t.cargo))this.goods+=t.cargo.amount;t.cargo=undefined;this.completed++;}
-      if(!t.cargo){const fresh=freightTrain(w,plan,[...roadCargo,...this.activeShipments],new Set(),false,undefined,(route,loop)=>loop&&route.map(cellKey).join('|')===t.cycle,{from:stop.station.key});if(fresh?.cargo)t.cargo=fresh.cargo;}
+      if(!t.cargo){const fresh=freightTrain(w,plan,[...roadCargo,...this.activeShipments],new Set(),false,undefined,(route,loop)=>loop&&cycleKey(route)===t.cycle,{from:stop.station.key});if(fresh?.cargo)t.cargo=fresh.cargo;}
      }else{
       // Count only actually assigned commuters. The same cohort can take
       // its return journey, but an empty basic service credits nobody.
-      const current=plan.lines.filter(l=>l.route.map(cellKey).join('|')===t.cycle&&(l.from.key===stop.station.key||l.to.key===stop.station.key));
+      const current=plan.lines.filter(l=>cycleKey(l.route)===t.cycle&&(l.from.key===stop.station.key||l.to.key===stop.station.key));
       this.riders+=current.reduce((sum,l)=>sum+l.riders,0);this.completed++;
      }
      t.nextStop=(t.nextStop+1)%t.stops!.length;remaining.push(t);continue;
@@ -322,13 +382,13 @@ export class DistrictRail{
   const fleetBudget=railAgentBudget(plan.stations.length,plan.network.tracks.size);
   if(this.clock>=Math.max(.75,1.5/Math.sqrt(Math.max(1,fleetBudget/8)))&&this.trains.length<fleetBudget){this.clock=0;
    const canRoute=(route:readonly Cell[],loop:boolean,freight:boolean)=>{
-    const cycle=loop?route.map(cellKey).join('|'):undefined,keys=new Set(route.map(cellKey)),same=this.trains.filter(t=>cycle&&t.cycle===cycle);
+    const cycle=loop?cycleKey(route):undefined,keys=new Set(route.map(cellKey)),same=this.trains.filter(t=>cycle&&t.cycle===cycle);
     if(!freight&&same.some(t=>!t.freight))return false;
     if(same.length>=trainsPerLoop(route.length))return false;
     return !this.trains.some(t=>(!cycle||t.cycle!==cycle)&&t.route.some(c=>keys.has(cellKey(c))));
    };
    const canSpawn=(t:Train)=>!t.cycle||this.trains.every(o=>o.cycle!==t.cycle||Math.min(wrap(t.progress-o.progress,t.length),wrap(o.progress-t.progress,t.length))>Math.max(tail(t),tail(o))+1.2);
-   const configureStops=(t:Train)=>{const previous=t.from.key,stations=plan.stations.filter(s=>s.lot.kind===(t.freight?'freight-terminal':'passenger-station'));const stops=stations.flatMap(station=>{const i=t.points.findIndex(p=>Number.isInteger(p.x)&&Number.isInteger(p.z)&&station.tracks.includes(cellKey(p)));return i<0?[]:[{station,distance:t.lengths[i]}];}).sort((a,b)=>a.distance-b.distance);if(stops.length<2)return;const start=stops.findIndex(s=>s.station.key===previous);if(start<0)return;t.stops=stops;t.progress=stops[start].distance;t.nextStop=(start+1)%stops.length;};
+   const configureStops=(t:Train)=>{const previous=t.from.key,stations=plan.stations.filter(s=>s.lot.kind===(t.freight?'freight-terminal':'passenger-station'));const stops=stations.flatMap(station=>{const i=stationPoint(geometryFor(t.route,!!t.cycle),station);return i<0?[]:[{station,distance:t.lengths[i]}];}).sort((a,b)=>a.distance-b.distance);if(stops.length<2)return;const start=stops.findIndex(s=>s.station.key===previous);if(start<0)return;t.stops=stops;t.progress=stops[start].distance;t.nextStop=(start+1)%stops.length;};
    const passenger=()=>{for(let i=0;i<plan.lines.length;i++){const line=plan.lines[this.lineCursor++%plan.lines.length];if(!canRoute(line.route,true,false))continue;
     const t=makeTrain(line.from,line.to,line.route,line.component,line.riders,undefined,true);
     configureStops(t);if(canSpawn(t))return t;
