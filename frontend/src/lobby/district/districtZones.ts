@@ -1,4 +1,4 @@
-import {at,BUILDINGS,cellKey,validCell,NEIGHBORS,isOriginalGateway,isPublicRoute,visualHash,accessCity,accessLinks,zoneAccess,MAX_ZONE_DEPTH,isDistrictIndustry} from './districtModel';
+import {at,BUILDINGS,cellKey,validCell,NEIGHBORS,isOriginalGateway,isPublicRoute,visualHash,accessCity,accessLinks,zoneAccess,MAX_ZONE_DEPTH,isDistrictIndustry,housingReserveTarget} from './districtModel';
 import type {Cell,Kind,Lot,DistrictIndustryKind} from './districtModel';
 import type {World,Metrics,ConstructionOrder} from './districtEconomy';
 import {parcelOf,parcelSize,cellTerrain} from './districtTerrain';
@@ -103,6 +103,10 @@ function candidate(w:World,z:ZoneCell,m:Metrics,plan:GrowthPlan):Candidate{
  }
  cache.set(cacheKey,best);return best;
 }
+export function zoneHousingReserve(w:World,z:ZoneCell,m:Metrics):{vacant:number;pending:number;target:number}|null{
+ if(z.type!=='residential')return null;const p=planGrowth(w,m),id=p.component(z),g=id===undefined?undefined:p.groups.get(id);if(!g)return null;
+ return {vacant:Math.max(0,g.housing-g.residents),pending:g.pendingHousing,target:Math.ceil(housingReserveTarget(g.residents,g.jobs+g.pendingJobs-g.workers))};
+}
 export function zoneGrowthReason(w:World,z:ZoneCell,m:Metrics):GrowthReason{return candidate(w,z,m,planGrowth(w,m)).decision.reason;}
 export function zoneStatus(w:World,z:ZoneCell,m:Metrics):'built'|'building'|'road'|'demand'|'ready'{
  if(at(w.city,z))return 'built';if(!zoneDepth(w,z))return 'road';if(w.construction?.some(o=>cellKey(o.lot)===cellKey(z)))return 'building';
@@ -132,16 +136,24 @@ export function growZones(w:World,m:Metrics):World{
  // each queue once by local desirability instead of rescanning the entire city
  // for every additional building in the batch.
  type Site={zone:ZoneCell;bonus:number};
- type Queue={component:number;sites:Site[];cursor:number};
- const queues=new Map<string,Queue>();
- for(const z of vacant){
-  const link=links.get(cellKey(z))!;
+ type Queue={component:number;sites:Site[];cursor:number;total:number;developed:number};
+ const queues=new Map<string,Queue>(),vacantKeys=new Set(vacant.map(cellKey)),round=Math.floor(w.seconds/ZONE_GROWTH_INTERVAL);
+ // Balance completed and reserved lots across depth bands and local blocks.
+ // All three legal depths are eligible immediately; no street-edge bonus.
+ for(const z of w.zones){
+  const key=cellKey(z),link=links.get(key);if(!link||isPublicRoute(z,w.size))continue;
   const component=plan.component(z);if(component===undefined)continue;
+  const family=component+'|'+z.type+'|'+z.density+(z.specialization?'|'+z.specialization.product+'|'+z.specialization.kind:'');
+  const groupKey=family+'|'+link.depth+'|'+Math.floor(z.x/8)+':'+Math.floor(z.z/8);
+  let q=queues.get(groupKey);if(!q){q={component,sites:[],cursor:0,total:0,developed:0};queues.set(groupKey,q);}
+  q.total++;
+  if(!vacantKeys.has(key)){q.developed++;continue;}
   const neighbors=NEIGHBORS.map(n=>at(w.city,{x:z.x+n.x,z:z.z+n.z}));
   const green=neighbors.filter(n=>n&&definition(n.kind).category==='nature').length,industry=neighbors.filter(n=>n&&zoneTypeFor(n.kind)==='industrial').length;
-  const bonus=(MAX_ZONE_DEPTH+1-link.depth)*4+neighbors.filter(n=>n&&zoneTypeFor(n.kind)===z.type).length*2+(z.type==='residential'?green*4-industry*5:0)+(visualHash(z.x,z.z)%100)/100;
-  const groupKey=component+'|'+z.type+'|'+z.density+(z.specialization?'|'+z.specialization.product+'|'+z.specialization.kind:'');
-  let q=queues.get(groupKey);if(!q){q={component,sites:[],cursor:0};queues.set(groupKey,q);}q.sites.push({zone:z,bonus});
+  // Small, changing, deterministic preference; no adjacency snowballing.
+  const variation=(visualHash(z.x+round*19,z.z+(w.seed%997))%1000)/1000*4;
+  const bonus=(z.type==='residential'?green*1.5-industry*2:0)+variation;
+  q.sites.push({zone:z,bonus});
  }
  for(const q of queues.values())q.sites.sort((a,b)=>b.bonus-a.bonus);
  const added:ConstructionOrder[]=[];
@@ -149,11 +161,11 @@ export function growZones(w:World,m:Metrics):World{
   let best:{queue:Queue;lot:Lot;score:number}|undefined;
   for(const q of queues.values()){
    const site=q.sites[q.cursor];if(!site)continue;const z=site.zone,choice=candidate(w,z,m,plan),kind=choice.kind;if(!kind)continue;
-   const score=choice.decision.score+site.bonus;
+   const score=choice.decision.score+site.bonus+12*(1-q.developed/q.total);
    if(!best||score>best.score)best={queue:q,lot:{x:z.x,z:z.z,kind,rotation:0,developer:true},score};
   }
   if(!best)break;
-  best.queue.cursor++;
+  best.queue.cursor++;best.queue.developed++;
   const lot=best.lot,duration=definition(lot.kind).cost>=2000?8:3;
   added.push({lot,readyAt:w.seconds+duration});
   reserveGrowth(w,plan,lot);

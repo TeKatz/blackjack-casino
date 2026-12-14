@@ -227,6 +227,13 @@ export const isPublicRoute=(c:Cell,size:number)=>isGateway(c,size)||isPublicRail
  * No connection through water, public buildings, or unowned tiles can be added
  * by zoning (placement validates the allowed cells before this search). */
 export const MAX_ZONE_DEPTH=3;
+// The old 240-place ceiling stopped metropolitan construction even when
+// almost every home was occupied. Keep the early-city reserve and scale the
+// extra buffer with city size; cap the additional employment-driven reserve.
+export function housingReserveTarget(residents:number,unfilledJobs=0){
+ const population=Math.max(0,residents);
+ return Math.max(10,Math.min(240,population*.12)+Math.max(0,population-2000)*.06+Math.min(Math.max(0,unfilledJobs)*.8,Math.max(24,population*.10)));
+}
 export type AccessLink={cell:Cell;road:string;parent:Cell;depth:number};
 export function zoneAccess(city:City,cells:readonly Cell[]):ReadonlyMap<string,AccessLink>{
  const allowed=new Map<string,Cell>();

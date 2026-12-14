@@ -1,4 +1,4 @@
-import {BUILDINGS,accessCity,accessRoadKeys,accessLinks,networkCity,cellKey,gatewayCells,isUtility,UTILITY_RULES,isRoad,isOffice,isDistrictIndustry} from './districtModel';
+import {BUILDINGS,accessCity,accessRoadKeys,accessLinks,networkCity,cellKey,gatewayCells,isUtility,UTILITY_RULES,isRoad,isOffice,isDistrictIndustry,housingReserveTarget} from './districtModel';
 import type {Kind,Lot,Cell} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
 import {jobsFor} from './districtNeighborhood';
@@ -160,7 +160,7 @@ export function assessGrowth(w:World,m:Metrics,plan:GrowthPlan,cell:Cell,kind:Ki
  const incomingWorkers=Math.floor(Math.min(spareHousing,Math.max(6,g.residents*.10))*.65*.65);
  if(sector==='residential'){
   const starter=g.housing+g.pendingHousing<36;
-  const target=Math.max(10,Math.min(240,g.residents*.12+Math.max(0,-labor)*.8));
+  const target=housingReserveTarget(g.residents,-labor);
   if(!starter&&(capacity<=0||spareHousing>=target||spareHousing+capacity>Math.max(24,target*2,Math.max(0,-labor)*1.6)))return denied('housing');
   // Additional housing can cure a staffing shortage even with strained utilities.
   if(!starter&&coverage<.40&&labor>=0&&spareHousing>0)return denied('utilities');
@@ -202,6 +202,6 @@ export function assessGrowth(w:World,m:Metrics,plan:GrowthPlan,cell:Cell,kind:Ki
  return allowed((48+Math.min(42,fit.score*1.5))*coverage);
 }
 export function growthReasonLabel(reason:GrowthReason,lang:'de'|'en'){
- const labels:Record<GrowthReason,[string,string]>={ready:['Ready for investment','Bereit für Investitionen'],housing:['Existing homes have vacancies','Vorhandener Wohnraum noch frei'],workers:['Not enough reachable workers','Zu wenig erreichbare Arbeitskräfte'],utilities:['Utility capacity is strained','Versorgungskapazität ausgelastet'],goods:['Existing businesses cover demand','Vorhandene Betriebe decken den Bedarf'],inputs:['Missing upstream goods or import access','Vorprodukte oder Importanschluss fehlen'],road:['No street access','Kein Straßenanschluss'],locked:['Not yet unlocked','Noch nicht freigeschaltet'],land:['No vacant designated land','Keine freien ausgewiesenen Bauflächen']};
+ const labels:Record<GrowthReason,[string,string]>={ready:['Ready for investment','Bereit für Investitionen'],housing:['Housing reserve already sufficient (including construction)','Wohnraumreserve bereits ausreichend (inkl. Baustellen)'],workers:['Not enough reachable workers','Zu wenig erreichbare Arbeitskräfte'],utilities:['Utility capacity is strained','Versorgungskapazität ausgelastet'],goods:['Existing businesses cover demand','Vorhandene Betriebe decken den Bedarf'],inputs:['Missing upstream goods or import access','Vorprodukte oder Importanschluss fehlen'],road:['No street access','Kein Straßenanschluss'],locked:['Not yet unlocked','Noch nicht freigeschaltet'],land:['No vacant designated land','Keine freien ausgewiesenen Bauflächen']};
  return labels[reason][lang==='de'?1:0];
 }

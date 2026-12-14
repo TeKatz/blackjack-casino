@@ -63,12 +63,12 @@ function computeMetrics(w:World):Metrics{
  const utilities=utilityReport(city,w.size,population,utilityTransition(w)),services=serviceReport(city,w.size,population,utilities);
  const employment=workers?Math.round(employed/workers*100):0;
  const state=w.market??initialMarket();
- const market=marketReport(city,w.population,capacity,workers,employed,state,Math.min(100,neighborhoodHappiness+12*services.quality),population.staffing);
+ const pendingHousing=(w.construction??[]).reduce((n,o)=>n+building(o.lot.kind).capacity,0),pendingJobs=(w.construction??[]).reduce((n,o)=>n+jobsFor(o.lot.kind,o.lot.serviceTier),0);
+ const market=marketReport(city,w.population,capacity,workers,employed,state,Math.min(100,neighborhoodHappiness+12*services.quality),population.staffing,pendingHousing,pendingJobs);
  // Before industrial zoning opens, commercial demand also reflects the need
  // for new jobs. Existing vacancies and construction already cover that need.
  if(!systemAvailable(w,'goods')){
-  const reservedJobs=(w.construction??[]).reduce((n,o)=>n+jobsFor(o.lot.kind),0);
-  const employmentGap=workers?Math.max(0,Math.ceil(workers*.8)-jobs-reservedJobs)/workers:0;
+  const employmentGap=workers?Math.max(0,Math.ceil(workers*.8)-jobs-pendingJobs)/workers:0;
   market.demand.commercial=Math.max(market.demand.commercial,Math.min(100,Math.round(employmentGap*150)));
   market.demand.industrial=0;
  }

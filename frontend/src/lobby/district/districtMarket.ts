@@ -1,4 +1,4 @@
-import {cellKey,isRoad,isRail,at,isService,serviceRules,isOffice,isRecreation,isUtility,UTILITY_RULES} from './districtModel';
+import {cellKey,isRoad,isRail,at,isService,serviceRules,isOffice,isRecreation,isUtility,UTILITY_RULES,housingReserveTarget} from './districtModel';
 import type {City,Kind,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 export const GOODS=['food','consumer','materials','industrial','metals','technology'] as const;
@@ -105,7 +105,7 @@ function finances(p:Profile,population:number,staffing:number,taxes:Taxes,r:Rate
  const revenue0=residential+commercial+industrial+exports+grant,expenses=imports+maintenance,support=Math.max(0,15-(revenue0-expenses)),revenue=revenue0+support;
  return {residential,commercial,industrial,exports,imports,maintenance,grant,support,revenue,expenses,net:revenue-expenses};
 }
-export function marketReport(city:City,population:number,capacity:number,workers:number,employed:number,state:MarketState=initialMarket(),happiness=65,local?:ReadonlyMap<string,number>):MarketReport{
+export function marketReport(city:City,population:number,capacity:number,workers:number,employed:number,state:MarketState=initialMarket(),happiness=65,local?:ReadonlyMap<string,number>,pendingHousing=0,pendingJobs=0):MarketReport{
  const p=marketProfile(city),staffing=p.jobs?clamp(employed/p.jobs):0,r=state.rates??rates(),goods={} as Record<Good,Flow>;
  const foodDemand=population*.32,consumerDemand=population*.22,demand=stock(foodDemand,consumerDemand),current=stock();
  for(const n of p.nodes){const inv=nodeStock(state,n.key,n.lot.kind);for(const g of GOODS){demand[g]+=n.recipe.input[g]*(local?.get(n.key)??staffing)*n.access*n.bonus;current[g]+=inv.input[g]+inv.output[g];}}
@@ -113,8 +113,8 @@ export function marketReport(city:City,population:number,capacity:number,workers
  const officeStaffing=local?city.reduce((sum,l)=>sum+(isOffice(l.kind)?jobsFor(l.kind)*(local.get(cellKey(l))??0)*(analyzeCity(city).lots.get(cellKey(l))!.roads?1:.5):0),0):p.offices*staffing;
  const retailDemand=foodDemand+consumerDemand,coverage=retailDemand?clamp((r.sold.food+r.sold.consumer)/retailDemand):1,finance=finances(p,population,staffing,state.taxes,r,officeStaffing);
  const shortage=GOODS.reduce((v,g)=>v+Math.max(0,demand[g]-r.production[g]),0),totalDemand=GOODS.reduce((v,g)=>v+demand[g],0);
- const vacancy=capacity?clamp((capacity-population)/capacity):0;
- return {goods,finance,coverage,staffing,retailCapacity:local?p.nodes.reduce((sum,n)=>sum+(n.lot.kind==='shop'?32*n.access*(local.get(n.key)??0):0),0):p.retail*staffing,storage:Math.max(1,p.storage*2),industryIncome:finance.industrial,commerceIncome:finance.commercial,demand:{residential:Math.round(clamp((1-vacancy)*.55+happiness/100*.20+(workers?employed/workers:.7)*.25)*100),commercial:Math.round(clamp((1-coverage)*.65+(workers?Math.max(0,workers-employed)/workers:0)*.35)*100),industrial:Math.round(clamp((totalDemand?shortage/totalDemand:0)*.72+(workers?Math.max(0,workers-employed)/workers:0)*.28)*100)}};
+ const housingReserve=housingReserveTarget(population,p.jobs+pendingJobs-workers),vacancy=Math.max(0,capacity+pendingHousing-population),housingNeed=clamp(1-vacancy/housingReserve);
+ return {goods,finance,coverage,staffing,retailCapacity:local?p.nodes.reduce((sum,n)=>sum+(n.lot.kind==='shop'?32*n.access*(local.get(n.key)??0):0),0):p.retail*staffing,storage:Math.max(1,p.storage*2),industryIncome:finance.industrial,commerceIncome:finance.commercial,demand:{residential:Math.round(housingNeed*(.8+.2*clamp(happiness/100))*100),commercial:Math.round(clamp((1-coverage)*.65+(workers?Math.max(0,workers-employed)/workers:0)*.35)*100),industrial:Math.round(clamp((totalDemand?shortage/totalDemand:0)*.72+(workers?Math.max(0,workers-employed)/workers:0)*.28)*100)}};
 }
 export function stepMarket(city:City,population:number,employed:number,state:MarketState,seconds:number,local?:ReadonlyMap<string,number>,utilityFactors?:ReadonlyMap<string,number>,starterRetail=0):{state:MarketState;cash:number}{
  const p=marketProfile(city),staffing=p.jobs?clamp(employed/p.jobs):0,dt=seconds/60,actual=rates(),nodes:Record<string,Inventory>={},legacy={...state.stock};
