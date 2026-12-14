@@ -1,4 +1,4 @@
-import {BUILDINGS,isUtility,accessCity,accessRoadKeys,isService,isRoad,isRail,isRailStation,isShoreBuilding} from './districtModel';
+import {BUILDINGS,isUtility,accessCity,accessRoadKeys,isService,isRoad,isRail,isRailStation,isShoreBuilding,isAirport} from './districtModel';
 import type {Kind} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
 import {GOODS,recipes} from './districtMarket';
@@ -265,8 +265,8 @@ export const CHAPTERS=[
   "de": "Ufer & Versorgung",
   "descriptionEn": "Develop the waterfront where suitable, or strengthen the inland water supply.",
   "descriptionDe": "Entwickle geeignete Ufer oder stärke alternativ die Wasserversorgung im Landesinneren.",
-  "unlockEn": "High density, stronger utilities and advanced industry",
-  "unlockDe": "Hohe Dichte, stärkere Versorgung und fortgeschrittene Industrie",
+  "unlockEn": "High density, stronger utilities, advanced industry and airports",
+  "unlockDe": "Hohe Dichte, stärkere Versorgung, fortgeschrittene Industrie und Flughäfen",
   "icon": "≈",
   "tone": "water",
   "goals": [
@@ -299,8 +299,8 @@ export const CHAPTERS=[
  {
   "en": "Urban growth",
   "de": "Urbanes Wachstum",
-  "descriptionEn": "Build a larger, well supplied city with a diverse economy.",
-  "descriptionDe": "Entwickle eine größere, gut versorgte Stadt mit vielfältiger Wirtschaft.",
+  "descriptionEn": "Build a larger, well supplied city with a diverse economy and establish regional passenger flights.",
+  "descriptionDe": "Entwickle eine größere, gut versorgte Stadt mit vielfältiger Wirtschaft und etabliere regionalen Passagierflugverkehr.",
   "unlockEn": "Regional construction contracts, technology and skyscrapers",
   "unlockDe": "Regionale Bauaufträge, Technologie und Wolkenkratzer",
   "icon": "▥",
@@ -335,6 +335,12 @@ export const CHAPTERS=[
     "en": "Additional housing capacity",
     "de": "Neue Wohnraumkapazität",
     "target": 144
+   },
+   {
+    "id": "airport-flights",
+    "en": "Completed passenger flights",
+    "de": "Abgeschlossene Passagierflüge",
+    "target": 3
    }
   ]
  },
@@ -387,6 +393,7 @@ export const CHAPTERS=[
  }
 ] as const;
 export const FINAL_CHAPTER=CHAPTERS.length-1;
+const AIRPORT_CHAPTER=8; // Zero-based index: Phase IX.
 export const ROMAN_PHASES=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI'] as const;
 export const chapterIndex=(w:World)=>w.chapter??0;
 export const chapterReached=(w:World,index:number,legacyIndex:number)=>chapterIndex(w)>=index||(w.legacyChapter??-1)>=legacyIndex;
@@ -395,7 +402,7 @@ type GoalDef={id:ChapterGoalId;en:string;de:string;target:number};
 export type ChapterProgress=GoalDef&{value:number};
 const goalIds:readonly string[]=CHAPTERS.flatMap<string>(c=>c.goals.map(g=>g.id));
 const freshGoals:ReadonlySet<string>=new Set(["phase-neighborhood-jobs","phase-public","phase-utilities","phase-storage","phase-mobility","phase-waterfront","phase-urban","phase-regional"]);
-const newlyAddedGoals:ReadonlySet<string>=new Set(['logistics-residents']);
+const newlyAddedGoals:ReadonlySet<string>=new Set(['logistics-residents','airport-flights']);
 const rescaledGoals:ReadonlySet<string>=new Set(["settlement-residents","settlement-connected","settlement-jobs","neighborhood-residents","neighborhood-jobs","phase-neighborhood-jobs","community-residents","community-jobs","phase-public","infrastructure-connected","phase-utilities","economy-residents","economy-production","economy-storage","logistics-production","logistics-jobs","phase-storage","mobility-connected","mobility-jobs","mobility-access","phase-mobility","waterfront-residents","phase-waterfront","modern-residents","modern-jobs","phase-urban","region-residents","region-project","phase-regional"]);
 // One-time save migration: keep completed phases and event goals; recheck raised targets only in the active phase.
 export function migrateChapterBalance(w:World):World{
@@ -435,12 +442,12 @@ function legacyBuildingChapter(kind:Kind):number{
 
 const explicit:Partial<Record<Kind,number>>={'house-a':0,'house-b':0,'house-c':0,tree:0,park:0,shop:0,road:0,'country-road':0,'house-d':1,'house-e':1,'house-f':1,office:1,'police-station':1,'fire-station':1,avenue:2,'bus-stop':2,school:2,hospital:2,'botanical-garden':2,'recreation-park':2,'house-g':4,highway:4,farm:4,'farm-field':4,workshop:4,warehouse:4,tank:4,factory:5,'materials-plant':5,logistics:5,'rail-track':6,'passenger-station':6,'freight-terminal':6,'cargo-harbor':7,'ferry-terminal':7,'fish-farm':7,'waterfront-pier':7,'waterfront-park':7,'floating-garden':7,'navigation-buoy':7,'civic-plaza':8,'apartment-tower':8,'office-tower':8,'metalworks':8,'large-factory':8,'distribution-center':8,'residential-skyscraper':9,'business-skyscraper':9,'technology-plant':9};
 export function buildingChapter(kind:Kind):number{
- if(kind.startsWith('airport-'))return 10;
+ if(isAirport(kind))return AIRPORT_CHAPTER;
  if(explicit[kind]!==undefined)return explicit[kind]!;
  if(isUtility(kind))return kind==='wind-turbine'||kind==='water-tower'?0:kind==='solar-farm'||kind==='waterworks'?3:kind==='power-station'?8:9;
  return Math.min(9,BUILDINGS.find(b=>b.id===kind)!.rank);
 }
-export const chapterBuildingAvailable=(w:World,kind:Kind)=>kind.startsWith('airport-')?chapterIndex(w)>=10:chapterReached(w,buildingChapter(kind),legacyBuildingChapter(kind));
+export const chapterBuildingAvailable=(w:World,kind:Kind)=>isAirport(kind)?chapterIndex(w)>=AIRPORT_CHAPTER:chapterReached(w,buildingChapter(kind),legacyBuildingChapter(kind));
 const legacyGoals=[['settlement-residents','settlement-connected','settlement-jobs'],['community-residents','community-jobs','community-service','community-happiness'],['economy-residents','economy-production','economy-delivery','economy-storage'],['modern-residents','modern-power','modern-water','modern-jobs'],['region-residents','region-connection','region-project']] as const;
 export function migrateChapterProgress(raw:unknown,index:number):{chapter:number;chapterGoals:ChapterGoalId[];legacyChapter:number;chapterSchema:2}|null{
  if(index<0||index>=legacyGoals.length||!Array.isArray(raw)||new Set(raw).size!==raw.length||!raw.every(id=>legacyGoals.slice(0,index+1).some(goals=>(goals as readonly string[]).includes(id)))||!legacyGoals.slice(0,index).every(goals=>goals.every(id=>raw.includes(id))))return null;
@@ -464,6 +471,7 @@ export function chapterGoalValue(id:ChapterGoalId,w:World,m:Metrics):number{
  case 'economy-delivery':return w.chapterGoals?.includes(id)?1:0;
  case 'economy-storage':return connectedStorage(w);
  case 'local-power':case 'local-water':case 'modern-power':case 'modern-water':{const key=id.endsWith('power')?'power':'water';return [...m.utilities.facilities.values()].some(f=>f.connected&&f.capacity[key]>0)&&m.population.residents>=60?Math.floor(m.utilities.coverage[key]*100):0;}
+ case 'airport-flights':return w.aviation?.flights??0;
  case 'region-connection':return hasExternalFreight(w)?1:0;
  case 'region-project':return regionalDelivered(w);
  }
@@ -521,6 +529,7 @@ export function chapterAdvice(goals:readonly ChapterProgress[],language:'de'|'en
  case 'phase-mobility':return t('Extend streets or tracks, or add a station or bus stop.','Erweitere Straßen oder Gleise oder ergänze einen Bahnhof oder eine Haltestelle.');
  case 'phase-waterfront':return t('Connect additional waterfront facilities, water towers or waterworks.','Schließe weitere Uferanlagen, Wassertürme oder Wasserwerke an.');
  case 'phase-urban':return t('Create more housing through new construction or higher-density development.','Schaffe weiteren Wohnraum durch Neubauten oder höhere Baudichte.');
+ case 'airport-flights':return t('Build a regional airport using a blueprint or individual components, connect its road and provide staff and electricity. Let three flights complete their full cycle.','Baue einen Regionalflughafen per Bauplan oder aus Einzelteilen, schließe ihn an das Straßennetz an und stelle Personal und Strom bereit. Lass drei Flüge vollständig abwickeln.');
  case 'phase-regional':return t('Deliver more goods to a regional project. Only arrivals in this phase count.','Liefere weitere Waren an ein Regionalprojekt. Nur Ankünfte in dieser Phase zählen.');
  case 'community-service':return t('Place a public service near occupied homes. Use its coverage preview.','Platziere einen öffentlichen Dienst nahe bewohnter Häuser. Nutze die Abdeckungsvorschau.');
  case 'neighborhood-happiness':case 'community-happiness':return t('Improve street access, add greenery and provide services.','Verbessere Straßenanschlüsse, ergänze Grünflächen und öffentliche Dienste.');
