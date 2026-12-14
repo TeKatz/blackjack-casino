@@ -180,9 +180,13 @@ function pose(a:Pick<Agent,'id'|'kind'|'segments'|'index'|'progress'|'service'|'
  const s=a.segments[a.index],d=Math.max(0,Math.min(s.length,a.progress));let i=1;while(i<s.lengths.length-1&&s.lengths[i]<d)i++;
  const p=s.points[i-1],q=s.points[i],t=(d-s.lengths[i-1])/Math.max(.000001,s.lengths[i]-s.lengths[i-1]);
  const dx=q.x-p.x,dz=q.z-p.z,dy=s.elevations[i]-s.elevations[i-1],horizontal=Math.max(.000001,dx*dx+dz*dz);
- return {id:a.id,kind:a.kind,model:a.bus?'city-bus':vehicleModel(a.kind,a.id),service:a.service,...(a.bus?{bus:true}:{}),x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,elevation:s.elevations[i-1]+dy*t,slopeX:dy*dx/horizontal,slopeZ:dy*dz/horizontal,turn:-Math.atan2(q.x-p.x,q.z-p.z)/(Math.PI/2),tint:a.bus?[1,1,1]:a.service?SERVICE_RULES[a.service].tint:colors[a.id%colors.length]};
+ return {id:a.id,kind:a.kind,model:a.bus?'city-bus':vehicleModel(a.kind,a.id),service:a.service,...(a.bus?{bus:true}:{}),x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,elevation:s.elevations[i-1]+dy*t,slopeX:dy===0?0:dy*dx/horizontal,slopeZ:dy===0?0:dy*dz/horizontal,turn:-Math.atan2(q.x-p.x,q.z-p.z)/(Math.PI/2),tint:a.bus?[1,1,1]:a.service?SERVICE_RULES[a.service].tint:colors[a.id%colors.length]};
 }
 function lerpPose(a:VehiclePose,b:VehiclePose,t:number):VehiclePose{
+ // Pausing synchronizes both snapshots. Preserve the exact pose on resume,
+ // including signed zero and ramp inclination, instead of redoing arithmetic.
+ if(a===b||t<=0)return a;
+ if(t>=1)return b;
  const turnDelta=((b.turn-a.turn+6)%4)-2;
  return {...b,x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,elevation:(a.elevation??0)+((b.elevation??0)-(a.elevation??0))*t,slopeX:(a.slopeX??0)+((b.slopeX??0)-(a.slopeX??0))*t,slopeZ:(a.slopeZ??0)+((b.slopeZ??0)-(a.slopeZ??0))*t,turn:a.turn+turnDelta*t};
 }

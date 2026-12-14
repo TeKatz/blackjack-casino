@@ -147,7 +147,7 @@ export const serviceTier=(lot:Lot):ServiceTier=>lot.serviceTier??1;
 export const nextServiceTier=(tier:ServiceTier):2|3|null=>tier===1?2:tier===2?3:null;
 export const isService=(kind:Kind):kind is ServiceKind=>(SERVICE_KINDS as readonly Kind[]).includes(kind);
 export type RoadKind='country-road'|'road'|'avenue'|'highway';
-export const isRoad=(kind:Kind):kind is RoadKind=>kind==='road'||kind==='country-road'||kind==='avenue'||kind==='highway';
+export const isRoad=(kind:Kind|'erase'):kind is RoadKind=>kind==='road'||kind==='country-road'||kind==='avenue'||kind==='highway';
 export const UTILITY_RULES={
  'wind-turbine':{power:100,water:0,jobs:2,maintenance:3,clean:true},
  'solar-farm':{power:260,water:0,jobs:3,maintenance:6,clean:true},
