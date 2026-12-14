@@ -549,3 +549,18 @@
 .district-program-widget>.district-chapter-progress,.district-program-widget>small{grid-column:1/-1}
 .district-program-widget>small{color:#b4ccc3;font-size:.7em;line-height:1.3;overflow-wrap:anywhere}
 @media(max-width:850px){.district-program-card>header{grid-template-columns:minmax(0,1fr) max-content}.district-program-emblem{display:none}.district-program-goals>div{grid-template-columns:minmax(0,1fr)}.district-program-goals>div>b{justify-self:end}}
+
+/* Traffic 2.0: compact settings with last active diagnostics, no permanent HUD. */
+.district-traffic-settings{display:grid;gap:8px;min-width:0;padding:10px;border:1px solid #496b61;border-radius:10px;background:#102832;color:#dcece3}
+.district-traffic-settings header{display:grid;gap:3px}
+.district-traffic-settings small{color:#afc5bd;font-size:.73em;line-height:1.35}
+.district-traffic-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.district-screen[data-playing=true] .district-pause-content .district-traffic-presets button{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;height:40px;min-height:40px;padding:0 7px;font-size:.74em;white-space:normal}
+.district-traffic-presets button[aria-pressed=true]{border-color:#9bd5ac;background:#284b3d;color:#dcf4e3}
+.district-traffic-presets b{font-variant-numeric:tabular-nums;color:#a6d7b6}
+.district-traffic-monitor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.district-traffic-monitor>div{display:grid;gap:3px;padding:7px 8px;border:1px solid #35544f;border-radius:6px;background:#142e36}
+.district-traffic-monitor strong{font-variant-numeric:tabular-nums;font-size:.94em}
+.district-traffic-roles{display:flex;flex-wrap:wrap;gap:4px 10px;color:#c1d5cc;font-size:.72em}
+.district-traffic-settings .district-traffic-warning,.district-traffic-adaptive[data-throttled=true]{color:#e4c38a}
+.district-traffic-adaptive[data-throttled=false]{color:#a6d7b6}

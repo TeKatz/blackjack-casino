@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {DistrictTraffic,findRoute,lanePath,trafficGraph,trafficLimit,routeTime,claimsConflict} from './districtTraffic';
+import {DistrictTraffic,findRoute,lanePath,trafficGraph,trafficLimit,routeTime,claimsConflict,TrafficLoadController,TRAFFIC_PRESETS} from './districtTraffic';
 import {editCity,cellKey} from './districtModel';
 import {railNetwork,railRoute,railLoop,railTrackStatus,railPlan,railDiagnostics,DistrictRail} from './districtRail';
 import {waterNetwork,waterSite,shoreBerth,regionalWaterRoute,waterRoute,navigable} from './districtWaterNetwork';
@@ -143,7 +143,22 @@ describe('District traffic',()=>{
   expect(lanePath(graph,route).some(s=>s.speed===2.4)).toBe(true);
  });
  it('has a bounded traffic budget even for large cities',()=>{
-  expect(trafficLimit(100000,1000,1000)).toBe(80);
+  expect(trafficLimit(100000,1000,1000)).toBe(250);
+  expect(trafficLimit(100000,1000,1000,'performance')).toBe(120);
+  expect(trafficLimit(100000,1000,1000,'high')).toBe(400);
+  expect(trafficLimit(100000,1000,1000,'experimental')).toBe(600);
+  expect(trafficLimit(4000,1000,1000)).toBeGreaterThan(200);
+  expect(trafficLimit(120,100,100)).toBe(10);
+  const load=new TrafficLoadController();
+  for(let i=0;i<80;i++)load.sample(50,12);
+  expect(load.scale).toBeLessThan(1);const reduced=load.scale;
+  for(let i=0;i<1000;i++)load.sample(16,1);
+  expect(load.scale).toBeGreaterThan(reduced);
+  expect(load.scale).toBeLessThanOrEqual(1);
+  const sim=new DistrictTraffic(),city=town();
+  sim.advance(0,city,100000,true,false,undefined,true,undefined,undefined,[],new Set(),'experimental');
+  expect(sim.capacity.maximum).toBe(TRAFFIC_PRESETS.experimental.max);
+  expect(sim.capacity.target).toBeLessThanOrEqual(sim.capacity.maximum);
   expect(trafficLimit(1000,0,1000)).toBe(0);
   expect(trafficLimit(1000,100,0)).toBe(0);
  });

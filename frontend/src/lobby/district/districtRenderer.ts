@@ -398,8 +398,9 @@ export class DistrictRenderer{
   gl.uniform1f(u.uInstanced,0);gl.uniform1f(u.uRoad,0);
  }
  private drawVehicles(vehicles:readonly VehiclePose[],size:number,land:Landscape,now:number){
-  for(const kind of VEHICLE_MODELS){const mesh=this.meshes.get(kind.id);if(mesh)this.drawBatch(mesh,vehicles.filter(v=>(v.model??v.kind)===kind.id).map(v=>({...v,lift:roadHeight(land,v.x,v.z)+.028})),size);}
-  const beacons=vehicles.filter(v=>v.service).map(v=>({x:v.x,z:v.z,turn:v.turn,tint:(Math.floor(now/180)%2?[.35,.76,1]:v.service==='fire-station'?[1,.24,.14]:[.96,.97,1]) as Color,lift:roadHeight(land,v.x,v.z)+.24}));
+  const batches=new Map<string,Instance[]>(),beacons:Instance[]=[],flash=Math.floor(now/180)%2;
+  for(const v of vehicles){const id=v.model??v.kind,height=roadHeight(land,v.x,v.z);let batch=batches.get(id);if(!batch){batch=[];batches.set(id,batch);}batch.push({...v,lift:height+.028});if(v.service)beacons.push({x:v.x,z:v.z,turn:v.turn,tint:flash?[.35,.76,1]:v.service==='fire-station'?[1,.24,.14]:[.96,.97,1],lift:height+.24});}
+  for(const [id,batch] of batches){const mesh=this.meshes.get(id);if(mesh)this.drawBatch(mesh,batch,size);}
   this.drawBatch(this.ground,beacons,size,.065);
  }
  render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null,services?:ServiceReport,serviceKind:ServiceKind='police-station',activeService:ServiceKind|null=null,servicePreview:ServicePreview|null=null,urban?:UrbanReport,utilities?:UtilityReport,activeUtility:'power'|'water'|null=null,pendingLots:readonly Lot[]=[],zones:readonly ZoneCell[]=[],showZoning=false,zonePreview:ZonePreview|null=null,railPoses:readonly RailPose[]=[],closedCrossings:ReadonlySet<string>=new Set(),waterPoses:readonly WaterPose[]=[]){
