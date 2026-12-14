@@ -1,4 +1,4 @@
-import {cellKey,networkCity,SERVICE_KINDS,SERVICE_RULES,serviceRules,serviceTier,isService,roadSpeed,frontageCells,groundFrontage} from './districtModel';
+import {cellKey,networkCity,SERVICE_KINDS,SERVICE_RULES,serviceRules,serviceTier,isService,serviceCategory,facilityRules,isMetroActive,roadSpeed,frontageCells,groundFrontage} from './districtModel';
 import type {City,ServiceKind,ServiceTier,Cell} from './districtModel';
 import {trafficGraph} from './districtTraffic';
 import type {Stop,TrafficGraph} from './districtTraffic';
@@ -19,13 +19,13 @@ function layout(city:City,size:number):Layout{
  let bySize=layouts.get(city);if(!bySize){bySize=new Map();layouts.set(city,bySize);}
  const old=bySize.get(size);if(old)return old;
  const g=trafficGraph(networkCity(city,size)),stations:Station[]=[],candidates:Candidate[]=[],reachable=new Map<string,Record<ServiceKind,boolean>>();
- for(const stop of g.work)if(isService(stop.lot.kind))stations.push({stop,kind:stop.lot.kind,key:cellKey(stop.lot)});
+ for(const stop of g.work){const kind=serviceCategory(stop.lot.kind);if(kind)stations.push({stop,kind,key:cellKey(stop.lot)});}
  const homesByRoad=new Map<string,Stop[]>();
  for(const h of g.homes)for(const k of h.roads){let a=homesByRoad.get(k);if(!a){a=[];homesByRoad.set(k,a);}a.push(h);}
  // Bounded integer-cost Dijkstra over actual roads. Highway speed reduces travel cost,
  // but highway tiles cannot serve as direct entrances. Cache only on topology changes.
  for(const station of stations){
-  const max=serviceRules(station.kind,station.stop.lot.serviceTier).range,buckets=Array.from({length:max+1},()=>[] as string[]),dist=new Map<string,number>(),seen=new Set<string>();
+  const max=facilityRules(station.stop.lot.kind,station.stop.lot.serviceTier)!.range,buckets=Array.from({length:max+1},()=>[] as string[]),dist=new Map<string,number>(),seen=new Set<string>();
   for(const k of station.stop.roads){dist.set(k,0);buckets[0].push(k);}
   for(let cost=0;cost<=max;cost++)for(const key of buckets[cost]){
    if(dist.get(key)!==cost)continue;
@@ -41,11 +41,11 @@ export function serviceReport(city:City,size:number,population:PopulationReport,
  const l=layout(city,size);let cache=reports.get(l);if(!cache){cache=new WeakMap();reports.set(l,cache);}const old=cache.get(population);if(old&&old.utilities===utilities)return old.report;
  const summary=record<ServiceSummary>(()=>({buildings:0,connected:0,capacity:0,served:0,coverage:0,staffed:0,jobs:0,nominalCapacity:0,reachableResidents:0,unreachable:0,unservedReachable:0,tiers:[0,0,0]})),facilities=new Map<string,ServiceFacility>(),homes=new Map<string,Record<ServiceKind,number>>(),dispatch:ServiceDispatch[]=[];
  const connected=new Set(l.stations.map(s=>s.key));
- for(const lot of city){if(!isService(lot.kind))continue;const kind=lot.kind,key=cellKey(lot),tier=serviceTier(lot),r=serviceRules(kind,tier),s=summary[kind],filled=population.workplaces.get(key)?.filled??0,access=connected.has(key),power=utilities?.lots.get(key)?.power??(utilities?0:1),water=utilities?.lots.get(key)?.water??(utilities?0:1);
+ for(const lot of city){const kind=serviceCategory(lot.kind);if(!kind)continue;const key=cellKey(lot),mega=isMetroActive(lot.kind),tier=mega?3:serviceTier(lot),r=facilityRules(lot.kind,tier)!,s=summary[kind],filled=population.workplaces.get(key)?.filled??0,access=connected.has(key),power=utilities?.lots.get(key)?.power??(utilities?0:1),water=utilities?.lots.get(key)?.water??(utilities?0:1);
   // A basic municipal staff keeps a new service usable; local jobs raise its capacity.
   // Legacy local service remains usable. Expanded capacity requires actual utilities.
-  const base=SERVICE_RULES[kind].capacity,supplied=base+(r.capacity-base)*Math.min(1,Math.max(0,Math.min(power,water)));
-  const capacity=access?Math.floor(supplied*(.20+.80*Math.min(1,filled/r.jobs))):0;
+  const base=mega?0:SERVICE_RULES[kind].capacity,supplied=base+(r.capacity-base)*Math.min(1,Math.max(0,Math.min(power,water)));
+  const capacity=access?Math.floor(supplied*(mega?Math.min(1,filled/r.jobs):.20+.80*Math.min(1,filled/r.jobs))):0;
   facilities.set(key,{kind,tier,capacity,nominalCapacity:r.capacity,served:0,connected:access,staffed:filled,jobs:r.jobs,power,water,reachableResidents:0,reachableHomes:0,maintenance:r.maintenance,range:r.range});s.buildings++;s.connected+=Number(access);s.capacity+=capacity;s.staffed+=filled;s.jobs+=r.jobs;s.nominalCapacity+=r.capacity;s.tiers[tier-1]++;
  }
  for(const key of population.homes.keys())homes.set(key,record(()=>0));

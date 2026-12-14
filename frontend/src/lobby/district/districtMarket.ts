@@ -1,5 +1,5 @@
 import {commercialInvestmentDemand,householdDemandScale,cargoBufferFactor,retailCapacityPerShop,housingEmploymentFactor} from './districtScaling';
-import {cellKey,isRoad,isRail,at,isService,serviceRules,isOffice,isRecreation,isUtility,UTILITY_RULES,housingReserveTarget} from './districtModel';
+import {cellKey,isRoad,isRail,at,isService,facilityRules,serviceRules,isOffice,isRecreation,isUtility,UTILITY_RULES,housingReserveTarget} from './districtModel';
 import type {City,Kind,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 export const GOODS=['food','consumer','materials','industrial','metals','technology'] as const;
@@ -60,7 +60,7 @@ export function marketProfile(city:City):Profile{
   else if(lot.kind==='ferry-terminal')p.maintenance+=3;
   else if(lot.kind==='navigation-buoy')p.maintenance+=.08;
   else if(lot.kind==='passenger-station'||lot.kind==='freight-terminal')p.maintenance+=lot.kind==='freight-terminal'?6:4;
-  else if(isService(lot.kind))p.maintenance+=serviceRules(lot.kind,lot.serviceTier).maintenance;
+  else if(facilityRules(lot.kind,lot.serviceTier))p.maintenance+=facilityRules(lot.kind,lot.serviceTier)!.maintenance;
    else if(isUtility(lot.kind))p.maintenance+=UTILITY_RULES[lot.kind].maintenance;
    else if(isRecreation(lot.kind))p.maintenance+=1.2;
    else if(lot.kind==='park'||lot.kind==='tree')p.maintenance+=lot.kind==='park'?.4:.06;

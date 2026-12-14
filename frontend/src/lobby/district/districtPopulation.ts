@@ -1,4 +1,4 @@
-import {BUILDINGS,cellKey,networkCity,isUtility,isService,isOffice} from './districtModel';
+import {BUILDINGS,cellKey,networkCity,isUtility,isService,isOffice,serviceCategory} from './districtModel';
 import type {City,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 import {trafficGraph} from './districtTraffic';
@@ -17,7 +17,7 @@ export type PopulationReport={residents:number;workers:number;employed:number;un
 type Home={lot:Lot;capacity:number;stop?:Stop;happiness:number;nearby:readonly string[];components:readonly number[]};
 type Work={lot:Lot;jobs:number;stop?:Stop;priority:0|1|2|3};
 // Priority is municipal operation first, not distance or construction order.
-export const jobPriority=(lot:Lot):0|1|2|3=>isUtility(lot.kind)?0:isService(lot.kind)||lot.kind==='passenger-station'||lot.kind==='freight-terminal'||lot.kind==='cargo-harbor'||lot.kind==='ferry-terminal'?1:isOffice(lot.kind)?3:2;
+export const jobPriority=(lot:Lot):0|1|2|3=>isUtility(lot.kind)?0:!!serviceCategory(lot.kind)||lot.kind==='passenger-station'||lot.kind==='freight-terminal'||lot.kind==='cargo-harbor'||lot.kind==='ferry-terminal'?1:isOffice(lot.kind)?3:2;
 type Profile={homes:Home[];work:Map<string,Work>;groups:Map<number,string[]>;groupsByPriority:Map<number,string[]>[];priorityMembership:Map<number,Set<string>>[];capacity:number;ferryTerminals:number;railTerminals:number};
 const profiles=new WeakMap<City,Map<number,Profile>>();
 const reports=new WeakMap<Profile,{report:PopulationReport;power:number;water:number;land:string}>();

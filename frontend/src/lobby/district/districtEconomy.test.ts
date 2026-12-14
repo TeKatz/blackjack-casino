@@ -1,3 +1,7 @@
+import {METRO_SPECS,metroCells,cellKey as metroKey,at as metroAt,facilityRules} from './districtModel';
+import {metroTargets,metroStage} from './districtMetro';
+import {jobsFor} from './districtNeighborhood';
+import {utilityReport} from './districtUtilities';
 import {AIRPORT_BLUEPRINTS,planAirportBlueprint,buildAirportBlueprint,airportGuide} from './districtAirportBuilder';
 import {airportPlan} from './districtAirport';
 import {describe,it,expect} from 'vitest';
@@ -510,4 +514,50 @@ it('counts operational food districts without requiring decorative frontage to h
  expect(neighborRequirements(w,'neighbor-food-2',unstaffed)?.count).toBe(0);
  const underpowered={...m,utilities:{...m.utilities,lots:new Map(lots).set(cellKey(storage),{power:.64,water:1})}};
  expect(neighborRequirements(w,'neighbor-food-2',underpowered)?.count).toBe(0);
+});
+
+it('constructs metropolitan facilities only through staged freight, then operates and demolishes their entire footprint',()=>{
+ for(const spec of METRO_SPECS){
+  expect(jobsFor(spec.site)).toBe(0);
+  expect(jobsFor(spec.kind)).toBe(spec.jobs);
+  if(spec.service)expect(facilityRules(spec.kind)?.capacity).toBe(spec.capacity);
+ }
+ let w=initialWorld('sandbox',41721,12);
+ const spec=METRO_SPECS.find(p=>p.id==='power')!,center={x:6,z:6},warehouse={x:2,z:2},key=metroKey(center),sourceKey=metroKey(warehouse);
+ w=build(w,warehouse,'warehouse');w=buildRoad(w,{x:2,z:3},{x:9,z:3},'road');
+ const before=w;w=build(w,center,spec.site);expect(w).not.toBe(before);
+ expect(metroCells(center,spec.size).every(c=>!!metroAt(w.city,c))).toBe(true);
+ expect(placement(w,{x:10,z:8},spec.site)).toBe('locked');
+ expect(metrics(w).utilities.facilities.has(key)).toBe(false);
+ expect(decodeWorld(JSON.stringify(w),'sandbox')).toEqual(w);
+ const source=(amount:number,good:keyof ReturnType<typeof stock>)=>{w={...w,market:{...initialMarket(),nodes:{[sourceKey]:{kind:'warehouse',input:stock(),output:{...stock(),[good]:amount}}}}};};
+ source(100,'materials');
+ const cargo={from:sourceKey,to:key,fromKind:'warehouse',toKind:spec.site,good:'materials',amount:100} as const;
+ expect(receiveFreight(w,{...cargo,good:'technology'})).toBe(w);
+ expect(receiveFreight(w,{...cargo,amount:101})).toBe(w);
+ const trip=new FreightDispatcher().next(w,trafficGraph(networkCity(w.city,w.size)),[]);expect(trip?.cargo.to).toBe(key);
+ w=receiveFreight(w,cargo);expect(w.metro?.[key].materials).toBe(100);
+ expect(w.market?.nodes?.[sourceKey].output.materials).toBe(0);
+ const targets=metroTargets(spec);
+ for(let i=0;i<3;i++){
+  const site=metroAt(w.city,center)!;
+  expect(metroStage(spec,w.metro![key])).toBe(i);
+  for(const g of Object.keys(stock()) as (keyof ReturnType<typeof stock>)[]){
+   let room=Math.max(0,targets[i][g]-(w.metro?.[key]?.[g]??targets[i][g]));
+   while(room>0){const amount=Math.min(100,room);source(amount,g);const next=receiveFreight(w,{...cargo,good:g,amount});expect(next).not.toBe(w);w=next;room-=amount;}
+  }
+  if(i<2)expect(metroAt(w.city,center)?.kind).toBe(spec.site);
+ }
+ expect(metroAt(w.city,center)?.kind).toBe(spec.kind);
+ expect(w.metro?.[key]).toBeUndefined();
+ expect(decodeWorld(JSON.stringify(w),'sandbox')).toEqual(w);
+ const m=metrics(w),pop=m.population;
+ expect(m.utilities.facilities.get(key)?.capacity.power).toBe(0);
+ const staffed={...pop,staffing:new Map(pop.staffing).set(key,1)};
+ expect(utilityReport(w.city,w.size,staffed).facilities.get(key)?.capacity.power).toBe(spec.power);
+ const isolated=w.city.filter(l=>l.kind!=='road');
+ expect(utilityReport(isolated,w.size,staffed).facilities.get(key)?.capacity.power).toBe(0);
+ const pad=metroCells(center,spec.size)[0];const erased=eraseArea(w,pad,pad);
+ expect(metroCells(center,spec.size).every(c=>!metroAt(erased.city,c))).toBe(true);
+ expect(decodeWorld(JSON.stringify(erased),'sandbox')).toEqual(erased);
 });

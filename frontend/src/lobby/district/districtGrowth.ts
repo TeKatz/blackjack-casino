@@ -1,3 +1,4 @@
+import {metroSites,metroRemaining} from './districtMetro';
 import {BUILDINGS,accessCity,accessRoadKeys,accessLinks,networkCity,cellKey,gatewayCells,isUtility,UTILITY_RULES,isRoad,isOffice,isDistrictIndustry,housingReserveTarget} from './districtModel';
 import type {Kind,Lot,Cell} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
@@ -71,6 +72,7 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
  const totalRoads=[...groups.values()].reduce((n,g)=>n+g.roadCount,0);
  const externalGroups=[...groups.values()].filter(g=>g.external&&g.jobs+g.pendingJobs+g.housing>0);
  const externalWeight=externalGroups.reduce((n,g)=>n+Math.max(1,g.workers),0),externalWorkers=externalGroups.reduce((n,g)=>n+g.workers,0);
+ const metroComponents=metroSites(w).map(site=>({site,component:accessRoadKeys(city,site).map(k=>graph.roads.get(k)).find(r=>!!r)?.component}));
  const center=researchCenter(w),researchRoad=center?accessRoadKeys(city,center).find(k=>graph.roads.has(k)):undefined,researchComponent=researchRoad?graph.roads.get(researchRoad)?.component:undefined,transition=utilityTransition(w);
  for(const g of groups.values()){
   // Allocate the same fixed regional allowance proportionally to deficits.
@@ -95,6 +97,7 @@ export function planGrowth(w:World,m:Metrics):GrowthPlan{
   const project=w.projects?.active;
   if(project&&!w.projects?.paused&&g.external&&externalWeight)for(const k of GOODS)g.demand[k]+=projectPlanningRate(projectRemaining(w,project,k),externalWorkers)*Math.max(1,g.workers)/externalWeight;
   if(center&&g.id===researchComponent)for(const k of GOODS)g.demand[k]+=projectPlanningRate(researchRemaining(w,k),g.workers,true);
+  for(const {site,component} of metroComponents)if(component===g.id)for(const k of GOODS)g.demand[k]+=projectPlanningRate(metroRemaining(w,site,k),g.workers,true);
   refreshShortages(w,g);
  }
  const plan:GrowthPlan={groups,component,pendingJobs:[...groups.values()].reduce((n,g)=>n+g.pendingJobs,0),pendingHousing:[...groups.values()].reduce((n,g)=>n+g.pendingHousing,0),freeWorkers:[...groups.values()].reduce((n,g)=>n+Math.max(0,g.workers-g.jobs-g.pendingJobs),0),potential:{residential:0,commercial:0,industrial:0}};

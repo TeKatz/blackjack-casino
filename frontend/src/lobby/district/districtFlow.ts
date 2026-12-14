@@ -1,4 +1,4 @@
-import {BUILDINGS,isUtility,isService,isRoad,isRail,isOffice,isRecreation,isWaterBuilding,UTILITY_RULES,SERVICE_RULES} from './districtModel';
+import {BUILDINGS,isUtility,isService,isRoad,isRail,isOffice,isRecreation,isWaterBuilding,UTILITY_RULES,SERVICE_RULES,metroSpec,isMetroSite,facilityRules} from './districtModel';
 import type {Kind,Category} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
 import {GOODS,recipes,inventoryCapacity} from './districtMarket';
@@ -54,7 +54,7 @@ export function buildingFacts(kind:Kind,language:'de'|'en',detail=false,showPowe
  if(b.capacity)push('⌂',String(b.capacity),t('Housing places','Wohnplätze'));
  const jobs=jobsFor(kind);if(jobs)push('▦',String(jobs),isUtility(kind)||isService(kind)?t('Priority jobs','Priorisierte Arbeitsplätze'):t('Jobs','Arbeitsplätze'));
  if(isUtility(kind)){const r=UTILITY_RULES[kind];if(r.power)push('ϟ','+'+r.power,t('Nominal power capacity','Nennkapazität Strom'),'power');if(r.water)push('◈','+'+r.water,t('Nominal water capacity','Nennkapazität Wasser'),'water');}
- if(isService(kind)){const r=SERVICE_RULES[kind];push(r.icon,String(r.capacity),t('Maximum residents served','Maximal versorgte Einwohner'),'output');}
+ if(facilityRules(kind)){const r=facilityRules(kind)!;push(r.icon,String(r.capacity),t('Maximum residents served','Maximal versorgte Einwohner'),'output');}
  const recipe=recipes[kind];
  if(recipe?.warehouse)push('▤',String(Math.round(inventoryCapacity(kind,population))),t('Storage per good','Lager je Warengruppe'));
  else if(recipe){
@@ -68,6 +68,7 @@ export function buildingFacts(kind:Kind,language:'de'|'en',detail=false,showPowe
 }
 export function buildingPurpose(kind:Kind,language:'de'|'en'){
  if(kind==='district-frontage')return language==='de'?'Dekoratives Nebengebäude des Industrieviertels. Keine Arbeitsplätze, Produktion oder Versorgungskosten.':'Decorative industrial frontage. No jobs, production or utility costs.';
+ if(isMetroSite(kind)){const spec=metroSpec(kind)!;return language==='de'?spec.size+' × '+spec.size+' Felder. Drei Bauabschnitte mit echten Warenlieferungen.':spec.size+' × '+spec.size+' tiles. Three construction stages with actual goods deliveries.';}
  if(kind==='research-center')return language==='de'?'Reserviert 6 × 6 Felder. Drei Bauabschnitte werden durch lokale LKW-Lieferungen abgeschlossen.':'Reserves 6 × 6 tiles. Complete three construction stages through local truck deliveries.';
  const t=(en:string,de:string)=>language==='de'?de:en,b=BUILDINGS.find(b=>b.id===kind)!;
  if(isUtility(kind))return t('Supplies connected streets. Priority staffing; actual capacity depends on available workers.','Versorgt angeschlossene Straßen. Vorrang bei der Jobvergabe; Kapazität hängt vom verfügbaren Personal ab.');

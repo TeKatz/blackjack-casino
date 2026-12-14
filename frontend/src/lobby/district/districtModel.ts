@@ -3,6 +3,118 @@ export const MAX_GRID=180;
 export const RANKS=[{en:'Settlement',de:'Siedlung',population:0},{en:'Hamlet',de:'Weiler',population:24},{en:'Village',de:'Dorf',population:80},{en:'Town',de:'Kleinstadt',population:180},{en:'City',de:'Stadt',population:400},{en:'Metropolis',de:'Metropole',population:900},{en:'Regional capital',de:'Regionalzentrum',population:2200},{en:'Greater metropolis',de:'Großmetropole',population:6000},{en:'Megacity',de:'Megacity',population:15000}] as const;
 export type Category='residential'|'commercial'|'infrastructure'|'nature'|'industrial'|'services';
 export const DISTRICT_MODE_ID='midnight-district';
+export const METRO_SPECS=[
+ {
+  "id": "power",
+  "site": "metro-site-power",
+  "kind": "metro-power",
+  "en": "Metropolitan Power Complex",
+  "de": "Metropolkraftwerk",
+  "pack": "kenney/industrial-2.0",
+  "file": "building-o",
+  "size": 6,
+  "cost": 40000000,
+  "jobs": 800,
+  "maintenance": 55000,
+  "power": 240000,
+  "water": 0,
+  "service": null,
+  "capacity": 0,
+  "range": 0
+ },
+ {
+  "id": "water",
+  "site": "metro-site-water",
+  "kind": "metro-water",
+  "en": "Water Treatment Megaplex",
+  "de": "Wasseraufbereitungszentrum",
+  "pack": "kenney/industrial-2.0",
+  "file": "building-m",
+  "size": 6,
+  "cost": 28000000,
+  "jobs": 550,
+  "maintenance": 38000,
+  "power": 0,
+  "water": 300000,
+  "service": null,
+  "capacity": 0,
+  "range": 0
+ },
+ {
+  "id": "health",
+  "site": "metro-site-health",
+  "kind": "metro-health",
+  "en": "Metropolitan Medical Center",
+  "de": "Metropolklinikum",
+  "pack": "kenney/commercial-2.1",
+  "file": "building-m",
+  "size": 6,
+  "cost": 18000000,
+  "jobs": 1200,
+  "maintenance": 32000,
+  "power": 0,
+  "water": 0,
+  "service": "hospital",
+  "capacity": 300000,
+  "range": 320
+ },
+ {
+  "id": "police",
+  "site": "metro-site-police",
+  "kind": "metro-police",
+  "en": "Central Security Headquarters",
+  "de": "Zentrales Polizeipräsidium",
+  "pack": "kenney/commercial-2.1",
+  "file": "building-e",
+  "size": 4,
+  "cost": 12000000,
+  "jobs": 650,
+  "maintenance": 20000,
+  "power": 0,
+  "water": 0,
+  "service": "police-station",
+  "capacity": 250000,
+  "range": 300
+ },
+ {
+  "id": "fire",
+  "site": "metro-site-fire",
+  "kind": "metro-fire",
+  "en": "Emergency Response Center",
+  "de": "Katastrophenschutzzentrum",
+  "pack": "kenney/industrial-2.0",
+  "file": "building-p",
+  "size": 4,
+  "cost": 14000000,
+  "jobs": 700,
+  "maintenance": 22000,
+  "power": 0,
+  "water": 0,
+  "service": "fire-station",
+  "capacity": 270000,
+  "range": 310
+ },
+ {
+  "id": "education",
+  "site": "metro-site-education",
+  "kind": "metro-education",
+  "en": "Metropolitan Education Campus",
+  "de": "Metropol-Bildungscampus",
+  "pack": "kenney/commercial-2.1",
+  "file": "building-k",
+  "size": 6,
+  "cost": 16000000,
+  "jobs": 1000,
+  "maintenance": 26000,
+  "power": 0,
+  "water": 0,
+  "service": "school",
+  "capacity": 260000,
+  "range": 285
+ }
+] as const;
+export type MetroSpec=typeof METRO_SPECS[number];
+export type MetroId=MetroSpec['id'];
 export const BUILDINGS=[
  {id:'house-a',pack:'suburban',file:'building-type-a',en:'Cottage',de:'Landhaus',category:'residential',cost:250,capacity:8,rank:0},
  {id:'house-b',pack:'suburban',file:'building-type-b',en:'Family house',de:'Familienhaus',category:'residential',cost:360,capacity:12,rank:0},
@@ -82,6 +194,19 @@ export const BUILDINGS=[
  {id:'rock-garden',pack:'kenney/nature-2.1',file:'rock_largeC',en:'Rock garden',de:'Steingarten',category:'nature',cost:850,capacity:0,rank:7},
  {id:'monument-garden',pack:'kenney/nature-2.1',file:'statue_ring',en:'Monument garden',de:'Monumentgarten',category:'nature',cost:2200,capacity:0,rank:8},
  {id:'column-plaza',pack:'kenney/nature-2.1',file:'statue_column',en:'Column plaza',de:'Säulenplatz',category:'nature',cost:1600,capacity:0,rank:8},
+ {"id":"metro-site-power","pack":"kenney/industrial-2.0","file":"building-o","en":"Metropolitan Power Complex · site","de":"Metropolkraftwerk · Baufläche","category":"infrastructure","cost":40000000,"capacity":0,"rank":8},
+ {"id":"metro-power","pack":"kenney/industrial-2.0","file":"building-o","en":"Metropolitan Power Complex","de":"Metropolkraftwerk","category":"industrial","cost":40000000,"capacity":0,"rank":8},
+ {"id":"metro-site-water","pack":"kenney/industrial-2.0","file":"building-m","en":"Water Treatment Megaplex · site","de":"Wasseraufbereitungszentrum · Baufläche","category":"infrastructure","cost":28000000,"capacity":0,"rank":8},
+ {"id":"metro-water","pack":"kenney/industrial-2.0","file":"building-m","en":"Water Treatment Megaplex","de":"Wasseraufbereitungszentrum","category":"industrial","cost":28000000,"capacity":0,"rank":8},
+ {"id":"metro-site-health","pack":"kenney/commercial-2.1","file":"building-m","en":"Metropolitan Medical Center · site","de":"Metropolklinikum · Baufläche","category":"infrastructure","cost":18000000,"capacity":0,"rank":8},
+ {"id":"metro-health","pack":"kenney/commercial-2.1","file":"building-m","en":"Metropolitan Medical Center","de":"Metropolklinikum","category":"services","cost":18000000,"capacity":0,"rank":8},
+ {"id":"metro-site-police","pack":"kenney/commercial-2.1","file":"building-e","en":"Central Security Headquarters · site","de":"Zentrales Polizeipräsidium · Baufläche","category":"infrastructure","cost":12000000,"capacity":0,"rank":8},
+ {"id":"metro-police","pack":"kenney/commercial-2.1","file":"building-e","en":"Central Security Headquarters","de":"Zentrales Polizeipräsidium","category":"services","cost":12000000,"capacity":0,"rank":8},
+ {"id":"metro-site-fire","pack":"kenney/industrial-2.0","file":"building-p","en":"Emergency Response Center · site","de":"Katastrophenschutzzentrum · Baufläche","category":"infrastructure","cost":14000000,"capacity":0,"rank":8},
+ {"id":"metro-fire","pack":"kenney/industrial-2.0","file":"building-p","en":"Emergency Response Center","de":"Katastrophenschutzzentrum","category":"services","cost":14000000,"capacity":0,"rank":8},
+ {"id":"metro-site-education","pack":"kenney/commercial-2.1","file":"building-k","en":"Metropolitan Education Campus · site","de":"Metropol-Bildungscampus · Baufläche","category":"infrastructure","cost":16000000,"capacity":0,"rank":8},
+ {"id":"metro-education","pack":"kenney/commercial-2.1","file":"building-k","en":"Metropolitan Education Campus","de":"Metropol-Bildungscampus","category":"services","cost":16000000,"capacity":0,"rank":8},
+ {"id":"metro-pad","pack":"kenney/commercial-2.1","file":"building-n","en":"Metropolitan site","de":"Großbaufläche","category":"infrastructure","cost":0,"capacity":0,"rank":8},
  {id:'research-center',pack:'kenney/commercial-2.1',file:'building-n',en:'Industrial Research Center (6 × 6)',de:'Industrieforschungszentrum (6 × 6)',category:'infrastructure',cost:12000,capacity:0,rank:8},
  {id:'research-pad',pack:'kenney/commercial-2.1',file:'building-n',en:'Research campus site',de:'Forschungscampus',category:'infrastructure',cost:0,capacity:0,rank:8},
 ] as const;
@@ -100,7 +225,7 @@ const variantIds=new Map<Kind,readonly string[]>();
 // Share normalized meshes for identical existing files. Variant identifiers
 // never enter the simulation or saved lots.
 const visualAssetIds=new Map<string,string>();
-for(const b of BUILDINGS)if(!b.id.startsWith('district-')&&b.id!=='research-center'&&b.id!=='research-pad'&&b.id!=='farm-field')visualAssetIds.set(b.pack+'/'+b.file,b.id);
+for(const b of BUILDINGS)if(!b.id.startsWith('district-')&&!b.id.startsWith('metro-')&&b.id!=='research-center'&&b.id!=='research-pad'&&b.id!=='farm-field')visualAssetIds.set(b.pack+'/'+b.file,b.id);
 for(const [kind,[pack,files]] of Object.entries(VARIANT_FILES) as [Kind,readonly [string,readonly string[]]][]){
  const ids:string[]=[kind];
  for(const [i,file] of files.entries()){
@@ -156,6 +281,19 @@ export function visualModel(lot:Lot,seed=0):string{
 }
 export function visualVariantCount(kind:Kind){return variantIds.get(kind)?.length??1;}
 export type Kind=typeof BUILDINGS[number]['id'];
+const metroByKind=new Map<Kind,MetroSpec>();
+for(const spec of METRO_SPECS){metroByKind.set(spec.site,spec);metroByKind.set(spec.kind,spec);}
+export const metroSpec=(kind:Kind):MetroSpec|undefined=>metroByKind.get(kind);
+export const isMetroSite=(kind:Kind|'erase'):kind is MetroSpec['site']=>kind!=='erase'&&metroSpec(kind)?.site===kind;
+export const isMetroActive=(kind:Kind):kind is MetroSpec['kind']=>metroSpec(kind)?.kind===kind;
+export const isMetro=(kind:Kind)=>kind==='metro-pad'||metroByKind.has(kind);
+export function metroCells(c:Cell,size:number):Cell[]{const offset=size/2-1;return Array.from({length:size*size},(_,i)=>({x:c.x+i%size-offset,z:c.z+Math.floor(i/size)-offset}));}
+export function metroAnchor(city:City,c:Cell):Lot|undefined{
+ const lot=at(city,c);if(!lot||!isMetro(lot.kind))return;
+ if(lot.kind!=='metro-pad')return lot;
+ // All projects are at most 6x6; use the existing indexed tile lookup.
+ for(let dz=-3;dz<=2;dz++)for(let dx=-3;dx<=2;dx++){const root=at(city,{x:c.x+dx,z:c.z+dz});if(!root)continue;const spec=metroSpec(root.kind);if(spec){const lo=1-spec.size/2,hi=spec.size/2;if(c.x>=root.x+lo&&c.x<=root.x+hi&&c.z>=root.z+lo&&c.z<=root.z+hi)return root;}}
+}
 export const SERVICE_KINDS=['police-station','fire-station','hospital','school'] as const;
 export type ServiceKind=typeof SERVICE_KINDS[number];
 export const SERVICE_RULES={
@@ -176,6 +314,12 @@ export function serviceRules(kind:ServiceKind,tier:ServiceTier=1){
  const base=SERVICE_RULES[kind];return tier===1?{...base,cost:0}:{...base,...SERVICE_UPGRADES[kind][tier],range:Math.round(base.range*(tier===2?1.4:1.96))};
 }
 export const serviceTier=(lot:Lot):ServiceTier=>lot.serviceTier??1;
+export function serviceCategory(kind:Kind):ServiceKind|undefined{return isService(kind)?kind:isMetroActive(kind)?metroSpec(kind)?.service??undefined:undefined;}
+export function facilityRules(kind:Kind,tier:ServiceTier=1){
+ const spec=isMetroActive(kind)?metroSpec(kind):undefined,service=serviceCategory(kind);
+ if(!service)return undefined;
+ return spec?{...SERVICE_RULES[service],capacity:spec.capacity,jobs:spec.jobs,range:spec.range,maintenance:spec.maintenance,cost:spec.cost}:serviceRules(service,tier);
+}
 export const nextServiceTier=(tier:ServiceTier):2|3|null=>tier===1?2:tier===2?3:null;
 export const isService=(kind:Kind):kind is ServiceKind=>(SERVICE_KINDS as readonly Kind[]).includes(kind);
 export type RoadKind='country-road'|'road'|'avenue'|'highway';
@@ -187,7 +331,9 @@ export const UTILITY_RULES={
  'water-tower':{power:0,water:150,jobs:2,maintenance:3,clean:true},
  waterworks:{power:0,water:1100,jobs:8,maintenance:18,clean:true},
  'regional-power-station':{power:3600,water:0,jobs:24,maintenance:54,clean:false},
- 'regional-waterworks':{power:0,water:3400,jobs:18,maintenance:42,clean:true}
+ 'regional-waterworks':{power:0,water:3400,jobs:18,maintenance:42,clean:true},
+ 'metro-power':{power:240000,water:0,jobs:800,maintenance:55000,clean:false},
+ 'metro-water':{power:0,water:300000,jobs:550,maintenance:38000,clean:true}
 } as const;
 export type UtilityKind=keyof typeof UTILITY_RULES;
 export const AIRPORT_KINDS=['airport-runway','airport-taxiway','airport-gate','airport-terminal','airport-tower'] as const;
@@ -232,6 +378,8 @@ export function stationAnchor(city:City,c:Cell):Lot|undefined{const l=at(city,c)
 export function researchCells(c:Cell):Cell[]{return Array.from({length:36},(_,i)=>({x:c.x+i%6-2,z:c.z+Math.floor(i/6)-2}));}
 export function researchAnchor(city:City,c:Cell):Lot|undefined{const lot=at(city,c);if(!lot||!isResearch(lot.kind))return;return city.find(l=>l.kind==='research-center'&&c.x>=l.x-2&&c.x<=l.x+3&&c.z>=l.z-2&&c.z<=l.z+3);}
 export function frontageCells(l:Lot):Cell[]{
+ const metro=metroSpec(l.kind);
+ if(metro){const cells:Cell[]=[],lo=1-metro.size/2,hi=metro.size/2;for(let i=lo;i<=hi;i++)cells.push({x:l.x+i,z:l.z+lo-1},{x:l.x+i,z:l.z+hi+1},{x:l.x+lo-1,z:l.z+i},{x:l.x+hi+1,z:l.z+i});return cells;}
  if(l.kind==='research-center'){const cells:Cell[]=[];for(let i=-2;i<=3;i++)cells.push({x:l.x+i,z:l.z-3},{x:l.x+i,z:l.z+4},{x:l.x-3,z:l.z+i},{x:l.x+4,z:l.z+i});return cells;}
 
  if(l.kind!=='farm')return NEIGHBORS.map(d=>({x:l.x+d.x,z:l.z+d.z}));
