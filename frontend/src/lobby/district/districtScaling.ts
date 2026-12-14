@@ -42,10 +42,14 @@ export function zoneConstructionLimits(population:number){
 // must still reserve real source stock, receiver room and contract remainder.
 export const MAX_ROAD_LOAD=240;
 export function roadCargoCapacity(population:number,routeTiles:number,loadingCapacity:number){
- const base=12+12*Math.min(5,Math.floor(positive(population)/300));
+ const p=positive(population),base=12+12*Math.min(5,Math.floor(p/300));
+ // Preserve early-town freight pacing. Consolidation ramps up as the city
+ // outgrows the original 72-unit load, instead of doubling starter loads.
+ const blend=clamp((p-1500)/8500,0,1);
  const distance=12*Math.floor(Math.sqrt(Math.max(0,routeTiles-6)/6));
  const hub=12*Math.floor(Math.sqrt(Math.max(0,loadingCapacity-80)/40));
- return Math.min(MAX_ROAD_LOAD,Math.max(base,base+distance+hub));
+ const extra=12*Math.floor((distance+hub)*blend/12);
+ return Math.min(MAX_ROAD_LOAD,base+extra);
 }
 export function railCargoCapacity(routeTiles:number,terminalCapacity:number){
  return Math.max(1,Math.min(terminalCapacity,120+30*Math.floor(Math.sqrt(Math.max(0,routeTiles-12)/8))));
@@ -91,7 +95,10 @@ export function freightScanBudget(nodes:number){
  return Math.min(nodes,Math.min(144,48+Math.floor(Math.sqrt(positive(nodes))*2)));
 }
 export function freightAgentBudget(population:number,roads:number,stops:number,roadAgentBudget:number,baseline:number){
- if(!stops||!roads)return 0;
+ // Freight hooks can supply gateway-to-gateway or other road-only trips.
+ // Building counts contribute to demand, but are not a prerequisite for
+ // dispatch; the dispatcher itself determines whether a valid trip exists.
+ if(!roads)return 0;
  const demand=Math.max(1,Math.ceil(positive(population)/100)+Math.floor(stops/4));
  return Math.min(Math.floor(roadAgentBudget*.48),baseline+Math.floor(Math.sqrt(stops)*2),demand,Math.max(1,Math.floor(roads*.35)));
 }
