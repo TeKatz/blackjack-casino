@@ -84,6 +84,21 @@ internal sealed partial class NativeShellForm
                         Post("lobby.district.snapshot",runtime.DistrictSnapshot());
                     }
                     break;
+                case "lobby.district.achievement" when activeMode is null && listening && ready && !runtime.DeveloperProfile && !runtime.ScratchcardRequiresRestart:
+                    if (root.TryGetProperty("claim",out var award) && award.ValueKind == JsonValueKind.Object &&
+                        award.TryGetProperty("owner",out var awardOwner) && awardOwner.ValueKind == JsonValueKind.String &&
+                        awardOwner.GetString() == DistrictMastery.Owner(runtime.Profile) &&
+                        award.TryGetProperty("requestId",out var awardRequest) && awardRequest.ValueKind == JsonValueKind.String &&
+                        Guid.TryParse(awardRequest.GetString(),out _) &&
+                        award.TryGetProperty("id",out var awardId) && awardId.ValueKind == JsonValueKind.String &&
+                        DistrictMastery.Achievements.Any(a => a.Id == awardId.GetString()))
+                    {
+                        var awardResult = lobbyController.ClaimChallenge(awardId.GetString()!);
+                        Post("lobby.district.result",new { RequestId = awardRequest.GetString(), awardResult.Success, Amount = 0m });
+                        Post("lobby.district.snapshot",runtime.DistrictSnapshot());
+                        RefreshLobbySnapshot();
+                    }
+                    break;
                 case "lobby.district.claim" when activeMode is null && listening && ready && !runtime.ScratchcardRequiresRestart:
                     if (root.TryGetProperty("claim",out var districtClaim) &&
                         districtClaim.Deserialize<DistrictClaim>(new JsonSerializerOptions(JsonSerializerDefaults.Web)) is { } claim)

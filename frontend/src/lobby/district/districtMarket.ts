@@ -124,7 +124,7 @@ export function marketReport(city:City,population:number,capacity:number,workers
  const housingReserve=housingReserveTarget(population,p.jobs+pendingJobs-workers),vacancy=Math.max(0,capacity+pendingHousing-population),housingNeed=clamp(1-vacancy/housingReserve)*housingEmploymentFactor(population,workers,employed+pendingJobs,pendingHousing);
  return {goods,projectDemand,finance,coverage,staffing,retailCapacity:local?p.nodes.reduce((sum,n)=>sum+(n.lot.kind==='shop'?shopRate*n.access*(local.get(n.key)??0):0),0):p.retail*buffer*staffing,storage:Math.max(1,p.storage*2*buffer),industryIncome:finance.industrial,commerceIncome:finance.commercial,demand:{residential:Math.round(housingNeed*(.8+.2*clamp(happiness/100))*100),commercial:commercialInvestmentDemand(population,workers,p.jobs+pendingJobs,(p.retail+pendingRetail)*buffer),industrial:Math.round(clamp((totalDemand?shortage/totalDemand:0)*.72+(workers?Math.max(0,workers-employed)/workers:0)*.28)*100)}};
 }
-export function stepMarket(city:City,population:number,employed:number,state:MarketState,seconds:number,local?:ReadonlyMap<string,number>,utilityFactors?:ReadonlyMap<string,number>,starterRetail=0):{state:MarketState;cash:number}{
+export function stepMarket(city:City,population:number,employed:number,state:MarketState,seconds:number,local?:ReadonlyMap<string,number>,utilityFactors?:ReadonlyMap<string,number>,starterRetail=0):{state:MarketState;cash:number;operatingCash:number}{
  const p=marketProfile(city),staffing=p.jobs?clamp(employed/p.jobs):0,dt=seconds/60,actual=rates(),nodes:Record<string,Inventory>={},legacy={...state.stock};
  const demandScale=householdDemandScale(population),buffer=cargoBufferFactor(population),shopRate=retailCapacityPerShop(population);
  const pending=state.pending??trade();
@@ -151,7 +151,8 @@ export function stepMarket(city:City,population:number,employed:number,state:Mar
  const officeStaffing=local?city.reduce((sum,l)=>sum+(isOffice(l.kind)?jobsFor(l.kind)*(local.get(cellKey(l))??0)*(analyzeCity(city).lots.get(cellKey(l))!.roads?1:.5):0),0):p.offices*staffing;
  const previous=state.rates??rates(),smooth=rates(),weight=1-Math.exp(-seconds/15);
  for(const k of Object.keys(smooth) as (keyof Rates)[])for(const g of GOODS)smooth[k][g]=previous[k][g]+(actual[k][g]-previous[k][g])*weight;
- return {state:{stock:legacy,taxes:state.taxes,nodes,rates:smooth,pending:trade()},cash:finances(p,population,staffing,state.taxes,actual,officeStaffing).net*dt};
+ const finance=finances(p,population,staffing,state.taxes,actual,officeStaffing);
+ return {state:{stock:legacy,taxes:state.taxes,nodes,rates:smooth,pending:trade()},cash:finance.net*dt,operatingCash:(finance.net-finance.grant-finance.support)*dt};
 }
 // Version-2 saves predating Industrial Revolution omit the two new goods.
 // Validate all old values, accept absent new fields only, and normalize every stock.

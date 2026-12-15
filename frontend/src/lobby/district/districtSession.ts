@@ -6,11 +6,13 @@ export const SLOT_IDS=[0,1,2] as const;
 export type SlotId=typeof SLOT_IDS[number];
 export type CitySave={name:string;savedAt:number;world:World};
 export type CitySlot={id:SlotId;save:CitySave|null;damaged:boolean};
-const key=(id:SlotId)=>'midnight-district.slot.v1.'+id;
-export function writeSlot(id:SlotId,save:CitySave|null):boolean{try{window.localStorage.setItem(key(id),JSON.stringify(save));return true;}catch{return false;}}
-export function readSlots():CitySlot[]{return SLOT_IDS.map(id=>{try{
- const raw=window.localStorage.getItem(key(id));
- if(raw===null){const mode:Mode|null=id===0?'career':id===1?'sandbox':null;const world=mode?loadWorld(mode):null;const save=world?{name:mode==='career'?'Midnight City':'Sandbox City',savedAt:0,world}:null;if(save)writeSlot(id,save);return {id,save,damaged:false};}
+const key=(id:SlotId,owner?:string)=>'midnight-district.slot.v1.'+(owner?owner+'.':'')+id;
+const migrationKey='midnight-district.legacy-slot-owner.v1';
+export function writeSlot(id:SlotId,save:CitySave|null,owner?:string):boolean{try{window.localStorage.setItem(key(id,owner),JSON.stringify(save));return true;}catch{return false;}}
+export function readSlots(owner?:string,migrate=true):CitySlot[]{return SLOT_IDS.map(id=>{try{
+ const storage=window.localStorage;let raw=storage.getItem(key(id,owner));
+ if(raw===null&&owner){let legacyOwner=storage.getItem(migrationKey);if(!legacyOwner&&migrate){storage.setItem(migrationKey,owner);legacyOwner=owner;}if(legacyOwner===owner){raw=storage.getItem(key(id));if(raw!==null)storage.setItem(key(id,owner),raw);}else return {id,save:null,damaged:false};}
+ if(raw===null){const mode:Mode|null=id===0?'career':id===1?'sandbox':null;const world=mode?loadWorld(mode):null;const save=world?{name:mode==='career'?'Midnight City':'Sandbox City',savedAt:0,world}:null;if(save||owner)writeSlot(id,save,owner);return {id,save,damaged:false};}
  const data=JSON.parse(raw);if(data===null)return {id,save:null,damaged:false};
  if(typeof data.name!=='string'||!Number.isFinite(data.savedAt)||!['career','sandbox'].includes(data.world?.mode))return {id,save:null,damaged:true};
  const world=loadWorld(data.world.mode,{getItem:()=>JSON.stringify(data.world),setItem:()=>{}});

@@ -1,3 +1,5 @@
+import {advanceDistrictMastery,decodeDistrictCityMastery} from './districtMasteryProgress';
+import type {DistrictCityMastery} from './districtMasteryProgress';
 import {decodeBusNetwork} from './districtBus';
 import type {BusNetwork} from './districtBus';
 import {ensureEarlySites,decodeEarly,advanceEarly,earlyPlacement,placeEarlySite} from './districtEarlyLandmarks';
@@ -36,7 +38,7 @@ import {clearZones,decodeZones,growZones,upgradeZones,rebalanceIndustry,privateK
 import type {ZoneCell} from './districtZones';
 export type Mode='career'|'sandbox';
 export type AviationRecord={flights:number;passengers:number;revenue:number};
-export type World={busNetwork?:BusNetwork;landmarkEarly?:EarlyState;landmarkBridge?:BridgeSite|null;landmarkDam?:DamSite|null;landmarkHub?:HubSite|null;regionalTrade?:number;version:2;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number;seed:number;legacySize:number;parcels:readonly number[];market?:MarketState;autoDevelopment?:boolean;milestones?:MilestoneId[];projects?:ProjectState;guided?:boolean;guideSeen?:number;chapter?:number;chapterSchema?:2;chapterBalance?:1;legacyChapter?:number;chapterStarted?:number;chapterBaseline?:number;chapterProgram?:ChapterProgramState;chapterGoals?:ChapterGoalId[];construction?:ConstructionOrder[];commissioning?:Record<string,number>;zones?:ZoneCell[];retool?:{key:string;kind:Kind|null;since:number;last:number};aviation?:AviationRecord;research?:ResearchState;metro?:MetroState};
+export type World={mastery?:DistrictCityMastery;busNetwork?:BusNetwork;landmarkEarly?:EarlyState;landmarkBridge?:BridgeSite|null;landmarkDam?:DamSite|null;landmarkHub?:HubSite|null;regionalTrade?:number;version:2;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number;seed:number;legacySize:number;parcels:readonly number[];market?:MarketState;autoDevelopment?:boolean;milestones?:MilestoneId[];projects?:ProjectState;guided?:boolean;guideSeen?:number;chapter?:number;chapterSchema?:2;chapterBalance?:1;legacyChapter?:number;chapterStarted?:number;chapterBaseline?:number;chapterProgram?:ChapterProgramState;chapterGoals?:ChapterGoalId[];construction?:ConstructionOrder[];commissioning?:Record<string,number>;zones?:ZoneCell[];retool?:{key:string;kind:Kind|null;since:number;last:number};aviation?:AviationRecord;research?:ResearchState;metro?:MetroState};
 export type ConstructionOrder={lot:Lot;readyAt:number};
 export const initialWorld=(mode:Mode,seed=Math.floor(Math.random()*2147483647),legacySize=0,size=WORLD_SIZE):World=>({version:2,mode,city:[],size:legacySize?WORLD_SIZE:size,cash:5000,population:0,rank:0,seconds:0,seed,legacySize,parcels:legacySize?legacyParcels(legacySize):[START_PARCEL]});
 export const newWorld=(mode:Mode,seed?:number):World=>{const w:World={...initialWorld(mode,seed,0,OPEN_WORLD_SIZE),zones:[],...(mode==='career'?{guided:true,guideSeen:-1,chapter:0,chapterSchema:2,chapterBalance:1,chapterStarted:0,chapterGoals:[]}:{})};return ensureEarlySites(ensureHubSite(ensureDamSite({...w,landmarkBridge:chooseBridgeSite(w)})));};
@@ -121,6 +123,7 @@ export function tick(w:World,seconds:number,roadBudget=250):World{
  let rank=w.rank;
  for(let i=rank+1;i<RANKS.length;i++)if(population>=RANKS[i].population)rank=i;
  let next:World={...ensureChapterBaseline(w,m),population,rank,seconds:w.seconds+dt,market:step.state,cash:w.mode==='sandbox'?w.cash:Math.min(1e9,Math.max(0,w.cash+step.cash))};
+ if(w.mastery){const mastery=advanceDistrictMastery(w,m,dt,step.operatingCash);if(mastery)next.mastery=mastery;}
  timed('growth',()=>{if(Math.floor(next.seconds/45)>Math.floor(w.seconds/45)){const city=evolveCity(next,m);if(city!==w.city)next={...next,city};if(next.zones?.length){next=upgradeZones(next,metrics(next));next=rebalanceIndustry(next,metrics(next));}}});
  if(next.commissioning)next={...next,commissioning:Object.fromEntries(Object.entries(next.commissioning).filter(([key,start])=>next.seconds-start<20&&(()=>{const [x,z]=key.split(':').map(Number),l=at(next.city,{x,z});return !!l&&!!recipes[l.kind]&&!recipes[l.kind]!.warehouse;})()))};
  timed('growth',()=>{next=advanceEarly(finishConstruction(next),m,dt,roadBudget);
@@ -385,6 +388,7 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
    if(connected.size!==w.parcels.length)return null;
    next={version:2,mode,city:[],size:w.size,cash:w.cash,population:w.population,rank:w.rank,seconds:w.seconds,seed:w.seed,legacySize:w.legacySize,parcels:[...w.parcels]};
   }
+  if(w.mastery!==undefined){const mastery=decodeDistrictCityMastery(w.mastery,w.seconds);if(mastery&&mode==='career')next.mastery=mastery;}
   const seen=new Set<string>(),city:Lot[]=[];
   for(const l of w.city){
    if(!l||!validCell(l,w.version===1?w.size:next.size)||!ownsCell(next,l)||!BUILDINGS.some(b=>b.id===l.kind)||!Number.isInteger(l.rotation)||l.rotation<0||l.rotation>3||seen.has(cellKey(l)))return null;
