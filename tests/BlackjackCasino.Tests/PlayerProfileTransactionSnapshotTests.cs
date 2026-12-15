@@ -19,6 +19,7 @@ public sealed class PlayerProfileTransactionSnapshotTests
 
         Assert.NotSame(source.Solitaire, candidate.Solitaire);
         Assert.Same(source.Sudoku, candidate.Sudoku);
+        Assert.Same(source.DistrictMastery, candidate.DistrictMastery);
         Assert.NotSame(source.Collection, candidate.Collection);
         Assert.NotSame(source.Seasons, candidate.Seasons);
         Assert.NotSame(source.OwnedCosmeticIds, candidate.OwnedCosmeticIds);

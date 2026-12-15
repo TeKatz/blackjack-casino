@@ -1,3 +1,4 @@
+import {advanceDistrictMastery,bindDistrictCity,decodeDistrictCityMastery} from './districtMasteryProgress';
 import {METRO_SPECS,metroCells,cellKey as metroKey,at as metroAt,facilityRules} from './districtModel';
 import {metroTargets,metroStage} from './districtMetro';
 import {jobsFor} from './districtNeighborhood';
@@ -560,4 +561,19 @@ it('constructs metropolitan facilities only through staged freight, then operate
  const pad=metroCells(center,spec.size)[0];const erased=eraseArea(w,pad,pad);
  expect(metroCells(center,spec.size).every(c=>!metroAt(erased.city,c))).toBe(true);
  expect(decodeWorld(JSON.stringify(erased),'sandbox')).toEqual(erased);
+});
+
+// Pure reward accounting: no additional full-city simulation in the regression.
+it('binds a legacy city once and only records actual positive operating surplus',()=>{
+ const legacy={...initialWorld('career',817),population:1000,seconds:3600};
+ const city=bindDistrictCity(legacy,'12345'),again=bindDistrictCity(city,'67890');
+ expect(again).toBe(city);expect(city.mastery?.productiveSeconds).toBe(0);
+ expect(bindDistrictCity(legacy,'12345').mastery?.cityId).toBe(city.mastery?.cityId);
+ const m=metrics(city);
+ expect(advanceDistrictMastery(city,m,5,0)).toBe(city.mastery);
+ const earned=advanceDistrictMastery(city,m,5,1000)!;
+ expect(earned.productiveSeconds).toBe(5);expect(earned.units).toBeGreaterThan(0);expect(earned.units).toBeLessThanOrEqual(15);
+ expect(decodeDistrictCityMastery(earned,3605)).toEqual(earned);
+ expect(advanceDistrictMastery({...city,mode:'sandbox'},m,5,1000)).toBe(city.mastery);
+ expect(bindDistrictCity(initialWorld('sandbox',817),'12345').mastery).toBeUndefined();
 });

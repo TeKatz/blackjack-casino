@@ -23,7 +23,7 @@ export function reportDistrictMastery(w:World,owner:string|undefined,busLines?:n
  facts.landmarks=Object.keys(facts).filter(k=>k.startsWith('landmark-')).reduce((n,k)=>n+facts[k],0);
  const kinds=new Set(w.city.map(l=>l.kind));for(const spec of METRO_SPECS)facts[spec.kind]=Number(kinds.has(spec.kind));facts.metros=METRO_SPECS.reduce((n,s)=>n+facts[s.kind],0);
  if(busLines!==undefined)facts['bus-lines']=busLines;
- window.chrome?.webview?.postMessage({type:'lobby.district.observe',version:1,observation:{owner:m.owner,cityId:m.cityId,mode:w.mode,seconds:Math.floor(w.seconds),productiveSeconds:Math.floor(m.productiveSeconds),units:Math.floor(m.units),facts}});
+ window.chrome?.webview?.postMessage({type:'lobby.district.observe',version:1,observation:{owner:m.owner,cityId:m.cityId,mode:w.mode,seconds:Math.floor(w.seconds),productiveSeconds:Math.floor(m.productiveSeconds),units:Math.min(Math.floor(m.units),Math.floor(m.productiveSeconds)*3),facts}});
 }
 export function useDistrictMastery(owner?:string){
  const [data,setData]=useState<DistrictMasterySnapshot|null>(null);

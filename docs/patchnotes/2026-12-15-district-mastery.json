@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "District Mastery and casino dividends",
+      "titleDe": "District Mastery und Casino-Dividenden",
+      "description": "Career cities share profile-bound mastery XP and dividends earned from operating surplus. A native transaction transfers dividends to the virtual casino bankroll once. 41 global achievements and five exclusive titles reward city milestones.",
+      "descriptionDe": "Karrierestädte teilen profilgebundene Mastery-XP und Dividenden aus Betriebsüberschüssen. Native Transaktionen übertragen Dividenden einmalig auf die virtuelle Casino-Bankroll. 41 globale Erfolge und fünf exklusive Titel belohnen Meilensteine."
+    }
+  ]
+}

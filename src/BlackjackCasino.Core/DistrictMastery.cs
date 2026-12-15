@@ -100,7 +100,7 @@ public static class DistrictMastery
         if (o.Mode != "career" || o.CityId is null || o.CityId.Length > 80 || o.CityId.Length < 4 ||
             !o.CityId.All(c => char.IsAsciiLetterOrDigit(c) || c == '-') || o.Seconds < 0 || o.Seconds > 1000000000 ||
             o.ProductiveSeconds < 0 || o.ProductiveSeconds > o.Seconds || o.Units < 0 ||
-            o.Units > o.ProductiveSeconds*3 + 1 || o.Facts is null || o.Facts.Count > 64) return current;
+            o.Units > o.ProductiveSeconds*3 || o.Facts is null || o.Facts.Count > 64) return current;
         bool known = current.Cities.TryGetValue(o.CityId, out var previous);
         if (!known && current.Cities.Count >= 10000) return current; // Do not evict replay watermarks.
         var old = previous ?? new DistrictCityWatermark(0,0,0);
@@ -113,11 +113,11 @@ public static class DistrictMastery
             long value = Math.Min(limit,pair.Value);
             if (value > next.Best.GetValueOrDefault(pair.Key)) { next.Best[pair.Key] = value; changed = true; }
         }
-        if (!known || o.Seconds > old.Seconds || o.Seconds == old.Seconds && (o.ProductiveSeconds > old.ProductiveSeconds || o.Units > old.Units))
+        if (!known || o.Seconds > old.Seconds)
         {
             long elapsed = Math.Max(0,o.Seconds-old.Seconds);
             long productive = Math.Min(elapsed,Math.Max(0,o.ProductiveSeconds-old.ProductiveSeconds));
-            long units = Math.Min(productive*3+Math.Min(1,elapsed),Math.Max(0,o.Units-old.Units));
+            long units = Math.Min(elapsed*3,Math.Max(0,o.Units-old.Units));
             long oldXpTime = next.ProductiveSeconds/10;
             next.ProductiveSeconds += productive;
             next.Xp = Math.Min(1000000000,next.Xp + next.ProductiveSeconds/10-oldXpTime);
