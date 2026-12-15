@@ -14,7 +14,7 @@ import type {AirPose} from './districtAirport';
 import {isAirport,isAirportPavement} from './districtModel';
 import {asset,MODELS,GRID,cellKey,cameraBasis,parseObj,roadMask,roadShape,isRoad,isService,SERVICE_RULES,serviceTier,materialPalette,visualModel,visualHash,FOREST_MODELS,CROP_MODELS,PARK_MODELS,isRecreation,accessLinks,isRail,railShape,hasRail,railMask,railVisuals,roadConnectionMask,roadElevation,roadLevel,hasOverhead,isRailStation,stationTrackCell,stationAnchor,isWaterBuilding,isWaterDecoration,isShoreBuilding,isPublicRoute} from './districtModel';
 import type {City,Cell,Kind,Lot,RoadKind,ServiceKind} from './districtModel';
-import {analyzeCity,lotDetails,frontage,influence,neighborhood} from './districtNeighborhood';
+import {analyzeCity,lotDetails,frontage,influence,neighborhood,categoryOf} from './districtNeighborhood';
 import type {Detail,Surface,ViewMode} from './districtNeighborhood';
 import type {ServiceReport,ServicePreview} from './districtServices';
 import type {UrbanReport} from './districtUrban';
@@ -33,7 +33,7 @@ import {WORLD_SIZE,WATER,worldSize,parcelSize,parcelOf,landscapeKey,terrainHeigh
 import type {Landscape,TerrainPoint} from './districtTerrain';
 import type {RoadPlan} from './districtEconomy';
 import type {ZoneCell,ZonePreview,ZoneType} from './districtZones';
-import {farmCells,researchCells,NEIGHBORS,at,metroSpec,metroCells,isMetroSite} from './districtModel';
+import {farmCells,researchCells,NEIGHBORS,at,metroSpec,metroCells,isMetroSite,hubSiteCells} from './districtModel';
 // Structural ownership is exclusive: landmark road cells must not also
 // generate the stock bridge slabs, rails or bridge meshes.
 function completedDamRoad(land:Landscape,lot:Lot){const d=(land as World).landmarkDam;return !!d&&damComplete(d)&&isRoad(lot.kind)&&!roadLevel(lot)&&lot.z===d.z&&lot.x>=d.start&&lot.x<=d.end;}
@@ -169,7 +169,7 @@ export class DistrictRenderer{
  private staticCache:{city:City;key:string;lots:Map<number,StaticLot[]>;roads:Set<string>;complexes:Map<number,Map<string,ComplexVisual>>}|null=null;
  private terrainCache:{key:string;chunks:TerrainChunk[];trees:Cell[]}|null=null;
  private detailCache:{city:City;size:number;landKey:string;normal:Map<number,[Surface,Mesh,number][]>;zones:Map<number,[Surface,Mesh,number][]>}|null=null;
- private viewCache:{city:City;landKey:string;viewKey:string;pending:readonly Lot[];zones:readonly ZoneCell[];parcels:readonly number[];treeDensity:number;forest:Map<string,Instance[]>|null;normal:Map<string,InstanceBatch>|null;effectKey:string;animatedLots:StaticLot[];omitted:number;zoning:Map<boolean,Instance[]>;construction:Instance[]|null;pendingKeys:Set<string>;zoneKeys:Set<string>;owned:Set<number>}|null=null;
+ private viewCache:{city:City;landKey:string;viewKey:string;pending:readonly Lot[];zones:readonly ZoneCell[];parcels:readonly number[];treeDensity:number;footprints:Instance[]|null;forest:Map<string,Instance[]>|null;normal:Map<string,InstanceBatch>|null;effectKey:string;animatedLots:StaticLot[];omitted:number;zoning:Map<boolean,Instance[]>;construction:Instance[]|null;pendingKeys:Set<string>;zoneKeys:Set<string>;owned:Set<number>}|null=null;
  private stableBuffers=new Map<readonly Instance[],WebGLBuffer>();
  private clearStableBuffers(){for(const buffer of this.stableBuffers.values())this.gl.deleteBuffer(buffer);this.stableBuffers.clear();}
  private lastViewKey='';
@@ -181,6 +181,7 @@ export class DistrictRenderer{
  private submittedTriangles=0;private originalTriangles=0;private drawCalls=0;private lodInstances=0;private omitted=0;
  measureGpu=false;
  adaptiveDetail=false;
+ footprintsOnly=false;
  get gpuStats():RenderGpuStats{return {ms:this.gpuTimer.ms,triangles:this.submittedTriangles,originalTriangles:this.originalTriangles,draws:this.drawCalls,lodInstances:this.lodInstances,omitted:this.omitted,width:this.canvas.width,height:this.canvas.height,tilePixels:Number.isFinite(this.tilePixels)?this.tilePixels:0};}
  renderScale=1;
  treeDensity:0|50|100=100;
@@ -582,10 +583,10 @@ export class DistrictRenderer{
   gl.viewport(0,0,w,h);gl.clearColor(.055,.085,.12,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(this.program);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uTexture,0);gl.uniform1f(u.uInstanced,0);gl.uniform1f(u.uDepthRange,Math.max(64,size*1.1));gl.uniform1f(u.uDetail,this.adaptiveDetail&&this.tilePixels<16?0:1);gl.uniform1f(u.uParcelSize,parcelSize(land));gl.uniform2f(u.uCamera,c,s);gl.uniform2f(u.uScale,2*scale/w,2*scale/h);gl.uniform2f(u.uPan,2*panX*dpr/w,-2*panY*dpr/h);
   const statics=this.staticLots(city,land),roads=statics.roads,layout=analyzeCity(city),occupiedCells=layout.index;
   const terrain=this.terrain(land),center=size/2-.5;
-  const viewKey=[rect.width,rect.height,turn,zoom,panX,panY,this.adaptiveDetail].join(':');
+  const viewKey=[rect.width,rect.height,turn,zoom,panX,panY,this.adaptiveDetail,this.footprintsOnly].join(':');
   if(viewKey===this.lastViewKey)this.stableFrames++;else{this.lastViewKey=viewKey;this.stableFrames=0;}
   if(!this.viewCache||this.viewCache.city!==city||this.viewCache.landKey!==statics.key||this.viewCache.viewKey!==viewKey||this.viewCache.pending!==pendingLots||this.viewCache.zones!==zones||this.viewCache.parcels!==parcels||this.viewCache.treeDensity!==this.treeDensity){
-   this.clearStableBuffers();this.viewCache={city,landKey:statics.key,viewKey,pending:pendingLots,zones,parcels,treeDensity:this.treeDensity,forest:null,normal:null,effectKey:'',animatedLots:[],omitted:0,zoning:new Map(),construction:null,pendingKeys:new Set(pendingLots.map(cellKey)),zoneKeys:new Set(zones.map(cellKey)),owned:new Set(parcels)};
+   this.clearStableBuffers();this.viewCache={city,landKey:statics.key,viewKey,pending:pendingLots,zones,parcels,treeDensity:this.treeDensity,footprints:null,forest:null,normal:null,effectKey:'',animatedLots:[],omitted:0,zoning:new Map(),construction:null,pendingKeys:new Set(pendingLots.map(cellKey)),zoneKeys:new Set(zones.map(cellKey)),owned:new Set(parcels)};
   }
   const cache=this.viewCache,pendingKeys=cache.pendingKeys,zoneKeys=cache.zoneKeys,persistent=this.stableFrames>=2;
   const visible=(x:number,z:number,radius:number,height=0)=>{
@@ -612,9 +613,9 @@ export class DistrictRenderer{
    const hash=visualHash(p.x,p.z),id=FOREST_MODELS[hash%FOREST_MODELS.length];let group=forest.get(id);if(!group){group=[];forest.set(id,group);}
    group.push({...p,turn:hash%4,tint:[.89,.96,.89],lift:y});
   }cache.forest=forest;}
-  for(const [id,items] of forest){const mesh=this.meshes.get(id);if(mesh)this.drawBatch(mesh,items,size,.60,false,1,persistent);}
+  if(!this.footprintsOnly)for(const [id,items] of forest){const mesh=this.meshes.get(id);if(mesh)this.drawBatch(mesh,items,size,.60,false,1,persistent);}
   const visibleChunks=new Set(chunks.map(c=>c.id));
-  const details=this.detailMeshes(city,size,land,mode==='zones',visibleChunks);
+  const details=this.footprintsOnly?[]:this.detailMeshes(city,size,land,mode==='zones',visibleChunks);
   for(const [surface,mesh,chunk] of details)if(visibleChunks.has(chunk)){
    if(this.adaptiveDetail&&mode==='normal'&&this.tilePixels<12&&(['fence','industrialFence','hedge','roadMark','highwayMark'] as Surface[]).includes(surface))continue;
    this.draw(mesh,center,center,0,surfaceColors[surface],size);
@@ -623,6 +624,10 @@ export class DistrictRenderer{
   const access=accessLinks(city),oldZoning=cache.zoning.get(showZoning),zoningTiles:Instance[]=oldZoning??[];if(!oldZoning){for(const z of zones){const key=cellKey(z);if(!visible(z.x,z.z,1,terrainHeight(land,z.x,z.z))||pendingKeys.has(key)||(!showZoning&&occupiedCells.has(key)))continue;zoningTiles.push({x:z.x,z:z.z,turn:0,tint:!access.has(key)?[.48,.37,.31]:z.specialization?[.43,.79,.70]:zoneColors[z.type].map(v=>Math.min(1,v*(.76+z.density*.12))) as unknown as Color,lift:foundation(land,z.x,z.z)+.018});}cache.zoning.set(showZoning,zoningTiles);}
   this.drawBatch(this.ground,zoningTiles,size,.88,false,showZoning?.84:.68,persistent);
   const constructionTiles=cache.construction??(cache.construction=pendingLots.filter(l=>visible(l.x,l.z,2,terrainHeight(land,l.x,l.z))).map((l):Instance=>({x:l.x,z:l.z,turn:0,tint:[.83,.64,.32],lift:foundation(land,l.x,l.z)+.021})));this.drawBatch(this.ground,constructionTiles,size,.88,false,1,persistent);
+  if(this.footprintsOnly){
+   if(!cache.footprints){const tiles:Instance[]=[],cells=new Set<string>();for(const lot of city){if(isRoad(lot.kind)||isRail(lot.kind)||isAirportPavement(lot.kind)||lot.kind==='district-frontage')continue;const zone=categoryOf(lot.kind),tint:Color=zone==='residential'?[.42,.68,.48]:zone==='commercial'?[.35,.58,.82]:zone==='industrial'?[.78,.65,.38]:zone==='nature'?[.38,.73,.60]:[.67,.66,.76];const early=earlySpec(lot.kind),mega=metroSpec(lot.kind),hub=(land as World).landmarkHub;const area=early?earlyCells(lot,early.size):mega?metroCells(lot,mega.size):lot.kind==='research-center'?researchCells(lot):lot.kind==='farm'?farmCells(lot):lot.kind==='landmark-freight-hub'&&hub?hubSiteCells(hub):[lot];for(const cell of area){const key=cellKey(cell);if(cells.has(key)||cell.x<0||cell.z<0||cell.x>=size||cell.z>=size||!visible(cell.x,cell.z,1,terrainHeight(land,cell.x,cell.z)))continue;cells.add(key);tiles.push({x:cell.x,z:cell.z,turn:0,tint,lift:Math.max(WATER,cellTerrain(land,cell).high)+.025});}}cache.footprints=tiles;}
+   this.drawBatch(this.ground,cache.footprints,size,.94,false,1,persistent);this.drawBatch(this.roadGhostOutline,cache.footprints,size,.95,false,1,persistent);
+  }
   const coverageKind=activeService??(mode==='services'?serviceKind:null);
   if(coverageKind&&services){
    const tiles:Instance[]=[];
@@ -691,6 +696,7 @@ export class DistrictRenderer{
     if(individual.key!==complex.anchor||individual.urbanRole!=='building')continue;
     lot=complex.lot;
    }
+   if(this.footprintsOnly&&!(lot.road||/^rail-/.test(lot.id)))continue;
    if(!visible(lot.x,lot.z,Math.max(3,lot.scale),lot.height))continue;
    const mesh=lot.id==='__research-ground'?this.ground:this.meshes.get(lot.id);if(!mesh)continue;
    if(this.adaptiveDetail&&mode==='normal'&&isRenderDecoration(lot.id,lot.scale)&&this.tilePixels*lot.scale*(mesh.extent??1)<2.5){if(canCache)cache.omitted++;continue;}
@@ -715,7 +721,7 @@ export class DistrictRenderer{
   for(const key of closedCrossings){const [x,z]=key.split(':').map(Number);if(visible(x,z,1,roadHeight(land,x,z)))this.draw(this.ground,x,z,0,[1,.22,.13],size,.14,roadHeight(land,x,z)+.12);}
   // Landmark meshes are drawn separately from the cached ordinary road lots.
   const bridge=(land as World).landmarkBridge;
-  if(bridge){
+  if(bridge&&!this.footprintsOnly){
    const progress=bridgeProgress(bridge),done=bridgeComplete(bridge),span=bridge.end-bridge.start-1,x=(bridge.start+bridge.end)/2,z=bridge.z;
    if(visible(x,z,span/2+4,WATER)){
     const marker=this.meshes.get('district-bridge-marker'),pier=this.meshes.get('district-bridge-pier'),deck=this.meshes.get('district-bridge-build-deck'),arch=this.meshes.get('district-bridge-arch-'+span);
@@ -732,7 +738,7 @@ export class DistrictRenderer{
    }
   }
   const dam=(land as World).landmarkDam;
-  if(dam&&!damComplete(dam)){
+  if(!this.footprintsOnly&&dam&&!damComplete(dam)){
    const progress=damProgress(dam),span=dam.end-dam.start+1,x=(dam.start+dam.end)/2,z=dam.z;
    if(visible(x,z,span/2+4,WATER)){
     const marker=this.meshes.get('district-bridge-marker'),foundationMesh=this.meshes.get('district-dam-foundation');
@@ -751,7 +757,7 @@ export class DistrictRenderer{
    }
   }
   const hub=(land as World).landmarkHub;
-  if(hub&&!hubComplete(hub)){
+  if(!this.footprintsOnly&&hub&&!hubComplete(hub)){
    const center=hubCenter(hub),h=roadHeight(land,center.x,center.z),progress=hubProgress(hub);
    if(visible(center.x,center.z,5,h)){
     if(progress>=.12){const mesh=this.meshes.get(progress<.50?'district-hub-yard':progress<.85?'district-hub-frame':'landmark-freight-hub');if(mesh)this.draw(mesh,center.x,center.z,hub.rotation,[.93,.94,.87],size,5,h);}
@@ -761,7 +767,7 @@ export class DistrictRenderer{
   // A fixed six-site upper bound: construction markers and garden maturation
   // are dynamic, all finished structures use the static instance batches.
   const earlyWorld=land as World;
-  for(const spec of EARLY_LANDMARKS){
+  if(!this.footprintsOnly)for(const spec of EARLY_LANDMARKS){
    const site=earlyWorld.landmarkEarly?.[spec.id];if(!site||!visible(site.x,site.z,spec.size+1,terrainHeight(land,site.x,site.z)))continue;
    const lift=Math.max(...earlyCells(site,spec.size).map(c=>foundation(land,c.x,c.z)))-.15;
    if(earlyComplete(spec.id,site)){
@@ -771,10 +777,10 @@ export class DistrictRenderer{
    if(site.paid>0){const progress=site.progress/spec.duration,mesh=this.meshes.get(progress<.50?'district-early-construction':spec.id);if(mesh)this.draw(mesh,site.x,site.z,0,[.84,.84,.77],size,spec.size*(progress<.50?1:.66+.34*progress),lift);}
    else{const marker=this.meshes.get('district-bridge-marker');if(marker)for(const c of earlyCells(site,spec.size).filter(c=>spec.size===1||Math.abs(c.x-site.x)===1&&Math.abs(c.z-site.z)===1))this.draw(marker,c.x,c.z,0,[1,1,1],size,.72,foundation(land,c.x,c.z));}
   }
-  this.drawVehicles(vehicles,size,land,now,visible);
-  for(const v of airPoses){if(!visible(v.x,v.z,2,v.height))continue;const mesh=this.meshes.get('airport-aircraft');if(mesh)this.draw(mesh,v.x,v.z,v.turn,[1,1,1],size,.82,v.height);}
-  for(const v of waterPoses){if(!visible(v.x,v.z,1.3,WATER))continue;const mesh=this.meshes.get(v.model);if(mesh)this.draw(mesh,v.x,v.z,v.turn,[1,1,1],size,1,WATER+.014+v.rock);}
-  for(const v of railPoses){const height=roadHeight(land,v.x,v.z);if(!visible(v.x,v.z,1,height))continue;const mesh=this.meshes.get(v.model);if(mesh)this.draw(mesh,v.x,v.z,v.turn,[1,1,1],size,1,height+.062);}
+  if(!this.footprintsOnly)this.drawVehicles(vehicles,size,land,now,visible);
+  if(!this.footprintsOnly)for(const v of airPoses){if(!visible(v.x,v.z,2,v.height))continue;const mesh=this.meshes.get('airport-aircraft');if(mesh)this.draw(mesh,v.x,v.z,v.turn,[1,1,1],size,.82,v.height);}
+  if(!this.footprintsOnly)for(const v of waterPoses){if(!visible(v.x,v.z,1.3,WATER))continue;const mesh=this.meshes.get(v.model);if(mesh)this.draw(mesh,v.x,v.z,v.turn,[1,1,1],size,1,WATER+.014+v.rock);}
+  if(!this.footprintsOnly)for(const v of railPoses){const height=roadHeight(land,v.x,v.z);if(!visible(v.x,v.z,1,height))continue;const mesh=this.meshes.get(v.model);if(mesh)this.draw(mesh,v.x,v.z,v.turn,[1,1,1],size,1,height+.062);}
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
   for(const effect of effects){
    const t=clamp01((now-effect.start)/(effect.kind==='build'?BUILD_MS:REMOVE_MS));
@@ -853,6 +859,17 @@ export class DistrictRenderer{
    else if(mesh)this.draw(mesh,hover.x,hover.z,shape.rotation,allowed?[.78,1,.83]:[1,.49,.49],size,urbanAppearance(candidate,land.seed)?.scale??(isAirport(kind)||isRoad(kind)||isRail(kind)||isWaterBuilding(kind)||n.zone==='nature'?1:.86),isAirportPavement(kind)||isRoad(kind)||isRail(kind)?.015:isWaterDecoration(kind)?WATER+.015:isWaterBuilding(kind)?terrainHeight(land,hover.x,hover.z)+.015:foundation(land,hover.x,hover.z)+.015,.68,isAirportPavement(kind)||isRoad(kind)||isRail(kind)?roadCorners(land,hover):undefined);
    if(isShoreBuilding(kind)&&kind!=='waterfront-park'){const berth=shoreBerth(land,candidate,c=>layout.index.has(cellKey(c)));if(berth){this.draw(this.ground,berth.x,berth.z,0,allowed?[.2,.72,.68]:[1,.26,.23],size,.85,WATER+.02,.65);for(const part of shoreParts(land,candidate,layout.index)){const segment=this.meshes.get(part.id);if(segment)this.draw(segment,part.x,part.z,part.turn,allowed?[.78,1,.83]:[1,.49,.49],size,part.scale,part.lift,.75,part.heights);}}}
    if(isRailStation(kind)){const c=stationTrackCell(candidate),track=this.meshes.get('rail-track');if(c.x>=0&&c.z>=0&&c.x<size&&c.z<size){this.draw(this.ground,c.x,c.z,0,allowed?[.26,.65,.42]:[.95,.20,.16],size,.93,Math.max(WATER,cellTerrain(land,c).high)+.012,.45);if(track)this.draw(track,c.x,c.z,(rotation+1)%4,allowed?[.78,1,.83]:[1,.49,.49],size,1,.04,.90,roadCorners(land,c));}}
+  }
+  // Match neighborhood and land-value radii; highlight occupied plots
+  // above the scene so towers cannot obscure the preview.
+  if(mode==='normal'&&hover&&allowed&&kind&&kind!=='erase'&&!blueprint&&!roadPreview&&!zonePreview&&categoryOf(kind)==='nature'){
+   const affected:Instance[]=[];const radius=earlySpec(kind)?.radius??2;
+   for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){
+    if(Math.abs(dx)+Math.abs(dz)>radius||!dx&&!dz)continue;
+    const target=layout.lots.get(cellKey({x:hover.x+dx,z:hover.z+dz}));if(!target||target.zone!=='residential'&&target.zone!=='commercial')continue;
+    affected.push({x:target.lot.x,z:target.lot.z,turn:0,tint:[.35,1,.58],lift:Math.max(WATER,cellTerrain(land,target.lot).high)+.065});
+   }
+   gl.disable(gl.DEPTH_TEST);this.drawBatch(this.roadGhostOutline,affected,size,.97,false,.92);gl.enable(gl.DEPTH_TEST);
   }
   gl.depthMask(true);gl.disable(gl.BLEND);
   }finally{this.gpuTimer.end();}

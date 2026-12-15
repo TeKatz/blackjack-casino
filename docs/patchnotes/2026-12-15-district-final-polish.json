@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Final city building and control polish",
+      "titleDe": "Finaler Bau- und Steuerungsfeinschliff",
+      "description": "Larger industry previews, labeled recipe facts, separate demolition and dezone tools, nature influence outlines, building footprints, configurable WASD camera controls, road previews and quick access to megastructures and map overlays.",
+      "descriptionDe": "Größere Industrievorschauen, beschriftete Wareninfos, getrennte Abriss- und Entzonungswerkzeuge, Natur-Einflussvorschau, Gebäudegrundrisse, konfigurierbare WASD-Steuerung, Straßenbilder und Schnellzugriffe."
+    }
+  ]
+}
