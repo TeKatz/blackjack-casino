@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Living Interface",
+      "titleDe": "Living Interface",
+      "description": "Live treasury and population trends, animated building previews, richer menus and visible metropolitan construction progress, deliveries and completion notifications with a camera shortcut.",
+      "descriptionDe": "Live-Verläufe für Stadtkasse und Einwohner, animierte Gebäudebilder, hochwertigere Menüs und sichtbare Großbaufortschritte, Lieferungen und Abschlussmeldungen mit Kamerasprung."
+    }
+  ]
+}

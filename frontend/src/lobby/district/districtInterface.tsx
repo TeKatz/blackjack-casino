@@ -75,3 +75,22 @@ export function useReducedMotion(){
  useEffect(()=>{if(typeof window.matchMedia!=='function')return;const q=window.matchMedia('(prefers-reduced-motion: reduce)'),change=()=>setReduced(q.matches);q.addEventListener('change',change);change();return()=>q.removeEventListener('change',change);},[]);
  return reduced;
 }
+
+/** Visit-local history from committed simulation time, never an independent polling loop. */
+export function HudHistory({value,seconds,label}:{value:number;seconds:number;label:string}){
+ const [samples,setSamples]=useState<readonly {time:number;value:number}[]>([]);
+ useEffect(()=>{
+  if(!Number.isFinite(value)||!Number.isFinite(seconds))return;
+  setSamples(old=>{
+   const last=old[old.length-1];
+   if(last&&seconds>=last.time&&seconds-last.time<5)return old;
+   const prior=last&&seconds>=last.time?old:[];
+   return [...prior.filter(p=>seconds-p.time<=120),{time:seconds,value}].slice(-25);
+  });
+ },[seconds,value]);
+ if(samples.length<2)return <span className="district-hud-history" aria-hidden="true"/>;
+ const values=samples.map(p=>p.value),lo=Math.min(...values),hi=Math.max(...values),span=hi-lo;
+ const first=samples[0].time,last=samples[samples.length-1].time;
+ const points=samples.map(p=>((p.time-first)/Math.max(1,last-first)*58).toFixed(2)+','+(span?16-(p.value-lo)/span*13:9).toFixed(2)).join(' ');
+ return <svg className="district-hud-history" viewBox="0 0 58 18" preserveAspectRatio="none" role="img" aria-label={label}><title>{label}</title><path d={'M0 18 L'+points.replaceAll(' ',' L')+' L58 18 Z'} fill="currentColor" opacity=".14"/><polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/></svg>;
+}

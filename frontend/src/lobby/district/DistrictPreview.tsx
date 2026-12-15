@@ -19,9 +19,33 @@ export const CITY_PREVIEW:readonly PreviewPart[]=[
  {model:building('shop'),x:1,z:1},{model:building('office'),x:2,z:1},
  {model:building('tree'),x:1,z:2,scale:.65},{model:building('park'),x:2,z:2},
 ];
-export function DistrictPreview({model,parts,size='small',road,priority=false,fallbackSrc}:{model?:ModelAsset;parts?:readonly PreviewPart[];size?:PreviewSize;road?:string;priority?:boolean;fallbackSrc?:string}){
+export function DistrictPreview({model,parts,size='small',road,priority=false,fallbackSrc,interactive=false,effect,progress}:{model?:ModelAsset;parts?:readonly PreviewPart[];size?:PreviewSize;road?:string;priority?:boolean;fallbackSrc?:string;interactive?:boolean;effect?:'utility'|'industry'|'city';progress?:number}){
  const scene=parts??(model?[{model}]:[]),key=previewKey(scene,size);
  const ref=useRef<HTMLSpanElement>(null),[result,setResult]=useState<{key:string;url:string}|null>(null);
+ const [hoverResult,setHoverResult]=useState<{key:string;url:string}|null>(null);
+ const ready=result?.key===key;
+ useEffect(()=>{
+  if(!interactive||!ready||!ref.current)return;
+  const host=ref.current.closest('button')??ref.current.parentElement;if(!host)return;
+  let timer=0,version=0,active=false;
+  const stop=()=>{active=false;version++;window.clearTimeout(timer);setHoverResult(null);};
+  const start=()=>{
+   if(active||document.hidden)return;active=true;const token=++version;
+   // At most two additional cached views, after a deliberate hover. The
+   // shared renderer stays idle between requests; no per-card WebGL context.
+   const show=async(turn:number)=>{
+    const a=turn*Math.PI/2,c=Math.cos(a),s=Math.sin(a);
+    const rotated=scene.map(p=>({...p,x:(p.x??0)*c-(p.z??0)*s,z:(p.x??0)*s+(p.z??0)*c,rotation:(p.rotation??0)+turn}));
+    try{const url=await requestPreview(rotated,size);if(!active||token!==version||document.hidden)return;setHoverResult({key,url});if(turn<.3)timer=window.setTimeout(()=>{void show(.32);},180);}catch{/* keep original preview */}
+   };
+   timer=window.setTimeout(()=>{void show(.16);},170);
+  };
+  host.addEventListener('pointerenter',start);host.addEventListener('pointerleave',stop);
+  document.addEventListener('visibilitychange',stop);
+  return()=>{active=false;version++;window.clearTimeout(timer);host.removeEventListener('pointerenter',start);host.removeEventListener('pointerleave',stop);document.removeEventListener('visibilitychange',stop);};
+ },[key,interactive,ready]);
+ const url=interactive&&hoverResult?.key===key?hoverResult.url:ready?result.url:undefined;
+ const constructing=progress!==undefined&&progress<100;
  useEffect(()=>{
   let alive=true,observer:IntersectionObserver|undefined;
   const load=()=>{observer?.disconnect();if(!scene.length)return;requestPreview(scene,size).then(url=>{if(alive)setResult({key,url});},()=>{if(alive&&model&&size==='small')setResult({key,url:asset(model,true)});});};
@@ -30,5 +54,5 @@ export function DistrictPreview({model,parts,size='small',road,priority=false,fa
   return()=>{alive=false;observer?.disconnect();};
  // The key contains every scene parameter. Parent renders must not restart work.
  },[key,priority]);
- return <span ref={ref} className={'district-hi-preview district-hi-preview--'+size} aria-hidden="true">{result?.key===key?<img src={result.url} alt="" draggable={false} data-road={road}/>:fallbackSrc?<img className="district-hi-preview-fallback" src={fallbackSrc} alt="" draggable={false}/>:<span className="district-hi-preview-placeholder"/>}</span>;
+ return <span ref={ref} className={'district-hi-preview district-hi-preview--'+size+(constructing?' district-preview-building':'')} data-effect={effect} data-interactive={interactive} aria-hidden="true">{url?<><img src={url} alt="" draggable={false} data-road={road}/>{constructing&&<img className="district-preview-reveal" src={url} alt="" draggable={false} style={{clipPath:'inset('+Math.max(0,Math.min(100,100-(progress??0)))+'% 0 0 0)'}}/>}</>:fallbackSrc?<img className="district-hi-preview-fallback" src={fallbackSrc} alt="" draggable={false}/>:<span className="district-hi-preview-placeholder"/>}{effect&&<i className="district-preview-light"/>}</span>;
 }
