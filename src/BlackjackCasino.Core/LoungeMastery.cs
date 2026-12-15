@@ -251,7 +251,7 @@ public static class LoungeMastery
         System.Numerics.BitOperations.PopCount((ulong)(BilliardsFact(state, "trick-mask") & BilliardsTrickMask));
     public static LoungeMasteryState ObserveBilliards(LoungeMasteryState state, IReadOnlyDictionary<string,long> facts)
     {
-        if (facts.Count > 16 || facts.Any(p => p.Value < 0 || p.Value > (p.Key == "trick-mask" ? BilliardsTrickMask : 10_000_000L)))
+        if (facts.Count > 16 || facts.Any(p => p.Value < 0 || p.Value > ((p.Key == "trick-mask" || p.Key == "trick-v2-mask") ? BilliardsTrickMask : 10_000_000L)))
             return state;
         var rates = new Dictionary<string, long>(StringComparer.Ordinal)
         {
@@ -259,7 +259,7 @@ public static class LoungeMastery
             ["eight-wins"] = 0, ["nine-wins"] = 0, ["pots"] = 0, ["shots"] = 0,
             ["scoring-shots"] = 0, ["fouls"] = 0, ["best-run"] = 0, ["local-matches"] = 0
         };
-        if (facts.Keys.Any(key => key != "trick-mask" && !rates.ContainsKey(key))) return state;
+        if (facts.Keys.Any(key => key != "trick-mask" && key != "trick-v2-mask" && !rates.ContainsKey(key))) return state;
         LoungeMasteryState next = state.Copy();
         long points = 0;
         foreach (var pair in rates)
@@ -269,7 +269,10 @@ public static class LoungeMastery
             if (count > previous) { next.Observed["billiards/" + pair.Key] = count; points += (count - previous) * pair.Value; }
         }
         long priorMask = BilliardsFact(state, "trick-mask") & BilliardsTrickMask;
-        long mask = priorMask | facts.GetValueOrDefault("trick-mask");
+        long priorPrestige = BilliardsFact(state, "trick-v2-mask") & BilliardsTrickMask;
+        long prestige = priorPrestige | facts.GetValueOrDefault("trick-v2-mask");
+        if (prestige != priorPrestige) next.Observed["billiards/trick-v2-mask"] = prestige;
+        long mask = priorMask | facts.GetValueOrDefault("trick-mask") | prestige;
         if (mask != priorMask)
         {
             next.Observed["billiards/trick-mask"] = mask;
