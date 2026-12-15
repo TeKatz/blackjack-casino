@@ -1,4 +1,4 @@
-import {EARLY_LANDMARKS,UTILITY_RULES as EARLY_UTILITY_RULES} from './districtModel';
+import {EARLY_LANDMARKS} from './districtModel';
 import type {EarlyId} from './districtModel';
 import {earlyAvailable,earlyComplete,earlyPayment,earlyRequirements,earlyBusLines as nearbyBusLines} from './districtEarlyLandmarks';
 import type {BusLine} from './districtBus';
@@ -66,7 +66,7 @@ export function DistrictMarketPanel({onEarlyFocus,onEarlyRetry,onEarlyFund,early
  const activePercent=activeTotal?100*(activeDone+activeProgramDone)/activeTotal:chapter===FINAL_CHAPTER?100:0;
  const selectedPercent=selectedTotal?100*(selectedDone+selectedProgramDone)/selectedTotal:selectedChapter===FINAL_CHAPTER&&chapter===FINAL_CHAPTER?100:0;
  useEffect(()=>{if(!development)return;const nav=roadmapRef.current,button=nav?.querySelector<HTMLElement>('[aria-pressed=true]');if(!nav||!button)return;const a=nav.getBoundingClientRect(),b=button.getBoundingClientRect();if(b.bottom>a.bottom)nav.scrollTop+=b.bottom-a.bottom+8;else if(b.top<a.top)nav.scrollTop-=a.top-b.top+8;},[development,selectedChapter]);
- const showPower=systemAvailable(world,'power'),showWater=systemAvailable(world,'water'),showGoods=systemAvailable(world,'goods'),showServices=systemAvailable(world,'services'),showProjects=bridgeAvailable(world);
+ const showPower=systemAvailable(world,'power'),showWater=systemAvailable(world,'water'),showGoods=systemAvailable(world,'goods'),showServices=systemAvailable(world,'services'),showProjects=systemAvailable(world,'projects');
  const showResearch=researchAvailable(world),center=researchCenter(world),researchDone=researchComplete(world),researchIndex=researchStage(world),researchRoad=researchConnected(world),researchEarned=researchReward(world);
  const showNeighbor=neighborAvailable(world),neighborLevel=neighborStage(projects),neighborContract=nextNeighborProject(projects);
  const neighborPriorPopulation=neighborLevel?NEIGHBOR_STAGES[neighborLevel-1].population:0,neighborStageFraction=neighborLevel<NEIGHBOR_STAGES.length?NEIGHBOR_STAGES[neighborLevel].contracts.reduce((sum,c)=>sum+projectProgress(c.id,projects),0)/2:0;

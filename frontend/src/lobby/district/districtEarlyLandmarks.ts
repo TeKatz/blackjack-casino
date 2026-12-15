@@ -1,8 +1,8 @@
 // Phase II-V civic landmarks. Sites are deterministic, saved and never bulldoze
 // existing cities. Construction uses simulation seconds, not wall-clock time.
-import {EARLY_LANDMARKS,earlySpec,earlyCells,accessCity,accessRoadKeys,networkCity,cellKey,at,groundFrontage,isUtility,UTILITY_RULES,isPublicRoute,farmCells,stationLots,isRailStation} from './districtModel';
+import {EARLY_LANDMARKS,earlySpec,earlyCells,accessCity,accessRoadKeys,networkCity,cellKey,at,isUtility,UTILITY_RULES,isPublicRoute,farmCells,stationLots,isRailStation} from './districtModel';
 import type {EarlyId,Cell,Lot} from './districtModel';
-import {cellTerrain,terrainHeight,parcelOf,parcelSize,parcelCenter,START_PARCEL} from './districtTerrain';
+import {cellTerrain,terrainHeight,terrainBlend,parcelOf,parcelSize,parcelCenter,START_PARCEL} from './districtTerrain';
 import {bridgeReserved,damReserved,hubReserved} from './districtLandmarks';
 import type {World,Metrics} from './districtEconomy';
 import {trafficGraph} from './districtTraffic';
@@ -10,7 +10,7 @@ import {busPlan} from './districtBus';
 import type {BusLine} from './districtBus';
 export type EarlySite=Cell&{paid:number;progress:number;completedAt?:number;visits?:number};
 export type EarlyState=Partial<Record<EarlyId,EarlySite|null>>;
-export const earlyAvailable=(w:World,id:EarlyId)=>w.mode==='sandbox'||(w.chapter??w.rank)>=earlySpec(id)!.phase;
+export const earlyAvailable=(w:World,id:EarlyId)=>w.mode==='sandbox'||Math.max(w.chapter??w.rank,w.legacyChapter??0)>=earlySpec(id)!.phase;
 export const earlyComplete=(id:EarlyId,s:EarlySite|null|undefined)=>!!s&&s.progress>=earlySpec(id)!.duration&&s.completedAt!==undefined;
 export const earlyActive=(w:World)=>EARLY_LANDMARKS.filter(p=>{const s=w.landmarkEarly?.[p.id];return !!s&&s.paid>0&&!earlyComplete(p.id,s);});
 export function earlyReserved(w:Pick<World,'landmarkEarly'>,c:Cell){
@@ -36,14 +36,14 @@ function choose(w:World,id:EarlyId,used:Set<string>):EarlySite|null{
   // Leave a street-width buffer between permanent sites.
   if(EARLY_LANDMARKS.some(q=>{const a=w.landmarkEarly?.[q.id];return a&&Math.abs(a.x-x)<=(q.size+p.size)/2&&Math.abs(a.z-z)<=(q.size+p.size)/2;}))return;
   const cells=earlyCells(s,p.size),unowned=new Set(cells.filter(c=>!w.parcels.includes(parcelOf(c,size))).map(c=>parcelOf(c,size))).size;
-  const h=terrainHeight(w,x,z),heightBonus=id==='landmark-observatory'?h*10:id==='landmark-quarry'?h*5:0;
+  const h=terrainHeight(w,x,z),heightBonus=id==='landmark-observatory'?h*24:id==='landmark-quarry'?h*12+terrainBlend(w,x,z)[0]*14:0;
   const score=unowned*90+Math.abs(x-tx)+Math.abs(z-tz)-heightBonus;
   if(score<bestScore){best=s;bestScore=score;}
  };
  // Dense local search, then a bounded coarse survey of purchased and adjacent land.
  const range=Math.max(9,Math.ceil(size*.46));
  for(let z=tz-range;z<=tz+range;z++)for(let x=tx-range;x<=tx+range;x++)inspect(x,z);
- if(!best||bestScore>=90){
+ if(!best||bestScore>=90||id==='landmark-observatory'||id==='landmark-quarry'){
   const parcels=Array.from({length:25},(_,i)=>i).filter(i=>w.parcels.includes(i)||w.parcels.some(j=>Math.abs(i%5-j%5)+Math.abs(Math.floor(i/5)-Math.floor(j/5))===1));
   for(const i of parcels){const a=parcelCenter(i,size),r=Math.floor(size/2)-2;for(let z=-r;z<=r;z+=3)for(let x=-r;x<=r;x+=3)inspect(Math.round(a.x+x),Math.round(a.z+z));}
  }

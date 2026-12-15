@@ -1,5 +1,5 @@
 import {EARLY_LANDMARKS} from './districtModel';
-import {earlyReserved,ensureEarlySites,earlyComplete,fundEarly,advanceEarly,recordObservatoryVisit} from './districtEarlyLandmarks';
+import {earlyReserved,earlyComplete,fundEarly,advanceEarly,recordObservatoryVisit} from './districtEarlyLandmarks';
 import {DistrictRail,railNetwork,railPlan,hubRailReady} from './districtRail';
 import type {Lot} from './districtModel';
 import {HUB_ID,HUB_COST,hubCenter,hubComplete,fundHub,hubRule,setHubRule,hubReserved,ensureHubSite,surveyHubSite} from './districtLandmarks';
@@ -22,6 +22,8 @@ describe('Beyond the Horizon',()=>{
   const w={...base,parcels:Array.from({length:25},(_,i)=>i)};let done:World=w;
   for(const p of EARLY_LANDMARKS){done=fundEarly(done,p.id,metrics(done));const s=done.landmarkEarly?.[p.id];expect(earlyComplete(p.id,s)).toBe(true);expect(at(done.city,s!)?.kind).toBe(p.id);expect(eraseArea(done,s!,s!)).toBe(done);}
   expect(decodeWorld(JSON.stringify(done),'sandbox')).toEqual(done);
+  const observation=done.landmarkEarly!['landmark-observatory']!,visitCity={...done,city:[...done.city,{x:observation.x+2,z:observation.z,kind:'road' as const,rotation:0}]};
+  const visited=recordObservatoryVisit(visitCity,observation);expect(visited.landmarkEarly?.['landmark-observatory']?.visits).toBe(1);
   const market=base.landmarkEarly!['landmark-market-square']!,career:World={...base,mode:'career',chapter:1,cash:5000,city:[{x:market.x+2,z:market.z,kind:'road',rotation:0}]};
   const funded=fundEarly(career,'landmark-market-square',metrics(career));expect(funded.cash).toBe(4200);expect(earlyComplete('landmark-market-square',funded.landmarkEarly?.['landmark-market-square'])).toBe(false);
   const paused={...funded,city:[]};expect(advanceEarly(paused,metrics(paused),25)).toBe(paused);

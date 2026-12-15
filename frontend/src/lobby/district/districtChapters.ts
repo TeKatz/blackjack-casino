@@ -1,4 +1,4 @@
-import {BUILDINGS,isUtility,accessCity,accessRoadKeys,isService,isRoad,isRail,isRailStation,isShoreBuilding,isAirport,isDistrictIndustry,isResearch,isMetro} from './districtModel';
+import {earlySpec,BUILDINGS,isUtility,accessCity,accessRoadKeys,isService,isRoad,isRail,isRailStation,isShoreBuilding,isAirport,isDistrictIndustry,isResearch,isMetro} from './districtModel';
 import type {Kind} from './districtModel';
 import type {World,Metrics} from './districtEconomy';
 import {GOODS,recipes} from './districtMarket';
@@ -14,7 +14,7 @@ export const CHAPTERS=[
   "descriptionEn": "A modest start with connected housing and local jobs.",
   "descriptionDe": "Ein überschaubarer Start mit erschlossenem Wohnraum und lokalen Arbeitsplätzen.",
   "unlockEn": "Larger homes, offices, first emergency services and civic landmarks",
-  "unlockDe": "Größere Wohnhäuser, Büros, erste Notdienste",
+  "unlockDe": "Größere Wohnhäuser, Büros, erste Notdienste und Stadtlandmarken",
   "icon": "⌂",
   "tone": "settlement",
   "goals": [
@@ -44,7 +44,7 @@ export const CHAPTERS=[
   "descriptionEn": "Grow a neighborhood with shops and green spaces.",
   "descriptionDe": "Entwickle ein Viertel mit Geschäften und Grünflächen.",
   "unlockEn": "Avenues, bus stops, school, hospital and garden landmarks",
-  "unlockDe": "Hauptstraßen, Bushaltestellen, Schule und Krankenhaus",
+  "unlockDe": "Hauptstraßen, Bushaltestellen, Schule, Krankenhaus und Gartenlandmarken",
   "icon": "✿",
   "tone": "community",
   "goals": [
@@ -80,7 +80,7 @@ export const CHAPTERS=[
   "descriptionEn": "Create accessible services and a comfortable community.",
   "descriptionDe": "Schaffe erreichbare Dienste und eine lebenswerte Gemeinde.",
   "unlockEn": "Solar arrays, improved waterworks and the Central Bus Exchange",
-  "unlockDe": "Solarparks und erweiterte Wasserwerke",
+  "unlockDe": "Solarparks, erweiterte Wasserwerke und zentraler Busbahnhof",
   "icon": "✚",
   "tone": "services",
   "goals": [
@@ -122,7 +122,7 @@ export const CHAPTERS=[
   "descriptionEn": "Prepare local power and water for the next wave of growth.",
   "descriptionDe": "Bereite eigene Strom- und Wasserversorgung auf weiteres Wachstum vor.",
   "unlockEn": "Farms, workshops, industry zoning, external road freight and the Regional Quarry",
-  "unlockDe": "Farmen, Werkstätten, Industriezonen und Straßenfernhandel",
+  "unlockDe": "Farmen, Werkstätten, Industriezonen, Straßenfernhandel und Steinbruch",
   "icon": "ϟ",
   "tone": "utility",
   "goals": [
@@ -434,6 +434,7 @@ export function ensureChapterBaseline(w:World,m:Metrics):World{
 }
 const legacyExplicit:Partial<Record<Kind,number>>={'house-a':0,'house-b':0,'house-c':0,tree:0,park:0,shop:0,road:0,'country-road':0,avenue:1,highway:3,'house-d':1,'house-e':1,'house-f':1,'house-g':2,office:1,'botanical-garden':1,'recreation-park':1,'civic-plaza':2,'apartment-tower':3,'residential-skyscraper':4,'office-tower':3,'business-skyscraper':4,'metalworks':3,'technology-plant':4,'large-factory':3,logistics:2,'distribution-center':3,'bus-stop':1,'rail-track':2,'passenger-station':2,'freight-terminal':2,'cargo-harbor':2,'ferry-terminal':1,'fish-farm':2,'waterfront-pier':1,'waterfront-park':1,'floating-garden':1,'navigation-buoy':1};
 function legacyBuildingChapter(kind:Kind):number{
+ const early=earlySpec(kind);if(early)return early.phase;
  if(legacyExplicit[kind]!==undefined)return legacyExplicit[kind]!;
  if(isUtility(kind))return kind==='wind-turbine'||kind==='water-tower'?0:kind==='solar-farm'?1:kind==='waterworks'?2:kind==='power-station'?3:4;
  const b=BUILDINGS.find(b=>b.id===kind)!;
@@ -442,6 +443,7 @@ function legacyBuildingChapter(kind:Kind):number{
 
 const explicit:Partial<Record<Kind,number>>={'house-a':0,'house-b':0,'house-c':0,tree:0,park:0,shop:0,road:0,'country-road':0,'house-d':1,'house-e':1,'house-f':1,office:1,'police-station':1,'fire-station':1,avenue:2,'bus-stop':2,school:2,hospital:2,'botanical-garden':2,'recreation-park':2,'house-g':4,highway:4,farm:4,'farm-field':4,workshop:4,warehouse:4,tank:4,factory:5,'materials-plant':5,logistics:5,'rail-track':6,'passenger-station':6,'freight-terminal':6,'cargo-harbor':7,'ferry-terminal':7,'fish-farm':7,'waterfront-pier':7,'waterfront-park':7,'floating-garden':7,'navigation-buoy':7,'civic-plaza':8,'apartment-tower':8,'office-tower':8,'metalworks':8,'large-factory':8,'distribution-center':8,'residential-skyscraper':9,'business-skyscraper':9,'technology-plant':9};
 export function buildingChapter(kind:Kind):number{
+ const early=earlySpec(kind);if(early)return early.phase;
  if(isAirport(kind))return AIRPORT_CHAPTER;
  if(isDistrictIndustry(kind)||isResearch(kind)||isMetro(kind))return FINAL_CHAPTER;
  if(explicit[kind]!==undefined)return explicit[kind]!;

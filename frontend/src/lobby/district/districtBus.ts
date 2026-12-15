@@ -51,9 +51,11 @@ export function busPlan(w:World,population:PopulationReport,roadAgentBudget=250)
  // within the existing route budget and count the commuter only once.
  const hub=stops.find(s=>s.lot.kind==='landmark-bus-exchange');
  if(hub){
-  const lineFor=(a:Stop,b:Stop)=>{const forward=cellKey(a.lot)<cellKey(b.lot),from=forward?a:b,to=forward?b:a,key=cellKey(from.lot)+'>'+cellKey(to.lot);return lines.find(l=>l.key===key)??(()=>{const route=connect(from,to);return route?{key,from:from.lot,to:to.lot,...route,riders:0}:null;})();};
+  let transferChecks=0;
+  const lineFor=(a:Stop,b:Stop)=>{const forward=cellKey(a.lot)<cellKey(b.lot),from=forward?a:b,to=forward?b:a,key=cellKey(from.lot)+'>'+cellKey(to.lot);return lines.find(l=>l.key===key)??(()=>{if(lines.length>=budget)return null;const route=connect(from,to);return route?{key,from:from.lot,to:to.lot,...route,riders:0}:null;})();};
   for(const pair of population.commutes){
    const remaining=pair.workers-(served.get(pair)??0);if(remaining<=0||distance(pair.home.lot,pair.work.lot)<4)continue;
+   if(transferChecks++>=96)break;
    let matched=false;
    for(const a of nearby(pair.home)){if(matched)break;if(a===hub)continue;
     for(const b of nearby(pair.work)){if(b===hub||a===b)continue;const first=lineFor(a,hub),second=lineFor(hub,b);if(!first||!second||first.key===second.key)continue;

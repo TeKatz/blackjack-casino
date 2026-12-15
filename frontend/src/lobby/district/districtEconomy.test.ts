@@ -238,7 +238,7 @@ it('stages new careers without changing old unlocks or sandbox and explains real
  expect(requiredRank(guided,'wind-turbine')).toBe(3);
  expect(requiredRank(guided,'water-tower')).toBe(4);
  expect(systemAvailable(guided,'projects')).toBe(false);
- expect(systemAvailable({...guided,rank:5},'projects')).toBe(true);
+ expect(systemAvailable({...guided,rank:1},'projects')).toBe(true);
  expect(growthPace(guided)).toBe(.65);
  expect(growthPace(old)).toBe(1);
  expect(utilityTransition({...guided,rank:3,population:290}).power).toBeCloseTo(.5);
