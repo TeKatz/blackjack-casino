@@ -855,3 +855,7 @@
 .district-key-binding button[aria-pressed=true]{border-color:#9ee3c9;color:#b9ffdf}
 .district-camera-dock button[aria-pressed=true]{color:#a7e8d5}
 .district-screen[data-playing=true] .district-city-first .district-utility-hud .district-mega-shortcut{width:72px}
+
+.district-screen[data-playing=true] .district-city-first .district-utility-hud .district-mega-shortcut{width:72px;min-width:72px}
+.district-build-tray[data-industry=true] .district-industry-facts{max-height:70px;overflow:auto;scrollbar-width:thin}
+.district-build-tray[data-dezone=true] .district-tray-content{gap:2px}

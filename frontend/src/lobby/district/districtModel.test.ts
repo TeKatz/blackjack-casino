@@ -1,3 +1,4 @@
+import {DEFAULT_KEYS,readDistrictKeys,rebindDistrictKey} from './districtControls';
 import {meshBounds,renderLod,simplifyRenderMesh,supportsRenderLod} from './districtRenderLod';
 import {originalModel,originalModelIds} from './districtOriginalModels';
 import {describe,it,expect} from 'vitest';
@@ -16,6 +17,7 @@ describe('Midnight District prototype',()=>{
   for(let turn=0;turn<4;turn++){const [c,s]=cameraBasis(turn),x=2.5-GRID/2,z=8.5-GRID/2;
    expect(groundCell(w/2+(x*c-z*s)*scale,h/2+(x*s+z*c)*scale*.5,w,h,turn,scale)).toEqual({x:2,z:8});}
   expect(groundCell(-900,-900,w,h,0,scale)).toBeNull();
+  const remapped=rebindDistrictKey({...DEFAULT_KEYS},'panUp','a');expect(remapped.panUp).toBe('a');expect(remapped.panLeft).toBe('w');expect(readDistrictKeys(remapped)).toEqual(remapped);expect(readDistrictKeys({})).toEqual(DEFAULT_KEYS);
  });
  it('triangulates textured OBJ faces and normalizes footprint',()=>{
   const data=parseObj('v 0 0 0\nv 2 0 0\nv 2 0 2\nv 0 0 2\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nf 1/1 2/2 3/3 4/4');

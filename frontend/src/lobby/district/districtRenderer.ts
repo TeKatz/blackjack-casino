@@ -608,7 +608,7 @@ export class DistrictRenderer{
   for(const chunk of chunks){parcelUniforms(chunk);if(chunk.water)this.draw(chunk.water,center,center,0,[1,1,1],size);if(chunk.waterEdge)this.draw(chunk.waterEdge,center,center,0,[1,1,1],size);}
   gl.uniform1f(u.uSurface,0);
   const forest=cache.forest??new Map<string,Instance[]>();
-  if(!cache.forest){for(const p of terrain.trees)if(this.treeDensity>0&&(this.treeDensity===100||visualHash(p.x,p.z)%2===0)&&!occupiedCells.has(cellKey(p))&&!hasOverhead(city,p)&&!pendingKeys.has(cellKey(p))&&!zoneKeys.has(cellKey(p))){
+  if(!this.footprintsOnly&&!cache.forest){for(const p of terrain.trees)if(this.treeDensity>0&&(this.treeDensity===100||visualHash(p.x,p.z)%2===0)&&!occupiedCells.has(cellKey(p))&&!hasOverhead(city,p)&&!pendingKeys.has(cellKey(p))&&!zoneKeys.has(cellKey(p))){
    const y=terrainHeight(land,p.x,p.z);if(!visible(p.x,p.z,1.2,y))continue;
    const hash=visualHash(p.x,p.z),id=FOREST_MODELS[hash%FOREST_MODELS.length];let group=forest.get(id);if(!group){group=[];forest.set(id,group);}
    group.push({...p,turn:hash%4,tint:[.89,.96,.89],lift:y});
@@ -625,8 +625,8 @@ export class DistrictRenderer{
   this.drawBatch(this.ground,zoningTiles,size,.88,false,showZoning?.84:.68,persistent);
   const constructionTiles=cache.construction??(cache.construction=pendingLots.filter(l=>visible(l.x,l.z,2,terrainHeight(land,l.x,l.z))).map((l):Instance=>({x:l.x,z:l.z,turn:0,tint:[.83,.64,.32],lift:foundation(land,l.x,l.z)+.021})));this.drawBatch(this.ground,constructionTiles,size,.88,false,1,persistent);
   if(this.footprintsOnly){
-   if(!cache.footprints){const tiles:Instance[]=[],cells=new Set<string>();for(const lot of city){if(isRoad(lot.kind)||isRail(lot.kind)||isAirportPavement(lot.kind)||lot.kind==='district-frontage')continue;const zone=categoryOf(lot.kind),tint:Color=zone==='residential'?[.42,.68,.48]:zone==='commercial'?[.35,.58,.82]:zone==='industrial'?[.78,.65,.38]:zone==='nature'?[.38,.73,.60]:[.67,.66,.76];const early=earlySpec(lot.kind),mega=metroSpec(lot.kind),hub=(land as World).landmarkHub;const area=early?earlyCells(lot,early.size):mega?metroCells(lot,mega.size):lot.kind==='research-center'?researchCells(lot):lot.kind==='farm'?farmCells(lot):lot.kind==='landmark-freight-hub'&&hub?hubSiteCells(hub):[lot];for(const cell of area){const key=cellKey(cell);if(cells.has(key)||cell.x<0||cell.z<0||cell.x>=size||cell.z>=size||!visible(cell.x,cell.z,1,terrainHeight(land,cell.x,cell.z)))continue;cells.add(key);tiles.push({x:cell.x,z:cell.z,turn:0,tint,lift:Math.max(WATER,cellTerrain(land,cell).high)+.025});}}cache.footprints=tiles;}
-   this.drawBatch(this.ground,cache.footprints,size,.94,false,1,persistent);this.drawBatch(this.roadGhostOutline,cache.footprints,size,.95,false,1,persistent);
+   if(!cache.footprints){const tiles:Instance[]=[],cells=new Set<string>();for(const lot of city){if(isRoad(lot.kind)||isRail(lot.kind)||isAirportPavement(lot.kind))continue;const zone=categoryOf(lot.kind),tint:Color=zone==='residential'?[.42,.68,.48]:zone==='commercial'?[.35,.58,.82]:zone==='industrial'?[.78,.65,.38]:zone==='nature'?[.38,.73,.60]:[.67,.66,.76];const early=earlySpec(lot.kind),mega=metroSpec(lot.kind),hub=(land as World).landmarkHub;const area=early?earlyCells(lot,early.size):mega?metroCells(lot,mega.size):lot.kind==='research-center'?researchCells(lot):lot.kind==='farm'?farmCells(lot):lot.kind==='landmark-freight-hub'&&hub?hubSiteCells(hub):[lot];for(const cell of area){const key=cellKey(cell);if(cells.has(key)||cell.x<0||cell.z<0||cell.x>=size||cell.z>=size||!visible(cell.x,cell.z,1,terrainHeight(land,cell.x,cell.z)))continue;cells.add(key);tiles.push({x:cell.x,z:cell.z,turn:0,tint,lift:Math.max(WATER,cellTerrain(land,cell).high)+.025});}}cache.footprints=tiles;}
+   this.drawBatch(this.ground,cache.footprints,size,.91,false,1,persistent);
   }
   const coverageKind=activeService??(mode==='services'?serviceKind:null);
   if(coverageKind&&services){
