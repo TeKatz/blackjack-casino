@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import type {Application,Texture} from 'pixi.js';
-import {createMachine,step,WIDTH,HEIGHT,RADIUS,STEP,WALLS,OBJECTS,IDLE} from './pinballPhysics';
+import {createMachine,step,RADIUS,STEP,WALLS,OBJECTS,IDLE} from './pinballPhysics';
 import type {Input,Machine,Hit} from './pinballPhysics';
 import {PinballAudio} from './pinballAudio';
 import {foundryPlayfield,foundryFlipper,foundryBall} from './pinballArtwork';
@@ -97,7 +97,7 @@ export function PinballScreen({language,soundEnabled,animations,onExit}:Props){
       const animate=motion.current&&!reduced.matches,clock=animate?m.time:0;
       // Light only, never additional solid geometry.
       for(let i=0;i<9;i++){
-       const y=245+i*68,alpha=m.ready?(animate?.24+.55*(.5+.5*Math.sin(clock*4-i*.62)):.65):.16;
+       const y=245+i*68,alpha=m.ready?(animate ? .24+.55*(.5+.5*Math.sin(clock*4-i*.62)):.65):.16;
        glow.roundRect(529,y,3,17,1).fill({color:0xffc479,alpha});
        glow.roundRect(573,y,3,17,1).fill({color:0xffc479,alpha:alpha*.7});
       }
