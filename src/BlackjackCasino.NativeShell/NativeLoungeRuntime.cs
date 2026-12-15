@@ -61,10 +61,14 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
         SingularityProfileKey = owner.DeveloperProfile && !boardOnly
             ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(owner.ProfileDirectory)))
             : null,
+        // Keep exactly the same owner hash used by the former DEV prototype.
+        BilliardsProfileKey = !boardOnly
+            ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(owner.ProfileDirectory)))
+            : null,
         Chess = chess?.Snapshot(),
         Jewels = jewels?.Snapshot(),
-        Mastery = LoungeMastery.Snapshot(Profile.LoungeMastery, owner.DeveloperProfile && !boardOnly),
-        BilliardsFacts = owner.DeveloperProfile && !boardOnly ? Profile.LoungeMastery.Observed.Where(p => p.Key.StartsWith("billiards/", StringComparison.Ordinal)).ToDictionary(p => p.Key["billiards/".Length..], p => p.Value) : null,
+        Mastery = LoungeMastery.Snapshot(Profile.LoungeMastery, !boardOnly),
+        BilliardsFacts = !boardOnly ? Profile.LoungeMastery.Observed.Where(p => p.Key.StartsWith("billiards/", StringComparison.Ordinal)).ToDictionary(p => p.Key["billiards/".Length..], p => p.Value) : null,
         Session = sudokuSession.Id, Revision = sudokuSession.Revision,
         Sudoku = sudoku?.Snapshot(),
         SolitaireSession = solitaireSession.Id, SolitaireRevision = solitaireSession.Revision,
@@ -284,7 +288,7 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
         {
             switch (type)
             {
-                case "lounge.billiards.observe" when owner.DeveloperProfile && sudoku is null && solitaire is null && wordSearch is null
+                case "lounge.billiards.observe" when sudoku is null && solitaire is null && wordSearch is null
                     && memory is null && jigsaw is null && adventure is null && tower is null && mine is null && studio is null && chess is null && jewels is null:
                     using (var doc = System.Text.Json.JsonDocument.Parse(payload))
                     {

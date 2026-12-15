@@ -22,7 +22,7 @@ internal static class NativeLobbySnapshot
         AppPreferences preferences = session.Preferences;
         LobbyProgressSnapshot progress = LobbyProgressSnapshot.From(player);
         CasinoVaultSnapshot vault = CasinoVaultService.Snapshot(player);
-        var visibleChallenges = ChallengeRegistry.Visible(player, session.DeveloperProfile).ToArray();
+        var visibleChallenges = ChallengeRegistry.Visible(player).ToArray();
         int challenges = visibleChallenges.Length;
         int complete = visibleChallenges.Count(challenge =>
             ChallengeRegistry.Complete(player, challenge));

@@ -958,7 +958,7 @@ internal static class NativeShellWebSmoke
                                       list=page?.querySelector('.mastery-games'),exchange=page?.querySelector('.mastery-exchange'),
                                       claim=exchange?.querySelector('.mastery-claim'),heading=page?.querySelector('.mastery-heading'),
                                       cards=[...(list?.querySelectorAll('.mastery-game')??[])];
-                                      if(!shell||!header||!content||!page||!list||!exchange||!claim||!heading||!cards.length||!list.querySelector('[data-mastery-game=jewels]'))return false;
+                                      if(!shell||!header||!content||!page||!list||!exchange||!claim||!heading||!cards.length||!list.querySelector('[data-mastery-game=jewels]')||!list.querySelector('[data-mastery-game=billiards]'))return false;
                                       const rect=e=>e.getBoundingClientRect(),hr=rect(header),lr=rect(list),er=rect(exchange);
                                       const inside=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1;
                                       const view={left:0,top:0,right:innerWidth,bottom:innerHeight};
@@ -980,7 +980,7 @@ internal static class NativeShellWebSmoke
                                     await Task.Delay(100);
                                 }
                                 if (!masteryOk)
-                                    throw new InvalidOperationException("Lounge Mastery header, twelve career cards or Exchange geometry failed at " + target.Width);
+                                    throw new InvalidOperationException("Lounge Mastery header, career cards or Exchange geometry failed at " + target.Width);
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.mastery-open .chill-exit')?.click()");
                                 bool masteryReturned = false;
                                 for (int attempt = 0; attempt < 40; attempt++)
@@ -1003,11 +1003,13 @@ internal static class NativeShellWebSmoke
                                 }
                                 if (SelectedLounge("singularity"))
                                 {
-                                // Developer-only prototype must have an explicit entry without displacing any
-                                // of the twelve regular games from the default gallery.
+                                // Billiards is a regular strategy game. Singularity alone remains a developer prototype.
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=strategy]')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('.chill-billiards')&&!document.querySelector('.chill-singularity')&&!document.querySelector('.chill-billiards .chill-card-bottom > span')?.textContent?.startsWith('DEV'))", "regular Billiards entry");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=all]')?.click()");
                                 await WaitMahjong("Boolean(document.querySelector('.chill-mahjong')&&document.querySelector('.chill-nonograms')&&document.querySelector('[data-gallery-filter=development]'))", "regular gallery and developer filter");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=development]')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('.chill-singularity')&&document.querySelector('.chill-billiards')&&[...document.querySelectorAll('.chill-grid .chill-card')].every(card=>card.querySelector('.chill-card-bottom > span')?.textContent?.startsWith('DEV')))", "developer prototype tiles");
+                                await WaitMahjong("Boolean(document.querySelector('.chill-singularity')&&!document.querySelector('.chill-billiards')&&[...document.querySelectorAll('.chill-grid .chill-card')].every(card=>card.querySelector('.chill-card-bottom > span')?.textContent?.startsWith('DEV')))", "developer prototype tiles");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-singularity')?.click()");
                                 await WaitMahjong("Boolean(document.querySelector('.singularity-screen .sg-pulse button')&&document.querySelector('.singularity-open .chill-exit'))", "Singularity prototype entry");
                                 await WaitMahjong("(()=>{const n=document.querySelector('.singularity-screen');return !!n&&['gpu','fallback'].includes(n.dataset.sgRenderer)&&Number(n.dataset.sgObjects)>100000&&n.querySelectorAll('.sg-space canvas').length===2;})()", "dense galaxy renderer");

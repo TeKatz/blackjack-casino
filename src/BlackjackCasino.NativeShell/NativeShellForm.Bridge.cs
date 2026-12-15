@@ -232,7 +232,7 @@ internal sealed partial class NativeShellForm
                     if (LoungeMessageVersion(root))
                         BeginInvoke(new Action(OpenCaseBoardWindow));
                     break;
-                case "lounge.billiards.observe" when activeMode == "chill-lounge" && listening && ready && runtime.DeveloperProfile:
+                case "lounge.billiards.observe" when activeMode == "chill-lounge" && listening && ready:
                 {
                     NativeLoungeReply? billiardsReply = runtime.ApplyLounge(message!, args.WebMessageAsJson);
                     if (billiardsReply is not null) { Post(billiardsReply.Type, billiardsReply.Data); RefreshGameSnapshot(); }

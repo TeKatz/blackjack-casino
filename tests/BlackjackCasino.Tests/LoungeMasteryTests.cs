@@ -1,4 +1,5 @@
 using BlackjackCasino.Core;
+using BlackjackCasino.Core.Adventure;
 using BlackjackCasino.Core.Sudoku;
 using BlackjackCasino.Core.Memory;
 using BlackjackCasino.Core.WordSearch;
@@ -12,13 +13,16 @@ public sealed class LoungeMasteryTests
     private static MasterySources Sources(PlayerProfileState p, PuzzleStudioProgress? studio = null) =>
         new(p, [], [], studio ?? new());
     [Fact]
-    public void RegistryHasTwelveUniqueGamesAndAnEmptyProfileIsFree()
+    public void RegistryAndBrowserPhysicsHaveUniqueCareersAndAnEmptyProfileIsFree()
     {
-        Assert.Equal(12, LoungeMastery.Providers.Select(p => p.Id).Distinct().Count());
+        Assert.Equal(LoungeMastery.Providers.Count, LoungeMastery.Providers.Select(p => p.Id).Distinct().Count());
         var profile = new PlayerProfileState();
         var state = LoungeMastery.Reconcile(profile.LoungeMastery, Sources(profile));
         Assert.Equal(0L, state.Total);
-        Assert.Equal(12, LoungeMastery.Snapshot(state).Games.Count);
+        var games = LoungeMastery.Snapshot(state).Games;
+        Assert.Equal(LoungeMastery.Providers.Count + 1, games.Count);
+        Assert.Contains(games, game => game.Id == "billiards" && game.Points == 0);
+        Assert.Contains(ChallengeRegistry.Visible(profile), challenge => challenge.Category == ChallengeCategory.Billiards);
     }
     [Fact]
     public void HistoricalFactsAreImportedOnceAndNeverRevalued()

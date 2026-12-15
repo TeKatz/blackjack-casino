@@ -242,7 +242,7 @@ public static class LoungeMastery
         return true;
     }
 
-    // Frontend-only physics is currently DEV-exclusive. Native cumulative
+    // Frontend-only physics reports profile-bound cumulative progress. Native cumulative
     // watermarks keep replays, reopens and old browser saves from paying twice.
     public const long BilliardsTrickMask = (1L << 50) - 1;
     public static long BilliardsFact(LoungeMasteryState state, string fact) =>
@@ -293,7 +293,7 @@ public static class LoungeMastery
         while (level < 1_000_000 && LevelStart(level + 1) <= points) level++;
         return level;
     }
-    public static LoungeMasterySnapshot Snapshot(LoungeMasteryState state, bool includeBilliards = false)
+    public static LoungeMasterySnapshot Snapshot(LoungeMasteryState state, bool includeBilliards = true)
     {
         var names = Providers.ToDictionary(x => x.Id, StringComparer.Ordinal);
         var rows = Providers.Select(x => x.Id).Concat(includeBilliards ? new[] { "billiards" } : Array.Empty<string>()).Concat(state.GamePoints.Keys).Distinct(StringComparer.Ordinal)

@@ -13,11 +13,11 @@ export class BilliardsAudio{
   const ctx=this.ctx,bus=this.bus,noise=this.noise;if(!this.enabled||!ctx||!bus||!noise||ctx.state!=='running')return;
   const intensity=Math.min(1,Math.sqrt(Math.max(0,speed)/1800));if(intensity<.07&&kind!=='pocket')return;
   try{
-   const now=ctx.currentTime,duration=kind==='pocket'?.19:kind==='rail'?.075:.048,level=(kind==='pocket'?.18:.22)*Math.max(.15,intensity);
+   const now=ctx.currentTime,duration=kind==='pocket'?.19:kind==='rail'?.075:kind==='ball'?.029:.048,level=(kind==='pocket'?.18:.22)*Math.max(.15,intensity);
    const env=ctx.createGain(),pan=ctx.createStereoPanner();pan.pan.value=Math.max(-.8,Math.min(.8,(x/500-1)*.8));env.connect(pan);pan.connect(bus);
-   env.gain.setValueAtTime(.0001,now);env.gain.linearRampToValueAtTime(level,now+.0015);env.gain.exponentialRampToValueAtTime(.0001,now+duration);
-   const n=ctx.createBufferSource(),filter=ctx.createBiquadFilter();n.buffer=noise;filter.type='bandpass';filter.frequency.value=kind==='ball'?3100:kind==='cue'?2200:kind==='rail'?620:350;filter.Q.value=kind==='ball'?2.4:.75;n.connect(filter);filter.connect(env);
-   const osc=ctx.createOscillator(),tone=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(kind==='ball'?1900+800*intensity:kind==='cue'?1050:kind==='rail'?180:115,now);osc.frequency.exponentialRampToValueAtTime(kind==='pocket'?55:kind==='rail'?85:kind==='cue'?520:1200,now+duration);tone.gain.value=kind==='ball'?.48:.35;osc.connect(tone);tone.connect(env);
+   env.gain.setValueAtTime(.0001,now);env.gain.linearRampToValueAtTime(level,now+(kind==='ball'?.0007:.0015));env.gain.exponentialRampToValueAtTime(.0001,now+duration);
+   const n=ctx.createBufferSource(),filter=ctx.createBiquadFilter();n.buffer=noise;filter.type='bandpass';filter.frequency.value=kind==='ball'?2450+450*intensity:kind==='cue'?2200:kind==='rail'?620:350;filter.Q.value=kind==='ball'?1.15:.75;n.connect(filter);filter.connect(env);
+   const osc=ctx.createOscillator(),tone=ctx.createGain();osc.type=kind==='ball'?'triangle':'sine';osc.frequency.setValueAtTime(kind==='ball'?1170+180*intensity:kind==='cue'?1050:kind==='rail'?180:115,now);osc.frequency.exponentialRampToValueAtTime(kind==='pocket'?55:kind==='rail'?85:kind==='cue'?520:1080+160*intensity,now+duration);tone.gain.value=kind==='ball'?.24:.35;osc.connect(tone);tone.connect(env);
    osc.onended=()=>{n.disconnect();filter.disconnect();osc.disconnect();tone.disconnect();env.disconnect();pan.disconnect();};
    n.start(now);n.stop(now+duration);osc.start(now);osc.stop(now+duration+.01);
   }catch{/* optional device */}}
