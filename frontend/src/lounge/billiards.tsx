@@ -222,7 +222,7 @@ function BilliardsTable({language,onExit,profileKey,initial,cosmeticStyle,trick,
      }
     };
     decorate(0);
-    const sprites=new Map<number,{root:Container;ball:Sprite;texture:Texture;art:ReturnType<typeof createBallArt>;age:number;wasPotted:boolean;glint:Graphics}>();
+    const sprites=new Map<number,{root:Container;ball:Sprite;texture:Texture;art:ReturnType<typeof createBallArt>;age:number;wasPotted:boolean;glint:InstanceType<typeof Graphics>}>();
     for(let id=0;id<=15;id++){
      const root=new Container(),shadow=new Graphics(),ballArt=createBallArt(id,cosmeticStyle.balls),texture=Texture.from(ballArt.canvas),ball=new Sprite(texture);
      shadow.ellipse(3,5,RADIUS*1.08,RADIUS*.92).fill({color:0x071c17,alpha:.28});shadow.ellipse(1.7,2.4,RADIUS*.92,RADIUS*.82).fill({color:0x071c17,alpha:.32});
