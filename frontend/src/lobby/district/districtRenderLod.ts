@@ -60,16 +60,16 @@ export class RenderGpuTimer{
  constructor(private gl:WebGLRenderingContext){this.ext=gl.getExtension('EXT_disjoint_timer_query') as TimerQueryExtension|null;}
  begin(enabled:boolean){
   const ext=this.ext;if(!ext)return;
+  if(!enabled){if(this.pending.length)for(const q of this.pending)ext.deleteQueryEXT(q);this.pending=[];this.ms=null;return;}
   if(this.gl.getParameter(ext.GPU_DISJOINT_EXT)){this.ms=null;for(const q of this.pending)ext.deleteQueryEXT(q);this.pending=[];}
   else while(this.pending.length&&ext.getQueryObjectEXT(this.pending[0],ext.QUERY_RESULT_AVAILABLE_EXT)){
    const q=this.pending.shift()!,ns=Number(ext.getQueryObjectEXT(q,ext.QUERY_RESULT_EXT));ext.deleteQueryEXT(q);
    if(Number.isFinite(ns)&&ns>=0){const value=ns/1e6;this.ms=this.ms===null?value:this.ms*.75+value*.25;}
   }
-  if(!enabled){this.ms=null;return;}
   if(++this.frame%6!==1||this.pending.length>=4||this.current)return;
   const q=ext.createQueryEXT();if(q){ext.beginQueryEXT(ext.TIME_ELAPSED_EXT,q);this.current=q;}
  }
  end(){const ext=this.ext;if(!ext||!this.current)return;ext.endQueryEXT(ext.TIME_ELAPSED_EXT);this.pending.push(this.current);this.current=null;}
  dispose(){const ext=this.ext;if(!ext)return;this.end();for(const q of this.pending)ext.deleteQueryEXT(q);this.pending=[];}
 }
-export type RenderGpuStats={ms:number|null;triangles:number;draws:number;lodInstances:number;omitted:number;width:number;height:number;tilePixels:number};
+export type RenderGpuStats={ms:number|null;triangles:number;originalTriangles:number;draws:number;lodInstances:number;omitted:number;width:number;height:number;tilePixels:number};

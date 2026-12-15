@@ -103,8 +103,7 @@ float noise2(vec2 p){
  return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),f.x),mix(hash21(i+vec2(0.,1.)),hash21(i+vec2(1.,1.)),f.x),f.y);
 }
 void main(){
- vec4 tex=texture2D(uTexture,vUV);
- vec3 color=tex.rgb*uColor*vTint*vLight;
+ vec3 color=vec3(0.);
  if(uSurface>2.5){
   // Darker exposed cross-section of the diorama; no floating or torn edge.
   color=mix(vec3(.20,.25,.19),vec3(.39,.39,.29),clamp(vUV.x,0.,1.))*vLight;
@@ -137,7 +136,7 @@ void main(){
   float rock=smoothstep(.04,.96,vUV.x+(mid-.5)*.13);
   float shore=smoothstep(.04,.96,vUV.y+(mid-.5)*.10);
   color=mix(mix(grass,stone,rock),sand,shore*(1.-rock*.55))*vLight;
- }
+ }else{color=texture2D(uTexture,vUV).rgb*uColor*vTint*vLight;}
  if(uSurface>.5&&uSurface<2.5){
   // Parcel tint and continuous terrain-following border, no extra geometry or draw calls.
   float lum=dot(color,vec3(.299,.587,.114));
@@ -179,9 +178,10 @@ export class DistrictRenderer{
  private visibleWater=false;
  private gpuTimer:RenderGpuTimer;
  private tilePixels=Infinity;
- private submittedTriangles=0;private drawCalls=0;private lodInstances=0;private omitted=0;
+ private submittedTriangles=0;private originalTriangles=0;private drawCalls=0;private lodInstances=0;private omitted=0;
  measureGpu=false;
- get gpuStats():RenderGpuStats{return {ms:this.gpuTimer.ms,triangles:this.submittedTriangles,draws:this.drawCalls,lodInstances:this.lodInstances,omitted:this.omitted,width:this.canvas.width,height:this.canvas.height,tilePixels:Number.isFinite(this.tilePixels)?this.tilePixels:0};}
+ adaptiveDetail=true;
+ get gpuStats():RenderGpuStats{return {ms:this.gpuTimer.ms,triangles:this.submittedTriangles,originalTriangles:this.originalTriangles,draws:this.drawCalls,lodInstances:this.lodInstances,omitted:this.omitted,width:this.canvas.width,height:this.canvas.height,tilePixels:Number.isFinite(this.tilePixels)?this.tilePixels:0};}
  renderScale=1;
  treeDensity:0|50|100=100;
  get hasVisibleWater(){return this.visibleWater;}
@@ -264,7 +264,7 @@ export class DistrictRenderer{
    const farMesh=far===data||far.length>=middle.length?midMesh:this.mesh(far,texture);mesh.lod=[midMesh,farMesh];
   }return mesh;
  }
- private selectMesh(mesh:Mesh,scale:number,instances:number){const level=renderLod(this.tilePixels*scale*(mesh.extent??1)),chosen=level&&mesh.lod?mesh.lod[level-1]:mesh;if(chosen!==mesh)this.lodInstances+=instances;this.submittedTriangles+=chosen.count/3*instances;this.drawCalls++;return chosen;}
+ private selectMesh(mesh:Mesh,scale:number,instances:number){const level=this.adaptiveDetail?renderLod(this.tilePixels*scale*(mesh.extent??1)):0,chosen=level&&mesh.lod?mesh.lod[level-1]:mesh;if(chosen!==mesh)this.lodInstances+=instances;this.originalTriangles+=mesh.count/3*instances;this.submittedTriangles+=chosen.count/3*instances;this.drawCalls++;return chosen;}
  async load(signal:AbortSignal){
   const assets=[...MODELS,...VEHICLE_MODELS].filter(b=>!originalModelIds.includes(b.id));
   const data=await Promise.all(assets.map(async b=>{
@@ -568,21 +568,21 @@ export class DistrictRenderer{
   const batches=new Map<string,Instance[]>(),beacons:Instance[]=[],flash=Math.floor(now/180)%2;
   for(const v of vehicles){const id=v.model??v.kind,height=roadHeight(land,v.x,v.z)+(v.elevation??0);if(!visible(v.x,v.z,1,height))continue;let batch=batches.get(id);if(!batch){batch=[];batches.set(id,batch);}const sx=v.slopeX??0,sz=v.slopeZ??0,heights:Instance['heights']=sx||sz?[(-sx-sz)/2,(sx-sz)/2,(-sx+sz)/2,(sx+sz)/2]:undefined;batch.push({...v,lift:height+.028,heights});if(v.service)beacons.push({x:v.x,z:v.z,turn:v.turn,tint:flash?[.35,.76,1]:v.service==='fire-station'?[1,.24,.14]:[.96,.97,1],lift:height+.24});}
   for(const [id,batch] of batches){const mesh=this.meshes.get(id);if(mesh)this.drawBatch(mesh,batch,size,1,true);}
-  if(this.tilePixels>=12)this.drawBatch(this.ground,beacons,size,.065);
+  if(!this.adaptiveDetail||this.tilePixels>=12)this.drawBatch(this.ground,beacons,size,.065);
  }
  render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null,services?:ServiceReport,serviceKind:ServiceKind='police-station',activeService:ServiceKind|null=null,servicePreview:ServicePreview|null=null,urban?:UrbanReport,utilities?:UtilityReport,activeUtility:'power'|'water'|null=null,pendingLots:readonly Lot[]=[],zones:readonly ZoneCell[]=[],showZoning=false,zonePreview:ZonePreview|null=null,railPoses:readonly RailPose[]=[],closedCrossings:ReadonlySet<string>=new Set(),waterPoses:readonly WaterPose[]=[],airPoses:readonly AirPose[]=[],blueprint:AirportBlueprintPlan|IndustryBlueprintPlan|null=null,airportGuide:AirportGuide|null=null,population?:PopulationReport,roadHeat?:ReadonlyMap<string,{vehicles:number;wait:number}>){
   if(this.disposed)return;
   const gl=this.gl,canvas=this.canvas,rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
   const dpr=Math.min(Math.min(window.devicePixelRatio||1,1.5)*this.renderScale,Math.sqrt(4500000*this.renderScale*this.renderScale/(rect.width*rect.height))),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-  this.tilePixels=boardScale(rect.width,rect.height,zoom,size);this.submittedTriangles=0;this.drawCalls=0;this.lodInstances=0;this.omitted=0;
+  this.tilePixels=boardScale(rect.width,rect.height,zoom,size);this.submittedTriangles=0;this.originalTriangles=0;this.drawCalls=0;this.lodInstances=0;this.omitted=0;
   const scale=this.tilePixels*dpr,[c,s]=cameraBasis(turn),u=this.uniforms;
   this.gpuTimer.begin(this.measureGpu);
   try{
-  gl.viewport(0,0,w,h);gl.clearColor(.055,.085,.12,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(this.program);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uTexture,0);gl.uniform1f(u.uInstanced,0);gl.uniform1f(u.uDepthRange,Math.max(64,size*1.1));gl.uniform1f(u.uDetail,this.tilePixels<16?0:1);gl.uniform1f(u.uParcelSize,parcelSize(land));gl.uniform2f(u.uCamera,c,s);gl.uniform2f(u.uScale,2*scale/w,2*scale/h);gl.uniform2f(u.uPan,2*panX*dpr/w,-2*panY*dpr/h);
+  gl.viewport(0,0,w,h);gl.clearColor(.055,.085,.12,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(this.program);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uTexture,0);gl.uniform1f(u.uInstanced,0);gl.uniform1f(u.uDepthRange,Math.max(64,size*1.1));gl.uniform1f(u.uDetail,this.adaptiveDetail&&this.tilePixels<16?0:1);gl.uniform1f(u.uParcelSize,parcelSize(land));gl.uniform2f(u.uCamera,c,s);gl.uniform2f(u.uScale,2*scale/w,2*scale/h);gl.uniform2f(u.uPan,2*panX*dpr/w,-2*panY*dpr/h);
   const statics=this.staticLots(city,land),roads=statics.roads,layout=analyzeCity(city),occupiedCells=layout.index;
   const terrain=this.terrain(land),center=size/2-.5;
-  const viewKey=[rect.width,rect.height,turn,zoom,panX,panY].join(':');
+  const viewKey=[rect.width,rect.height,turn,zoom,panX,panY,this.adaptiveDetail].join(':');
   if(viewKey===this.lastViewKey)this.stableFrames++;else{this.lastViewKey=viewKey;this.stableFrames=0;}
   if(!this.viewCache||this.viewCache.city!==city||this.viewCache.landKey!==statics.key||this.viewCache.viewKey!==viewKey||this.viewCache.pending!==pendingLots||this.viewCache.zones!==zones||this.viewCache.parcels!==parcels||this.viewCache.treeDensity!==this.treeDensity){
    this.clearStableBuffers();this.viewCache={city,landKey:statics.key,viewKey,pending:pendingLots,zones,parcels,treeDensity:this.treeDensity,forest:null,normal:null,effectKey:'',animatedLots:[],omitted:0,zoning:new Map(),construction:null,pendingKeys:new Set(pendingLots.map(cellKey)),zoneKeys:new Set(zones.map(cellKey)),owned:new Set(parcels)};
@@ -616,7 +616,7 @@ export class DistrictRenderer{
   const visibleChunks=new Set(chunks.map(c=>c.id));
   const details=this.detailMeshes(city,size,land,mode==='zones',visibleChunks);
   for(const [surface,mesh,chunk] of details)if(visibleChunks.has(chunk)){
-   if(mode==='normal'&&this.tilePixels<12&&(['fence','industrialFence','hedge','roadMark','highwayMark'] as Surface[]).includes(surface))continue;
+   if(this.adaptiveDetail&&mode==='normal'&&this.tilePixels<12&&(['fence','industrialFence','hedge','roadMark','highwayMark'] as Surface[]).includes(surface))continue;
    this.draw(mesh,center,center,0,surfaceColors[surface],size);
   }
   const zoneColors:Record<ZoneType,Color>={residential:[.35,.76,.44],commercial:[.32,.62,.91],industrial:[.92,.71,.29]};
@@ -682,7 +682,7 @@ export class DistrictRenderer{
   const effectKey=[...buildingEffects.values()].filter(e=>visible(e.lot.x,e.lot.z,3,terrainHeight(land,e.lot.x,e.lot.z))).map(e=>cellKey(e.lot)).sort().join('|');
   if(canCache&&cache.effectKey!==effectKey){if(cache.normal)for(const b of cache.normal.values()){const buffer=this.stableBuffers.get(b.items);if(buffer){gl.deleteBuffer(buffer);this.stableBuffers.delete(b.items);}}cache.normal=null;cache.animatedLots=[];cache.effectKey=effectKey;}
   const cachedBatches=canCache?cache.normal:null,batches=cachedBatches??new Map<string,InstanceBatch>();
-  if(!cachedBatches){cache.omitted=0;for(const chunk of chunks)for(const individual of statics.lots.get(chunk.id)??[]){
+  if(!cachedBatches){if(canCache)cache.omitted=0;for(const chunk of chunks)for(const individual of statics.lots.get(chunk.id)??[]){
    let lot=individual;
    // Diagnostic modes keep every real lot visible. In normal view a complex
    // dissolves during construction animations, then returns once complete.
@@ -693,7 +693,7 @@ export class DistrictRenderer{
    }
    if(!visible(lot.x,lot.z,Math.max(3,lot.scale),lot.height))continue;
    const mesh=lot.id==='__research-ground'?this.ground:this.meshes.get(lot.id);if(!mesh)continue;
-   if(mode==='normal'&&isRenderDecoration(lot.id,lot.scale)&&this.tilePixels*lot.scale*(mesh.extent??1)<2.5){cache.omitted++;continue;}
+   if(this.adaptiveDetail&&mode==='normal'&&isRenderDecoration(lot.id,lot.scale)&&this.tilePixels*lot.scale*(mesh.extent??1)<2.5){if(canCache)cache.omitted++;continue;}
    const coverage=coverageKind?services?.homes.get(lot.key)?.[coverageKind]:undefined;
    const potential=coverage!==undefined&&coverage<1&&servicePreview?.reachable.has(lot.key);
    const value=mode==='land-value'?urban?.values.get(lot.key):undefined,utility=activeUtility?utilities?.lots.get(lot.key)?.[activeUtility]:undefined;
@@ -709,7 +709,7 @@ export class DistrictRenderer{
    if(!batch){batch={mesh,scale:lot.scale,road:lot.road,items:[]};batches.set(key,batch);}
    batch.items.push(analysisTint||((mode==='zones'||coverage!==undefined||value!==undefined||utility!==undefined)&&!lot.road)?{...lot,tint}:lot);
   }if(canCache)cache.normal=batches;}
-  this.omitted=cache.omitted;
+  this.omitted=canCache?cache.omitted:0;
   for(const b of batches.values())this.drawBatch(b.mesh,b.items,size,b.scale,b.road,1,canCache&&persistent);
   if(canCache)for(const lot of cache.animatedLots){const effect=buildingEffects.get(lot.key),mesh=lot.id==='__research-ground'?this.ground:this.meshes.get(lot.id);if(!effect||!mesh)continue;const pose=buildPose((now-effect.start)/BUILD_MS);this.draw(mesh,lot.x,lot.z,lot.turn,lot.tint,size,lot.road?1:pose.scale*lot.scale,lot.lift+pose.lift,1,lot.heights);}
   for(const key of closedCrossings){const [x,z]=key.split(':').map(Number);if(visible(x,z,1,roadHeight(land,x,z)))this.draw(this.ground,x,z,0,[1,.22,.13],size,.14,roadHeight(land,x,z)+.12);}
