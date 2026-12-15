@@ -25,13 +25,34 @@ export function createBallArt(id:number,style='classic'){
   const zx=2*(a*c+b*d),zy=2*(b*c-a*d),zz=1-2*(a*a+b*b);
   for(const n of normals){
    const ly=yx*n.x+yy*n.y+yz*n.z,lz=zx*n.x+zy*n.y+zz*n.z;
-   let rgb=id>8&&Math.abs(ly)>.46?0xf0ebd9:color(id);
-   if(id!==0&&Math.abs(lz)>.895){
-    rgb=0xf5eedc;const lx=xx*n.x+xy*n.y+xz*n.z;
+   const lx=xx*n.x+xy*n.y+xz*n.z,latitude=Math.abs(ly),cap=Math.abs(lz);
+   const striped=id>8,base=color(id);
+   let rgb=striped&&latitude>.46?0xf0ebd9:base,material=1,highlight=n.shine;
+   if(style==='jewel'&&id!==0){
+    // Faceted enamel beneath a smooth, spherical polished resin surface.
+    const longitude=Math.atan2(lx,lz),facet=Math.floor((longitude+Math.PI)*6/Math.PI)+Math.floor((ly+1)*5);
+    material=.82+(facet%3)*.10;
+    if(striped&&Math.abs(latitude-.46)<.026)rgb=0xf2d295;
+    if(cap>.865&&cap<=.895)rgb=0xd4ae62;
+    highlight=Math.min(1,n.shine*1.25);
+   }else if(style==='pastel'){
+    // Pearlescent swirls in the ball's local coordinates, not screen space.
+    material=.96+.055*Math.sin(lx*18+Math.sin(ly*12)*2+lz*7);
+    if(striped&&Math.abs(latitude-.46)<.018)rgb=0xf8f2e7;
+    highlight=n.shine*.65;
+   }else if(style==='gold'&&id!==0){
+    material=.88+.12*Math.sin(lx*29+ly*13)*Math.sin(lz*23);
+    if(striped&&latitude>.46)rgb=0x202935;
+    if(striped&&Math.abs(latitude-.46)<.042)rgb=0xeed18b;
+    if(cap>.855&&cap<=.895)rgb=0xd5a64f;
+    highlight=Math.min(1,n.shine*1.38);
+   }
+   if(id!==0&&cap>.895){
+    rgb=style==='gold'?0xf1d99c:0xf5eedc;material=1;
     const gx=Math.floor(16+lx*36*Math.sign(lz)),gy=Math.floor(16+ly*36);
     if(gx>=0&&gx<32&&gy>=0&&gy<32&&letters[(gy*32+gx)*4+3]>100)rgb=0x202720;
    }
-   for(let k=0;k<3;k++){const v=(rgb>>(16-8*k))&255;pixels[n.i+k]=Math.round(v*n.light+(255-v*n.light)*n.shine);}
+   for(let k=0;k<3;k++){const v=(rgb>>(16-8*k))&255,lit=Math.min(255,v*n.light*material);pixels[n.i+k]=Math.round(lit+(255-lit)*highlight);}
    pixels[n.i+3]=255;
   }
   ctx.putImageData(image,0,0);return true;
