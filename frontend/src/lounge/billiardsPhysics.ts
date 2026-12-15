@@ -7,7 +7,7 @@ export const identity=():Quaternion=>[0,0,0,1];
 export type Spin={x:number;y:number}; // x: side english, y: follow (positive) / draw (negative)
 export const MAX_SPIN=.82;
 export function clampSpin(x:number,y:number):Spin{if(!Number.isFinite(x)||!Number.isFinite(y))return {x:0,y:0};const scale=Math.max(1,Math.hypot(x,y)/MAX_SPIN);return {x:x/scale,y:y/scale};}
-export type Impact={kind:'ball'|'rail'|'pocket';speed:number;x:number;y:number;id:number};
+export type Impact={kind:'ball'|'rail'|'pocket';speed:number;x:number;y:number;id:number;otherId?:number};
 export type Ball={id:number;x:number;y:number;vx:number;vy:number;angle:number;potted:boolean;rollX:number;rollY:number;side:number;orientation:Quaternion; pocket?:{x:number;y:number}};
 export type Table={balls:Ball[];shots:number;scratches:number;moving:boolean;needsCue:boolean};
 export const POCKETS=[{x:0,y:0,r:25,capture:21},{x:WIDTH/2,y:0,r:22,capture:20},{x:WIDTH,y:0,r:25,capture:21},{x:0,y:HEIGHT,r:25,capture:21},{x:WIDTH/2,y:HEIGHT,r:22,capture:20},{x:WIDTH,y:HEIGHT,r:25,capture:21}] as const;
@@ -19,7 +19,12 @@ export const RAILS:Rail[]=[
 ];
 export const JAWS=RAILS.flatMap(r=>[r.lo,r.hi].map(v=>({x:r.axis==='x'?r.at:v,y:r.axis==='y'?r.at:v,r:4})));
 const make=(id:number,x:number,y:number):Ball=>({id,x,y,vx:0,vy:0,angle:0,potted:false,rollX:0,rollY:0,side:0,orientation:identity()});
-export function rack():Table{
+export function rack(mode:'practice'|'eight'|'nine'='practice'):Table{
+ if(mode==='nine'){
+  const balls=[make(0,WIDTH*.25,HEIGHT/2)],ids=[1,2,3,4,9,5,6,7,8],spacing=2*RADIUS+.08;let index=0;
+  for(let row=0;row<5;row++){const count=3-Math.abs(row-2);for(let j=0;j<count;j++)balls.push(make(ids[index++],WIDTH*.73+row*spacing*Math.sqrt(3)/2,HEIGHT/2+(j-(count-1)/2)*spacing));}
+  return {balls,shots:0,scratches:0,moving:false,needsCue:false};
+ }
  const balls=[make(0,WIDTH*.25,HEIGHT/2)],ids=[1,10,2,11,8,3,4,12,5,13,14,6,15,7,9],spacing=2*RADIUS+.08;
  let i=0;
  for(let row=0;row<5;row++)for(let j=0;j<=row;j++)balls.push(make(ids[i++],WIDTH*.73+row*spacing*Math.sqrt(3)/2,HEIGHT/2+(j-row/2)*spacing));
@@ -79,7 +84,7 @@ function rotate(b:Ball,dt:number){
  const norm=Math.hypot(...next);b.orientation=[next[0]/norm,next[1]/norm,next[2]/norm,next[3]/norm];
 }
 function move(balls:Ball[],dt:number){for(const b of balls)if(!b.potted){b.x+=b.vx*dt;b.y+=b.vy*dt;rotate(b,dt);b.angle=(b.angle+b.side*dt/RADIUS)%(2*Math.PI);}}
-function emit(sink:((e:Impact)=>void)|undefined,kind:Impact['kind'],b:Ball,speed:number,x=b.x,y=b.y){if(sink)sink({kind,speed,x,y,id:b.id});}
+function emit(sink:((e:Impact)=>void)|undefined,kind:Impact['kind'],b:Ball,speed:number,x=b.x,y=b.y,otherId?:number){if(sink)sink({kind,speed,x,y,id:b.id,otherId});}
 function pot(table:Table,b:Ball,x:number,y:number,sink?: (e:Impact)=>void){if(b.potted)return;emit(sink,'pocket',b,Math.hypot(b.vx,b.vy),x,y);b.potted=true;b.pocket={x,y};b.vx=b.vy=b.rollX=b.rollY=b.side=0;if(b.id===0){table.scratches++;table.needsCue=true;}}
 const bounded=(n:number,limit:number)=>Math.max(-limit,Math.min(limit,n));
 function reflect(a:Ball,nx:number,ny:number,sink?: (e:Impact)=>void){
@@ -103,17 +108,23 @@ function resolve(table:Table,e:Event,sink?: (e:Impact)=>void){
    const tangent=(a.vx-b.vx)*tx+(a.vy-b.vy)*ty+a.side+b.side;
    const j=bounded(tangent/7,impulse*.045);
    a.vx-=impulse*nx+j*tx;a.vy-=impulse*ny+j*ty;b.vx+=impulse*nx+j*tx;b.vy+=impulse*ny+j*ty;
-   a.side-=2.5*j;b.side-=2.5*j;emit(sink,'ball',a,approach,(a.x+b.x)/2,(a.y+b.y)/2);
+   a.side-=2.5*j;b.side-=2.5*j;emit(sink,'ball',a,approach,(a.x+b.x)/2,(a.y+b.y)/2,b.id);
   }
  }else if(e.kind==='rail'){const nx=e.nx??0,ny=e.ny??0;reflect(a,nx,ny,sink);a.x+=nx*.0002;a.y+=ny*.0002;}
  else if(e.kind==='jaw'){const dx=a.x-(e.x??0),dy=a.y-(e.y??0),d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d,r=RADIUS+(e.radius??4)+.0002;reflect(a,nx,ny,sink);a.x=(e.x??0)+nx*r;a.y=(e.y??0)+ny*r;}
 }
-export function placeCue(table:Table,x:number,y:number):boolean{
- const cue=table.balls.find(b=>b.id===0);
+export function placeBall(table:Table,id:number,x:number,y:number):boolean{
+ const cue=table.balls.find(b=>b.id===id);
  if(!cue||table.moving||!Number.isFinite(x)||!Number.isFinite(y)||x<RADIUS+2||x>WIDTH-RADIUS-2||y<RADIUS+2||y>HEIGHT-RADIUS-2||
   POCKETS.some(p=>Math.hypot(x-p.x,y-p.y)<p.r+RADIUS)||
-  table.balls.some(b=>b.id!==0&&!b.potted&&Math.hypot(x-b.x,y-b.y)<2*RADIUS+.1))return false;
- Object.assign(cue,{x,y,vx:0,vy:0,potted:false,angle:0,rollX:0,rollY:0,side:0,orientation:identity(),pocket:undefined});table.needsCue=false;return true;
+  table.balls.some(b=>b.id!==id&&!b.potted&&Math.hypot(x-b.x,y-b.y)<2*RADIUS+.1))return false;
+ Object.assign(cue,{x,y,vx:0,vy:0,potted:false,angle:0,rollX:0,rollY:0,side:0,orientation:identity(),pocket:undefined});if(id===0)table.needsCue=false;return true;
+}
+export const placeCue=(table:Table,x:number,y:number)=>placeBall(table,0,x,y);
+export function spotObject(table:Table,id:number):boolean{
+ for(let x=WIDTH*.73;x<=WIDTH-RADIUS-2;x+=RADIUS*.5)if(placeBall(table,id,x,HEIGHT/2))return true;
+ for(let x=WIDTH*.73-RADIUS*.5;x>=RADIUS+2;x-=RADIUS*.5)if(placeBall(table,id,x,HEIGHT/2))return true;
+ for(let x=30;x<WIDTH-30;x+=25)for(let y=30;y<HEIGHT-30;y+=25)if(placeBall(table,id,x,y))return true;return false;
 }
 export function respot(table:Table):boolean{
  if(table.moving)return false;
