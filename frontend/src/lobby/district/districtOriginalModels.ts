@@ -130,17 +130,46 @@ function bridgeArch(length:number,deck=false){
 function bridgePier(){const b=new MeshBuilder();b.box(0,0,0,.46,.39,.62,'concrete');b.box(0,.39,0,.72,.10,.76,'lightConcrete');return b.result();}
 function bridgeBuildDeck(){const b=new MeshBuilder();b.box(0,0,0,1,.085,.94,'lightConcrete');for(const z of [-.40,.40]){b.box(0,0,z,1,.045,.08,'steel');b.box(-.34,.085,z,.045,.13,.045,'yellow');b.box(.34,.085,z,.045,.13,.045,'yellow');}return b.result();}
 function bridgeMarker(){const b=new MeshBuilder();b.box(0,0,0,.75,.025,.75,'joint');for(const x of [-.32,.32]){b.box(x,.025,-.32,.055,.16,.055,'yellow');b.box(x,.025,.32,.055,.16,.055,'yellow');}return b.result();}
-// Concrete gravity-dam blocks, spillway gates and a bank-side turbine house.
-function damBlock(b:MeshBuilder,x:number,stage:number,gate:boolean){
+// Gravity dam: all section geometry shares an exact tile-wide footprint.
+ // The roadway is exclusively the normal Kenney road mesh, never another
+ // coplanar deck. Models are placed at roadDeckCorners minus DAM_BODY_DEPTH.
+export const DAM_BODY_DEPTH=.88;
+function damBlock(b:MeshBuilder,x:number,stage:number,gate:boolean,bank=false){
  const a=x-.5,c=x+.5;
  if(stage===0){b.box(x,0,0,1,.20,.98,'concrete');b.box(x,.20,0,.98,.08,.78,'lightConcrete');return;}
- const section:Vec[]=[[a,0,-.49],[a,0,.49],[a,.60,.28],[a,.60,-.36],[c,0,-.49],[c,0,.49],[c,.60,.28],[c,.60,-.36]];
+ // Continuous concrete body: top is .10 below the road datum, leaving clear
+ // depth separation from the pavement, its markings and the sidewalk.
+ const section:Vec[]=[[a,0,-.49],[a,0,.49],[a,.72,.44],[a,.72,-.44],[c,0,-.49],[c,0,.49],[c,.72,.44],[c,.72,-.44]];
  for(const f of [[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]])b.face(f.map(i=>section[i]),'concrete');
- b.box(x,.10,.34,.12,.43,.20,'lightConcrete');
- if(gate){b.box(x,.13,.466,.65,.34,.05,'dark');for(const dx of [-.24,0,.24])b.box(x+dx,.13,.492,.035,.34,.022,'steel');}
- if(stage>=2){b.box(x,.60,0,1,.075,.98,'lightConcrete');for(const z of [-.43,.43]){b.box(x,.675,z,1,.08,.055,'concrete');b.box(x,.755,z,.045,.095,.045,'steel');}b.box(x,.68,-.38,.16,.025,.04,'yellow');}
+ if(!bank){
+  // Dark recessed-looking gate fronts and discrete concrete buttresses.
+  if(gate){b.box(x,.24,.448,.62,.40,.064,'dark');for(const dx of [-.21,0,.21])b.box(x+dx,.26,.484,.028,.35,.024,'steel');}
+  for(const dx of [-.37,.37])b.box(x+dx,.12,.43,.105,.60,.12,'lightConcrete');
+ }
+ if(stage>=2){
+  b.box(x,.72,0,1,.06,.98,'lightConcrete');
+  if(!bank){
+   // Parapets sit only on the outer sidewalk. They are separated vertically
+   // from road top faces, and the vehicle envelope stays unobstructed.
+   for(const z of [-.46,.46]){
+    b.box(x,.805,z,1,.055,.065,'joint');
+    b.box(x,.86,z,.065,.15,.058,'lightConcrete');
+    b.box(x,.995,z,1,.055,.055,'steel');
+   }
+   if(gate){
+    // Raised spillway drive housings, with a high crossbeam over the road.
+    for(const z of [-.445,.445]){
+     b.box(x,.80,z,.24,.52,.105,'concrete');
+     b.box(x,1.32,z,.29,.12,.105,'teal');
+     b.box(x,1.44,z,.31,.045,.105,'roof');
+    }
+    b.box(x,1.35,0,.16,.075,.78,'steel');
+    b.box(x,1.435,0,.21,.08,.19,'teal');
+   }
+  }
+ }
 }
-function damWall(stage:number,gate=false){const b=new MeshBuilder();damBlock(b,0,stage,gate);return b.result();}
+function damWall(stage:number,gate=false,bank=false){const b=new MeshBuilder();damBlock(b,0,stage,gate,bank);return b.result();}
 function hydroHouse(b:MeshBuilder,x:number,z:number){
  b.box(x,0,z,.97,.055,.97,'concrete');b.box(x,.055,z,.82,.38,.72,'lightConcrete');
  b.box(x,.435,z,.88,.075,.78,'roof');
@@ -150,8 +179,8 @@ function hydroHouse(b:MeshBuilder,x:number,z:number){
  b.box(x,.055,z-.45,.65,.10,.12,'steel');
 }
 function hydroPlant(){const b=new MeshBuilder();hydroHouse(b,0,0);return b.result();}
-function damPreview(){const b=new MeshBuilder();for(let x=-5;x<=5;x++)damBlock(b,x,2,x%3===0);b.box(0,.68,0,11,.016,.78,'dark');for(let x=-5;x<=5;x++)b.box(x,.70,0,.42,.008,.035,'white');hydroHouse(b,-5,1);return b.result();}
+function damPreview(){const b=new MeshBuilder();for(let x=-5;x<=5;x++)damBlock(b,x,2,(x+4)%4===0,Math.abs(x)===5);b.box(0,DAM_BODY_DEPTH,0,11,.014,.80,'dark');for(let x=-5;x<=5;x++)b.box(x,DAM_BODY_DEPTH+.02,0,.42,.008,.035,'white');hydroHouse(b,-5,1);return b.result();}
 const cache=new Map<string,ReturnType<MeshBuilder['result']>>();
-const factories:Record<string,()=>ReturnType<MeshBuilder['result']>>={'waterfront-pier':leisure,'ferry-terminal':passenger,'metro-power':power,'metro-site-power':power,'district-shore-leisure-link':()=>gangway(true),'district-shore-service-link':()=>gangway(false),'district-shore-leisure-head':()=>head(true),'district-shore-service-head':()=>head(false),'district-concrete-pad':slab,'district-bridge-pier':bridgePier,'district-bridge-marker':bridgeMarker,'landmark-hydro-plant':hydroPlant,'district-dam-foundation':()=>damWall(0),'district-dam-wall':()=>damWall(1),'district-dam-spillway':()=>damWall(1,true),'district-dam-complete':()=>damWall(2),'district-dam-spillway-complete':()=>damWall(2,true),'district-dam-preview':damPreview,'district-bridge-build-deck':bridgeBuildDeck,'district-bridge-preview':()=>bridgeArch(12,true),...Object.fromEntries(Array.from({length:21},(_,i)=>[ 'district-bridge-arch-'+(i+4),()=>bridgeArch(i+4)]))};
+const factories:Record<string,()=>ReturnType<MeshBuilder['result']>>={'waterfront-pier':leisure,'ferry-terminal':passenger,'metro-power':power,'metro-site-power':power,'district-shore-leisure-link':()=>gangway(true),'district-shore-service-link':()=>gangway(false),'district-shore-leisure-head':()=>head(true),'district-shore-service-head':()=>head(false),'district-concrete-pad':slab,'district-bridge-pier':bridgePier,'district-bridge-marker':bridgeMarker,'landmark-hydro-plant':hydroPlant,'district-dam-foundation':()=>damWall(0),'district-dam-wall':()=>damWall(1),'district-dam-spillway':()=>damWall(1,true),'district-dam-complete':()=>damWall(2),'district-dam-spillway-complete':()=>damWall(2,true),'district-dam-abutment':()=>damWall(2,false,true),'district-dam-preview':damPreview,'district-bridge-build-deck':bridgeBuildDeck,'district-bridge-preview':()=>bridgeArch(12,true),...Object.fromEntries(Array.from({length:21},(_,i)=>[ 'district-bridge-arch-'+(i+4),()=>bridgeArch(i+4)]))};
 export const originalModelIds=Object.keys(factories);
 export function originalModel(id:string){const factory=factories[id];if(!factory)return undefined;let result=cache.get(id);if(!result){result=factory();cache.set(id,result);}return result;}

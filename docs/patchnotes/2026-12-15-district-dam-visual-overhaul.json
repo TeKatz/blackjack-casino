@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Hydroelectric dam visual overhaul",
+      "titleDe": "Wasserkraftdamm: visuelle Überarbeitung",
+      "description": "Rebuilt the dam with terrain-aligned road approaches, exclusive structural meshes, concrete abutments and raised spillway housings. Removed overlapping road and bridge geometry; completed dam sections use cached instanced rendering.",
+      "descriptionDe": "Der Damm erhält geländeangepasste Straßenanschlüsse, exklusive Tragwerksmodelle, Betonwiderlager und erhöhte Überlaufaufbauten. Überlagerte Straßen- und Brückengeometrie entfällt; fertige Dammsegmente werden gebündelt gerendert."
+    }
+  ]
+}

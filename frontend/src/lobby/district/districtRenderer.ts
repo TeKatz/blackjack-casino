@@ -24,12 +24,15 @@ import type {RailPose} from './districtRail';
 import type {WaterPose} from './districtWater';
 import {shoreBerth,adaptiveShore} from './districtWaterNetwork';
 import {shoreParts,shoreTurn} from './districtShoreVisual';
-import {originalModel,originalModelIds} from './districtOriginalModels';
+import {originalModel,originalModelIds,DAM_BODY_DEPTH} from './districtOriginalModels';
 import {WORLD_SIZE,WATER,worldSize,parcelSize,parcelOf,landscapeKey,terrainHeight,terrainNormal,terrainBlend,terrainTrees,foundation,roadCorners,roadDeckCorners,roadHeight,cellTerrain,clipWaterTriangle,parcelBorders} from './districtTerrain';
 import type {Landscape,TerrainPoint} from './districtTerrain';
 import type {RoadPlan} from './districtEconomy';
 import type {ZoneCell,ZonePreview,ZoneType} from './districtZones';
 import {farmCells,researchCells,NEIGHBORS,at,metroSpec,metroCells,isMetroSite} from './districtModel';
+// Structural ownership is exclusive: landmark road cells must not also
+// generate the stock bridge slabs, rails or bridge meshes.
+function completedDamRoad(land:Landscape,lot:Lot){const d=(land as World).landmarkDam;return !!d&&damComplete(d)&&isRoad(lot.kind)&&!roadLevel(lot)&&lot.z===d.z&&lot.x>=d.start&&lot.x<=d.end;}
 function changedRenderParcels(before:City,after:City,land:Landscape):Set<number>{
  const dirty=new Set<number>(),size=worldSize(land),step=parcelSize(land);
  const mark=(c:Cell)=>{const x0=Math.floor(Math.max(0,c.x-4)/step),x1=Math.floor(Math.min(size-1,c.x+4)/step),z0=Math.floor(Math.max(0,c.z-4)/step),z1=Math.floor(Math.min(size-1,c.z+4)/step);
@@ -373,7 +376,7 @@ export class DistrictRenderer{
     }
     if(!overlay&&(isRailStation(lot.kind)||lot.kind==='bus-stop')){push({surface:'paving',x:lot.x,z:lot.z,width:.98,depth:.98,height:0,bottom:.006});for(const d of NEIGHBORS){const other=layout.index.get(cellKey({x:lot.x+d.x,z:lot.z+d.z}));if(other&&isRoad(other.kind))push({surface:'path',x:lot.x+d.x*.42,z:lot.z+d.z*.42,width:d.x?.16:.36,depth:d.z?.16:.36,height:0,bottom:.012});}}
     if(!overlay&&isRoad(lot.kind)){
-     const elevated=roadLevel(lot)>0,structure=ground.wet||elevated||lot.ramp!==undefined;
+     const elevated=roadLevel(lot)>0,structure=!completedDamRoad(land,lot)&&(ground.wet||elevated||lot.ramp!==undefined);
      if(structure){
       const level=roadLevel(lot),deck=roadHeight(land,lot.x,lot.z)+roadElevation(lot),mask=roadConnectionMask(city,lot);
       // A load-bearing slab follows the exact deck plane, including ramps.
@@ -482,7 +485,12 @@ export class DistrictRenderer{
     }
     continue;
    }
-   if(road&&!((land as World).landmarkDam&&lot.z===(land as World).landmarkDam!.z&&lot.x>=(land as World).landmarkDam!.start&&lot.x<=(land as World).landmarkDam!.end)&&(roadLevel(lot)||lot.ramp!==undefined||cellTerrain(land,lot).wet)&&(roadConnections===5||roadConnections===10))list.push({x:lot.x,z:lot.z,id:'road-bridge-deck',key:cellKey(lot),turn:shape.rotation,tint:[1,1,1],scale:1,road:true,lift:-.005,height:roadHeight(land,lot.x,lot.z)+roadElevation(lot),heights:roadDeckCorners(land,lot)});
+   if(completedDamRoad(land,lot)){
+     const d=(land as World).landmarkDam!,bank=lot.x===d.start||lot.x===d.end||!!(roadConnections&10);
+     const gate=!bank&&(lot.x-d.start)%4===2;
+     list.push({x:lot.x,z:lot.z,id:bank?'district-dam-abutment':gate?'district-dam-spillway-complete':'district-dam-complete',key:cellKey(lot),turn:0,tint:[1,1,1],scale:1,road:true,lift:-DAM_BODY_DEPTH,height:roadHeight(land,lot.x,lot.z),heights:roadDeckCorners(land,lot)});
+    }
+    if(road&&!completedDamRoad(land,lot)&&(roadLevel(lot)||lot.ramp!==undefined||cellTerrain(land,lot).wet)&&(roadConnections===5||roadConnections===10))list.push({x:lot.x,z:lot.z,id:'road-bridge-deck',key:cellKey(lot),turn:shape.rotation,tint:[1,1,1],scale:1,road:true,lift:-.005,height:roadHeight(land,lot.x,lot.z)+roadElevation(lot),heights:roadDeckCorners(land,lot)});
    if(!rail)list.push({x:lot.x,z:lot.z,id:shape.id,key:cellKey(lot),turn:shape.rotation,urbanRole:appearance?'building':undefined,tint:appearance?appearance.tint:isRoad(lot.kind)?roadColors[lot.kind]:isService(lot.kind)&&serviceTier(lot)>1?serviceTier(lot)===3?[.79,.92,1]:[.90,.98,1]:[.97,.98,1],scale:appearance?appearance.scale:isService(lot.kind)?serviceTier(lot)===3?1.0:serviceTier(lot)===2?.94:.86:isAirport(lot.kind)||isWaterBuilding(lot.kind)?1:isRecreation(lot.kind)?.52:road||n.zone==='nature'?1:.86,road:road||isAirportPavement(lot.kind),lift:road||isAirportPavement(lot.kind)?.004:isWaterDecoration(lot.kind)?WATER+.012:isWaterBuilding(lot.kind)?terrainHeight(land,lot.x,lot.z)+.012:n.zone==='nature'||lot.kind==='bus-stop'?roadHeight(land,lot.x,lot.z)+.009:foundation(land,lot.x,lot.z)+.009,height:road?roadHeight(land,lot.x,lot.z)+roadElevation(lot):terrainHeight(land,lot.x,lot.z),heights:road?roadDeckCorners(land,lot):isAirportPavement(lot.kind)?roadCorners(land,lot):undefined});
    if(appearance){
     // Private gardens and plazas are decoration only. Keep the footprints
@@ -695,21 +703,22 @@ export class DistrictRenderer{
    }
   }
   const dam=(land as World).landmarkDam;
-  if(dam){
-   const progress=damProgress(dam),done=damComplete(dam),span=dam.end-dam.start+1,x=(dam.start+dam.end)/2,z=dam.z;
+  if(dam&&!damComplete(dam)){
+   const progress=damProgress(dam),span=dam.end-dam.start+1,x=(dam.start+dam.end)/2,z=dam.z;
    if(visible(x,z,span/2+4,WATER)){
     const marker=this.meshes.get('district-bridge-marker'),foundationMesh=this.meshes.get('district-dam-foundation');
     const order=Array.from({length:span},(_,i)=>i%2===0?dam.start+Math.floor(i/2):dam.end-Math.floor(i/2));
     const foundations=Math.floor(span*Math.min(1,progress/.27)),walls=Math.floor(span*Math.min(1,Math.max(0,(progress-.27)/.43))),decks=Math.floor(span*Math.min(1,Math.max(0,(progress-.70)/.30)));
     for(let i=0;i<span;i++){
-     const bx=order[i],h=roadHeight(land,bx,z),gate=(bx-dam.start)%3===1;
-     if(!done&&i>=foundations&&marker&&i%2===0)this.draw(marker,bx,z,0,[1,1,1],size,.85,h+.04);
-     if(i<foundations&&foundationMesh)this.draw(foundationMesh,bx,z,0,[1,1,1],size,1,h-.69);
-     if(done||i<walls){const mesh=this.meshes.get(done||i<decks?(gate?'district-dam-spillway-complete':'district-dam-complete'):(gate?'district-dam-spillway':'district-dam-wall'));if(mesh)this.draw(mesh,bx,z,0,[1,1,1],size,1,h-.675);}
+     const bx=order[i],h=roadHeight(land,bx,z),heights=roadCorners(land,{x:bx,z}),bank=bx===dam.start||bx===dam.end,gate=!bank&&(bx-dam.start)%4===2;
+     if(i>=foundations&&marker&&i%2===0)this.draw(marker,bx,z,0,[1,1,1],size,.85,h+.04);
+     // Exactly one construction mesh per tile: no overlapping foundation and wall.
+     if(i<walls){const mesh=this.meshes.get(i<decks?(bank?'district-dam-abutment':gate?'district-dam-spillway-complete':'district-dam-complete'):(gate?'district-dam-spillway':'district-dam-wall'));if(mesh)this.draw(mesh,bx,z,0,[1,1,1],size,1,-DAM_BODY_DEPTH,1,heights);}
+     else if(i<foundations&&foundationMesh)this.draw(foundationMesh,bx,z,0,[1,1,1],size,1,-DAM_BODY_DEPTH,1,heights);
     }
     const plant=damPowerCell(dam);
-    if(!done&&progress>=.76){const model=this.meshes.get('landmark-hydro-plant');if(model)this.draw(model,plant.x,plant.z,dam.plantZ>dam.z?2:0,[.90,.92,.89],size,progress<.9?.65:.86,foundation(land,plant.x,plant.z));}
-    else if(!done&&marker)this.draw(marker,plant.x,plant.z,0,[1,1,1],size,.90,foundation(land,plant.x,plant.z));
+    if(progress>=.76){const model=this.meshes.get('landmark-hydro-plant');if(model)this.draw(model,plant.x,plant.z,dam.plantZ>dam.z?2:0,[.90,.92,.89],size,progress<.9?.65:.86,foundation(land,plant.x,plant.z));}
+    else if(marker)this.draw(marker,plant.x,plant.z,0,[1,1,1],size,.90,foundation(land,plant.x,plant.z));
    }
   }
   this.drawVehicles(vehicles,size,land,now,visible);
