@@ -53,4 +53,29 @@ describe('Midnight Billiards physics',()=>{
   for(const b of ai.table.balls)if(b.id>1)b.potted=true;
   const plan=planAi(ai,()=>.5);expect(Number.isFinite(plan.angle)).toBe(true);expect(aimTrace(ai.table,plan.angle)?.object?.id).toBe(1);
  });
+ it('opens both games after a legal non-potting break and preserves the physical table',()=>{
+  for(const mode of ['eight','nine'] as const){
+   const m=newMatch(mode,'local'),original=m.table;
+   const stroke=beginStroke(m,null);
+   noteImpact(stroke,{kind:'ball',id:0,otherId:mode==='eight'?3:1,x:730,y:250,speed:500});
+   finishStroke(m,stroke);
+   expect(m.table).toBe(original);expect(m.breaking).toBe(false);expect(m.turn).toBe(1);
+   expect(m.ballInHand).toBe(false);expect(m.fouls).toEqual([0,0]);
+   // Missing the group in ordinary play still remains a foul.
+   const miss=beginStroke(m,null);finishStroke(m,miss);expect(m.ballInHand).toBe(true);
+  }
+  const m=newMatch('nine','local'),original=m.table,invalid=beginStroke(m,null);
+  noteImpact(invalid,{kind:'ball',id:0,otherId:2,x:730,y:250,speed:500});
+  finishStroke(m,invalid);expect(m.table).toBe(original);expect(m.breaking).toBe(false);expect(m.turn).toBe(1);expect(m.ballInHand).toBe(true);
+ });
+ it('completes actual full-power breaks without entering a rerack loop',()=>{
+  for(const mode of ['eight','nine'] as const){
+   const m=newMatch(mode,'local'),original=m.table,record=beginStroke(m,null);
+   expect(shot(original,0,1)).toBe(true);
+   for(let i=0;i<240*50&&original.moving;i++)step(original,STEP,e=>noteImpact(record,e));
+   expect(original.moving).toBe(false);expect(record.first).toBe(1);
+   finishStroke(m,record);
+   expect(m.table).toBe(original);expect(m.breaking).toBe(false);expect(m.turns).toBe(1);
+  }
+ });
 });

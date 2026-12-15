@@ -31,10 +31,14 @@ export function noteImpact(s:Stroke,e:Impact){
 export function finishStroke(m:Match,s:Stroke){
  if(m.mode==='practice'){m.turns++;m.reason='practice';return;}
  const player=m.turn,next=other(player),objects=s.potted.filter(p=>p.id!==0),scratch=s.potted.some(p=>p.id===0);
- const wrong=s.first===null||!s.legal.includes(s.first),noRail=!objects.length&&!s.afterRail;
- const wasBreak=m.breaking,illegalBreak=wasBreak&&(wrong||(!objects.length&&s.rails.size<4));
- const foul=scratch||wrong||noRail||illegalBreak;
- m.turns++;m.breaking=false;m.reason=foul?(scratch?'scratch':illegalBreak?'illegal-break':wrong?'wrong-first':'no-rail'):'miss';
+ const wasBreak=m.breaking;
+ const wrong=s.first===null||!s.legal.includes(s.first);
+ // Lounge house rules: a legal first object contact is enough to open the
+ // table. The tournament four-object-ball cushion requirement would otherwise
+ // repeatedly rerack weak but valid breaks with this physical cloth model.
+ const noRail=!wasBreak&&!objects.length&&!s.afterRail;
+ const foul=scratch||wrong||noRail;
+ m.turns++;m.breaking=false;m.reason=foul?(scratch?'scratch':wrong?'wrong-first':'no-rail'):'miss';
  if(foul)m.fouls[player]++;else m.fouls[player]=0;
  const eight=objects.find(p=>p.id===8),nine=objects.find(p=>p.id===9);
  if(m.mode==='eight'&&eight){
@@ -46,7 +50,6 @@ export function finishStroke(m:Match,s:Stroke){
   spotObject(m.table,9);
  }
  if(m.mode==='nine'&&m.fouls[player]>=3){m.winner=next;m.reason='three-fouls';return;}
- if(illegalBreak){m.table=rack(m.mode);m.turn=next;m.breaking=true;m.reason='illegal-break';return;}
  if(foul){m.turn=next;m.ballInHand=true;m.table.needsCue=true;return;}
  if(m.mode==='eight'&&!wasBreak&&!m.groups[player]){
   const g=objects.map(p=>group(p.id)).find(g=>g!==null);
@@ -72,7 +75,7 @@ export function planAi(m:Match,random=Math.random):AiShot{
  const cue=m.table.balls[0],targets=m.table.balls.filter(b=>legalTargets(m).includes(b.id)),level=m.difficulty;
  const error=level==='casual'?.065:level==='club'?.022:.005;
  const jitter=()=> (random()*2-1)*error;
- if(m.breaking){const t=targets.reduce((a,b)=>a.x<b.x?a:b,targets[0]??cue);return {angle:Math.atan2(t.y-cue.y,t.x-cue.x)+jitter()*.25,power:.95,spin:{x:0,y:0},called:null};}
+ if(m.breaking){const t=targets.reduce((a,b)=>a.x<b.x?a:b,targets[0]??cue);return {angle:Math.atan2(t.y-cue.y,t.x-cue.x)+jitter()*.18,power:1,spin:{x:0,y:0},called:null};}
  const candidates:{score:number;shot:AiShot}[]=[];
  for(const b of targets)for(let i=0;i<POCKETS.length;i++){
   const p=POCKETS[i],d=length(b,p);if(d<1)continue;const dx=(p.x-b.x)/d,dy=(p.y-b.y)/d,g={x:b.x-dx*2*RADIUS,y:b.y-dy*2*RADIUS};
@@ -102,5 +105,8 @@ export function loadMatch(owner:string):Match|null{try{
  if(data.version!==1||!m||!['practice','eight','nine'].includes(m.mode)||!['ai','local'].includes(m.opponent)||!['casual','club','expert'].includes(m.difficulty)||![0,1].includes(m.turn)||!(m.winner===null||m.winner===0||m.winner===1)||typeof m.breaking!=='boolean'||typeof m.ballInHand!=='boolean'||!Array.isArray(m.groups)||m.groups.length!==2||!m.groups.every(g=>g===null||g==='solids'||g==='stripes')||!Array.isArray(m.fouls)||m.fouls.length!==2||!m.fouls.every(n=>Number.isSafeInteger(n)&&n>=0)||!Number.isSafeInteger(m.turns)||m.turns<0||typeof m.reason!=='string')return null;
  const t=m.table,count=m.mode==='nine'?10:16;
  if(!t||t.moving!==false||typeof t.needsCue!=='boolean'||!Number.isSafeInteger(t.shots)||t.shots<0||!Number.isSafeInteger(t.scratches)||t.scratches<0||!Array.isArray(t.balls)||t.balls.length!==count||new Set(t.balls.map(b=>b.id)).size!==count||!t.balls.every(b=>Number.isInteger(b.id)&&b.id>=0&&b.id<count&&typeof b.potted==='boolean'&&[b.x,b.y,b.angle,b.vx,b.vy,b.rollX,b.rollY,b.side].every(Number.isFinite)&&b.x>=-30&&b.x<=WIDTH+30&&b.y>=-30&&b.y<=HEIGHT+30&&b.vx===0&&b.vy===0&&b.rollX===0&&b.rollY===0&&b.side===0&&Array.isArray(b.orientation)&&b.orientation.length===4&&b.orientation.every(Number.isFinite)&&Math.abs(Math.hypot(...b.orientation)-1)<.01&&(!b.pocket||[b.pocket.x,b.pocket.y].every(Number.isFinite))))return null;
+ // Old versions repeatedly reracked under the strict break rule. Clear
+ // only that abandoned opening's foul streak; keep the saved table and turn.
+ if(m.breaking&&m.reason==='illegal-break'&&t.shots===0){m.fouls=[0,0];m.reason='break';}
  t.balls.sort((a,b)=>a.id-b.id);return m;
  }catch{return null;}}
