@@ -93,7 +93,7 @@ export function routeTime(graph:TrafficGraph,route:readonly string[]):number{
  let time=0;for(let i=1;i<route.length;i++)time+=.5*travelCost(graph.roads.get(route[i-1])!)+.5*travelCost(graph.roads.get(route[i])!);return time;
 }
 type Segment={key:string;claim:string;points:Point[];elevations:number[];lengths:number[];length:number;incoming:Point;outgoing:Point;speed:number};
-type Trip={origin:Lot;destination:Lot;route:readonly string[];kind:VehicleKind;cargo?:Shipment;service?:ServiceKind;bus?:{key:string;riders:number}};
+type Trip={origin:Lot;destination:Lot;route:readonly string[];kind:VehicleKind;cargo?:Shipment;service?:ServiceKind;bus?:{key:string;riders:number;signature?:string;stops?:readonly number[];color?:string}};
 export type FreightTrip=Trip&{cargo:Shipment};
 export type FreightHooks={next:(graph:TrafficGraph,active:readonly Shipment[])=>FreightTrip|null;arrived:(cargo:Shipment)=>void};
 function connection(graph:TrafficGraph,a:Stop,b:Stop):readonly string[]|null{
@@ -174,13 +174,13 @@ function cachedLanePath(graph:TrafficGraph,route:readonly string[]):Segment[]{
  cache.paths.set(route,path);cache.segments+=path.length;return path;
 }
 export type VehiclePose={id:number;kind:VehicleKind;model?:VehicleModel;service?:ServiceKind;bus?:boolean;x:number;z:number;elevation?:number;slopeX?:number;slopeZ?:number;turn:number;tint:readonly [number,number,number]};
-type Agent=Trip&{id:number;segments:Segment[];index:number;progress:number;speed:number;wait:number;reserved:string[];tail:string|null;elapsed:number;previous:VehiclePose;current:VehiclePose;nextClaimKeys?:string[]};
+type Agent=Trip&{id:number;segments:Segment[];index:number;progress:number;speed:number;wait:number;reserved:string[];tail:string|null;elapsed:number;previous:VehiclePose;current:VehiclePose;nextClaimKeys?:string[];busDwell?:number;busStopCursor?:number};
 const colors:readonly (readonly [number,number,number])[]=[[1,1,1],[.75,.9,1],[1,.81,.72],[.87,1,.85],[.9,.86,1]];
 function pose(a:Pick<Agent,'id'|'kind'|'segments'|'index'|'progress'|'service'|'bus'>):VehiclePose{
  const s=a.segments[a.index],d=Math.max(0,Math.min(s.length,a.progress));let i=1;while(i<s.lengths.length-1&&s.lengths[i]<d)i++;
  const p=s.points[i-1],q=s.points[i],t=(d-s.lengths[i-1])/Math.max(.000001,s.lengths[i]-s.lengths[i-1]);
  const dx=q.x-p.x,dz=q.z-p.z,dy=s.elevations[i]-s.elevations[i-1],horizontal=Math.max(.000001,dx*dx+dz*dz);
- return {id:a.id,kind:a.kind,model:a.bus?'city-bus':vehicleModel(a.kind,a.id),service:a.service,...(a.bus?{bus:true}:{}),x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,elevation:s.elevations[i-1]+dy*t,slopeX:dy===0?0:dy*dx/horizontal,slopeZ:dy===0?0:dy*dz/horizontal,turn:-Math.atan2(q.x-p.x,q.z-p.z)/(Math.PI/2),tint:a.bus?[1,1,1]:a.service?SERVICE_RULES[a.service].tint:colors[a.id%colors.length]};
+ return {id:a.id,kind:a.kind,model:a.bus?'city-bus':vehicleModel(a.kind,a.id),service:a.service,...(a.bus?{bus:true}:{}),x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,elevation:s.elevations[i-1]+dy*t,slopeX:dy===0?0:dy*dx/horizontal,slopeZ:dy===0?0:dy*dz/horizontal,turn:-Math.atan2(q.x-p.x,q.z-p.z)/(Math.PI/2),tint:a.bus?.color?([1,3,5].map(i=>parseInt(a.bus!.color!.slice(i,i+2),16)/255) as [number,number,number]):a.bus?[1,1,1]:a.service?SERVICE_RULES[a.service].tint:colors[a.id%colors.length]};
 }
 function lerpPose(a:VehiclePose,b:VehiclePose,t:number):VehiclePose{
  // Pausing synchronizes both snapshots. Preserve the exact pose on resume,
@@ -279,6 +279,7 @@ export class DistrictTraffic{
    if(!origin||origin.kind!==a.origin.kind||!dest||dest.kind!==a.destination.kind||!graph.roads.has(current)){this.cancelled++;if(a.cargo)this.freightCancelled++;if(a.service)this.serviceCancelled++;continue;}
    const remaining=a.route.slice(a.index),end=remaining[remaining.length-1],valid=remaining.every((key,i)=>graph.roads.has(key)&&(!i||graph.roads.get(remaining[i-1])!.neighbors.includes(key)))&&(a.cargo?.to===null?cellKey(dest)===end:accessRoadKeys(city,dest).includes(end));
    if(!valid){
+    if(a.bus?.signature){this.cancelled++;continue;}
     const choices=(a.cargo?.to===null?[cellKey(dest)]:accessRoadKeys(city,dest)).map(key=>{const r=graph.roads.get(key);return r&&(a.cargo?.to===null||isAccessRoad(r.kind))?findRoute(graph,current,key):null;}).filter((r):r is readonly string[]=>!!r&&r.length>1).sort((x,y)=>routeTime(graph,x)-routeTime(graph,y));
     if(!choices.length){this.cancelled++;if(a.cargo)this.freightCancelled++;if(a.service)this.serviceCancelled++;continue;}
     a.route=choices[0];a.segments=lanePath(graph,a.route);a.index=0;a.progress=0;a.speed=0;a.wait=0;this.rerouted++;
@@ -340,7 +341,7 @@ export class DistrictTraffic{
   if(!this.busLines.length||this.busClock<Math.max(.55,1.6/Math.sqrt(Math.max(1,this.busLimit/6)))||occupied.size>=this.busLimit)return null;
   for(let i=0;i<this.busLines.length;i++){const line=this.busLines[this.busCursor++%this.busLines.length];if(occupied.has(line.key))continue;
    const reverse=this.busDirections.get(line.key)??false;
-   return {origin:reverse?line.to:line.from,destination:reverse?line.from:line.to,route:reverse?line.reverse:line.route,kind:'delivery',bus:{key:line.key,riders:line.riders}};
+   return {origin:reverse?line.to:line.from,destination:reverse?line.from:line.to,route:reverse?line.reverse:line.route,kind:'delivery',bus:{key:line.key,riders:line.riders,signature:line.signature,color:line.color,stops:line.stopIndices?(reverse?[...line.stopIndices].reverse().map(i=>line.route.length-1-i):line.stopIndices).slice(1,-1):undefined}};
   }
   return null;
  }
@@ -381,14 +382,21 @@ export class DistrictTraffic{
    const base=a.service?1.7:a.kind==='truck'?1.05:a.kind==='delivery'?1.25:1.55,max=base*seg.speed,length=vehicleModelLength[a.bus?'city-bus':vehicleModel(a.kind,a.id)],stop=length/2+.035;
    // A previous tile stays claimed until the rear of the vehicle clears it.
    if(a.tail&&a.progress>=length/2+.025){this.unclaim(a.tail,a.id);a.tail=null;}
+   // Pause midway through each selected frontage tile, preserving the same
+   // bus agent and route through every intermediate stop.
+   const stopIndex=a.bus?.stops?.[a.busStopCursor??0];
+   if(a.busDwell!==undefined){a.busDwell-=STEP;if(a.busDwell>0){keep.push(a);continue;}a.busDwell=undefined;a.busStopCursor=(a.busStopCursor??0)+1;}
+   const dwelling=stopIndex===a.index&&a.bus?.stops?.[a.busStopCursor??0]===a.index;
+   const untilStop=dwelling?Math.max(0,seg.length*.5-a.progress):Infinity;
+   if(dwelling&&untilStop<=.00001){a.speed=0;a.busDwell=.9;keep.push(a);continue;}
    let clearance=this.nextClaims(a).every(key=>a.reserved.includes(key));
    if(next&&!clearance&&remaining<=Math.max(.52,a.speed*a.speed/(2*3.2)+stop))clearance=this.reserveNext(a);
    // A pre-reserved exit can be used without another stop.
    const blocked=!!next&&!clearance;
    const target=next?Math.min(max,Math.sqrt((base*next.speed)**2+2*3.2*remaining)):max;
-   const desired=blocked?Math.min(target,Math.sqrt(Math.max(0,2*3.2*(remaining-stop)))):target;
+   const desired=Math.min(blocked?Math.min(target,Math.sqrt(Math.max(0,2*3.2*(remaining-stop)))):target,Math.sqrt(2*3.2*untilStop));
    a.speed=Math.min(a.speed+STEP*2.2,Math.max(a.speed-STEP*3.2,desired));
-   const advance=Math.max(0,Math.min(a.speed*STEP,blocked?Math.max(0,remaining-stop):remaining+(next?next.length:0)));
+   const advance=Math.max(0,Math.min(a.speed*STEP,untilStop,blocked?Math.max(0,remaining-stop):remaining+(next?next.length:0)));
    a.progress+=advance;
    if(blocked&&advance<.001)a.wait+=STEP;else a.wait=0;
    if(a.wait>(a.cargo||a.service||a.bus?30:9)){this.release(a);this.cancelled++;if(a.cargo)this.freightCancelled++;if(a.service)this.serviceCancelled++;continue;}
@@ -406,7 +414,7 @@ export class DistrictTraffic{
  }
  advance(now:number,city:City,population:number,enabled:boolean,paused:boolean,freight?:FreightHooks,civilian=true,populationPlan?:PopulationReport,services?:ServiceReport,busLines:readonly BusLine[]=[],closedCrossings:ReadonlySet<string>=new Set(),density:TrafficDensity=DEFAULT_TRAFFIC_DENSITY,visit?:(cell:Cell)=>void):readonly VehiclePose[]{
   if(this.density!==density){this.density=density;this.load.reset();}
-  this.visit=visit;this.freight=freight;this.civilian=civilian;this.population=populationPlan;this.services=services;this.busLines=busLines;this.closedCrossings=closedCrossings;this.setCity(city);const g=this.graph!;const residents=populationPlan?.residents??Math.floor(population);
+  this.visit=visit;this.freight=freight;this.civilian=civilian;this.population=populationPlan;this.services=services;if(this.busLines!==busLines){const byKey=new Map(busLines.map(l=>[l.key,l]));this.agents=this.agents.filter(a=>{if(!a.bus)return true;const line=byKey.get(a.bus.key);if(line&&line.signature===a.bus.signature)return true;this.release(a);this.cancelled++;return false;});this.busLines=busLines;}this.closedCrossings=closedCrossings;this.setCity(city);const g=this.graph!;const residents=populationPlan?.residents??Math.floor(population);
   // Separate role budgets. Freight slots never become civilian cars.
   const tripPopulation=populationPlan?Math.min(residents,populationPlan.commutingWorkers*3+(g.shops.length||g.attractions?.length?residents*.5:0)):residents;
   const preset=TRAFFIC_PRESETS[this.density];

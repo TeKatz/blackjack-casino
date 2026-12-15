@@ -45,7 +45,7 @@ export type SimulationResult={world:World;plan:SimulationPlan;changes:Simulation
 export function simulate(w:World,seconds:number,roadBudget:number):SimulationResult{
  beginEconomyProfile();
  try{
- const start=performance.now(),next=tick(w,seconds),tickMs=performance.now()-start,plan=computeSimulationPlan(next,roadBudget);
+ const start=performance.now(),next=tick(w,seconds,roadBudget),tickMs=performance.now()-start,plan=computeSimulationPlan(next,roadBudget);
  const changes:SimulationChange[]=[];
  if(next.city!==w.city){
   const old=new Map(w.city.map(l=>[cellKey(l),l.kind])),layout=analyzeCity(accessCity(next.city,next.zones));

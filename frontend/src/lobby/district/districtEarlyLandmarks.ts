@@ -1,3 +1,5 @@
+import {railPlan} from './districtRail';
+import {waterPlan} from './districtWater';
 // Phase II-V civic landmarks. Sites are chosen by the player, saved and never bulldoze
 // existing cities. Construction uses simulation seconds, not wall-clock time.
 import {EARLY_LANDMARKS,earlySpec,earlyCells,accessCity,accessRoadKeys,networkCity,cellKey,at,isUtility,UTILITY_RULES,isPublicRoute,farmCells,stationLots,isRailStation} from './districtModel';
@@ -77,8 +79,8 @@ export function decodeEarly(w:World,raw:unknown):EarlyState|null{
  return result;
 }
 export const earlyOwns=(w:World,id:EarlyId,s:EarlySite)=>earlyCells(s,earlySpec(id)!.size).every(c=>w.parcels.includes(parcelOf(c,parcelSize(w))));
-export const earlyBusLines=(s:Cell,lines:readonly BusLine[])=>lines.filter(l=>[l.from,l.to].some(a=>Math.abs(a.x-s.x)+Math.abs(a.z-s.z)<=5)).length;
-export function earlyRequirements(w:World,id:EarlyId,m:Pick<Metrics,'population'|'utilities'>,lines?:readonly BusLine[]){
+export const earlyBusLines=(_s:Cell,lines:readonly BusLine[])=>new Set(lines.map(l=>l.key)).size;
+export function earlyRequirements(w:World,id:EarlyId,m:Metrics,lines?:readonly BusLine[],roadBudget=250){
  const s=w.landmarkEarly?.[id];if(!s)return {owned:false,road:false,water:false,buses:0,ready:false};
  const city=accessCity(w.city,w.zones),lot:Lot={x:s.x,z:s.z,rotation:0,kind:id},roads=accessRoadKeys(city,lot),owned=earlyOwns(w,id,s),road=roads.length>0;
  let water=true,buses=0;
@@ -86,7 +88,7 @@ export function earlyRequirements(w:World,id:EarlyId,m:Pick<Metrics,'population'
   const graph=trafficGraph(networkCity(city,w.size)),groups=new Set(roads.map(k=>graph.roads.get(k)?.component).filter(v=>v!==undefined));
   water=city.some(l=>isUtility(l.kind)&&UTILITY_RULES[l.kind].water>0&&(m.utilities.facilities.get(cellKey(l))?.capacity.water??0)>0&&accessRoadKeys(city,l).some(k=>(()=>{const component=graph.roads.get(k)?.component;return component!==undefined&&groups.has(component);})()));
  }
- if(id==='landmark-bus-exchange')buses=earlyBusLines(s,lines??busPlan(w,m.population).lines);
+ if(id==='landmark-bus-exchange')buses=earlyBusLines(s,lines??busPlan(w,waterPlan(w,m,railPlan(w,m).roadPopulation).roadPopulation,roadBudget).lines);
  return {owned,road,water,buses,ready:owned&&road&&water&&(id!=='landmark-bus-exchange'||buses>=2)};
 }
 export function earlyPayment(id:EarlyId,s:EarlySite){const p=earlySpec(id)!;return id==='landmark-observatory'&&!s.paid?1200:p.cost-s.paid;}
@@ -94,16 +96,16 @@ function finish(w:World,id:EarlyId,s:EarlySite):World{
  const p=earlySpec(id)!,next={...s,paid:p.cost,progress:p.duration,completedAt:w.seconds};
  return {...w,landmarkEarly:{...w.landmarkEarly,[id]:next},city:[...w.city,{x:s.x,z:s.z,rotation:0,kind:id}]};
 }
-export function fundEarly(w:World,id:EarlyId,m:Pick<Metrics,'population'|'utilities'>,lines?:readonly BusLine[]):World{
+export function fundEarly(w:World,id:EarlyId,m:Metrics,lines?:readonly BusLine[]):World{
  const p=earlySpec(id),s=w.landmarkEarly?.[id];if(!p||!s||!earlyAvailable(w,id)||earlyComplete(id,s)||!earlyOwns(w,id,s))return w;
  if(w.mode==='sandbox')return finish(w,id,s);
  const payment=earlyPayment(id,s);if(payment<=0||s.paid>0&&s.progress<p.duration/2||w.cash<payment||!earlyRequirements(w,id,m,lines).ready)return w;
  return {...w,cash:w.cash-payment,landmarkEarly:{...w.landmarkEarly,[id]:{...s,paid:s.paid+payment}}};
 }
-export function advanceEarly(w:World,m:Pick<Metrics,'population'|'utilities'>,dt:number):World{
+export function advanceEarly(w:World,m:Metrics,dt:number,roadBudget=250):World{
  let next=w;
  for(const p of earlyActive(w)){const s=w.landmarkEarly![p.id]!,limit=s.paid<p.cost?p.duration/2:p.duration;
-  if(s.progress>=limit||!earlyRequirements(w,p.id,m).ready)continue;
+  if(s.progress>=limit||!earlyRequirements(w,p.id,m,undefined,roadBudget).ready)continue;
   const progress=Math.min(limit,s.progress+dt),site={...s,progress};
   next=progress>=p.duration?finish(next,p.id,site):{...next,landmarkEarly:{...next.landmarkEarly,[p.id]:site}};
  }
