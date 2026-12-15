@@ -163,7 +163,7 @@ export class FreightDispatcher{
     const g=GOODS[(gi+goodsOffset)%GOODS.length];
     const reserved=active.filter(a=>a.projectId===project&&a.good===g).reduce((sum,a)=>sum+a.amount,0);
     const remaining=projectNeed(g)-reserved;if(remaining<=1e-8)continue;
-    const sources=(remaining<3?candidates:suppliers.get(g)!).filter(n=>districtShipmentAllowed(groups,n.key,null,g)&&components.get(n.key)!.some(id=>gateways.has(id))&&available(n,g)>=Math.min(3,remaining));
+    const sources=(remaining<3?candidates:suppliers.get(g)!).filter(n=>districtShipmentAllowed(groups,n.key,null,g)&&(n.lot.kind!=='landmark-freight-hub'||project===BRIDGE_ID||project===DAM_ID)&&components.get(n.key)!.some(id=>gateways.has(id))&&available(n,g)>=Math.min(3,remaining));
     for(let i=0;i<Math.min(scan,sources.length);i++){
      const from=sources[(sourceOffset+i)%sources.length],ids=components.get(from.key)!;
      const localNeed=ids.some(id=>localNeeds.get(id)?.has(g));
@@ -251,7 +251,7 @@ export function receiveFreight(w:World,cargo:Shipment,transport:'road'|'rail'|'w
   const state=w.market??initialMarket(),market=settleShipment(w.city,state,cargo,w.population);if(market===state)return w;
   return creditHub({...w,market},cargo.good,cargo.amount);
  }
- if(cargo.fromKind==='landmark-freight-hub'&&cargo.to===null&&(transport!=='rail'||hubRule(w,cargo.good)==='reserve'||hubRule(w,cargo.good)==='import'))return w;
+ if(cargo.fromKind==='landmark-freight-hub'&&cargo.to===null&&cargo.projectId!==BRIDGE_ID&&cargo.projectId!==DAM_ID&&(transport!=='rail'||hubRule(w,cargo.good)==='reserve'||hubRule(w,cargo.good)==='import'))return w;
  if(cargo.projectId===BRIDGE_ID||cargo.projectId===DAM_ID){
   const dam=cargo.projectId===DAM_ID,remaining=dam?damRemaining:bridgeRemaining,keys=dam?damApproachKeys:bridgeApproachKeys;
   if(transport!=='road'||cargo.from===null||cargo.to!==null||!keys(w).length||!Number.isFinite(cargo.amount)||cargo.amount<=0||cargo.amount>remaining(w,cargo.good)+1e-8)return w;

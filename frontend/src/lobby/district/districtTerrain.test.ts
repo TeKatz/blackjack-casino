@@ -1,5 +1,7 @@
-import {HUB_ID,HUB_COST,hubCenter,hubComplete,fundHub,hubRule,setHubRule} from './districtLandmarks';
-import {externalRailLots,hubSiteCells,networkCity} from './districtModel';
+import {DistrictRail,railNetwork,railPlan,hubRailReady} from './districtRail';
+import type {Lot} from './districtModel';
+import {HUB_ID,HUB_COST,hubCenter,hubComplete,fundHub,hubRule,setHubRule,hubReserved} from './districtLandmarks';
+import {externalRailLots,hubSiteCells,networkCity,NEIGHBORS,isPublicRoute} from './districtModel';
 import {BRIDGE_COST,BRIDGE_GOODS,BRIDGE_ID,bridgeCells,bridgeComplete,fundBridge,DAM_COST,DAM_GOODS,DAM_ID,damCells,damPowerCell,damComplete,fundDam} from './districtLandmarks';
 import {CHAPTERS} from './districtChapters';
 import type {ChapterGoalId} from './districtChapters';
@@ -21,6 +23,36 @@ describe('Beyond the Horizon',()=>{
   expect(receiveFreight(funded,{from:'1:1',to:null,fromKind:'warehouse',toKind:null,good:'materials',amount:20,projectId:HUB_ID})).toBe(funded);
   expect(hubSiteCells(h).every(c=>placement(w,c,'road')==='occupied')).toBe(true);
   expect(externalRailLots(w.size).every(c=>at(networkCity(w.city,w.size),c)?.kind==='rail-track')).toBe(true);
+  // Put a real road-served city terminal beside another straight part of the
+  // public railway. Its legacy side-platform access is already supported.
+  const n=railNetwork(w.city,w.size),free=(c:{x:number;z:number})=>c.x>0&&c.z>0&&c.x<w.size-1&&c.z<w.size-1&&!hubReserved(w,c)&&!isPublicRoute(c,w.size)&&cellTerrain(w,c).buildable;
+  let lots:Lot[]|undefined;
+  for(const t of n.tracks.values()){
+   if(t.neighbors.length!==2||hubReserved(w,t.cell))continue;
+   const [a,b]=t.neighbors.map(k=>n.tracks.get(k)!.cell);
+   if(a.x!==b.x&&a.z!==b.z)continue;
+   for(const d of NEIGHBORS){
+    if(a.x===b.x&&d.x===0||a.z===b.z&&d.z===0)continue;
+    const cells=[1,2,3].map(i=>({x:t.cell.x+d.x*i,z:t.cell.z+d.z*i}));
+    if(!cells.every(free))continue;
+    lots=[{...cells[0],kind:'freight-terminal',rotation:0},{...cells[1],kind:'road',rotation:0},{...cells[2],kind:'factory',rotation:0}];break;
+   }
+   if(lots)break;
+  }
+  if(!lots)throw Error('missing test terminal');
+  const source=cellKey(lots[0]);
+  let railWorld:World={...funded,city:lots,market:{...initialMarket(),nodes:{[source]:{kind:'freight-terminal',input:stock(),output:stock(0,0,100)}}}};
+  const m=metrics(railWorld),operating={...m,population:{...m.population,staffing:new Map([[source,1]])},utilities:{...m.utilities,lots:new Map([[source,{power:1,water:1}]])}};
+  expect(hubRailReady(railWorld,operating)).toBe(true);
+  const plan=railPlan(railWorld,operating),rail=new DistrictRail();
+  let spawned=false;
+  for(let now=0;now<120000&&railWorld.landmarkHub!.materials===0;now+=250){
+   rail.advance(now,railWorld,plan,true,false,[],cargo=>{const next=receiveFreight(railWorld,cargo,'rail'),changed=next!==railWorld;railWorld=next;return changed;});
+   spawned||=rail.activeShipments.some(c=>c.projectId===HUB_ID);
+  }
+  expect(spawned).toBe(true);expect(railWorld.landmarkHub!.materials).toBeGreaterThan(0);
+  expect(railWorld.market?.nodes?.[source].output.materials).toBeLessThan(100);
+  expect(railWorld.market?.pending?.exports.materials).toBe(0);
   const sandbox=newWorld('sandbox',8721),done=fundHub({...sandbox,parcels:w.parcels},false);
   expect(hubComplete(done.landmarkHub)).toBe(true);
   expect(at(done.city,done.landmarkHub!)?.kind).toBe('landmark-freight-hub');

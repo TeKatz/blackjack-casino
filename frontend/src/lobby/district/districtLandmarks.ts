@@ -220,7 +220,7 @@ export function decodeHub(w:World,raw:unknown):HubSite|null|undefined{
  if(raw===null)return null;if(!raw||typeof raw!=='object')return undefined;
  const h=raw as HubSite;
  if(!validHub(w,h)||typeof h.funded!=='boolean'||typeof h.paused!=='boolean'||!Number.isFinite(h.materials)||!Number.isFinite(h.industrial)||h.materials<0||h.materials>HUB_GOODS.materials||h.industrial<0||h.industrial>HUB_GOODS.industrial||!h.funded&&(h.materials>0||h.industrial>0||h.paused)||h.funded&&!hubOwnsSite(w,h)||hubComplete(h)&&h.paused||!h.rules||typeof h.rules!=='object'||Array.isArray(h.rules)||Object.entries(h.rules).some(([g,r])=>!(GOODS as readonly string[]).includes(g)||!HUB_RULES.includes(r))||!hubVacant(w,h,hubComplete(h)))return undefined;
- if(hubComplete(h)&&at(w.city,h)?.kind!=='landmark-freight-hub')return undefined;
+ if(hubComplete(h)&&(at(w.city,h)?.kind!=='landmark-freight-hub'||at(w.city,h)?.rotation!==h.rotation))return undefined;
  return {...h,rules:{...h.rules}};
 }
 function finishHub(w:World,h:HubSite):World{
