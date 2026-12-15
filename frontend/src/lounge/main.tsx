@@ -38,6 +38,8 @@ import {JewelsScreen,useJewelCommands} from './jewels';
 import {retainJewelSnapshot} from './jewelsBridge';
 import {SingularityScreen} from './singularity';
 import './singularity.css';
+import {BilliardsScreen} from './billiards';
+import './billiards.css';
 import './lounge.css';
 import '../layout/qhd.css';
 import './loungeQhd.css';
@@ -47,10 +49,11 @@ import {galleryPage, galleryFormat, GALLERY_CAPACITY} from './livingGallery';
 type Language = 'de' | 'en';
 type Filter = 'all' | 'puzzles' | 'cards' | 'stories' | 'strategy' | 'development';
 type Localized = { en: string; de: string };
-type GalleryId = LoungeId | 'singularity';
+type GalleryId = LoungeId | 'singularity' | 'billiards';
 type GameInfo = { id: GalleryId; category: Exclude<Filter,'all'>; title: Localized; subtitle: Localized;
   description: Localized; icon: string; decoration: string; };
 const singularityGame: GameInfo = {id:'singularity',category:'development',title:{en:'Midnight Singularity',de:'Midnight Singularity'},subtitle:{en:'Consume an entire galaxy',de:'Verschlinge eine ganze Galaxie'},description:{en:'Grow a black hole by absorbing a finite galaxy of 10⁶⁰ mass units. Developer prototype.',de:'Lass ein Schwarzes Loch wachsen, indem du eine endliche Galaxie mit 10⁶⁰ Masseneinheiten absorbierst. Entwickler-Prototyp.'},icon:'◉',decoration:'DEV · GRAVITY · GROWTH'};
+const billiardsGame:GameInfo={id:'billiards',category:'development',title:{en:'Midnight Billiards',de:'Midnight Billiards'},subtitle:{en:'The perfect angle',de:'Der perfekte Winkel'},description:{en:'An offline pool physics laboratory. Rack fifteen balls, aim, break and practise precise shots. Developer prototype.',de:'Ein Poolbillard-Physiklabor. Fünfzehn Kugeln aufbauen, zielen, anstoßen und präzise Stöße üben. Entwickler-Prototyp.'},icon:'⑧',decoration:'DEV · AIM · STRIKE'};
 const catalog: GameInfo[] = [
   {id:'jewels',category:'puzzles',title:{en:'Midnight Jewels',de:'Midnight Jewels'},subtitle:{en:'Every match shines',de:'Jedes Match funkelt'},description:{en:'Follow the Royal Journey from the Royal Collection into the Lost Dynasty. Master 100 varied levels.',de:'Folge der Royal Journey von der Royal Collection in die Lost Dynasty und meistere 100 abwechslungsreiche Level.'},icon:'◆',decoration:'MATCH · SHINE · CASCADE'},
   {id:'chess',category:'strategy',title:{en:'Midnight Chess',de:'Midnight Chess'},subtitle:{en:'Think ahead',de:'Denke voraus'},description:{en:'Play classic chess against four levels of offline AI. Your match is saved after every move.',de:'Spiele klassisches Schach gegen vier Offline-KI-Stufen. Jeder Zug wird gespeichert.'},icon:'♞',decoration:'THINK · PLAN · PLAY'},
@@ -114,6 +117,7 @@ const words = {
 function App() {
  const [snapshot,setSnapshot]=useState<LoungeSnapshot|null>(null);
  const [singularityOpen,setSingularityOpen]=useState(false);
+ const [billiardsOpen,setBilliardsOpen]=useState(false);
  const [filter,setFilter]=useState<Filter>('all');
  const [page,setPage]=useState(0);
  const [featured,setFeatured]=useState<GalleryId>(()=>{
@@ -270,10 +274,12 @@ function App() {
  const jewelCommands=useJewelCommands(snapshot?.jewels??null,language,snapshot?.animationsEnabled??true,snapshot?.soundEnabled??true);
  const singularityKey=snapshot?.singularityProfileKey;
  const showingSingularity=singularityOpen&&!!singularityKey&&!snapshot?.boardOnly;
- const showingOverview=!!snapshot&&!showingSingularity&&!snapshot.jewels&&!snapshot.chess&&!snapshot.sudoku&&!snapshot.solitaire
+ const showingBilliards=billiardsOpen&&!!singularityKey&&!snapshot?.boardOnly;
+ useEffect(()=>{if(!singularityKey||snapshot?.boardOnly)setBilliardsOpen(false);},[singularityKey,snapshot?.boardOnly]);
+ const showingOverview=!!snapshot&&!showingSingularity&&!showingBilliards&&!snapshot.jewels&&!snapshot.chess&&!snapshot.sudoku&&!snapshot.solitaire
    &&!snapshot.wordSearch&&!snapshot.memory&&!snapshot.jigsaw&&!snapshot.adventure
    &&!snapshot.towerDefense&&!snapshot.minesweeper&&!snapshot.studio;
- const availableCatalog=useMemo(()=>singularityKey?[...catalog,singularityGame]:catalog,[singularityKey]);
+ const availableCatalog=useMemo(()=>singularityKey&&!snapshot?.boardOnly?[...catalog,singularityGame,billiardsGame]:catalog,[singularityKey,snapshot?.boardOnly]);
  const effectiveFeatured=catalog.some(game=>game.id===featured)?featured:'chess';
  const effectiveFilter=filter==='development'&&!singularityKey?'all':filter;
  const filtered=useMemo(()=>availableCatalog.filter(game=>effectiveFilter==='all'||game.category===effectiveFilter),[effectiveFilter,availableCatalog]);
@@ -285,7 +291,7 @@ function App() {
    {id:'cards',name:t.cards},{id:'stories',name:t.stories},{id:'strategy',name:t.strategy},
    ...(singularityKey?[{id:'development' as const,name:language==='de'?'Entwicklung · DEV':'Development · DEV'}]:[]),
  ];
- function open(id:GalleryId) { if(id==='singularity'){if(showingOverview&&singularityKey)setSingularityOpen(true);return;} if(snapshot && isLoungeId(id))sendLoungeCommand('lounge.open',id); }
+ function open(id:GalleryId) { if(id==='billiards'){if(showingOverview&&singularityKey&&!snapshot?.boardOnly&&!masteryOpen)setBilliardsOpen(true);return;} if(id==='singularity'){if(showingOverview&&singularityKey)setSingularityOpen(true);return;} if(snapshot && isLoungeId(id))sendLoungeCommand('lounge.open',id); }
  function studioCommand(intent:StudioIntent):boolean{
    // Use the last received native revision, not the last rendered revision.
    const latest=studioSnapshotRef.current;
@@ -335,7 +341,7 @@ function App() {
    setMemoryError('');
    setMemoryPending(issueMemoryIntent(snapshot.memorySession,snapshot.memoryRevision,intent));
  }
- return <main className={"chill-shell"+(snapshot?.boardOnly?" board-only":"")+(snapshot?.towerDefense?" bastion-open":"")+(snapshot?.minesweeper?" sweep-open":"")+(snapshot?.chess?" chess-open":"")+(snapshot?.jewels?" jewels-open":"")+(showingSingularity?" singularity-open":"")+(showingOverview?(masteryOpen?" mastery-open":" chill-home"):"")+(snapshot?.memory?.screen==='library'?" memory-library-open":"")+(snapshot?.jigsaw?.screen==="game"?" jigsaw-open":"")+(snapshot?.studio?.mode==="mahjong"&&snapshot.studio.screen==="game"?" mahjong-open":"")+(snapshot?.studio?.mode==="nonograms"?" nonogram-open":"")+(snapshot?.studio?.mode==="nonograms"&&snapshot.studio.screen==="game"&&snapshot.studio.size>=20?" nonogram-dense":"")} data-pending={!!(pending||solitairePending||wordSearchPending||memoryPending||jigsawPending||adventurePending||towerDefensePending||sweepPending)} data-motion={snapshot?.animationsEnabled??true}>
+ return <main className={"chill-shell"+(snapshot?.boardOnly?" board-only":"")+(snapshot?.towerDefense?" bastion-open":"")+(snapshot?.minesweeper?" sweep-open":"")+(snapshot?.chess?" chess-open":"")+(snapshot?.jewels?" jewels-open":"")+(showingSingularity?" singularity-open":"")+(showingBilliards?" billiards-open":"")+(showingOverview?(masteryOpen?" mastery-open":" chill-home"):"")+(snapshot?.memory?.screen==='library'?" memory-library-open":"")+(snapshot?.jigsaw?.screen==="game"?" jigsaw-open":"")+(snapshot?.studio?.mode==="mahjong"&&snapshot.studio.screen==="game"?" mahjong-open":"")+(snapshot?.studio?.mode==="nonograms"?" nonogram-open":"")+(snapshot?.studio?.mode==="nonograms"&&snapshot.studio.screen==="game"&&snapshot.studio.size>=20?" nonogram-dense":"")} data-pending={!!(pending||solitairePending||wordSearchPending||memoryPending||jigsawPending||adventurePending||towerDefensePending||sweepPending)} data-motion={snapshot?.animationsEnabled??true}>
    <div className="chill-sparkles" aria-hidden="true"/>
    <header className="chill-header">
      <div className="chill-mark" aria-hidden="true">✦</div>
@@ -343,7 +349,8 @@ function App() {
      <span className="chill-local">{t.version}</span>
      {masteryOpen&&showingOverview&&snapshot?.mastery&&<div className="mastery-header-balances"><span>{language==='de'?'Lifetime':'Lifetime'} <b>{snapshot.mastery.total.toLocaleString(language)} MP</b></span><span>{language==='de'?'Verfügbar':'Available'} <b>{snapshot.mastery.available.toLocaleString(language)} MP</b></span></div>}
      {masteryGain>0&&!showingOverview&&<span className="mastery-gain" role="status">✦ +{masteryGain.toLocaleString(language)} MP</span>}
-     {showingSingularity ? <button className="chill-exit" onClick={()=>setSingularityOpen(false)}>← Chill Lounge</button>
+     {showingBilliards ? <button className="chill-exit" onClick={()=>setBilliardsOpen(false)}>← Chill Lounge</button>
+       : showingSingularity ? <button className="chill-exit" onClick={()=>setSingularityOpen(false)}>← Chill Lounge</button>
        : snapshot?.jewels ? <button className="chill-exit" disabled={jewelCommands.pending} onClick={()=>jewelCommands.send(snapshot.jewels?.screen==='game'?'jewels.menu':'jewels.exit')}>{snapshot.jewels.screen==='game'?(language==='de'?'← Raumauswahl':'← Room selection'):'← Chill Lounge'}</button>
        : snapshot?.chess ? <button className="chill-exit" disabled={chessCommands.pending} onClick={()=>chessCommands.send(snapshot.chess?.screen==='game'?'chess.menu':'chess.exit')}>{snapshot.chess.screen==='game'?(language==='de'?'← Schachmenü':'← Chess menu'):'← Chill Lounge'}</button>
        : masteryOpen&&showingOverview ? <button className="chill-exit" onClick={()=>setMasteryOpen(false)}>← Chill Lounge</button>
@@ -398,7 +405,8 @@ function App() {
        : <button className="chill-exit" onClick={()=>sendLoungeCommand('lounge.close')}>{t.back}</button>}
    </header>
    <div className="chill-content">
-    {showingSingularity&&singularityKey ? <SingularityScreen key={singularityKey} profileKey={singularityKey} language={language} animations={snapshot?.animationsEnabled??true}/>
+    {showingBilliards&&singularityKey ? <BilliardsScreen key={singularityKey} language={language} onExit={()=>setBilliardsOpen(false)}/>
+      : showingSingularity&&singularityKey ? <SingularityScreen key={singularityKey} profileKey={singularityKey} language={language} animations={snapshot?.animationsEnabled??true}/>
       : snapshot?.jewels ? <JewelsScreen key={snapshot.jewels.session} state={snapshot.jewels} language={language} commands={jewelCommands} animations={snapshot.animationsEnabled}/>
       : snapshot?.chess ? <ChessScreen key={snapshot.chess.session} state={snapshot.chess} language={language} commands={chessCommands} animations={snapshot.animationsEnabled}/>
       : snapshot?.studio ? (snapshot.studio.mode==='nonograms'?<NonogramScreen state={snapshot.studio} language={language} pending={!!studioPending} acknowledged={studioAck} error={studioError} command={studioCommand}/>:<PuzzleStudioScreen state={snapshot.studio} language={language} pending={!!studioPending} error={studioError} command={studioCommand}/>)
@@ -433,7 +441,7 @@ function App() {
        <div className="chill-hero-copy">
          <p className="chill-kicker">{t.kicker}</p>
          <h1 id="chill-title">{t.title}</h1>
-         <p className="chill-intro">{singularityKey?(language==='de'?'Dreizehn Aktivitäten inklusive Entwickler-Prototyp.':'Thirteen activities including a developer prototype.'):t.intro}</p>
+         <p className="chill-intro">{singularityKey?(language==='de'?'Vierzehn Aktivitäten inklusive zweier Entwickler-Prototypen.':'Fourteen activities including two developer prototypes.'):t.intro}</p>
        </div>
        <button className="mastery-entry" type="button" disabled={!snapshot?.mastery} onClick={()=>setMasteryOpen(true)}>
          <span aria-hidden="true">✦</span><span><strong>Lounge Mastery</strong><small>{(snapshot?.mastery?.available??0).toLocaleString(language)} MP · {language==='de'?'Karriere & Umtausch':'Career & Exchange'}</small></span><span aria-hidden="true">→</span>
@@ -464,7 +472,7 @@ function App() {
            <em>{game.subtitle[language]}</em>
            <span className="chill-description">{game.description[language]}</span>
            <span className="chill-card-bottom">
-             <span>{game.id==='singularity'?(language==='de'?'DEV · Prototyp':'DEV · Prototype'):statusMap.get(game.id) || t.continued}</span>
+             <span>{(game.id==='singularity'||game.id==='billiards')?(language==='de'?'DEV · Prototyp':'DEV · Prototype'):statusMap.get(game.id) || t.continued}</span>
              <b>{t.play} <span aria-hidden="true">→</span></b>
            </span>
          </span>

@@ -1,0 +1,24 @@
+import {describe,it,expect} from 'vitest';
+import {aimTrace,HEIGHT,MAX_SPEED,rack,respot,RADIUS,shot,step,STEP,WIDTH} from './billiardsPhysics';
+import type {Ball,Table} from './billiardsPhysics';
+const ball=(id:number,x:number,y:number,vx=0,vy=0):Ball=>({id,x,y,vx,vy,angle:0,potted:false});
+const state=(balls:Ball[]):Table=>({balls,shots:0,scratches:0,moving:balls.some(b=>b.vx!==0||b.vy!==0),needsCue:false});
+describe('Midnight Billiards physics',()=>{
+ it('racks sixteen separated balls and transfers a fast head-on impulse without passing through',()=>{
+  const r=rack();expect(r.balls).toHaveLength(16);expect(new Set(r.balls.map(b=>b.id)).size).toBe(16);
+  for(let i=0;i<r.balls.length;i++)for(let j=i+1;j<r.balls.length;j++)expect(Math.hypot(r.balls[i].x-r.balls[j].x,r.balls[i].y-r.balls[j].y)).toBeGreaterThanOrEqual(2*RADIUS);
+  const a=ball(0,100,250,MAX_SPEED),b=ball(1,126,250),t=state([a,b]);
+  step(t);expect(a.x).toBeLessThan(b.x);expect(b.vx).toBeGreaterThan(1500);expect(a.vx).toBeLessThan(100);
+ });
+ it('reflects from a cushion, captures a pocket, and respots a scratched cue ball only when stopped',()=>{
+  const a=ball(0,250,RADIUS+1,0,-500),t=state([a]);step(t);expect(a.vy).toBeGreaterThan(0);
+  const p=ball(0,WIDTH/2,23,0,-1000),s=state([p]);step(s);expect(p.potted).toBe(true);expect(s.scratches).toBe(1);expect(s.needsCue).toBe(true);expect(respot(s)).toBe(true);expect(p.potted).toBe(false);expect(s.needsCue).toBe(false);
+ });
+ it('predicts first ball contact and a real break settles with finite, bounded balls',()=>{
+  const t=rack(),a=aimTrace(t,0);expect(a?.object?.id).toBe(1);expect(a?.x).toBeCloseTo(WIDTH*.73-2*RADIUS,3);
+  expect(shot(t,0,1)).toBe(true);expect(shot(t,0,1)).toBe(false);
+  for(let i=0;i<240*50&&t.moving;i++)step(t,STEP);
+  expect(t.moving).toBe(false);
+  for(const b of t.balls){expect(Number.isFinite(b.x+b.y+b.vx+b.vy)).toBe(true);if(!b.potted){expect(b.x).toBeGreaterThanOrEqual(0);expect(b.x).toBeLessThanOrEqual(WIDTH);expect(b.y).toBeGreaterThanOrEqual(0);expect(b.y).toBeLessThanOrEqual(HEIGHT);}}
+ });
+});
