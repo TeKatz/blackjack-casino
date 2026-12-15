@@ -150,6 +150,10 @@
 .billiards-room[data-motion=true] .billiards-page-transition,.billiards-room[data-motion=true] .billiards-levels,.billiards-room[data-motion=true] .billiards-collection,.billiards-screen[data-motion=true] .billiards-end>div,.billiards-room[data-motion=true] .billiards-rules{animation:billiards-arrive .24s cubic-bezier(.2,.8,.2,1) both}
 .billiards-room[data-motion=true] .billiards-page-transition[data-leaving=true]{animation:billiards-depart .13s ease both;pointer-events:none}
 .billiards-room[data-motion=false] *,.billiards-screen[data-motion=false] *{animation:none!important;transition:none!important}
-@media(prefers-reduced-motion:reduce){.billiards-room *,.billiards-screen *{animation:none!important;transition:none!important;transform:none!important}}
+@media(prefers-reduced-motion:reduce){.billiards-room *,.billiards-screen *{animation:none!important;transition:none!important}}
 @media(min-width:901px) and (max-height:1100px){.billiards-room .billiards-mode-card{padding:0 12px 0 0;gap:12px}.billiards-room-hero{min-height:135px}.billiards-room-tabs>button{padding:7px 12px}.billiards-levels{grid-template-rows:repeat(2,minmax(100px,1fr))}}
 @media(max-width:900px){.billiards-hero-art{width:42%;opacity:.65}.billiards-room-hero>div:first-child{max-width:80%}.billiards-mode-art{flex-basis:30%}.billiards-showroom-art{min-height:130px}}
+
+.billiards-room[data-motion=true] .billiards-room-hero,.billiards-screen[data-motion=true] .billiards-title{animation:billiards-arrive .28s ease both}
+.billiards-room[data-motion=true] .billiards-room-tabs button:focus-visible,.billiards-screen button:focus-visible{outline:2px solid #f1d49a;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.billiards-room button:hover,.billiards-screen button:hover,.billiards-room .billiards-artwork{transform:none!important}}

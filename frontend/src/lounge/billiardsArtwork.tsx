@@ -3,6 +3,7 @@ import {createBallArt} from './billiardsBallArt';
 import {getCosmetic} from './billiardsCareer';
 import {cueParts,TableFinish} from './billiardsDesigns';
 import type {Trick} from './billiardsTricks';
+import {WIDTH,HEIGHT,POCKETS} from './billiardsPhysics';
 type Kind='hero'|'mode'|'cue'|'table'|'balls'|'trick';
 const color=(n:number)=>'#'+n.toString(16).padStart(6,'0');
 const cache=new Map<string,HTMLCanvasElement>();
@@ -91,9 +92,9 @@ function paint(ctx:CanvasRenderingContext2D,kind:Kind,design:string,layout?:Tric
   label(ctx,design==='gold'?'GOLD INLAY / DARK STRIPES':design==='jewel'?'FACETED ENAMEL':design==='pastel'?'PEARLESCENT RESIN':'POLISHED RESIN',25,318,12);
  }else if(kind==='trick'&&layout){
   const x=52,y=36,tw=536,th=268;drawTable(ctx,'emerald',x,y,tw,th,false);
-  const p=[[0,0],[.5,0],[1,0],[0,1],[.5,1],[1,1]][layout.pocket];
-  circle(ctx,x+p[0]*tw,y+p[1]*th,8,'#e3bc69','#fff0bb',2);
-  for(const b of layout.positions)drawBall(ctx,b.id,'classic',x+b.x/1000*tw,y+b.y/500*th,7.3);
+  const p=POCKETS[layout.pocket];
+  circle(ctx,x+p.x/WIDTH*tw,y+p.y/HEIGHT*th,8,'#e3bc69','#fff0bb',2);
+  for(const b of layout.positions)drawBall(ctx,b.id,'classic',x+b.x/WIDTH*tw,y+b.y/HEIGHT*th,7.3);
  }else if(kind==='mode'){
   if(design==='practice'){
    drawTable(ctx,'emerald',65,38,510,255,false);
