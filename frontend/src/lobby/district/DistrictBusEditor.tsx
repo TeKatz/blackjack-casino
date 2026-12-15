@@ -39,13 +39,17 @@ export function DistrictBusEditor({language,mode,definitions,active,topology,dra
  </aside>;
 }
 export type BusMapHit={key:string;x:number;y:number};
+const mapFrames=new WeakMap<HTMLCanvasElement,{key:string;topology:Topology;active:readonly BusLine[];draft:BusDefinition|null;selected:string|null;hits:BusMapHit[]}>();
 export function drawBusMap(canvas:HTMLCanvasElement,w:World,view:View,width:number,height:number,scale:number,topology:Topology,active:readonly BusLine[],draft:BusDefinition|null,selected:string|null):BusMapHit[]{
  const ratio=Math.min(2,window.devicePixelRatio||1),cw=Math.round(width*ratio),ch=Math.round(height*ratio);
+ const key=[w.seed,w.size,w.legacySize,width,height,ratio,view.turn,view.zoom,view.panX,view.panY].join(':');
+ const old=mapFrames.get(canvas);if(canvas.width===cw&&canvas.height===ch&&old?.key===key&&old.topology===topology&&old.active===active&&old.draft===draft&&old.selected===selected)return old.hits;
  if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
  const ctx=canvas.getContext('2d');if(!ctx)return [];
  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,width,height);ctx.fillStyle='rgba(8,19,29,.19)';ctx.fillRect(0,0,width,height);
  const point=(cell:Cell,h:number)=>{const p=projectCell(cell,w.size,width,height,scale,view);return {x:p.x,y:p.y-h*.866*scale};};
- const roadPoint=(key:string)=>{const r=topology.graph.roads.get(key);return r?point(r.cell,roadHeight(w,r.cell.x,r.cell.z)+roadElevation(r.cell)+.085):null;};
+ const points=new Map<string,{x:number;y:number}>();
+ const roadPoint=(key:string)=>{const previous=points.get(key);if(previous)return previous;const r=topology.graph.roads.get(key);if(!r)return null;const p=point(r.cell,roadHeight(w,r.cell.x,r.cell.z)+roadElevation(r.cell)+.085);points.set(key,p);return p;};
  const drawRoute=(path:readonly string[],color:string,selected=false)=>{
   if(path.length<2)return;ctx.beginPath();let started=false;for(const k of path){const p=roadPoint(k);if(!p){started=false;continue;}if(started)ctx.lineTo(p.x,p.y);else{ctx.moveTo(p.x,p.y);started=true;}}
   ctx.lineJoin='round';ctx.lineCap='round';ctx.setLineDash([]);ctx.strokeStyle=selected?'rgba(5,15,23,.9)':'rgba(5,15,23,.55)';ctx.lineWidth=selected?7:4;ctx.stroke();
@@ -62,5 +66,5 @@ export function drawBusMap(canvas:HTMLCanvasElement,w:World,view:View,width:numb
   ctx.fillStyle='#10242e';ctx.font='bold '+(highlight?12:10)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(index!==undefined?String(index):stop.lot.kind==='landmark-bus-exchange'?'H':'B',p.x,p.y+.5);
   hits.push({key,x:p.x,y:p.y});
  }
- return hits;
+ mapFrames.set(canvas,{key,topology,active,draft,selected,hits});return hits;
 }

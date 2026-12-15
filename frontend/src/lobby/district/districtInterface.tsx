@@ -39,6 +39,7 @@ export function UiPresence({show,motion,children,className}:{show:boolean;motion
 }
 
 const paths:Record<string,ReactNode>={
+ bus:<><rect x="5" y="3" width="14" height="16" rx="3"/><path d="M5 11h14M8 3v8M16 3v8M8 19v2M16 19v2M8 15h.01M16 15h.01"/></>,
  treasury:<><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18M16 14h2"/></>,
  residents:<><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5"/></>,
  happiness:<><circle cx="12" cy="12" r="9"/><path d="M8 14a4 4 0 0 0 8 0M9 9h.01M15 9h.01"/></>,

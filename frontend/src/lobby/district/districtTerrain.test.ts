@@ -1,3 +1,4 @@
+import {DistrictTraffic} from './districtTraffic';
 import {busPlan,busTopology,resolveBusRoute,updateBusNetwork} from './districtBus';
 import {earlyBusLines} from './districtEarlyLandmarks';
 import {EARLY_LANDMARKS} from './districtModel';
@@ -25,6 +26,9 @@ describe('Beyond the Horizon',()=>{
   expect(r.valid).toBe(true);expect(r.stopIndices).toHaveLength(3);expect(r.stopIndices[1]).toBeGreaterThan(0);
   expect(r.route.every((k,i)=>i===0||topology.graph.roads.get(r.route[i-1])!.neighbors.includes(k))).toBe(true);
   const plan=busPlan(managed,metrics(managed).population);expect(plan.lines).toHaveLength(2);expect(earlyBusLines({x:140,z:140},plan.lines)).toBe(2);
+  const traffic=new DistrictTraffic();let stopped=0,last:string|undefined,seenBus=false;
+  for(let now=0;now<60000;now+=100){const poses=traffic.advance(now,networkCity(city,w.size),120,true,false,undefined,false,undefined,undefined,[plan.lines[0]]);const bus=poses.find(v=>v.bus);if(!bus)continue;seenBus=true;const signature=bus.id+':'+bus.x.toFixed(5)+':'+bus.z.toFixed(5);if(Math.abs(bus.x-83)<.5&&signature===last)stopped++;last=signature;}
+  expect(seenBus).toBe(true);expect(stopped).toBeGreaterThan(2);expect(traffic.busStats.completed).toBeGreaterThan(0);
   expect(decodeWorld(JSON.stringify(managed),'sandbox')).toEqual(managed);
   const broken={...managed,city:city.filter(l=>l.x!==80||l.z!==80)};
   expect(busPlan(broken,metrics(broken).population).lines).toHaveLength(0);

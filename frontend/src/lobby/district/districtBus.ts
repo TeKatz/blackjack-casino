@@ -19,10 +19,11 @@ export const isBusStop=(lot:Lot)=>lot.kind==='bus-stop'||lot.kind==='landmark-bu
 export function decodeBusNetwork(raw:unknown,size:number):BusNetwork|null{
  if(!raw||typeof raw!=='object')return null;const n=raw as BusNetwork;
  if(n.mode!=='auto'&&n.mode!=='manual'||!Array.isArray(n.lines)||n.lines.length>MAX_BUS_LINES)return null;
- const ids=new Set<string>(),lines:BusDefinition[]=[];
+ const ids=new Set<string>(),routeKeys=new Set<string>(),lines:BusDefinition[]=[];
  for(const d of n.lines){
-  if(!d||typeof d.id!=='string'||!/^b[0-9]{1,6}$/.test(d.id)||ids.has(d.id)||typeof d.name!=='string'||!d.name.trim()||d.name.length>32||!/^#[0-9a-f]{6}$/i.test(d.color)||typeof d.enabled!=='boolean'||!Array.isArray(d.stops)||d.stops.length<2||d.stops.length>MAX_BUS_STOPS||new Set(d.stops).size!==d.stops.length)return null;
+  if(!d||typeof d.id!=='string'||!/^b[0-9]{1,6}$/.test(d.id)||ids.has(d.id)||typeof d.name!=='string'||!d.name.trim()||d.name.length>32||typeof d.color!=='string'||!/^#[0-9a-f]{6}$/i.test(d.color)||typeof d.enabled!=='boolean'||!Array.isArray(d.stops)||d.stops.length<2||d.stops.length>MAX_BUS_STOPS||new Set(d.stops).size!==d.stops.length)return null;
   if(d.stops.some(k=>typeof k!=='string'||!/^\d{1,3}:\d{1,3}$/.test(k)||k.split(':').some(v=>Number(v)>=size)))return null;
+  const forward=d.stops.join('>'),reverse=[...d.stops].reverse().join('>'),routeKey=forward<reverse?forward:reverse;if(routeKeys.has(routeKey))return null;routeKeys.add(routeKey);
   ids.add(d.id);lines.push({id:d.id,name:d.name.trim(),color:d.color,enabled:d.enabled,stops:[...d.stops]});
  }
  return {mode:n.mode,lines};

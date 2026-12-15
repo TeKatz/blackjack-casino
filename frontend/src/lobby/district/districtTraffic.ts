@@ -390,9 +390,9 @@ export class DistrictTraffic{
    const untilStop=dwelling?Math.max(0,seg.length*.5-a.progress):Infinity;
    if(dwelling&&untilStop<=.00001){a.speed=0;a.busDwell=.9;keep.push(a);continue;}
    let clearance=this.nextClaims(a).every(key=>a.reserved.includes(key));
-   if(next&&!clearance&&remaining<=Math.max(.52,a.speed*a.speed/(2*3.2)+stop))clearance=this.reserveNext(a);
+   if(next&&!dwelling&&!clearance&&remaining<=Math.max(.52,a.speed*a.speed/(2*3.2)+stop))clearance=this.reserveNext(a);
    // A pre-reserved exit can be used without another stop.
-   const blocked=!!next&&!clearance;
+   const blocked=!!next&&!clearance&&!dwelling;
    const target=next?Math.min(max,Math.sqrt((base*next.speed)**2+2*3.2*remaining)):max;
    const desired=Math.min(blocked?Math.min(target,Math.sqrt(Math.max(0,2*3.2*(remaining-stop)))):target,Math.sqrt(2*3.2*untilStop));
    a.speed=Math.min(a.speed+STEP*2.2,Math.max(a.speed-STEP*3.2,desired));
