@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Original landmark and infrastructure detail pass",
+      "titleDe": "Detail-Update eigener Bauwerke",
+      "description": "Original low-poly civic landmarks, bridge, dam, freight hub, waterfront structures and power campus receive individual facade, roof, structural and site details while retaining the shared static mesh pipeline.",
+      "descriptionDe": "Eigene Low-Poly-Landmarken, Brücke, Damm, Frachtzentrum, Uferanlagen und Kraftwerkscampus erhalten individuelle Fassaden-, Dach-, Tragwerks- und Umfelddetails. Das statische Mesh-System bleibt erhalten."
+    }
+  ]
+}
