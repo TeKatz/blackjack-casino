@@ -1,9 +1,42 @@
+import {BRIDGE_COST,BRIDGE_GOODS,BRIDGE_ID,bridgeCells,bridgeComplete,fundBridge} from './districtLandmarks';
+import {CHAPTERS} from './districtChapters';
+import type {ChapterGoalId} from './districtChapters';
+import {receiveFreight} from './districtFreight';
+import {initialMarket,stock} from './districtMarket';
+import type {World} from './districtEconomy';
 import {describe,it,expect} from 'vitest';
 import {initialWorld,newWorld,build,buildRoad,planRoad,eraseArea,placement,buyParcel,canBuyParcel,decodeWorld,expansionCost,ownsCell} from './districtEconomy';
 import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,WATER_DEPTH,parcelSize,parcelCenter,START_PARCEL,WATER,terrainHeight,terrainBlend,terrainNormal,cellTerrain,roadHeight,roadCorners,roadDeckCorners,pickTerrain,parcelOf,clipWaterTriangle,parcelBorders} from './districtTerrain';
 import {cameraBasis,at,ROAD_LEVEL_HEIGHT,roadNeighbor,cellKey} from './districtModel';
 import {waterSite} from './districtWaterNetwork';
 describe('Beyond the Horizon',()=>{
+ it('reserves the Phase VI bridge, credits real local shipments once and persists an operational road',()=>{
+  const base=newWorld('career',8721),site=base.landmarkBridge;
+  if(!site)throw Error('missing bridge site');
+  const w:World={...base,chapter:5,chapterGoals:CHAPTERS.slice(0,5).flatMap<ChapterGoalId>(c=>c.goals.map(g=>g.id)),cash:10000,parcels:Array.from({length:25},(_,i)=>i)};
+  expect(fundBridge({...w,chapter:4}).landmarkBridge?.funded).toBe(false);
+  expect(fundBridge(base)).toBe(base);
+  expect(placement(w,{x:site.start,z:site.z},'road')).toBe('occupied');
+  const approach={x:site.start-1,z:site.z},source={x:site.start-3,z:site.z};
+  const sourceKey=cellKey(source);
+  const city:World={...w,city:[{...approach,kind:'road',rotation:1},{...source,kind:'materials-plant',rotation:0}],market:{...initialMarket(),nodes:{[sourceKey]:{kind:'materials-plant',input:stock(),output:stock(0,0,BRIDGE_GOODS.materials,BRIDGE_GOODS.industrial)}}}};
+  const funded=fundBridge(city);
+  expect(funded.cash).toBe(city.cash-BRIDGE_COST);
+  expect(fundBridge(funded)).toBe(funded);
+  const cargo={from:sourceKey,to:null,fromKind:'materials-plant',toKind:null,good:'materials',amount:BRIDGE_GOODS.materials,projectId:BRIDGE_ID} as const;
+  expect(receiveFreight(funded,cargo,'rail')).toBe(funded);
+  const halfway=receiveFreight(funded,cargo);
+  expect(halfway.landmarkBridge?.materials).toBe(BRIDGE_GOODS.materials);
+  expect(bridgeComplete(halfway.landmarkBridge)).toBe(false);
+  expect(receiveFreight(halfway,cargo)).toBe(halfway);
+  const done=receiveFreight(halfway,{...cargo,good:'industrial',amount:BRIDGE_GOODS.industrial});
+  expect(bridgeComplete(done.landmarkBridge)).toBe(true);
+  expect(bridgeCells(site).every(c=>at(done.city,c)?.kind==='avenue')).toBe(true);
+  expect(roadNeighbor(done.city,at(done.city,{x:site.start,z:site.z})!,0)?.x).toBe(site.start+1);
+  expect(eraseArea(done,{x:site.start,z:site.z},{x:site.end,z:site.z})).toBe(done);
+  expect(done.market?.pending?.exports.materials).toBe(0);
+  expect(decodeWorld(JSON.stringify(done),'career')).toEqual(done);
+ });
  it('expands new cities with gentle buildable plains and consistent navigable shores without changing old maps',()=>{
   const w=newWorld('sandbox',8721),classic=initialWorld('sandbox',8721),dense=initialWorld('sandbox',8721,0,DENSE_WORLD_SIZE);
   expect(w.size).toBe(OPEN_WORLD_SIZE);expect(parcelSize(w)).toBe(36);expect(parcelSize(classic)).toBe(12);expect(parcelSize(dense)).toBe(24);

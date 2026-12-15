@@ -81,7 +81,8 @@ export class FreightDispatcher{
   const needed=(n:typeof candidates[number],g:Good)=>{const inv=inventories.get(n.key)!,channel=n.recipe.warehouse?'output':'input';return Math.max(0,inputTarget(n.lot.kind,g,w.population)-inv[channel][g]-(incoming.get(n.key+'|'+g)??0));};
   const order=(from:Stop,to:Stop,good:Good,amount:number,projectId?:string):FreightTrip|null=>{
    if(!districtShipmentAllowed(groups,from.key,to.key,good))return null;
-   const route=bestRoute(graph,from,to);if(!route)return null;
+   const same=projectId===BRIDGE_ID?from.roads.find(k=>to.roads.includes(k)):undefined;
+   const route=same?[same]:bestRoute(graph,from,to);if(!route)return null;
    const loadingCapacity=Math.max(inventoryCapacity(from.lot.kind,w.population),inventoryCapacity(to.lot.kind,w.population));
    amount=Math.min(amount,roadCargoCapacity(w.population,route.length,loadingCapacity));if(!(amount>0))return null;
    // Use actual graph lots for gateway endpoints, so road edits can invalidate the trip.

@@ -681,10 +681,17 @@ export class DistrictRenderer{
   if(bridge){
    const progress=bridgeProgress(bridge),done=bridgeComplete(bridge),span=bridge.end-bridge.start-1,x=(bridge.start+bridge.end)/2,z=bridge.z;
    if(visible(x,z,span/2+4,WATER)){
-    const marker=this.meshes.get('district-bridge-marker'),pier=this.meshes.get('district-bridge-pier'),arch=this.meshes.get('district-bridge-arch-'+span);
-    if(!done&&marker)for(let bx=bridge.start;bx<=bridge.end;bx++){if(bx!==bridge.start&&bx!==bridge.end&&(bx-bridge.start)%2!==0)continue;this.draw(marker,bx,z,0,[1,1,1],size,.85,Math.max(WATER+.025,roadHeight(land,bx,z)+.035));}
+    const marker=this.meshes.get('district-bridge-marker'),pier=this.meshes.get('district-bridge-pier'),deck=this.meshes.get('district-bridge-build-deck'),arch=this.meshes.get('district-bridge-arch-'+span);
+    if(!done&&marker)for(let bx=bridge.start;bx<=bridge.end;bx++){if(bx!==bridge.start&&bx!==bridge.end&&(progress>=.32||(bx-bridge.start)%2!==0))continue;this.draw(marker,bx,z,0,[1,1,1],size,.85,Math.max(WATER+.025,roadHeight(land,bx,z)+.035));}
     if(bridge.funded&&pier)for(let bx=bridge.start+2;bx<bridge.end;bx+=3){if(!done&&progress<.18+(bx-bridge.start)/span*.20)continue;this.draw(pier,bx,z,0,[1,1,1],size,1,roadHeight(land,bx,z)-.48);}
-    if(arch&&progress>=.50)this.draw(arch,x,z,0,done?[1,1,1]:[.82,.83,.72],size,span,roadHeight(land,x,z)+.025,done?1:.72);
+    if(!done&&deck&&progress>=.32){
+     const count=Math.floor((span+2)*Math.min(1,(progress-.32)/.34));
+     for(let i=0;i<count;i++){
+      const bx=i%2===0?bridge.start+Math.floor(i/2):bridge.end-Math.floor(i/2);
+      this.draw(deck,bx,z,0,[1,1,1],size,1,-.075,1,roadCorners(land,{x:bx,z}));
+     }
+    }
+    if(arch&&progress>=.66)this.draw(arch,x,z,0,done?[1,1,1]:[.88,.89,.82],size,span,roadHeight(land,x,z)+.025);
    }
   }
   this.drawVehicles(vehicles,size,land,now,visible);

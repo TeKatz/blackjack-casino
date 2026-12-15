@@ -1,4 +1,4 @@
-import {bridgeAvailable,bridgeReserved,bridgeCenter,bridgeBuilding,bridgeProgress,fundBridge,pauseBridge} from './districtLandmarks';
+import {bridgeAvailable,bridgeReserved,bridgeCenter,bridgeBuilding,bridgeProgress,fundBridge,pauseBridge,ensureBridgeSite} from './districtLandmarks';
 import {metroVisualStage,metroConnected,metroSites} from './districtMetro';
 import {rememberFreightFacts} from './districtFreightIndex';
 import {DistrictSimulation,applySimulationEvent} from './districtSimulation';
@@ -28,7 +28,7 @@ import {useCityHistory} from './DistrictIntelligence';
 import {DistrictPreview,CITY_PREVIEW} from './DistrictPreview';
 import {DistrictCredits} from './DistrictCredits';
 import type {EconomyTab} from './DistrictMarketPanel';
-import {ALL_PROJECTS,neighborAvailable,industryBlueprintUnlocked,initialProjects,acceptProject,toggleProjectPause,projectComplete} from './districtProjects';
+import {ALL_PROJECTS,neighborAvailable,industryBlueprintUnlocked,initialProjects,acceptProject,toggleProjectPause,projectComplete,retireStandardProjects} from './districtProjects';
 import type {ProjectId} from './districtProjects';
 import {boardScale,DistrictRenderer} from './districtRenderer';
 import {defaultView,centeredView,sameView,interpolateView,CAMERA_MS,BUILD_MS,REMOVE_MS,REJECT_MS,projectCell} from './districtMotion';
@@ -514,7 +514,7 @@ export function DistrictScreen({language,onBack,motionEnabled=true}:Props){
   const slot=slots.find(item=>item.id===id);
   if(!fresh&&!slot?.save)return;
   if(fresh&&(slot?.save||slot?.damaged)&&!window.confirm(t('Replace this city? This cannot be undone.','Diese Stadt ersetzen? Das kann nicht rückgängig gemacht werden.')))return;
-  const loaded=fresh?newWorld(mode):slot!.save!.world,next=adoptChapters(loaded,BUILDINGS.filter(b=>unlocked(loaded,b.id)).map(b=>b.id),projectAvailable(loaded,3));
+  const loaded=fresh?newWorld(mode):slot!.save!.world,next=retireStandardProjects(ensureBridgeSite(adoptChapters(loaded,BUILDINGS.filter(b=>unlocked(loaded,b.id)).map(b=>b.id),projectAvailable(loaded,3))));
   const name=fresh?cityName.trim().slice(0,48)||t('New City','Neue Stadt'):slot!.save!.name;
   const entry:CitySave={name,savedAt:Date.now(),world:next};
   if(!writeSlot(id,entry)){setSaveError(true);return;}

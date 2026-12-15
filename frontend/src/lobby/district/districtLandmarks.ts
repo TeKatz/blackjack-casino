@@ -52,10 +52,16 @@ export function chooseBridgeSite(w:World):BridgeSite|null{
  }
  return best;
 }
+export const ensureBridgeSite=(w:World):World=>w.landmarkBridge===undefined?{...w,landmarkBridge:chooseBridgeSite(w)}:w;
+const pendingBridgeOverlap=(w:World,b:BridgeSite)=>!!w.construction?.some(o=>{
+ const l=o.lot,cells=l.kind==='farm'?farmCells(l):isRailStation(l.kind)?stationLots(l):[l];
+ return cells.some(c=>c.z===b.z&&c.x>=b.start&&c.x<=b.end);
+});
 export function decodeBridge(w:World,raw:unknown):BridgeSite|null|undefined{
  if(raw===null)return null;if(!raw||typeof raw!=='object')return undefined;
  const b=raw as BridgeSite;
  if(!validSpan(w,b)||typeof b.funded!=='boolean'||typeof b.paused!=='boolean'||!Number.isFinite(b.materials)||!Number.isFinite(b.industrial)||b.materials<0||b.materials>BRIDGE_GOODS.materials||b.industrial<0||b.industrial>BRIDGE_GOODS.industrial||!b.funded&&(b.materials>0||b.industrial>0||b.paused)||b.funded&&!bridgeOwnsSite(w,b)||bridgeComplete(b)&&b.paused)return undefined;
+ if(pendingBridgeOverlap(w,b))return undefined;
  const done=bridgeComplete(b);
  for(const c of bridgeCells(b)){
   const l=at(w.city,c);
@@ -71,6 +77,7 @@ function finishBridge(w:World,b:BridgeSite):World{
 }
 export function fundBridge(w:World):World{
  const b=w.landmarkBridge;if(!b||b.funded||!bridgeAvailable(w)||!bridgeOwnsSite(w,b)||w.mode==='career'&&w.cash<BRIDGE_COST)return w;
+ if(pendingBridgeOverlap(w,b)||bridgeCells(b).some(c=>at(w.city,c)||at(w.city,{...c,level:1})||at(w.city,{...c,level:2})||w.zones?.some(z=>cellKey(z)===cellKey(c))))return w;
  const next={...w,landmarkBridge:{...b,funded:true},cash:w.mode==='career'?w.cash-BRIDGE_COST:w.cash};
  return w.mode==='sandbox'?finishBridge(next,next.landmarkBridge):next;
 }

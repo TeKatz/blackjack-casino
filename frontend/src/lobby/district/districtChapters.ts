@@ -157,8 +157,8 @@ export const CHAPTERS=[
   "de": "Lokale Produktion",
   "descriptionEn": "Produce and deliver real goods through your street network.",
   "descriptionDe": "Produziere und liefere echte Waren über dein Straßennetz.",
-  "unlockEn": "Factories, materials plants, improved warehouses and district service upgrades",
-  "unlockDe": "Fabriken, Baustoffwerke, größere Lager und Bezirksdienste (Stufe II)",
+  "unlockEn": "Factories, materials plants, improved warehouses, district service upgrades and landmark projects",
+  "unlockDe": "Fabriken, Baustoffwerke, größere Lager, Bezirksdienste (Stufe II) und Landmark-Projekte",
   "icon": "⚙",
   "tone": "industry",
   "goals": [
@@ -301,8 +301,8 @@ export const CHAPTERS=[
   "de": "Urbanes Wachstum",
   "descriptionEn": "Build a larger, well supplied city with a diverse economy and establish regional passenger flights.",
   "descriptionDe": "Entwickle eine größere, gut versorgte Stadt mit vielfältiger Wirtschaft und etabliere regionalen Passagierflugverkehr.",
-  "unlockEn": "Regional construction contracts, technology and skyscrapers",
-  "unlockDe": "Regionale Bauaufträge, Technologie und Wolkenkratzer",
+  "unlockEn": "Technology and skyscrapers",
+  "unlockDe": "Technologie und Wolkenkratzer",
   "icon": "▥",
   "tone": "urban",
   "goals": [
