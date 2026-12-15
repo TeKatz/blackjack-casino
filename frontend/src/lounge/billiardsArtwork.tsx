@@ -9,7 +9,7 @@ const color=(n:number)=>'#'+n.toString(16).padStart(6,'0');
 const cache=new Map<string,HTMLCanvasElement>();
 function ball(id:number,style:string){
  const key=style+':'+id;let c=cache.get(key);
- if(!c){c=createBallArt(id,style).canvas;cache.set(key,c);}return c;
+ if(!c){c=createBallArt(id,style,240).canvas;cache.set(key,c);}return c;
 }
 function round(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,r:number,fill:string|CanvasGradient,stroke?:string,width=1){
  ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
@@ -47,11 +47,11 @@ function drawTable(ctx:CanvasRenderingContext2D,id:string,x:number,y:number,w:nu
  round(ctx,-b,-b,w+2*b,h+2*b,corner+5,color(finish.frame));ctx.shadowBlur=0;ctx.shadowOffsetY=0;
  round(ctx,-b,-b,w+2*b,h+2*b,corner+5,gradient(ctx,0,-b,0,h+2*b,[[0,color(finish.metal)],[.08,color(finish.frame)],[.5,color(finish.frame)],[.94,color(finish.frame)],[1,color(finish.inset)]]),color(finish.metal),1.2);
  round(ctx,-b*.72,-b*.72,w+b*1.44,h+b*1.44,corner,color(finish.inset),color(finish.metal),.8);
- if(id==='royal'||id==='slate'||id==='wine'){
+ if(id==='royal'||id.startsWith('slate')||id==='wine'){
   for(const yy of [-b*.82,h+b*.82])for(let i=1;i<12;i++){
    const xx=w*i/12;
    if(id==='wine'){ctx.beginPath();ctx.moveTo(xx-5,yy);ctx.lineTo(xx,yy-3);ctx.lineTo(xx+5,yy);ctx.lineTo(xx,yy+3);ctx.closePath();ctx.strokeStyle=color(finish.metal);ctx.stroke();}
-   else round(ctx,xx-5,yy-2,10,4,1,id==='slate'?'#9ccde9':color(finish.metal));
+   else round(ctx,xx-5,yy-2,10,4,1,id.startsWith('slate')?'#9ccde9':color(finish.metal));
   }
  }else for(const yy of [-b*.86,h+b*.86])line(ctx,b,yy,w-b,yy,'#e1ba7d',.8);
  round(ctx,-b*.36,-b*.36,w+b*.72,h+b*.72,3,colors[0]);
@@ -70,30 +70,33 @@ function drawTable(ctx:CanvasRenderingContext2D,id:string,x:number,y:number,w:nu
  }
  ctx.restore();
 }
-function label(ctx:CanvasRenderingContext2D,text:string,x:number,y:number,size=10){
- ctx.font='600 '+size+'px Arial';ctx.fillStyle='#e7c68c';ctx.textAlign='left';ctx.fillText(text,x,y);
-}
 function paint(ctx:CanvasRenderingContext2D,kind:Kind,design:string,layout?:Trick){
  const w=640,h=340;
  ctx.clearRect(0,0,w,h);
  const bg=ctx.createRadialGradient(w*.65,h*.25,10,w*.55,h*.5,w*.65);bg.addColorStop(0,'#3b5145');bg.addColorStop(.55,'#1c322a');bg.addColorStop(1,'#0a1714');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
  if(kind==='cue'){
-  ctx.save();ctx.translate(320,155);ctx.rotate(-.27);ctx.translate(-260,0);
+  ctx.save();ctx.translate(320,116);ctx.rotate(-.22);ctx.translate(-260,0);
   drawCue(ctx,design,520,0,520,Math.PI,4.4);ctx.restore();
   // Magnified handle and butt section, with the same decorative bands.
-  ctx.save();ctx.beginPath();ctx.rect(115,226,410,58);ctx.clip();drawCue(ctx,design,930,253,850,Math.PI,4.8);ctx.restore();
-  line(ctx,115,223,525,223,'#baa27465');label(ctx,'HANDLE DETAIL',115,215,12);
+  ctx.save();ctx.beginPath();ctx.rect(70,224,500,78);ctx.clip();drawCue(ctx,design,1020,264,960,Math.PI,5.6);ctx.restore();
+  line(ctx,70,214,570,214,'#baa27450');
  }else if(kind==='table'){
   drawTable(ctx,design,70,42,500,250);
-  label(ctx,(TableFinish[design]??TableFinish.emerald).caption,30,324,12);
+  if(design==='slate-animated'){
+   for(const yy of [18,316])for(const x of [126,242,398,514]){
+    ctx.save();ctx.translate(x,yy);ctx.rotate(Math.PI/4);round(ctx,-10,-10,20,20,3,'#112334','#a1deef',2);round(ctx,-4,-4,8,8,1,'#b1e6f5');ctx.restore();
+   }
+   for(const yy of [25,309]){line(ctx,85,yy,555,yy,'#64c8dc80',3);line(ctx,85,yy,555,yy,'#c7e9ff',.8);}
+  }
  }else if(kind==='balls'){
   const positions=[[1,167,128],[10,288,112],[8,402,137],[0,260,232],[13,384,235]];
   for(const [id,x,y] of positions)drawBall(ctx,id,design,x,y,53);
-  label(ctx,design==='gold'?'GOLD INLAY / DARK STRIPES':design==='jewel'?'FACETED ENAMEL':design==='pastel'?'PEARLESCENT RESIN':'POLISHED RESIN',25,318,12);
+
  }else if(kind==='trick'&&layout){
   const x=52,y=36,tw=536,th=268;drawTable(ctx,'emerald',x,y,tw,th,false);
   const p=POCKETS[layout.pocket];
   circle(ctx,x+p.x/WIDTH*tw,y+p.y/HEIGHT*th,8,'#e3bc69','#fff0bb',2);
+  if(layout.zone){const z=layout.zone;circle(ctx,x+z.x/WIDTH*tw,y+z.y/HEIGHT*th,z.r/WIDTH*tw,'#8bdac140','#a9f3de',1.3);}
   for(const b of layout.positions)drawBall(ctx,b.id,'classic',x+b.x/WIDTH*tw,y+b.y/HEIGHT*th,7.3);
  }else if(kind==='mode'){
   if(design==='practice'){
@@ -116,6 +119,7 @@ function paint(ctx:CanvasRenderingContext2D,kind:Kind,design:string,layout?:Tric
 }
 export function PoolArtwork({kind,design,layout}:{kind:Kind;design:string;layout?:Trick}){
  const ref=useRef<HTMLCanvasElement>(null);
- useEffect(()=>{const ctx=ref.current?.getContext('2d');if(ctx)paint(ctx,kind,design,layout);},[kind,design,layout?.index]);
- return <canvas className="billiards-artwork" ref={ref} width={640} height={340} aria-hidden="true"/>;
+ const scale=kind==='hero'?3:kind==='trick'?1.5:2;
+ useEffect(()=>{const ctx=ref.current?.getContext('2d');if(ctx){ctx.setTransform(scale,0,0,scale,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';paint(ctx,kind,design,layout);}},[kind,design,layout?.index,scale]);
+ return <canvas className="billiards-artwork" ref={ref} width={640*scale} height={340*scale} aria-hidden="true"/>;
 }
