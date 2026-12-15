@@ -157,3 +157,28 @@
 .billiards-room[data-motion=true] .billiards-room-hero,.billiards-screen[data-motion=true] .billiards-title{animation:billiards-arrive .28s ease both}
 .billiards-room[data-motion=true] .billiards-room-tabs button:focus-visible,.billiards-screen button:focus-visible{outline:2px solid #f1d49a;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.billiards-room button:hover,.billiards-screen button:hover,.billiards-room .billiards-artwork{transform:none!important}}
+
+/* Prestige showroom: typography is HTML only; illustrations have their own visual space. */
+.billiards-collection{grid-template-columns:repeat(5,minmax(0,1fr))}
+.billiards-collection article{padding:10px;gap:6px}
+.billiards-showroom-art{min-height:110px}
+.billiards-showroom-art .billiards-artwork{object-fit:contain}
+.billiards-collection h3{line-height:1.15;overflow-wrap:anywhere}
+.billiards-prestige-tag{font-size:clamp(10px,.72vw,13px);color:#c0e8f7;letter-spacing:.06em}
+.billiards-collection article[data-prestige=true]{border-color:#9c9bcb;background:radial-gradient(ellipse at 30% 0%,#465476,#172b38 50%,#102722)}
+.billiards-collection article[data-prestige=true][data-equipped=true]{border-color:#c8f2f7;box-shadow:0 0 16px #89d9f032}
+.billiards-prestige-glimmer{pointer-events:none;position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+.billiards-prestige-glimmer:after{content:"";position:absolute;inset:-25% -60%;background:linear-gradient(115deg,transparent 42%,#c6ebff20 48%,#b4d7ff32 50%,transparent 56%);transform:translateX(-55%)}
+.billiards-prestige-glimmer i{position:absolute;width:6px;height:6px;border-radius:50%;background:#c9f3ff;box-shadow:0 0 7px 2px #8cd8ff;left:16%;top:22%;opacity:.5}
+.billiards-prestige-glimmer i:nth-child(2){left:83%;top:68%;background:#e2c6ff}
+.billiards-prestige-glimmer i:nth-child(3){left:70%;top:16%;width:4px;height:4px}
+@keyframes billiards-prestige-sweep{0%,25%{transform:translateX(-65%);opacity:0}45%{opacity:1}72%,100%{transform:translateX(65%);opacity:0}}
+@keyframes billiards-prestige-pulse{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:.8;transform:scale(1.2)}}
+.billiards-room[data-motion=true] .billiards-prestige-glimmer:after{animation:billiards-prestige-sweep 5.5s ease-in-out infinite}
+.billiards-room[data-motion=true] .billiards-prestige-glimmer i{animation:billiards-prestige-pulse 2.8s ease-in-out infinite}
+.billiards-room[data-motion=true] .billiards-prestige-glimmer i:nth-child(2){animation-delay:-.9s}
+.billiards-room[data-motion=true] .billiards-prestige-glimmer i:nth-child(3){animation-delay:-1.6s}
+.billiards-room .billiards-level[data-legacy=true]{border-color:#aa9760}
+.billiards-room .billiards-level[data-complete=true]{border-color:#9dd6e3;background:radial-gradient(ellipse at top,#42576a,#183c36)}
+@media(max-width:1100px){.billiards-collection{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.billiards-prestige-glimmer:after,.billiards-prestige-glimmer i{animation:none!important}}
