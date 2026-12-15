@@ -418,7 +418,8 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
   if(w.landmarkBridge!==undefined){const bridge=decodeBridge(next,w.landmarkBridge);if(bridge===undefined)return null;next.landmarkBridge=bridge;}else if(next.size===OPEN_WORLD_SIZE){next.landmarkBridge=chooseBridgeSite(next);}
   if(w.landmarkDam!==undefined){const dam=decodeDam(next,w.landmarkDam);if(dam===undefined)return null;next.landmarkDam=dam;}else if(next.size===OPEN_WORLD_SIZE){next=ensureDamSite(next);}
   const hydro=next.city.filter(l=>l.kind==='landmark-hydro-plant');if(damComplete(next.landmarkDam)?hydro.length!==1||cellKey(hydro[0])!==cellKey(damPowerCell(next.landmarkDam!)):hydro.length!==0)return null;
-  if(w.landmarkHub!==undefined){const hub=decodeHub(next,w.landmarkHub);if(hub===undefined)return null;next.landmarkHub=hub;}else if(next.size===OPEN_WORLD_SIZE){next=ensureHubSite(next);}
+  if(w.landmarkHub!==undefined){const hub=decodeHub(next,w.landmarkHub);if(hub===undefined)return null;next.landmarkHub=hub;}
+  if(next.size>WORLD_SIZE&&!next.landmarkHub)next=ensureHubSite(next);
   const hubs=next.city.filter(l=>l.kind==='landmark-freight-hub');if(hubComplete(next.landmarkHub)?hubs.length!==1||cellKey(hubs[0])!==cellKey(next.landmarkHub!):hubs.length!==0)return null;
   return restoreIndustryFrontage(next);
  }catch{return null;}

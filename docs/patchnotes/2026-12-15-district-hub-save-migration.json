@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Freight Hub for existing cities",
+      "titleDe": "Frachtzentrum in bestehenden Städten",
+      "description": "Existing cities retry missing depot sites, retain compatible public tracks and can survey a blocked site without automatic demolition.",
+      "descriptionDe": "Bestehende Städte suchen fehlende Depotstandorte erneut, behalten passende öffentliche Gleise und erhalten bei Platzmangel einen Standortvorschlag ohne automatischen Abriss."
+    }
+  ]
+}

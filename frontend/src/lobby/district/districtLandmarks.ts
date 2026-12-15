@@ -201,21 +201,51 @@ function validHub(w:World,h:HubSite){
  if(!Number.isInteger(h.x)||!Number.isInteger(h.z)||h.rotation!==0&&h.rotation!==3||w.size<=60)return false;
  return hubSiteCells(h).every(c=>c.x>=1&&c.z>=1&&c.x<w.size-1&&c.z<w.size-1&&!bridgeReserved(w,c)&&!damReserved(w,c)&&cellTerrain(w,c).buildable&&(hubOnAxis(h,c)?isPublicRail(c,w.size):!isPublicRoute(c,w.size)));
 }
-function hubVacant(w:World,h:HubSite,done=false){
- const key=cellKey(h);
- if(w.city.some(l=>hubReserved({landmarkHub:h},l)&&!(done&&cellKey(l)===key&&l.kind==='landmark-freight-hub')))return false;
- if(w.zones?.some(z=>hubReserved({landmarkHub:h},z)))return false;
- return !w.construction?.some(o=>{const l=o.lot;return (l.kind==='farm'?farmCells(l):isRailStation(l.kind)?stationLots(l):[l]).some(c=>hubReserved({landmarkHub:h},c));});
+// Existing plain rail on the public through-track is compatible. Neither
+// a level crossing nor an integrated platform may disappear under the hall.
+function hubCompatibleRail(w:World,h:HubSite,l:Lot){
+ return l.kind==='rail-track'&&!l.platform&&!l.level&&hubOnAxis(h,l)&&isPublicRail(l,w.size);
 }
-export function chooseHubSite(w:World):HubSite|null{
- const candidates:HubSite[]=[];
+function hubBlockerIndex(w:World){
+ const lots=new Map<string,Lot[]>(),other=new Set<string>();
+ const key=(c:Cell)=>c.x+':'+c.z;
+ for(const l of w.city){const k=key(l);let list=lots.get(k);if(!list){list=[];lots.set(k,list);}list.push(l);}
+ for(const z of w.zones??[])other.add(key(z));
+ for(const o of w.construction??[]){const l=o.lot;for(const c of l.kind==='farm'?farmCells(l):isRailStation(l.kind)?stationLots(l):[l])other.add(key(c));}
+ return {lots,other};
+}
+function hubBlockedCells(w:World,h:HubSite,index:ReturnType<typeof hubBlockerIndex>,done=false){
+ return hubSiteCells(h).filter(c=>{
+  const k=cellKey(c);
+  return index.other.has(k)||index.lots.get(k)?.some(l=>!hubCompatibleRail(w,h,l)&&!(done&&!l.level&&k===cellKey(h)&&l.kind==='landmark-freight-hub'));
+ });
+}
+function hubVacant(w:World,h:HubSite,done=false){
+ return hubBlockedCells(w,h,hubBlockerIndex(w),done).length===0;
+}
+export type HubSurvey={site:HubSite;blocked:Cell[]};
+export function surveyHubSite(w:World):HubSurvey|null{
+ if(w.size<=60)return null;
+ const index=hubBlockerIndex(w);let best:HubSurvey|null=null,bestScore=Infinity;
  for(const t of externalRailLots(w.size))for(const rotation of [0,3] as const){
   const h:HubSite={x:t.x+(rotation===3?2:0),z:t.z+(rotation===0?2:0),rotation,funded:false,paused:false,materials:0,industrial:0,rules:{}};
-  if(validHub(w,h)&&hubVacant(w,h))candidates.push(h);
+  if(!validHub(w,h))continue;
+  const blocked=hubBlockedCells(w,h,index);
+  // Always prefer vacant land. Otherwise propose the least disruptive
+  // clearance site, but never reserve it or alter a saved city automatically.
+  const score=blocked.length*10000+new Set(hubSiteCells(h).map(t=>parcelOf(t,parcelSize(w)))).size*100-(h.x+h.z);
+  if(score<bestScore){best={site:h,blocked};bestScore=score;}
  }
- return candidates.sort((a,b)=>{const score=(h:HubSite)=>new Set(hubSiteCells(h).map(t=>parcelOf(t,parcelSize(w)))).size*100-(h.x+h.z);return score(a)-score(b);})[0]??null;
+ return best;
 }
-export const ensureHubSite=(w:World):World=>w.landmarkHub===undefined?{...w,landmarkHub:chooseHubSite(w)}:w;
+export function chooseHubSite(w:World):HubSite|null{
+ const survey=surveyHubSite(w);return survey&&!survey.blocked.length?survey.site:null;
+}
+export function ensureHubSite(w:World):World{
+ if(w.landmarkHub)return w;
+ const site=chooseHubSite(w);
+ return site||w.landmarkHub===undefined?{...w,landmarkHub:site}:w;
+}
 export function decodeHub(w:World,raw:unknown):HubSite|null|undefined{
  if(raw===null)return null;if(!raw||typeof raw!=='object')return undefined;
  const h=raw as HubSite;

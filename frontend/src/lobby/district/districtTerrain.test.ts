@@ -1,6 +1,6 @@
 import {DistrictRail,railNetwork,railPlan,hubRailReady} from './districtRail';
 import type {Lot} from './districtModel';
-import {HUB_ID,HUB_COST,hubCenter,hubComplete,fundHub,hubRule,setHubRule,hubReserved} from './districtLandmarks';
+import {HUB_ID,HUB_COST,hubCenter,hubComplete,fundHub,hubRule,setHubRule,hubReserved,ensureHubSite,surveyHubSite} from './districtLandmarks';
 import {externalRailLots,hubSiteCells,networkCity,NEIGHBORS,isPublicRoute} from './districtModel';
 import {BRIDGE_COST,BRIDGE_GOODS,BRIDGE_ID,bridgeCells,bridgeComplete,fundBridge,DAM_COST,DAM_GOODS,DAM_ID,damCells,damPowerCell,damComplete,fundDam} from './districtLandmarks';
 import {CHAPTERS} from './districtChapters';
@@ -17,6 +17,18 @@ describe('Beyond the Horizon',()=>{
  it('reserves an intact public through-track and rejects road construction shipments to the hub',()=>{
   const base=newWorld('career',8721),h=base.landmarkHub;if(!h)throw Error('missing public rail hub site');
   const w:World={...base,chapter:7,cash:30000,parcels:Array.from({length:25},(_,i)=>i),chapterGoals:CHAPTERS.slice(0,7).flatMap<ChapterGoalId>(c=>c.goals.map(g=>g.id))};
+  // Previously failed migrations are retried. Compatible saved public tracks
+  // are retained, and occupied sites are only proposed, never bulldozed.
+  const savedTrack=externalRailLots(w.size).filter(l=>hubReserved(w,l));
+  const recovered=decodeWorld(JSON.stringify({...w,landmarkHub:null,city:savedTrack}),'career');
+  expect(recovered?.landmarkHub).toEqual(h);
+  expect(recovered?.city).toEqual(savedTrack);
+  const old=decodeWorld(JSON.stringify({...w,landmarkHub:null}),'career');
+  expect(old?.landmarkHub).toEqual(h);
+  const blocked:World={...w,landmarkHub:null,city:Array.from({length:35*35},(_,i)=>({x:i%35+1,z:Math.floor(i/35)+1})).filter(c=>!isPublicRoute(c,w.size)&&cellTerrain(w,c).buildable).map(c=>({...c,kind:'road',rotation:0}))};
+  expect(surveyHubSite(blocked)?.blocked.length).toBeGreaterThan(0);
+  expect(ensureHubSite(blocked)).toBe(blocked);
+  expect(ensureHubSite({...blocked,city:[]}).landmarkHub).toEqual(h);
   expect(fundHub(w,false)).toBe(w);
   expect(fundHub({...w,chapter:6},true).landmarkHub?.funded).toBe(false);
   const funded=fundHub(w,true);expect(funded.cash).toBe(w.cash-HUB_COST);
