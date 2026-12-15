@@ -405,7 +405,7 @@ function App() {
        : <button className="chill-exit" onClick={()=>sendLoungeCommand('lounge.close')}>{t.back}</button>}
    </header>
    <div className="chill-content">
-    {showingBilliards&&singularityKey ? <BilliardsScreen key={singularityKey} language={language} onExit={()=>setBilliardsOpen(false)}/>
+    {showingBilliards&&singularityKey ? <BilliardsScreen key={singularityKey} language={language} animations={snapshot?.animationsEnabled??true} soundEnabled={snapshot?.soundEnabled??true} onExit={()=>setBilliardsOpen(false)}/>
       : showingSingularity&&singularityKey ? <SingularityScreen key={singularityKey} profileKey={singularityKey} language={language} animations={snapshot?.animationsEnabled??true}/>
       : snapshot?.jewels ? <JewelsScreen key={snapshot.jewels.session} state={snapshot.jewels} language={language} commands={jewelCommands} animations={snapshot.animationsEnabled}/>
       : snapshot?.chess ? <ChessScreen key={snapshot.chess.session} state={snapshot.chess} language={language} commands={chessCommands} animations={snapshot.animationsEnabled}/>
