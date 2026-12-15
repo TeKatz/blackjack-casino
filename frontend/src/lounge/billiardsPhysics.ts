@@ -25,7 +25,7 @@ export function rack(mode:'practice'|'eight'|'nine'='practice'):Table{
   for(let row=0;row<5;row++){const count=3-Math.abs(row-2);for(let j=0;j<count;j++)balls.push(make(ids[index++],WIDTH*.73+row*spacing*Math.sqrt(3)/2,HEIGHT/2+(j-(count-1)/2)*spacing));}
   return {balls,shots:0,scratches:0,moving:false,needsCue:false};
  }
- const balls=[make(0,WIDTH*.25,HEIGHT/2)],ids=[1,10,2,11,8,3,4,12,5,13,14,6,15,7,9],spacing=2*RADIUS+.08;
+ const balls=[make(0,WIDTH*.25,HEIGHT/2)],ids=[1,10,2,11,8,3,4,12,5,13,7,6,15,14,9],spacing=2*RADIUS+.08;
  let i=0;
  for(let row=0;row<5;row++)for(let j=0;j<=row;j++)balls.push(make(ids[i++],WIDTH*.73+row*spacing*Math.sqrt(3)/2,HEIGHT/2+(j-row/2)*spacing));
  return {balls,shots:0,scratches:0,moving:false,needsCue:false};

@@ -7,6 +7,7 @@ const state=(balls:Ball[]):Table=>({balls,shots:0,scratches:0,moving:balls.some(
 describe('Midnight Billiards physics',()=>{
  it('racks sixteen separated balls and transfers a fast head-on impulse without passing through',()=>{
   const r=rack();expect(r.balls).toHaveLength(16);expect(new Set(r.balls.map(b=>b.id)).size).toBe(16);
+  expect(r.balls[5].id).toBe(8);expect(r.balls[11].id).toBeLessThan(8);expect(r.balls[15].id).toBeGreaterThan(8);
   for(let i=0;i<r.balls.length;i++)for(let j=i+1;j<r.balls.length;j++)expect(Math.hypot(r.balls[i].x-r.balls[j].x,r.balls[i].y-r.balls[j].y)).toBeGreaterThanOrEqual(2*RADIUS);
   const a=ball(0,100,250,MAX_SPEED),b=ball(1,126,250),t=state([a,b]);
   step(t);expect(a.x).toBeLessThan(b.x);expect(b.vx).toBeGreaterThan(1500);expect(a.vx).toBeLessThan(100);
