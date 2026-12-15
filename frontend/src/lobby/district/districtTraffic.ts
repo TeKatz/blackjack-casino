@@ -93,7 +93,7 @@ export function routeTime(graph:TrafficGraph,route:readonly string[]):number{
  let time=0;for(let i=1;i<route.length;i++)time+=.5*travelCost(graph.roads.get(route[i-1])!)+.5*travelCost(graph.roads.get(route[i])!);return time;
 }
 type Segment={key:string;claim:string;points:Point[];elevations:number[];lengths:number[];length:number;incoming:Point;outgoing:Point;speed:number};
-type Trip={origin:Lot;destination:Lot;route:readonly string[];kind:VehicleKind;cargo?:Shipment;service?:ServiceKind;bus?:{key:string;riders:number;signature?:string;stops?:readonly number[];color?:string}};
+type Trip={origin:Lot;destination:Lot;route:readonly string[];kind:VehicleKind;cargo?:Shipment;service?:ServiceKind;bus?:{key:string;riders:number;signature?:string;stops?:readonly number[];tint?:readonly [number,number,number]}};
 export type FreightTrip=Trip&{cargo:Shipment};
 export type FreightHooks={next:(graph:TrafficGraph,active:readonly Shipment[])=>FreightTrip|null;arrived:(cargo:Shipment)=>void};
 function connection(graph:TrafficGraph,a:Stop,b:Stop):readonly string[]|null{
@@ -180,7 +180,7 @@ function pose(a:Pick<Agent,'id'|'kind'|'segments'|'index'|'progress'|'service'|'
  const s=a.segments[a.index],d=Math.max(0,Math.min(s.length,a.progress));let i=1;while(i<s.lengths.length-1&&s.lengths[i]<d)i++;
  const p=s.points[i-1],q=s.points[i],t=(d-s.lengths[i-1])/Math.max(.000001,s.lengths[i]-s.lengths[i-1]);
  const dx=q.x-p.x,dz=q.z-p.z,dy=s.elevations[i]-s.elevations[i-1],horizontal=Math.max(.000001,dx*dx+dz*dz);
- return {id:a.id,kind:a.kind,model:a.bus?'city-bus':vehicleModel(a.kind,a.id),service:a.service,...(a.bus?{bus:true}:{}),x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,elevation:s.elevations[i-1]+dy*t,slopeX:dy===0?0:dy*dx/horizontal,slopeZ:dy===0?0:dy*dz/horizontal,turn:-Math.atan2(q.x-p.x,q.z-p.z)/(Math.PI/2),tint:a.bus?.color?([1,3,5].map(i=>parseInt(a.bus!.color!.slice(i,i+2),16)/255) as [number,number,number]):a.bus?[1,1,1]:a.service?SERVICE_RULES[a.service].tint:colors[a.id%colors.length]};
+ return {id:a.id,kind:a.kind,model:a.bus?'city-bus':vehicleModel(a.kind,a.id),service:a.service,...(a.bus?{bus:true}:{}),x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,elevation:s.elevations[i-1]+dy*t,slopeX:dy===0?0:dy*dx/horizontal,slopeZ:dy===0?0:dy*dz/horizontal,turn:-Math.atan2(q.x-p.x,q.z-p.z)/(Math.PI/2),tint:a.bus?.tint??(a.bus?[1,1,1]:a.service?SERVICE_RULES[a.service].tint:colors[a.id%colors.length])};
 }
 function lerpPose(a:VehiclePose,b:VehiclePose,t:number):VehiclePose{
  // Pausing synchronizes both snapshots. Preserve the exact pose on resume,
@@ -341,7 +341,7 @@ export class DistrictTraffic{
   if(!this.busLines.length||this.busClock<Math.max(.55,1.6/Math.sqrt(Math.max(1,this.busLimit/6)))||occupied.size>=this.busLimit)return null;
   for(let i=0;i<this.busLines.length;i++){const line=this.busLines[this.busCursor++%this.busLines.length];if(occupied.has(line.key))continue;
    const reverse=this.busDirections.get(line.key)??false;
-   return {origin:reverse?line.to:line.from,destination:reverse?line.from:line.to,route:reverse?line.reverse:line.route,kind:'delivery',bus:{key:line.key,riders:line.riders,signature:line.signature,color:line.color,stops:line.stopIndices?(reverse?[...line.stopIndices].reverse().map(i=>line.route.length-1-i):line.stopIndices).slice(1,-1):undefined}};
+   return {origin:reverse?line.to:line.from,destination:reverse?line.from:line.to,route:reverse?line.reverse:line.route,kind:'delivery',bus:{key:line.key,riders:line.riders,signature:line.signature,tint:line.color?([1,3,5].map(i=>parseInt(line.color!.slice(i,i+2),16)/255) as [number,number,number]):undefined,stops:line.stopIndices?(reverse?[...line.stopIndices].reverse().map(i=>line.route.length-1-i):line.stopIndices).slice(1,-1):undefined}};
   }
   return null;
  }

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Public transport route editor",
+      "titleDe": "ÖPNV-Linienplaner",
+      "description": "Click bus stops to create saved multi-stop routes with colors, names and a dashed street preview. Buses follow the selected order, stop along the way and revalidate after road changes. Automatic routing remains available.",
+      "descriptionDe": "Haltestellen anklicken, Linien mit Namen und Farben speichern und die gestrichelte Straßenvorschau nutzen. Busse folgen der Haltestellenfolge und prüfen Straßenänderungen. Automatische Linien bleiben verfügbar."
+    },
+    {
+      "category": "fix",
+      "title": "Bus exchange line recognition",
+      "titleDe": "Linienerkennung am Busbahnhof",
+      "description": "Central Bus Exchange now recognizes two active lines anywhere in the city, using the same passenger plan as the simulation.",
+      "descriptionDe": "Der zentrale Busbahnhof erkennt zwei aktive Linien im gesamten Stadtgebiet anhand desselben Linienplans wie die Simulation."
+    }
+  ]
+}

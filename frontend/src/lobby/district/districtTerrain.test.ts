@@ -1,3 +1,5 @@
+import {busPlan,busTopology,resolveBusRoute,updateBusNetwork} from './districtBus';
+import {earlyBusLines} from './districtEarlyLandmarks';
 import {EARLY_LANDMARKS} from './districtModel';
 import {earlyReserved,earlyComplete,fundEarly,advanceEarly,recordObservatoryVisit,removeEarlySite} from './districtEarlyLandmarks';
 import {DistrictRail,railNetwork,railPlan,hubRailReady} from './districtRail';
@@ -16,6 +18,18 @@ import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,WATER_DEPTH,parcelSize,parce
 import {cameraBasis,at,ROAD_LEVEL_HEIGHT,roadNeighbor,cellKey} from './districtModel';
 import {waterSite} from './districtWaterNetwork';
 describe('Beyond the Horizon',()=>{
+ it('persists ordered multi-stop lines, counts distant city routes and suspends broken routes',()=>{
+  const base=newWorld('sandbox',8721),city:Lot[]=[...Array.from({length:18},(_,i):Lot=>({x:76+i,z:80,kind:'road',rotation:0})),...[77,83,91].map((x):Lot=>({x,z:81,kind:'bus-stop',rotation:0}))];
+  const w:World={...base,city},network={mode:'manual' as const,lines:[{id:'b1',name:'Central',color:'#4fd6c7',enabled:true,stops:['77:81','83:81','91:81']},{id:'b2',name:'Local',color:'#60a5fa',enabled:true,stops:['77:81','83:81']}]};
+  const managed=updateBusNetwork(w,network),topology=busTopology(managed),r=resolveBusRoute(topology,network.lines[0].stops);
+  expect(r.valid).toBe(true);expect(r.stopIndices).toHaveLength(3);expect(r.stopIndices[1]).toBeGreaterThan(0);
+  expect(r.route.every((k,i)=>i===0||topology.graph.roads.get(r.route[i-1])!.neighbors.includes(k))).toBe(true);
+  const plan=busPlan(managed,metrics(managed).population);expect(plan.lines).toHaveLength(2);expect(earlyBusLines({x:140,z:140},plan.lines)).toBe(2);
+  expect(decodeWorld(JSON.stringify(managed),'sandbox')).toEqual(managed);
+  const broken={...managed,city:city.filter(l=>l.x!==80||l.z!==80)};
+  expect(busPlan(broken,metrics(broken).population).lines).toHaveLength(0);
+  expect(decodeWorld(JSON.stringify(broken),'sandbox')?.busNetwork).toEqual(network);
+ });
  it('places six unique civic sites manually, migrates old reservations and protects paid projects',()=>{
   const base=newWorld('sandbox',8721);expect(base.landmarkEarly).toEqual({});
   const old={...base,landmarkEarly:{'landmark-market-square':{x:90,z:90,paid:0,progress:0}}};
