@@ -63,7 +63,7 @@ export function decodeEarly(w:World,raw:unknown):EarlyState|null{
   if(value===null){result[p.id]=null;continue;}
   if(!value||typeof value!=='object')return null;
   const s=value as EarlySite,done=earlyComplete(p.id,s),first=p.id==='landmark-observatory'?1200:p.cost;
-  if(!Number.isFinite(s.paid)||![0,first,p.cost].includes(s.paid)||!Number.isFinite(s.progress)||s.progress<0||s.progress>p.duration||s.paid===0&&s.progress!==0||s.paid<p.cost&&s.progress>p.duration/2||s.progress===p.duration!==done||s.completedAt!==undefined&&(!done||!Number.isFinite(s.completedAt)||s.completedAt<0||s.completedAt>w.seconds)||s.visits!==undefined&&(p.id!=='landmark-observatory'||!done||!Number.isSafeInteger(s.visits)||s.visits<0||s.visits>1e9)||!validSite({...w,landmarkEarly:result},p.id,s,used,done))return null;
+  if(!Number.isFinite(s.paid)||![0,first,p.cost].includes(s.paid)||!Number.isFinite(s.progress)||s.progress<0||s.progress>p.duration||s.paid===0&&s.progress!==0||s.paid<p.cost&&s.progress>p.duration/2||(s.progress===p.duration)!==done||s.completedAt!==undefined&&(!done||!Number.isFinite(s.completedAt)||s.completedAt<0||s.completedAt>w.seconds)||s.visits!==undefined&&(p.id!=='landmark-observatory'||!done||!Number.isSafeInteger(s.visits)||s.visits<0||s.visits>1e9)||!validSite({...w,landmarkEarly:result},p.id,s,used,done))return null;
   if(s.paid>0&&!earlyOwns(w,p.id,s))return null;
   if(done&&at(w.city,s)?.kind!==p.id)return null;
   result[p.id]={x:s.x,z:s.z,paid:s.paid,progress:s.progress,...(s.completedAt!==undefined?{completedAt:s.completedAt}:{}),...(s.visits!==undefined?{visits:s.visits}:{})};
@@ -79,7 +79,7 @@ export function earlyRequirements(w:World,id:EarlyId,m:Pick<Metrics,'population'
  let water=true,buses=0;
  if(id==='landmark-botanical-garden'){
   const graph=trafficGraph(networkCity(city,w.size)),groups=new Set(roads.map(k=>graph.roads.get(k)?.component).filter(v=>v!==undefined));
-  water=city.some(l=>isUtility(l.kind)&&UTILITY_RULES[l.kind].water>0&&(m.utilities.facilities.get(cellKey(l))?.capacity.water??0)>0&&accessRoadKeys(city,l).some(k=>groups.has(graph.roads.get(k)?.component)));
+  water=city.some(l=>isUtility(l.kind)&&UTILITY_RULES[l.kind].water>0&&(m.utilities.facilities.get(cellKey(l))?.capacity.water??0)>0&&accessRoadKeys(city,l).some(k=>(()=>{const component=graph.roads.get(k)?.component;return component!==undefined&&groups.has(component);})()));
  }
  if(id==='landmark-bus-exchange')buses=earlyBusLines(s,lines??busPlan(w,m.population).lines);
  return {owned,road,water,buses,ready:owned&&road&&water&&(id!=='landmark-bus-exchange'||buses>=2)};
@@ -105,6 +105,6 @@ export function advanceEarly(w:World,m:Pick<Metrics,'population'|'utilities'>,dt
  return next;
 }
 export function recordObservatoryVisit(w:World,c:Cell):World{
- const s=w.landmarkEarly?.['landmark-observatory'];if(!s||!earlyComplete('landmark-observatory',s)||key(s)!==key(c)||!at(w.city,s)||!accessRoadKeys(w.city,at(w.city,s)!).length)return w;
+ const s=w.landmarkEarly?.['landmark-observatory'];if(!s||!earlyComplete('landmark-observatory',s)||key(s)!==key(c)||at(w.city,s)?.kind!=='landmark-observatory'||!accessRoadKeys(w.city,at(w.city,s)!).length)return w;
  return {...w,cash:w.mode==='career'?Math.min(1e9,w.cash+3):w.cash,landmarkEarly:{...w.landmarkEarly,'landmark-observatory':{...s,visits:Math.min(1e9,(s.visits??0)+1)}}};
 }

@@ -138,6 +138,7 @@ export function stepMarket(city:City,population:number,employed:number,state:Mar
    for(const g of GOODS){const target=desired[g]*salesScale*dt;const assistance=n.access===1?Math.max(0,target-inv.input[g])*clamp(starterRetail):0;inv.input[g]+=assistance;actual.imports[g]+=assistance/dt;const sold=Math.min(inv.input[g],target);inv.input[g]-=sold;actual.sold[g]+=sold/dt;}
   }else if(!n.recipe.warehouse){
    let factor=(local?.get(n.key)??staffing)*n.access*n.bonus*(utilityFactors?.get(n.key)??1);
+    if(n.lot.kind==='landmark-quarry'&&n.access<1)factor=0;
    for(const g of GOODS)if(n.recipe.input[g])factor=Math.min(factor,inv.input[g]/(n.recipe.input[g]*dt));
    // A full co-product buffer must not stop all other production. Allocate
    // operating time to outputs with room; never delete existing inventory.

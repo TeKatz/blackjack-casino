@@ -211,7 +211,64 @@ function freightHubModel(stage:number){
  }
  return b.result();
 }
+// Distinct civic models share a single tile-aligned footprint per project.
+function civicBase(b:MeshBuilder,side=3,color='concrete'){b.box(0,0,0,side-.04,.20,side-.04,color);}
+function civicTree(b:MeshBuilder,x:number,z:number,y=.20,scale=1){
+ b.cylinder(x,y,z,.045*scale,.35*scale,'woodEdge',.032*scale,6);
+ b.cylinder(x,y+.22*scale,z,.22*scale,.30*scale,'green',.09*scale,7);
+ b.cylinder(x,y+.44*scale,z,.14*scale,.16*scale,'green',.02*scale,7);
+}
+function earlyMarket(){const b=new MeshBuilder();civicBase(b);
+ for(const x of [-1.17,0,1.17])for(const z of [-1.17,0,1.17]){if(x===0&&z===0)continue;b.box(x,.201,z,.88,.025,.88,'lightConcrete');}
+ b.cylinder(0,.20,0,.50,.13,'lightConcrete',.50,12);b.cylinder(0,.333,0,.41,.018,'blue',.41,12);b.cylinder(0,.35,0,.075,.36,'concrete',.075,8);b.cylinder(0,.71,0,.19,.075,'lightConcrete',.11,8);
+ for(const z of [-1.02,1.02])for(const x of [-.84,.84]){
+  b.box(x,.21,z,.52,.28,.35,'wood');for(const dx of [-.22,.22])for(const dz of [-.14,.14])b.box(x+dx,.21,z+dz,.032,.58,.032,'woodEdge');
+  for(let i=0;i<5;i++){const dx=(i-2)*.116;b.box(x+dx,.79,z,.113,.035,.49,i%2?'white':z<0?'red':'teal');}
+ }
+ for(const x of [-1.30,1.30])civicTree(b,x,0,.20,.75);return b.result();}
+function historicTower(){const b=new MeshBuilder();civicBase(b,1);
+ b.cylinder(0,.20,0,.25,.20,'lightConcrete',.23,12);b.cylinder(0,.40,0,.19,.74,'woodEdge',.22,10);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;b.box(Math.cos(a)*.215,.63,Math.sin(a)*.215,.065,.16,.065,'dark');}
+ b.cylinder(0,1.14,0,.28,.12,'lightConcrete',.40,12);b.cylinder(0,1.26,0,.40,.42,'teal',.40,12);
+ b.cylinder(0,1.68,0,.44,.10,'roof',.31,12);b.cylinder(0,1.78,0,.31,.23,'roof',.015,12);b.box(0,.20,.23,.13,.25,.04,'dark');return b.result();}
+function earlyGarden(){const b=new MeshBuilder();civicBase(b,3,'green');
+ b.box(0,.201,0,2.88,.025,.22,'lightConcrete');b.box(0,.201,0,.22,.025,2.88,'lightConcrete');
+ for(const x of [-.89,.89])for(const z of [-.89,.89]){b.box(x,.205,z,.77,.04,.77,'woodEdge');b.box(x,.247,z,.68,.025,.68,'green');}
+ b.box(0,.22,-.78,1.32,.37,.78,'glass');for(const x of [-.67,-.34,0,.34,.67]){b.box(x,.22,-.78,.035,.41,.82,'steel');}
+ b.face([[-.69,.59,-1.19],[.69,.59,-1.19],[.69,.88,-.78],[-.69,.88,-.78]],'glass');b.face([[-.69,.88,-.78],[.69,.88,-.78],[.69,.59,-.37],[-.69,.59,-.37]],'glass');
+ b.box(0,.88,-.78,1.42,.035,.04,'steel');b.box(0,.22,-.36,.22,.31,.04,'dark');
+ b.cylinder(0,.21,.76,.35,.08,'lightConcrete',.35,12);b.cylinder(0,.292,.76,.30,.015,'blue',.30,12);
+ return b.result();}
+function gardenTree(){const b=new MeshBuilder();civicTree(b,0,0,0,1);return b.result();}
+function panorama(){const b=new MeshBuilder();civicBase(b,3,'concrete');
+ for(const x of [-.48,.48])for(const z of [-.48,.48]){b.box(x,.20,z,.24,.14,.24,'lightConcrete');b.box(x,.34,z,.15,1.94,.15,'woodEdge');}
+ for(let i=0;i<6;i++)b.box(0,.25+i*.27,.49-i*.13,.43,.075,.32,'wood');
+ b.box(0,2.24,0,1.58,.13,1.58,'wood');
+ for(const z of [-.75,.75])b.box(0,2.37,z,1.58,.25,.055,'steel');for(const x of [-.75,.75])b.box(x,2.37,0,.055,.25,1.58,'steel');
+ for(const x of [-.62,.62])for(const z of [-.62,.62])b.box(x,2.37,z,.075,.68,.075,'woodEdge');
+ b.box(0,3.05,0,1.74,.12,1.74,'roof');b.cylinder(0,3.17,0,.40,.09,'steel',.29,8);
+ b.box(.92,.20,.88,.65,.36,.53,'lightConcrete');b.box(.92,.56,.88,.73,.08,.61,'roof');return b.result();}
+function busExchange(){const b=new MeshBuilder();civicBase(b);
+ for(const z of [-.96,0,.96]){
+  b.box(0,.201,z,2.84,.025,.60,'dark');for(const x of [-.98,-.28,.42,1.12])b.box(x,.227,z,.35,.009,.025,'white');
+  b.box(0,.23,z+.37,2.66,.08,.20,'lightConcrete');
+  for(const x of [-1.04,0,1.04])b.box(x,.31,z+.37,.055,.52,.065,'steel');
+  b.box(0,.83,z+.37,2.70,.065,.32,'teal');
+ }
+ b.box(-1.18,.23,-1.13,.37,.45,.42,'lightConcrete');b.box(-1.18,.68,-1.13,.43,.07,.49,'roof');
+ b.box(1.23,.23,-1.18,.09,.66,.08,'steel');b.box(1.23,.78,-1.18,.23,.14,.06,'blue');return b.result();}
+function quarry(){const b=new MeshBuilder();
+ // Terraced stone walls, an exposed central excavation, and loading bins.
+ b.box(0,0,0,2.96,.14,2.96,'joint');
+ for(const z of [-1.12,1.12]){b.box(0,.14,z,2.85,.30,.68,'concrete');b.box(0,.44,z,2.85,.17,.34,'lightConcrete');}
+ for(const x of [-1.15,1.15]){b.box(x,.14,0,.56,.25,1.56,'concrete');b.box(x,.39,0,.31,.16,1.56,'lightConcrete');}
+ b.box(0,.145,0,1.66,.04,1.36,'woodEdge');
+ for(let i=0;i<7;i++){const x=((i*7)%11-5)*.11,z=((i*3)%9-4)*.11;b.cylinder(x,.19,z,.13+(i%3)*.035,.10+(i%2)*.11,'lightConcrete',.06,5);}
+ b.box(.87,.60,-.94,.70,.38,.48,'teal');b.box(.87,.98,-.94,.76,.07,.54,'roof');
+ for(let i=0;i<6;i++)b.box(-.58+i*.21,.19+i*.085,.15,.25,.085,.29,'steel');
+ b.box(.77,.14,.57,.60,.24,.52,'yellow');b.box(.77,.38,.57,.38,.21,.37,'dark');return b.result();}
+function civicConstruction(){const b=new MeshBuilder();civicBase(b,1,'joint');b.box(-.20,.20,0,.25,.22,.45,'blue');b.box(.22,.20,.14,.22,.16,.22,'wood');for(const x of [-.42,.42])for(const z of [-.42,.42])b.box(x,.20,z,.035,.20,.035,'yellow');return b.result();}
 const cache=new Map<string,ReturnType<MeshBuilder['result']>>();
-const factories:Record<string,()=>ReturnType<MeshBuilder['result']>>={'waterfront-pier':leisure,'ferry-terminal':passenger,'metro-power':power,'metro-site-power':power,'district-shore-leisure-link':()=>gangway(true),'district-shore-service-link':()=>gangway(false),'district-shore-leisure-head':()=>head(true),'district-shore-service-head':()=>head(false),'district-concrete-pad':slab,'district-bridge-pier':bridgePier,'district-bridge-marker':bridgeMarker,'landmark-hydro-plant':hydroPlant,'landmark-freight-hub':()=>freightHubModel(2),'district-hub-yard':()=>freightHubModel(0),'district-hub-frame':()=>freightHubModel(1),'district-dam-foundation':()=>damWall(0),'district-dam-wall':()=>damWall(1),'district-dam-spillway':()=>damWall(1,true),'district-dam-complete':()=>damWall(2),'district-dam-spillway-complete':()=>damWall(2,true),'district-dam-abutment':()=>damWall(2,false,true),'district-dam-preview':damPreview,'district-bridge-build-deck':bridgeBuildDeck,'district-bridge-preview':()=>bridgeArch(12,true),...Object.fromEntries(Array.from({length:21},(_,i)=>[ 'district-bridge-arch-'+(i+4),()=>bridgeArch(i+4)]))};
+const factories:Record<string,()=>ReturnType<MeshBuilder['result']>>={'landmark-market-square':earlyMarket,'landmark-water-tower':historicTower,'landmark-botanical-garden':earlyGarden,'landmark-observatory':panorama,'landmark-bus-exchange':busExchange,'landmark-quarry':quarry,'district-early-garden-tree':gardenTree,'district-early-construction':civicConstruction,'waterfront-pier':leisure,'ferry-terminal':passenger,'metro-power':power,'metro-site-power':power,'district-shore-leisure-link':()=>gangway(true),'district-shore-service-link':()=>gangway(false),'district-shore-leisure-head':()=>head(true),'district-shore-service-head':()=>head(false),'district-concrete-pad':slab,'district-bridge-pier':bridgePier,'district-bridge-marker':bridgeMarker,'landmark-hydro-plant':hydroPlant,'landmark-freight-hub':()=>freightHubModel(2),'district-hub-yard':()=>freightHubModel(0),'district-hub-frame':()=>freightHubModel(1),'district-dam-foundation':()=>damWall(0),'district-dam-wall':()=>damWall(1),'district-dam-spillway':()=>damWall(1,true),'district-dam-complete':()=>damWall(2),'district-dam-spillway-complete':()=>damWall(2,true),'district-dam-abutment':()=>damWall(2,false,true),'district-dam-preview':damPreview,'district-bridge-build-deck':bridgeBuildDeck,'district-bridge-preview':()=>bridgeArch(12,true),...Object.fromEntries(Array.from({length:21},(_,i)=>[ 'district-bridge-arch-'+(i+4),()=>bridgeArch(i+4)]))};
 export const originalModelIds=Object.keys(factories);
 export function originalModel(id:string){const factory=factories[id];if(!factory)return undefined;let result=cache.get(id);if(!result){result=factory();cache.set(id,result);}return result;}

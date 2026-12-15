@@ -54,7 +54,7 @@ export class TrafficLoadController{
 type Point={x:number;z:number};
 type Road={cell:Lot;kind:RoadKind;neighbors:string[];component:number};
 export type Stop={lot:Lot;roads:string[];accessDepth?:number};
-export type TrafficGraph={roads:Map<string,Road>;homes:Stop[];work:Stop[];shops:Stop[];industry:Stop[];routes:Map<string,readonly string[]|null>};
+export type TrafficGraph={roads:Map<string,Road>;homes:Stop[];work:Stop[];shops:Stop[];attractions?:Stop[];industry:Stop[];routes:Map<string,readonly string[]|null>};
 const graphs=new WeakMap<City,TrafficGraph>();
 const dist=(a:Point,b:Point)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 const direction=(a:Point,b:Point):Point=>({x:b.x-a.x,z:b.z-a.z});
@@ -69,7 +69,7 @@ export function trafficGraph(city:City):TrafficGraph{
  let component=0;
  for(const [key,r] of roads){if(r.component>=0)continue;const queue=[key];r.component=component;for(let i=0;i<queue.length;i++)for(const k of roads.get(queue[i])!.neighbors){const n=roads.get(k)!;if(n.component<0){n.component=component;queue.push(k);}}component++;}
  const links=accessLinks(city),stops=city.filter(l=>!isRoad(l.kind)).map(l=>({lot:l,roads:accessRoadKeys(city,l),accessDepth:links.get(cellKey(l))?.depth??1})).filter(s=>s.roads.length>0);
- const graph:TrafficGraph={roads,homes:stops.filter(s=>categoryOf(s.lot.kind)==='residential'),work:stops.filter(s=>jobsFor(s.lot.kind)>0),shops:stops.filter(s=>categoryOf(s.lot.kind)==='commercial'),industry:stops.filter(s=>categoryOf(s.lot.kind)==='industrial'&&jobsFor(s.lot.kind)>0),routes:new Map()};
+ const graph:TrafficGraph={roads,homes:stops.filter(s=>categoryOf(s.lot.kind)==='residential'),work:stops.filter(s=>jobsFor(s.lot.kind)>0),shops:stops.filter(s=>categoryOf(s.lot.kind)==='commercial'),attractions:stops.filter(s=>s.lot.kind==='landmark-observatory'),industry:stops.filter(s=>categoryOf(s.lot.kind)==='industrial'&&jobsFor(s.lot.kind)>0),routes:new Map()};
  graphs.set(city,graph);return graph;
 }
 const travelCost=(r:Road)=>(r.cell.ramp===undefined?1:1.32)/roadSpeed[r.kind];
@@ -198,6 +198,7 @@ export type TrafficCapacity={vehicles:number;target:number;maximum:number;civili
 export class DistrictTraffic{
  private graph:TrafficGraph|null=null;
  private freight:FreightHooks|undefined;
+ private visit:((cell:Cell)=>void)|undefined;
  private civilian=true;
  private closedCrossings:ReadonlySet<string>=new Set();
  get occupiedRoadTiles():ReadonlySet<string>{return new Set(this.claims.keys());}
@@ -241,7 +242,8 @@ export class DistrictTraffic{
    const plan=this.population;
    for(let attempt=0;attempt<10;attempt++){
     let source:Stop|undefined,target:Stop|undefined;
-    if(g.shops.length&&this.random()<.30){source=this.pick(plan.occupiedStops);target=this.pick(g.shops);}
+    if(g.attractions?.length&&this.random()<.12){source=this.pick(plan.occupiedStops);target=this.pick(g.attractions);}
+    else if(g.shops.length&&this.random()<.30){source=this.pick(plan.occupiedStops);target=this.pick(g.shops);}
     else if(plan.commuteWeight>0){const weight=this.random()*plan.commuteWeight;let lo=0,hi=plan.commutes.length-1;while(lo<hi){const mid=(lo+hi)>>1;if(plan.commutes[mid].weight>weight)hi=mid;else lo=mid+1;}const pair=plan.commutes[lo];source=pair.home;target=pair.work;}
     else {source=this.pick(plan.occupiedStops);target=this.pick(g.shops);}
     if(!source||!target)continue;const reverse=this.random()<.45,a=reverse?target:source,b=reverse?source:target,route=connection(g,a,b);
@@ -267,7 +269,7 @@ export class DistrictTraffic{
    for(const s of sources)for(const k of s.roads){const set=access.get(g.roads.get(k)!.component);if(set)for(const entry of set){const [lot,road]=entry.split('@');if(lot!==cellKey(s.lot)&&road!==k)return true;}}
    return false;
   };
-  return reachable(g.homes,g.work)||reachable(g.industry,[...g.industry,...g.shops]);
+  return reachable(g.homes,g.work)||reachable(g.homes,g.attractions??[])||reachable(g.industry,[...g.industry,...g.shops]);
  }
  private setCity(city:City){
   if(this.city===city)return;this.city=city;const graph=trafficGraph(city);this.graph=graph;this.eligible=this.hasConnection(graph);
@@ -391,7 +393,7 @@ export class DistrictTraffic{
    if(blocked&&advance<.001)a.wait+=STEP;else a.wait=0;
    if(a.wait>(a.cargo||a.service||a.bus?30:9)){this.release(a);this.cancelled++;if(a.cargo)this.freightCancelled++;if(a.service)this.serviceCancelled++;continue;}
    if(a.progress>=seg.length-.000001){
-    if(!next){this.release(a);this.completed++;if(a.bus){this.busCompleted++;this.busRiders+=a.bus.riders;}if(a.service){this.serviceCompleted++;this.serviceSeconds+=a.elapsed;}if(a.cargo){this.freightCompleted++;this.freight?.arrived(a.cargo);}continue;}
+    if(!next){this.release(a);this.completed++;if(a.bus){this.busCompleted++;this.busRiders+=a.bus.riders;}if(a.service){this.serviceCompleted++;this.serviceSeconds+=a.elapsed;}if(a.cargo){this.freightCompleted++;this.freight?.arrived(a.cargo);}else if(!a.bus&&!a.service&&a.destination.kind==='landmark-observatory')this.visit?.(a.destination);continue;}
     if(a.reserved.includes(next.claim)){
      if(a.tail)this.unclaim(a.tail,a.id);
      a.tail=seg.claim;a.index++;a.nextClaimKeys=undefined;a.progress=Math.max(0,a.progress-seg.length);
@@ -402,11 +404,11 @@ export class DistrictTraffic{
   }
   this.agents=keep;
  }
- advance(now:number,city:City,population:number,enabled:boolean,paused:boolean,freight?:FreightHooks,civilian=true,populationPlan?:PopulationReport,services?:ServiceReport,busLines:readonly BusLine[]=[],closedCrossings:ReadonlySet<string>=new Set(),density:TrafficDensity=DEFAULT_TRAFFIC_DENSITY):readonly VehiclePose[]{
+ advance(now:number,city:City,population:number,enabled:boolean,paused:boolean,freight?:FreightHooks,civilian=true,populationPlan?:PopulationReport,services?:ServiceReport,busLines:readonly BusLine[]=[],closedCrossings:ReadonlySet<string>=new Set(),density:TrafficDensity=DEFAULT_TRAFFIC_DENSITY,visit?:(cell:Cell)=>void):readonly VehiclePose[]{
   if(this.density!==density){this.density=density;this.load.reset();}
-  this.freight=freight;this.civilian=civilian;this.population=populationPlan;this.services=services;this.busLines=busLines;this.closedCrossings=closedCrossings;this.setCity(city);const g=this.graph!;const residents=populationPlan?.residents??Math.floor(population);
+  this.visit=visit;this.freight=freight;this.civilian=civilian;this.population=populationPlan;this.services=services;this.busLines=busLines;this.closedCrossings=closedCrossings;this.setCity(city);const g=this.graph!;const residents=populationPlan?.residents??Math.floor(population);
   // Separate role budgets. Freight slots never become civilian cars.
-  const tripPopulation=populationPlan?Math.min(residents,populationPlan.commutingWorkers*3+(g.shops.length?residents*.5:0)):residents;
+  const tripPopulation=populationPlan?Math.min(residents,populationPlan.commutingWorkers*3+(g.shops.length||g.attractions?.length?residents*.5:0)):residents;
   const preset=TRAFFIC_PRESETS[this.density];
   this.freightLimit=freight?freightAgentBudget(residents,g.roads.size,g.industry.length+g.shops.length,preset.max,preset.freight):0;
   this.serviceLimit=services?.dispatch.length?serviceAgentBudget(residents,g.roads.size,services.facilities.size,preset.max,preset.service):0;
@@ -435,5 +437,5 @@ export class DistrictTraffic{
   return result;
  }
  get stats(){return {vehicles:this.agents.length,completed:this.completed,rerouted:this.rerouted,cancelled:this.cancelled};}
- reset(){this.load.reset();this.shipmentSnapshot=null;this.essentialClock=0;this.essentialTurn=0;this.closedCrossings=new Set();this.busLines=[];this.busLimit=0;this.busClock=0;this.busCursor=0;this.busRiders=0;this.busCompleted=0;this.busDirections.clear();this.city=null;this.graph=null;this.agents=[];this.claims.clear();this.last=null;this.accumulator=0;this.spawnClock=0;this.eligible=false;this.limit=0;this.civilianLimit=0;this.freightLimit=0;this.serviceLimit=0;this.completed=0;this.rerouted=0;this.cancelled=0;this.freightCompleted=0;this.freightCancelled=0;this.freight=undefined;this.population=undefined;this.services=undefined;this.serviceClock=0;this.serviceCursor=0;this.serviceCompleted=0;this.serviceCancelled=0;this.serviceSeconds=0;}
+ reset(){this.load.reset();this.shipmentSnapshot=null;this.essentialClock=0;this.essentialTurn=0;this.closedCrossings=new Set();this.busLines=[];this.busLimit=0;this.busClock=0;this.busCursor=0;this.busRiders=0;this.busCompleted=0;this.busDirections.clear();this.city=null;this.graph=null;this.agents=[];this.claims.clear();this.last=null;this.accumulator=0;this.spawnClock=0;this.eligible=false;this.limit=0;this.civilianLimit=0;this.freightLimit=0;this.serviceLimit=0;this.completed=0;this.rerouted=0;this.cancelled=0;this.freightCompleted=0;this.freightCancelled=0;this.visit=undefined;this.freight=undefined;this.population=undefined;this.services=undefined;this.serviceClock=0;this.serviceCursor=0;this.serviceCompleted=0;this.serviceCancelled=0;this.serviceSeconds=0;}
 }

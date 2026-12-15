@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Six early city landmarks",
+      "titleDe": "Sechs frühe Stadtlandmarken",
+      "description": "Phase II-V adds six permanent civic projects: market square, historic water tower, botanical garden, observation tower, bus exchange and quarry. Each has its own model, site, construction gates and real city benefits.",
+      "descriptionDe": "Phase II–V ergänzt Marktplatz, Wasserturm, botanischen Garten, Aussichtsturm, Busbahnhof und Steinbruch. Jedes Projekt hat ein eigenes Modell, einen Standort, Bauvoraussetzungen und echte Vorteile."
+    },
+    {
+      "category": "feature",
+      "title": "Early landmark mechanics",
+      "titleDe": "Neue Landmark-Mechaniken",
+      "description": "Road-served construction, staged tower funding, garden water supply, real visitor arrivals, bus transfers and local materials production create an optional early progression path.",
+      "descriptionDe": "Straßenanschluss, gestaffelte Finanzierung, Wasserversorgung, echte Besucherankünfte, Busumstiege und lokale Baustoffproduktion schaffen einen freiwilligen frühen Progressionspfad."
+    }
+  ]
+}

@@ -73,9 +73,12 @@ function computeMetrics(w:World):Metrics{
   const cap=b.capacity+(green?Math.max(1,Math.round(b.capacity*.1)):0);capacity+=cap;
   return {l,cap,road,green,n,noise};
  });
- const neighborhoodHappiness=homes.length?Math.max(45,Math.min(100,Math.round(65+20*connected/homes.length+15*bonus/homes.length+5*amenities/homes.length+5*recreation/homes.length-penalty/homes.length))):65;
+ let neighborhoodHappiness=homes.length?Math.max(45,Math.min(100,Math.round(65+20*connected/homes.length+15*bonus/homes.length+5*amenities/homes.length+5*recreation/homes.length-penalty/homes.length))):65;
  const population=timed('population',()=>populationReport(city,w.size,w.population,utilityTransition(w),w)),jobs=population.employed+population.vacancies,workers=population.workers,employed=population.employed;
  const utilities=timed('utilities',()=>utilityReport(city,w.size,population,utilityTransition(w))),services=timed('services',()=>serviceReport(city,w.size,population,utilities));
+ // Civic amenities benefit nearby households, not the entire map.
+ const civic=city.flatMap(l=>{const p=earlySpec(l.kind);return p&&p.appeal&&layout.lots.get(cellKey(l))?.roads?[{l,p,factor:l.kind==='landmark-botanical-garden'?(utilities.lots.get(cellKey(l))?.water??0):1}]:[];});
+ if(homes.length&&civic.length){let appeal=0;for(const h of homes)appeal+=Math.min(10,civic.reduce((v,a)=>v+a.p.appeal*a.factor*.6*Math.max(0,1-(Math.abs(h.x-a.l.x)+Math.abs(h.z-a.l.z))/(a.p.radius+1)),0));neighborhoodHappiness=Math.min(100,neighborhoodHappiness+appeal/homes.length);}
  const employment=workers?Math.round(employed/workers*100):0;
  const state=w.market??initialMarket();
  const pendingHousing=(w.construction??[]).reduce((n,o)=>n+building(o.lot.kind).capacity,0),pendingJobs=(w.construction??[]).reduce((n,o)=>n+jobsFor(o.lot.kind,o.lot.serviceTier),0);

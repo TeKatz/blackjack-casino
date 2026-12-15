@@ -1,3 +1,5 @@
+import {earlyComplete} from './districtEarlyLandmarks';
+import {EARLY_LANDMARKS,earlySpec,earlyCells} from './districtModel';
 import {bridgeComplete,bridgeProgress,damComplete,damProgress,damPowerCell,hubCenter,hubComplete,hubProgress} from './districtLandmarks';
 import {metroVisualStage,metroVisualKey} from './districtMetro';
 import {researchStage} from './districtResearch';
@@ -443,6 +445,7 @@ export class DistrictRenderer{
    const chunk=parcelOf({x:Math.max(0,Math.min(worldSize(land)-1,lot.x)),z:Math.max(0,Math.min(worldSize(land)-1,lot.z))},parcelSize(land));if(dirty&&!dirty.has(chunk))continue;
    const n=layout.lots.get(cellKey(lot))!,road=isRoad(lot.kind),rail=isRail(lot.kind),roadConnections=road?(lot.ramp!==undefined?(1<<lot.ramp)|(1<<((lot.ramp+2)%4)):roadConnectionMask(city,lot)):0,shape=isAirport(lot.kind)?airportSurface(city,lot):rail?railShape(railMask(city,lot),lot.rotation):road?roadShape(lot.kind==='highway'&&lot.z===worldSize(land)-1&&lot.x===Math.floor(worldSize(land)*.25)?roadConnections|10:roadConnections,lot.rotation):{id:visualModel(lot,land.seed),rotation:n.zone==='nature'||isRailStation(lot.kind)||isWaterBuilding(lot.kind)?lot.rotation:frontage(n)};
    const id=chunk;let list=lots.get(id);if(!list){list=[];lots.set(id,list);}
+   const early=earlySpec(lot.kind);if(early){const base=Math.max(...earlyCells(lot,early.size).map(c=>foundation(land,c.x,c.z)))-.15;list.push({x:lot.x,z:lot.z,id:lot.kind,key:cellKey(lot),turn:0,tint:[1,1,1],scale:early.size,road:false,lift:base,height:base});continue;}
    if(lot.kind==='landmark-freight-hub'){const h=(land as World).landmarkHub;if(h){const center=hubCenter(h),lift=roadHeight(land,center.x,center.z);list.push({x:center.x,z:center.z,id:'landmark-freight-hub',key:cellKey(lot),turn:h.rotation,tint:[1,1,1],scale:5,road:false,lift,height:lift});}continue;}
    const appearance=urbanAppearance(lot,land.seed);
    const berth=adaptiveShore(lot)?shoreBerth(land,lot,c=>layout.index.has(cellKey(c))):null;
@@ -729,6 +732,19 @@ export class DistrictRenderer{
     if(progress>=.12){const mesh=this.meshes.get(progress<.50?'district-hub-yard':progress<.85?'district-hub-frame':'landmark-freight-hub');if(mesh)this.draw(mesh,center.x,center.z,hub.rotation,[.93,.94,.87],size,5,h);}
     else{const marker=this.meshes.get('district-bridge-marker');if(marker)for(const dx of [-2,2])for(const dz of [-2,2])this.draw(marker,center.x+dx,center.z+dz,0,[1,1,1],size,.85,foundation(land,center.x+dx,center.z+dz));}
    }
+  }
+  // A fixed six-site upper bound: construction markers and garden maturation
+  // are dynamic, all finished structures use the static instance batches.
+  const earlyWorld=land as World;
+  for(const spec of EARLY_LANDMARKS){
+   const site=earlyWorld.landmarkEarly?.[spec.id];if(!site||!visible(site.x,site.z,spec.size+1,terrainHeight(land,site.x,site.z)))continue;
+   const lift=Math.max(...earlyCells(site,spec.size).map(c=>foundation(land,c.x,c.z)))-.15;
+   if(earlyComplete(spec.id,site)){
+    if(spec.id==='landmark-botanical-garden'){const tree=this.meshes.get('district-early-garden-tree'),maturity=Math.max(.15,Math.min(1,(earlyWorld.seconds-(site.completedAt??0))/120));if(tree)for(const x of [-1.18,1.18])for(const z of [-1.14,1.14])this.draw(tree,site.x+x,site.z+z,0,[1,1,1],size,.35+.44*maturity,lift+.22);}
+    continue;
+   }
+   if(site.paid>0){const progress=site.progress/spec.duration,mesh=this.meshes.get(progress<.50?'district-early-construction':spec.id);if(mesh)this.draw(mesh,site.x,site.z,0,[.84,.84,.77],size,spec.size*(progress<.50?1:.66+.34*progress),lift);}
+   else{const marker=this.meshes.get('district-bridge-marker');if(marker)for(const c of earlyCells(site,spec.size).filter(c=>spec.size===1||Math.abs(c.x-site.x)===1&&Math.abs(c.z-site.z)===1))this.draw(marker,c.x,c.z,0,[1,1,1],size,.72,foundation(land,c.x,c.z));}
   }
   this.drawVehicles(vehicles,size,land,now,visible);
   for(const v of airPoses){if(!visible(v.x,v.z,2,v.height))continue;const mesh=this.meshes.get('airport-aircraft');if(mesh)this.draw(mesh,v.x,v.z,v.turn,[1,1,1],size,.82,v.height);}

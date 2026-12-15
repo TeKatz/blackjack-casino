@@ -1,3 +1,5 @@
+import {recordObservatoryVisit} from './districtEarlyLandmarks';
+import type {Cell} from './districtModel';
 import {receiveFreight} from './districtFreight';
 import type {Shipment} from './districtMarket';
 import {recordFlight} from './districtAirport';
@@ -8,11 +10,12 @@ import type {World} from './districtEconomy';
 import type {RailNetwork} from './districtRail';
 import type {WaterNetwork} from './districtWaterNetwork';
 
-export type SimulationEvent={kind:'freight';cargo:Shipment;transport:'road'|'rail'|'water'}|{kind:'flight';passengers:number}|{kind:'riders';riders:number};
+export type SimulationEvent={kind:'freight';cargo:Shipment;transport:'road'|'rail'|'water'}|{kind:'flight';passengers:number}|{kind:'riders';riders:number}|{kind:'observatory-visit';cell:Cell};
 export function applySimulationEvent(w:World,event:SimulationEvent):World{
  switch(event.kind){
  case 'freight':return receiveFreight(w,event.cargo,event.transport);
  case 'flight':return recordFlight(w,event.passengers);
+ case 'observatory-visit':return recordObservatoryVisit(w,event.cell);
  case 'riders':return noteProgramRiders(w,event.riders);
  }
 }
