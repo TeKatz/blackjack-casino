@@ -24,6 +24,9 @@ public static class ExpandedChallengeCatalog
         void Add(string id, ChallengeCategory category, string name, string description, string de, string descriptionDe,
             decimal goal, long coins, Func<PlayerProfileState, decimal> read, bool endgame = false, string? reward = null) =>
             entries.Add(id, new(new(id, category, name, description, ChallengeMetric.Expanded, goal, coins, endgame, reward), de, descriptionDe, read));
+        foreach (var a in DistrictMastery.Achievements)
+            Add(a.Id, ChallengeCategory.MidnightDistrict, a.Name, a.Description, a.GermanName, a.GermanDescription,
+                a.Goal, a.Coins, profile => DistrictMastery.Progress(profile.DistrictMastery,a), a.Endgame, a.Reward);
         Add("poker-hands-1", ChallengeCategory.Poker, "Hands played I", "Complete 1 poker hands.", "Gespielte Hände I", "Beende 1 Pokerhände.", 1m, 50, p => p.ExpandedChallenges.PokerHands, false);
         Add("poker-hands-25", ChallengeCategory.Poker, "Hands played II", "Complete 25 poker hands.", "Gespielte Hände II", "Beende 25 Pokerhände.", 25m, 150, p => p.ExpandedChallenges.PokerHands, false);
         Add("poker-hands-100", ChallengeCategory.Poker, "Hands played III", "Complete 100 poker hands.", "Gespielte Hände III", "Beende 100 Pokerhände.", 100m, 400, p => p.ExpandedChallenges.PokerHands, false);

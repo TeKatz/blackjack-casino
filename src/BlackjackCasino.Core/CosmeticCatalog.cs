@@ -39,6 +39,11 @@ public static class CosmeticCatalog
         new("title-mastery-dice", "Dice Virtuoso", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-amber"),
         new("title-mastery-lounge", "Lounge Maestro", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-teal"),
         new("title-mastery-arcade", "Arcade Royalty", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-neon-cyan"),
+        new("title-district-planner", "Metropolitan Planner", CosmeticKind.Title, 0, false, "District career phase XI challenge reward.", "title-ice"),
+        new("title-district-million", "Millionaire Metropolis", CosmeticKind.Title, 0, false, "District million residents challenge reward.", "title-gold"),
+        new("title-district-architect", "City Architect", CosmeticKind.Title, 0, false, "District all landmarks challenge reward.", "title-teal"),
+        new("title-district-skyline", "The Final Skyline", CosmeticKind.Title, 0, false, "District all megastructures challenge reward.", "title-dynasty-gold"),
+        new("title-district-investor", "District Investor", CosmeticKind.Title, 0, false, "District dividend challenge reward.", "title-amber"),
         new("title-mastery-club", "Midnight Completionist", CosmeticKind.Title, 0, false, "Exclusive permanent challenge reward.", "title-dynasty-gold"),
 
         // Premium colour titles and quiet, unanimated standard frames.

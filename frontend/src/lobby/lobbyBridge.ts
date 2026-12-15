@@ -17,6 +17,7 @@ export type LobbySnapshot = {
   /** Independent WinForms preview: unsupported tabs/transactions must not show mock data. */
   nativePreview?: boolean;
   developerProfile?: boolean;
+  districtProfileKey?: string;
   dailyLogin: DailyLoginSnapshot;
  titleVariant?:string;portraitVariant?:string;frameVariant?:string;bannerVariant?:string;memberCardVariant?:string;
   displayName: string; level: number; coins: string; prestige: number; title: string;
@@ -45,6 +46,7 @@ export function isLobbySnapshot(x: unknown): x is LobbySnapshot {
   if (!object(x) || !object(x.dailyLogin)) return false;
   if (x.nativePreview !== undefined && typeof x.nativePreview !== 'boolean') return false;
   if (x.developerProfile !== undefined && typeof x.developerProfile !== 'boolean') return false;
+  if (x.districtProfileKey !== undefined && (typeof x.districtProfileKey !== 'string' || !/^\d{1,20}$/.test(x.districtProfileKey))) return false;
   if(x.bankrollValue!==undefined&&(!numeric(x.bankrollValue)||x.bankrollValue<0))return false;
   if (!['titleVariant','portraitVariant','frameVariant','bannerVariant','memberCardVariant'].every(k=>x[k]===undefined||
     typeof x[k]==='string'&&/^[a-z0-9-]{1,100}$/.test(x[k] as string)))return false;

@@ -11,6 +11,8 @@ public static class ProfileNormalization
         state.ExpandedChallenges ??= new();
         state.LoungeMastery ??= new();
         state.LoungeMastery.Normalize();
+        state.DistrictMastery ??= new();
+        state.DistrictMastery.Normalize();
         if (!Gambit.GambitStory.ValidCareer(state.GambitStoryRecords)) state.GambitStoryRecords = new();
         if (!Gambit.GambitLegacy.Valid(state.GambitRecords)) state.GambitRecords = new();
         state.Kniffel ??= new();

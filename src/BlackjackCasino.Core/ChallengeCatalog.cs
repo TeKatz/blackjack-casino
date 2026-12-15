@@ -19,7 +19,7 @@ public enum ChallengeCategory
     TowerDefense,
     Minesweeper,
     Arcade,
-    Roulette, SunsetRuby, CasinoEmpire, Scratchcards, MidnightDescent, Collection, Mastery, MidnightGambit, Mahjong, Nonograms, Poker, Chess, Jewels,
+    Roulette, SunsetRuby, CasinoEmpire, Scratchcards, MidnightDescent, Collection, Mastery, MidnightGambit, Mahjong, Nonograms, Poker, Chess, Jewels, MidnightDistrict,
 }
 
 public enum ChallengeMetric

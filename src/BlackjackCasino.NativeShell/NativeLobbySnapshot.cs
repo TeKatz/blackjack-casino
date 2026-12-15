@@ -48,6 +48,7 @@ internal static class NativeLobbySnapshot
         {
             NativePreview = true,
             DeveloperProfile = session.DeveloperProfile,
+            DistrictProfileKey = DistrictMastery.Owner(player),
             ShowStartupNews = showStartupNews,
             News = playerNews.Entries,
             NewsReleaseSpecific = playerNews.ReleaseSpecific,

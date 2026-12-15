@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using BlackjackCasino.HostShared;
 using BlackjackCasino.Core.Hosting;
+using BlackjackCasino.Core;
 using BlackjackCasino.Update;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -71,6 +72,27 @@ internal sealed partial class NativeShellForm
                     break;
                 case "lobby.profiles.manage" when activeMode is null && listening && ready:
                     BeginInvoke(new Action(OpenPlayerProfiles));
+                    break;
+                case "lobby.district.ready" when activeMode is null && listening && ready:
+                    Post("lobby.district.snapshot",runtime.DistrictSnapshot());
+                    break;
+                case "lobby.district.observe" when activeMode is null && listening && ready && !runtime.ScratchcardRequiresRestart:
+                    if (root.TryGetProperty("observation",out var districtObservation) &&
+                        districtObservation.Deserialize<DistrictObservation>(new JsonSerializerOptions(JsonSerializerDefaults.Web)) is { } observation)
+                    {
+                        runtime.ObserveDistrict(observation);
+                        Post("lobby.district.snapshot",runtime.DistrictSnapshot());
+                    }
+                    break;
+                case "lobby.district.claim" when activeMode is null && listening && ready && !runtime.ScratchcardRequiresRestart:
+                    if (root.TryGetProperty("claim",out var districtClaim) &&
+                        districtClaim.Deserialize<DistrictClaim>(new JsonSerializerOptions(JsonSerializerDefaults.Web)) is { } claim)
+                    {
+                        bool success = runtime.ClaimDistrict(claim,out decimal amount);
+                        Post("lobby.district.result",new { claim.RequestId, Success = success, Amount = amount });
+                        Post("lobby.district.snapshot",runtime.DistrictSnapshot());
+                        RefreshLobbySnapshot();
+                    }
                     break;
                 case "lobby.valley.ready" when activeMode is null && listening && ready && runtime.DeveloperProfile && !runtime.ScratchcardRequiresRestart:
                     OpenValleyFarm(root);
