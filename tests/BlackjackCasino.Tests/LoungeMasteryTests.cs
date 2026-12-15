@@ -100,4 +100,19 @@ public sealed class LoungeMasteryTests
         Assert.Equal(400L,persisted.LoungeMastery.Total);
         Assert.Equal(100L,persisted.LoungeMastery.Spent);
     }
+
+    [Fact]
+    public void BilliardsWatermarksAwardOnlyNewMatchesAndDistinctTricks()
+    {
+        var state = new LoungeMasteryState();
+        var facts = new Dictionary<string, long> { ["matches"] = 1, ["club-wins"] = 1, ["trick-mask"] = 1 };
+        var first = LoungeMastery.ObserveBilliards(state, facts);
+        Assert.Equal(125L, first.GamePoints["billiards"]);
+        Assert.Same(first, LoungeMastery.ObserveBilliards(first, facts));
+        var second = LoungeMastery.ObserveBilliards(first, new Dictionary<string, long> { ["trick-mask"] = 1L << 49 });
+        Assert.Equal(215L, second.GamePoints["billiards"]);
+        Assert.Equal(2L, LoungeMastery.BilliardsTricks(second));
+        Assert.Same(second, LoungeMastery.ObserveBilliards(second, facts));
+        Assert.Equal("Midnight Billiards", LoungeMastery.Snapshot(second).Games.Single(g => g.Id == "billiards").English);
+    }
 }

@@ -2,6 +2,8 @@ import {describe,it,expect} from 'vitest';
 import {aimTrace,clampSpin,HEIGHT,identity,MAX_SPEED,rack,respot,RADIUS,shot,step,STEP,WIDTH} from './billiardsPhysics';
 import type {Ball,Table} from './billiardsPhysics';
 import {newMatch,beginStroke,noteImpact,finishStroke,legalTargets,moveCue,planAi} from './billiardsRules';
+import {blankCareer,recordTrick,recordMatchStroke,trickCount} from './billiardsCareer';
+import {trickLayout,trickMatch,trickSuccess} from './billiardsTricks';
 const ball=(id:number,x:number,y:number,vx=0,vy=0):Ball=>({id,x,y,vx,vy,angle:0,potted:false,rollX:vx,rollY:vy,side:0,orientation:identity()});
 const state=(balls:Ball[]):Table=>({balls,shots:0,scratches:0,moving:balls.some(b=>b.vx!==0||b.vy!==0),needsCue:false});
 describe('Midnight Billiards physics',()=>{
@@ -77,5 +79,23 @@ describe('Midnight Billiards physics',()=>{
    finishStroke(m,record);
    expect(m.table).toBe(original);expect(m.breaking).toBe(false);expect(m.turns).toBe(1);
   }
+ });
+ it('creates all fifty playable layouts with separated balls and records first clears only once',()=>{
+  let c=blankCareer();
+  for(let i=0;i<50;i++){
+   const layout=trickLayout(i),match=trickMatch(layout);
+   expect(match.table.balls.some(b=>b.id===layout.target&&!b.potted)).toBe(true);
+   for(const a of match.table.balls)for(const b of match.table.balls)if(a.id!==b.id)expect(Math.hypot(a.x-b.x,a.y-b.y)).toBeGreaterThan(2*RADIUS);
+   c=recordTrick(c,i);
+  }
+  expect(trickCount(c.facts)).toBe(50);expect(recordTrick(c,49)).toBe(c);
+ });
+ it('counts completed AI matches and shot receipts once',()=>{
+  const m=newMatch('nine','ai','club'),record=beginStroke(m,null);
+  m.breaking=false;noteImpact(record,{kind:'ball',id:0,otherId:1,x:0,y:0,speed:400});noteImpact(record,{kind:'pocket',id:9,x:500,y:0,speed:200});
+  finishStroke(m,record);
+  const c=recordMatchStroke(blankCareer(),m,record,0);
+  expect(c.facts.matches).toBe(1);expect(c.facts['club-wins']).toBe(1);expect(c.facts['nine-wins']).toBe(1);expect(c.facts.shots).toBe(1);
+  expect(recordMatchStroke(c,m,record,0)).toBe(c);
  });
 });
