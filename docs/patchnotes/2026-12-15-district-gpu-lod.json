@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Adaptive GPU detail levels",
+      "titleDe": "Adaptive GPU-Detailstufen",
+      "description": "Pixel-sized mesh LODs reduce geometry in wide city views, with simpler distant water and terrain shading and hidden subpixel decoration. The performance overlay reports GPU time where supported, triangles, draw calls and resolution.",
+      "descriptionDe": "Pixelbasierte Mesh-Detailstufen reduzieren Geometrie in der Stadtübersicht. Fernansicht-Shader und Kleindeko werden vereinfacht. Die Leistungsanzeige zeigt GPU-Zeit (falls unterstützt), Dreiecke, Draw Calls und Auflösung."
+    }
+  ]
+}

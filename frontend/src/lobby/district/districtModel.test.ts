@@ -1,3 +1,4 @@
+import {meshBounds,renderLod,simplifyRenderMesh,supportsRenderLod} from './districtRenderLod';
 import {originalModel,originalModelIds} from './districtOriginalModels';
 import {describe,it,expect} from 'vitest';
 import {BUILDINGS,editCity,groundCell,cameraBasis,GRID,parseObj,MODELS,visualModel,visualVariantCount,cellKey} from './districtModel';
@@ -19,6 +20,8 @@ describe('Midnight District prototype',()=>{
  it('triangulates textured OBJ faces and normalizes footprint',()=>{
   const data=parseObj('v 0 0 0\nv 2 0 0\nv 2 0 2\nv 0 0 2\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nf 1/1 2/2 3/3 4/4');
   expect(data.length).toBe(48);expect([...data].every(Number.isFinite)).toBe(true);expect(data[0]).toBeCloseTo(-.47);expect(()=>parseObj('')).toThrow();
+  expect([renderLod(60),renderLod(24),renderLod(8)]).toEqual([0,1,2]);
+  let full=0,reduced=0;
   for(const id of originalModelIds){
    const model=originalModel(id)!;expect(model.mesh.length,id).toBeGreaterThan(0);
    expect(model.mesh.length%24,id).toBe(0);
@@ -28,7 +31,10 @@ describe('Midnight District prototype',()=>{
     if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z)||Math.abs(x)>.50001||Math.abs(z)>.50001||y<-.00001)throw Error('Invalid original mesh bounds: '+id);
    }
    expect(originalModel(id),id).toBe(model);
+   if(supportsRenderLod(id,'original')){const bounds=meshBounds(model.mesh),middle=simplifyRenderMesh(model.mesh,1,bounds),far=simplifyRenderMesh(model.mesh,2,bounds);full+=model.mesh.length;reduced+=Math.min(middle.length,far.length);for(const data of [middle,far]){expect(data.length%24,id).toBe(0);expect(data.length,id).toBeLessThanOrEqual(model.mesh.length);expect(data.every(Number.isFinite),id).toBe(true);}}
+  
   }
+  expect(reduced).toBeLessThan(full);
  });
 });
 

@@ -1,3 +1,5 @@
+import {meshBounds,renderLod,simplifyRenderMesh,supportsRenderLod,isRenderDecoration,RenderGpuTimer} from './districtRenderLod';
+import type {RenderGpuStats} from './districtRenderLod';
 import {earlyComplete} from './districtEarlyLandmarks';
 import {EARLY_LANDMARKS,earlySpec,earlyCells} from './districtModel';
 import {bridgeComplete,bridgeProgress,damComplete,damProgress,damPowerCell,hubCenter,hubComplete,hubProgress} from './districtLandmarks';
@@ -51,7 +53,7 @@ type Color=readonly [number,number,number];
 const surfaceColors:Record<Surface,Color>={soil:[.36,.25,.13],crop:[.64,.72,.24],cropGreen:[.37,.59,.22],cropGold:[.77,.68,.28],farmTrack:[.60,.47,.30],lawn:[.40,.56,.34],concrete:[.54,.55,.55],paving:[.48,.57,.60],path:[.76,.75,.66],fence:[.77,.67,.48],industrialFence:[.36,.40,.43],hedge:[.23,.43,.24],residentialZone:[.28,.82,.39],commercialZone:[.26,.59,.97],industrialZone:[.93,.67,.21],natureZone:[.34,.74,.68],serviceZone:[.69,.51,.91],policePad:[.28,.53,.98],firePad:[.95,.28,.18],healthPad:[.23,.86,.72],schoolPad:[.92,.76,.25],foundation:[.43,.44,.39],bridge:[.43,.47,.49],roadMark:[.83,.88,.84],highwayMark:[.97,.78,.28]};
 const roadColors:Record<RoadKind,Color>={'country-road':[1.08,.88,.66],road:[.93,.96,1],avenue:[.76,.88,1.08],highway:[.60,.70,.84]};
 type TerrainChunk={id:number;x:number;z:number;land:Mesh;water:Mesh|null;edge:Mesh|null;waterEdge:Mesh|null};
-type Mesh={buffer:WebGLBuffer;count:number;texture:WebGLTexture};
+type Mesh={buffer:WebGLBuffer;count:number;texture:WebGLTexture;extent?:number;lod?:readonly [Mesh,Mesh]};
 type Instance={x:number;z:number;turn:number;tint:Color;lift:number;heights?:readonly [number,number,number,number]};
 type InstanceBatch={mesh:Mesh;scale:number;road:boolean;items:Instance[]};
 const roadPreviewCities=new WeakMap<RoadPlan,{city:City;planned:City}>();
@@ -87,7 +89,7 @@ const fragment=`
 precision mediump float;
 varying vec2 vUV;varying float vLight;
 varying vec3 vTint;varying vec2 vWorld;
-uniform float uSurface,uTime,uOwned,uParcelSize;
+uniform float uSurface,uTime,uOwned,uParcelSize,uDetail;
 uniform vec4 uBorders;
 uniform vec2 uParcelOrigin;
 uniform sampler2D uTexture;uniform vec3 uColor;uniform float uAlpha;
@@ -109,11 +111,11 @@ void main(){
  }else if(uSurface>1.5){
   float depth=smoothstep(0.,.42,vUV.x);
   vec2 p=vWorld;
-  float drift=noise2(p*.61+vec2(uTime*.065,-uTime*.035));
+  float drift=uDetail<.5?.5:noise2(p*.61+vec2(uTime*.065,-uTime*.035));
   float wave1=sin(dot(p,vec2(1.7,3.8))+drift*4.0-uTime*1.1);
-  float wave2=sin(dot(p,vec2(-3.2,1.3))+noise2(p*1.2)*3.+uTime*.75);
+  float wave2=uDetail<.5?wave1:sin(dot(p,vec2(-3.2,1.3))+noise2(p*1.2)*3.+uTime*.75);
   float ripples=(wave1+wave2)*.5;
-  float glint=pow(max(0.,wave1*.65+wave2*.35),7.)*.07;
+  float glint=uDetail<.5?0.:pow(max(0.,wave1*.65+wave2*.35),7.)*.07;
   vec3 shallow=vec3(.26,.55,.57),deep=vec3(.095,.29,.43);
   color=mix(shallow,deep,depth)+ripples*.018+glint;
   float shoreline=(1.-smoothstep(.006,.060,vUV.x))*(.45+.35*drift);
@@ -123,9 +125,9 @@ void main(){
   vec4 detail=texture2D(uTexture,vWorld*.38);
   float mid=macro.r;
   // Alpha is a dedicated grass microstructure; keep RGB and blend weights intact for rock and sand.
-  float meadow=texture2D(uTexture,vWorld*.045).r;
+  float meadow=uDetail<.5?mid:texture2D(uTexture,vWorld*.045).r;
   float tuft=detail.a;
-  float blades=texture2D(uTexture,vWorld*.91+vec2(.31,.17)).a;
+  float blades=uDetail<.5?.5:texture2D(uTexture,vWorld*.91+vec2(.31,.17)).a;
   vec3 grass=mix(vec3(.30,.43,.20),vec3(.45,.57,.29),meadow);
   grass+=vec3(.25,.30,.15)*(tuft-.5);
   grass+=vec3(.14,.17,.085)*(blades-.5);
@@ -168,13 +170,18 @@ export class DistrictRenderer{
  private staticCache:{city:City;key:string;lots:Map<number,StaticLot[]>;roads:Set<string>;complexes:Map<number,Map<string,ComplexVisual>>}|null=null;
  private terrainCache:{key:string;chunks:TerrainChunk[];trees:Cell[]}|null=null;
  private detailCache:{city:City;size:number;landKey:string;normal:Map<number,[Surface,Mesh,number][]>;zones:Map<number,[Surface,Mesh,number][]>}|null=null;
- private viewCache:{city:City;landKey:string;viewKey:string;pending:readonly Lot[];zones:readonly ZoneCell[];parcels:readonly number[];treeDensity:number;forest:Map<string,Instance[]>|null;normal:Map<string,InstanceBatch>|null;effectKey:string;animatedLots:StaticLot[];zoning:Map<boolean,Instance[]>;construction:Instance[]|null;pendingKeys:Set<string>;zoneKeys:Set<string>;owned:Set<number>}|null=null;
+ private viewCache:{city:City;landKey:string;viewKey:string;pending:readonly Lot[];zones:readonly ZoneCell[];parcels:readonly number[];treeDensity:number;forest:Map<string,Instance[]>|null;normal:Map<string,InstanceBatch>|null;effectKey:string;animatedLots:StaticLot[];omitted:number;zoning:Map<boolean,Instance[]>;construction:Instance[]|null;pendingKeys:Set<string>;zoneKeys:Set<string>;owned:Set<number>}|null=null;
  private stableBuffers=new Map<readonly Instance[],WebGLBuffer>();
  private clearStableBuffers(){for(const buffer of this.stableBuffers.values())this.gl.deleteBuffer(buffer);this.stableBuffers.clear();}
  private lastViewKey='';
  private stableFrames=0;
  private disposed=false;
  private visibleWater=false;
+ private gpuTimer:RenderGpuTimer;
+ private tilePixels=Infinity;
+ private submittedTriangles=0;private drawCalls=0;private lodInstances=0;private omitted=0;
+ measureGpu=false;
+ get gpuStats():RenderGpuStats{return {ms:this.gpuTimer.ms,triangles:this.submittedTriangles,draws:this.drawCalls,lodInstances:this.lodInstances,omitted:this.omitted,width:this.canvas.width,height:this.canvas.height,tilePixels:Number.isFinite(this.tilePixels)?this.tilePixels:0};}
  renderScale=1;
  treeDensity:0|50|100=100;
  get hasVisibleWater(){return this.visibleWater;}
@@ -185,7 +192,7 @@ export class DistrictRenderer{
  private instanceAttributes:number[];
  private instanceData=new Float32Array(256*12);
  constructor(private canvas:HTMLCanvasElement){
-  const gl=canvas.getContext('webgl',{antialias:true,alpha:false});if(!gl)throw Error('WebGL unavailable');this.gl=gl;this.instancing=gl.getExtension('ANGLE_instanced_arrays');
+  const gl=canvas.getContext('webgl',{antialias:true,alpha:false});if(!gl)throw Error('WebGL unavailable');this.gl=gl;this.instancing=gl.getExtension('ANGLE_instanced_arrays');this.gpuTimer=new RenderGpuTimer(gl);
   const program=gl.createProgram();if(!program)throw Error('WebGL unavailable');this.program=program;
   const vs=compile(gl,gl.VERTEX_SHADER,vertex),fs=compile(gl,gl.FRAGMENT_SHADER,fragment);
   gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
@@ -193,7 +200,7 @@ export class DistrictRenderer{
   this.attributes=['aPos','aUV','aNormal'].map(name=>gl.getAttribLocation(program,name));
   this.instanceAttributes=['aInstance','aTint','aRoadHeights'].map(name=>gl.getAttribLocation(program,name));
   if(this.instancing){this.instanceBuffer=gl.createBuffer();if(this.instanceBuffer)this.buffers.push(this.instanceBuffer);}
-  for(const name of ['uOffset','uRotation','uCamera','uScale','uPan','uTexture','uColor','uModel','uAlpha','uInstanced','uHeights','uRoad','uDepthRange','uParcelSize','uSurface','uTime','uOwned','uBorders','uParcelOrigin'])this.uniforms[name]=gl.getUniformLocation(program,name);
+  for(const name of ['uOffset','uRotation','uCamera','uScale','uPan','uTexture','uColor','uModel','uAlpha','uInstanced','uHeights','uRoad','uDepthRange','uParcelSize','uSurface','uDetail','uTime','uOwned','uBorders','uParcelOrigin'])this.uniforms[name]=gl.getUniformLocation(program,name);
   const white=this.texture();gl.bindTexture(gl.TEXTURE_2D,white);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
   this.landTexture=this.makeLandTexture();
   const plane=[[-.49,0,-.49],[.49,0,-.49],[.49,0,.49],[-.49,0,-.49],[.49,0,.49],[-.49,0,.49]].flatMap(v=>[...v,0,0,0,1,0]);
@@ -250,6 +257,14 @@ export class DistrictRenderer{
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);return t;
  }
  private mesh(data:Float32Array,texture:WebGLTexture):Mesh{const gl=this.gl,b=gl.createBuffer();if(!b)throw Error('Buffer allocation failed');this.buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return {buffer:b,count:data.length/8,texture};}
+ private modelMesh(id:string,pack:string,data:Float32Array,texture:WebGLTexture):Mesh{
+  const mesh=this.mesh(data,texture),bounds=meshBounds(data);mesh.extent=bounds.extent;
+  if(supportsRenderLod(id,pack)&&data.length>=24*20){
+   const middle=simplifyRenderMesh(data,1,bounds),far=simplifyRenderMesh(data,2,bounds),midMesh=middle===data?mesh:this.mesh(middle,texture);
+   const farMesh=far===data||far.length>=middle.length?midMesh:this.mesh(far,texture);mesh.lod=[midMesh,farMesh];
+  }return mesh;
+ }
+ private selectMesh(mesh:Mesh,scale:number,instances:number){const level=renderLod(this.tilePixels*scale*(mesh.extent??1)),chosen=level&&mesh.lod?mesh.lod[level-1]:mesh;if(chosen!==mesh)this.lodInstances+=instances;this.submittedTriangles+=chosen.count/3*instances;this.drawCalls++;return chosen;}
  async load(signal:AbortSignal){
   const assets=[...MODELS,...VEHICLE_MODELS].filter(b=>!originalModelIds.includes(b.id));
   const data=await Promise.all(assets.map(async b=>{
@@ -278,11 +293,12 @@ export class DistrictRenderer{
    let texture=textures.get(model.pack);
    if(model.palette){const gl=this.gl,p=model.palette;texture=this.texture();gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,p.width,1,0,gl.RGBA,gl.UNSIGNED_BYTE,p.pixels);}
    if(!texture)throw Error('Missing texture '+model.id);
-   this.meshes.set(model.id,this.mesh(model.mesh,texture));
+   this.meshes.set(model.id,this.modelMesh(model.id,model.pack,model.mesh,texture));
   }
-  for(const id of originalModelIds){const model=originalModel(id)!;const gl=this.gl,p=model.palette,texture=this.texture();gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,p.width,1,0,gl.RGBA,gl.UNSIGNED_BYTE,p.pixels);this.meshes.set(id,this.mesh(model.mesh,texture));}
+  for(const id of originalModelIds){const model=originalModel(id)!;const gl=this.gl,p=model.palette,texture=this.texture();gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,p.width,1,0,gl.RGBA,gl.UNSIGNED_BYTE,p.pixels);this.meshes.set(id,this.modelMesh(id,'original',model.mesh,texture));}
  }
  private draw(mesh:Mesh,x:number,z:number,rotation:number,color:readonly [number,number,number],size:number,scale=1,lift=0,alpha=1,heights?:readonly [number,number,number,number]){
+  mesh=this.selectMesh(mesh,scale,1);
   const gl=this.gl,u=this.uniforms;gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
   for(let i=0;i<3;i++){const loc=this.attributes[i];if(loc<0)continue;gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,[3,2,3][i],gl.FLOAT,false,32,[0,12,20][i]);}
   gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.uniform2f(u.uOffset,x-size/2+.5,z-size/2+.5);
@@ -529,6 +545,7 @@ export class DistrictRenderer{
   if(!items.length)return;
   const gl=this.gl,u=this.uniforms,ext=this.instancing;
   if(!ext||!this.instanceBuffer||this.instanceAttributes.some(a=>a<0)){for(const v of items)this.draw(mesh,v.x,v.z,v.turn,v.tint,size,scale,v.lift,alpha,v.heights);return;}
+  mesh=this.selectMesh(mesh,scale,items.length);
   let buffer=persistent?this.stableBuffers.get(items):undefined;
   const upload=!buffer;
   if(!buffer&&persistent){buffer=gl.createBuffer()??undefined;if(buffer)this.stableBuffers.set(items,buffer);}
@@ -551,21 +568,24 @@ export class DistrictRenderer{
   const batches=new Map<string,Instance[]>(),beacons:Instance[]=[],flash=Math.floor(now/180)%2;
   for(const v of vehicles){const id=v.model??v.kind,height=roadHeight(land,v.x,v.z)+(v.elevation??0);if(!visible(v.x,v.z,1,height))continue;let batch=batches.get(id);if(!batch){batch=[];batches.set(id,batch);}const sx=v.slopeX??0,sz=v.slopeZ??0,heights:Instance['heights']=sx||sz?[(-sx-sz)/2,(sx-sz)/2,(-sx+sz)/2,(sx+sz)/2]:undefined;batch.push({...v,lift:height+.028,heights});if(v.service)beacons.push({x:v.x,z:v.z,turn:v.turn,tint:flash?[.35,.76,1]:v.service==='fire-station'?[1,.24,.14]:[.96,.97,1],lift:height+.24});}
   for(const [id,batch] of batches){const mesh=this.meshes.get(id);if(mesh)this.drawBatch(mesh,batch,size,1,true);}
-  this.drawBatch(this.ground,beacons,size,.065);
+  if(this.tilePixels>=12)this.drawBatch(this.ground,beacons,size,.065);
  }
  render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null,services?:ServiceReport,serviceKind:ServiceKind='police-station',activeService:ServiceKind|null=null,servicePreview:ServicePreview|null=null,urban?:UrbanReport,utilities?:UtilityReport,activeUtility:'power'|'water'|null=null,pendingLots:readonly Lot[]=[],zones:readonly ZoneCell[]=[],showZoning=false,zonePreview:ZonePreview|null=null,railPoses:readonly RailPose[]=[],closedCrossings:ReadonlySet<string>=new Set(),waterPoses:readonly WaterPose[]=[],airPoses:readonly AirPose[]=[],blueprint:AirportBlueprintPlan|IndustryBlueprintPlan|null=null,airportGuide:AirportGuide|null=null,population?:PopulationReport,roadHeat?:ReadonlyMap<string,{vehicles:number;wait:number}>){
   if(this.disposed)return;
   const gl=this.gl,canvas=this.canvas,rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
   const dpr=Math.min(Math.min(window.devicePixelRatio||1,1.5)*this.renderScale,Math.sqrt(4500000*this.renderScale*this.renderScale/(rect.width*rect.height))),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-  const scale=boardScale(rect.width,rect.height,zoom,size)*dpr,[c,s]=cameraBasis(turn),u=this.uniforms;
-  gl.viewport(0,0,w,h);gl.clearColor(.055,.085,.12,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(this.program);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uTexture,0);gl.uniform1f(u.uInstanced,0);gl.uniform1f(u.uDepthRange,Math.max(64,size*1.1));gl.uniform1f(u.uParcelSize,parcelSize(land));gl.uniform2f(u.uCamera,c,s);gl.uniform2f(u.uScale,2*scale/w,2*scale/h);gl.uniform2f(u.uPan,2*panX*dpr/w,-2*panY*dpr/h);
+  this.tilePixels=boardScale(rect.width,rect.height,zoom,size);this.submittedTriangles=0;this.drawCalls=0;this.lodInstances=0;this.omitted=0;
+  const scale=this.tilePixels*dpr,[c,s]=cameraBasis(turn),u=this.uniforms;
+  this.gpuTimer.begin(this.measureGpu);
+  try{
+  gl.viewport(0,0,w,h);gl.clearColor(.055,.085,.12,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(this.program);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uTexture,0);gl.uniform1f(u.uInstanced,0);gl.uniform1f(u.uDepthRange,Math.max(64,size*1.1));gl.uniform1f(u.uDetail,this.tilePixels<16?0:1);gl.uniform1f(u.uParcelSize,parcelSize(land));gl.uniform2f(u.uCamera,c,s);gl.uniform2f(u.uScale,2*scale/w,2*scale/h);gl.uniform2f(u.uPan,2*panX*dpr/w,-2*panY*dpr/h);
   const statics=this.staticLots(city,land),roads=statics.roads,layout=analyzeCity(city),occupiedCells=layout.index;
   const terrain=this.terrain(land),center=size/2-.5;
   const viewKey=[rect.width,rect.height,turn,zoom,panX,panY].join(':');
   if(viewKey===this.lastViewKey)this.stableFrames++;else{this.lastViewKey=viewKey;this.stableFrames=0;}
   if(!this.viewCache||this.viewCache.city!==city||this.viewCache.landKey!==statics.key||this.viewCache.viewKey!==viewKey||this.viewCache.pending!==pendingLots||this.viewCache.zones!==zones||this.viewCache.parcels!==parcels||this.viewCache.treeDensity!==this.treeDensity){
-   this.clearStableBuffers();this.viewCache={city,landKey:statics.key,viewKey,pending:pendingLots,zones,parcels,treeDensity:this.treeDensity,forest:null,normal:null,effectKey:'',animatedLots:[],zoning:new Map(),construction:null,pendingKeys:new Set(pendingLots.map(cellKey)),zoneKeys:new Set(zones.map(cellKey)),owned:new Set(parcels)};
+   this.clearStableBuffers();this.viewCache={city,landKey:statics.key,viewKey,pending:pendingLots,zones,parcels,treeDensity:this.treeDensity,forest:null,normal:null,effectKey:'',animatedLots:[],omitted:0,zoning:new Map(),construction:null,pendingKeys:new Set(pendingLots.map(cellKey)),zoneKeys:new Set(zones.map(cellKey)),owned:new Set(parcels)};
   }
   const cache=this.viewCache,pendingKeys=cache.pendingKeys,zoneKeys=cache.zoneKeys,persistent=this.stableFrames>=2;
   const visible=(x:number,z:number,radius:number,height=0)=>{
@@ -595,7 +615,10 @@ export class DistrictRenderer{
   for(const [id,items] of forest){const mesh=this.meshes.get(id);if(mesh)this.drawBatch(mesh,items,size,.60,false,1,persistent);}
   const visibleChunks=new Set(chunks.map(c=>c.id));
   const details=this.detailMeshes(city,size,land,mode==='zones',visibleChunks);
-  for(const [surface,mesh,chunk] of details)if(visibleChunks.has(chunk))this.draw(mesh,center,center,0,surfaceColors[surface],size);
+  for(const [surface,mesh,chunk] of details)if(visibleChunks.has(chunk)){
+   if(mode==='normal'&&this.tilePixels<12&&(['fence','industrialFence','hedge','roadMark','highwayMark'] as Surface[]).includes(surface))continue;
+   this.draw(mesh,center,center,0,surfaceColors[surface],size);
+  }
   const zoneColors:Record<ZoneType,Color>={residential:[.35,.76,.44],commercial:[.32,.62,.91],industrial:[.92,.71,.29]};
   const access=accessLinks(city),oldZoning=cache.zoning.get(showZoning),zoningTiles:Instance[]=oldZoning??[];if(!oldZoning){for(const z of zones){const key=cellKey(z);if(!visible(z.x,z.z,1,terrainHeight(land,z.x,z.z))||pendingKeys.has(key)||(!showZoning&&occupiedCells.has(key)))continue;zoningTiles.push({x:z.x,z:z.z,turn:0,tint:!access.has(key)?[.48,.37,.31]:z.specialization?[.43,.79,.70]:zoneColors[z.type].map(v=>Math.min(1,v*(.76+z.density*.12))) as unknown as Color,lift:foundation(land,z.x,z.z)+.018});}cache.zoning.set(showZoning,zoningTiles);}
   this.drawBatch(this.ground,zoningTiles,size,.88,false,showZoning?.84:.68,persistent);
@@ -659,7 +682,7 @@ export class DistrictRenderer{
   const effectKey=[...buildingEffects.values()].filter(e=>visible(e.lot.x,e.lot.z,3,terrainHeight(land,e.lot.x,e.lot.z))).map(e=>cellKey(e.lot)).sort().join('|');
   if(canCache&&cache.effectKey!==effectKey){if(cache.normal)for(const b of cache.normal.values()){const buffer=this.stableBuffers.get(b.items);if(buffer){gl.deleteBuffer(buffer);this.stableBuffers.delete(b.items);}}cache.normal=null;cache.animatedLots=[];cache.effectKey=effectKey;}
   const cachedBatches=canCache?cache.normal:null,batches=cachedBatches??new Map<string,InstanceBatch>();
-  if(!cachedBatches){for(const chunk of chunks)for(const individual of statics.lots.get(chunk.id)??[]){
+  if(!cachedBatches){cache.omitted=0;for(const chunk of chunks)for(const individual of statics.lots.get(chunk.id)??[]){
    let lot=individual;
    // Diagnostic modes keep every real lot visible. In normal view a complex
    // dissolves during construction animations, then returns once complete.
@@ -670,6 +693,7 @@ export class DistrictRenderer{
    }
    if(!visible(lot.x,lot.z,Math.max(3,lot.scale),lot.height))continue;
    const mesh=lot.id==='__research-ground'?this.ground:this.meshes.get(lot.id);if(!mesh)continue;
+   if(mode==='normal'&&isRenderDecoration(lot.id,lot.scale)&&this.tilePixels*lot.scale*(mesh.extent??1)<2.5){cache.omitted++;continue;}
    const coverage=coverageKind?services?.homes.get(lot.key)?.[coverageKind]:undefined;
    const potential=coverage!==undefined&&coverage<1&&servicePreview?.reachable.has(lot.key);
    const value=mode==='land-value'?urban?.values.get(lot.key):undefined,utility=activeUtility?utilities?.lots.get(lot.key)?.[activeUtility]:undefined;
@@ -685,6 +709,7 @@ export class DistrictRenderer{
    if(!batch){batch={mesh,scale:lot.scale,road:lot.road,items:[]};batches.set(key,batch);}
    batch.items.push(analysisTint||((mode==='zones'||coverage!==undefined||value!==undefined||utility!==undefined)&&!lot.road)?{...lot,tint}:lot);
   }if(canCache)cache.normal=batches;}
+  this.omitted=cache.omitted;
   for(const b of batches.values())this.drawBatch(b.mesh,b.items,size,b.scale,b.road,1,canCache&&persistent);
   if(canCache)for(const lot of cache.animatedLots){const effect=buildingEffects.get(lot.key),mesh=lot.id==='__research-ground'?this.ground:this.meshes.get(lot.id);if(!effect||!mesh)continue;const pose=buildPose((now-effect.start)/BUILD_MS);this.draw(mesh,lot.x,lot.z,lot.turn,lot.tint,size,lot.road?1:pose.scale*lot.scale,lot.lift+pose.lift,1,lot.heights);}
   for(const key of closedCrossings){const [x,z]=key.split(':').map(Number);if(visible(x,z,1,roadHeight(land,x,z)))this.draw(this.ground,x,z,0,[1,.22,.13],size,.14,roadHeight(land,x,z)+.12);}
@@ -830,7 +855,8 @@ export class DistrictRenderer{
    if(isRailStation(kind)){const c=stationTrackCell(candidate),track=this.meshes.get('rail-track');if(c.x>=0&&c.z>=0&&c.x<size&&c.z<size){this.draw(this.ground,c.x,c.z,0,allowed?[.26,.65,.42]:[.95,.20,.16],size,.93,Math.max(WATER,cellTerrain(land,c).high)+.012,.45);if(track)this.draw(track,c.x,c.z,(rotation+1)%4,allowed?[.78,1,.83]:[1,.49,.49],size,1,.04,.90,roadCorners(land,c));}}
   }
   gl.depthMask(true);gl.disable(gl.BLEND);
+  }finally{this.gpuTimer.end();}
  }
- dispose(){this.disposed=true;this.clearStableBuffers();this.viewCache=null;for(const b of this.buffers)this.gl.deleteBuffer(b);for(const t of this.textures)this.gl.deleteTexture(t);this.gl.deleteProgram(this.program);}
+ dispose(){this.disposed=true;this.gpuTimer.dispose();this.clearStableBuffers();this.viewCache=null;for(const b of this.buffers)this.gl.deleteBuffer(b);for(const t of this.textures)this.gl.deleteTexture(t);this.gl.deleteProgram(this.program);}
 }
 export const boardScale=(width:number,height:number,zoom:number,size=GRID)=>Math.min(width/(size*1.52),height/(size*.95))*zoom;
