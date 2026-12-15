@@ -13,6 +13,7 @@ import {analyzeCity,lotDetails,frontage,influence,neighborhood} from './district
 import type {Detail,Surface,ViewMode} from './districtNeighborhood';
 import type {ServiceReport,ServicePreview} from './districtServices';
 import type {UrbanReport} from './districtUrban';
+import type {PopulationReport} from './districtPopulation';
 import type {UtilityReport} from './districtUtilities';
 import {BUILD_MS,REMOVE_MS,REJECT_MS,buildPose,removePose,clamp01,ease} from './districtMotion';
 import type {BuildEffect,Rejection} from './districtMotion';
@@ -534,7 +535,7 @@ export class DistrictRenderer{
   for(const [id,batch] of batches){const mesh=this.meshes.get(id);if(mesh)this.drawBatch(mesh,batch,size,1,true);}
   this.drawBatch(this.ground,beacons,size,.065);
  }
- render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null,services?:ServiceReport,serviceKind:ServiceKind='police-station',activeService:ServiceKind|null=null,servicePreview:ServicePreview|null=null,urban?:UrbanReport,utilities?:UtilityReport,activeUtility:'power'|'water'|null=null,pendingLots:readonly Lot[]=[],zones:readonly ZoneCell[]=[],showZoning=false,zonePreview:ZonePreview|null=null,railPoses:readonly RailPose[]=[],closedCrossings:ReadonlySet<string>=new Set(),waterPoses:readonly WaterPose[]=[],airPoses:readonly AirPose[]=[],blueprint:AirportBlueprintPlan|IndustryBlueprintPlan|null=null,airportGuide:AirportGuide|null=null){
+ render(city:City,hover:Cell|null,turn:number,zoom:number,erase:boolean,size=GRID,panX=0,panY=0,kind?:Kind|'erase',rotation=0,allowed=true,effects:readonly BuildEffect[]=[],rejection:Rejection|null=null,now=0,mode:ViewMode='normal',vehicles:readonly VehiclePose[]=[],land:Landscape={seed:0,legacySize:12},parcels:readonly number[]=[0],waterMotion=true,roadPreview:RoadPlan|null=null,services?:ServiceReport,serviceKind:ServiceKind='police-station',activeService:ServiceKind|null=null,servicePreview:ServicePreview|null=null,urban?:UrbanReport,utilities?:UtilityReport,activeUtility:'power'|'water'|null=null,pendingLots:readonly Lot[]=[],zones:readonly ZoneCell[]=[],showZoning=false,zonePreview:ZonePreview|null=null,railPoses:readonly RailPose[]=[],closedCrossings:ReadonlySet<string>=new Set(),waterPoses:readonly WaterPose[]=[],airPoses:readonly AirPose[]=[],blueprint:AirportBlueprintPlan|IndustryBlueprintPlan|null=null,airportGuide:AirportGuide|null=null,population?:PopulationReport,roadHeat?:ReadonlyMap<string,{vehicles:number;wait:number}>){
   if(this.disposed)return;
   const gl=this.gl,canvas=this.canvas,rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
   const dpr=Math.min(Math.min(window.devicePixelRatio||1,1.5)*this.renderScale,Math.sqrt(4500000*this.renderScale*this.renderScale/(rect.width*rect.height))),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
@@ -654,12 +655,17 @@ export class DistrictRenderer{
    const coverage=coverageKind?services?.homes.get(lot.key)?.[coverageKind]:undefined;
    const potential=coverage!==undefined&&coverage<1&&servicePreview?.reachable.has(lot.key);
    const value=mode==='land-value'?urban?.values.get(lot.key):undefined,utility=activeUtility?utilities?.lots.get(lot.key)?.[activeUtility]:undefined;
-   const tint:Color=utility!==undefined?(utility>=.99?[.70,1,.75]:utility>=.65?[1,.86,.54]:[1,.57,.53]):value!==undefined?(value>=72?[.70,1,.75]:value>=45?[1,.86,.54]:[1,.57,.53]):coverage!==undefined&&!lot.road?(potential?[.55,.91,1]:coverage>=.999?[.70,1,.75]:(coverage>0||coverageKind!==null&&services?.reachable.get(lot.key)?.[coverageKind])?[1,.86,.54]:[1,.57,.53]):mode==='zones'&&!lot.road?[.75,.78,.76]:lot.tint;
+   const home=mode==='population'||mode==='quality'?population?.homes.get(lot.key):undefined,roadState=mode==='traffic'&&lot.road?roadHeat?.get(lot.key):undefined;
+   const density=home?Math.min(1,Math.log1p(home.residents)/Math.log1p(1000)):0;
+   const quality=home?Math.min(1,Math.max(0,home.happiness/100)):0;
+   const qualityTint:Color=quality<.5?[1,.30+.86*quality,.24+.08*quality]:[1-1.2*(quality-.5),.73+.25*(quality-.5),.28+.56*(quality-.5)];
+   const analysisTint:Color|undefined=roadState?(roadState.wait>=3?[1,.31,.22]:roadState.wait>=1?[1,.73,.28]:[.38,.95,.58]):home?(mode==='population'?[.22+.56*density,.32+.33*density,.52+.48*density]:qualityTint):undefined;
+   const tint:Color=analysisTint??(utility!==undefined?(utility>=.99?[.70,1,.75]:utility>=.65?[1,.86,.54]:[1,.57,.53]):value!==undefined?(value>=72?[.70,1,.75]:value>=45?[1,.86,.54]:[1,.57,.53]):coverage!==undefined&&!lot.road?(potential?[.55,.91,1]:coverage>=.999?[.70,1,.75]:(coverage>0||coverageKind!==null&&services?.reachable.get(lot.key)?.[coverageKind])?[1,.86,.54]:[1,.57,.53]):mode==='zones'&&!lot.road?[.75,.78,.76]:lot.tint);
    const effect=buildingEffects.get(lot.key);
    if(effect){if(canCache)cache.animatedLots.push(lot);else{const pose=buildPose((now-effect.start)/BUILD_MS);this.draw(mesh,lot.x,lot.z,lot.turn,tint,size,lot.road?1:pose.scale*lot.scale,lot.lift+pose.lift,1,lot.heights);}continue;}
    const key=lot.id+':'+lot.scale+':'+lot.road;let batch=batches.get(key);
    if(!batch){batch={mesh,scale:lot.scale,road:lot.road,items:[]};batches.set(key,batch);}
-   batch.items.push((mode==='zones'||coverage!==undefined||value!==undefined||utility!==undefined)&&!lot.road?{...lot,tint}:lot);
+   batch.items.push(analysisTint||((mode==='zones'||coverage!==undefined||value!==undefined||utility!==undefined)&&!lot.road)?{...lot,tint}:lot);
   }if(canCache)cache.normal=batches;}
   for(const b of batches.values())this.drawBatch(b.mesh,b.items,size,b.scale,b.road,1,canCache&&persistent);
   if(canCache)for(const lot of cache.animatedLots){const effect=buildingEffects.get(lot.key),mesh=lot.id==='__research-ground'?this.ground:this.meshes.get(lot.id);if(!effect||!mesh)continue;const pose=buildPose((now-effect.start)/BUILD_MS);this.draw(mesh,lot.x,lot.z,lot.turn,lot.tint,size,lot.road?1:pose.scale*lot.scale,lot.lift+pose.lift,1,lot.heights);}

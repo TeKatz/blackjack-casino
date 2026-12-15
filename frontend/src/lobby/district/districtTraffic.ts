@@ -429,6 +429,11 @@ export class DistrictTraffic{
  get freightStats(){return {active:this.agents.filter(a=>!!a.cargo).length,waiting:this.agents.filter(a=>!!a.cargo&&a.wait>.2).length,completed:this.freightCompleted,cancelled:this.freightCancelled};}
  get serviceStats(){return {active:this.agents.filter(a=>!!a.service).length,waiting:this.agents.filter(a=>!!a.service&&a.wait>.2).length,completed:this.serviceCompleted,cancelled:this.serviceCancelled,averageSeconds:this.serviceCompleted?Math.round(this.serviceSeconds/this.serviceCompleted*10)/10:0};}
  get busStats(){return {active:this.agents.filter(a=>a.bus).length,riders:this.busRiders,completed:this.busCompleted};}
+ heatmap():ReadonlyMap<string,{vehicles:number;wait:number}>{
+  const result=new Map<string,{vehicles:number;wait:number}>();
+  for(const a of this.agents){const key=a.segments[a.index]?.key;if(!key)continue;const value=result.get(key);if(value){value.vehicles++;value.wait=Math.max(value.wait,a.wait);}else result.set(key,{vehicles:1,wait:a.wait});}
+  return result;
+ }
  get stats(){return {vehicles:this.agents.length,completed:this.completed,rerouted:this.rerouted,cancelled:this.cancelled};}
  reset(){this.load.reset();this.shipmentSnapshot=null;this.essentialClock=0;this.essentialTurn=0;this.closedCrossings=new Set();this.busLines=[];this.busLimit=0;this.busClock=0;this.busCursor=0;this.busRiders=0;this.busCompleted=0;this.busDirections.clear();this.city=null;this.graph=null;this.agents=[];this.claims.clear();this.last=null;this.accumulator=0;this.spawnClock=0;this.eligible=false;this.limit=0;this.civilianLimit=0;this.freightLimit=0;this.serviceLimit=0;this.completed=0;this.rerouted=0;this.cancelled=0;this.freightCompleted=0;this.freightCancelled=0;this.freight=undefined;this.population=undefined;this.services=undefined;this.serviceClock=0;this.serviceCursor=0;this.serviceCompleted=0;this.serviceCancelled=0;this.serviceSeconds=0;}
 }

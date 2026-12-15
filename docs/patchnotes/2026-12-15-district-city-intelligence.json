@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "City Intelligence & Living Data",
+      "titleDe": "City Intelligence & Living Data",
+      "description": "Inspect live goods and service flows, locate underserved areas, explore recorded economy trends and switch to population, happiness or actual road traffic overlays.",
+      "descriptionDe": "Analysiere reale Waren- und Versorgungsströme, finde Versorgungslücken, prüfe Wirtschaftsverläufe und nutze Kartenansichten für Einwohner, Zufriedenheit und echten Straßenverkehr."
+    }
+  ]
+}

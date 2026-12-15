@@ -1,7 +1,7 @@
 import {BUILDINGS,NEIGHBORS,cellKey,groundFrontage,isRoad,frontageCells,isService,serviceRules,serviceTier,facilityRules,metroSpec,isRecreation,isUtility,UTILITY_RULES,accessLinks,isWaterBuilding} from './districtModel';
 import type {Category,Cell,City,Kind,Lot,AccessLink} from './districtModel';
 export type Zone='residential'|'commercial'|'industrial'|'nature'|'infrastructure'|'services'|'empty';
-export type ViewMode='normal'|'zones'|'influence'|'services'|'land-value'|'utilities';
+export type ViewMode='normal'|'zones'|'influence'|'services'|'land-value'|'utilities'|'population'|'quality'|'traffic';
 export type Side=0|1|2|3;
 const categoriesByKind=new Map(BUILDINGS.map(b=>[b.id,b.category]));
 export const categoryOf=(kind:Kind):Category=>categoriesByKind.get(kind)!;
