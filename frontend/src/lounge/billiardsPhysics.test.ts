@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {aimTrace,clampSpin,HEIGHT,identity,MAX_SPEED,rack,respot,RADIUS,shot,step,STEP,WIDTH} from './billiardsPhysics';
 import type {Ball,Table} from './billiardsPhysics';
+import {newMatch,beginStroke,noteImpact,finishStroke,legalTargets,moveCue,planAi} from './billiardsRules';
 const ball=(id:number,x:number,y:number,vx=0,vy=0):Ball=>({id,x,y,vx,vy,angle:0,potted:false,rollX:vx,rollY:vy,side:0,orientation:identity()});
 const state=(balls:Ball[]):Table=>({balls,shots:0,scratches:0,moving:balls.some(b=>b.vx!==0||b.vy!==0),needsCue:false});
 describe('Midnight Billiards physics',()=>{
@@ -37,5 +38,18 @@ describe('Midnight Billiards physics',()=>{
   step(state([a]),STEP,e=>hits.push(e.speed));step(state([b]));
   expect(a.vx*b.vx).toBeLessThan(0);expect(hits[0]).toBeCloseTo(500);
   expect(Math.hypot(...Object.values(clampSpin(1,1)))).toBeCloseTo(.82);
+ });
+ it('enforces rotation, scratch ball-in-hand and legal nine-ball victory',()=>{
+  const m=newMatch('nine','local');expect(m.table.balls).toHaveLength(10);expect(legalTargets(m)).toEqual([1]);m.breaking=false;
+  const foul=beginStroke(m,null);noteImpact(foul,{kind:'ball',id:0,otherId:2,x:0,y:0,speed:300});finishStroke(m,foul);
+  expect(m.turn).toBe(1);expect(m.ballInHand).toBe(true);expect(moveCue(m,100,100)).toBe(true);
+  const win=beginStroke(m,null);noteImpact(win,{kind:'ball',id:1,otherId:0,x:0,y:0,speed:300});noteImpact(win,{kind:'pocket',id:9,x:0,y:0,speed:200});finishStroke(m,win);expect(m.winner).toBe(1);
+ });
+ it('requires a called black pocket and creates legal AI aim on an unobstructed ball',()=>{
+  const m=newMatch('eight','ai','expert');m.breaking=false;m.groups=['solids','stripes'];for(const b of m.table.balls)if(b.id>=1&&b.id<=7)b.potted=true;
+  const stroke=beginStroke(m,1);expect(stroke.legal).toEqual([8]);noteImpact(stroke,{kind:'ball',id:0,otherId:8,x:0,y:0,speed:300});noteImpact(stroke,{kind:'pocket',id:8,x:0,y:0,speed:200});finishStroke(m,stroke);expect(m.winner).toBe(1);
+  const ai=newMatch('nine','ai','expert');ai.breaking=false;ai.table.balls[0].x=250;ai.table.balls[0].y=250;
+  for(const b of ai.table.balls)if(b.id>1)b.potted=true;
+  const plan=planAi(ai,()=>.5);expect(Number.isFinite(plan.angle)).toBe(true);expect(aimTrace(ai.table,plan.angle)?.object?.id).toBe(1);
  });
 });
