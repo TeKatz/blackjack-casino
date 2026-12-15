@@ -39,6 +39,10 @@ export function UiPresence({show,motion,children,className}:{show:boolean;motion
 }
 
 const paths:Record<string,ReactNode>={
+ locate:<><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></>,
+ markers:<><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></>,
+ footprints:<><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="12" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 19h7"/></>,
+ mega:<><path d="M2 21h20M4 21V10h5v11m2 0V3h5v18m2 0V7h4v14M13.5 6v2m0 3v2m0 3v2M6.5 13v2m0 2v2M20 10v2m0 3v2"/></>,
  bus:<><rect x="5" y="3" width="14" height="16" rx="3"/><path d="M5 11h14M8 3v8M16 3v8M8 19v2M16 19v2M8 15h.01M16 15h.01"/></>,
  treasury:<><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18M16 14h2"/></>,
  residents:<><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5"/></>,

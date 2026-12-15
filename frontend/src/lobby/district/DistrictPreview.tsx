@@ -20,7 +20,7 @@ export const CITY_PREVIEW:readonly PreviewPart[]=[
  {model:building('tree'),x:1,z:2,scale:.65},{model:building('park'),x:2,z:2},
 ];
 export function DistrictPreview({model,parts,size='small',road,priority=false,fallbackSrc,interactive=false,effect,progress}:{model?:ModelAsset;parts?:readonly PreviewPart[];size?:PreviewSize;road?:string;priority?:boolean;fallbackSrc?:string;interactive?:boolean;effect?:'utility'|'industry'|'city';progress?:number}){
- const scene=parts??(model?[{model}]:[]),key=previewKey(scene,size);
+ const scene=parts??(model?[{model:road?{...model,id:'district-preview-'+road}:model}]:[]),key=previewKey(scene,size);
  const ref=useRef<HTMLSpanElement>(null),[result,setResult]=useState<{key:string;url:string}|null>(null);
  const [hoverResult,setHoverResult]=useState<{key:string;url:string}|null>(null);
  const ready=result?.key===key;
