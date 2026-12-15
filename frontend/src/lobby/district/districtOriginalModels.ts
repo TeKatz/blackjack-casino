@@ -180,7 +180,38 @@ function hydroHouse(b:MeshBuilder,x:number,z:number){
 }
 function hydroPlant(){const b=new MeshBuilder();hydroHouse(b,0,0);return b.result();}
 function damPreview(){const b=new MeshBuilder();for(let x=-5;x<=5;x++)damBlock(b,x,2,(x+4)%4===0,Math.abs(x)===5);b.box(0,DAM_BODY_DEPTH,0,11,.014,.80,'dark');for(let x=-5;x<=5;x++)b.box(x,DAM_BODY_DEPTH+.02,0,.42,.008,.035,'white');hydroHouse(b,-5,1);return b.result();}
+// The central through-track stays completely clear; no floor/roof geometry
+ // replaces the public railway. Two warehouse wings and a high gantry.
+function freightHubModel(stage:number){
+ const b=new MeshBuilder();
+ for(const z of [-1.52,1.52]){
+  b.box(0,0,z,4.96,.07,1.94,'concrete');
+  for(const x of [-1.85,-.65,.55,1.75]){
+   b.box(x,.075,z,.54,.31,.52,stage===0?'joint':x<0?'blue':'teal');
+   if(stage>=1)b.box(x,.39,z,.54,.026,.52,'lightConcrete');
+  }
+ }
+ if(stage>=1){
+  for(const z of [-1.53,1.53]){
+   for(const x of [-2.27,-.78,.78,2.27]){b.box(x,.075,z-.80,.12,1.02,.12,'steel');b.box(x,.075,z+.80,.12,1.02,.12,'steel');}
+   b.box(0,.075,z,4.55,.65,1.48,'lightConcrete');
+   for(const x of [-1.60,-.55,.50,1.55])b.box(x,.16,z+(z>0?.75:-.75),.65,.33,.045,'dark');
+  }
+ }
+ if(stage>=2){
+  // Raised clear-span roof bridges the central track without touching trains.
+  b.box(0,1.10,0,4.96,.14,4.94,'roof');
+  for(const x of [-2.28,-.76,.76,2.28])b.box(x,.93,0,.13,.14,4.76,'steel');
+  for(const x of [-1.65,0,1.65])b.box(x,1.245,0,.55,.055,2.95,'glass');
+  for(const z of [-1.05,1.05]){b.box(-1.85,.08,z,.12,.98,.12,'yellow');b.box(1.85,.08,z,.12,.98,.12,'yellow');b.box(0,.99,z,3.8,.12,.12,'yellow');}
+  // Dispatcher office and loading apron at the outward road frontage.
+  b.box(1.58,.075,1.96,1.35,.67,.91,'lightConcrete');b.box(1.58,.75,1.96,1.43,.08,.98,'roof');
+  for(const x of [1.18,1.58,1.98])b.box(x,.38,2.425,.24,.21,.03,'glass');
+  for(const x of [-1.65,-.65,.35]){b.box(x,.075,2.14,.55,.29,.62,'blue');b.box(x,.365,2.14,.55,.025,.62,'white');}
+ }
+ return b.result();
+}
 const cache=new Map<string,ReturnType<MeshBuilder['result']>>();
-const factories:Record<string,()=>ReturnType<MeshBuilder['result']>>={'waterfront-pier':leisure,'ferry-terminal':passenger,'metro-power':power,'metro-site-power':power,'district-shore-leisure-link':()=>gangway(true),'district-shore-service-link':()=>gangway(false),'district-shore-leisure-head':()=>head(true),'district-shore-service-head':()=>head(false),'district-concrete-pad':slab,'district-bridge-pier':bridgePier,'district-bridge-marker':bridgeMarker,'landmark-hydro-plant':hydroPlant,'district-dam-foundation':()=>damWall(0),'district-dam-wall':()=>damWall(1),'district-dam-spillway':()=>damWall(1,true),'district-dam-complete':()=>damWall(2),'district-dam-spillway-complete':()=>damWall(2,true),'district-dam-abutment':()=>damWall(2,false,true),'district-dam-preview':damPreview,'district-bridge-build-deck':bridgeBuildDeck,'district-bridge-preview':()=>bridgeArch(12,true),...Object.fromEntries(Array.from({length:21},(_,i)=>[ 'district-bridge-arch-'+(i+4),()=>bridgeArch(i+4)]))};
+const factories:Record<string,()=>ReturnType<MeshBuilder['result']>>={'waterfront-pier':leisure,'ferry-terminal':passenger,'metro-power':power,'metro-site-power':power,'district-shore-leisure-link':()=>gangway(true),'district-shore-service-link':()=>gangway(false),'district-shore-leisure-head':()=>head(true),'district-shore-service-head':()=>head(false),'district-concrete-pad':slab,'district-bridge-pier':bridgePier,'district-bridge-marker':bridgeMarker,'landmark-hydro-plant':hydroPlant,'landmark-freight-hub':()=>freightHubModel(2),'district-hub-yard':()=>freightHubModel(0),'district-hub-frame':()=>freightHubModel(1),'district-dam-foundation':()=>damWall(0),'district-dam-wall':()=>damWall(1),'district-dam-spillway':()=>damWall(1,true),'district-dam-complete':()=>damWall(2),'district-dam-spillway-complete':()=>damWall(2,true),'district-dam-abutment':()=>damWall(2,false,true),'district-dam-preview':damPreview,'district-bridge-build-deck':bridgeBuildDeck,'district-bridge-preview':()=>bridgeArch(12,true),...Object.fromEntries(Array.from({length:21},(_,i)=>[ 'district-bridge-arch-'+(i+4),()=>bridgeArch(i+4)]))};
 export const originalModelIds=Object.keys(factories);
 export function originalModel(id:string){const factory=factories[id];if(!factory)return undefined;let result=cache.get(id);if(!result){result=factory();cache.set(id,result);}return result;}

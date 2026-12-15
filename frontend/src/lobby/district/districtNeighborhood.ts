@@ -21,7 +21,7 @@ export function neighborhood(lot:Lot,index:ReadonlyMap<string,Lot>,access?:Acces
   const n=index.get(cellKey({x:lot.x+dx,z:lot.z+dz}));if(!n)continue;
   if(n.kind==='district-frontage')continue;const cat=categoryOf(n.kind);if(cat==='nature')green=true;if(isRecreation(n.kind))recreation=true;if(cat==='commercial')commerce=true;if(cat==='industrial'&&n.kind!=='tank'&&n.kind!=='farm'&&n.kind!=='farm-field'&&n.kind!=='fish-farm'&&(!isUtility(n.kind)||!UTILITY_RULES[n.kind].clean))industry++;
  }
- const same=sides.filter((s,i)=>s===zone&&neighbors[i]?.kind!=='district-frontage').length,directRoads=(lot.kind==='farm'||lot.kind==='research-center'||metroSpec(lot.kind))?frontageCells(lot).filter(c=>{const r=index.get(cellKey(c));return !!r&&groundFrontage(r);}).length:sides.filter(s=>s==='infrastructure').length;
+ const same=sides.filter((s,i)=>s===zone&&neighbors[i]?.kind!=='district-frontage').length,directRoads=(lot.kind==='farm'||lot.kind==='research-center'||lot.kind==='landmark-freight-hub'||metroSpec(lot.kind))?frontageCells(lot).filter(c=>{const r=index.get(cellKey(c));return !!r&&groundFrontage(r);}).length:sides.filter(s=>s==='infrastructure').length;
  const logistics=neighbors.filter(n=>n&&isLogistics(n.kind)).length;
  return {lot,zone,sides,same,roads:directRoads||Number(!!access),access,industry,green,recreation,commerce,industrialBonus:Math.min(.4,same*.06+logistics*.08)};
 }

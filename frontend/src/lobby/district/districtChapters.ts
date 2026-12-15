@@ -229,8 +229,8 @@ export const CHAPTERS=[
   "de": "Eine vernetzte Stadt",
   "descriptionEn": "Connect districts with roads, buses or railway links. Choose the transport that suits your landscape.",
   "descriptionDe": "Verbinde Viertel mit Straßen, Bussen oder Bahn. Wähle die Verkehrsmittel passend zu deiner Landschaft.",
-  "unlockEn": "Ferries, harbors, fishing and waterfront amenities",
-  "unlockDe": "Fähren, Häfen, Fischzucht und Uferanlagen",
+  "unlockEn": "Ferries, harbors, fishing, waterfront amenities and the Regional Freight Hub",
+  "unlockDe": "Fähren, Häfen, Fischzucht, Uferanlagen und Regionales Frachtzentrum",
   "icon": "↔",
   "tone": "mobility",
   "goals": [

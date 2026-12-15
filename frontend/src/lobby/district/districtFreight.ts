@@ -1,8 +1,8 @@
-import {BRIDGE_ID,bridgeApproachKeys,bridgeBuilding,bridgeRemaining,creditBridge,DAM_ID,damApproachKeys,damBuilding,damRemaining,creditDam} from './districtLandmarks';
+import {BRIDGE_ID,bridgeApproachKeys,bridgeBuilding,bridgeRemaining,creditBridge,DAM_ID,damApproachKeys,damBuilding,damRemaining,creditDam,HUB_ID,hubRemaining,creditHub,hubRule} from './districtLandmarks';
 import {metroSites,metroRemaining,receiveMetro} from './districtMetro';
 import {freightReservations} from './districtFreightIndex';
 import {researchCenter,researchRemaining,researchStage,RESEARCH_STAGES,receiveResearch} from './districtResearch';
-import {cellKey,gatewayCells,accessRoadKeys,accessCity,networkCity,isMetroSite} from './districtModel';
+import {cellKey,gatewayCells,accessRoadKeys,accessCity,networkCity,isMetroSite,isFreightTerminal} from './districtModel';
 import type {Lot} from './districtModel';
 import {GOODS,marketProfile,nodeStock,inputTarget,initialMarket,settleShipment,inventoryCapacity} from './districtMarket';
 import type {Shipment,Good} from './districtMarket';
@@ -13,7 +13,7 @@ import type {IndustrySpecialization,ZoneCell} from './districtZones';
 import {noteLocalDelivery,chapterCareer,chapterReached} from './districtChapters';
 import {noteProgramDelivery} from './districtPrograms';
 import {projectRemaining,canCreditProject,creditProject} from './districtProjects';
-import {railNetwork,railRegionalGroups,railFeederTargets} from './districtRail';
+import {railNetwork,railRegionalGroups,railFeederTargets,validHubDelivery} from './districtRail';
 import {waterRegionalGroups,waterFeederTargets} from './districtWater';
 import {populationReport} from './districtPopulation';
 import {utilityReport} from './districtUtilities';
@@ -27,9 +27,9 @@ function stops(g:TrafficGraph,w:World){
  stopCache.set(g,result);return result;
 }
 function railContext(w:World){
- if(!w.city.some(l=>l.kind==='freight-terminal'||l.kind==='cargo-harbor'))return null;
+ if(!w.city.some(l=>isFreightTerminal(l.kind)||l.kind==='cargo-harbor'))return null;
  const city=accessCity(w.city,w.zones),network=railNetwork(city,w.size);
- if(!network.stations.some(s=>s.lot.kind==='freight-terminal')&&!city.some(l=>l.kind==='cargo-harbor'))return null;
+ if(!network.stations.some(s=>isFreightTerminal(s.lot.kind))&&!city.some(l=>l.kind==='cargo-harbor'))return null;
  const transition=utilityTransition(w),population=populationReport(city,w.size,w.population,transition,w),utilities=utilityReport(city,w.size,population,transition);
  return {population,utilities};
 }
@@ -181,10 +181,10 @@ export class FreightDispatcher{
   // warehouse stocking/export. Other freight terminals are not feeder sources.
   const rail=railContext(w);
   if(rail){const targets=new Map([...railFeederTargets(w,rail,active),...waterFeederTargets(w,rail,active)]);
-   const feeders=candidates.filter(n=>(n.lot.kind==='freight-terminal'||n.lot.kind==='cargo-harbor')&&targets.has(n.key)),offset=feeders.length?this.feederCursor++%feeders.length:0;
+   const feeders=candidates.filter(n=>(isFreightTerminal(n.lot.kind)||n.lot.kind==='cargo-harbor')&&targets.has(n.key)),offset=feeders.length?this.feederCursor++%feeders.length:0;
    for(let i=0;i<feeders.length;i++){const to=feeders[(i+offset)%feeders.length],components=new Set(access.get(to.key)!.roads.map(k=>graph.roads.get(k)!.component));
     for(const g of GOODS){const room=Math.min(needed(to,g),targets.get(to.key)![g]-nodeStock(state,to.key,to.lot.kind).output[g]-(incoming.get(to.key+'|'+g)??0));if(room<3)continue;
-     const sources=suppliers.get(g)!.filter(n=>n.key!==to.key&&districtShipmentAllowed(groups,n.key,to.key,g)&&n.lot.kind!=='freight-terminal'&&n.lot.kind!=='cargo-harbor'&&access.get(n.key)!.roads.some(k=>components.has(graph.roads.get(k)!.component))).sort((a,b)=>Math.abs(a.lot.x-to.lot.x)+Math.abs(a.lot.z-to.lot.z)-Math.abs(b.lot.x-to.lot.x)-Math.abs(b.lot.z-to.lot.z));
+     const sources=suppliers.get(g)!.filter(n=>n.key!==to.key&&districtShipmentAllowed(groups,n.key,to.key,g)&&!isFreightTerminal(n.lot.kind)&&n.lot.kind!=='cargo-harbor'&&access.get(n.key)!.roads.some(k=>components.has(graph.roads.get(k)!.component))).sort((a,b)=>Math.abs(a.lot.x-to.lot.x)+Math.abs(a.lot.z-to.lot.z)-Math.abs(b.lot.x-to.lot.x)-Math.abs(b.lot.z-to.lot.z));
      for(const from of sources.slice(0,12)){const result=order(access.get(from.key)!,access.get(to.key)!,g,Math.min(CAPACITY,room,available(from,g)));if(result)return result;}
     }
    }
@@ -224,7 +224,7 @@ export class FreightDispatcher{
      for(const to of stores.slice(0,8)){const result=order(access.get(from.key)!,access.get(to.key)!,g,Math.min(CAPACITY,qty,needed(to,g)));if(result)return result;}}
     // Do not drain a project's requested goods through normal export while it is active.
     if(projectPlans.some(p=>p.targets.length&&p.need(g)>1e-8))continue;
-    if(qty>=Math.min(inventoryCapacity(from.lot.kind,w.population)*.55,16))for(const to of external){const result=order(access.get(from.key)!,to,g,Math.min(CAPACITY,qty));if(result)return result;}
+    if(from.lot.kind!=='landmark-freight-hub'&&qty>=Math.min(inventoryCapacity(from.lot.kind,w.population)*.55,16))for(const to of external){const result=order(access.get(from.key)!,to,g,Math.min(CAPACITY,qty));if(result)return result;}
    }
   }
   return null;
@@ -246,6 +246,12 @@ export function projectSupplyStatus(w:World,staffing:ReadonlyMap<string,number>)
 }
 export function receiveFreight(w:World,cargo:Shipment,transport:'road'|'rail'|'water'='road'):World{
  if(!districtShipmentAllowed(specializations(w),cargo.from,cargo.to,cargo.good))return w;
+ if(cargo.projectId===HUB_ID){
+  if(transport!=='rail'||cargo.from===null||cargo.fromKind!=='freight-terminal'||cargo.to!==null||cargo.toKind!==null||!validHubDelivery(w,cargo.from)||!Number.isFinite(cargo.amount)||cargo.amount<=0||cargo.amount>hubRemaining(w,cargo.good)+1e-8)return w;
+  const state=w.market??initialMarket(),market=settleShipment(w.city,state,cargo,w.population);if(market===state)return w;
+  return creditHub({...w,market},cargo.good,cargo.amount);
+ }
+ if(cargo.fromKind==='landmark-freight-hub'&&cargo.to===null&&(transport!=='rail'||hubRule(w,cargo.good)==='reserve'||hubRule(w,cargo.good)==='import'))return w;
  if(cargo.projectId===BRIDGE_ID||cargo.projectId===DAM_ID){
   const dam=cargo.projectId===DAM_ID,remaining=dam?damRemaining:bridgeRemaining,keys=dam?damApproachKeys:bridgeApproachKeys;
   if(transport!=='road'||cargo.from===null||cargo.to!==null||!keys(w).length||!Number.isFinite(cargo.amount)||cargo.amount<=0||cargo.amount>remaining(w,cargo.good)+1e-8)return w;

@@ -1,3 +1,5 @@
+import {HUB_ID,HUB_COST,hubCenter,hubComplete,fundHub,hubRule,setHubRule} from './districtLandmarks';
+import {externalRailLots,hubSiteCells,networkCity} from './districtModel';
 import {BRIDGE_COST,BRIDGE_GOODS,BRIDGE_ID,bridgeCells,bridgeComplete,fundBridge,DAM_COST,DAM_GOODS,DAM_ID,damCells,damPowerCell,damComplete,fundDam} from './districtLandmarks';
 import {CHAPTERS} from './districtChapters';
 import type {ChapterGoalId} from './districtChapters';
@@ -10,6 +12,22 @@ import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,WATER_DEPTH,parcelSize,parce
 import {cameraBasis,at,ROAD_LEVEL_HEIGHT,roadNeighbor,cellKey} from './districtModel';
 import {waterSite} from './districtWaterNetwork';
 describe('Beyond the Horizon',()=>{
+ it('reserves an intact public through-track and rejects road construction shipments to the hub',()=>{
+  const base=newWorld('career',8721),h=base.landmarkHub;if(!h)throw Error('missing public rail hub site');
+  const w:World={...base,chapter:7,cash:30000,parcels:Array.from({length:25},(_,i)=>i),chapterGoals:CHAPTERS.slice(0,7).flatMap<ChapterGoalId>(c=>c.goals.map(g=>g.id))};
+  expect(fundHub(w,false)).toBe(w);
+  expect(fundHub({...w,chapter:6},true).landmarkHub?.funded).toBe(false);
+  const funded=fundHub(w,true);expect(funded.cash).toBe(w.cash-HUB_COST);
+  expect(receiveFreight(funded,{from:'1:1',to:null,fromKind:'warehouse',toKind:null,good:'materials',amount:20,projectId:HUB_ID})).toBe(funded);
+  expect(hubSiteCells(h).every(c=>placement(w,c,'road')==='occupied')).toBe(true);
+  expect(externalRailLots(w.size).every(c=>at(networkCity(w.city,w.size),c)?.kind==='rail-track')).toBe(true);
+  const sandbox=newWorld('sandbox',8721),done=fundHub({...sandbox,parcels:w.parcels},false);
+  expect(hubComplete(done.landmarkHub)).toBe(true);
+  expect(at(done.city,done.landmarkHub!)?.kind).toBe('landmark-freight-hub');
+  expect(at(networkCity(done.city,done.size),hubCenter(done.landmarkHub!))?.kind).toBe('rail-track');
+  const managed=setHubRule(done,'materials','reserve');expect(hubRule(managed,'materials')).toBe('reserve');
+  expect(decodeWorld(JSON.stringify(managed),'sandbox')).toEqual(managed);
+ });
  it('builds a separate Phase VII dam, activates the real grid and persists the protected crossing',()=>{
   const base=newWorld('career',8721),d=base.landmarkDam;
   if(!d||!base.landmarkBridge)throw Error('missing landmark');

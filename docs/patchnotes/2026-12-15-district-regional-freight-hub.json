@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Regional Freight Hub",
+      "titleDe": "Regionales Frachtzentrum",
+      "description": "Phase VIII adds a permanent through-track logistics landmark on the public railway. Build it exclusively with real train deliveries from a connected city freight terminal. Once opened, the depot provides large storage, expanded train loads and configurable regional trade rules.",
+      "descriptionDe": "Phase VIII ergänzt ein permanentes Logistikzentrum auf der öffentlichen Bahntrasse. Der Bau wird ausschließlich durch echte Zuglieferungen von einem angeschlossenen städtischen Güterbahnhof versorgt. Nach Eröffnung bietet das Depot große Lager, größere Zugladungen und einstellbare Handelsregeln."
+    }
+  ]
+}

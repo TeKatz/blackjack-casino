@@ -1,4 +1,4 @@
-import {bridgeComplete,bridgeProgress,damComplete,damProgress,damPowerCell} from './districtLandmarks';
+import {bridgeComplete,bridgeProgress,damComplete,damProgress,damPowerCell,hubCenter,hubComplete,hubProgress} from './districtLandmarks';
 import {metroVisualStage,metroVisualKey} from './districtMetro';
 import {researchStage} from './districtResearch';
 import {urbanAppearance,urbanComplexAt} from './districtArchitecture';
@@ -443,6 +443,7 @@ export class DistrictRenderer{
    const chunk=parcelOf({x:Math.max(0,Math.min(worldSize(land)-1,lot.x)),z:Math.max(0,Math.min(worldSize(land)-1,lot.z))},parcelSize(land));if(dirty&&!dirty.has(chunk))continue;
    const n=layout.lots.get(cellKey(lot))!,road=isRoad(lot.kind),rail=isRail(lot.kind),roadConnections=road?(lot.ramp!==undefined?(1<<lot.ramp)|(1<<((lot.ramp+2)%4)):roadConnectionMask(city,lot)):0,shape=isAirport(lot.kind)?airportSurface(city,lot):rail?railShape(railMask(city,lot),lot.rotation):road?roadShape(lot.kind==='highway'&&lot.z===worldSize(land)-1&&lot.x===Math.floor(worldSize(land)*.25)?roadConnections|10:roadConnections,lot.rotation):{id:visualModel(lot,land.seed),rotation:n.zone==='nature'||isRailStation(lot.kind)||isWaterBuilding(lot.kind)?lot.rotation:frontage(n)};
    const id=chunk;let list=lots.get(id);if(!list){list=[];lots.set(id,list);}
+   if(lot.kind==='landmark-freight-hub'){const h=(land as World).landmarkHub;if(h){const center=hubCenter(h),lift=roadHeight(land,center.x,center.z);list.push({x:center.x,z:center.z,id:'landmark-freight-hub',key:cellKey(lot),turn:h.rotation,tint:[1,1,1],scale:5,road:false,lift,height:lift});}continue;}
    const appearance=urbanAppearance(lot,land.seed);
    const berth=adaptiveShore(lot)?shoreBerth(land,lot,c=>layout.index.has(cellKey(c))):null;
    if(berth)shape.rotation=shoreTurn(lot,berth);
@@ -719,6 +720,14 @@ export class DistrictRenderer{
     const plant=damPowerCell(dam);
     if(progress>=.76){const model=this.meshes.get('landmark-hydro-plant');if(model)this.draw(model,plant.x,plant.z,dam.plantZ>dam.z?2:0,[.90,.92,.89],size,progress<.9?.65:.86,foundation(land,plant.x,plant.z));}
     else if(marker)this.draw(marker,plant.x,plant.z,0,[1,1,1],size,.90,foundation(land,plant.x,plant.z));
+   }
+  }
+  const hub=(land as World).landmarkHub;
+  if(hub&&!hubComplete(hub)){
+   const center=hubCenter(hub),h=roadHeight(land,center.x,center.z),progress=hubProgress(hub);
+   if(visible(center.x,center.z,5,h)){
+    if(progress>=.12){const mesh=this.meshes.get(progress<.50?'district-hub-yard':progress<.85?'district-hub-frame':'landmark-freight-hub');if(mesh)this.draw(mesh,center.x,center.z,hub.rotation,[.93,.94,.87],size,5,h);}
+    else{const marker=this.meshes.get('district-bridge-marker');if(marker)for(const dx of [-2,2])for(const dz of [-2,2])this.draw(marker,center.x+dx,center.z+dz,0,[1,1,1],size,.85,foundation(land,center.x+dx,center.z+dz));}
    }
   }
   this.drawVehicles(vehicles,size,land,now,visible);
