@@ -106,3 +106,50 @@
 .billiards-storage-error{margin:0;font-size:12px;color:#edbb80}
 @media(min-width:901px) and (max-height:1100px){.billiards-room-hero{min-height:120px}.billiards-room-hero h1{font-size:clamp(36px,3.4vw,70px)}.billiards-room-hero{padding:18px 26px}.billiards-room-config{gap:8px}.billiards-room-modes{gap:8px}.billiards-room .billiards-mode-card{padding:10px 14px}.billiards-career-page{gap:9px}.billiards-room-tabs>button{padding:8px 12px}}
 @media(max-width:900px){.billiards-room-tabs{flex-wrap:wrap}.billiards-room-tabs>span{margin-left:0}.billiards-chapters{grid-template-columns:repeat(3,minmax(0,1fr))}.billiards-levels,.billiards-collection,.billiards-career-stats{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}.billiards-level{min-height:100px}}
+
+/* Presentation pass: authored showroom illustrations and restrained motion. */
+.billiards-room-hero{isolation:isolate;min-height:clamp(145px,19vh,245px);background:radial-gradient(ellipse at 75% 42%,#385747,#142e25 52%,#0d1e18);border-color:#b99a65}
+.billiards-room-hero>div:first-child{position:relative;z-index:2;max-width:65%;text-shadow:0 3px 14px #06120d}
+.billiards-hero-art{position:absolute;inset:0 0 0 auto;width:49%;overflow:hidden;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 22%)}
+.billiards-artwork{display:block;width:100%;height:100%;object-fit:contain}
+.billiards-hero-art .billiards-artwork{object-fit:cover;object-position:center}
+.billiards-page-transition{flex:1;min-height:0;display:flex;flex-direction:column}
+.billiards-page-transition>.billiards-room-layout,.billiards-page-transition>.billiards-career-page{flex:1;min-height:0}
+.billiards-room-tabs{padding:5px;border:1px solid #6f876855;border-radius:12px;background:#10231dc9;box-shadow:inset 0 1px #fff1}
+.billiards-room-tabs>button{display:flex;align-items:center;gap:8px;border-color:transparent;background:transparent;position:relative}
+.billiards-room-tabs>button>span{font-size:1.15em;color:#d4b37b}
+.billiards-room-tabs>button[aria-pressed=true]{border-color:#bba16c;background:linear-gradient(135deg,#405741,#203c2e);box-shadow:inset 0 1px #e6d2a33d}
+.billiards-room-tabs>span{padding-right:10px}
+.billiards-room .billiards-mode-card{position:relative;isolation:isolate;overflow:hidden;padding:0 16px 0 0;gap:18px;border-color:#789d7e66}
+.billiards-mode-art{display:block;flex:0 0 35%;height:100%;min-height:86px;max-width:250px;align-self:stretch;overflow:hidden;border-right:1px solid #b9a36c40;background:#102820}
+.billiards-mode-art .billiards-artwork{object-fit:cover}
+.billiards-mode-card>div{padding-block:10px}
+.billiards-room .billiards-mode-card[aria-pressed=true]{border-color:#e4c384;box-shadow:inset 0 0 0 1px #f4d49230,0 8px 20px #0005}
+.billiards-room .billiards-room-config{background:radial-gradient(ellipse at top right,#384b343b,transparent 55%),linear-gradient(145deg,#244236,#10251e);border-color:#9c9b7370}
+.billiards-room-config h2{color:#f3e5c7}
+.billiards-showroom-art{position:relative;flex:1;min-height:110px;border:1px solid #83967965;border-radius:10px;overflow:hidden;background:#0b1c16}
+.billiards-showroom-art .billiards-artwork{object-fit:contain}
+.billiards-showroom-label{position:absolute;top:8px;left:8px;padding:4px 7px;border-radius:4px;background:#0a1a15cf;border:1px solid #d5bd764f;color:#e9d29b;font-size:10px;letter-spacing:.08em}
+.billiards-collection article{position:relative;overflow:hidden;background:radial-gradient(ellipse at top,#385442,#142b24 65%);border-color:#72977b88}
+.billiards-collection article[data-equipped=true]{box-shadow:inset 0 0 0 1px #e6c48230,0 8px 18px #0005}
+.billiards-room .billiards-level{display:grid;grid-template-columns:1fr auto;grid-template-rows:minmax(0,1fr) auto;align-content:stretch;align-items:center;gap:3px 8px;padding:7px;overflow:hidden;text-align:left;place-items:initial}
+.billiards-level-art{grid-column:1/-1;min-height:0;overflow:hidden;border-radius:5px;background:#0a2019}
+.billiards-level-art .billiards-artwork{object-fit:contain}
+.billiards-level-number{display:flex;gap:5px;align-items:baseline}
+.billiards-level-number strong{font-size:clamp(16px,1.6vw,29px)}
+.billiards-level>span{justify-self:end}
+.billiards-level>em{grid-column:1/-1}
+.billiards-wheel-hint{font-size:clamp(10px,.72vw,14px);color:#c6c6a9;line-height:1.2}
+.billiards-room[data-motion=true] button,.billiards-screen[data-motion=true] button{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .2s ease,transform .2s cubic-bezier(.2,.8,.2,1),filter .2s ease,opacity .18s ease}
+.billiards-room[data-motion=true] button:hover:not(:disabled),.billiards-screen[data-motion=true] button:hover:not(:disabled){filter:brightness(1.11);transform:translateY(-1px)}
+.billiards-room[data-motion=true] button:active:not(:disabled),.billiards-screen[data-motion=true] button:active:not(:disabled){transform:translateY(1px) scale(.99)}
+.billiards-room[data-motion=true] .billiards-mode-art .billiards-artwork,.billiards-room[data-motion=true] .billiards-showroom-art .billiards-artwork{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.billiards-room[data-motion=true] .billiards-mode-card:hover .billiards-artwork,.billiards-room[data-motion=true] .billiards-collection article:hover .billiards-artwork{transform:scale(1.045)}
+@keyframes billiards-arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes billiards-depart{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-5px)}}
+.billiards-room[data-motion=true] .billiards-page-transition,.billiards-room[data-motion=true] .billiards-levels,.billiards-room[data-motion=true] .billiards-collection,.billiards-screen[data-motion=true] .billiards-end>div,.billiards-room[data-motion=true] .billiards-rules{animation:billiards-arrive .24s cubic-bezier(.2,.8,.2,1) both}
+.billiards-room[data-motion=true] .billiards-page-transition[data-leaving=true]{animation:billiards-depart .13s ease both;pointer-events:none}
+.billiards-room[data-motion=false] *,.billiards-screen[data-motion=false] *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.billiards-room *,.billiards-screen *{animation:none!important;transition:none!important;transform:none!important}}
+@media(min-width:901px) and (max-height:1100px){.billiards-room .billiards-mode-card{padding:0 12px 0 0;gap:12px}.billiards-room-hero{min-height:135px}.billiards-room-tabs>button{padding:7px 12px}.billiards-levels{grid-template-rows:repeat(2,minmax(100px,1fr))}}
+@media(max-width:900px){.billiards-hero-art{width:42%;opacity:.65}.billiards-room-hero>div:first-child{max-width:80%}.billiards-mode-art{flex-basis:30%}.billiards-showroom-art{min-height:130px}}

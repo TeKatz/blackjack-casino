@@ -1,8 +1,8 @@
 import {useState} from 'react';
-import type {CSSProperties} from 'react';
+import {PoolArtwork} from './billiardsArtwork';
 import {cosmetics,hasTrick,trickCount,wins} from './billiardsCareer';
 import type {Career,Style} from './billiardsCareer';
-import {chapters} from './billiardsTricks';
+import {chapters,trickLayout} from './billiardsTricks';
 export function BilliardsCareerView({page,language,career,masteryPoints,onTrick,onStyle}:{page:'tricks'|'style'|'stats';language:'en'|'de';career:Career;masteryPoints:number;onTrick:(i:number)=>void;onStyle:(kind:keyof Style,id:string)=>void}){
  const de=language==='de',tr=(en:string,ger:string)=>de?ger:en,f=career.facts;
  const [chapter,setChapter]=useState(0),[kind,setKind]=useState<keyof Style>('cue');
@@ -12,15 +12,15 @@ export function BilliardsCareerView({page,language,career,masteryPoints,onTrick,
   return <section className="billiards-career-page"><header><div><small>TRICKSHOT COLLECTION</small><h2>{tr('The fifty shots','Die fünfzig Stöße')}</h2></div><strong>{completed} / 50 ★</strong></header>
    <div className="billiards-chapters">{chapters.map((c,i)=><button key={i} aria-pressed={chapter===i} onClick={()=>setChapter(i)}><small>0{i+1}</small><strong>{c[language]}</strong><span>{Array.from({length:10},(_,j)=>hasTrick(f,i*10+j)).filter(Boolean).length}/10</span></button>)}</div>
    <p>{group.desc[de?1:0]} {tr('Each first clear grants mastery. Replay any layout at your own pace.','Jeder erste Abschluss gibt Mastery. Wiederhole jedes Layout in deinem Tempo.')}</p>
-   <div className="billiards-levels">{Array.from({length:10},(_,j)=>start+j).map(i=><button key={i} className="billiards-level" data-complete={hasTrick(f,i)} onClick={()=>onTrick(i)}><small>{tr('SHOT','STOSS')}</small><strong>{String(i+1).padStart(2,'0')}</strong><span>{hasTrick(f,i)?'★':tr('Play','Spielen')}</span><em>{30+15*chapter} MP</em></button>)}</div>
+   <div className="billiards-levels" key={chapter}>{Array.from({length:10},(_,j)=>start+j).map(i=><button key={i} className="billiards-level" data-complete={hasTrick(f,i)} onClick={()=>onTrick(i)}><div className="billiards-level-art"><PoolArtwork kind="trick" design={String(i)} layout={trickLayout(i)}/></div><div className="billiards-level-number"><small>{tr('SHOT','STOSS')}</small><strong>{String(i+1).padStart(2,'0')}</strong></div><span>{hasTrick(f,i)?'★':tr('Play','Spielen')}</span><em>{30+15*chapter} MP</em></button>)}</div>
   </section>;
  }
  if(page==='style'){
   const labels={cue:tr('Cues','Queues'),table:tr('Tables','Tische'),balls:tr('Ball sets','Kugelsets')};
   return <section className="billiards-career-page"><header><div><small>THE PRIVATE COLLECTION</small><h2>{tr('Make it yours','Mach es zu deinem Spiel')}</h2></div><strong>{Object.values(cosmetics).flat().filter(item=>item.unlock(f)).length}/12 {tr('unlocked','freigeschaltet')}</strong></header>
    <div className="billiards-style-tabs">{(['cue','table','balls'] as const).map(k=><button key={k} aria-pressed={kind===k} onClick={()=>setKind(k)}>{labels[k]}</button>)}</div>
-   <div className="billiards-collection">{cosmetics[kind].map(item=>{const unlocked=item.unlock(f),active=career.style[kind]===item.id;
-    return <article key={item.id} data-equipped={active}><div className={'billiards-style-art style-'+kind} style={{'--a':item.colors[0],'--b':item.colors[1],'--c':item.colors[2]} as CSSProperties}>{kind==='balls'?<><i>1</i><i>2</i><i>3</i></>:kind==='cue'?<i/>:<i/>}</div><h3>{item.name}</h3><p>{item.requirement[de?1:0]}</p><button disabled={!unlocked||active} onClick={()=>onStyle(kind,item.id)}>{active?tr('Equipped','Ausgerüstet'):unlocked?tr('Equip','Auswählen'):tr('Locked','Gesperrt')}</button></article>;
+   <div className="billiards-collection" key={kind}>{cosmetics[kind].map(item=>{const unlocked=item.unlock(f),active=career.style[kind]===item.id;
+    return <article key={item.id} data-equipped={active}><div className="billiards-showroom-art"><PoolArtwork kind={kind} design={item.id}/><span className="billiards-showroom-label">{active?tr('EQUIPPED','AUSGERÜSTET'):unlocked?tr('AVAILABLE','VERFÜGBAR'):tr('CAREER UNLOCK','KARRIERE-UNLOCK')}</span></div><h3>{item.name}</h3><p>{item.requirement[de?1:0]}</p><button disabled={!unlocked||active} onClick={()=>onStyle(kind,item.id)}>{active?tr('Equipped','Ausgerüstet'):unlocked?tr('Equip','Auswählen'):tr('Locked','Gesperrt')}</button></article>;
    })}</div>
   </section>;
  }
