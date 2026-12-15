@@ -222,9 +222,11 @@ public static class ChallengeRegistry
     public static IReadOnlyList<ChallengeDefinition> All => Challenges;
 
     // Keep retired IDs in the full registry so profile normalization preserves claims.
-    public static IEnumerable<ChallengeDefinition> Visible(PlayerProfileState profile) =>
-        Challenges.Where(challenge => challenge.Category != ChallengeCategory.MidnightDescent
-            || Complete(profile, challenge) || IsClaimed(profile, challenge));
+    public static IEnumerable<ChallengeDefinition> Visible(PlayerProfileState profile, bool includeBilliards = false) =>
+        Challenges.Where(challenge => (challenge.Category != ChallengeCategory.MidnightDescent
+            || Complete(profile, challenge) || IsClaimed(profile, challenge))
+            && (challenge.Category != ChallengeCategory.Billiards || includeBilliards
+                || Complete(profile, challenge) || IsClaimed(profile, challenge)));
 
     public static ChallengeDefinition? TryGet(string id) =>
         AdventureChallengeCatalog.TryGet(id) ?? ChallengeCatalog.TryGet(id);

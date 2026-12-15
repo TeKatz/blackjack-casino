@@ -242,6 +242,46 @@ public static class LoungeMastery
         return true;
     }
 
+    // Frontend-only physics is currently DEV-exclusive. Native cumulative
+    // watermarks keep replays, reopens and old browser saves from paying twice.
+    public const long BilliardsTrickMask = (1L << 50) - 1;
+    public static long BilliardsFact(LoungeMasteryState state, string fact) =>
+        state.Observed.GetValueOrDefault("billiards/" + fact);
+    public static long BilliardsTricks(LoungeMasteryState state) =>
+        System.Numerics.BitOperations.PopCount((ulong)(BilliardsFact(state, "trick-mask") & BilliardsTrickMask));
+    public static LoungeMasteryState ObserveBilliards(LoungeMasteryState state, IReadOnlyDictionary<string,long> facts)
+    {
+        if (facts.Count > 16 || facts.Any(p => p.Value < 0 || p.Value > (p.Key == "trick-mask" ? BilliardsTrickMask : 10_000_000L)))
+            return state;
+        var rates = new Dictionary<string, long>(StringComparer.Ordinal)
+        {
+            ["matches"] = 20, ["casual-wins"] = 35, ["club-wins"] = 75, ["expert-wins"] = 140,
+            ["eight-wins"] = 0, ["nine-wins"] = 0, ["pots"] = 0, ["shots"] = 0,
+            ["scoring-shots"] = 0, ["fouls"] = 0, ["best-run"] = 0, ["local-matches"] = 0
+        };
+        if (facts.Keys.Any(key => key != "trick-mask" && !rates.ContainsKey(key))) return state;
+        LoungeMasteryState next = state.Copy();
+        long points = 0;
+        foreach (var pair in rates)
+        {
+            long previous = BilliardsFact(state, pair.Key);
+            long count = Math.Max(previous, facts.GetValueOrDefault(pair.Key));
+            if (count > previous) { next.Observed["billiards/" + pair.Key] = count; points += (count - previous) * pair.Value; }
+        }
+        long priorMask = BilliardsFact(state, "trick-mask") & BilliardsTrickMask;
+        long mask = priorMask | facts.GetValueOrDefault("trick-mask");
+        if (mask != priorMask)
+        {
+            next.Observed["billiards/trick-mask"] = mask;
+            for (int i = 0; i < 50; i++)
+                if (((mask ^ priorMask) & (1L << i)) != 0) points += 30 + 15 * (i / 10);
+        }
+        if (next.Observed.Count == state.Observed.Count && next.Observed.All(p => state.Observed.GetValueOrDefault(p.Key) == p.Value))
+            return state;
+        if (points > 0) next.GamePoints["billiards"] = checked(next.GamePoints.GetValueOrDefault("billiards") + points);
+        return next;
+    }
+
     public static long LevelStart(int level) => (long)(level - 1) * level * 125;
     public static int Level(long points)
     {
@@ -250,16 +290,17 @@ public static class LoungeMastery
         while (level < 1_000_000 && LevelStart(level + 1) <= points) level++;
         return level;
     }
-    public static LoungeMasterySnapshot Snapshot(LoungeMasteryState state)
+    public static LoungeMasterySnapshot Snapshot(LoungeMasteryState state, bool includeBilliards = false)
     {
         var names = Providers.ToDictionary(x => x.Id, StringComparer.Ordinal);
-        var rows = Providers.Select(x => x.Id).Concat(state.GamePoints.Keys).Distinct(StringComparer.Ordinal)
+        var rows = Providers.Select(x => x.Id).Concat(includeBilliards ? new[] { "billiards" } : Array.Empty<string>()).Concat(state.GamePoints.Keys).Distinct(StringComparer.Ordinal)
             .Select(id =>
             {
                 long points = state.GamePoints.GetValueOrDefault(id);
                 int level = Level(points);
-                return new MasteryGameSnapshot(id, names.GetValueOrDefault(id)?.English ?? id,
-                    names.GetValueOrDefault(id)?.German ?? id, points, level, LevelStart(level), LevelStart(level + 1));
+                string fallback = id == "billiards" ? "Midnight Billiards" : id;
+                return new MasteryGameSnapshot(id, names.GetValueOrDefault(id)?.English ?? fallback,
+                    names.GetValueOrDefault(id)?.German ?? fallback, points, level, LevelStart(level), LevelStart(level + 1));
             }).ToArray();
         return new(state.Total, state.Available, state.Spent, state.LifetimePayout, ExchangeRate, state.BalanceVersion, rows);
     }

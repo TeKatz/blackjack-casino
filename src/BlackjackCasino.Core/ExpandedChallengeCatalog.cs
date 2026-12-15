@@ -24,6 +24,23 @@ public static class ExpandedChallengeCatalog
         void Add(string id, ChallengeCategory category, string name, string description, string de, string descriptionDe,
             decimal goal, long coins, Func<PlayerProfileState, decimal> read, bool endgame = false, string? reward = null) =>
             entries.Add(id, new(new(id, category, name, description, ChallengeMetric.Expanded, goal, coins, endgame, reward), de, descriptionDe, read));
+        void Billiards(string fact, string english, string german, int[] goals)
+        {
+            foreach (int goal in goals)
+                Add($"billiards-{fact}-{goal}", ChallengeCategory.Billiards, $"{english} · {goal}", $"{english}: {goal}.",
+                    $"{german} · {goal}", $"{german}: {goal}.", goal,
+                    goal == goals[^1] ? 900 : goal == goals[0] ? 100 : 350,
+                    p => fact == "tricks" ? LoungeMastery.BilliardsTricks(p.LoungeMastery) : LoungeMastery.BilliardsFact(p.LoungeMastery, fact),
+                    goal == goals[^1]);
+        }
+        Billiards("matches", "AI matches completed", "KI-Partien abgeschlossen", [1, 10, 50, 150]);
+        Billiards("eight-wins", "8-Ball victories", "8-Ball-Siege", [1, 10, 50]);
+        Billiards("nine-wins", "9-Ball victories", "9-Ball-Siege", [1, 10, 50]);
+        Billiards("expert-wins", "Expert victories", "Expertensiege", [1, 5, 25]);
+        Billiards("pots", "Balls pocketed in AI matches", "Versenkte Kugeln in KI-Partien", [25, 100, 500]);
+        Billiards("best-run", "Balls in one visit", "Kugeln in einer Aufnahme", [3, 5, 7]);
+        Billiards("tricks", "Distinct trickshots cleared", "Unterschiedliche Trickshots gelöst", [1, 10, 25, 50]);
+        Billiards("local-matches", "Local matches completed", "Lokale Partien abgeschlossen", [1, 10]);
         foreach (var a in DistrictMastery.Achievements)
             Add(a.Id, ChallengeCategory.MidnightDistrict, a.Name, a.Description, a.GermanName, a.GermanDescription,
                 a.Goal, a.Coins, profile => DistrictMastery.Progress(profile.DistrictMastery,a), a.Endgame, a.Reward);
