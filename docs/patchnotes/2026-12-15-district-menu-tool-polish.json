@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "Main menu and compact tool polish",
+      "titleDe": "Hauptmenü und kompakte Bauwerkzeuge",
+      "description": "The main menu has layered surfaces and colored save statistics. Redundant version and footer credits text are removed. Demolition is compact, dezone has more room, previews stay above the trays, and the map view close icon is centered.",
+      "descriptionDe": "Das Hauptmenü erhält mehr Tiefe und farbige Statistiken. Versionsnummer und doppelter Credits-Verweis entfallen. Abriss wird kompakter, Entzonen erhält mehr Platz, Vorschauen bleiben sichtbar und das Kartenansicht-X sitzt mittig."
+    }
+  ]
+}

@@ -232,3 +232,42 @@
 .district-credit-entry summary,.district-credit-fold summary{cursor:pointer;color:#c4dfcd;font-size:.8em;padding:5px 0}
 .district-credit-entry details[open] p{padding:4px 0}
 .district-credit-fold>.district-credit-list{margin-top:8px}
+
+/* Final front-menu depth pass: layered materials and restrained functional
+   accents. The existing city preview remains a cached static image. */
+.district-screen .district-front-header{display:grid;grid-template-columns:1fr auto 1fr;background:linear-gradient(180deg,#233a47,#132530);border-bottom-color:#54756f;box-shadow:0 4px 20px #0005;z-index:1}
+.district-front-header>button{justify-self:start}
+.district-front-header>strong{grid-column:2;color:#deeee5;text-shadow:0 2px 6px #0006}
+.district-front-v2{background:radial-gradient(ellipse at 76% 18%,#284b4b55,transparent 58%),linear-gradient(145deg,#172e3b,#101c28 70%)}
+.district-front-v2 .district-front-visual{background:radial-gradient(ellipse at 43% 36%,#75917a 0,#3e665e 24%,#23434d 54%,#142b39 80%,#10212c 100%);box-shadow:inset -18px 0 46px #0a19263d}
+.district-front-v2 .district-front-skyline>.district-hi-preview>img{filter:drop-shadow(0 26px 18px #091c29a6) drop-shadow(0 5px 2px #0b1c2755)}
+.district-front-v2 .district-front-visual-copy{padding:18px 22px 18px 20px;border-left:3px solid #a7d8b7;background:linear-gradient(90deg,#112934b8,#11293400);border-radius:0 12px 12px 0}
+.district-front-v2 .district-front-visual-copy small{color:#e0c68e}
+.district-front-v2 .district-front-panel .district-eyebrow{color:#e0c68e}
+.district-front-v2 .district-front-panel h1{color:#f0f3ed;text-shadow:0 3px 0 #08182355,0 12px 28px #081723a6}
+.district-front-v2 .district-front-panel h1 span{color:#a7d7b8}
+.district-front-v2 .district-front-section-label>span{color:#b4d9ce}
+.district-front-v2 .district-front-section-label>small{color:#d8c38f}
+.district-front-v2 .district-front-resume{position:relative;background:radial-gradient(ellipse at 0% 0%,#52796350,transparent 68%),linear-gradient(145deg,#294b49,#192f3c 75%);border-color:#86b39a9c;box-shadow:inset 0 1px 0 #c6e7d025,0 5px 0 #0a1c24a0,0 16px 34px #07172072}
+.district-front-v2 .district-front-save-title h2{color:#eff7ee}
+.district-front-v2 .district-front-save-title>.district-ui-icon{color:#c8eed1;background:linear-gradient(145deg,#547b64,#2d4d47);box-shadow:inset 0 1px 0 #d9e8d129,0 3px 7px #07192355}
+.district-front-v2 .district-front-save-stats>div{background:linear-gradient(160deg,#102630,#172e37);border-color:#6b95835e;box-shadow:inset 0 2px 5px #0717204d,0 1px 0 #91c2a812}
+.district-front-v2 .district-front-save-stats>div:nth-child(1) strong,.district-front-v2 .district-front-save-stats>div:nth-child(1) .district-ui-icon{color:#9ed7ef}
+.district-front-v2 .district-front-save-stats>div:nth-child(2) strong,.district-front-v2 .district-front-save-stats>div:nth-child(2) .district-ui-icon{color:#b5e5ae}
+.district-front-v2 .district-front-save-stats>div:nth-child(3) strong,.district-front-v2 .district-front-save-stats>div:nth-child(3) .district-ui-icon{color:#e6c791}
+.district-front-v2 .district-front-resume-btn{background:linear-gradient(180deg,#c7e9bf,#8ebd99);border-color:#ccebc1;color:#142e26;box-shadow:inset 0 1px 0 #efffe4ad,0 3px 0 #50785b,0 7px 16px #0a201d66}
+.district-front-v2 .district-front-resume-btn:hover:not(:disabled){background:linear-gradient(180deg,#def4d4,#a6d3ad);border-color:#e4ffdc;color:#142e26}
+.district-front-v2 .district-front-action-grid>button{--action-accent:#a8dfb5;--action-border:#709e8094;--action-top:#2e514d;background:linear-gradient(155deg,var(--action-top),#1a303d);border-color:var(--action-border);box-shadow:inset 0 1px 0 #d5f8e016,0 3px 0 #0c202a,0 8px 16px #091a2559}
+.district-front-v2 .district-front-action-grid>button[data-action=load]{--action-accent:#abd9f0;--action-border:#749db894;--action-top:#2e4c60}
+.district-front-v2 .district-front-action-grid>button strong{color:var(--action-accent)}
+.district-front-v2 .district-front-action-grid>button small{color:#c4d6da}
+.district-front-v2 .district-front-action-grid>button .district-front-nav-icon{color:var(--action-accent);background:linear-gradient(145deg,#ffffff16,#0b1e2c70);border:1px solid var(--action-border);box-shadow:inset 0 1px 0 #f1fff31a,0 2px 4px #07151e80}
+.district-front-v2 .district-front-action-grid>button:hover:not(:disabled){border-color:var(--action-accent);background:linear-gradient(155deg,var(--action-top),#28414d)}
+.district-front-v2 .district-front-secondary>button{background:linear-gradient(180deg,#253c49,#192e3a);border-color:#678a8d75;box-shadow:inset 0 1px 0 #c3e6e315,0 2px 0 #0c1e28;color:#c6d9db}
+.district-front-v2 .district-front-secondary>button:hover:not(:disabled){background:#35504f;border-color:#94bfb2;color:#f0f8ef}
+.district-front-v2 .district-front-secondary>.district-front-credits-link{color:#d8c38f}
+.district-front-v2 .district-save-card,.district-front-v2 .district-mode-options>button,.district-front-v2 .district-setting-group{background:linear-gradient(145deg,#243d46,#142b35);box-shadow:inset 0 1px 0 #c1e6d617,0 4px 10px #091a254a}
+.district-front-v2 .district-save-card[data-slot-state=saved] strong{color:#b5e0bb}
+.district-front-v2 .district-mode-options>button[aria-pressed=true]{border-color:#9fcab1;background:linear-gradient(145deg,#385e53,#25443e)}
+.district-front-v2 .district-settings-navigation{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:600px){.district-screen .district-front-header{grid-template-columns:auto 1fr}.district-front-header>strong{justify-self:end;font-size:.95em}.district-front-v2 .district-settings-navigation{grid-template-columns:repeat(3,minmax(0,1fr))}}

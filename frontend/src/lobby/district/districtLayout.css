@@ -840,16 +840,17 @@
 .district-industry-facts{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:.95em}
 .district-industry-facts>span{display:flex;align-items:center;gap:4px;white-space:nowrap;min-width:0}
 .district-industry-facts small{color:#d4e5e0;font-size:.9em}
-.district-screen[data-playing=true] .district-build-tray[data-dezone=true]{grid-template-columns:minmax(0,1fr);height:78px;min-height:78px;max-height:78px}
+.district-screen[data-playing=true] .district-build-tray[data-dezone=true]{grid-template-columns:minmax(0,1fr);height:98px;min-height:98px;max-height:98px}
 .district-build-tray[data-dezone=true]>.district-airport-catalog-wrap,.district-build-tray[data-demolition=true]>.district-airport-catalog-wrap{display:none!important}
-.district-screen[data-playing=true] .district-build-tray[data-demolition=true]{height:102px;min-height:102px;max-height:102px}
-.district-tray-content[data-remove=true]{grid-template-columns:minmax(200px,1fr) minmax(240px,1.3fr) minmax(170px,1fr);align-items:start;gap:8px 18px}
-.district-tray-content[data-remove=true] .district-tray-title{grid-column:1;grid-row:1}
-.district-tray-content[data-remove=true]>span{grid-column:1;grid-row:2;line-height:1.35}
-.district-tray-content[data-remove=true] .district-road-level-tools{grid-column:2;grid-row:1 / span 2}
-.district-tray-content[data-remove=true] .district-tray-placement{grid-column:3;grid-row:1 / span 2;min-height:34px;align-self:center}
+.district-screen[data-playing=true] .district-build-tray[data-demolition=true]{height:62px;min-height:62px;max-height:62px}
+.district-screen[data-playing=true] .district-build-tray[data-demolition=true] .district-tray-detail{padding:5px 12px;display:grid;align-items:center;overflow:hidden}
+.district-screen[data-playing=true] .district-build-tray[data-demolition=true] .district-tray-content[data-remove=true]{display:grid;grid-template-columns:minmax(76px,.45fr) minmax(160px,1.5fr) minmax(155px,1fr) minmax(140px,1fr);grid-template-rows:minmax(0,1fr);align-items:center;gap:8px 16px;min-width:0;height:100%}
+.district-tray-content[data-remove=true] .district-tray-title{grid-column:1;grid-row:1;align-self:center}
+.district-tray-content[data-remove=true]>span{grid-column:2;grid-row:1;line-height:1.3;min-width:0}
+.district-tray-content[data-remove=true] .district-road-level-tools{grid-column:3;grid-row:1;margin:0;gap:2px;min-width:0}.district-tray-content[data-remove=true] .district-road-level-tools>div{flex-wrap:nowrap}.district-tray-content[data-remove=true] .district-road-level-tools button{flex:0 1 auto;padding:3px 8px}
+.district-tray-content[data-remove=true] .district-tray-placement{grid-column:4;grid-row:1;min-height:0;align-self:center;line-height:1.3}
 .district-overlay-selector{position:relative;padding-right:25px}
-.district-overlay-close{position:absolute;right:0;top:0;width:22px;height:22px;padding:0;line-height:1;border:1px solid #54716f;background:#203b42;border-radius:5px;color:#e3efec;pointer-events:auto;cursor:pointer}
+.district-screen .district-overlay-close{position:absolute;right:0;top:0;box-sizing:border-box;width:22px;height:22px;min-width:22px;min-height:22px;padding:0;display:grid;place-items:center;line-height:1;border:1px solid #54716f;background:#203b42;border-radius:5px;color:#e3efec;pointer-events:auto;cursor:pointer}.district-overlay-close svg{display:block;flex:none;pointer-events:none}
 .district-key-binding{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #ffffff13}
 .district-key-binding button{min-width:104px;min-height:30px;font-weight:650;font-variant-numeric:tabular-nums}
 .district-key-binding button[aria-pressed=true]{border-color:#9ee3c9;color:#b9ffdf}
@@ -859,3 +860,20 @@
 .district-screen[data-playing=true] .district-city-first .district-utility-hud .district-mega-shortcut{width:72px;min-width:72px}
 .district-build-tray[data-industry=true] .district-industry-facts{max-height:70px;overflow:auto;scrollbar-width:thin}
 .district-build-tray[data-dezone=true] .district-tray-content{gap:2px}
+
+/* The trays overlay the board, rather than consuming its layout height. Keep
+   the live demolition preview above the compact tool and the zoning hint
+   above the taller dezone tool. */
+.district-board[data-tool=remove] .district-road-preview{bottom:94px}
+.district-board[data-tool=dezone] .district-zone-drag-hint{bottom:130px}
+.district-screen[data-playing=true] .district-build-tray[data-dezone=true] .district-zone-tool-detail{gap:4px;align-content:center;min-height:100%}
+.district-build-tray[data-dezone=true] .district-zone-tool-detail>p{min-height:0;margin:0;line-height:1.35}
+@media(max-width:900px){
+ .district-screen[data-playing=true] .district-build-tray[data-demolition=true]{height:78px;min-height:78px;max-height:78px}
+ .district-screen[data-playing=true] .district-build-tray[data-demolition=true] .district-tray-content[data-remove=true]{grid-template-columns:minmax(90px,1fr) minmax(140px,1.3fr) minmax(140px,1fr);grid-template-rows:auto auto;gap:3px 10px}
+ .district-tray-content[data-remove=true] .district-tray-title{grid-column:1;grid-row:1}
+ .district-tray-content[data-remove=true]>span{grid-column:1/3;grid-row:2}
+ .district-tray-content[data-remove=true] .district-road-level-tools{grid-column:3;grid-row:1/3}
+ .district-tray-content[data-remove=true] .district-tray-placement{grid-column:2;grid-row:1}
+ .district-board[data-tool=remove] .district-road-preview{bottom:110px}
+}
