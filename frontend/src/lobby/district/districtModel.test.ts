@@ -1,3 +1,4 @@
+import {originalModel,originalModelIds} from './districtOriginalModels';
 import {describe,it,expect} from 'vitest';
 import {BUILDINGS,editCity,groundCell,cameraBasis,GRID,parseObj,MODELS,visualModel,visualVariantCount,cellKey} from './districtModel';
 import type {City,Lot} from './districtModel';
@@ -18,6 +19,16 @@ describe('Midnight District prototype',()=>{
  it('triangulates textured OBJ faces and normalizes footprint',()=>{
   const data=parseObj('v 0 0 0\nv 2 0 0\nv 2 0 2\nv 0 0 2\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nf 1/1 2/2 3/3 4/4');
   expect(data.length).toBe(48);expect([...data].every(Number.isFinite)).toBe(true);expect(data[0]).toBeCloseTo(-.47);expect(()=>parseObj('')).toThrow();
+  for(const id of originalModelIds){
+   const model=originalModel(id)!;expect(model.mesh.length,id).toBeGreaterThan(0);
+   expect(model.mesh.length%24,id).toBe(0);
+   expect(model.mesh.length/24,id).toBeLessThan(6000);
+   for(let i=0;i<model.mesh.length;i+=8){
+    const x=model.mesh[i],y=model.mesh[i+1],z=model.mesh[i+2];
+    if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z)||Math.abs(x)>.50001||Math.abs(z)>.50001||y<-.00001)throw Error('Invalid original mesh bounds: '+id);
+   }
+   expect(originalModel(id),id).toBe(model);
+  }
  });
 });
 

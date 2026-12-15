@@ -34,6 +34,15 @@ function roofVent(b:MeshBuilder,x:number,y:number,z:number,w:number,d:number,h:n
  b.box(x,y+h,z,w*1.08,h*.18,d*1.08,'lightConcrete');
  for(const dx of [-.24,0,.24])b.box(x+dx*w,y+h*.32,z+d/2+.003,w*.11,h*.42,.006,'dark');
 }
+function ring(b:MeshBuilder,x:number,y:number,z:number,outer:number,inner:number,h:number,mat:string,segments=12){
+ for(let i=0;i<segments;i++){
+  const a=i*Math.PI*2/segments,c=(i+1)*Math.PI*2/segments;
+  const point=(r:number,angle:number,dy:number):Vec=>[x+Math.cos(angle)*r,y+dy,z+Math.sin(angle)*r];
+  b.face([point(outer,a,h),point(inner,a,h),point(inner,c,h),point(outer,c,h)],mat);
+  b.face([point(outer,a,0),point(outer,a,h),point(outer,c,h),point(outer,c,0)],mat);
+  b.face([point(inner,c,0),point(inner,c,h),point(inner,a,h),point(inner,a,0)],mat);
+ }
+}
 function bollard(b:MeshBuilder,x:number,y:number,z:number,h=.14){
  b.box(x,y,z,.048,h,.048,'steel');
  b.box(x,y+h*.72,z,.052,h*.14,.052,'yellow');
@@ -133,7 +142,7 @@ function slab(){
  const b=new MeshBuilder();
  b.box(0,0,0,1,.035,1,'joint');b.box(0,.035,0,.985,.025,.985,'concrete');
  for(const x of [-.25,.25])b.box(x,.0602,0,.007,.0008,.96,'joint');
- for(const z of [-.25,.25])b.box(0,.061,z,.96,.0008,.007,'joint');
+ for(const z of [-.25,.25])for(const x of [-.366,0,.366])b.box(x,.0602,z,x===0?.492:.224,.0008,.007,'joint');
  return b.result();
 }
 function power(){
@@ -168,7 +177,7 @@ function power(){
  for(const x of [-.42,-.27,-.12,.03,.17])b.box(x,.044,.139,.014,.194,.015,'steel');
  for(const x of [-.31,.04]){
   b.box(x,.036,.294,.13,.083,.012,'lightConcrete');
-  for(const z of [-.21,.025])roofVent(b,x,.281,z,.075,.085,.034);
+  roofVent(b,x,.281,.089,.075,.071,.034);
  }
  for(const x of [-.40,-.24]){b.cylinder(x,.17,-.40,.037,.012,'steel',.037,8);b.cylinder(x,.255,-.40,.034,.011,'steel',.034,8);}
  for(const x of [.28,.43]){
@@ -199,9 +208,9 @@ function bridgeArch(length:number,deck=false){
    if(i>0)b.box(x,top+.12,z,.045,Math.max(.03,a-top-.12),.045,'steel');
    if(i%2===0)b.box(x+.5,top+.13,z,.045,.12,.045,'white');
    if(i>0&&i<length-1){
-    b.box(x,a+top+.019,z,.13,.065,.13,'steel');
+    b.box(x,a+.019,z,.13,.065,.13,'steel');
     b.box(x,top+.13,z,.11,.04,.10,'joint');
-    if(i%2===1&&Math.min(a,c)>.54)brace(b,x+.06,top+.18,x2-.09,c+top-.025,z,.038,.045,'steel');
+    if(i%2===1&&Math.min(a,c)>.54)brace(b,x+.06,top+.18,x2-.09,c-.025,z,.038,.045,'steel');
    }
    if(i%3===1&&i<length-1&&y(x+.5)>.67){
     b.box(x+.5,top+.13,z,.032,.46,.032,'steel');
@@ -232,7 +241,7 @@ function damBlock(b:MeshBuilder,x:number,stage:number,gate:boolean,bank=false){
   for(const dx of [-.37,.37])b.box(x+dx,.12,.43,.105,.60,.12,'lightConcrete');
   // Recessed-looking seam bands follow the face, below the roadway.
   for(const z of [-.482,.482])b.box(x,.105,z,.82,.035,.019,'joint');
-  if(gate){for(const y of [.32,.45,.58])b.box(x,y,.492,.53,.018,.009,'steel');}
+  if(gate){for(const y of [.32,.45,.58])b.box(x,y,.489,.53,.018,.009,'steel');}
   else{for(const dx of [-.18,.18])b.box(x+dx,.20,-.471,.10,.19,.021,'joint');}
  }
  if(stage>=2){
@@ -340,7 +349,7 @@ function earlyMarket(){const b=new MeshBuilder();civicBase(b);
  for(const z of [-1.38,1.38])lantern(b,0,.20,z,.42);
  for(const x of [-.86,.86]){bench(b,x,.226,0,.29);for(const z of [-1.02,1.02]){b.box(x,.49,z,.43,.028,.29,'sand');for(const dx of [-.14,0,.14])b.box(x+dx,.518,z,.078,.052,.11,dx===0?'green':'red');}}
  for(const x of [-.47,.47])for(const z of [-.47,.47])b.box(x,.205,z,.16,.018,.16,'paving');
- b.cylinder(0,.329,0,.46,.025,'white',.45,12);b.cylinder(0,.785,0,.075,.065,'blue',.025,7);
+ ring(b,0,.328,0,.46,.417,.027,'white');b.cylinder(0,.785,0,.075,.065,'blue',.025,7);
  return b.result();}
 function historicTower(){const b=new MeshBuilder();civicBase(b,1);
  b.cylinder(0,.20,0,.25,.20,'lightConcrete',.23,12);b.cylinder(0,.40,0,.19,.74,'woodEdge',.22,10);
