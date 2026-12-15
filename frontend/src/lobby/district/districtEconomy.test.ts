@@ -6,6 +6,7 @@ import {utilityReport} from './districtUtilities';
 import {AIRPORT_BLUEPRINTS,planAirportBlueprint,buildAirportBlueprint,airportGuide} from './districtAirportBuilder';
 import {airportPlan} from './districtAirport';
 import {describe,it,expect} from 'vitest';
+import {readSlots,writeSlot} from './districtSession';
 import {build,buildRoad,planRoad,planErase,eraseArea,changeTax,canExpand,decodeWorld,expand,initialWorld,loadWorld,metrics,saveWorld,tick,unlocked,placement} from './districtEconomy';
 import {FreightDispatcher,receiveFreight,projectSupplyStatus} from './districtFreight';
 import {DistrictTraffic,trafficGraph,trafficLimit} from './districtTraffic';
@@ -56,6 +57,24 @@ describe('District foundations',()=>{
   expect(decodeWorld(JSON.stringify({...w,city:[w.city[0],w.city[0]]}),'sandbox')).toBeNull();
   expect(decodeWorld(JSON.stringify({...w,cash:-1}),'sandbox')).toBeNull();
   expect(decodeWorld(JSON.stringify(w),'career')).toBeNull();
+ });
+ it('opens legacy slots without allocating a second copy, preserving scoped saves and deletion markers',()=>{
+  const legacy='midnight-district.slot.v1.0',scoped='midnight-district.slot.v1.123.0',prior='midnight-district.slot.v1.456.1';
+  const world=build(initialWorld('sandbox',41721,12),{x:0,z:0},'office');
+  const save={name:'Existing city',savedAt:123,world},raw=JSON.stringify(save);
+  const records=new Map<string,string>([[legacy,raw]]);let allowWrites=false,writes=0;
+  const store={getItem:(k:string)=>records.get(k)??null,setItem:(k:string,v:string)=>{writes++;if(!allowWrites||(!records.has(k)&&v.length>=raw.length))throw Error('Storage quota');records.set(k,v);}};
+  expect(readSlots('123',store)[0].save?.world.city).toEqual(world.city);
+  expect(readSlots('123',store)[0].save?.name).toBe('Existing city');
+  expect(writes).toBe(0);expect(records.get(legacy)).toBe(raw);expect(records.has(scoped)).toBe(false);
+  allowWrites=true;
+  expect(writeSlot(0,{...save,name:'Continued city'},'123',store)).toBe(true);
+  expect(readSlots('123',store)[0].save?.name).toBe('Continued city');expect(records.has(scoped)).toBe(false);
+  records.set(scoped,'null');expect(readSlots('123',store)[0].save).toBeNull();
+  expect(writeSlot(0,save,'123',store)).toBe(true);expect(JSON.parse(records.get(legacy)!).name).toBe('Continued city');
+  records.set('midnight-district.legacy-slot-owner.v1','456');records.set(prior,raw);
+  expect(readSlots('123',store)[1].save?.name).toBe('Existing city');
+  records.set(prior,'null');expect(readSlots('123',store)[1].save).toBeNull();
  });
  it('expands without moving existing lots or charging sandbox funds',()=>{
   const w=build(initialWorld('sandbox',41721,12),{x:11,z:11},'house-a');

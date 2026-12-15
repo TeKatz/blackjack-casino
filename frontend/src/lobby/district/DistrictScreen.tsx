@@ -93,7 +93,7 @@ function phaseUnlocks(before:World,after:World):PhaseUnlocks{
 }
 export function DistrictScreen({language,onBack,motionEnabled=true,profileKey,developerProfile=false}:Props){
  const t=(en:string,ger:string)=>language==='de'?ger:en;
- const [slots,setSlots]=useState(()=>readSlots(profileKey,!developerProfile));
+ const [slots,setSlots]=useState(()=>readSlots(profileKey));
  const mastery=useDistrictMastery(profileKey),[masteryOpen,setMasteryOpen]=useState(false),lastMasteryReport=useRef(-Infinity);
  const reportMastery=(w:World,force=false)=>{if(developerProfile||!profileKey||w.mastery?.owner!==profileKey)return;const now=performance.now();if(!force&&now-lastMasteryReport.current<15000)return;lastMasteryReport.current=now;const plan=latestPlan.current;reportDistrictMastery(w,profileKey,plan&&plan.world.city===w.city&&plan.world.busNetwork===w.busNetwork?plan.plan.buses.lines.length:undefined);};
  const [mainPage,setMainPage]=useState<'home'|'new'|'load'|'settings'|'credits'|'mastery'>('home');
