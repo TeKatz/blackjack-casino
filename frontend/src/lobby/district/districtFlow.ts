@@ -1,3 +1,4 @@
+import {earlySpec} from './districtModel';
 import {bridgeComplete,bridgeAvailable,damAvailable,damComplete} from './districtLandmarks';
 import {BUILDINGS,isUtility,isService,isRoad,isRail,isOffice,isRecreation,isWaterBuilding,UTILITY_RULES,SERVICE_RULES,metroSpec,isMetroSite,facilityRules} from './districtModel';
 import type {Kind,Category} from './districtModel';
@@ -12,8 +13,8 @@ import {chapterCareer,chapterIndex,chapterBuildingAvailable,chapterReached} from
 export const guidedCareer=(w:World)=>w.mode==='career'&&w.guided===true;
 const staged:Partial<Record<Kind,number>>={shop:0,park:0,'country-road':0,'police-station':1,'fire-station':1,school:2,hospital:2,farm:2,workshop:2,warehouse:2,tank:3,factory:3,'materials-plant':3,logistics:4,metalworks:4,'large-factory':5,'distribution-center':5,'technology-plant':6,'wind-turbine':3,'solar-farm':3,'power-station':4,'water-tower':4,waterworks:5,'regional-power-station':6,'regional-waterworks':6,highway:3};
 export const requiredRank=(w:World,kind:Kind)=>guidedCareer(w)?staged[kind]??BUILDINGS.find(b=>b.id===kind)!.rank:BUILDINGS.find(b=>b.id===kind)!.rank;
-export const canUnlockBuilding=(w:World,kind:Kind)=>kind!=='landmark-freight-hub'&&kind!=='landmark-hydro-plant'&&(w.mode==='sandbox'||(chapterCareer(w)?chapterBuildingAvailable(w,kind):w.rank>=requiredRank(w,kind)));
-export const systemAvailable=(w:World,system:'services'|'goods'|'power'|'water'|'projects')=>chapterCareer(w)?chapterReached(w,({services:1,goods:4,power:0,water:0,projects:5}[system]),({services:1,goods:2,power:0,water:0,projects:4}[system])):!guidedCareer(w)||w.rank>=({services:1,goods:2,power:3,water:4,projects:5}[system]);
+export const canUnlockBuilding=(w:World,kind:Kind)=>!earlySpec(kind)&&kind!=='landmark-freight-hub'&&kind!=='landmark-hydro-plant'&&(w.mode==='sandbox'||(chapterCareer(w)?chapterBuildingAvailable(w,kind):w.rank>=requiredRank(w,kind)));
+export const systemAvailable=(w:World,system:'services'|'goods'|'power'|'water'|'projects')=>chapterCareer(w)?chapterReached(w,({services:1,goods:4,power:0,water:0,projects:1}[system]),({services:1,goods:2,power:0,water:0,projects:1}[system])):!guidedCareer(w)||w.rank>=({services:1,goods:2,power:3,water:4,projects:1}[system]);
 export const projectRank=(w:World,rank:number)=>guidedCareer(w)?rank+2:rank;
 export const projectAvailable=(w:World,rank:number)=>w.mode==='sandbox'||(chapterCareer(w)?chapterReached(w,9,4):w.rank>=projectRank(w,rank));
 export const growthPace=(w:World)=>chapterCareer(w)?([.65,.72,.75,.78,.8,.83,.85,.87,.9,.9,.9][chapterIndex(w)]??.9):guidedCareer(w)?w.rank<3 ? .65 : w.rank<5 ? .8 : .9:1;

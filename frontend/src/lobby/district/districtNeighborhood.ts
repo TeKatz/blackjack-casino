@@ -1,4 +1,4 @@
-import {BUILDINGS,NEIGHBORS,cellKey,groundFrontage,isRoad,frontageCells,isService,serviceRules,serviceTier,facilityRules,metroSpec,isRecreation,isUtility,UTILITY_RULES,accessLinks,isWaterBuilding} from './districtModel';
+import {earlySpec,BUILDINGS,NEIGHBORS,cellKey,groundFrontage,isRoad,frontageCells,isService,serviceRules,serviceTier,facilityRules,metroSpec,isRecreation,isUtility,UTILITY_RULES,accessLinks,isWaterBuilding} from './districtModel';
 import type {Category,Cell,City,Kind,Lot,AccessLink} from './districtModel';
 export type Zone='residential'|'commercial'|'industrial'|'nature'|'infrastructure'|'services'|'empty';
 export type ViewMode='normal'|'zones'|'influence'|'services'|'land-value'|'utilities'|'population'|'quality'|'traffic';
@@ -9,7 +9,7 @@ const distance=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 export type Neighborhood={lot:Lot;zone:Zone;sides:readonly Zone[];same:number;roads:number;industry:number;green:boolean;recreation:boolean;commerce:boolean;industrialBonus:number;access?:AccessLink};
 export const industrialJobs:Partial<Record<Kind,number>>={'district-food':12,'district-consumer':20,'district-industrial':16,'district-materials':16,'district-metals':28,'district-technology':48,'district-storage':6,farm:12,'fish-farm':6,workshop:8,warehouse:6,factory:20,logistics:30,'large-factory':55,'materials-plant':16,metalworks:28,'technology-plant':48,'distribution-center':36};
 export const industryRate:Partial<Record<Kind,number>>={workshop:35,warehouse:20,factory:95,logistics:125,'large-factory':240,'materials-plant':65,metalworks:80,'technology-plant':110,'distribution-center':150};
-export const jobsFor=(kind:Kind,tier:import('./districtModel').ServiceTier=1)=>industrialJobs[kind]??(isUtility(kind)?UTILITY_RULES[kind].jobs:facilityRules(kind,tier)?.jobs??(kind==='passenger-station'?4:kind==='landmark-freight-hub'?36:kind==='freight-terminal'?6:kind==='cargo-harbor'?8:kind==='ferry-terminal'?4:kind==='airport-terminal'?24:kind==='airport-tower'?8:kind==='shop'?6:kind==='office'?20:kind==='office-tower'?64:kind==='business-skyscraper'?140:0));
+export const jobsFor=(kind:Kind,tier:import('./districtModel').ServiceTier=1)=>earlySpec(kind)?.jobs??industrialJobs[kind]??(isUtility(kind)?UTILITY_RULES[kind].jobs:facilityRules(kind,tier)?.jobs??(kind==='passenger-station'?4:kind==='landmark-freight-hub'?36:kind==='freight-terminal'?6:kind==='cargo-harbor'?8:kind==='ferry-terminal'?4:kind==='airport-terminal'?24:kind==='airport-tower'?8:kind==='shop'?6:kind==='office'?20:kind==='office-tower'?64:kind==='business-skyscraper'?140:0));
 export const isIndustrial=(kind:Kind)=>categoryOf(kind)==='industrial';
 export const isLogistics=(kind:Kind)=>kind==='warehouse'||kind==='logistics'||kind==='tank'||kind==='distribution-center'||kind==='landmark-freight-hub'||kind==='freight-terminal'||kind==='cargo-harbor';
 export function neighborhood(lot:Lot,index:ReadonlyMap<string,Lot>,access?:AccessLink):Neighborhood{
@@ -21,7 +21,7 @@ export function neighborhood(lot:Lot,index:ReadonlyMap<string,Lot>,access?:Acces
   const n=index.get(cellKey({x:lot.x+dx,z:lot.z+dz}));if(!n)continue;
   if(n.kind==='district-frontage')continue;const cat=categoryOf(n.kind);if(cat==='nature')green=true;if(isRecreation(n.kind))recreation=true;if(cat==='commercial')commerce=true;if(cat==='industrial'&&n.kind!=='tank'&&n.kind!=='farm'&&n.kind!=='farm-field'&&n.kind!=='fish-farm'&&(!isUtility(n.kind)||!UTILITY_RULES[n.kind].clean))industry++;
  }
- const same=sides.filter((s,i)=>s===zone&&neighbors[i]?.kind!=='district-frontage').length,directRoads=(lot.kind==='farm'||lot.kind==='research-center'||lot.kind==='landmark-freight-hub'||metroSpec(lot.kind))?frontageCells(lot).filter(c=>{const r=index.get(cellKey(c));return !!r&&groundFrontage(r);}).length:sides.filter(s=>s==='infrastructure').length;
+ const same=sides.filter((s,i)=>s===zone&&neighbors[i]?.kind!=='district-frontage').length,directRoads=(lot.kind==='farm'||lot.kind==='research-center'||lot.kind==='landmark-freight-hub'||earlySpec(lot.kind)||metroSpec(lot.kind))?frontageCells(lot).filter(c=>{const r=index.get(cellKey(c));return !!r&&groundFrontage(r);}).length:sides.filter(s=>s==='infrastructure').length;
  const logistics=neighbors.filter(n=>n&&isLogistics(n.kind)).length;
  return {lot,zone,sides,same,roads:directRoads||Number(!!access),access,industry,green,recreation,commerce,industrialBonus:Math.min(.4,same*.06+logistics*.08)};
 }
@@ -55,7 +55,7 @@ export type Surface='soil'|'crop'|'cropGreen'|'cropGold'|'farmTrack'|'lawn'|'con
 export type Detail={surface:Surface;x:number;z:number;width:number;depth:number;height:number;bottom:number};
 export const zoneSurface:Partial<Record<Zone,Surface>>={residential:'residentialZone',commercial:'commercialZone',industrial:'industrialZone',nature:'natureZone',services:'serviceZone'};
 export function lotDetails(n:Neighborhood,overlay=false):Detail[]{
- const {lot,zone,sides}=n;if(zone==='infrastructure'||zone==='empty')return [];
+ const {lot,zone,sides}=n;if(earlySpec(lot.kind)||zone==='infrastructure'||zone==='empty')return [];
  const result:Detail[]=[];
  const rect=(surface:Surface,x:number,z:number,width:number,depth:number,height=0,bottom=.002)=>result.push({surface,x:lot.x+x,z:lot.z+z,width,depth,height,bottom});
  if(!overlay&&(lot.kind==='farm'||lot.kind==='farm-field')){

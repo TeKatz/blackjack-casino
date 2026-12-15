@@ -115,7 +115,20 @@ export const METRO_SPECS=[
 ] as const;
 export type MetroSpec=typeof METRO_SPECS[number];
 export type MetroId=MetroSpec['id'];
+// Small, permanent, pre-sited projects. No manual catalog placement.
+export const EARLY_LANDMARKS=[
+ {id:'landmark-market-square',en:'Historic Market Square',de:'Historischer Marktplatz',category:'nature',phase:1,cost:800,size:3,duration:25,jobs:0,maintenance:2,radius:6,appeal:9,offset:[7,7]},
+ {id:'landmark-water-tower',en:'Historic Water Tower',de:'Historischer Wasserturm',category:'industrial',phase:1,cost:1200,size:1,duration:35,jobs:2,maintenance:2,radius:0,appeal:0,offset:[-8,-5]},
+ {id:'landmark-botanical-garden',en:'Grand Botanical Garden',de:'Großer botanischer Garten',category:'nature',phase:2,cost:1800,size:3,duration:55,jobs:0,maintenance:4,radius:9,appeal:14,offset:[-9,8]},
+ {id:'landmark-observatory',en:'Panorama Observatory',de:'Panorama-Aussichtsturm',category:'nature',phase:2,cost:2000,size:3,duration:60,jobs:0,maintenance:3,radius:7,appeal:8,offset:[12,-10]},
+ {id:'landmark-bus-exchange',en:'Central Bus Exchange',de:'Zentraler Busbahnhof',category:'infrastructure',phase:3,cost:2500,size:3,duration:45,jobs:4,maintenance:5,radius:0,appeal:0,offset:[-7,1]},
+ {id:'landmark-quarry',en:'Regional Quarry',de:'Regionaler Steinbruch',category:'industrial',phase:4,cost:3000,size:3,duration:50,jobs:10,maintenance:6,radius:0,appeal:0,offset:[10,13]},
+] as const;
+export type EarlyId=typeof EARLY_LANDMARKS[number]['id'];
+export const earlySpec=(kind:string)=>EARLY_LANDMARKS.find(s=>s.id===kind);
+export const earlyCells=(c:Cell,size:number):Cell[]=>{const r=(size-1)/2;return Array.from({length:size*size},(_,i)=>({x:c.x+i%size-r,z:c.z+Math.floor(i/size)-r}));};
 export const BUILDINGS=[
+ ...EARLY_LANDMARKS.map(s=>({id:s.id,pack:'original',file:s.id,en:s.en,de:s.de,category:s.category,cost:0,capacity:0,rank:8})),
  {id:'house-a',pack:'suburban',file:'building-type-a',en:'Cottage',de:'Landhaus',category:'residential',cost:250,capacity:8,rank:0},
  {id:'house-b',pack:'suburban',file:'building-type-b',en:'Family house',de:'Familienhaus',category:'residential',cost:360,capacity:12,rank:0},
  {id:'house-c',pack:'suburban',file:'building-type-c',en:'Townhouse',de:'Stadthaus',category:'residential',cost:500,capacity:18,rank:1},
@@ -332,6 +345,7 @@ export const UTILITY_RULES={
  'power-station':{power:1200,water:0,jobs:12,maintenance:22,clean:false},
  'water-tower':{power:0,water:150,jobs:2,maintenance:3,clean:true},
  waterworks:{power:0,water:1100,jobs:8,maintenance:18,clean:true},
+ 'landmark-water-tower':{power:0,water:100,jobs:2,maintenance:2,clean:true},
  'landmark-hydro-plant':{power:500,water:0,jobs:6,maintenance:10,clean:true},
  'regional-power-station':{power:3600,water:0,jobs:24,maintenance:54,clean:false},
  'regional-waterworks':{power:0,water:3400,jobs:18,maintenance:42,clean:true},
@@ -354,7 +368,7 @@ export const isOffice=(kind:Kind)=>kind==='office'||kind==='office-tower'||kind=
 export const isWaterDecoration=(kind:Kind)=>kind==='floating-garden'||kind==='navigation-buoy';
 export const isShoreBuilding=(kind:Kind)=>kind==='cargo-harbor'||kind==='ferry-terminal'||kind==='fish-farm'||kind==='waterfront-pier'||kind==='waterfront-park';
 export const isWaterBuilding=(kind:Kind)=>isShoreBuilding(kind)||isWaterDecoration(kind);
-export const isRecreation=(kind:Kind)=>kind==='waterfront-park'||kind==='floating-garden'||kind==='waterfront-pier'||kind==='botanical-garden'||kind==='civic-plaza'||kind==='recreation-park'||kind==='autumn-grove'||kind==='flower-garden'||kind==='rock-garden'||kind==='monument-garden'||kind==='column-plaza';
+export const isRecreation=(kind:Kind)=>kind==='landmark-market-square'||kind==='landmark-botanical-garden'||kind==='landmark-observatory'||kind==='waterfront-park'||kind==='floating-garden'||kind==='waterfront-pier'||kind==='botanical-garden'||kind==='civic-plaza'||kind==='recreation-park'||kind==='autumn-grove'||kind==='flower-garden'||kind==='rock-garden'||kind==='monument-garden'||kind==='column-plaza';
 export const isAccessRoad=(kind:Kind)=>isRoad(kind)&&kind!=='highway';
 export const roadSpeed:Record<RoadKind,number>={'country-road':.6,road:1,avenue:1.6,highway:2.4};
 export type RoadLevel=0|1|2;
@@ -384,6 +398,7 @@ export function stationAnchor(city:City,c:Cell):Lot|undefined{const l=at(city,c)
 export function researchCells(c:Cell):Cell[]{return Array.from({length:36},(_,i)=>({x:c.x+i%6-2,z:c.z+Math.floor(i/6)-2}));}
 export function researchAnchor(city:City,c:Cell):Lot|undefined{const lot=at(city,c);if(!lot||!isResearch(lot.kind))return;return city.find(l=>l.kind==='research-center'&&c.x>=l.x-2&&c.x<=l.x+3&&c.z>=l.z-2&&c.z<=l.z+3);}
 export function frontageCells(l:Lot):Cell[]{
+ const early=earlySpec(l.kind);if(early){const r=(early.size-1)/2,cells:Cell[]=[];for(let i=-r;i<=r;i++)cells.push({x:l.x+i,z:l.z-r-1},{x:l.x+i,z:l.z+r+1},{x:l.x-r-1,z:l.z+i},{x:l.x+r+1,z:l.z+i});return cells;}
  if(l.kind==='landmark-freight-hub'){const c=hubTrackCell(l);return Array.from({length:5},(_,i)=>l.rotation===3?{x:c.x+3,z:c.z+i-2}:{x:c.x+i-2,z:c.z+3});}
  const metro=metroSpec(l.kind);
  if(metro){const cells:Cell[]=[],lo=1-metro.size/2,hi=metro.size/2;for(let i=lo;i<=hi;i++)cells.push({x:l.x+i,z:l.z+lo-1},{x:l.x+i,z:l.z+hi+1},{x:l.x+lo-1,z:l.z+i},{x:l.x+hi+1,z:l.z+i});return cells;}

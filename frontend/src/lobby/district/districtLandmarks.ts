@@ -1,3 +1,4 @@
+import {earlyReserved} from './districtEarlyLandmarks';
 // Permanent terrain-bound landmark sites; the construction state is independent of regional contracts.
 import {at,cellKey,NEIGHBORS,isPublicRoute,isRoad,roadLevel,roadAllows,farmCells,stationLots,isRailStation,externalRailLots,hubTrackCell,hubSiteCells,isPublicRail} from './districtModel';
 import type {Cell,Lot} from './districtModel';
@@ -104,7 +105,7 @@ export const damComplete=(d:DamSite|null|undefined)=>!!d&&d.funded&&d.materials>
 export const damProgress=(d:DamSite|null|undefined)=>d?Math.min(1,(d.materials+d.industrial)/(DAM_GOODS.materials+DAM_GOODS.industrial)):0;
 export const damAvailable=(w:World)=>w.mode==='sandbox'||w.chapter!==undefined&&w.chapter>=6||w.chapter===undefined&&w.rank>=4;
 export const damReserved=(w:Pick<World,'landmarkDam'>,c:Cell)=>{const d=w.landmarkDam;return !!d&&(c.z===d.z&&c.x>=d.start&&c.x<=d.end||c.x===d.start&&c.z===d.plantZ);};
-export const landmarkReserved=(w:Pick<World,'landmarkBridge'|'landmarkDam'|'landmarkHub'>,c:Cell)=>bridgeReserved(w,c)||damReserved(w,c)||hubReserved(w,c);
+export const landmarkReserved=(w:Pick<World,'landmarkBridge'|'landmarkDam'|'landmarkHub'|'landmarkEarly'>,c:Cell)=>bridgeReserved(w,c)||damReserved(w,c)||hubReserved(w,c)||earlyReserved(w,c);
 export const damOwnsSite=(w:World,d:DamSite)=>damCells(d).every(c=>w.parcels.includes(parcelOf(c,parcelSize(w))));
 export const damBuilding=(w:World)=>!!w.landmarkDam?.funded&&!damComplete(w.landmarkDam);
 export const damRemaining=(w:World,g:Good)=>damBuilding(w)&&(g==='materials'||g==='industrial')?Math.max(0,DAM_GOODS[g]-w.landmarkDam![g]):0;

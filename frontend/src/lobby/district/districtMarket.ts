@@ -1,5 +1,5 @@
 import {commercialInvestmentDemand,householdDemandScale,cargoBufferFactor,retailCapacityPerShop,housingEmploymentFactor} from './districtScaling';
-import {cellKey,isRoad,isRail,at,isService,facilityRules,serviceRules,isOffice,isRecreation,isUtility,UTILITY_RULES,housingReserveTarget} from './districtModel';
+import {earlySpec,cellKey,isRoad,isRail,at,isService,facilityRules,serviceRules,isOffice,isRecreation,isUtility,UTILITY_RULES,housingReserveTarget} from './districtModel';
 import type {City,Kind,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 export const GOODS=['food','consumer','materials','industrial','metals','technology'] as const;
@@ -26,6 +26,7 @@ export const recipes:Partial<Record<Kind,{output:Stock;input:Stock;capacity:numb
  logistics:{output:stock(),input:stock(),capacity:240,warehouse:true},
  'large-factory':{output:stock(0,40,70,55),input:stock(0,0,10),capacity:90},
  tank:{output:stock(),input:stock(),capacity:35,warehouse:true},
+ 'landmark-quarry':{output:stock(0,0,45),input:stock(),capacity:140},
  'materials-plant':{output:stock(0,0,60),input:stock(0,0,0,8),capacity:120},
  metalworks:{output:stock(0,0,0,0,48),input:stock(0,0,14,12),capacity:120},
  'technology-plant':{output:stock(0,0,0,0,0,32),input:stock(0,0,0,14,18),capacity:100},
@@ -60,7 +61,8 @@ export function marketProfile(city:City):Profile{
   else if(lot.kind==='cargo-harbor')p.maintenance+=8;
   else if(lot.kind==='ferry-terminal')p.maintenance+=3;
   else if(lot.kind==='navigation-buoy')p.maintenance+=.08;
-  else if(lot.kind==='landmark-freight-hub')p.maintenance+=26;
+  else if(earlySpec(lot.kind)&&!isUtility(lot.kind))p.maintenance+=earlySpec(lot.kind)!.maintenance;
+   else if(lot.kind==='landmark-freight-hub')p.maintenance+=26;
   else if(lot.kind==='passenger-station'||lot.kind==='freight-terminal')p.maintenance+=lot.kind==='freight-terminal'?6:4;
   else if(facilityRules(lot.kind,lot.serviceTier))p.maintenance+=facilityRules(lot.kind,lot.serviceTier)!.maintenance;
    else if(isUtility(lot.kind))p.maintenance+=UTILITY_RULES[lot.kind].maintenance;
