@@ -1,4 +1,4 @@
-import {BRIDGE_ID,bridgeApproachKeys,bridgeBuilding,bridgeRemaining,creditBridge} from './districtLandmarks';
+import {BRIDGE_ID,bridgeApproachKeys,bridgeBuilding,bridgeRemaining,creditBridge,DAM_ID,damApproachKeys,damBuilding,damRemaining,creditDam} from './districtLandmarks';
 import {metroSites,metroRemaining,receiveMetro} from './districtMetro';
 import {freightReservations} from './districtFreightIndex';
 import {researchCenter,researchRemaining,researchStage,RESEARCH_STAGES,receiveResearch} from './districtResearch';
@@ -62,6 +62,7 @@ function districtShipmentAllowed(groups:ReadonlyMap<string,IndustrySpecializatio
 export class FreightDispatcher{
  private cursor=0;
  private projectTurn=0;
+ private landmarkTurn=0;
  private projectGoodCursor=0;
  private projectCursor=0;
  private feederCursor=0;
@@ -81,7 +82,7 @@ export class FreightDispatcher{
   const needed=(n:typeof candidates[number],g:Good)=>{const inv=inventories.get(n.key)!,channel=n.recipe.warehouse?'output':'input';return Math.max(0,inputTarget(n.lot.kind,g,w.population)-inv[channel][g]-(incoming.get(n.key+'|'+g)??0));};
   const order=(from:Stop,to:Stop,good:Good,amount:number,projectId?:string):FreightTrip|null=>{
    if(!districtShipmentAllowed(groups,from.key,to.key,good))return null;
-   const same=projectId===BRIDGE_ID?from.roads.find(k=>to.roads.includes(k)):undefined;
+   const same=(projectId===BRIDGE_ID||projectId===DAM_ID)?from.roads.find(k=>to.roads.includes(k)):undefined;
    const route=same?[same]:bestRoute(graph,from,to);if(!route)return null;
    const loadingCapacity=Math.max(inventoryCapacity(from.lot.kind,w.population),inventoryCapacity(to.lot.kind,w.population));
    amount=Math.min(amount,roadCargoCapacity(w.population,route.length,loadingCapacity));if(!(amount>0))return null;
@@ -93,9 +94,13 @@ export class FreightDispatcher{
   if(!candidates.length)return null;
   const suppliers=new Map<Good,typeof candidates>();for(const g of GOODS)suppliers.set(g,candidates.filter(n=>available(n,g)>=3));
   const scan=freightScanBudget(candidates.length),start=this.cursor%candidates.length;this.cursor=(this.cursor+Math.max(1,Math.floor(scan/4)))%candidates.length;
-  const bridgeActive=bridgeBuilding(w)&&!w.landmarkBridge?.paused,project=bridgeActive?BRIDGE_ID:w.projects?.active,projectPaused=!bridgeActive&&!!w.projects?.paused,preferInternal=this.dispatchTurn++%2===0;
-  const projectNeed=(g:Good)=>bridgeActive?bridgeRemaining(w,g):w.projects?.active?projectRemaining(w,w.projects.active,g):0;
-  const projectTargets:Stop[]=bridgeActive?bridgeApproachKeys(w).flatMap(key=>{const r=graph.roads.get(key);return r?[{key:null,lot:{...r.cell,kind:r.kind,rotation:0},roads:[key]}]:[];}):external;
+  const preferInternal=this.dispatchTurn++%2===0;
+  type ProjectDispatch={id:string;need:(g:Good)=>number;targets:Stop[]};
+  const approaches=(keys:string[]):Stop[]=>keys.flatMap(key=>{const r=graph.roads.get(key);return r?[{key:null,lot:{...r.cell,kind:r.kind,rotation:0},roads:[key]}]:[];});
+  const projectPlans:ProjectDispatch[]=[];
+  if(bridgeBuilding(w)&&!w.landmarkBridge?.paused)projectPlans.push({id:BRIDGE_ID,need:g=>bridgeRemaining(w,g),targets:approaches(bridgeApproachKeys(w))});
+  if(damBuilding(w)&&!w.landmarkDam?.paused)projectPlans.push({id:DAM_ID,need:g=>damRemaining(w,g),targets:approaches(damApproachKeys(w))});
+  const regionalProject=w.projects?.active;if(regionalProject&&!w.projects?.paused)projectPlans.push({id:regionalProject,need:g=>projectRemaining(w,regionalProject,g),targets:external});
   const researchTrip=():FreightTrip|null=>{
    if(!w.research||researchStage(w)>=RESEARCH_STAGES.length)return null;const center=researchCenter(w);if(!center)return null;const key=cellKey(center);
    const roads=accessRoadKeys(accessCity(w.city,w.zones),center).filter(k=>graph.roads.has(k));if(!roads.length)return null;
@@ -141,9 +146,12 @@ export class FreightDispatcher{
   };
   if(groups.size&&preferInternal){const trip=internalTrip();if(trip)return trip;}
   const projectTrip=():FreightTrip|null=>{
+  const offset=this.landmarkTurn++;
+  for(let pi=0;pi<projectPlans.length;pi++){
+  const {id:project,need:projectNeed,targets:projectTargets}=projectPlans[(offset+pi)%projectPlans.length];
   // Second: one active regional project draws only local output surplus.
   // Active truck reservations prevent duplicate deliveries and protect local stocks.
-  if(project&&!projectPaused&&projectTargets.length){
+  if(projectTargets.length){
    // Determine local deficits once per component rather than scanning the
    // entire economy again for every candidate exporter.
    const components=new Map(candidates.map(n=>[n.key,[...new Set(access.get(n.key)!.roads.map(k=>graph.roads.get(k)!.component))]]));
@@ -165,6 +173,7 @@ export class FreightDispatcher{
     }
    }
   }
+   }
    return null;
   };
   const feederTrip=():FreightTrip|null=>{
@@ -185,7 +194,7 @@ export class FreightDispatcher{
   };
   const preferFeeder=this.dispatchTurn%4===0;if(preferFeeder){const trip=feederTrip();if(trip)return trip;}
   // Contracts get every third opportunity; other opportunities prefer local needs.
-  const scheduled=!!project&&!projectPaused&&this.projectTurn++%3===0;
+  const scheduled=projectPlans.length>0&&this.projectTurn++%3===0;
   if(scheduled){const trip=projectTrip();if(trip)return trip;}
   // First: feed local processors and retailers. Try nearby suppliers before the outside highway.
   const localTargets=Array.from({length:scan},(_,i)=>candidates[(start+i)%candidates.length]).filter(n=>!n.recipe.warehouse&&!groups.has(n.key));
@@ -214,7 +223,7 @@ export class FreightDispatcher{
     if(!from.recipe.warehouse){const stores=candidates.filter(n=>n.recipe.warehouse&&n.lot.kind!=='cargo-harbor'&&districtShipmentAllowed(groups,from.key,n.key,g)&&needed(n,g)>=8).sort((a,b)=>Math.abs(a.lot.x-from.lot.x)+Math.abs(a.lot.z-from.lot.z)-Math.abs(b.lot.x-from.lot.x)-Math.abs(b.lot.z-from.lot.z));
      for(const to of stores.slice(0,8)){const result=order(access.get(from.key)!,access.get(to.key)!,g,Math.min(CAPACITY,qty,needed(to,g)));if(result)return result;}}
     // Do not drain a project's requested goods through normal export while it is active.
-    if(project&&!projectPaused&&projectNeed(g)>1e-8)continue;
+    if(projectPlans.some(p=>p.targets.length&&p.need(g)>1e-8))continue;
     if(qty>=Math.min(inventoryCapacity(from.lot.kind,w.population)*.55,16))for(const to of external){const result=order(access.get(from.key)!,to,g,Math.min(CAPACITY,qty));if(result)return result;}
    }
   }
@@ -237,10 +246,11 @@ export function projectSupplyStatus(w:World,staffing:ReadonlyMap<string,number>)
 }
 export function receiveFreight(w:World,cargo:Shipment,transport:'road'|'rail'|'water'='road'):World{
  if(!districtShipmentAllowed(specializations(w),cargo.from,cargo.to,cargo.good))return w;
- if(cargo.projectId===BRIDGE_ID){
-  if(transport!=='road'||cargo.from===null||cargo.to!==null||!bridgeApproachKeys(w).length||!Number.isFinite(cargo.amount)||cargo.amount<=0||cargo.amount>bridgeRemaining(w,cargo.good)+1e-8)return w;
+ if(cargo.projectId===BRIDGE_ID||cargo.projectId===DAM_ID){
+  const dam=cargo.projectId===DAM_ID,remaining=dam?damRemaining:bridgeRemaining,keys=dam?damApproachKeys:bridgeApproachKeys;
+  if(transport!=='road'||cargo.from===null||cargo.to!==null||!keys(w).length||!Number.isFinite(cargo.amount)||cargo.amount<=0||cargo.amount>remaining(w,cargo.good)+1e-8)return w;
   const state=w.market??initialMarket(),market=settleShipment(w.city,state,cargo,w.population);if(market===state)return w;
-  return creditBridge({...w,market},cargo.good,cargo.amount);
+  return (dam?creditDam:creditBridge)({...w,market},cargo.good,cargo.amount);
  }
  if(cargo.projectId&&!canCreditProject(w,cargo))return w;
  if(cargo.toKind==='research-center')return transport==='road'?receiveResearch(w,cargo):w;

@@ -187,8 +187,8 @@ export const CHAPTERS=[
   "de": "Warenkreisläufe",
   "descriptionEn": "Buffer goods and connect production with local customers.",
   "descriptionDe": "Puffere Waren und verbinde Produktion mit lokalen Abnehmern.",
-  "unlockEn": "Railways, stations and freight terminals",
-  "unlockDe": "Bahngleise, Personen- und Güterbahnhöfe",
+  "unlockEn": "Railways, stations, freight terminals and the hydroelectric dam",
+  "unlockDe": "Bahngleise, Personen- und Güterbahnhöfe sowie Wasserkraftdamm",
   "icon": "▣",
   "tone": "logistics",
   "goals": [

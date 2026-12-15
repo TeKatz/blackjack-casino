@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Hydroelectric Dam",
+      "titleDe": "Wasserkraftdamm",
+      "description": "Phase VII adds a permanent hydroelectric landmark. Build the concrete dam and powerhouse with local freight, open a second main road crossing and generate up to 500 clean power. Landmark deliveries rotate between active sites.",
+      "descriptionDe": "Phase VII ergänzt den Wasserkraftdamm. Errichte Betonwand und Maschinenhaus mit lokalen Lieferungen, eröffne eine zweite Hauptstraßenquerung und erzeuge bis zu 500 sauberen Strom. Landmark-Lieferungen wechseln zwischen aktiven Baustellen."
+    }
+  ]
+}

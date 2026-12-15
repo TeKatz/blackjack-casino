@@ -1,15 +1,40 @@
-import {BRIDGE_COST,BRIDGE_GOODS,BRIDGE_ID,bridgeCells,bridgeComplete,fundBridge} from './districtLandmarks';
+import {BRIDGE_COST,BRIDGE_GOODS,BRIDGE_ID,bridgeCells,bridgeComplete,fundBridge,DAM_COST,DAM_GOODS,DAM_ID,damCells,damPowerCell,damComplete,fundDam} from './districtLandmarks';
 import {CHAPTERS} from './districtChapters';
 import type {ChapterGoalId} from './districtChapters';
 import {receiveFreight} from './districtFreight';
 import {initialMarket,stock} from './districtMarket';
 import type {World} from './districtEconomy';
 import {describe,it,expect} from 'vitest';
-import {initialWorld,newWorld,build,buildRoad,planRoad,eraseArea,placement,buyParcel,canBuyParcel,decodeWorld,expansionCost,ownsCell} from './districtEconomy';
+import {initialWorld,newWorld,build,buildRoad,planRoad,eraseArea,placement,buyParcel,canBuyParcel,decodeWorld,expansionCost,ownsCell,metrics} from './districtEconomy';
 import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,WATER_DEPTH,parcelSize,parcelCenter,START_PARCEL,WATER,terrainHeight,terrainBlend,terrainNormal,cellTerrain,roadHeight,roadCorners,roadDeckCorners,pickTerrain,parcelOf,clipWaterTriangle,parcelBorders} from './districtTerrain';
 import {cameraBasis,at,ROAD_LEVEL_HEIGHT,roadNeighbor,cellKey} from './districtModel';
 import {waterSite} from './districtWaterNetwork';
 describe('Beyond the Horizon',()=>{
+ it('builds a separate Phase VII dam, activates the real grid and persists the protected crossing',()=>{
+  const base=newWorld('career',8721),d=base.landmarkDam;
+  if(!d||!base.landmarkBridge)throw Error('missing landmark');
+  expect(Math.abs(d.z-base.landmarkBridge.z)).toBeGreaterThanOrEqual(18);
+  const w:World={...base,chapter:6,chapterGoals:CHAPTERS.slice(0,6).flatMap<ChapterGoalId>(c=>c.goals.map(g=>g.id)),cash:20000,parcels:Array.from({length:25},(_,i)=>i)};
+  expect(fundDam({...w,chapter:5}).landmarkDam?.funded).toBe(false);
+  expect(placement(w,damPowerCell(d),'road')).toBe('occupied');
+  const approach={x:d.start-1,z:d.z},source={x:d.start-3,z:d.z},sourceKey=cellKey(source);
+  const city:World={...w,city:[{...approach,kind:'road',rotation:1},{...source,kind:'warehouse',rotation:0}],market:{...initialMarket(),nodes:{[sourceKey]:{kind:'warehouse',input:stock(),output:stock(0,0,DAM_GOODS.materials,DAM_GOODS.industrial)}}}};
+  const funded=fundDam(city);expect(funded.cash).toBe(city.cash-DAM_COST);
+  expect(fundDam(funded)).toBe(funded);
+  expect(metrics(funded).utilities.facilities.has(cellKey(damPowerCell(d)))).toBe(false);
+  const cargo={from:sourceKey,to:null,fromKind:'warehouse',toKind:null,good:'materials',amount:DAM_GOODS.materials,projectId:DAM_ID} as const;
+  expect(receiveFreight(funded,cargo,'rail')).toBe(funded);
+  const part=receiveFreight(funded,cargo);
+  expect(damComplete(part.landmarkDam)).toBe(false);
+  const done=receiveFreight(part,{...cargo,good:'industrial',amount:DAM_GOODS.industrial});
+  expect(damComplete(done.landmarkDam)).toBe(true);
+  expect(done.landmarkBridge).toEqual(base.landmarkBridge);
+  expect(bridgeCells(d).every(c=>at(done.city,c)?.kind==='avenue')).toBe(true);
+  expect(at(done.city,damPowerCell(d))?.kind).toBe('landmark-hydro-plant');
+  expect(metrics(done).utilities.facilities.get(cellKey(damPowerCell(d)))?.capacity.power).toBeGreaterThan(0);
+  expect(damCells(d).every(c=>eraseArea(done,c,c)===done)).toBe(true);
+  expect(decodeWorld(JSON.stringify(done),'career')).toEqual(done);
+ });
  it('reserves the Phase VI bridge, credits real local shipments once and persists an operational road',()=>{
   const base=newWorld('career',8721),site=base.landmarkBridge;
   if(!site)throw Error('missing bridge site');

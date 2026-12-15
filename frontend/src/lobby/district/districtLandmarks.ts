@@ -20,7 +20,7 @@ export function bridgeApproachKeys(w:World):string[]{
  const b=w.landmarkBridge;if(!b)return [];
  const keys=new Set<string>();
  for(const x of [b.start,b.end])for(const d of NEIGHBORS){
-  const c={x:x+d.x,z:b.z+d.z};if(bridgeReserved(w,c))continue;
+  const c={x:x+d.x,z:b.z+d.z};if(landmarkReserved(w,c))continue;
   const lot=at(w.city,c);if(lot&&isRoad(lot.kind)&&!roadLevel(lot)&&lot.ramp===undefined&&roadAllows(lot,{x,z:b.z}))keys.add(cellKey(c));
  }
  return [...keys];
@@ -42,7 +42,7 @@ export function chooseBridgeSite(w:World):BridgeSite|null{
     if(!cellTerrain(w,{x,z}).wet)continue;
     const start=x-1;while(x<=hi&&cellTerrain(w,{x,z}).wet)x++;
     const b:BridgeSite={start,end:x,z,funded:false,paused:false,materials:0,industrial:0};
-    if(x>hi||!validSpan(w,b)||bridgeCells(b).some(c=>occupied.has(cellKey(c))))continue;
+    if(x>hi||!validSpan(w,b)||bridgeCells(b).some(c=>occupied.has(cellKey(c))||damReserved(w,c)))continue;
     const parcels=new Set(bridgeCells(b).map(c=>parcelOf(c,parcelSize(w))));
     const score=distance+parcels.size*9+(b.end-b.start)*.15;
     if(score<bestScore){best=b;bestScore=score;}
@@ -89,4 +89,92 @@ export function creditBridge(w:World,g:Good,amount:number):World{
  const b=w.landmarkBridge;if(!b||g!=='materials'&&g!=='industrial'||!Number.isFinite(amount)||amount<=0||amount>bridgeRemaining(w,g)+1e-8)return w;
  const next={...b,[g]:Math.min(BRIDGE_GOODS[g],b[g]+amount)};
  return bridgeComplete(next)?finishBridge(w,next):{...w,landmarkBridge:next};
+}
+
+/** Phase VII: a separate permanent crossing and a real grid-connected powerhouse. */
+export const DAM_ID='hydroelectric-dam';
+export const DAM_COST=9500;
+// Metals are not locally producible until Phase IX. Both inputs are available in VI.
+export const DAM_GOODS={materials:220,industrial:120} as const;
+export type DamSite=BridgeSite&{plantZ:number};
+export const damPowerCell=(d:DamSite):Cell=>({x:d.start,z:d.plantZ});
+export const damCells=(d:DamSite):Cell[]=>[...bridgeCells(d),damPowerCell(d)];
+export const damComplete=(d:DamSite|null|undefined)=>!!d&&d.funded&&d.materials>=DAM_GOODS.materials-1e-8&&d.industrial>=DAM_GOODS.industrial-1e-8;
+export const damProgress=(d:DamSite|null|undefined)=>d?Math.min(1,(d.materials+d.industrial)/(DAM_GOODS.materials+DAM_GOODS.industrial)):0;
+export const damAvailable=(w:World)=>w.mode==='sandbox'||w.chapter!==undefined&&w.chapter>=6||w.chapter===undefined&&w.rank>=4;
+export const damReserved=(w:Pick<World,'landmarkDam'>,c:Cell)=>{const d=w.landmarkDam;return !!d&&(c.z===d.z&&c.x>=d.start&&c.x<=d.end||c.x===d.start&&c.z===d.plantZ);};
+export const landmarkReserved=(w:Pick<World,'landmarkBridge'|'landmarkDam'>,c:Cell)=>bridgeReserved(w,c)||damReserved(w,c);
+export const damOwnsSite=(w:World,d:DamSite)=>damCells(d).every(c=>w.parcels.includes(parcelOf(c,parcelSize(w))));
+export const damBuilding=(w:World)=>!!w.landmarkDam?.funded&&!damComplete(w.landmarkDam);
+export const damRemaining=(w:World,g:Good)=>damBuilding(w)&&(g==='materials'||g==='industrial')?Math.max(0,DAM_GOODS[g]-w.landmarkDam![g]):0;
+export function damApproachKeys(w:World):string[]{
+ const d=w.landmarkDam;if(!d)return [];
+ const keys=new Set<string>();
+ for(const x of [d.start,d.end])for(const offset of NEIGHBORS){
+  const c={x:x+offset.x,z:d.z+offset.z};if(landmarkReserved(w,c))continue;
+  const lot=at(w.city,c);if(lot&&isRoad(lot.kind)&&!roadLevel(lot)&&lot.ramp===undefined&&roadAllows(lot,{x,z:d.z}))keys.add(cellKey(c));
+ }
+ return [...keys];
+}
+const validDamSpan=(w:World,d:DamSite)=>validSpan(w,d)&&Number.isInteger(d.plantZ)&&Math.abs(d.plantZ-d.z)===1&&d.plantZ>0&&d.plantZ<w.size-1&&cellTerrain(w,damPowerCell(d)).buildable&&!isPublicRoute(damPowerCell(d),w.size)&&(!w.landmarkBridge||Math.abs(w.landmarkBridge.z-d.z)>=Math.max(7,Math.floor(w.size*.10)))&&damCells(d).every(c=>!bridgeReserved(w,c));
+const damPendingOverlap=(w:World,d:DamSite)=>!!w.construction?.some(o=>{
+ const l=o.lot,cells=l.kind==='farm'?farmCells(l):isRailStation(l.kind)?stationLots(l):[l];
+ return cells.some(c=>damReserved({landmarkDam:d},c));
+});
+const damVacant=(w:World,d:DamSite)=>!damPendingOverlap(w,d)&&damCells(d).every(c=>!at(w.city,c)&&!at(w.city,{...c,level:1})&&!at(w.city,{...c,level:2})&&!w.zones?.some(z=>cellKey(z)===cellKey(c)));
+export function chooseDamSite(w:World):DamSite|null{
+ const occupied=new Set(w.city.map(c=>c.x+':'+c.z));for(const c of w.zones??[])occupied.add(cellKey(c));
+ for(const o of w.construction??[]){const l=o.lot;for(const c of l.kind==='farm'?farmCells(l):isRailStation(l.kind)?stationLots(l):[l])occupied.add(c.x+':'+c.z);}
+ const middle=Math.floor(w.size*.31),lo=Math.floor(w.size*.58),hi=Math.min(w.size-2,Math.ceil(w.size*.91));let best:DamSite|null=null,bestScore=Infinity;
+ for(let distance=0;distance<w.size;distance++){
+  for(const z of distance?[middle-distance,middle+distance]:[middle]){
+   if(z<3||z>=w.size-3||w.landmarkBridge&&Math.abs(z-w.landmarkBridge.z)<Math.max(7,Math.floor(w.size*.10)))continue;
+   for(let x=lo;x<=hi;x++){
+    if(!cellTerrain(w,{x,z}).wet)continue;
+    const start=x-1;while(x<=hi&&cellTerrain(w,{x,z}).wet)x++;
+    if(x>hi)continue;
+    for(const plantZ of [z+1,z-1]){
+     const d:DamSite={start,end:x,z,plantZ,funded:false,paused:false,materials:0,industrial:0};
+     if(!validDamSpan(w,d)||damCells(d).some(c=>occupied.has(cellKey(c))))continue;
+     const count=new Set(damCells(d).map(c=>parcelOf(c,parcelSize(w)))).size,score=distance+count*9+(d.end-d.start)*.35;
+     if(score<bestScore){best=d;bestScore=score;}
+    }
+   }
+  }
+  if(best&&distance>bestScore)break;
+ }
+ return best;
+}
+export const ensureDamSite=(w:World):World=>w.landmarkDam===undefined?{...w,landmarkDam:chooseDamSite(w)}:w;
+export function decodeDam(w:World,raw:unknown):DamSite|null|undefined{
+ if(raw===null)return null;if(!raw||typeof raw!=='object')return undefined;
+ const d=raw as DamSite;
+ if(!validDamSpan(w,d)||typeof d.funded!=='boolean'||typeof d.paused!=='boolean'||!Number.isFinite(d.materials)||!Number.isFinite(d.industrial)||d.materials<0||d.materials>DAM_GOODS.materials||d.industrial<0||d.industrial>DAM_GOODS.industrial||!d.funded&&(d.materials>0||d.industrial>0||d.paused)||d.funded&&!damOwnsSite(w,d)||damComplete(d)&&d.paused||damPendingOverlap(w,d))return undefined;
+ const done=damComplete(d),plant=cellKey(damPowerCell(d));
+ for(const c of damCells(d)){
+  const l=at(w.city,c),expected=cellKey(c)===plant?'landmark-hydro-plant':'avenue';
+  if(done?l?.kind!==expected||l.rail!==undefined||l.ramp!==undefined:!!l)return undefined;
+  if(at(w.city,{...c,level:1})||at(w.city,{...c,level:2})||w.zones?.some(z=>cellKey(z)===cellKey(c)))return undefined;
+ }
+ return {...d};
+}
+function finishDam(w:World,d:DamSite):World{
+ const dam={...d,paused:false,materials:DAM_GOODS.materials,industrial:DAM_GOODS.industrial};
+ const roads:Lot[]=bridgeCells(dam).map(c=>({...c,kind:'avenue',rotation:1}));
+ const plant:Lot={...damPowerCell(dam),kind:'landmark-hydro-plant',rotation:dam.plantZ>dam.z?2:0};
+ return {...w,landmarkDam:dam,city:[...w.city,...roads,plant]};
+}
+export function fundDam(w:World):World{
+ const d=w.landmarkDam;if(!d||d.funded||!damAvailable(w)||!damOwnsSite(w,d)||!damVacant(w,d)||w.mode==='career'&&w.cash<DAM_COST)return w;
+ const next={...w,landmarkDam:{...d,funded:true},cash:w.mode==='career'?w.cash-DAM_COST:w.cash};
+ return w.mode==='sandbox'?finishDam(next,next.landmarkDam):next;
+}
+export function pauseDam(w:World):World{
+ const d=w.landmarkDam;if(!d||!damBuilding(w))return w;
+ return {...w,landmarkDam:{...d,paused:!d.paused}};
+}
+export function creditDam(w:World,g:Good,amount:number):World{
+ const d=w.landmarkDam;if(!d||g!=='materials'&&g!=='industrial'||!Number.isFinite(amount)||amount<=0||amount>damRemaining(w,g)+1e-8)return w;
+ const next={...d,[g]:Math.min(DAM_GOODS[g],d[g]+amount)};
+ return damComplete(next)?finishDam(w,next):{...w,landmarkDam:next};
 }
