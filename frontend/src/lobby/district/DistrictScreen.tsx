@@ -67,6 +67,7 @@ import './districtLayout.css';
 import {readSlots,writeSlot,readPreferences,writePreferences,GRAPHICS_SCALE,DEFAULT_PREFERENCES} from './districtSession';
 import type {SlotId,CitySave,Graphics,Preferences} from './districtSession';
 import './districtSession.css';
+import './districtMastery.css';
 export function districtLobbyMode(language:'de'|'en'):LobbyMode{return {id:DISTRICT_MODE_ID,title:'Midnight District',category:language==='de'?'Entspannt':'Relaxed games',description:language==='de'?'Baue deine eigene kleine Stadt. Ganz ohne Zeitdruck.':'Build your own little city, one block at a time.',enabled:true,secondary:false};}
 export function DistrictTileArt({fallbackSrc}:{fallbackSrc?:string}={}){return <div className="district-tile" aria-hidden="true"><DistrictPreview parts={CITY_PREVIEW} size="medium" fallbackSrc={fallbackSrc}/></div>;}
 type Props={language:'de'|'en';onBack:()=>void;motionEnabled?:boolean;profileKey?:string};
@@ -108,6 +109,15 @@ export function DistrictScreen({language,onBack,motionEnabled=true,profileKey}:P
  const heldKeys=useRef(new Set<string>());
  const [world,setWorld]=useState<World>(()=>newWorld('career'));
  const [playing,setPlaying]=useState(false),[paused,setPaused]=useState(false);
+ // Import the facts from all existing career saves, even before a city is resumed.
+ // Binding is in memory only here: do not migrate or overwrite any slot during reads.
+ useEffect(()=>{
+  if(playing||!profileKey||(mainPage!=='home'&&mainPage!=='mastery'))return;
+  for(const slot of slots)if(slot.save?.world.mode==='career'){
+   const city=bindDistrictCity(slot.save.world,profileKey);
+   reportDistrictMastery(city,profileKey);
+  }
+ },[playing,profileKey,slots,mainPage]);
  const [backgroundPaused,setBackgroundPaused]=useState(()=>document.hidden);
  const autoPaused=preferences.pauseInBackground&&backgroundPaused;
  useEffect(()=>{const update=()=>setBackgroundPaused(document.hidden);document.addEventListener('visibilitychange',update);return()=>document.removeEventListener('visibilitychange',update);},[]);
@@ -812,7 +822,7 @@ export function DistrictScreen({language,onBack,motionEnabled=true,profileKey}:P
    <div className="district-land-summary"><strong>{t('Parcel','Parzelle')} {selectedParcel+1} · {world.parcels.includes(selectedParcel)?t('Owned','Erworben'):adjacentLand(world,selectedParcel)?t('Adjacent land','Angrenzendes Land'):t('Not connected','Nicht angrenzend')}</strong><span>{world.parcels.includes(selectedParcel)?t('Already part of your city','Bereits Teil deiner Stadt'):world.mode==='sandbox'?t('Free land','Kostenloses Land'):money(expansionCost(world))+' · '+(chapterCareer(world)?t('Phase ','Phase ')+ROMAN_PHASES[Math.min(2,expansionRank(world))]:RANKS[expansionRank(world)][language])}</span><span className="district-muted">{t('Green: fields · grey: hills · blue: water','Grün: Land · Grau: Hügel · Blau: Wasser')}</span></div>
    <div className="district-land-actions"><button type="button" onClick={()=>{setLandOpen(false);moveView(focusLand(worldRef.current,target.current.turn,selectedParcel));}}>{t('Inspect land','Land ansehen')}</button><button className="district-primary" type="button" disabled={!canBuyParcel(world,selectedParcel)} onClick={()=>{const next=buyParcel(worldRef.current,selectedParcel);worldRef.current=next;setWorld(next);if(next!==world)setSaveNotice(t('Parcel purchased','Parzelle erworben'));}}>{t('Purchase','Kaufen')}</button></div>
   </section></div>}
-  {masteryOpen&&<div className="district-pause-backdrop"><section className="district-pause-dialog district-mastery-dialog" role="dialog" aria-modal="true"><DistrictMasteryPanel mastery={mastery} language={language} onClose={()=>{setMasteryOpen(false);canvas.current?.focus({preventScroll:true});}}/></section></div>}
+  {masteryOpen&&<div className="district-pause-backdrop"><section className="district-mastery-dialog" role="dialog" aria-modal="true" aria-label="District Mastery"><DistrictMasteryPanel mastery={mastery} language={language} sandbox={world.mode==='sandbox'} onClose={()=>{setMasteryOpen(false);canvas.current?.focus({preventScroll:true});}}/></section></div>}
   {menuOpen&&<div className="district-pause-backdrop" onKeyDown={e=>{if(e.key==='Tab'){const buttons=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled)'));if(!buttons.length)return;const first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}}><section className="district-pause-dialog" data-settings={settingsOpen} role="dialog" aria-modal="true" aria-label={t('Pause menu','Pausenmenü')}>
    <small className="district-muted">MIDNIGHT DISTRICT · {world.mode==='career'?t('CAREER','KARRIERE'):'SANDBOX'}</small><h2>{settingsOpen?t('Settings','Einstellungen'):t('Game paused','Spiel pausiert')}</h2>
    <div className="district-pause-content">{settingsOpen?<>{settingsPanel}<button ref={menuResume} type="button" onClick={()=>setSettingsOpen(false)}>← {t('Back','Zurück')}</button></>:<>

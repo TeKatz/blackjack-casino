@@ -10,6 +10,7 @@ public sealed class DistrictMasteryTests
     public void SharedCareerLedgerPreservesMilestonesWatermarksAndAtomicClaimPreconditions()
     {
         var profile = new PlayerProfileState();
+        using var controller = new PlayerProgressionController(profile);
         string owner = DistrictMastery.Owner(profile);
         DistrictObservation first = new(owner,"legacy-100-180-0","career",3600,0,0,
             new() { ["phase"]=11, ["population"]=1000000, ["landmarks"]=9, ["metros"]=6 });
@@ -17,6 +18,11 @@ public sealed class DistrictMasteryTests
         Assert.True(initial.Xp > 0);
         Assert.Equal(0m,initial.Available);
         Assert.Equal(0L,initial.ProductiveSeconds);
+        var observedProfile = ManorPersistence.Clone(profile);
+        observedProfile.DistrictMastery = initial;
+        controller.AdoptManorProfile(observedProfile);
+        Assert.Same(initial, controller.Profile.DistrictMastery);
+        Assert.True(ChallengeRegistry.Complete(controller.Profile, ChallengeRegistry.TryGet("district-population-1000000")!));
         Assert.Same(initial,DistrictMastery.Observe(initial,first));
         Assert.Same(initial,DistrictMastery.Observe(initial,first with { Mode="sandbox", Seconds=4000, ProductiveSeconds=400, Units=1000 }));
         var earned = DistrictMastery.Observe(initial,first with { Seconds=3660, ProductiveSeconds=60, Units=120 });
@@ -36,7 +42,11 @@ public sealed class DistrictMasteryTests
         Assert.True(DistrictMastery.TryClaim(paid,claim,out var repeated,out decimal retry));
         Assert.Same(paid,repeated);Assert.Equal(amount,retry);
         Assert.False(DistrictMastery.TryClaim(paid,claim with { RequestId=Guid.NewGuid().ToString() },out _,out _));
-        profile.DistrictMastery=paid;
+        var paidProfile = ManorPersistence.Clone(profile);
+        paidProfile.DistrictMastery = paid;
+        controller.AdoptManorProfile(paidProfile);
+        Assert.Same(paid, controller.Profile.DistrictMastery);
+        Assert.Equal(0m, controller.Profile.DistrictMastery.Available);
         var definition=ChallengeRegistry.TryGet("district-population-1000000")!;
         Assert.True(ChallengeRegistry.Complete(profile,definition));
         var progression=new ProgressionService(profile);

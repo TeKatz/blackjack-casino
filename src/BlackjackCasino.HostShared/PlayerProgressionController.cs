@@ -442,6 +442,7 @@ internal sealed class PlayerProgressionController : IDisposable
     public void AdoptManorProfile(PlayerProfileState committed)
     {
         Profile.LoungeMastery = committed.LoungeMastery;
+        Profile.DistrictMastery = committed.DistrictMastery;
         Profile.Chess = committed.Chess;
         Profile.Jewels = committed.Jewels;
         Profile.Kniffel = committed.Kniffel;

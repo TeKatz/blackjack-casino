@@ -271,3 +271,22 @@
 .district-front-v2 .district-mode-options>button[aria-pressed=true]{border-color:#9fcab1;background:linear-gradient(145deg,#385e53,#25443e)}
 .district-front-v2 .district-settings-navigation{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:600px){.district-screen .district-front-header{grid-template-columns:auto 1fr}.district-front-header>strong{justify-self:end;font-size:.95em}.district-front-v2 .district-settings-navigation{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Home is a single screen at Full HD and QHD. Keep the primary action and
+   navigation inside the viewport rather than adding vertical scroll. */
+@media(min-width:901px) and (min-height:650px){
+ .district-screen .district-front-v2[data-page=home]{grid-template-rows:minmax(0,1fr);overflow:hidden}
+ .district-screen .district-front-v2[data-page=home] .district-front-panel{min-height:0;align-self:center;gap:clamp(7px,1.1vh,14px);padding:clamp(12px,2vh,28px) clamp(22px,3vw,56px)}
+ .district-screen .district-front-v2[data-page=home] .district-front-panel h1{font-size:clamp(36px,min(3.9vw,6.1vh),82px);line-height:1.04}
+ .district-front-v2[data-page=home] .district-front-panel h1 span{display:inline}
+ .district-front-v2[data-page=home] .district-front-panel>p{font-size:.88em;line-height:1.35}
+ .district-front-v2[data-page=home] .district-front-resume{gap:clamp(8px,1vh,14px);padding:clamp(10px,1.5vh,20px)}
+ .district-front-v2[data-page=home] .district-front-save-title h2{font-size:1.2em}
+ .district-front-v2[data-page=home] .district-front-save-stats>div{padding:7px 8px}
+ .district-front-v2[data-page=home] .district-front-resume-btn{padding:clamp(8px,1.25vh,13px) 14px}
+ .district-front-v2[data-page=home] .district-front-mastery{padding:clamp(8px,1.2vh,14px) 12px}
+ .district-front-v2[data-page=home] .district-front-action-grid>button{padding:clamp(8px,1.15vh,13px) 10px}
+ .district-front-v2[data-page=home] .district-front-secondary{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .district-front-v2[data-page=home] .district-front-secondary>.district-front-credits-link{grid-column:auto}
+ .district-front-v2[data-page=home] .district-front-secondary>button{padding:8px 5px;font-size:.78em;white-space:normal;line-height:1.25}
+}
