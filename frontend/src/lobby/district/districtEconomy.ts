@@ -1,4 +1,4 @@
-import {ensureEarlySites,decodeEarly,advanceEarly} from './districtEarlyLandmarks';
+import {ensureEarlySites,decodeEarly,advanceEarly,earlyPlacement,placeEarlySite} from './districtEarlyLandmarks';
 import type {EarlyState} from './districtEarlyLandmarks';
 import {chooseBridgeSite,decodeBridge,landmarkReserved,bridgeBuilding,bridgeRemaining,ensureDamSite,decodeDam,damBuilding,damRemaining,damComplete,damPowerCell,ensureHubSite,decodeHub,hubBuilding,hubRemaining,hubComplete} from './districtLandmarks';
 import type {BridgeSite,DamSite,HubSite} from './districtLandmarks';
@@ -128,10 +128,11 @@ export function tick(w:World,seconds:number):World{
 export type Placement='ok'|'occupied'|'outside'|'empty'|'locked'|'funds'|'land'|'water'|'slope';
 export function placement(w:World,cell:Cell,kind:Kind|'erase',rotation=0,legacyPublicOverlap=false):Placement{
  if(!validCell(cell,w.size))return 'outside';
+ const early=earlySpec(kind);if(early)return earlyPlacement(w,early.id,cell);
  const occupied=occupiedCity(w),existing=at(occupied,cell);
  if(landmarkReserved(w,cell))return 'occupied';
  if(kind==='erase')return existing?'ok':'empty';
- if(earlySpec(kind)||kind==='landmark-freight-hub'||kind==='landmark-hydro-plant'||kind==='farm-field'||kind==='research-pad'||isMetro(kind)&&!isMetroSite(kind))return 'locked';
+ if(kind==='landmark-freight-hub'||kind==='landmark-hydro-plant'||kind==='farm-field'||kind==='research-pad'||isMetro(kind)&&!isMetroSite(kind))return 'locked';
  if(!isRoad(kind)&&!isRail(kind)&&hasOverhead(occupied,cell))return 'occupied';
  if(isMetroSite(kind)){
   if(!metroAvailable(w)||metroSites(w).some(l=>l.kind===kind))return 'locked';
@@ -170,6 +171,7 @@ export function upgradeService(w:World,cell:Cell):World{
  const key=cellKey(cell);return {...w,cash:w.cash-plan.cost,city:w.city.map(l=>cellKey(l)===key?{...l,serviceTier:plan.tier}:l)};
 }
 export function build(w:World,cell:Cell,kind:Kind|'erase',rotation=0):World{
+ const early=earlySpec(kind);if(early)return placeEarlySite(w,early.id,cell);
  if(kind!=='erase'&&isDistrictIndustry(kind))return w; // Blueprint-only private construction.
  if(placement(w,cell,kind,rotation)!=='ok')return w;
  if(isMetroSite(kind)){const spec=metroSpec(kind)!,tiles=metroCells(cell,spec.size),key=cellKey(cell),city:City=[...w.city,...tiles.map((c):Lot=>({...c,kind:cellKey(c)===key?kind:'metro-pad',rotation:0}))];return clearZones({...w,city,metro:{...w.metro,[key]:stock()},cash:w.mode==='sandbox'?w.cash:w.cash-spec.cost},new Set(tiles.map(cellKey)));}

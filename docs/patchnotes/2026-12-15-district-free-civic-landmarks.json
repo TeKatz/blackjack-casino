@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Place civic landmarks freely",
+      "titleDe": "Stadtlandmarken frei platzieren",
+      "description": "Choose early landmark construction sites in the Projects menu and place them on free owned land. Old automatic unpaid reservations are removed; manual and funded sites remain. Regional landmarks retain their fixed sites.",
+      "descriptionDe": "Frühe Baustellen werden im Projektmenü gewählt und auf eigenem Land frei platziert. Alte unfinanzierte automatische Reservierungen entfallen. Manuelle und finanzierte Standorte sowie feste regionale Projekte bleiben erhalten."
+    }
+  ]
+}

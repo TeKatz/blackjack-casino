@@ -1,5 +1,5 @@
 import {EARLY_LANDMARKS} from './districtModel';
-import {earlyReserved,earlyComplete,fundEarly,advanceEarly,recordObservatoryVisit} from './districtEarlyLandmarks';
+import {earlyReserved,earlyComplete,fundEarly,advanceEarly,recordObservatoryVisit,removeEarlySite} from './districtEarlyLandmarks';
 import {DistrictRail,railNetwork,railPlan,hubRailReady} from './districtRail';
 import type {Lot} from './districtModel';
 import {HUB_ID,HUB_COST,hubCenter,hubComplete,fundHub,hubRule,setHubRule,hubReserved,ensureHubSite,surveyHubSite} from './districtLandmarks';
@@ -16,16 +16,28 @@ import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,WATER_DEPTH,parcelSize,parce
 import {cameraBasis,at,ROAD_LEVEL_HEIGHT,roadNeighbor,cellKey} from './districtModel';
 import {waterSite} from './districtWaterNetwork';
 describe('Beyond the Horizon',()=>{
- it('migrates six early civic landmarks without demolition and protects their completed footprints',()=>{
-  const base=newWorld('sandbox',8721);expect(EARLY_LANDMARKS.every(p=>base.landmarkEarly?.[p.id])).toBe(true);
-  const old={...base,landmarkEarly:undefined};const migrated=decodeWorld(JSON.stringify(old),'sandbox');expect(migrated?.landmarkEarly).toEqual(base.landmarkEarly);expect(migrated?.city).toEqual(base.city);
+ it('places six unique civic sites manually, migrates old reservations and protects paid projects',()=>{
+  const base=newWorld('sandbox',8721);expect(base.landmarkEarly).toEqual({});
+  const old={...base,landmarkEarly:{'landmark-market-square':{x:90,z:90,paid:0,progress:0}}};
+  const migrated=decodeWorld(JSON.stringify(old),'sandbox');expect(migrated?.landmarkEarly).toEqual({});expect(migrated?.city).toEqual(base.city);
   const w={...base,parcels:Array.from({length:25},(_,i)=>i)};let done:World=w;
-  for(const p of EARLY_LANDMARKS){done=fundEarly(done,p.id,metrics(done));const s=done.landmarkEarly?.[p.id];expect(earlyComplete(p.id,s)).toBe(true);expect(at(done.city,s!)?.kind).toBe(p.id);expect(eraseArea(done,s!,s!)).toBe(done);}
+  for(let i=0;i<EARLY_LANDMARKS.length;i++){
+   const p=EARLY_LANDMARKS[i],cell={x:77+i*5,z:85};
+   expect(placement(done,cell,p.id)).toBe('ok');const placed=build(done,cell,p.id);expect(placed.cash).toBe(done.cash);expect(placed.landmarkEarly?.[p.id]?.placed).toBe(true);
+   expect(build(placed,{x:77+i*5,z:91},p.id)).toBe(placed);
+   expect(placement(placed,cell,'house-a')).toBe('occupied');
+   expect(decodeWorld(JSON.stringify(placed),'sandbox')).toEqual(placed);
+   expect(removeEarlySite(placed,p.id).landmarkEarly?.[p.id]).toBeUndefined();
+   done=fundEarly(placed,p.id,metrics(placed));const s=done.landmarkEarly?.[p.id];expect(earlyComplete(p.id,s)).toBe(true);expect(at(done.city,s!)?.kind).toBe(p.id);expect(eraseArea(done,s!,s!)).toBe(done);expect(removeEarlySite(done,p.id)).toBe(done);
+  }
   expect(decodeWorld(JSON.stringify(done),'sandbox')).toEqual(done);
   const observation=done.landmarkEarly!['landmark-observatory']!,visitCity={...done,city:[...done.city,{x:observation.x+2,z:observation.z,kind:'road' as const,rotation:0}]};
   const visited=recordObservatoryVisit(visitCity,observation);expect(visited.landmarkEarly?.['landmark-observatory']?.visits).toBe(1);
-  const market=base.landmarkEarly!['landmark-market-square']!,career:World={...base,mode:'career',chapter:1,cash:5000,city:[{x:market.x+2,z:market.z,kind:'road',rotation:0}]};
-  const funded=fundEarly(career,'landmark-market-square',metrics(career));expect(funded.cash).toBe(4200);expect(earlyComplete('landmark-market-square',funded.landmarkEarly?.['landmark-market-square'])).toBe(false);
+  const market={x:90,z:90},career:World={...base,mode:'career',chapter:1,cash:5000,city:[{x:market.x+2,z:market.z,kind:'road',rotation:0}]};
+  expect(placement({...career,chapter:0},market,'landmark-market-square')).toBe('locked');
+  const reserved=build(career,market,'landmark-market-square');expect(reserved.cash).toBe(career.cash);
+  const funded=fundEarly(reserved,'landmark-market-square',metrics(reserved));expect(funded.cash).toBe(4200);expect(earlyComplete('landmark-market-square',funded.landmarkEarly?.['landmark-market-square'])).toBe(false);
+  expect(removeEarlySite(funded,'landmark-market-square')).toBe(funded);
   const paused={...funded,city:[]};expect(advanceEarly(paused,metrics(paused),25)).toBe(paused);
   const finished=advanceEarly(funded,metrics(funded),25);expect(earlyComplete('landmark-market-square',finished.landmarkEarly?.['landmark-market-square'])).toBe(true);
  });
@@ -143,7 +155,7 @@ describe('Beyond the Horizon',()=>{
   const w=newWorld('sandbox',8721),classic=initialWorld('sandbox',8721),dense=initialWorld('sandbox',8721,0,DENSE_WORLD_SIZE);
   expect(w.size).toBe(OPEN_WORLD_SIZE);expect(parcelSize(w)).toBe(36);expect(parcelSize(classic)).toBe(12);expect(parcelSize(dense)).toBe(24);
   expect(parcelCenter(12,parcelSize(w))).toEqual({x:89.5,z:89.5});
-  for(let z=72;z<108;z++)for(let x=72;x<108;x++)expect(placement(w,{x,z},'house-a')).toBe(earlyReserved(w,{x,z})?'occupied':'ok');
+  for(let z=72;z<108;z++)for(let x=72;x<108;x++)expect(placement(w,{x,z},'house-a')).toBe('ok');
   expect(placement(w,{x:108,z:72},'house-a')).toBe('land');
   const built=build(build(w,{x:72,z:72},'house-a'),{x:73,z:72},'road');
   expect(decodeWorld(JSON.stringify(built),'sandbox')).toEqual(built);

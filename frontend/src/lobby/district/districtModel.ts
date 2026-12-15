@@ -117,12 +117,12 @@ export type MetroSpec=typeof METRO_SPECS[number];
 export type MetroId=MetroSpec['id'];
 // Small, permanent, pre-sited projects. No manual catalog placement.
 export const EARLY_LANDMARKS=[
- {id:'landmark-market-square',en:'Historic Market Square',de:'Historischer Marktplatz',category:'nature',phase:1,cost:800,size:3,duration:25,jobs:0,maintenance:2,radius:6,appeal:9,offset:[7,7]},
- {id:'landmark-water-tower',en:'Historic Water Tower',de:'Historischer Wasserturm',category:'industrial',phase:1,cost:1200,size:1,duration:35,jobs:2,maintenance:2,radius:0,appeal:0,offset:[-8,-5]},
- {id:'landmark-botanical-garden',en:'Grand Botanical Garden',de:'Großer botanischer Garten',category:'nature',phase:2,cost:1800,size:3,duration:55,jobs:0,maintenance:4,radius:9,appeal:14,offset:[-9,8]},
- {id:'landmark-observatory',en:'Panorama Observatory',de:'Panorama-Aussichtsturm',category:'nature',phase:2,cost:2000,size:3,duration:60,jobs:0,maintenance:3,radius:7,appeal:8,offset:[12,-10]},
- {id:'landmark-bus-exchange',en:'Central Bus Exchange',de:'Zentraler Busbahnhof',category:'infrastructure',phase:3,cost:2500,size:3,duration:45,jobs:4,maintenance:5,radius:0,appeal:0,offset:[-7,1]},
- {id:'landmark-quarry',en:'Regional Quarry',de:'Regionaler Steinbruch',category:'industrial',phase:4,cost:3000,size:3,duration:50,jobs:10,maintenance:6,radius:0,appeal:0,offset:[10,13]},
+ {id:'landmark-market-square',en:'Historic Market Square',de:'Historischer Marktplatz',category:'nature',phase:1,cost:800,size:3,duration:25,jobs:0,maintenance:2,radius:6,appeal:9},
+ {id:'landmark-water-tower',en:'Historic Water Tower',de:'Historischer Wasserturm',category:'industrial',phase:1,cost:1200,size:1,duration:35,jobs:2,maintenance:2,radius:0,appeal:0},
+ {id:'landmark-botanical-garden',en:'Grand Botanical Garden',de:'Großer botanischer Garten',category:'nature',phase:2,cost:1800,size:3,duration:55,jobs:0,maintenance:4,radius:9,appeal:14},
+ {id:'landmark-observatory',en:'Panorama Observatory',de:'Panorama-Aussichtsturm',category:'nature',phase:2,cost:2000,size:3,duration:60,jobs:0,maintenance:3,radius:7,appeal:8},
+ {id:'landmark-bus-exchange',en:'Central Bus Exchange',de:'Zentraler Busbahnhof',category:'infrastructure',phase:3,cost:2500,size:3,duration:45,jobs:4,maintenance:5,radius:0,appeal:0},
+ {id:'landmark-quarry',en:'Regional Quarry',de:'Regionaler Steinbruch',category:'industrial',phase:4,cost:3000,size:3,duration:50,jobs:10,maintenance:6,radius:0,appeal:0},
 ] as const;
 export type EarlyId=typeof EARLY_LANDMARKS[number]['id'];
 export const earlySpec=(kind:string)=>EARLY_LANDMARKS.find(s=>s.id===kind);
