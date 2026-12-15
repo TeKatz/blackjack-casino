@@ -69,7 +69,7 @@ import type {SlotId,CitySave,Graphics,Preferences} from './districtSession';
 import './districtSession.css';
 export function districtLobbyMode(language:'de'|'en'):LobbyMode{return {id:DISTRICT_MODE_ID,title:'Midnight District',category:language==='de'?'Entspannt':'Relaxed games',description:language==='de'?'Baue deine eigene kleine Stadt. Ganz ohne Zeitdruck.':'Build your own little city, one block at a time.',enabled:true,secondary:false};}
 export function DistrictTileArt({fallbackSrc}:{fallbackSrc?:string}={}){return <div className="district-tile" aria-hidden="true"><DistrictPreview parts={CITY_PREVIEW} size="medium" fallbackSrc={fallbackSrc}/></div>;}
-type Props={language:'de'|'en';onBack:()=>void;motionEnabled?:boolean;profileKey?:string;developerProfile?:boolean};
+type Props={language:'de'|'en';onBack:()=>void;motionEnabled?:boolean;profileKey?:string};
 const FACT_ICONS:Record<string,string>={'⌂':'residential','▦':'jobs','🌾':'food','▣':'consumer','▤':'materials','⚙':'industrialGoods','⬡':'metals','▧':'technology','♣':'nature','✦':'police-station','▲':'fire-station','✚':'hospital','◆':'school'};
 function Fact({fact}:{fact:BuildingFact}){const icon=fact.tone==='power'||fact.tone==='water'?fact.tone:FACT_ICONS[fact.icon];return <span className="district-building-fact" data-tone={fact.tone} title={fact.label+' · '+fact.value} aria-label={fact.label+' '+fact.value}>{icon?<UiIcon name={icon}/>:<i aria-hidden="true">{fact.icon}</i>}<b>{fact.value}</b></span>;}
 type UnlockSystem={key:string;en:string;de:string};
@@ -91,11 +91,11 @@ function phaseUnlocks(before:World,after:World):PhaseUnlocks{
  else if(from<2&&to>=2)systems.push({key:'land',en:'Further land expansion',de:'Weitere Landerschließung'});
  return {phase:to,buildings,zones,systems};
 }
-export function DistrictScreen({language,onBack,motionEnabled=true,profileKey,developerProfile=false}:Props){
+export function DistrictScreen({language,onBack,motionEnabled=true,profileKey}:Props){
  const t=(en:string,ger:string)=>language==='de'?ger:en;
  const [slots,setSlots]=useState(()=>readSlots(profileKey));
  const mastery=useDistrictMastery(profileKey),[masteryOpen,setMasteryOpen]=useState(false),lastMasteryReport=useRef(-Infinity);
- const reportMastery=(w:World,force=false)=>{if(developerProfile||!profileKey||w.mastery?.owner!==profileKey)return;const now=performance.now();if(!force&&now-lastMasteryReport.current<15000)return;lastMasteryReport.current=now;const plan=latestPlan.current;reportDistrictMastery(w,profileKey,plan&&plan.world.city===w.city&&plan.world.busNetwork===w.busNetwork?plan.plan.buses.lines.length:undefined);};
+ const reportMastery=(w:World,force=false)=>{if(!profileKey||w.mastery?.owner!==profileKey)return;const now=performance.now();if(!force&&now-lastMasteryReport.current<15000)return;lastMasteryReport.current=now;const plan=latestPlan.current;reportDistrictMastery(w,profileKey,plan&&plan.world.city===w.city&&plan.world.busNetwork===w.busNetwork?plan.plan.buses.lines.length:undefined);};
  const [mainPage,setMainPage]=useState<'home'|'new'|'load'|'settings'|'credits'|'mastery'>('home');
  const [newMode,setNewMode]=useState<Mode>('career'),[cityName,setCityName]=useState('');
  const [preferences,setPreferences]=useState(readPreferences);
@@ -570,7 +570,7 @@ export function DistrictScreen({language,onBack,motionEnabled=true,profileKey,de
   const slot=slots.find(item=>item.id===id);
   if(!fresh&&!slot?.save)return;
   if(fresh&&(slot?.save||slot?.damaged)&&!window.confirm(t('Replace this city? This cannot be undone.','Diese Stadt ersetzen? Das kann nicht rückgängig gemacht werden.')))return;
-  const loaded=bindDistrictCity(fresh?newWorld(mode):slot!.save!.world,developerProfile?undefined:profileKey,fresh),next=retireStandardProjects(ensureEarlySites(ensureHubSite(ensureDamSite(ensureBridgeSite(adoptChapters(loaded,BUILDINGS.filter(b=>unlocked(loaded,b.id)).map(b=>b.id),projectAvailable(loaded,3)))))));
+  const loaded=bindDistrictCity(fresh?newWorld(mode):slot!.save!.world,profileKey,fresh),next=retireStandardProjects(ensureEarlySites(ensureHubSite(ensureDamSite(ensureBridgeSite(adoptChapters(loaded,BUILDINGS.filter(b=>unlocked(loaded,b.id)).map(b=>b.id),projectAvailable(loaded,3)))))));
   const name=fresh?cityName.trim().slice(0,48)||t('New City','Neue Stadt'):slot!.save!.name;
   const entry:CitySave={name,savedAt:Date.now(),world:next};
   if(!writeSlot(id,entry,profileKey)){setSaveError(true);return;}lastMasteryReport.current=-Infinity;reportMastery(next,true);setMasteryOpen(false);

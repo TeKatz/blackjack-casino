@@ -84,7 +84,7 @@ internal sealed partial class NativeShellForm
                         Post("lobby.district.snapshot",runtime.DistrictSnapshot());
                     }
                     break;
-                case "lobby.district.achievement" when activeMode is null && listening && ready && !runtime.DeveloperProfile && !runtime.ScratchcardRequiresRestart:
+                case "lobby.district.achievement" when activeMode is null && listening && ready && !runtime.ScratchcardRequiresRestart:
                     if (root.TryGetProperty("claim",out var award) && award.ValueKind == JsonValueKind.Object &&
                         award.TryGetProperty("owner",out var awardOwner) && awardOwner.ValueKind == JsonValueKind.String &&
                         awardOwner.GetString() == DistrictMastery.Owner(runtime.Profile) &&
