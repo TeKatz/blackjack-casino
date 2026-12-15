@@ -31,6 +31,7 @@ export const recipes:Partial<Record<Kind,{output:Stock;input:Stock;capacity:numb
  'technology-plant':{output:stock(0,0,0,0,0,32),input:stock(0,0,0,14,18),capacity:100},
  'distribution-center':{output:stock(),input:stock(),capacity:400,warehouse:true},
  'freight-terminal':{output:stock(),input:stock(),capacity:240,warehouse:true},
+ 'landmark-freight-hub':{output:stock(),input:stock(),capacity:400,warehouse:true},
  'district-food':{output:stock(36),input:stock(),capacity:100},
  'district-consumer':{output:stock(0,36),input:stock(12),capacity:100},
  'district-industrial':{output:stock(0,0,0,32),input:stock(8),capacity:100},
@@ -59,6 +60,7 @@ export function marketProfile(city:City):Profile{
   else if(lot.kind==='cargo-harbor')p.maintenance+=8;
   else if(lot.kind==='ferry-terminal')p.maintenance+=3;
   else if(lot.kind==='navigation-buoy')p.maintenance+=.08;
+  else if(lot.kind==='landmark-freight-hub')p.maintenance+=26;
   else if(lot.kind==='passenger-station'||lot.kind==='freight-terminal')p.maintenance+=lot.kind==='freight-terminal'?6:4;
   else if(facilityRules(lot.kind,lot.serviceTier))p.maintenance+=facilityRules(lot.kind,lot.serviceTier)!.maintenance;
    else if(isUtility(lot.kind))p.maintenance+=UTILITY_RULES[lot.kind].maintenance;

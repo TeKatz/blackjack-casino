@@ -1,5 +1,5 @@
-import {chooseBridgeSite,decodeBridge,landmarkReserved,bridgeBuilding,bridgeRemaining,ensureDamSite,decodeDam,damBuilding,damRemaining,damComplete,damPowerCell} from './districtLandmarks';
-import type {BridgeSite,DamSite} from './districtLandmarks';
+import {chooseBridgeSite,decodeBridge,landmarkReserved,bridgeBuilding,bridgeRemaining,ensureDamSite,decodeDam,damBuilding,damRemaining,damComplete,damPowerCell,ensureHubSite,decodeHub,hubBuilding,hubRemaining,hubComplete} from './districtLandmarks';
+import type {BridgeSite,DamSite,HubSite} from './districtLandmarks';
 import {metroAvailable,metroSites,metroRemaining,decodeMetro} from './districtMetro';
 import type {MetroState} from './districtMetro';
 import {initialResearch,decodeResearch,researchAvailable,researchCenter,researchRemaining} from './districtResearch';
@@ -32,10 +32,10 @@ import {clearZones,decodeZones,growZones,upgradeZones,rebalanceIndustry,privateK
 import type {ZoneCell} from './districtZones';
 export type Mode='career'|'sandbox';
 export type AviationRecord={flights:number;passengers:number;revenue:number};
-export type World={landmarkBridge?:BridgeSite|null;landmarkDam?:DamSite|null;regionalTrade?:number;version:2;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number;seed:number;legacySize:number;parcels:readonly number[];market?:MarketState;autoDevelopment?:boolean;milestones?:MilestoneId[];projects?:ProjectState;guided?:boolean;guideSeen?:number;chapter?:number;chapterSchema?:2;chapterBalance?:1;legacyChapter?:number;chapterStarted?:number;chapterBaseline?:number;chapterProgram?:ChapterProgramState;chapterGoals?:ChapterGoalId[];construction?:ConstructionOrder[];commissioning?:Record<string,number>;zones?:ZoneCell[];retool?:{key:string;kind:Kind|null;since:number;last:number};aviation?:AviationRecord;research?:ResearchState;metro?:MetroState};
+export type World={landmarkBridge?:BridgeSite|null;landmarkDam?:DamSite|null;landmarkHub?:HubSite|null;regionalTrade?:number;version:2;mode:Mode;city:City;size:number;cash:number;population:number;rank:number;seconds:number;seed:number;legacySize:number;parcels:readonly number[];market?:MarketState;autoDevelopment?:boolean;milestones?:MilestoneId[];projects?:ProjectState;guided?:boolean;guideSeen?:number;chapter?:number;chapterSchema?:2;chapterBalance?:1;legacyChapter?:number;chapterStarted?:number;chapterBaseline?:number;chapterProgram?:ChapterProgramState;chapterGoals?:ChapterGoalId[];construction?:ConstructionOrder[];commissioning?:Record<string,number>;zones?:ZoneCell[];retool?:{key:string;kind:Kind|null;since:number;last:number};aviation?:AviationRecord;research?:ResearchState;metro?:MetroState};
 export type ConstructionOrder={lot:Lot;readyAt:number};
 export const initialWorld=(mode:Mode,seed=Math.floor(Math.random()*2147483647),legacySize=0,size=WORLD_SIZE):World=>({version:2,mode,city:[],size:legacySize?WORLD_SIZE:size,cash:5000,population:0,rank:0,seconds:0,seed,legacySize,parcels:legacySize?legacyParcels(legacySize):[START_PARCEL]});
-export const newWorld=(mode:Mode,seed?:number):World=>{const w:World={...initialWorld(mode,seed,0,OPEN_WORLD_SIZE),zones:[],...(mode==='career'?{guided:true,guideSeen:-1,chapter:0,chapterSchema:2,chapterBalance:1,chapterStarted:0,chapterGoals:[]}:{})};return ensureDamSite({...w,landmarkBridge:chooseBridgeSite(w)});};
+export const newWorld=(mode:Mode,seed?:number):World=>{const w:World={...initialWorld(mode,seed,0,OPEN_WORLD_SIZE),zones:[],...(mode==='career'?{guided:true,guideSeen:-1,chapter:0,chapterSchema:2,chapterBalance:1,chapterStarted:0,chapterGoals:[]}:{})};return ensureHubSite(ensureDamSite({...w,landmarkBridge:chooseBridgeSite(w)}));};
 const buildingsByKind=new Map(BUILDINGS.map(b=>[b.id,b]));
 export const building=(kind:Kind)=>buildingsByKind.get(kind)!;
 export const unlocked=canUnlockBuilding;
@@ -81,6 +81,7 @@ function computeMetrics(w:World):Metrics{
  for(const good of GOODS)projectDemand[good]=(project&&!w.projects?.paused?projectPlanningRate(projectRemaining(w,project,good),workers):0)+(center?projectPlanningRate(researchRemaining(w,good),workers,true):0);
  if(bridgeBuilding(w)&&!w.landmarkBridge?.paused)for(const good of GOODS)projectDemand[good]+=projectPlanningRate(bridgeRemaining(w,good),workers,true);
  if(damBuilding(w)&&!w.landmarkDam?.paused)for(const good of GOODS)projectDemand[good]+=projectPlanningRate(damRemaining(w,good),workers,true);
+ if(hubBuilding(w)&&!w.landmarkHub?.paused)for(const good of GOODS)projectDemand[good]+=projectPlanningRate(hubRemaining(w,good),workers,true);
  for(const site of metroSites(w))for(const good of GOODS)projectDemand[good]+=projectPlanningRate(metroRemaining(w,site,good),workers,true);
  const market=timed('market',()=>marketReport(city,w.population,capacity,workers,employed,state,Math.min(100,neighborhoodHappiness+12*services.quality),population.staffing,pendingHousing,pendingJobs,projectDemand,(w.construction??[]).filter(o=>o.lot.kind==='shop').length*32));
  // Before industrial zoning opens, commercial demand also reflects the need
@@ -125,7 +126,7 @@ export function placement(w:World,cell:Cell,kind:Kind|'erase',rotation=0,legacyP
  const occupied=occupiedCity(w),existing=at(occupied,cell);
  if(landmarkReserved(w,cell))return 'occupied';
  if(kind==='erase')return existing?'ok':'empty';
- if(kind==='landmark-hydro-plant'||kind==='farm-field'||kind==='research-pad'||isMetro(kind)&&!isMetroSite(kind))return 'locked';
+ if(kind==='landmark-freight-hub'||kind==='landmark-hydro-plant'||kind==='farm-field'||kind==='research-pad'||isMetro(kind)&&!isMetroSite(kind))return 'locked';
  if(!isRoad(kind)&&!isRail(kind)&&hasOverhead(occupied,cell))return 'occupied';
  if(isMetroSite(kind)){
   if(!metroAvailable(w)||metroSites(w).some(l=>l.kind===kind))return 'locked';
@@ -417,6 +418,8 @@ export function decodeWorld(raw:string,mode:Mode):World|null{
   if(w.landmarkBridge!==undefined){const bridge=decodeBridge(next,w.landmarkBridge);if(bridge===undefined)return null;next.landmarkBridge=bridge;}else if(next.size===OPEN_WORLD_SIZE){next.landmarkBridge=chooseBridgeSite(next);}
   if(w.landmarkDam!==undefined){const dam=decodeDam(next,w.landmarkDam);if(dam===undefined)return null;next.landmarkDam=dam;}else if(next.size===OPEN_WORLD_SIZE){next=ensureDamSite(next);}
   const hydro=next.city.filter(l=>l.kind==='landmark-hydro-plant');if(damComplete(next.landmarkDam)?hydro.length!==1||cellKey(hydro[0])!==cellKey(damPowerCell(next.landmarkDam!)):hydro.length!==0)return null;
+  if(w.landmarkHub!==undefined){const hub=decodeHub(next,w.landmarkHub);if(hub===undefined)return null;next.landmarkHub=hub;}else if(next.size===OPEN_WORLD_SIZE){next=ensureHubSite(next);}
+  const hubs=next.city.filter(l=>l.kind==='landmark-freight-hub');if(hubComplete(next.landmarkHub)?hubs.length!==1||cellKey(hubs[0])!==cellKey(next.landmarkHub!):hubs.length!==0)return null;
   return restoreIndustryFrontage(next);
  }catch{return null;}
 }

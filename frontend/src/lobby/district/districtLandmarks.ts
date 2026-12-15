@@ -1,8 +1,9 @@
 // Permanent terrain-bound landmark sites; the construction state is independent of regional contracts.
-import {at,cellKey,NEIGHBORS,isPublicRoute,isRoad,roadLevel,roadAllows,farmCells,stationLots,isRailStation} from './districtModel';
+import {at,cellKey,NEIGHBORS,isPublicRoute,isRoad,roadLevel,roadAllows,farmCells,stationLots,isRailStation,externalRailLots,hubTrackCell,hubSiteCells,isPublicRail} from './districtModel';
 import type {Cell,Lot} from './districtModel';
 import {cellTerrain,parcelOf,parcelSize} from './districtTerrain';
 import type {World} from './districtEconomy';
+import {GOODS} from './districtMarket';
 import type {Good} from './districtMarket';
 export const BRIDGE_ID='grand-river-bridge';
 export const BRIDGE_COST=3500;
@@ -103,7 +104,7 @@ export const damComplete=(d:DamSite|null|undefined)=>!!d&&d.funded&&d.materials>
 export const damProgress=(d:DamSite|null|undefined)=>d?Math.min(1,(d.materials+d.industrial)/(DAM_GOODS.materials+DAM_GOODS.industrial)):0;
 export const damAvailable=(w:World)=>w.mode==='sandbox'||w.chapter!==undefined&&w.chapter>=6||w.chapter===undefined&&w.rank>=4;
 export const damReserved=(w:Pick<World,'landmarkDam'>,c:Cell)=>{const d=w.landmarkDam;return !!d&&(c.z===d.z&&c.x>=d.start&&c.x<=d.end||c.x===d.start&&c.z===d.plantZ);};
-export const landmarkReserved=(w:Pick<World,'landmarkBridge'|'landmarkDam'>,c:Cell)=>bridgeReserved(w,c)||damReserved(w,c);
+export const landmarkReserved=(w:Pick<World,'landmarkBridge'|'landmarkDam'|'landmarkHub'>,c:Cell)=>bridgeReserved(w,c)||damReserved(w,c)||hubReserved(w,c);
 export const damOwnsSite=(w:World,d:DamSite)=>damCells(d).every(c=>w.parcels.includes(parcelOf(c,parcelSize(w))));
 export const damBuilding=(w:World)=>!!w.landmarkDam?.funded&&!damComplete(w.landmarkDam);
 export const damRemaining=(w:World,g:Good)=>damBuilding(w)&&(g==='materials'||g==='industrial')?Math.max(0,DAM_GOODS[g]-w.landmarkDam![g]):0;
@@ -177,4 +178,67 @@ export function creditDam(w:World,g:Good,amount:number):World{
  const d=w.landmarkDam;if(!d||g!=='materials'&&g!=='industrial'||!Number.isFinite(amount)||amount<=0||amount>damRemaining(w,g)+1e-8)return w;
  const next={...d,[g]:Math.min(DAM_GOODS[g],d[g]+amount)};
  return damComplete(next)?finishDam(w,next):{...w,landmarkDam:next};
+}
+
+export const HUB_ID='regional-freight-hub';
+export const HUB_COST=18000;
+export const HUB_GOODS={materials:400,industrial:240} as const;
+export const HUB_RULES=['auto','import','export','reserve'] as const;
+export type HubRule=typeof HUB_RULES[number];
+export type HubSite={x:number;z:number;rotation:0|3;funded:boolean;paused:boolean;materials:number;industrial:number;rules:Partial<Record<Good,HubRule>>};
+export const hubLot=(h:HubSite):Lot=>({x:h.x,z:h.z,rotation:h.rotation,kind:'landmark-freight-hub'});
+export const hubCenter=(h:HubSite)=>hubTrackCell(h);
+export const hubComplete=(h:HubSite|null|undefined)=>!!h&&h.funded&&h.materials>=HUB_GOODS.materials-1e-8&&h.industrial>=HUB_GOODS.industrial-1e-8;
+export const hubBuilding=(w:World)=>!!w.landmarkHub?.funded&&!hubComplete(w.landmarkHub);
+export const hubProgress=(h:HubSite|null|undefined)=>h?Math.min(1,(h.materials+h.industrial)/(HUB_GOODS.materials+HUB_GOODS.industrial)):0;
+export const hubAvailable=(w:World)=>w.mode==='sandbox'||w.chapter!==undefined&&w.chapter>=7||w.chapter===undefined&&w.rank>=5;
+export const hubReserved=(w:Pick<World,'landmarkHub'>,c:Cell)=>{const h=w.landmarkHub;if(!h)return false;const t=hubCenter(h);return Math.abs(c.x-t.x)<=2&&Math.abs(c.z-t.z)<=2;};
+export const hubOwnsSite=(w:World,h:HubSite)=>hubSiteCells(h).every(c=>w.parcels.includes(parcelOf(c,parcelSize(w))));
+export const hubRemaining=(w:World,g:Good)=>hubBuilding(w)&&(g==='materials'||g==='industrial')?Math.max(0,HUB_GOODS[g]-w.landmarkHub![g]):0;
+export const hubRule=(w:World,g:Good)=>w.landmarkHub?.rules[g]??'auto';
+const hubOnAxis=(h:HubSite,c:Cell)=>h.rotation===0?c.z===hubCenter(h).z:c.x===hubCenter(h).x;
+function validHub(w:World,h:HubSite){
+ if(!Number.isInteger(h.x)||!Number.isInteger(h.z)||h.rotation!==0&&h.rotation!==3||w.size<=60)return false;
+ return hubSiteCells(h).every(c=>c.x>=1&&c.z>=1&&c.x<w.size-1&&c.z<w.size-1&&!bridgeReserved(w,c)&&!damReserved(w,c)&&cellTerrain(w,c).buildable&&(hubOnAxis(h,c)?isPublicRail(c,w.size):!isPublicRoute(c,w.size)));
+}
+function hubVacant(w:World,h:HubSite,done=false){
+ const key=cellKey(h);
+ if(w.city.some(l=>hubReserved({landmarkHub:h},l)&&!(done&&cellKey(l)===key&&l.kind==='landmark-freight-hub')))return false;
+ if(w.zones?.some(z=>hubReserved({landmarkHub:h},z)))return false;
+ return !w.construction?.some(o=>{const l=o.lot;return (l.kind==='farm'?farmCells(l):isRailStation(l.kind)?stationLots(l):[l]).some(c=>hubReserved({landmarkHub:h},c));});
+}
+export function chooseHubSite(w:World):HubSite|null{
+ const candidates:HubSite[]=[];
+ for(const t of externalRailLots(w.size))for(const rotation of [0,3] as const){
+  const h:HubSite={x:t.x+(rotation===3?2:0),z:t.z+(rotation===0?2:0),rotation,funded:false,paused:false,materials:0,industrial:0,rules:{}};
+  if(validHub(w,h)&&hubVacant(w,h))candidates.push(h);
+ }
+ return candidates.sort((a,b)=>{const score=(h:HubSite)=>new Set(hubSiteCells(h).map(t=>parcelOf(t,parcelSize(w)))).size*100-(h.x+h.z);return score(a)-score(b);})[0]??null;
+}
+export const ensureHubSite=(w:World):World=>w.landmarkHub===undefined?{...w,landmarkHub:chooseHubSite(w)}:w;
+export function decodeHub(w:World,raw:unknown):HubSite|null|undefined{
+ if(raw===null)return null;if(!raw||typeof raw!=='object')return undefined;
+ const h=raw as HubSite;
+ if(!validHub(w,h)||typeof h.funded!=='boolean'||typeof h.paused!=='boolean'||!Number.isFinite(h.materials)||!Number.isFinite(h.industrial)||h.materials<0||h.materials>HUB_GOODS.materials||h.industrial<0||h.industrial>HUB_GOODS.industrial||!h.funded&&(h.materials>0||h.industrial>0||h.paused)||h.funded&&!hubOwnsSite(w,h)||hubComplete(h)&&h.paused||!h.rules||typeof h.rules!=='object'||Array.isArray(h.rules)||Object.entries(h.rules).some(([g,r])=>!(GOODS as readonly string[]).includes(g)||!HUB_RULES.includes(r))||!hubVacant(w,h,hubComplete(h)))return undefined;
+ if(hubComplete(h)&&at(w.city,h)?.kind!=='landmark-freight-hub')return undefined;
+ return {...h,rules:{...h.rules}};
+}
+function finishHub(w:World,h:HubSite):World{
+ const hub={...h,paused:false,materials:HUB_GOODS.materials,industrial:HUB_GOODS.industrial};
+ return {...w,landmarkHub:hub,city:[...w.city,hubLot(hub)]};
+}
+export function fundHub(w:World,railReady:boolean):World{
+ const h=w.landmarkHub;if(!h||h.funded||!hubAvailable(w)||!hubOwnsSite(w,h)||!hubVacant(w,h)||w.mode==='career'&&(!railReady||w.cash<HUB_COST))return w;
+ const next={...w,landmarkHub:{...h,funded:true},cash:w.mode==='career'?w.cash-HUB_COST:w.cash};
+ return w.mode==='sandbox'?finishHub(next,next.landmarkHub):next;
+}
+export function pauseHub(w:World):World{const h=w.landmarkHub;return h&&hubBuilding(w)?{...w,landmarkHub:{...h,paused:!h.paused}}:w;}
+export function creditHub(w:World,g:Good,amount:number):World{
+ const h=w.landmarkHub;if(!h||g!=='materials'&&g!=='industrial'||!Number.isFinite(amount)||amount<=0||amount>hubRemaining(w,g)+1e-8)return w;
+ const next={...h,[g]:Math.min(HUB_GOODS[g],h[g]+amount)};
+ return hubComplete(next)?finishHub(w,next):{...w,landmarkHub:next};
+}
+export function setHubRule(w:World,g:Good,rule:HubRule):World{
+ const h=w.landmarkHub;if(!h||!hubComplete(h)||!GOODS.includes(g)||!HUB_RULES.includes(rule)||hubRule(w,g)===rule)return w;
+ return {...w,landmarkHub:{...h,rules:{...h.rules,[g]:rule}}};
 }

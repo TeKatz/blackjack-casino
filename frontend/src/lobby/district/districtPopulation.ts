@@ -17,7 +17,7 @@ export type PopulationReport={residents:number;workers:number;employed:number;un
 type Home={lot:Lot;capacity:number;stop?:Stop;happiness:number;nearby:readonly string[];components:readonly number[]};
 type Work={lot:Lot;jobs:number;stop?:Stop;priority:0|1|2|3};
 // Priority is municipal operation first, not distance or construction order.
-export const jobPriority=(lot:Lot):0|1|2|3=>isUtility(lot.kind)?0:!!serviceCategory(lot.kind)||lot.kind==='passenger-station'||lot.kind==='freight-terminal'||lot.kind==='cargo-harbor'||lot.kind==='ferry-terminal'?1:isOffice(lot.kind)?3:2;
+export const jobPriority=(lot:Lot):0|1|2|3=>isUtility(lot.kind)?0:!!serviceCategory(lot.kind)||lot.kind==='passenger-station'||lot.kind==='landmark-freight-hub'||lot.kind==='freight-terminal'||lot.kind==='cargo-harbor'||lot.kind==='ferry-terminal'?1:isOffice(lot.kind)?3:2;
 type Profile={homes:Home[];work:Map<string,Work>;groups:Map<number,string[]>;groupsByPriority:Map<number,string[]>[];priorityMembership:Map<number,Set<string>>[];capacity:number;ferryTerminals:number;railTerminals:number};
 const profiles=new WeakMap<City,Map<number,Profile>>();
 const reports=new WeakMap<Profile,{report:PopulationReport;power:number;water:number;land:string}>();
@@ -96,7 +96,7 @@ export function populationReport(city:City,size:number,population:number,transit
   const connected=(a:RemoteStop,b:RemoteStop)=>{const key=a.key+'>'+b.key,old=connectionCache.get(key);if(old!==undefined)return old;const result=checkConnection(a,b);connectionCache.set(key,result);return result;};
    const capacity=new Map<string,number>(),nearby=new Map<string,RemoteStop[]>();
   const near=(stop:Stop):RemoteStop[]=>{const key=cellKey(stop.lot),old=nearby.get(key);if(old)return old;const groups=components(stop,graph);const next=stations.filter(s=>distance(s.lot,stop.lot)<=8&&s.roadGroups.some(id=>groups.includes(id))).sort((a,b)=>distance(a.lot,stop.lot)-distance(b.lot,stop.lot)||a.key.localeCompare(b.key)).slice(0,4);nearby.set(key,next);return next;};
-  const eligibleWork=[...p.work].filter(([key,work])=>!!work.stop&&work.lot.kind!=='passenger-station'&&work.lot.kind!=='freight-terminal'&&work.lot.kind!=='ferry-terminal'&&work.lot.kind!=='cargo-harbor'&&workplaces.get(key)!.filled<work.jobs).sort((a,b)=>a[1].priority-b[1].priority||a[0].localeCompare(b[0]));
+  const eligibleWork=[...p.work].filter(([key,work])=>!!work.stop&&work.lot.kind!=='passenger-station'&&work.lot.kind!=='landmark-freight-hub'&&work.lot.kind!=='freight-terminal'&&work.lot.kind!=='ferry-terminal'&&work.lot.kind!=='cargo-harbor'&&workplaces.get(key)!.filled<work.jobs).sort((a,b)=>a[1].priority-b[1].priority||a[0].localeCompare(b[0]));
   const availableHomes=p.homes.filter(h=>h.stop&&homes.get(cellKey(h.lot))!.employed<homes.get(cellKey(h.lot))!.workers);
    for(const [key,work] of eligibleWork){if(employed>=workers)break;const stop=work.stop!,destGroups=components(stop,graph),destinations=near(stop);if(!destinations.length)continue;
    for(const h of availableHomes){const home=homes.get(cellKey(h.lot))!,target=workplaces.get(key)!;if(target.filled>=target.jobs)break;if(!h.stop||home.employed>=home.workers||h.components.some(id=>destGroups.includes(id)))continue;

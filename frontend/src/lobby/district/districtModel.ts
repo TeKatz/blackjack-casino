@@ -172,6 +172,7 @@ export const BUILDINGS=[
  {id:'navigation-buoy',pack:'kenney/watercraft-2.1',file:'buoy',en:'Navigation buoy',de:'Navigationsboje',category:'nature',cost:45,capacity:0,rank:1},
  {id:'rail-track',pack:'kenney/train-1.1',file:'railroad-straight',en:'Railway track',de:'Bahngleis',category:'infrastructure',cost:65,capacity:0,rank:3},
  {id:'passenger-station',pack:'city-kit-cc0',file:'passenger-station',en:'Passenger station',de:'Personenbahnhof',category:'infrastructure',cost:1200,capacity:0,rank:3},
+ {id:'landmark-freight-hub',pack:'city-kit-cc0',file:'freight-terminal',en:'Regional Freight Hub',de:'Regionales Frachtzentrum',category:'infrastructure',cost:0,capacity:0,rank:8},
  {id:'freight-terminal',pack:'city-kit-cc0',file:'freight-terminal',en:'Rail freight terminal',de:'Güterbahnhof',category:'infrastructure',cost:1700,capacity:0,rank:3},
  {id:'airport-runway',pack:'district-airport',file:'airport-runway',en:'Runway segment',de:'Landebahnsegment',category:'infrastructure',cost:250,capacity:0,rank:8},
  {id:'airport-taxiway',pack:'district-airport',file:'airport-taxiway',en:'Taxiway',de:'Rollweg',category:'infrastructure',cost:110,capacity:0,rank:8},
@@ -344,6 +345,9 @@ export const isAirport=(kind:Kind):kind is AirportKind=>(AIRPORT_KINDS as readon
 export const isAirportPavement=(kind:Kind)=>kind==='airport-runway'||kind==='airport-taxiway'||kind==='airport-gate';
 export const isRail=(kind:Kind):kind is 'rail-track'=>kind==='rail-track';
 export type RouteBuildKind=RoadKind|'rail-track'|'airport-runway'|'airport-taxiway'|'erase';
+export const isFreightTerminal=(kind:Kind)=>kind==='freight-terminal'||kind==='landmark-freight-hub';
+export const hubTrackCell=(l:Cell&{rotation:number}):Cell=>l.rotation===3?{x:l.x-2,z:l.z}:{x:l.x,z:l.z-2};
+export const hubSiteCells=(l:Cell&{rotation:number}):Cell[]=>{const t=hubTrackCell(l);return Array.from({length:25},(_,i)=>({x:t.x+i%5-2,z:t.z+Math.floor(i/5)-2}));};
 export const isRailStation=(kind:Kind):kind is 'passenger-station'|'freight-terminal'=>kind==='passenger-station'||kind==='freight-terminal';
 export const isUtility=(kind:Kind):kind is UtilityKind=>Object.prototype.hasOwnProperty.call(UTILITY_RULES,kind);
 export const isOffice=(kind:Kind)=>kind==='office'||kind==='office-tower'||kind==='business-skyscraper';
@@ -380,6 +384,7 @@ export function stationAnchor(city:City,c:Cell):Lot|undefined{const l=at(city,c)
 export function researchCells(c:Cell):Cell[]{return Array.from({length:36},(_,i)=>({x:c.x+i%6-2,z:c.z+Math.floor(i/6)-2}));}
 export function researchAnchor(city:City,c:Cell):Lot|undefined{const lot=at(city,c);if(!lot||!isResearch(lot.kind))return;return city.find(l=>l.kind==='research-center'&&c.x>=l.x-2&&c.x<=l.x+3&&c.z>=l.z-2&&c.z<=l.z+3);}
 export function frontageCells(l:Lot):Cell[]{
+ if(l.kind==='landmark-freight-hub'){const c=hubTrackCell(l);return Array.from({length:5},(_,i)=>l.rotation===3?{x:c.x+3,z:c.z+i-2}:{x:c.x+i-2,z:c.z+3});}
  const metro=metroSpec(l.kind);
  if(metro){const cells:Cell[]=[],lo=1-metro.size/2,hi=metro.size/2;for(let i=lo;i<=hi;i++)cells.push({x:l.x+i,z:l.z+lo-1},{x:l.x+i,z:l.z+hi+1},{x:l.x+lo-1,z:l.z+i},{x:l.x+hi+1,z:l.z+i});return cells;}
  if(l.kind==='research-center'){const cells:Cell[]=[];for(let i=-2;i<=3;i++)cells.push({x:l.x+i,z:l.z-3},{x:l.x+i,z:l.z+4},{x:l.x-3,z:l.z+i},{x:l.x+4,z:l.z+i});return cells;}

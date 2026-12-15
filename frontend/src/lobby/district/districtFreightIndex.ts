@@ -15,7 +15,7 @@ function topology(w:World):Topology{
  const city=accessCity(w.city,w.zones),graph=trafficGraph(networkCity(city,w.size)),old=topologyCache.get(graph);if(old)return old;
  const groups=(lot:Lot)=>[...new Set(accessRoadKeys(city,lot).flatMap(k=>{const r=graph.roads.get(k);return r?[r.component]:[];}))];
  const nodes=marketProfile(city).nodes.map(node=>({node,groups:groups(node.lot)})),areas=new Map<string,Area>();
- for(const lot of city)if(lot.kind==='cargo-harbor'||lot.kind==='freight-terminal')areas.set(cellKey(lot),{lot,roadGroups:groups(lot)});
+ for(const lot of city)if(lot.kind==='cargo-harbor'||(lot.kind==='freight-terminal'||lot.kind==='landmark-freight-hub'))areas.set(cellKey(lot),{lot,roadGroups:groups(lot)});
  const result={nodes,areas};topologyCache.set(graph,result);return result;
 }
 type NodeFacts={key:string;lot:Lot;groups:number[];warehouse:boolean;input:Stock;output:Stock;producer:Stock};
@@ -36,7 +36,7 @@ export function freightFacts(w:World):FreightFacts{
  const old=factsCache.get(w);if(old)return old;
  if(recent&&recent.city===w.city&&recent.zones===w.zones&&recent.size===w.size&&recent.buffer===cargoBufferFactor(w.population)&&recent.market===w.market){factsCache.set(w,recent.facts);return recent.facts;}
  const nodes=new Map<string,NodeFacts>(),areas=new Map<string,AreaFacts>();
- if(w.city.some(l=>l.kind==='cargo-harbor'||l.kind==='freight-terminal')){
+ if(w.city.some(l=>l.kind==='cargo-harbor'||(l.kind==='freight-terminal'||l.kind==='landmark-freight-hub'))){
   const index=topology(w),state=w.market??initialMarket();
   for(const {node:n,groups} of index.nodes){const inv=nodeStock(state,n.key,n.lot.kind),input=stock(),producer=stock();for(const g of GOODS){input[g]=Math.max(0,inputTarget(n.lot.kind,g,w.population)-inv.input[g]);producer[g]=Number(n.recipe.output[g]>0);}nodes.set(n.key,{key:n.key,lot:n.lot,groups,warehouse:!!n.recipe.warehouse,input,output:inv.output,producer});}
   for(const [key,area] of index.areas){const all=emptyTotals(),near=emptyTotals(),railAll=emptyTotals(),railNear=emptyTotals();
