@@ -28,6 +28,7 @@ import type { TowerDefenseState } from './towerDefenseBridge';
 import type { SweepState } from './minesweeperBridge';
 export type LoungeSnapshot = {
   mastery?:MasterySnapshot;
+  billiardsFacts?:Record<string,number>|null;
   singularityProfileKey?:string|null;
   chess?:ChessState|null;
   jewels?:JewelState|null;

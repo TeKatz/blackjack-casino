@@ -5,9 +5,9 @@ export type Opponent='local'|'ai';
 export type Difficulty='casual'|'club'|'expert';
 export type Player=0|1;
 export type Group='solids'|'stripes';
-export type Match={mode:Mode;opponent:Opponent;difficulty:Difficulty;turn:Player;groups:[Group|null,Group|null];breaking:boolean;ballInHand:boolean;winner:Player|null;reason:string;fouls:[number,number];turns:number;table:Table};
-export type Stroke={first:number|null;rails:Set<number>;afterRail:boolean;potted:{id:number;pocket:number}[];called:number|null;legal:number[]};
-export function newMatch(mode:Mode,opponent:Opponent='ai',difficulty:Difficulty='club'):Match{return {mode,opponent,difficulty,turn:0,groups:[null,null],breaking:mode!=='practice',ballInHand:false,winner:null,reason:'break',fouls:[0,0],turns:0,table:rack(mode)};}
+export type Match={id?:string;visit?:number;mode:Mode;opponent:Opponent;difficulty:Difficulty;turn:Player;groups:[Group|null,Group|null];breaking:boolean;ballInHand:boolean;winner:Player|null;reason:string;fouls:[number,number];turns:number;table:Table};
+export type Stroke={cueRailBefore:boolean;first:number|null;rails:Set<number>;afterRail:boolean;potted:{id:number;pocket:number}[];called:number|null;legal:number[]};
+export function newMatch(mode:Mode,opponent:Opponent='ai',difficulty:Difficulty='club'):Match{return {id:crypto.randomUUID(),visit:0,mode,opponent,difficulty,turn:0,groups:[null,null],breaking:mode!=='practice',ballInHand:false,winner:null,reason:'break',fouls:[0,0],turns:0,table:rack(mode)};}
 const group=(id:number):Group|null=>id>=1&&id<=7?'solids':id>=9&&id<=15?'stripes':null;
 const other=(p:Player):Player=>p===0?1:0;
 export function legalTargets(m:Match):number[]{
@@ -19,9 +19,10 @@ export function legalTargets(m:Match):number[]{
  if(!g)return live.filter(id=>id!==8);
  const ids=live.filter(id=>group(id)===g);return ids.length?ids:live.filter(id=>id===8);
 }
-export function beginStroke(m:Match,called:number|null):Stroke{return {first:null,rails:new Set(),afterRail:false,potted:[],called,legal:legalTargets(m)};}
+export function beginStroke(m:Match,called:number|null):Stroke{return {cueRailBefore:false,first:null,rails:new Set(),afterRail:false,potted:[],called,legal:legalTargets(m)};}
 export function noteImpact(s:Stroke,e:Impact){
  if(e.kind==='ball'&&s.first===null&&(e.id===0||e.otherId===0))s.first=e.id===0?(e.otherId??null):e.id;
+ if(e.kind==='rail'&&e.id===0&&s.first===null)s.cueRailBefore=true;
  if(e.kind==='rail'&&s.first!==null){s.afterRail=true;if(e.id!==0)s.rails.add(e.id);}
  if(e.kind==='pocket'){
   const pocket=POCKETS.findIndex(p=>Math.hypot(p.x-e.x,p.y-e.y)<1);
@@ -108,5 +109,7 @@ export function loadMatch(owner:string):Match|null{try{
  // Old versions repeatedly reracked under the strict break rule. Clear
  // only that abandoned opening's foul streak; keep the saved table and turn.
  if(m.breaking&&m.reason==='illegal-break'&&t.shots===0){m.fouls=[0,0];m.reason='break';}
+ if(typeof m.id!=='string'||!/^[a-f0-9-]{36}$/i.test(m.id))m.id=crypto.randomUUID();
+ if(!Number.isSafeInteger(m.visit)||m.visit!<0||m.visit!>15)m.visit=0;
  t.balls.sort((a,b)=>a.id-b.id);return m;
  }catch{return null;}}

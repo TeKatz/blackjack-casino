@@ -17,7 +17,7 @@ const statuses:{id:ChallengeStatus;en:string;de:string}[]=[
   {id:'unclaimed',en:'Unclaimed',de:'Nicht abgeholt'},
 ];
 const categoryIcons:Record<string,string>={
-  'Midnight District':'▥',
+  'Midnight District':'▥','Midnight Billiards':'⑧',
   Roulette:'◉','Sunset Ruby':'♦','Casino Empire':'♛',Scratchcards:'▧','Legacy achievements':'⚔','Midnight Gambit':'♠','Collection Album':'▤',Mastery:'♕',
   Blackjack:'♠',"Texas Hold'em":'♣','Midnight Reels':'▣','Midnight Manor':'☽','Neon Vault':'◇','Nine Lives':'●',
   'Midnight Dice':'⚄',Sudoku:'▦','Word Search':'⌕',Memory:'✦',Solitaire:'♣',
@@ -25,7 +25,7 @@ const categoryIcons:Record<string,string>={
 };
 const groups=[
   {id:'casino',de:'Casino-Spiele',en:'Casino games',categories:['Blackjack','Roulette',"Texas Hold'em",'Midnight Dice','Midnight Reels','Midnight Manor','Neon Vault','Nine Lives','Sunset Ruby','Scratchcards']},
-  {id:'lounge',de:'Chill Lounge',en:'Chill Lounge',categories:['Sudoku','Word Search','Memory','Jigsaw','Solitaire','Midnight Bastion','Midnight Sweep','Midnight Chess','Midnight Jewels','Midnight Mahjong','Midnight Nonograms','Adventure']},
+  {id:'lounge',de:'Chill Lounge',en:'Chill Lounge',categories:['Sudoku','Word Search','Memory','Jigsaw','Solitaire','Midnight Bastion','Midnight Sweep','Midnight Chess','Midnight Jewels','Midnight Mahjong','Midnight Nonograms','Midnight Billiards','Adventure']},
   {id:'worlds',de:'Spielwelten & Arcade',en:'Worlds & arcade',categories:['Midnight Merge','Casino Empire','Midnight Gambit','Midnight District','Legacy achievements','Arcade Games']},
   {id:'profile',de:'Sammlung & Meisterschaft',en:'Collection & mastery',categories:['Collection Album','Mastery','Lifetime','Prestige']},
 ] as const;

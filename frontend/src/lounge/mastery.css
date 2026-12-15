@@ -86,3 +86,6 @@
 
 /* Twelve careers fit without reducing type sizes at the target desktop resolutions. */
 @media(min-width:1440px) and (min-height:900px){.mastery-games{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(calc(92 * var(--mu)),1fr)}}
+
+/* A thirteenth DEV career fits alongside the existing twelve. */
+@media(min-width:1440px) and (min-height:900px){.mastery-games:has([data-mastery-game=billiards]){grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(calc(75 * var(--mu)),1fr)}.mastery-games:has([data-mastery-game=billiards]) .mastery-game{padding:calc(6 * var(--mu)) calc(10 * var(--mu));gap:calc(4 * var(--mu))}.mastery-games:has([data-mastery-game=billiards]) .mastery-game-emblem{width:calc(33 * var(--mu));height:calc(33 * var(--mu))}}
