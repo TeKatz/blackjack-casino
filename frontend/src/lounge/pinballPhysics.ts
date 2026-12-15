@@ -28,8 +28,8 @@ export const OBJECTS:Round[]=[
 export const IDLE:Input={left:false,right:false,launch:false};
 export function createMachine(best=0):Machine{return {
  ball:{x:552,y:923,vx:0,vy:0,roll:0},flippers:[
- {x:181,y:855,length:112,r:10,rest:.32,raised:-.53,angle:.32,omega:0},
- {x:419,y:855,length:112,r:10,rest:Math.PI-.32,raised:Math.PI+.53,angle:Math.PI-.32,omega:0}],
+ {x:181,y:855,length:98,r:10,rest:.32,raised:-.53,angle:.32,omega:0},
+ {x:419,y:855,length:98,r:10,rest:Math.PI-.32,raised:Math.PI+.53,angle:Math.PI-.32,omega:0}],
  ready:true,charge:0,score:0,best,drains:0,hits:0,time:0,cooldowns:{},flash:{}
 };}
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));

@@ -3,7 +3,7 @@ import {gemArt} from './royalJewelsArt';
 import type {LoungeId} from './bridge';
 import type {GalleryFormat} from './livingGallery';
 
-type ArtId=LoungeId|'singularity'|'billiards';
+type ArtId=LoungeId|'singularity'|'billiards'|'pinball';
 const palettes:Record<ArtId,[string,string,string]>={
  sudoku:['#173c3b','#527c70','#b7ddbe'],solitaire:['#382b40','#895c69','#e2a8a0'],
  'word-search':['#193b43','#466f71','#b7d5c9'],memory:['#342d48','#735570','#ddafbd'],
@@ -14,6 +14,7 @@ const palettes:Record<ArtId,[string,string,string]>={
  jewels:['#102f28','#638a58','#f4d68e'],
  singularity:['#0b102b','#433368','#d7bbff'],
  billiards:['#102b28','#356650','#e5c181'],
+ pinball:['#111b36','#3c4871','#ffc57c'],
 };
 const ivory='#f3e5bf',ink='#153e38',gold='#d8b576';
 const cells=(n:number)=>Array.from({length:n},(_,i)=>i);
@@ -39,6 +40,7 @@ function Piece({kind,color=ivory}:{kind:'knight'|'king'|'pawn';color?:string}){
 }
 function Scene({id}:{id:ArtId}){
  switch(id){
+ case 'pinball':return <g transform="rotate(-13)"><rect x="-60" y="-87" width="120" height="174" rx="9" fill="#192435" stroke="#d6b17c" strokeWidth="3"/><rect x="-53" y="-79" width="106" height="158" rx="5" fill="#263e58" stroke="#6688ab" strokeWidth="2"/><path d="M-45 43V-41Q-45 -68 -19 -68H19Q46 -68 46 -41V69M37 -40V68" fill="none" stroke="#adc4d4" strokeWidth="2"/>{[[-21,-32],[17,-29],[-2,-3]].map(([x,y],i)=><g key={i}><circle cx={x} cy={y} r="15" fill="#c69a55" opacity=".23"/><circle cx={x} cy={y} r="10" fill="#ddb46d" stroke="#ffe0a2" strokeWidth="2"/><circle cx={x} cy={y} r="4" fill="#fff2c4"/></g>)}<path d="M-35 22L-15 49L-36 45ZM29 22L10 49L30 45Z" fill="#466a8f" stroke="#90d5f1" strokeWidth="1.5"/><path d="M-30 55L-5 63M26 55L3 63" stroke="#edba72" strokeWidth="7" strokeLinecap="round"/><circle cx="11" cy="21" r="5" fill="#e9f4f9" stroke="#a1b5c8"/><path d="M-36 -59H28" stroke="#f4c986" strokeDasharray="5 6" strokeWidth="4"/><path d="M41 70V57" stroke="#eacb8b" strokeWidth="3"/></g>;
  case 'billiards':return <g transform="rotate(-9)"><rect x="-113" y="-58" width="226" height="116" rx="10" fill="#241b16" stroke="#ba935d" strokeWidth="3"/><rect x="-103" y="-48" width="206" height="96" rx="5" fill="#205743" stroke="#83a987" strokeWidth="3"/><path d="M-50 -43V43" stroke="#c3d4b8" strokeOpacity=".35"/>{[[-103,-48],[0,-48],[103,-48],[-103,48],[0,48],[103,48]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r="9" fill="#080f10" stroke="#926b42" strokeWidth="2"/>)}<path d="M-115 30L-65 9" stroke="#d8bb81" strokeWidth="4" strokeLinecap="round"/><path d="M-46 1L12 -18" stroke="#fff1d2" strokeDasharray="4 4" opacity=".8"/>{[{x:-55,y:4,c:'#eee9dc',n:''},{x:23,y:-19,c:'#dba33a',n:'1'},{x:42,y:2,c:'#14181a',n:'8'},{x:58,y:-25,c:'#a94544',n:'3'},{x:69,y:16,c:'#437fbd',n:'2'}].map(({x,y,c,n},i)=><g key={i}><ellipse cx={x+2} cy={y+4} rx="10" ry="9" fill="#09231a" opacity=".6"/><circle cx={x} cy={y} r="10" fill={c} stroke="#122620"/><circle cx={x-3} cy={y-4} r="3" fill="#fff" opacity=".38"/>{n&&<><circle cx={x} cy={y} r="4.5" fill="#f3ecd9"/><text x={x} y={y+2.6} fontSize="7.5" fontWeight="bold" textAnchor="middle" fill="#15241d">{n}</text></>}</g>)}</g>;
  case 'singularity':return <g transform="rotate(-16)">{cells(42).map(i=>{const a=i*.78,r=18+i*2.7;return <circle key={i} cx={Math.cos(a)*r} cy={Math.sin(a)*r*.55} r={i%7===0?2.7:1.2} fill={i%3===0?'#ffd496':'#c7b6ff'} opacity={.45+(i%5)*.11}/>;})}<ellipse rx="51" ry="25" fill="none" stroke="#a27ae5" strokeWidth="9" opacity=".27"/><ellipse rx="43" ry="19" fill="none" stroke="#f3a56d" strokeWidth="5" opacity=".85"/><ellipse rx="34" ry="15" fill="none" stroke="#ffe0a2" strokeWidth="2"/><circle r="23" fill="#03030c" stroke="#eec7aa" strokeWidth="1.5"/><path d="M-46 6Q0 36 46 6" fill="none" stroke="#f9b77d" strokeWidth="3" opacity=".9"/></g>;
  case 'jewels':return <><g transform="rotate(-8)"><rect x="-89" y="-60" width="178" height="120" rx="8" fill="#132f26" stroke={gold} strokeWidth="2"/>{cells(15).map(i=><rect key={i} x={-82+i%5*33} y={-51+Math.floor(i/5)*34} width="30" height="31" rx="3" fill="#395e49" stroke="#98aa79" strokeOpacity=".3"/>)}</g>{[{x:-55,y:6,c:0},{x:-5,y:-23,c:1},{x:48,y:9,c:2}].map((p,i)=><g key={i} transform={`translate(${p.x} ${p.y})`}><g className="art-jewel"><image x="-31" y="-31" width="62" height="62" href={gemArt[p.c]} preserveAspectRatio="xMidYMid meet"/><path d="M-24 -20l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#fff4cb" opacity=".8" className="art-flash"/></g></g>)}</>;
