@@ -180,7 +180,7 @@ export class DistrictRenderer{
  private tilePixels=Infinity;
  private submittedTriangles=0;private originalTriangles=0;private drawCalls=0;private lodInstances=0;private omitted=0;
  measureGpu=false;
- adaptiveDetail=true;
+ adaptiveDetail=false;
  get gpuStats():RenderGpuStats{return {ms:this.gpuTimer.ms,triangles:this.submittedTriangles,originalTriangles:this.originalTriangles,draws:this.drawCalls,lodInstances:this.lodInstances,omitted:this.omitted,width:this.canvas.width,height:this.canvas.height,tilePixels:Number.isFinite(this.tilePixels)?this.tilePixels:0};}
  renderScale=1;
  treeDensity:0|50|100=100;

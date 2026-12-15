@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "Adaptive detail is opt-in",
+      "titleDe": "Adaptive Details standardmäßig aus",
+      "description": "Full-quality city rendering is the default again. Adaptive detail remains available in graphics settings for optional GPU relief; settings from the initial LOD release reset this option once.",
+      "descriptionDe": "Die volle Darstellungsqualität ist wieder Standard. Adaptive Details bleiben zur GPU-Entlastung optional verfügbar. Die Einstellung aus dem ersten LOD-Update wird einmalig zurückgesetzt."
+    }
+  ]
+}
