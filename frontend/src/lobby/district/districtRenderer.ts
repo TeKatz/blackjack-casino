@@ -1,3 +1,4 @@
+import {bridgeComplete,bridgeProgress} from './districtLandmarks';
 import {metroVisualStage,metroVisualKey} from './districtMetro';
 import {researchStage} from './districtResearch';
 import {urbanAppearance,urbanComplexAt} from './districtArchitecture';
@@ -675,6 +676,17 @@ export class DistrictRenderer{
   for(const b of batches.values())this.drawBatch(b.mesh,b.items,size,b.scale,b.road,1,canCache&&persistent);
   if(canCache)for(const lot of cache.animatedLots){const effect=buildingEffects.get(lot.key),mesh=lot.id==='__research-ground'?this.ground:this.meshes.get(lot.id);if(!effect||!mesh)continue;const pose=buildPose((now-effect.start)/BUILD_MS);this.draw(mesh,lot.x,lot.z,lot.turn,lot.tint,size,lot.road?1:pose.scale*lot.scale,lot.lift+pose.lift,1,lot.heights);}
   for(const key of closedCrossings){const [x,z]=key.split(':').map(Number);if(visible(x,z,1,roadHeight(land,x,z)))this.draw(this.ground,x,z,0,[1,.22,.13],size,.14,roadHeight(land,x,z)+.12);}
+  // Landmark meshes are drawn separately from the cached ordinary road lots.
+  const bridge=(land as World).landmarkBridge;
+  if(bridge){
+   const progress=bridgeProgress(bridge),done=bridgeComplete(bridge),span=bridge.end-bridge.start-1,x=(bridge.start+bridge.end)/2,z=bridge.z;
+   if(visible(x,z,span/2+4,WATER)){
+    const marker=this.meshes.get('district-bridge-marker'),pier=this.meshes.get('district-bridge-pier'),arch=this.meshes.get('district-bridge-arch-'+span);
+    if(!done&&marker)for(let bx=bridge.start;bx<=bridge.end;bx++){if(bx!==bridge.start&&bx!==bridge.end&&(bx-bridge.start)%2!==0)continue;this.draw(marker,bx,z,0,[1,1,1],size,.85,Math.max(WATER+.025,roadHeight(land,bx,z)+.035));}
+    if(bridge.funded&&pier)for(let bx=bridge.start+2;bx<bridge.end;bx+=3){if(!done&&progress<.18+(bx-bridge.start)/span*.20)continue;this.draw(pier,bx,z,0,[1,1,1],size,1,roadHeight(land,bx,z)-.48);}
+    if(arch&&progress>=.50)this.draw(arch,x,z,0,done?[1,1,1]:[.82,.83,.72],size,span,roadHeight(land,x,z)+.025,done?1:.72);
+   }
+  }
   this.drawVehicles(vehicles,size,land,now,visible);
   for(const v of airPoses){if(!visible(v.x,v.z,2,v.height))continue;const mesh=this.meshes.get('airport-aircraft');if(mesh)this.draw(mesh,v.x,v.z,v.turn,[1,1,1],size,.82,v.height);}
   for(const v of waterPoses){if(!visible(v.x,v.z,1.3,WATER))continue;const mesh=this.meshes.get(v.model);if(mesh)this.draw(mesh,v.x,v.z,v.turn,[1,1,1],size,1,WATER+.014+v.rock);}

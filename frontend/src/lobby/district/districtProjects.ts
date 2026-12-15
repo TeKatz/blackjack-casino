@@ -61,7 +61,7 @@ export function neighborRequirements(w:World,id:ProjectId,m=metrics(w)){
  const rate=m.market.goods[good].production,external=hasExternalFreight(w);
  return {good,count,target,rate,rateTarget,external,ready:count>=target&&rate>=rateTarget&&external};
 }
-export function contractAvailable(w:World,id:ProjectId){const p=projectDefinition(id);if(!p)return false;return id.startsWith('neighbor-')?neighborUnlocked(w)&&nextNeighborProject(w.projects??initialProjects())?.id===id&&(w.mode==='sandbox'||!!neighborRequirements(w,id)?.ready):projectAvailable(w,p.rank);}
+export function contractAvailable(w:World,id:ProjectId){const p=projectDefinition(id);if(!p)return false;return id.startsWith('neighbor-')?neighborUnlocked(w)&&nextNeighborProject(w.projects??initialProjects())?.id===id&&(w.mode==='sandbox'||!!neighborRequirements(w,id)?.ready):w.chapter===undefined&&projectAvailable(w,p.rank);}
 export type ProjectState={active:ProjectId|null;delivered:Partial<Record<ProjectId,Stock>>;paused:boolean;neighborBalance?:2;legacyBlueprints?:Good[];legacyNeighborAccess?:true};
 export const initialProjects=():ProjectState=>({active:null,delivered:{},paused:false});
 export const projectDefinition=(id:unknown)=>ALL_PROJECTS.find(p=>p.id===id);

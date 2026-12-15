@@ -347,8 +347,8 @@ export const CHAPTERS=[
  {
   "en": "Regional significance",
   "de": "Regionale Bedeutung",
-  "descriptionEn": "Connect your city to the region by road, rail or water and supply its first construction contract.",
-  "descriptionDe": "Verbinde deine Stadt per Straße, Bahn oder Wasser mit der Region und beliefere den ersten Bauauftrag.",
+  "descriptionEn": "Connect your city to the region by road, rail or water and transport regional goods.",
+  "descriptionDe": "Verbinde deine Stadt per Straße, Bahn oder Wasser mit der Region und transportiere regionale Waren.",
   "unlockEn": "Industrial Research Center and endgame megaprojects",
   "unlockDe": "Industrieforschungszentrum und Endgame-Megaprojekte",
   "icon": "◈",
@@ -368,8 +368,8 @@ export const CHAPTERS=[
    },
    {
     "id": "region-project",
-    "en": "Goods delivered to regional projects",
-    "de": "Waren an Regionalprojekte geliefert",
+    "en": "Regional goods transported",
+    "de": "Regional transportierte Waren",
     "target": 240
    },
    {
@@ -412,7 +412,7 @@ export function migrateChapterBalance(w:World):World{
 }
 const phaseGoal=(index:number):ChapterGoalId|undefined=>(CHAPTERS[index].goals as readonly GoalDef[]).find(g=>freshGoals.has(g.id))?.id;
 function connectedStorage(w:World){const city=accessCity(w.city,w.zones);return city.reduce((n,l)=>n+(recipes[l.kind]?.warehouse&&accessRoadKeys(city,l).length?recipes[l.kind]!.capacity:0),0);}
-function regionalDelivered(w:World){return Math.floor(PROJECTS.reduce((n,p)=>n+GOODS.reduce((s,g)=>s+Math.min(p.required[g],w.projects?.delivered[p.id]?.[g]??0),0),0));}
+function regionalDelivered(w:World){return Math.floor((w.regionalTrade??0)+PROJECTS.reduce((n,p)=>n+GOODS.reduce((s,g)=>s+Math.min(p.required[g],w.projects?.delivered[p.id]?.[g]??0),0),0));}
 function phaseActivity(id:ChapterGoalId,w:World,m:Metrics):number{
  switch(id){
  case 'phase-neighborhood-jobs':return m.jobs;
@@ -480,9 +480,8 @@ export function chapterGoalValue(id:ChapterGoalId,w:World,m:Metrics):number{
 export function chapterProgress(w:World,m:Metrics,index=chapterIndex(w)):ChapterProgress[]{
  const goals:readonly GoalDef[]=CHAPTERS[index].goals;
  return goals.map(g=>{
-  const remaining=PROJECTS.reduce((n,p)=>n+GOODS.reduce((s,k)=>s+p.required[k],0),0);
-  const target=g.id==='phase-regional'&&index===chapterIndex(w)&&w.chapterBaseline!==undefined?Math.min(g.target,Math.max(1,remaining-w.chapterBaseline)):g.target;
-  const exhausted=g.id==='phase-regional'&&index===chapterIndex(w)&&regionalDelivered(w)>=remaining;
+  const target=g.target;
+  const exhausted=false;
   return {...g,target,value:index<chapterIndex(w)||w.chapterGoals?.includes(g.id)||exhausted?target:index>chapterIndex(w)?0:Math.min(target,chapterGoalValue(g.id,w,m))};
  });
 }
@@ -531,7 +530,7 @@ export function chapterAdvice(goals:readonly ChapterProgress[],language:'de'|'en
  case 'phase-waterfront':return t('Connect additional waterfront facilities, water towers or waterworks.','Schließe weitere Uferanlagen, Wassertürme oder Wasserwerke an.');
  case 'phase-urban':return t('Create more housing through new construction or higher-density development.','Schaffe weiteren Wohnraum durch Neubauten oder höhere Baudichte.');
  case 'airport-flights':return t('Build a regional airport using a blueprint or individual components, connect its road and provide staff and electricity. Let three flights complete their full cycle.','Baue einen Regionalflughafen per Bauplan oder aus Einzelteilen, schließe ihn an das Straßennetz an und stelle Personal und Strom bereit. Lass drei Flüge vollständig abwickeln.');
- case 'phase-regional':return t('Deliver more goods to a regional project. Only arrivals in this phase count.','Liefere weitere Waren an ein Regionalprojekt. Nur Ankünfte in dieser Phase zählen.');
+ case 'phase-regional':return t('Transport additional goods to or from the region. Only arrivals in this phase count.','Transportiere weitere Waren aus der oder in die Region. Nur Ankünfte in dieser Phase zählen.');
  case 'community-service':return t('Place a public service near occupied homes. Use its coverage preview.','Platziere einen öffentlichen Dienst nahe bewohnter Häuser. Nutze die Abdeckungsvorschau.');
  case 'neighborhood-happiness':case 'community-happiness':return t('Improve street access, add greenery and provide services.','Verbessere Straßenanschlüsse, ergänze Grünflächen und öffentliche Dienste.');
  case 'logistics-production':case 'economy-production':return t('A connected farm or workshop with workers produces local goods.','Eine angeschlossene Farm oder Werkstatt mit Personal produziert lokale Waren.');
@@ -543,7 +542,7 @@ export function chapterAdvice(goals:readonly ChapterProgress[],language:'de'|'en
  case 'local-power':case 'modern-power':return t('Maintain at least '+g.target+'% electricity coverage with a connected local plant.','Erreiche mindestens '+g.target+' % Stromversorgung mit einer angeschlossenen lokalen Anlage.');
  case 'local-water':case 'modern-water':return t('Maintain at least '+g.target+'% water coverage with a connected local facility.','Erreiche mindestens '+g.target+' % Wasserversorgung mit einer angeschlossenen lokalen Anlage.');
  case 'region-connection':return t('Connect a producer or warehouse to the region by road, rail or water.','Verbinde einen Erzeuger oder ein Lager per Straße, Bahn oder Wasser mit der Region.');
- case 'region-project':return t('Accept regional projects and deliver '+g.target+' units. Completing an entire contract is optional.','Nimm Regionalaufträge an und liefere '+g.target+' Wareneinheiten. Der vollständige Abschluss eines Auftrags ist freiwillig.');
+ case 'region-project':return t('Transport '+g.target+' units through regional trade.','Transportiere '+g.target+' Wareneinheiten im Regionalhandel.');
  default:return t('Add connected housing and give residents time to move in.','Ergänze angeschlossenen Wohnraum und gib Einwohnern Zeit zum Einziehen.');
  }
 }

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Grand River Bridge",
+      "titleDe": "Grand River Bridge",
+      "description": "Phase VI unlocks the first permanent landmark: fund a reserved river crossing and deliver local construction materials by road. Watch the original steel arch emerge and connect the completed main road to your city. Regional trade replaces the old abstract Phase X contract goals.",
+      "descriptionDe": "Phase VI schaltet das erste permanente Landmark-Projekt frei: Finanziere eine reservierte Flussquerung, liefere lokale Baustoffe per LKW und verbinde die fertige Hauptstraße mit deiner Stadt. Regionalhandel ersetzt die abstrakten Auftragsziele der Phase X."
+    }
+  ]
+}

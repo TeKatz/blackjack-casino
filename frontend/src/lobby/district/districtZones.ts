@@ -1,3 +1,4 @@
+import {bridgeReserved} from './districtLandmarks';
 import {at,BUILDINGS,cellKey,validCell,NEIGHBORS,isOriginalGateway,isPublicRoute,visualHash,accessCity,accessLinks,zoneAccess,MAX_ZONE_DEPTH,isDistrictIndustry,housingReserveTarget,isRailStation,stationLots,hasOverhead} from './districtModel';
 import type {Cell,Kind,Lot,DistrictIndustryKind} from './districtModel';
 import type {World,Metrics,ConstructionOrder} from './districtEconomy';
@@ -72,7 +73,7 @@ export function planZone(w:World,a:Cell,b:Cell,tool:ZoneTool):ZonePreview{
   const c={x,z},key=cellKey(c),old=existing.get(key),lot=at(w.city,c)??pending.get(key);
   let valid=false,unchanged=false;
   if(tool.type==='remove')valid=!!old&&owns(w,c)&&(!old.specialization||!at(w.city,c));
-  else if(!old?.specialization&&!isDistrictIndustry(lot?.kind??'road')&&zoneUnlocked(w,tool.type,tool.density)&&owns(w,c)&&!isPublicRoute(c,w.size)&&!farmPending.has(key)&&!hasOverhead(w.city,c)&&(!lot||lot.developer===true&&zoneTypeFor(lot.kind)===tool.type)){
+  else if(!old?.specialization&&!isDistrictIndustry(lot?.kind??'road')&&zoneUnlocked(w,tool.type,tool.density)&&owns(w,c)&&!isPublicRoute(c,w.size)&&!bridgeReserved(w,c)&&!farmPending.has(key)&&!hasOverhead(w.city,c)&&(!lot||lot.developer===true&&zoneTypeFor(lot.kind)===tool.type)){
    const t=cellTerrain(w,c);unchanged=t.buildable&&!t.wet&&!!old&&old.type===tool.type&&old.density===tool.density;valid=t.buildable&&!t.wet&&!unchanged;
   }
   cells.push({...c,valid,...(unchanged?{unchanged:true}:{}),...(!valid&&!unchanged?{reason:'blocked' as const}:{})});

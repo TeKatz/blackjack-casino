@@ -105,7 +105,31 @@ function power(){
  b.box(0,.027,.41,.22,.005,.045,'yellow');
  return b.result();
 }
+function bridgeArch(length:number,deck=false){
+ const b=new MeshBuilder(),height=Math.min(2.5,length*.19),half=length/2;
+ const y=(x:number)=>.13+height*(1-(x/half)**2);
+ if(deck){
+  b.box(0,0,0,length,.13,.98,'concrete');
+  b.box(0,.13,0,length,.035,.76,'dark');
+  for(let x=-half+.25;x<half;x+=.6)b.box(x,.165,0,.26,.008,.035,'white');
+ }
+ const top=deck?.17:0;
+ for(const z of [-.42,.42]){
+  b.box(0,top,z,length,.13,.065,'lightConcrete');
+  for(let i=0;i<length;i++){
+   const x=-half+i,x2=x+1,a=y(x)+top,c=y(x2)+top,t=.105,za=z-.055,zb=z+.055;
+   const p:Vec[]=[[x,a,za],[x2,c,za],[x2,c+t,za],[x,a+t,za],[x,a,zb],[x2,c,zb],[x2,c+t,zb],[x,a+t,zb]];
+   for(const f of [[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]])b.face(f.map(j=>p[j]),'teal');
+   if(i>0)b.box(x,top+.12,z,.045,Math.max(.03,a-top-.12),.045,'steel');
+   if(i%2===0)b.box(x+.5,top+.13,z,.045,.12,.045,'white');
+  }
+ }
+ for(let i=1;i<length;i+=2){const x=-half+i,h=y(x)+top;b.box(x,h,0,.11,.08,.84,'steel');}
+ return b.result();
+}
+function bridgePier(){const b=new MeshBuilder();b.box(0,0,0,.46,.39,.62,'concrete');b.box(0,.39,0,.72,.10,.76,'lightConcrete');return b.result();}
+function bridgeMarker(){const b=new MeshBuilder();b.box(0,0,0,.75,.025,.75,'joint');for(const x of [-.32,.32]){b.box(x,.025,-.32,.055,.16,.055,'yellow');b.box(x,.025,.32,.055,.16,.055,'yellow');}return b.result();}
 const cache=new Map<string,ReturnType<MeshBuilder['result']>>();
-const factories:Record<string,()=>ReturnType<MeshBuilder['result']>>={'waterfront-pier':leisure,'ferry-terminal':passenger,'metro-power':power,'metro-site-power':power,'district-shore-leisure-link':()=>gangway(true),'district-shore-service-link':()=>gangway(false),'district-shore-leisure-head':()=>head(true),'district-shore-service-head':()=>head(false),'district-concrete-pad':slab};
+const factories:Record<string,()=>ReturnType<MeshBuilder['result']>>={'waterfront-pier':leisure,'ferry-terminal':passenger,'metro-power':power,'metro-site-power':power,'district-shore-leisure-link':()=>gangway(true),'district-shore-service-link':()=>gangway(false),'district-shore-leisure-head':()=>head(true),'district-shore-service-head':()=>head(false),'district-concrete-pad':slab,'district-bridge-pier':bridgePier,'district-bridge-marker':bridgeMarker,'district-bridge-preview':()=>bridgeArch(12,true),...Object.fromEntries(Array.from({length:21},(_,i)=>[ 'district-bridge-arch-'+(i+4),()=>bridgeArch(i+4)]))};
 export const originalModelIds=Object.keys(factories);
 export function originalModel(id:string){const factory=factories[id];if(!factory)return undefined;let result=cache.get(id);if(!result){result=factory();cache.set(id,result);}return result;}

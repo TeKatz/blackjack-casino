@@ -1,3 +1,4 @@
+import {BRIDGE_ID,bridgeApproachKeys,bridgeBuilding,bridgeRemaining,creditBridge} from './districtLandmarks';
 import {metroSites,metroRemaining,receiveMetro} from './districtMetro';
 import {freightReservations} from './districtFreightIndex';
 import {researchCenter,researchRemaining,researchStage,RESEARCH_STAGES,receiveResearch} from './districtResearch';
@@ -91,7 +92,9 @@ export class FreightDispatcher{
   if(!candidates.length)return null;
   const suppliers=new Map<Good,typeof candidates>();for(const g of GOODS)suppliers.set(g,candidates.filter(n=>available(n,g)>=3));
   const scan=freightScanBudget(candidates.length),start=this.cursor%candidates.length;this.cursor=(this.cursor+Math.max(1,Math.floor(scan/4)))%candidates.length;
-  const project=w.projects?.active,preferInternal=this.dispatchTurn++%2===0;
+  const bridgeActive=bridgeBuilding(w)&&!w.landmarkBridge?.paused,project=bridgeActive?BRIDGE_ID:w.projects?.active,projectPaused=!bridgeActive&&!!w.projects?.paused,preferInternal=this.dispatchTurn++%2===0;
+  const projectNeed=(g:Good)=>bridgeActive?bridgeRemaining(w,g):w.projects?.active?projectRemaining(w,w.projects.active,g):0;
+  const projectTargets:Stop[]=bridgeActive?bridgeApproachKeys(w).flatMap(key=>{const r=graph.roads.get(key);return r?[{key:null,lot:{...r.cell,kind:r.kind,rotation:0},roads:[key]}]:[];}):external;
   const researchTrip=():FreightTrip|null=>{
    if(!w.research||researchStage(w)>=RESEARCH_STAGES.length)return null;const center=researchCenter(w);if(!center)return null;const key=cellKey(center);
    const roads=accessRoadKeys(accessCity(w.city,w.zones),center).filter(k=>graph.roads.has(k));if(!roads.length)return null;
@@ -139,25 +142,25 @@ export class FreightDispatcher{
   const projectTrip=():FreightTrip|null=>{
   // Second: one active regional project draws only local output surplus.
   // Active truck reservations prevent duplicate deliveries and protect local stocks.
-  if(project&&!w.projects?.paused&&external.length){
+  if(project&&!projectPaused&&projectTargets.length){
    // Determine local deficits once per component rather than scanning the
    // entire economy again for every candidate exporter.
    const components=new Map(candidates.map(n=>[n.key,[...new Set(access.get(n.key)!.roads.map(k=>graph.roads.get(k)!.component))]]));
-   const gateways=new Set(external.flatMap(n=>n.roads.map(k=>graph.roads.get(k)!.component)));
+   const gateways=new Set(projectTargets.flatMap(n=>n.roads.map(k=>graph.roads.get(k)!.component)));
    const localNeeds=new Map<number,Set<Good>>();
    for(const n of candidates){if(n.recipe.warehouse||groups.has(n.key))continue;for(const g of GOODS)if(needed(n,g)>2)for(const id of components.get(n.key)!){let set=localNeeds.get(id);if(!set){set=new Set();localNeeds.set(id,set);}set.add(g);}}
    const goodsOffset=this.projectGoodCursor++%GOODS.length,sourceOffset=this.projectCursor;this.projectCursor+=scan;
    for(let gi=0;gi<GOODS.length;gi++){
     const g=GOODS[(gi+goodsOffset)%GOODS.length];
     const reserved=active.filter(a=>a.projectId===project&&a.good===g).reduce((sum,a)=>sum+a.amount,0);
-    const remaining=projectRemaining(w,project,g)-reserved;if(remaining<=1e-8)continue;
+    const remaining=projectNeed(g)-reserved;if(remaining<=1e-8)continue;
     const sources=(remaining<3?candidates:suppliers.get(g)!).filter(n=>districtShipmentAllowed(groups,n.key,null,g)&&components.get(n.key)!.some(id=>gateways.has(id))&&available(n,g)>=Math.min(3,remaining));
     for(let i=0;i<Math.min(scan,sources.length);i++){
      const from=sources[(sourceOffset+i)%sources.length],ids=components.get(from.key)!;
      const localNeed=ids.some(id=>localNeeds.get(id)?.has(g));
      const capacity=inventoryCapacity(from.lot.kind,w.population),surplus=Math.max(0,available(from,g)-(localNeed?Math.min(capacity*.10,Math.max(6,capacity*.06)):0));
      if(surplus<Math.min(3,remaining))continue;
-     for(const to of external){const result=order(access.get(from.key)!,to,g,Math.min(CAPACITY,surplus,remaining),project);if(result)return result;}
+     for(const to of projectTargets){const result=order(access.get(from.key)!,to,g,Math.min(CAPACITY,surplus,remaining),project);if(result)return result;}
     }
    }
   }
@@ -181,7 +184,7 @@ export class FreightDispatcher{
   };
   const preferFeeder=this.dispatchTurn%4===0;if(preferFeeder){const trip=feederTrip();if(trip)return trip;}
   // Contracts get every third opportunity; other opportunities prefer local needs.
-  const scheduled=!!project&&!w.projects?.paused&&this.projectTurn++%3===0;
+  const scheduled=!!project&&!projectPaused&&this.projectTurn++%3===0;
   if(scheduled){const trip=projectTrip();if(trip)return trip;}
   // First: feed local processors and retailers. Try nearby suppliers before the outside highway.
   const localTargets=Array.from({length:scan},(_,i)=>candidates[(start+i)%candidates.length]).filter(n=>!n.recipe.warehouse&&!groups.has(n.key));
@@ -210,7 +213,7 @@ export class FreightDispatcher{
     if(!from.recipe.warehouse){const stores=candidates.filter(n=>n.recipe.warehouse&&n.lot.kind!=='cargo-harbor'&&districtShipmentAllowed(groups,from.key,n.key,g)&&needed(n,g)>=8).sort((a,b)=>Math.abs(a.lot.x-from.lot.x)+Math.abs(a.lot.z-from.lot.z)-Math.abs(b.lot.x-from.lot.x)-Math.abs(b.lot.z-from.lot.z));
      for(const to of stores.slice(0,8)){const result=order(access.get(from.key)!,access.get(to.key)!,g,Math.min(CAPACITY,qty,needed(to,g)));if(result)return result;}}
     // Do not drain a project's requested goods through normal export while it is active.
-    if(project&&!w.projects?.paused&&projectRemaining(w,project,g)>1e-8)continue;
+    if(project&&!projectPaused&&projectNeed(g)>1e-8)continue;
     if(qty>=Math.min(inventoryCapacity(from.lot.kind,w.population)*.55,16))for(const to of external){const result=order(access.get(from.key)!,to,g,Math.min(CAPACITY,qty));if(result)return result;}
    }
   }
@@ -232,9 +235,15 @@ export function projectSupplyStatus(w:World,staffing:ReadonlyMap<string,number>)
  });
 }
 export function receiveFreight(w:World,cargo:Shipment,transport:'road'|'rail'|'water'='road'):World{
- if(!districtShipmentAllowed(specializations(w),cargo.from,cargo.to,cargo.good)||cargo.projectId&&!canCreditProject(w,cargo))return w;
+ if(!districtShipmentAllowed(specializations(w),cargo.from,cargo.to,cargo.good))return w;
+ if(cargo.projectId===BRIDGE_ID){
+  if(transport!=='road'||cargo.from===null||cargo.to!==null||!bridgeApproachKeys(w).length||!Number.isFinite(cargo.amount)||cargo.amount<=0||cargo.amount>bridgeRemaining(w,cargo.good)+1e-8)return w;
+  const state=w.market??initialMarket(),market=settleShipment(w.city,state,cargo,w.population);if(market===state)return w;
+  return creditBridge({...w,market},cargo.good,cargo.amount);
+ }
+ if(cargo.projectId&&!canCreditProject(w,cargo))return w;
  if(cargo.toKind==='research-center')return transport==='road'?receiveResearch(w,cargo):w;
  if(cargo.toKind&&isMetroSite(cargo.toKind))return transport==='road'?receiveMetro(w,cargo):w;
  const state=w.market??initialMarket(),next=settleShipment(w.city,state,cargo,w.population);if(next===state)return w;
- const updated=noteProgramDelivery({...w,market:next},cargo,transport);return cargo.projectId?creditProject(updated,cargo):cargo.from!==null&&cargo.to!==null?noteLocalDelivery(updated):updated;
+ const regional=!cargo.projectId&&(cargo.from===null||cargo.to===null);const updated=noteProgramDelivery({...w,market:next,...(regional?{regionalTrade:Math.min(1e9,(w.regionalTrade??0)+cargo.amount)}:{})},cargo,transport);return cargo.projectId?creditProject(updated,cargo):cargo.from!==null&&cargo.to!==null?noteLocalDelivery(updated):updated;
 }

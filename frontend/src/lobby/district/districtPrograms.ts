@@ -18,7 +18,7 @@ export const PROGRAMS:readonly Definition[]=[
  {en:'Metropolitan mobility initiative',de:'Städtische Mobilitätsoffensive',descriptionEn:'Carry real passengers on operating bus or rail lines.',descriptionDe:'Befördere echte Fahrgäste auf funktionierenden Bus- oder Bahnlinien.',cost:18000},
  {en:'Waterfront or inland resilience',de:'Uferentwicklung oder Binnenversorgung',descriptionEn:'Choose a productive waterfront or a reliable inland water reserve.',descriptionDe:'Entwickle ein produktives Ufer oder eine zuverlässige Wasserreserve im Landesinneren.',cost:26000},
  {en:'Quality of urban life',de:'Lebensqualität in der Großstadt',descriptionEn:'Develop attractive neighborhoods with jobs and reliable utilities.',descriptionDe:'Entwickle attraktive Quartiere mit Arbeitsplätzen und zuverlässiger Versorgung.',cost:42000},
- {en:'Regional development partnership',de:'Regionale Entwicklungspartnerschaft',descriptionEn:'Complete a regional construction contract and sustain employment.',descriptionDe:'Schließe einen regionalen Bauauftrag vollständig ab und sichere Arbeitsplätze.',cost:65000}
+ {en:'Regional development partnership',de:'Regionale Entwicklungspartnerschaft',descriptionEn:'Trade goods with the region and sustain employment.',descriptionDe:'Handle Waren mit der Region und sichere Arbeitsplätze.',cost:65000}
 ];
 const active=(w:World)=>w.mode==='career'&&w.chapter!==undefined&&w.chapter>=0&&w.chapter<PROGRAMS.length;
 const pct=(n:number,d:number)=>d>0?100*n/d:0;
@@ -43,6 +43,7 @@ export function fundChapterProgram(w:World):World{
 export function noteProgramDelivery(w:World,c:Shipment,transport:'road'|'rail'|'water'='road'):World{
  const p=w.chapterProgram;if(!active(w)||!p||p.phase!==w.chapter||!Number.isFinite(c.amount)||c.amount<=0)return w;
  if((p.phase===4&&c.from!==null&&c.to!==null&&c.fromKind&&recipes[c.fromKind]&&!recipes[c.fromKind]!.warehouse)||(p.phase===5&&c.from!==null&&c.to!==null&&c.toKind&&recipes[c.toKind]&&!recipes[c.toKind]!.warehouse))return {...w,chapterProgram:{...p,goods:Math.min(1e9,p.goods+c.amount)}};
+ if(p.phase===9&&!c.projectId&&(c.from===null||c.to===null))return {...w,chapterProgram:{...p,goods:Math.min(1e9,p.goods+c.amount)}};
  if(p.phase===7&&transport==='water')return {...w,chapterProgram:{...p,waterGoods:Math.min(1e9,p.waterGoods+c.amount)}};
  return w;
 }
@@ -76,7 +77,7 @@ export function chapterProgramProgress(w:World,m:Metrics,index=w.chapter??0){
  case 6:row('riders','Bus or rail passengers transported after funding','Bus- oder Bahnfahrgäste seit Finanzierung befördert',160,()=>p?.riders??0);employment(50);break;
  case 7:localUtility('water',95);row('waterway','125% water capacity or 80 goods delivered by ship after funding','125% Wasserkapazität oder 80 per Schiff gelieferte Waren seit Finanzierung',100,()=>100*Math.max(pct(m.utilities.capacity.water,m.utilities.demand.water)/125,(p?.waterGoods??0)/80),'%');break;
  case 8:employment(55);localUtility('power',90);localUtility('water',90);row('quality','Residents in neighborhoods of quality 70+','Einwohner in Quartieren mit Qualität 70+',40,()=>qualityShare(m,70),'%');break;
- case 9:row('connection','Live regional freight connection','Aktive regionale Frachtanbindung',1,()=>Number(hasExternalFreight(w)));row('contract','Completed regional construction contracts','Vollständig abgeschlossene regionale Bauaufträge',1,()=>PROJECTS.filter(project=>projectComplete(project.id,w.projects??initialProjects())).length);employment(50);break;
+ case 9:row('connection','Live regional freight connection','Aktive regionale Frachtanbindung',1,()=>Number(hasExternalFreight(w)));row('contract','Regional goods transported after funding','Regional transportierte Waren seit Finanzierung',120,()=>PROJECTS.some(project=>projectComplete(project.id,w.projects??initialProjects()))?120:p?.goods??0);employment(50);break;
  }
  return {definition,rows,current,done,funded:done||!!p,ready:rows.every(r=>r.value>=r.target)};
 }
