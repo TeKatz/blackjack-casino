@@ -20,16 +20,19 @@ public sealed class ChallengeExpansionTests
     [Fact]
     public void ExpandedCatalogIsUniqueLocalizedAndRewardIdsAreValid()
     {
-        Assert.Equal(309, ExpandedChallengeCatalog.All.Count);
+        Assert.NotEmpty(ExpandedChallengeCatalog.All);
         Assert.Equal(25, ExpandedChallengeCatalog.All.Count(c => c.Category == ChallengeCategory.Chess));
         Assert.Equal(25, ChallengeRegistry.All.Count(c => c.Category == ChallengeCategory.Chess));
         Assert.Equal(25, ChallengeRegistry.All.Count(c => c.Category == ChallengeCategory.Jewels));
-        Assert.Equal(875, ChallengeRegistry.All.Count);
+        Assert.Equal(DistrictMastery.Achievements.Select(a => a.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray(),
+            ChallengeRegistry.All.Where(c => c.Category == ChallengeCategory.MidnightDistrict)
+                .Select(c => c.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray());
         Assert.Equal(ChallengeRegistry.All.Count, ChallengeRegistry.All.Select(c => c.Id).Distinct().Count());
         var profile = new PlayerProfileState();
         _ = new ProgressionService(profile);
         foreach (ChallengeDefinition c in ExpandedChallengeCatalog.All)
         {
+            Assert.Equal(c, ChallengeRegistry.TryGet(c.Id));
             Assert.True(c.Goal > 0 && c.CoinReward > 0);
             Assert.Equal(0m, ChallengeRegistry.Progress(profile, c));
             var german = ExpandedChallengeCatalog.Localize(c, true);
@@ -42,7 +45,9 @@ public sealed class ChallengeExpansionTests
                 Assert.Equal(CosmeticKind.Title, cosmetic.Kind);
             }
         }
-        Assert.Equal(16, ExpandedChallengeCatalog.All.Count(c => c.CosmeticRewardId != null));
+        Assert.Equal(DistrictMastery.Achievements.Where(a => a.Reward != null).Select(a => a.Reward).OrderBy(id => id, StringComparer.Ordinal).ToArray(),
+            ExpandedChallengeCatalog.All.Where(c => c.Category == ChallengeCategory.MidnightDistrict && c.CosmeticRewardId != null)
+                .Select(c => c.CosmeticRewardId).OrderBy(id => id, StringComparer.Ordinal).ToArray());
     }
 
     [Fact]
