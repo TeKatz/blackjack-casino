@@ -102,6 +102,17 @@ internal sealed partial class NativeCasinoRuntime
         CommitLobbyAggregate(Preferences with { Bankroll = Bankroll }, candidate);
     }
 
+    internal bool ObserveBilliards(IReadOnlyDictionary<string,long> facts)
+    {
+        if (!DeveloperProfile || disposed || loungeRequiresRestart || HandInProgress || lounge is null) return false;
+        LoungeMasteryState next = LoungeMastery.ObserveBilliards(Profile.LoungeMastery, facts);
+        if (ReferenceEquals(next, Profile.LoungeMastery)) return true;
+        PlayerProfileState candidate = ManorPersistence.Clone(Profile);
+        candidate.LoungeMastery = next;
+        CommitLobbyAggregate(Preferences with { Bankroll = Bankroll }, candidate);
+        return true;
+    }
+
     internal bool ExchangeLoungeMastery(long expectedSpent, long points, out decimal payout)
     {
         payout = 0;

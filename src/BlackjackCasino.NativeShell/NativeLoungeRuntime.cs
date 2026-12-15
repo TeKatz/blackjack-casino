@@ -63,7 +63,8 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
             : null,
         Chess = chess?.Snapshot(),
         Jewels = jewels?.Snapshot(),
-        Mastery = LoungeMastery.Snapshot(Profile.LoungeMastery),
+        Mastery = LoungeMastery.Snapshot(Profile.LoungeMastery, owner.DeveloperProfile && !boardOnly),
+        BilliardsFacts = owner.DeveloperProfile && !boardOnly ? Profile.LoungeMastery.Observed.Where(p => p.Key.StartsWith("billiards/", StringComparison.Ordinal)).ToDictionary(p => p.Key["billiards/".Length..], p => p.Value) : null,
         Session = sudokuSession.Id, Revision = sudokuSession.Revision,
         Sudoku = sudoku?.Snapshot(),
         SolitaireSession = solitaireSession.Id, SolitaireRevision = solitaireSession.Revision,
@@ -283,6 +284,22 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
         {
             switch (type)
             {
+                case "lounge.billiards.observe" when owner.DeveloperProfile && sudoku is null && solitaire is null && wordSearch is null
+                    && memory is null && jigsaw is null && adventure is null && tower is null && mine is null && studio is null && chess is null && jewels is null:
+                    using (var doc = System.Text.Json.JsonDocument.Parse(payload))
+                    {
+                        var root = doc.RootElement;
+                        if (!root.TryGetProperty("version", out var version) || version.ValueKind != System.Text.Json.JsonValueKind.Number || !version.TryGetInt32(out int v) || v != 1
+                            || !root.TryGetProperty("owner", out var key) || key.ValueKind != System.Text.Json.JsonValueKind.String
+                            || key.GetString() != Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(owner.ProfileDirectory)))
+                            || !root.TryGetProperty("facts", out var facts) || facts.ValueKind != System.Text.Json.JsonValueKind.Object) return null;
+                        var values = new Dictionary<string, long>(StringComparer.Ordinal);
+                        foreach (var fact in facts.EnumerateObject())
+                            if (values.Count >= 16 || fact.Value.ValueKind != System.Text.Json.JsonValueKind.Number
+                                || !fact.Value.TryGetInt64(out long value) || !values.TryAdd(fact.Name, value)) return null;
+                        bool success = owner.ObserveBilliards(values);
+                        return new("lounge.billiards.result", new { Success = success });
+                    }
                 case "lounge.mastery.exchange" when sudoku is null && solitaire is null && wordSearch is null
                     && memory is null && jigsaw is null && adventure is null && tower is null && mine is null && studio is null && chess is null && jewels is null:
                     using (var doc = System.Text.Json.JsonDocument.Parse(payload))

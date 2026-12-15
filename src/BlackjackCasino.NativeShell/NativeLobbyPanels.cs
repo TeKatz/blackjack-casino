@@ -59,6 +59,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         ChallengeCategory.Chess => "Midnight Chess",
         ChallengeCategory.Jewels => "Midnight Jewels",
         ChallengeCategory.MidnightDistrict => "Midnight District",
+        ChallengeCategory.Billiards => "Midnight Billiards",
         ChallengeCategory.Mahjong => "Midnight Mahjong",
         ChallengeCategory.Nonograms => "Midnight Nonograms",
         ChallengeCategory.Poker => "Texas Hold'em",
@@ -94,7 +95,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         runtime.SyncGambitChallenges();
         PlayerProfileState profile = progressionController!.Profile;
         bool german = runtime.Preferences.Language == UiLanguagePreference.German;
-        var entries = ChallengeRegistry.Visible(profile).Select(challenge =>
+        var entries = ChallengeRegistry.Visible(profile, runtime.DeveloperProfile).Select(challenge =>
         {
             decimal progress = ChallengeRegistry.Progress(profile, challenge);
             bool complete = progress >= challenge.Goal;
