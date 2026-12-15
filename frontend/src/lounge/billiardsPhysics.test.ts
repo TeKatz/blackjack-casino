@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
-import {aimTrace,HEIGHT,MAX_SPEED,rack,respot,RADIUS,shot,step,STEP,WIDTH} from './billiardsPhysics';
+import {aimTrace,clampSpin,HEIGHT,identity,MAX_SPEED,rack,respot,RADIUS,shot,step,STEP,WIDTH} from './billiardsPhysics';
 import type {Ball,Table} from './billiardsPhysics';
-const ball=(id:number,x:number,y:number,vx=0,vy=0):Ball=>({id,x,y,vx,vy,angle:0,potted:false});
+const ball=(id:number,x:number,y:number,vx=0,vy=0):Ball=>({id,x,y,vx,vy,angle:0,potted:false,rollX:vx,rollY:vy,side:0,orientation:identity()});
 const state=(balls:Ball[]):Table=>({balls,shots:0,scratches:0,moving:balls.some(b=>b.vx!==0||b.vy!==0),needsCue:false});
 describe('Midnight Billiards physics',()=>{
  it('racks sixteen separated balls and transfers a fast head-on impulse without passing through',()=>{
@@ -20,5 +20,22 @@ describe('Midnight Billiards physics',()=>{
   for(let i=0;i<240*50&&t.moving;i++)step(t,STEP);
   expect(t.moving).toBe(false);
   for(const b of t.balls){expect(Number.isFinite(b.x+b.y+b.vx+b.vy)).toBe(true);if(!b.potted){expect(b.x).toBeGreaterThanOrEqual(0);expect(b.x).toBeLessThanOrEqual(WIDTH);expect(b.y).toBeGreaterThanOrEqual(0);expect(b.y).toBeLessThanOrEqual(HEIGHT);}}
+ });
+ it('transfers follow and draw through cloth friction after the same head-on hit, and normalizes orientation',()=>{
+  const results=[.8,-.8].map(y=>{
+   const a=ball(0,250,250),b=ball(1,300,250),table=state([a,b]);
+   expect(shot(table,0,.5,{x:0,y})).toBe(true);
+   for(let i=0;i<120;i++)step(table);
+   expect(Math.hypot(...a.orientation)).toBeCloseTo(1,6);
+   return a.vx;
+  });
+  expect(results[0]).toBeGreaterThan(30);expect(results[1]).toBeLessThan(-30);
+ });
+ it('changes the cushion rebound with side spin and reports real impact speed',()=>{
+  const hits:number[]=[],a=ball(0,250,RADIUS+1,0,-500),b=ball(0,250,RADIUS+1,0,-500);
+  a.side=500;b.side=-500;
+  step(state([a]),STEP,e=>hits.push(e.speed));step(state([b]));
+  expect(a.vx*b.vx).toBeLessThan(0);expect(hits[0]).toBeCloseTo(500);
+  expect(Math.hypot(...Object.values(clampSpin(1,1)))).toBeCloseTo(.82);
  });
 });
