@@ -114,5 +114,12 @@ public sealed class LoungeMasteryTests
         Assert.Equal(2L, LoungeMastery.BilliardsTricks(second));
         Assert.Same(second, LoungeMastery.ObserveBilliards(second, facts));
         Assert.Equal("Midnight Billiards", LoungeMastery.Snapshot(second).Games.Single(g => g.Id == "billiards").English);
+        var prestige = LoungeMastery.ObserveBilliards(second, new Dictionary<string, long> { ["trick-v2-mask"] = 1L << 49 });
+        Assert.Equal(215L, prestige.GamePoints["billiards"]);
+        Assert.Equal(1L << 49, LoungeMastery.BilliardsFact(prestige, "trick-v2-mask"));
+        Assert.Same(prestige, LoungeMastery.ObserveBilliards(prestige, new Dictionary<string, long> { ["trick-v2-mask"] = 1L << 49 }));
+        var newClear = LoungeMastery.ObserveBilliards(prestige, new Dictionary<string, long> { ["trick-v2-mask"] = 1L << 1 });
+        Assert.Equal(245L, newClear.GamePoints["billiards"]);
+        Assert.Equal((1L << 49) | (1L << 1), LoungeMastery.BilliardsFact(newClear, "trick-v2-mask"));
     }
 }
