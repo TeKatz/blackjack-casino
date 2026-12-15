@@ -1,4 +1,5 @@
 import {asset,materialPalette,parseObj} from './districtModel';
+import {originalModel,originalModelIds} from './districtOriginalModels';
 import type {ModelAsset} from './districtModel';
 
 export type PreviewSize='small'|'medium'|'hero';
@@ -13,7 +14,8 @@ function atlas(pack:string){
 }
 async function read(url:string){const r=await fetch(url);if(!r.ok)throw Error('Missing preview source '+url);return r.text();}
 function source(model:ModelAsset){
- const key=asset(model);let p=sources.get(key);if(!p){p=(async()=>{
+ const key=originalModelIds.includes(model.id)?'original:'+model.id:asset(model);let p=sources.get(key);if(!p){p=(async()=>{
+  const own=originalModel(model.id);if(own)return own;
   const obj=await read(key);
   if(materialPacks.has(model.pack)){const palette=materialPalette(await read(key.replace(/\.obj$/,'.mtl')));return {mesh:parseObj(obj,1,palette.uv),palette};}
   return {mesh:parseObj(obj,1),image:await atlas(model.pack)};
@@ -48,7 +50,7 @@ function context():PreviewContext{
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)??'Preview link');
  renderer={canvas,gl,program};return renderer;
 }
-export function previewKey(parts:readonly PreviewPart[],size:PreviewSize){return JSON.stringify([size,parts.map(p=>[asset(p.model),p.x??0,p.z??0,p.scale??1,p.rotation??0])]);}
+export function previewKey(parts:readonly PreviewPart[],size:PreviewSize){return JSON.stringify([size,parts.map(p=>[originalModelIds.includes(p.model.id)?'original:'+p.model.id:asset(p.model),p.x??0,p.z??0,p.scale??1,p.rotation??0])]);}
 async function render(parts:readonly PreviewPart[],size:PreviewSize){
  const models=await Promise.all(parts.map(p=>source(p.model)));
  const {canvas,gl,program}=context(),[width,height]=dimensions[size];

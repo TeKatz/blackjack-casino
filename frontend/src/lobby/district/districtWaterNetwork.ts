@@ -20,15 +20,28 @@ export function regionalWaterOutlets(land:Landscape):readonly WaterOutlet[]{
  }
  if(outletCache.size>=4)outletCache.clear();outletCache.set(key,outlets);return outlets;
 }
-export function shoreBerth(land:Landscape,lot:Lot):Cell|null{
- const d=NEIGHBORS[(3+lot.rotation)%4];
- for(let i=1;i<=3;i++){const c={x:lot.x+d.x*i,z:lot.z+d.z*i};if(!validCell(c,worldSize(land)))break;if(navigable(land,c))return c;}
- return null;
+// Preserve the requested orientation where possible. New recreational and
+// passenger piers automatically find a different clear coast-facing approach.
+export const adaptiveShore=(lot:Lot)=>lot.kind==='waterfront-pier'||lot.kind==='ferry-terminal';
+export function shoreBerth(land:Landscape,lot:Lot,blocked?:(cell:Cell)=>boolean):Cell|null{
+ const preferred=(3+lot.rotation)%4;
+ const direction=(i:number):Cell|null=>{
+  const d=NEIGHBORS[i];
+  for(let distance=1;distance<=3;distance++){
+   const c={x:lot.x+d.x*distance,z:lot.z+d.z*distance};
+   if(!validCell(c,worldSize(land))||blocked?.(c))break;
+   if(navigable(land,c))return c;
+  }
+  return null;
+ };
+ const direct=direction(preferred);if(direct||!adaptiveShore(lot))return direct;
+ const candidates=NEIGHBORS.flatMap((_,i)=>{if(i===preferred)return [];const c=direction(i);return c?[c]:[];});
+ return candidates.sort((a,b)=>waterDistance(lot,a)-waterDistance(lot,b))[0]??null;
 }
-export function waterSite(land:Landscape,lot:Lot):boolean{
+export function waterSite(land:Landscape,lot:Lot,blocked?:(cell:Cell)=>boolean):boolean{
  if(isWaterDecoration(lot.kind))return navigable(land,lot);
  if(!isShoreBuilding(lot.kind))return false;
- const t=cellTerrain(land,lot);return !t.wet&&t.slope<=.48&&!!shoreBerth(land,lot);
+ const t=cellTerrain(land,lot);return !t.wet&&t.slope<=.48&&!!shoreBerth(land,lot,adaptiveShore(lot)?blocked:undefined);
 }
 export type WaterPort={lot:Lot;key:string;berth:Cell;component:number;roadGroups:number[]};
 type Tile={cell:Cell;neighbors:string[];component:number};
@@ -67,8 +80,8 @@ export function waterNetwork(city:City,land:Landscape):WaterNetwork{
  }
  result.tiles=tiles;result.gateways=gateways;result.routes=routes;
  const roads=trafficGraph(networkCity(city,land.size??size)),berths=new Set<string>();
- for(const lot of city){if(!isShoreBuilding(lot.kind)||lot.kind==='waterfront-park')continue;const berth=shoreBerth(land,lot),tile=berth&&tiles.get(cellKey(berth));if(!berth||!tile||berths.has(cellKey(berth)))continue;
-  const d=NEIGHBORS[(3+lot.rotation)%4],distance=waterDistance(lot,berth);
+ for(const lot of city){if(!isShoreBuilding(lot.kind)||lot.kind==='waterfront-park')continue;const berth=shoreBerth(land,lot,c=>occupied.has(cellKey(c))),tile=berth&&tiles.get(cellKey(berth));if(!berth||!tile||berths.has(cellKey(berth)))continue;
+  const distance=waterDistance(lot,berth),d={x:(berth.x-lot.x)/distance,z:(berth.z-lot.z)/distance};
   if(Array.from({length:distance},(_,i)=>({x:lot.x+d.x*(i+1),z:lot.z+d.z*(i+1)})).some(c=>occupied.has(cellKey(c))))continue;
   const roadGroups=[...new Set(accessRoadKeys(city,lot).flatMap(k=>{const r=roads.roads.get(k);return r?[r.component]:[];}))];
   berths.add(cellKey(berth));ports.push({lot,key:cellKey(lot),berth,component:tile.component,roadGroups});

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Waterfront and metropolitan architecture",
+      "titleDe": "Uferanlagen und Metropolenarchitektur",
+      "description": "Distinct original low-poly leisure and passenger piers, terrain-following gangways, concrete megastructure foundations and a redesigned metropolitan energy campus.",
+      "descriptionDe": "Eigenständige Low-Poly-Freizeit- und Personenanleger, geländeangepasste Stege, Betonfundamente für Megastrukturen und ein neu gestalteter Metropol-Energiecampus."
+    }
+  ]
+}

@@ -137,7 +137,7 @@ export function placement(w:World,cell:Cell,kind:Kind|'erase',rotation=0,legacyP
  if(!ownsCell(w,cell))return 'land';
  if(existing)return 'occupied';
  const terrain=cellTerrain(w,cell);
- if(isWaterBuilding(kind)){if(!waterSite(w,{...cell,kind,rotation:((Math.trunc(rotation)%4)+4)%4}))return 'water';}
+ if(isWaterBuilding(kind)){if(!waterSite(w,{...cell,kind,rotation:((Math.trunc(rotation)%4)+4)%4},legacyPublicOverlap?undefined:c=>!!at(occupied,c)))return 'water';}
  else {if(!isRoad(kind)&&terrain.wet)return 'water';if(isRoad(kind)?!terrain.roadable:!terrain.buildable)return 'slope';}
  if(!unlocked(w,kind))return 'locked';
  if(w.mode==='career'&&w.cash<building(kind).cost)return 'funds';
