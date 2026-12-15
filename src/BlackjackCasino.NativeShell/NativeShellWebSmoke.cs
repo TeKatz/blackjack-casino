@@ -1007,7 +1007,7 @@ internal static class NativeShellWebSmoke
                                 // of the twelve regular games from the default gallery.
                                 await WaitMahjong("Boolean(document.querySelector('.chill-mahjong')&&document.querySelector('.chill-nonograms')&&document.querySelector('[data-gallery-filter=development]'))", "regular gallery and developer filter");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=development]')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('.chill-singularity')&&document.querySelectorAll('.chill-grid .chill-card').length===1)", "developer prototype tile");
+                                await WaitMahjong("Boolean(document.querySelector('.chill-singularity')&&document.querySelector('.chill-billiards')&&[...document.querySelectorAll('.chill-grid .chill-card')].every(card=>card.querySelector('.chill-card-bottom > span')?.textContent?.startsWith('DEV')))", "developer prototype tiles");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-singularity')?.click()");
                                 await WaitMahjong("Boolean(document.querySelector('.singularity-screen .sg-pulse button')&&document.querySelector('.singularity-open .chill-exit'))", "Singularity prototype entry");
                                 await WaitMahjong("(()=>{const n=document.querySelector('.singularity-screen');return !!n&&['gpu','fallback'].includes(n.dataset.sgRenderer)&&Number(n.dataset.sgObjects)>100000&&n.querySelectorAll('.sg-space canvas').length===2;})()", "dense galaxy renderer");
