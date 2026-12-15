@@ -8,8 +8,9 @@ for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
  normals.push({i:(y*SIZE+x)*4,x:nx,y:ny,z:nz,light,shine});
 }
 const COLORS=[0xf2eee0,0xe0b744,0x346cc0,0xc84048,0x8055a8,0xe88739,0x2d8e66,0x8e3545,0x151b20];
-const color=(id:number)=>COLORS[id>8?id-8:id]??COLORS[0];
-export function createBallArt(id:number){
+const PALETTES:Record<string,number[]>={classic:COLORS,jewel:[0xf2eee0,0xe6b964,0x488fbd,0xa9417b,0x6950ad,0xd78b43,0x258f86,0x883b5b,0x101923],pastel:[0xf5eee2,0xf0cb8b,0x96bfe1,0xe6a0ad,0xb7a6df,0xe6ad8e,0x9bcab5,0xc28e9c,0x33394c],gold:[0xf4ead5,0xddaa42,0xa2b3c9,0xad7856,0xb79a56,0xda9258,0x8caa9f,0x90614f,0x171b23]};
+export function createBallArt(id:number,style='classic'){
+ const palette=PALETTES[style]??COLORS,color=(id:number)=>palette[id>8?id-8:id]??palette[0];
  const canvas=document.createElement('canvas');canvas.width=canvas.height=SIZE;
  const ctx=canvas.getContext('2d')!,image=ctx.createImageData(SIZE,SIZE),pixels=image.data;
  const glyph=document.createElement('canvas');glyph.width=glyph.height=32;const gc=glyph.getContext('2d')!;

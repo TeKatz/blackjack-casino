@@ -8,6 +8,11 @@ import type {Table,Spin,Impact} from './billiardsPhysics';
 import {placeBall} from './billiardsPhysics';
 import {newMatch,loadMatch,storeMatch,beginStroke,noteImpact,finishStroke,legalTargets,moveCue,aiPlace,planAi} from './billiardsRules';
 import type {Match,Mode,Opponent,Difficulty,Stroke,AiShot} from './billiardsRules';
+import {loadCareer,persistCareer,reportCareer,mergeFacts,sameFacts,recordMatchStroke,recordTrick,cosmetics,getCosmetic,trickCount} from './billiardsCareer';
+import type {Career,Style} from './billiardsCareer';
+import {chapters,trickLayout,trickMatch,trickSuccess} from './billiardsTricks';
+import type {Trick} from './billiardsTricks';
+import {BilliardsCareerView} from './billiardsCareerView';
 
 
 const BORDER=55, SCENE_W=WIDTH+BORDER*2,SCENE_H=HEIGHT+BORDER*2;
@@ -15,7 +20,7 @@ type Readout={shots:number;potted:number;scratches:number;moving:boolean;needsCu
 function read(table:Table,fps=0):Readout{return {shots:table.shots,potted:table.balls.filter(b=>b.id!==0&&b.potted).length,scratches:table.scratches,moving:table.moving,needsCue:table.needsCue,fps,speed:Math.max(0,...table.balls.map(b=>Math.hypot(b.vx,b.vy)))};}
 
 type Language='de'|'en';
-type ScreenProps={language:Language;onExit:()=>void;profileKey:string;animations?:boolean;soundEnabled?:boolean};
+type ScreenProps={language:Language;onExit:()=>void;profileKey:string;nativeFacts?:Record<string,number>|null;masteryPoints?:number;animations?:boolean;soundEnabled?:boolean};
 const modeName=(mode:Mode,de:boolean)=>mode==='eight'?'8-Ball':mode==='nine'?'9-Ball':de?'Freies Training':'Free practice';
 const difficultyName=(d:Difficulty,de:boolean)=>d==='casual'?de?'Einsteiger':'Casual':d==='club'?de?'Clubspieler':'Club player':de?'Experte':'Expert';
 const reasons:Record<string,[string,string]>={break:['Opening break','Anstoß'],practice:['Free practice','Freies Training'],continue:['Continue shooting','Weiter am Tisch'],miss:['Turn changes','Spielerwechsel'],scratch:['Foul · cue ball pocketed','Foul · Weiße versenkt'],'illegal-break':['Illegal break · new rack','Ungültiger Anstoß · neu aufbauen'],'wrong-first':['Foul · wrong first contact','Foul · falsche erste Kugel'],'no-rail':['Foul · no pocket or cushion','Foul · keine Tasche oder Bande'],'eight-win':['Legal black ball','Schwarze korrekt versenkt'],'eight-loss':['Illegal black ball','Schwarze regelwidrig versenkt'],'nine-win':['Legal nine ball','Neun korrekt versenkt'],'three-fouls':['Three consecutive fouls','Drei Fouls in Folge']};
@@ -23,21 +28,42 @@ export function BilliardsScreen(props:ScreenProps){
  const de=props.language==='de',tr=(en:string,ger:string)=>de?ger:en;
  const [active,setActive]=useState<Match|null>(null),[saved,setSaved]=useState(()=>loadMatch(props.profileKey));
  const [mode,setMode]=useState<Mode>('eight'),[opponent,setOpponent]=useState<Opponent>('ai'),[difficulty,setDifficulty]=useState<Difficulty>('club'),[rules,setRules]=useState(false);
- const start=(match:Match)=>{storeMatch(props.profileKey,match);setSaved(match);setActive(match);};
- if(active)return <BilliardsTable key={active.mode+active.opponent+active.difficulty} {...props} initial={active} onExit={()=>{setSaved(loadMatch(props.profileKey));setActive(null);}}/>;
+ const [career,setCareer]=useState(()=>loadCareer(props.profileKey,props.nativeFacts)),careerRef=useRef(career);
+ const [page,setPage]=useState<'play'|'tricks'|'style'|'stats'>('play'),[trick,setTrick]=useState<Trick|null>(null);
+ const [storageError,setStorageError]=useState(false);
+ const updateCareer=(change:(old:Career)=>Career)=>{
+  const previous=careerRef.current,next=change(previous);if(next===previous)return;
+  if(!persistCareer(props.profileKey,next)){setStorageError(true);return;}
+  setStorageError(false);careerRef.current=next;setCareer(next);
+  if(!sameFacts(previous.facts,next.facts))reportCareer(props.profileKey,next.facts);
+ };
+ useEffect(()=>{reportCareer(props.profileKey,careerRef.current.facts);},[props.profileKey]);
+ useEffect(()=>{
+  const previous=careerRef.current,merged=mergeFacts(previous.facts,props.nativeFacts);
+  if(sameFacts(previous.facts,merged))return;
+  const next={...previous,facts:merged};careerRef.current=next;setCareer(next);
+  if(!persistCareer(props.profileKey,next))setStorageError(true);
+ },[props.profileKey,props.nativeFacts]);
+ const start=(match:Match)=>{storeMatch(props.profileKey,match);setSaved(match);setTrick(null);setActive(match);};
+ const openTrick=(index:number)=>{const level=trickLayout(index);setTrick(level);setActive(trickMatch(level));};
+ const exitTable=()=>{setSaved(loadMatch(props.profileKey));setActive(null);setTrick(null);};
+ if(active)return <BilliardsTable key={trick?'trick-'+trick.index:active.id??active.mode} {...props} initial={active} cosmeticStyle={career.style} trick={trick} onCareer={updateCareer} onNextTrick={openTrick} onExit={exitTable}/>;
+ const tabs=[{id:'play',en:'Play',de:'Spielen'},{id:'tricks',en:'Trickshot career',de:'Trickshot-Karriere'},{id:'style',en:'Collection',de:'Kollektion'},{id:'stats',en:'Statistics',de:'Statistiken'}] as const;
  return <section className="billiards-room">
-  <header className="billiards-room-hero"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.3</small><h1>Midnight Billiards</h1><p>{tr('Take your place at the table.','Nimm Platz am Billardtisch.')}</p></div><div className="billiards-room-emblem" aria-hidden="true"><i>8</i><i>9</i><i/></div></header>
-  <div className="billiards-room-layout"><div className="billiards-room-modes">{(['eight','nine','practice'] as const).map(v=><button type="button" className="billiards-mode-card" key={v} aria-pressed={mode===v} onClick={()=>{setMode(v);setRules(false);}}><span className={'billiards-mode-ball mode-'+v}>{v==='eight'?'8':v==='nine'?'9':'●'}</span><div><strong>{modeName(v,de)}</strong><small>{v==='eight'?tr('Solids, stripes and the final black ball.','Volle, Halbe und die entscheidende Schwarze.'):v==='nine'?tr('Lowest ball first. Pocket the nine to win.','Niedrigste Kugel zuerst. Die Neun entscheidet.'):tr('Arrange any ball and practise your shots.','Kugeln frei platzieren und Stöße trainieren.')}</small></div><span>→</span></button>)}</div>
+  <header className="billiards-room-hero"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.4</small><h1>Midnight Billiards</h1><p>{tr('Take your place at the table.','Nimm Platz am Billardtisch.')}</p></div><div className="billiards-room-emblem" aria-hidden="true"><i>8</i><i>9</i><i/></div></header>
+  <nav className="billiards-room-tabs" aria-label={tr('Pool room pages','Billardraum-Bereiche')}>{tabs.map(tab=><button key={tab.id} aria-pressed={page===tab.id} onClick={()=>setPage(tab.id)}>{tab[de?'de':'en']}</button>)}<span>{trickCount(career.facts)}/50 {tr('trickshots','Trickshots')} · {props.masteryPoints??0} MP</span></nav>
+  {storageError&&<p role="alert" className="billiards-storage-error">{tr('Career could not be saved. Check available local storage.','Karriere konnte nicht gespeichert werden. Prüfe den lokalen Speicher.')}</p>}
+  {page==='play'?<div className="billiards-room-layout"><div className="billiards-room-modes">{(['eight','nine','practice'] as const).map(v=><button type="button" className="billiards-mode-card" key={v} aria-pressed={mode===v} onClick={()=>{setMode(v);setRules(false);}}><span className={'billiards-mode-ball mode-'+v}>{v==='eight'?'8':v==='nine'?'9':'●'}</span><div><strong>{modeName(v,de)}</strong><small>{v==='eight'?tr('Solids, stripes and the final black ball.','Volle, Halbe und die entscheidende Schwarze.'):v==='nine'?tr('Lowest ball first. Pocket the nine to win.','Niedrigste Kugel zuerst. Die Neun entscheidet.'):tr('Arrange any ball and practise your shots.','Kugeln frei platzieren und Stöße trainieren.')}</small></div><span>→</span></button>)}</div>
   <article className="billiards-room-config"><small>{tr('YOUR TABLE','DEIN TISCH')}</small><h2>{modeName(mode,de)}</h2>{mode!=='practice'&&<><div className="billiards-room-option"><span>{tr('Opponent','Gegner')}</span><div>{(['ai','local'] as const).map(v=><button key={v} aria-pressed={opponent===v} onClick={()=>setOpponent(v)}>{v==='ai'?tr('Computer','Computer'):tr('Local 2 players','Lokal · 2 Spieler')}</button>)}</div></div>{opponent==='ai'&&<div className="billiards-room-option"><span>{tr('Difficulty','Schwierigkeit')}</span><div>{(['casual','club','expert'] as const).map(v=><button key={v} aria-pressed={difficulty===v} onClick={()=>setDifficulty(v)}>{difficultyName(v,de)}</button>)}</div></div>}</>}
   <button className="billiards-room-primary" onClick={()=>{if(saved&&saved.winner===null&&!window.confirm(tr('Replace your saved table?','Gespeicherten Tisch ersetzen?')))return;start(newMatch(mode,opponent,difficulty));}}>{tr('Open table','Tisch eröffnen')} →</button>
   {saved&&<button onClick={()=>start(saved)}>{tr('Resume saved table','Gespeicherten Tisch fortsetzen')} · {modeName(saved.mode,de)}</button>}
   <button onClick={()=>setRules(!rules)}>{rules?tr('Hide rules','Regeln ausblenden'):tr('Pool room rules','Billardregeln')}</button>
   {rules&&<p className="billiards-rules">{mode==='practice'?tr('Pick a ball in the editor and click a free position on the table. No fouls or turn limits.','Wähle eine Kugel im Editor und klicke auf einen freien Platz. Keine Fouls oder Zuglimits.'):mode==='eight'?tr('House rules: the break is open; first legal pot after the break assigns groups. Hit your group first and pot or reach a cushion. Call the pocket for the 8 after clearing your group. Early or wrong-pocket 8 loses; an 8 on the break is spotted. On the break, any first object contact is enough; no pot or four-cushion requirement. Fouls give ball in hand without reracking.','Hausregeln: offener Anstoß; erster legaler Treffer danach bestimmt die Gruppe. Eigene Gruppe zuerst treffen, danach Tasche oder Bande. Nach Abräumen die Tasche für die 8 ansagen. Frühe oder falsch versenkte 8 verliert; beim Anstoß wird sie wieder aufgelegt. Beim Anstoß genügt der erste Kontakt mit einer beliebigen Objektkugel; keine Pflicht zum Versenken oder vier Bandenkontakten. Fouls geben freie Lage ohne Neuaufbau.'):tr('House rules: hit the lowest remaining number first. Any legal pot keeps your turn; a legal 9 wins. Fouls give ball in hand, a fouled 9 is spotted, three consecutive fouls lose. The break must hit the 1 first, but no pot or four-cushion requirement applies. Fouls do not rerack. No push-out.','Hausregeln: niedrigste verbleibende Nummer zuerst treffen. Jede legale versenkte Kugel hält den Zug, die legale 9 gewinnt. Fouls geben freie Lage, die 9 wird bei Foul wieder aufgelegt, drei Fouls in Folge verlieren. Beim Anstoß muss die 1 zuerst getroffen werden; Versenken oder vier Bandenkontakte sind nicht vorgeschrieben. Kein Neuaufbau bei Foul. Kein Push-out.')}</p>}
-  </article></div>
+  </article></div>:<BilliardsCareerView page={page} language={props.language} career={career} masteryPoints={props.masteryPoints??0} onTrick={openTrick} onStyle={(kind,id)=>updateCareer(old=>{const item=cosmetics[kind].find(x=>x.id===id);return item?.unlock(old.facts)?{...old,style:{...old.style,[kind]:id}}:old;})}/>}
   <footer className="billiards-room-footer"><span>{tr('Offline · No stakes · Saves after every completed shot','Offline · Keine Einsätze · Speichert nach jedem abgeschlossenen Stoß')}</span><button onClick={props.onExit}>← Chill Lounge</button></footer>
  </section>;
 }
-function BilliardsTable({language,onExit,profileKey,initial,animations=true,soundEnabled=true}:ScreenProps&{initial:Match}){
+function BilliardsTable({language,onExit,profileKey,initial,cosmeticStyle,trick,onCareer,onNextTrick,animations=true,soundEnabled=true}:ScreenProps&{initial:Match;cosmeticStyle:Style;trick:Trick|null;onCareer:(change:(old:Career)=>Career)=>void;onNextTrick:(index:number)=>void}){
 
  const tr=(en:string,de:string)=>language==='de'?de:en;
  const holder=useRef<HTMLDivElement>(null),match=useRef(initial),table=useRef(initial.table),angle=useRef(0),powerRef=useRef(initial.breaking?1:.72),guideRef=useRef(true);
@@ -47,9 +73,10 @@ function BilliardsTable({language,onExit,profileKey,initial,animations=true,soun
  const queued=useRef<(AiShot&{time:number;duration:number})|null>(null);
  const stroke=useRef<Stroke|null>(null),called=useRef<number|null>(null),editor=useRef<number|null>(null);
  const [call,setCall]=useState<number|null>(null),[edit,setEdit]=useState<number|null>(null),[revision,setRevision]=useState(0),[aiThinking,setAiThinking]=useState(false);
- const aiClock=useRef(0);
+ const aiClock=useRef(0),trickDone=useRef<'success'|'failed'|null>(null);
+ const [trickResult,setTrickResult]=useState<'success'|'failed'|null>(null);
  const sync=()=>{setInfo(read(table.current));setRevision(n=>n+1);};
- const save=()=>storeMatch(profileKey,match.current);
+ const save=()=>{if(!trick)storeMatch(profileKey,match.current);};
  const isAi=()=>match.current.mode!=='practice'&&match.current.opponent==='ai'&&match.current.turn===1;
  const requiresCall=()=>match.current.mode==='eight'&&!match.current.breaking&&legalTargets(match.current).join(',')==='8';
  const choosePocket=(index:number|null)=>{called.current=index;setCall(index);};
@@ -66,7 +93,15 @@ function BilliardsTable({language,onExit,profileKey,initial,animations=true,soun
  };
  const conclude=()=>{
   const record=stroke.current;if(!record)return;stroke.current=null;
-  finishStroke(match.current,record);table.current=match.current.table;
+  if(trick){
+   const success=trickSuccess(trick,match.current,record);
+   trickDone.current=success?'success':'failed';setTrickResult(trickDone.current);
+   if(success)onCareer(old=>recordTrick(old,trick.index));
+  }else{
+   const player=match.current.turn;
+   finishStroke(match.current,record);table.current=match.current.table;
+   onCareer(old=>recordMatchStroke(old,match.current,record,player));
+  }
   choosePocket(null);aiClock.current=0;setAiThinking(false);save();sync();
  };
  const changeSpin=(x:number,y:number)=>{const next=clampSpin(x,y);spinRef.current=next;setSpin(next);};
@@ -75,15 +110,15 @@ function BilliardsTable({language,onExit,profileKey,initial,animations=true,soun
  useEffect(()=>{audio.current?.setEnabled(soundEnabled);},[soundEnabled]);
  const fire=()=>{
   const state=table.current,current=match.current;
-  if(renderState!=='ready'||state.moving||state.needsCue||queued.current||current.winner!==null||isAi()||editor.current!==null||state.balls.every(b=>b.id===0||b.potted)||requiresCall()&&called.current===null)return;
+  if(renderState!=='ready'||state.moving||state.needsCue||queued.current||trickDone.current||current.winner!==null||isAi()||editor.current!==null||state.balls.every(b=>b.id===0||b.potted)||requiresCall()&&called.current===null)return;
   audio.current?.arm();schedule({angle:angle.current,power:powerRef.current,spin:{...spinRef.current},called:called.current});
  };
  const reset=()=>{
   queued.current=null;stroke.current=null;setStriking(false);setAiThinking(false);aiClock.current=0;
-  const old=match.current;match.current=newMatch(old.mode,old.opponent,old.difficulty);table.current=match.current.table;
+  const old=match.current;trickDone.current=null;setTrickResult(null);match.current=trick?trickMatch(trick):newMatch(old.mode,old.opponent,old.difficulty);table.current=match.current.table;
   angle.current=0;powerRef.current=match.current.breaking?1:.72;setPower(Math.round(powerRef.current*100));choosePocket(null);chooseEdit(null);changeSpin(0,0);save();sync();
  };
- const cueAgain=()=>{if(match.current.mode==='practice'&&respot(table.current)){save();sync();}};
+ const cueAgain=()=>{if(!trick&&match.current.mode==='practice'&&respot(table.current)){save();sync();}};
  useEffect(()=>{
   const host=holder.current;if(!host)return;
   let cancelled=false,app:Application|undefined,observer:ResizeObserver|undefined,removeInput:(()=>void)|undefined;const textures:Texture[]=[];
@@ -97,15 +132,17 @@ function BilliardsTable({language,onExit,profileKey,initial,animations=true,soun
     app=instance;host.appendChild(instance.canvas);instance.canvas.setAttribute('aria-label','Pool table');instance.canvas.tabIndex=0;
     const root=new Container(),board=new Container();instance.stage.addChild(root);root.addChild(board);board.position.set(BORDER,BORDER);
     const art=new Graphics();board.addChild(art);
+    const hex=(v:string)=>Number.parseInt(v.slice(1),16);
+    const tableColors=getCosmetic('table',cosmeticStyle.table).colors.map(hex),cueColors=getCosmetic('cue',cosmeticStyle.cue).colors.map(hex);
     art.roundRect(-51,-51,WIDTH+102,HEIGHT+102,36).fill(0x171310);
     art.roundRect(-47,-47,WIDTH+94,HEIGHT+94,32).fill(0x503b28).stroke({color:0xb99562,width:2});
-    art.roundRect(-39,-39,WIDTH+78,HEIGHT+78,25).fill(0x735336);
+    art.roundRect(-39,-39,WIDTH+78,HEIGHT+78,25).fill(tableColors[2]);
     art.roundRect(-32,-32,WIDTH+64,HEIGHT+64,21).fill(0x2b221b).stroke({color:0xd0a76e,width:1.5});
     art.roundRect(-16,-16,WIDTH+32,HEIGHT+32,14).fill(0x123a31);
     // Procedural lacquer and felt; generated once, no external artwork.
     for(let i=0;i<20;i++){const y=-46+i*1.05;art.moveTo(-26,y).lineTo(WIDTH+26,y).stroke({color:i%3===0?0xd4a16a:0x1b1410,width:.65,alpha:.15});art.moveTo(-26,HEIGHT-y).lineTo(WIDTH+26,HEIGHT-y).stroke({color:0xe9bc81,width:.5,alpha:.12});}
-    art.rect(0,0,WIDTH,HEIGHT).fill(0x174d40);
-    for(let i=0;i<36;i++){const inset=i*3;art.roundRect(inset,inset,WIDTH-inset*2,HEIGHT-inset*2,Math.min(16,inset)).fill({color:0x5ca681,alpha:.017});}
+    art.rect(0,0,WIDTH,HEIGHT).fill(tableColors[0]);
+    for(let i=0;i<36;i++){const inset=i*3;art.roundRect(inset,inset,WIDTH-inset*2,HEIGHT-inset*2,Math.min(16,inset)).fill({color:tableColors[1],alpha:.017});}
     let seed=127;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
     for(let i=0;i<2400;i++){const x=random()*WIDTH,y=random()*HEIGHT;art.rect(x,y,1+random()*1.7,.5).fill({color:i%2?0xa9ccb0:0x071f19,alpha:.07});}
     for(const x of [WIDTH*.27,WIDTH*.73])for(let i=14;i>0;i--)art.ellipse(x,HEIGHT*.46,i*18,i*13).fill({color:0xa8d8ae,alpha:.008});
@@ -114,12 +151,12 @@ function BilliardsTable({language,onExit,profileKey,initial,animations=true,soun
     for(const r of RAILS){
      if(r.axis==='y'){
       const y=r.at===0?-14:HEIGHT;
-      art.rect(r.lo,y,r.hi-r.lo,14).fill(0x124837);
-      art.moveTo(r.lo,r.at).lineTo(r.hi,r.at).stroke({color:0x6da987,width:3});
+      art.rect(r.lo,y,r.hi-r.lo,14).fill(tableColors[0]);
+      art.moveTo(r.lo,r.at).lineTo(r.hi,r.at).stroke({color:tableColors[1],width:3});
      }else{
       const x=r.at===0?-14:WIDTH;
-      art.rect(x,r.lo,14,r.hi-r.lo).fill(0x124837);
-      art.moveTo(r.at,r.lo).lineTo(r.at,r.hi).stroke({color:0x6da987,width:3});
+      art.rect(x,r.lo,14,r.hi-r.lo).fill(tableColors[0]);
+      art.moveTo(r.at,r.lo).lineTo(r.at,r.hi).stroke({color:tableColors[1],width:3});
      }
     }
     for(const j of JAWS)art.circle(j.x,j.y,j.r+1).fill(0x144336).stroke({color:0x679875,width:1});
@@ -130,7 +167,7 @@ function BilliardsTable({language,onExit,profileKey,initial,animations=true,soun
     const aim=new Graphics(),cueArt=new Graphics();board.addChild(aim);
     const sprites=new Map<number,{root:Container;ball:Sprite;texture:Texture;art:ReturnType<typeof createBallArt>;age:number;wasPotted:boolean}>();
     for(let id=0;id<=15;id++){
-     const root=new Container(),shadow=new Graphics(),ballArt=createBallArt(id),texture=Texture.from(ballArt.canvas),ball=new Sprite(texture);
+     const root=new Container(),shadow=new Graphics(),ballArt=createBallArt(id,cosmeticStyle.balls),texture=Texture.from(ballArt.canvas),ball=new Sprite(texture);
      shadow.ellipse(3,5,RADIUS*1.08,RADIUS*.92).fill({color:0x071c17,alpha:.28});shadow.ellipse(1.7,2.4,RADIUS*.92,RADIUS*.82).fill({color:0x071c17,alpha:.32});
      textures.push(texture);ball.anchor.set(.5);ball.width=ball.height=RADIUS*2.08;
      root.addChild(shadow,ball);root.visible=false;board.addChild(root);sprites.set(id,{root,ball,texture,art:ballArt,age:0,wasPotted:false});
@@ -139,13 +176,13 @@ function BilliardsTable({language,onExit,profileKey,initial,animations=true,soun
     const resize=()=>{const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight);instance.renderer.resize(width,height);const scale=Math.min(width/SCENE_W,height/SCENE_H);root.scale.set(scale);root.position.set((width-SCENE_W*scale)/2,(height-SCENE_H*scale)/2);};
     observer=new ResizeObserver(resize);observer.observe(host);resize();
     const point=(e:PointerEvent)=>{const rect=instance.canvas.getBoundingClientRect();return {x:(e.clientX-rect.left-root.x)/root.scale.x-BORDER,y:(e.clientY-rect.top-root.y)/root.scale.y-BORDER};};
-    const aimAt=(e:PointerEvent)=>{const state=table.current,ball=state.balls.find(b=>b.id===0);if(state.moving||queued.current||!ball||ball.potted||isAi()||match.current.ballInHand||editor.current!==null||match.current.winner!==null)return;const p=point(e);if(p.x<0||p.x>WIDTH||p.y<0||p.y>HEIGHT)return;if(Math.hypot(p.x-ball.x,p.y-ball.y)>3)angle.current=Math.atan2(p.y-ball.y,p.x-ball.x);};
+    const aimAt=(e:PointerEvent)=>{const state=table.current,ball=state.balls.find(b=>b.id===0);if(state.moving||queued.current||trickDone.current||!ball||ball.potted||isAi()||match.current.ballInHand||editor.current!==null||match.current.winner!==null)return;const p=point(e);if(p.x<0||p.x>WIDTH||p.y<0||p.y>HEIGHT)return;if(Math.hypot(p.x-ball.x,p.y-ball.y)>3)angle.current=Math.atan2(p.y-ball.y,p.x-ball.x);};
     const pointerDown=(e:PointerEvent)=>{
      instance.canvas.focus({preventScroll:true});audio.current?.arm();
      const current=match.current,state=table.current,p=point(e);
-     if(state.moving||queued.current||isAi()||current.winner!==null)return;
+     if(state.moving||queued.current||trickDone.current||isAi()||current.winner!==null)return;
      if(current.ballInHand){if(moveCue(current,p.x,p.y)){save();sync();}return;}
-     if(editor.current!==null&&current.mode==='practice'){if(placeBall(state,editor.current,p.x,p.y)){chooseEdit(null);save();sync();}return;}
+     if(editor.current!==null&&!trick&&current.mode==='practice'){if(placeBall(state,editor.current,p.x,p.y)){chooseEdit(null);save();sync();}return;}
      if(requiresCall()){const index=POCKETS.findIndex(k=>Math.hypot(k.x-p.x,k.y-p.y)<k.r+10);if(index>=0){choosePocket(index);return;}}
      aimAt(e);
     };
@@ -185,9 +222,10 @@ function BilliardsTable({language,onExit,profileKey,initial,animations=true,soun
       }else{node.wasPotted=false;node.age=0;node.root.visible=true;node.root.alpha=1;node.root.scale.set(1);node.root.position.set(b.x,b.y);}
      }
      aim.clear();cueArt.clear();
+     if(trick&&!trickDone.current){const p=POCKETS[trick.pocket];aim.circle(p.x,p.y,p.r+8).stroke({color:0xf0cd88,width:3,alpha:.95});const target=state.balls.find(b=>b.id===trick.target);if(target&&!target.potted)aim.circle(target.x,target.y,RADIUS+5).stroke({color:0xf0cd88,width:1.5,alpha:.8});}
      if(requiresCall()&&called.current!==null&&!state.moving&&match.current.winner===null){const p=POCKETS[called.current];aim.circle(p.x,p.y,p.r+8).stroke({color:0xf0cd88,width:3,alpha:.95});}
      const white=state.balls.find(b=>b.id===0);
-     if(white&&!white.potted&&!state.moving&&!match.current.ballInHand&&editor.current===null&&match.current.winner===null&&(!isAi()||queued.current)){
+     if(white&&!white.potted&&!state.moving&&!trickDone.current&&!match.current.ballInHand&&editor.current===null&&match.current.winner===null&&(!isAi()||queued.current)){
       const vx=Math.cos(angle.current),vy=Math.sin(angle.current),trace=aimTrace(state,angle.current);
       if(guideRef.current&&trace&&!queued.current&&!isAi()){
        const length=Math.hypot(trace.x-white.x,trace.y-white.y);
@@ -201,7 +239,7 @@ function BilliardsTable({language,onExit,profileKey,initial,animations=true,soun
       // The visible cue is clipped conceptually to the table region by limiting its length.
       let length=190;
       for(const [p,v,lo,hi] of [[startX,-vx,-BORDER+7,WIDTH+BORDER-7],[startY,-vy,-BORDER+7,HEIGHT+BORDER-7]])if(Math.abs(v)>1e-6)length=Math.min(length,Math.max(0,((v>0?hi:lo)-p)/v));
-      if(length>0){cueArt.moveTo(startX-vx*length,startY-vy*length).lineTo(startX,startY).stroke({color:0x120e0c,width:9,alpha:.7});cueArt.moveTo(startX-vx*length,startY-vy*length).lineTo(startX,startY).stroke({color:0xd3b17a,width:5});cueArt.moveTo(startX-vx*length,startY-vy*length).lineTo(startX-vx*Math.min(length,90),startY-vy*Math.min(length,90)).stroke({color:0x3e291c,width:6});cueArt.moveTo(startX-vx*Math.min(12,length),startY-vy*Math.min(12,length)).lineTo(startX,startY).stroke({color:0xd8e7d8,width:4});}
+      if(length>0){cueArt.moveTo(startX-vx*length,startY-vy*length).lineTo(startX,startY).stroke({color:0x120e0c,width:9,alpha:.7});cueArt.moveTo(startX-vx*length,startY-vy*length).lineTo(startX,startY).stroke({color:cueColors[0],width:5});cueArt.moveTo(startX-vx*length,startY-vy*length).lineTo(startX-vx*Math.min(length,90),startY-vy*Math.min(length,90)).stroke({color:cueColors[1],width:6});cueArt.moveTo(startX-vx*Math.min(12,length),startY-vy*Math.min(12,length)).lineTo(startX,startY).stroke({color:cueColors[2],width:4});}
      }
      lastRead+=seconds;
      if(lastRead>=.18){setInfo(read(state,Math.round(frames/Math.max(elapsed,.001))));lastRead=0;frames=0;elapsed=0;}
@@ -217,30 +255,31 @@ function BilliardsTable({language,onExit,profileKey,initial,animations=true,soun
    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();onExit();return;}
    if(e.target instanceof HTMLElement&&(e.target.matches('button,input,select,textarea')||e.target.isContentEditable))return;
    if(e.key===' '){e.preventDefault();if(!e.repeat)fire();}
-   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();if(!table.current.moving&&!queued.current&&!isAi()&&!match.current.ballInHand&&editor.current===null&&match.current.winner===null)angle.current+=(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?.002:.014);}
+   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();if(!table.current.moving&&!queued.current&&!trickDone.current&&!isAi()&&!match.current.ballInHand&&editor.current===null&&match.current.winner===null)angle.current+=(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?.002:.014);}
   };
   window.addEventListener('keydown',key,true);return()=>window.removeEventListener('keydown',key,true);
  },[onExit,renderState,info.fps,revision]);
- const current=match.current,practice=current.mode==='practice',total=current.mode==='nine'?9:15,ai=isAi(),locked=info.moving||striking||ai||current.winner!==null;
+ const current=match.current,practice=current.mode==='practice'&&!trick,total=trick?current.table.balls.length-1:current.mode==='nine'?9:15,ai=isAi(),locked=info.moving||striking||ai||current.winner!==null||trickResult!==null;
  const playerName=(p:number)=>p===0?tr('Player 1','Spieler 1'):current.opponent==='ai'?difficultyName(current.difficulty,language==='de'):tr('Player 2','Spieler 2');
  const groupName=(g:string|null)=>g==='solids'?tr('Solids','Volle'):g==='stripes'?tr('Stripes','Halbe'):tr('Open table','Offener Tisch');
  const status=reasons[current.reason]?.[language==='de'?1:0]??'';
  return <section className="billiards-screen" data-billiards-render={renderState} data-mode={current.mode}>
-  <header className="billiards-title"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.3</small><h1>Midnight Billiards</h1><p>{modeName(current.mode,language==='de')} · {practice?tr('Training','Training'):current.opponent==='ai'?difficultyName(current.difficulty,language==='de'):tr('Local match','Lokale Partie')}</p></div><div className="billiards-live"><i data-moving={info.moving}/><span>{current.winner!==null?tr('Match finished','Partie beendet'):aiThinking?tr('Opponent is aiming','Gegner zielt'):info.moving?tr('Balls in motion','Kugeln in Bewegung'):current.ballInHand?tr('Ball in hand · place cue','Freie Lage · Weiße platzieren'):info.needsCue?tr('Cue ball scratched','Spielkugel versenkt'):info.potted===total?tr('Table cleared','Tisch abgeräumt'):tr('Ready to shoot','Bereit zum Stoß')}</span></div></header>
+  <header className="billiards-title"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.4</small><h1>Midnight Billiards</h1><p>{trick?tr('Trickshot career','Trickshot-Karriere')+' · '+(trick.index+1)+'/50':modeName(current.mode,language==='de')+' · '+(practice?tr('Training','Training'):current.opponent==='ai'?difficultyName(current.difficulty,language==='de'):tr('Local match','Lokale Partie'))}</p></div><div className="billiards-live"><i data-moving={info.moving}/><span>{current.winner!==null?tr('Match finished','Partie beendet'):aiThinking?tr('Opponent is aiming','Gegner zielt'):info.moving?tr('Balls in motion','Kugeln in Bewegung'):current.ballInHand?tr('Ball in hand · place cue','Freie Lage · Weiße platzieren'):info.needsCue?tr('Cue ball scratched','Spielkugel versenkt'):info.potted===total?tr('Table cleared','Tisch abgeräumt'):tr('Ready to shoot','Bereit zum Stoß')}</span></div></header>
   <div className="billiards-layout">
-   <div className="billiards-table-card"><div className="billiards-table-top"><span>9 FT · POOL</span><strong>{practice?tr('Practice table','Trainingstisch'):playerName(current.turn)+' · '+status}</strong><span>{total} + 1</span></div><div ref={holder} className="billiards-canvas"/>
+   <div className="billiards-table-card"><div className="billiards-table-top"><span>9 FT · POOL</span><strong>{trick?chapters[trick.chapter][language]:practice?tr('Practice table','Trainingstisch'):playerName(current.turn)+' · '+status}</strong><span>{total} + 1</span></div><div ref={holder} className="billiards-canvas"/>
+   {trickResult&&trick&&<div className="billiards-end" role="dialog" aria-modal="true"><div><span className="billiards-end-emblem">{trickResult==='success'?'★':'↻'}</span><small>{tr('TRICKSHOT','TRICKSHOT')} {trick.index+1}</small><h2>{trickResult==='success'?tr('Beautiful shot!','Schöner Stoß!'):tr('Try again','Neuer Versuch')}</h2><p>{trickResult==='success'?tr('The objective is complete.','Das Ziel wurde erreicht.'):tr('Pocket, contact or cue position did not match the objective.','Tasche, Kugelkontakt oder Endposition entsprechen nicht dem Ziel.')}</p>{trickResult==='success'&&trick.index<49&&<button className="billiards-strike" onClick={()=>onNextTrick(trick.index+1)}>{tr('Next trickshot','Nächster Trickshot')} →</button>}<button onClick={reset}>{tr('Retry','Wiederholen')}</button><button onClick={onExit}>{tr('Career map','Karriereübersicht')}</button></div></div>}
    {current.winner!==null&&<div className="billiards-end" role="dialog" aria-modal="true"><div><span className="billiards-end-emblem">{current.mode==='eight'?'8':'9'}</span><small>{tr('MATCH COMPLETE','PARTIE BEENDET')}</small><h2>{playerName(current.winner)} {tr('wins','gewinnt')}</h2><p>{status} · {current.turns} {tr('shots','Stöße')}</p><button className="billiards-strike" onClick={reset}>{tr('Rematch','Revanche')}</button><button onClick={onExit}>{tr('Pool room','Billardraum')}</button></div></div>}
    {renderState!=='ready'&&<div className="billiards-loading" role="status">{renderState==='loading'?tr('Preparing the table…','Tisch wird vorbereitet…'):<><strong>{tr('WebGL renderer could not start.','WebGL-Renderer konnte nicht starten.')}</strong><button onClick={()=>{setRenderState('loading');setGeneration(v=>v+1);}}>{tr('Retry','Erneut versuchen')}</button></>}</div>}
    <div className="billiards-table-bottom"><span>{tr('Mouse: aim · ←/→: adjust · Shift: fine aim','Maus: zielen · ←/→: korrigieren · Shift: fein zielen')}</span><span>{tr('Space: shoot','Leertaste: stoßen')}</span></div></div>
    <aside className="billiards-controls">
-    <article className="billiards-card"><small>{practice?tr('PRACTICE SESSION','TRAININGSEINHEIT'):tr('MATCH SCORECARD','PARTIEÜBERSICHT')}</small>{!practice&&<div className="billiards-players">{([0,1] as const).map(p=><div key={p} data-active={current.turn===p}><strong>{playerName(p)}</strong><small>{current.mode==='eight'?groupName(current.groups[p]):tr('Fouls: ','Fouls: ')+current.fouls[p]+'/3'}</small>{current.mode==='eight'&&current.groups[p]&&<span>{current.table.balls.filter(b=>!b.potted&&(current.groups[p]==='solids'?b.id>=1&&b.id<=7:b.id>=9&&b.id<=15)).length} {tr('left','übrig')}</span>}</div>)}</div>}{!practice&&<p className="billiards-target">{tr('Legal first contact','Erster legaler Kontakt')}: {current.breaking&&current.mode==='eight'?tr('Any object ball','Beliebige Objektkugel'):legalTargets(current).join(' · ')||'—'}</p>}<div className="billiards-count"><strong>{info.potted}<em>/{total}</em></strong><span>{tr('Balls pocketed','Versenkte Kugeln')}</span></div><div className="billiards-meter"><i style={{width:(info.potted/total*100)+'%'}}/></div><div className="billiards-stats"><div><span>{tr('Shots','Stöße')}</span><b>{info.shots}</b></div><div><span>{tr('Scratches','Weiße versenkt')}</span><b>{info.scratches}</b></div></div></article>
+    <article className="billiards-card"><small>{trick?tr('SHOT OBJECTIVE','STOSSZIEL'):practice?tr('PRACTICE SESSION','TRAININGSEINHEIT'):tr('MATCH SCORECARD','PARTIEÜBERSICHT')}</small>{trick&&<><h3 className="billiards-trick-title">{chapters[trick.chapter][language]} · {trick.index+1}</h3><p className="billiards-trick-goal">{chapters[trick.chapter].desc[language==='de'?1:0]} {trick.control==='draw'?tr('Use draw: finish behind contact.','Rückläufer: hinter dem Kontakt enden.'):trick.control==='follow'?tr('Use follow: finish beyond contact.','Nachläufer: hinter die Kontaktlinie rollen.'):''}</p><p className="billiards-target">{tr('Target','Zielkugel')}: {trick.target} · {tr('Gold pocket','Goldene Tasche')} · {tr('One shot','Ein Stoß')}</p></>}{!practice&&!trick&&<div className="billiards-players">{([0,1] as const).map(p=><div key={p} data-active={current.turn===p}><strong>{playerName(p)}</strong><small>{current.mode==='eight'?groupName(current.groups[p]):tr('Fouls: ','Fouls: ')+current.fouls[p]+'/3'}</small>{current.mode==='eight'&&current.groups[p]&&<span>{current.table.balls.filter(b=>!b.potted&&(current.groups[p]==='solids'?b.id>=1&&b.id<=7:b.id>=9&&b.id<=15)).length} {tr('left','übrig')}</span>}</div>)}</div>}{!practice&&!trick&&<p className="billiards-target">{tr('Legal first contact','Erster legaler Kontakt')}: {current.breaking&&current.mode==='eight'?tr('Any object ball','Beliebige Objektkugel'):legalTargets(current).join(' · ')||'—'}</p>}<div className="billiards-count"><strong>{info.potted}<em>/{total}</em></strong><span>{tr('Balls pocketed','Versenkte Kugeln')}</span></div><div className="billiards-meter"><i style={{width:(info.potted/total*100)+'%'}}/></div><div className="billiards-stats"><div><span>{tr('Shots','Stöße')}</span><b>{info.shots}</b></div><div><span>{tr('Scratches','Weiße versenkt')}</span><b>{info.scratches}</b></div></div></article>
     <article className="billiards-card"><small>{tr('CUE CONTROL','QUEUE-STEUERUNG')}</small><fieldset className="billiards-aim-controls" disabled={locked||current.ballInHand||edit!==null}><label className="billiards-power"><span>{tr('Shot power','Stoßstärke')}</span><strong>{power}%</strong><input type="range" min="3" max="100" value={power} onChange={e=>{const n=Number(e.target.value);powerRef.current=n/100;setPower(n);}}/></label><div className="billiards-presets">{[25,50,75,100].map(n=><button type="button" key={n} aria-pressed={power===n} onClick={()=>{setPower(n);powerRef.current=n/100;}}>{n}%</button>)}</div><div className="billiards-spin"><div className="billiards-spin-ball" role="img" aria-label={tr('Cue tip offset','Queue-Treffpunkt')} onPointerDown={e=>{if(info.moving||striking)return;const r=e.currentTarget.getBoundingClientRect();changeSpin((e.clientX-r.left-r.width/2)/(r.width/2),(r.top+r.height/2-e.clientY)/(r.height/2));}}><i style={{left:(50+spin.x*50)+'%',top:(50-spin.y*50)+'%'}}/></div><div className="billiards-spin-controls"><label>{tr('Side spin','Seiteneffet')}<input aria-label={tr('Side spin','Seiteneffet')} type="range" min={-MAX_SPIN} max={MAX_SPIN} step=".01" value={spin.x} disabled={info.moving||striking} onChange={e=>changeSpin(Number(e.target.value),spin.y)}/></label><label>{tr('Follow / draw','Nach- / Rückläufer')}<input aria-label={tr('Follow or draw','Nach- oder Rückläufer')} type="range" min={-MAX_SPIN} max={MAX_SPIN} step=".01" value={spin.y} disabled={info.moving||striking} onChange={e=>changeSpin(spin.x,Number(e.target.value))}/></label><button type="button" disabled={striking} onClick={()=>changeSpin(0,0)}>{tr('Center tip','Zentrieren')}</button></div></div><label className="billiards-toggle"><input type="checkbox" checked={guide} onChange={e=>{guideRef.current=e.target.checked;setGuide(e.target.checked);}}/>{tr('Aim guide','Zielhilfe')}</label>{requiresCall()&&<div className="billiards-call"><small>{tr('Call pocket for the 8','Tasche für die 8 ansagen')}</small><div>{POCKETS.map((_,i)=><button type="button" key={i} aria-pressed={call===i} title={(language==='de'?['Oben links','Oben Mitte','Oben rechts','Unten links','Unten Mitte','Unten rechts']:['Top left','Top middle','Top right','Bottom left','Bottom middle','Bottom right'])[i]} aria-label={(language==='de'?['Oben links','Oben Mitte','Oben rechts','Unten links','Unten Mitte','Unten rechts']:['Top left','Top middle','Top right','Bottom left','Bottom middle','Bottom right'])[i]} onClick={()=>choosePocket(i)}>{['↖','↑','↗','↙','↓','↘'][i]}</button>)}</div></div>}
     <button className="billiards-strike" type="button" disabled={renderState!=='ready'||info.needsCue||info.potted===total||requiresCall()&&call===null} onClick={fire}>{tr('STRIKE','STOSS AUSFÜHREN')} →</button></fieldset>
     {current.ballInHand&&<p className="billiards-placement">{ai?tr('Opponent is placing the cue ball.','Gegner platziert die Weiße.'):tr('Click a free spot on the felt to place the cue ball.','Klicke auf eine freie Stelle auf dem Tuch, um die Weiße zu platzieren.')}</p>}
     {practice&&info.needsCue&&<button type="button" disabled={info.moving} onClick={cueAgain}>{tr('Respot cue ball','Weiße neu platzieren')}</button>}
     {practice&&<div className="billiards-editor"><label>{tr('Place ball','Kugel platzieren')}<select disabled={locked} value={edit===null?'':String(edit)} onChange={e=>chooseEdit(e.target.value===''?null:Number(e.target.value))}><option value="">{tr('Aim mode','Zielmodus')}</option>{current.table.balls.map(b=><option key={b.id} value={b.id}>{b.id===0?tr('Cue ball','Weiße'):b.id}{b.potted?' · '+tr('pocketed','versenkt'):''}</option>)}</select></label>{edit!==null&&<small>{tr('Click a free position on the table.','Klicke auf eine freie Position auf dem Tisch.')}</small>}</div>}
-    {practice&&<button type="button" onClick={reset}>{tr('Rack again','Kugeln neu aufbauen')}</button>}<button type="button" onClick={onExit}>{tr('Pool room','Billardraum')}</button></article>
-    <article className="billiards-card billiards-debug"><small>PHYSICS LAB · V0.3</small><div><span>{tr('Fixed simulation','Feste Simulation')}</span><b>240 Hz</b></div><div><span>Render FPS</span><b>{info.fps||'—'}</b></div><div><span>{tr('Peak ball speed','Max. Kugeltempo')}</span><b>{Math.round(info.speed/MAX_SPEED*100)}%</b></div><p>{tr('Spin, sliding-to-rolling friction and impact-aware cushions.','Effet, Gleit- und Rollreibung sowie spinabhängige Banden.')}</p></article>
+    {trick&&<button type="button" onClick={reset}>{tr('Reset trickshot','Trickshot neu starten')}</button>}{practice&&<button type="button" onClick={reset}>{tr('Rack again','Kugeln neu aufbauen')}</button>}<button type="button" onClick={onExit}>{trick?tr('Career map','Karriereübersicht'):tr('Pool room','Billardraum')}</button></article>
+    <article className="billiards-card billiards-debug"><small>PHYSICS LAB · V0.4</small><div><span>{tr('Fixed simulation','Feste Simulation')}</span><b>240 Hz</b></div><div><span>Render FPS</span><b>{info.fps||'—'}</b></div><div><span>{tr('Peak ball speed','Max. Kugeltempo')}</span><b>{Math.round(info.speed/MAX_SPEED*100)}%</b></div><p>{tr('Spin, sliding-to-rolling friction and impact-aware cushions.','Effet, Gleit- und Rollreibung sowie spinabhängige Banden.')}</p></article>
    </aside>
   </div>
  </section>;
