@@ -133,7 +133,10 @@ describe('Beyond the Horizon',()=>{
   const built=build(build(w,{x:72,z:72},'house-a'),{x:73,z:72},'road');
   expect(decodeWorld(JSON.stringify(built),'sandbox')).toEqual(built);
   expect(decodeWorld(JSON.stringify(classic),'sandbox')).toEqual(classic);
-  expect(decodeWorld(JSON.stringify(dense),'sandbox')).toEqual(dense);
+  // Expanded legacy maps now receive only the missing landmark reservation.
+  const migratedDense=decodeWorld(JSON.stringify(dense),'sandbox');
+  expect(migratedDense).toEqual(ensureHubSite(dense));
+  expect(migratedDense&&{...migratedDense,landmarkHub:undefined}).toEqual(dense);
   expect(placement(buyParcel(w,13),{x:108,z:72},'road')).toBe('ok');
   let dry=0,buildable=0,roadable=0,riverPorts=0,lakePorts=0,deepRiver=false,deepLake=false;
   for(let z=0;z<w.size;z++)for(let x=0;x<w.size;x++){
