@@ -1,3 +1,5 @@
+import {DEFAULT_KEYS,readDistrictKeys} from './districtControls';
+import type {DistrictKeys} from './districtControls';
 import {loadWorld} from './districtEconomy';
 import type {World,Mode} from './districtEconomy';
 export const SLOT_IDS=[0,1,2] as const;
@@ -17,13 +19,13 @@ export function readSlots():CitySlot[]{return SLOT_IDS.map(id=>{try{
 export type Graphics='performance'|'balanced'|'quality';
 export const GRAPHICS_SCALE:Record<Graphics,number>={performance:.75,balanced:1,quality:1.35};
 export type Preferences={
- graphics:Graphics;renderScale:number;fpsLimit:30|60|0;trees:0|50|100;waterMotion:boolean;adaptiveDetail:boolean;
+ graphics:Graphics;renderScale:number;fpsLimit:30|60|0;trees:0|50|100;waterMotion:boolean;adaptiveDetail:boolean;keys:DistrictKeys;missionWidget:boolean;
  sound:boolean;volume:number;buildVolume:number;demolishVolume:number;
  motion:boolean;cameraMotion:boolean;zoomSpeed:number;panSpeed:number;invertZoom:boolean;invertPan:boolean;
  traffic:boolean;regionalMarkers:boolean;constructionMarkers:boolean;floatingFeedback:boolean;notifications:boolean;fpsOverlay:boolean;
  autosave:15|30|60|120;pauseInBackground:boolean;startPaused:boolean;
 };
-export const DEFAULT_PREFERENCES:Preferences={graphics:'balanced',renderScale:100,fpsLimit:30,trees:100,waterMotion:true,adaptiveDetail:false,sound:false,volume:70,buildVolume:100,demolishVolume:100,motion:true,cameraMotion:true,zoomSpeed:100,panSpeed:100,invertZoom:false,invertPan:false,traffic:true,regionalMarkers:true,constructionMarkers:true,floatingFeedback:true,notifications:true,fpsOverlay:false,autosave:15,pauseInBackground:false,startPaused:false};
+export const DEFAULT_PREFERENCES:Preferences={graphics:'balanced',renderScale:100,fpsLimit:30,trees:100,waterMotion:true,adaptiveDetail:false,keys:{...DEFAULT_KEYS},missionWidget:true,sound:false,volume:70,buildVolume:100,demolishVolume:100,motion:true,cameraMotion:true,zoomSpeed:100,panSpeed:100,invertZoom:false,invertPan:false,traffic:true,regionalMarkers:true,constructionMarkers:true,floatingFeedback:true,notifications:true,fpsOverlay:false,autosave:15,pauseInBackground:false,startPaused:false};
 // The original LOD release enabled the option automatically. Treat legacy
 // values as opt-out until preferences have been saved under the new default.
 const prefKey='midnight-district.preferences.v1';
@@ -33,7 +35,7 @@ export function readPreferences():Preferences{
   const bool=(k:keyof Preferences)=>typeof p[k]==='boolean'?p[k] as boolean:DEFAULT_PREFERENCES[k] as boolean;
   const num=(k:keyof Preferences,min:number,max:number,fallback:number)=>typeof p[k]==='number'&&Number.isFinite(p[k])?Math.round(Math.max(min,Math.min(max,p[k]))):fallback;
   const graphics:Graphics=p.graphics==='performance'||p.graphics==='quality'?p.graphics:'balanced';
-  return {graphics,renderScale:num('renderScale',50,150,Math.round(GRAPHICS_SCALE[graphics]*100)),fpsLimit:p.fpsLimit===60||p.fpsLimit===0?p.fpsLimit:30,trees:p.trees===0||p.trees===50?p.trees:100,waterMotion:bool('waterMotion'),adaptiveDetail:p.adaptiveDetailOptIn===true&&p.adaptiveDetail===true,sound:bool('sound'),volume:num('volume',0,100,70),buildVolume:num('buildVolume',0,100,100),demolishVolume:num('demolishVolume',0,100,100),motion:bool('motion'),cameraMotion:bool('cameraMotion'),zoomSpeed:num('zoomSpeed',50,200,100),panSpeed:num('panSpeed',50,200,100),invertZoom:bool('invertZoom'),invertPan:bool('invertPan'),traffic:bool('traffic'),regionalMarkers:bool('regionalMarkers'),constructionMarkers:bool('constructionMarkers'),floatingFeedback:bool('floatingFeedback'),notifications:bool('notifications'),fpsOverlay:bool('fpsOverlay'),autosave:p.autosave===30||p.autosave===60||p.autosave===120?p.autosave:15,pauseInBackground:bool('pauseInBackground'),startPaused:bool('startPaused')};
+  return {graphics,renderScale:num('renderScale',50,150,Math.round(GRAPHICS_SCALE[graphics]*100)),fpsLimit:p.fpsLimit===60||p.fpsLimit===0?p.fpsLimit:30,trees:p.trees===0||p.trees===50?p.trees:100,waterMotion:bool('waterMotion'),adaptiveDetail:p.adaptiveDetailOptIn===true&&p.adaptiveDetail===true,keys:readDistrictKeys(p.keys),missionWidget:bool('missionWidget'),sound:bool('sound'),volume:num('volume',0,100,70),buildVolume:num('buildVolume',0,100,100),demolishVolume:num('demolishVolume',0,100,100),motion:bool('motion'),cameraMotion:bool('cameraMotion'),zoomSpeed:num('zoomSpeed',50,200,100),panSpeed:num('panSpeed',50,200,100),invertZoom:bool('invertZoom'),invertPan:bool('invertPan'),traffic:bool('traffic'),regionalMarkers:bool('regionalMarkers'),constructionMarkers:bool('constructionMarkers'),floatingFeedback:bool('floatingFeedback'),notifications:bool('notifications'),fpsOverlay:bool('fpsOverlay'),autosave:p.autosave===30||p.autosave===60||p.autosave===120?p.autosave:15,pauseInBackground:bool('pauseInBackground'),startPaused:bool('startPaused')};
  }catch{return {...DEFAULT_PREFERENCES};}
 }
 export function writePreferences(p:Preferences):void{try{window.localStorage.setItem(prefKey,JSON.stringify({...p,adaptiveDetailOptIn:true}));}catch{/* optional preferences */}}
