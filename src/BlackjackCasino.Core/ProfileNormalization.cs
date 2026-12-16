@@ -53,6 +53,7 @@ public static class ProfileNormalization
         state.NineLives ??= new();
         state.IndianRuby ??= new();
         state.Frankenstein ??= new();
+        state.Frankenstein.Normalize();
         state.LegacyPooledSlots ??= new();
         state.Adventure = AdventureMetaProgressState.Normalize(state.Adventure);
 

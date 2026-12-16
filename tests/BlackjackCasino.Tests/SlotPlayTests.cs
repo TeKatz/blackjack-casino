@@ -98,4 +98,48 @@ public sealed class SlotPlayTests
         Assert.Equal(175m, full.Bonus);
         Assert.Equal(0, Assert.Single(full.Pulses).Remaining);
     }
+
+    [Fact]
+    public void LabWalletSettlesOnceAndShopUsesOnlyLatestPaidBets()
+    {
+        var profile = new PlayerProfileState();
+        var service = new SlotProgression(new ProgressionService(profile));
+        var stats = profile.Frankenstein;
+        Assert.Throws<InvalidOperationException>(() => Frankenstein.Purchase(stats));
+        var spin = Frankenstein.Spin(10000m, 10000m, new(), _ => 0);
+        service.Process(spin);
+        service.Process(spin);
+        Assert.Equal(15, stats.Coins);
+        Assert.Equal(10000m, stats.AverageBet);
+        Assert.Throws<InvalidOperationException>(() => Frankenstein.Purchase(stats));
+
+        for (int i = 0; i < 100; i++)
+            service.Process(Frankenstein.Spin(100m, i == 99 ? 100m : 1m, new(),
+                n => n == 100 && i < 7 ? 0 : 50));
+        Assert.Equal(Frankenstein.Price, stats.Coins);
+        Assert.Equal(1.99m, stats.AverageBet);
+        Assert.Equal(101, stats.Spins);
+        decimal paid = stats.TotalWagered, returned = stats.TotalReturned;
+        var bonus = Frankenstein.Purchase(stats, n => n == 100 ? 0 : n - 1);
+        Assert.True(bonus.Purchased);
+        Assert.Equal(1.99m, bonus.Bet);
+        Assert.Equal(2.99m, bonus.Payout);
+        Assert.Empty(bonus.CoinCells);
+        Assert.Empty(bonus.Wins);
+        Assert.Equal(ProgressionAward.None, service.Process(bonus));
+        Assert.Equal(0, stats.Coins);
+        Assert.Equal(1, stats.Purchases);
+        Assert.Equal(0, stats.Triggers);
+        Assert.Equal(101, stats.Spins);
+        Assert.Equal(paid, stats.TotalWagered);
+        Assert.Equal(returned + bonus.Payout, stats.TotalReturned);
+        Assert.Equal(1.99m, stats.AverageBet);
+        Assert.Throws<InvalidOperationException>(() => Frankenstein.Purchase(stats));
+        var restored = System.Text.Json.JsonSerializer.Deserialize<LabStatistics>(
+            System.Text.Json.JsonSerializer.Serialize(stats))!;
+        restored.Normalize();
+        Assert.Equal(stats.AverageBet, restored.AverageBet);
+        Assert.Equal(stats.SpentCoins, restored.SpentCoins);
+        Assert.Equal(1m, ExpandedChallengeCatalog.Progress(profile, "lab-shop-1"));
+    }
 }

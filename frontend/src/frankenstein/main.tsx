@@ -62,10 +62,37 @@ function Counter({value,motion,de}:{value:number;motion:boolean;de:boolean}){
   return <strong>{number(de).format(shown)}</strong>;
 }
 
+function Shop({s,buy,close}:{s:State;buy:()=>void;close:()=>void}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{const d=dialog.current;d?.showModal();return()=>d?.close();},[]);
+  const tr=(en:string,de:string)=>s.german?de:en,fmt=number(s.german);
+  return <dialog ref={dialog} onCancel={close} className="lab-rules lab-shop" aria-labelledby="shop-title">
+    <button className="lab-close" onClick={close} aria-label={tr('Close','Schließen')}>×</button>
+    <h2 id="shop-title">{tr('Laboratory shop','Laborshop')}</h2>
+    <p>{tr('Lab coins','Labormünzen')} · <b>ϟ {fmt.format(s.coins)}</b></p>
+    <progress max={s.price} value={Math.min(s.price,s.coins)}/>
+    <p>{s.coinPercent}% {tr('chance per symbol on paid spins. Every coin goes straight to this account.',
+      'Chance pro Symbol bei bezahlten Drehungen. Jede Münze landet direkt auf diesem Konto.')}</p>
+    <section>
+      <img src={icons[8]} alt=""/>
+      <h3>{tr('The Awakening','Die Erweckung')}</h3>
+      <p>{tr('Start with three charged coils. No credit cost, line wins or extra coins.',
+        'Starte mit drei geladenen Spulen. Keine Kreditkosten, Liniengewinne oder weiteren Münzen.')}</p>
+      <strong>{tr('Bonus stake','Bonuseinsatz')} · {s.sample?fmt.format(s.averageBet)+' cr':'—'}</strong>
+      <p>{s.sample?tr('Average of your latest paid spins','Durchschnitt deiner letzten bezahlten Drehungen')+' ('+s.sample+'/100)':
+        tr('Complete a paid spin to set your stake.','Drehe einmal mit Einsatz, um den Bonuswert festzulegen.')}</p>
+      <button disabled={!s.sample||s.coins<s.price} onClick={buy}>{tr('Buy and start','Kaufen und starten')} · ϟ {s.price}</button>
+    </section>
+  </dialog>;
+}
+
 function Machine(){
   const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
   const [pending,setPending]=useState(false),[error,setError]=useState(false);
   const [stopped,setStopped]=useState(5),[pulse,setPulse]=useState(-1),[line,setLine]=useState(0);
+  const [shop,setShop]=useState(false),[intro,setIntro]=useState(false);
+  const [charging,setCharging]=useState(false);
+  const pulseTimer=useRef(0);
   const [rules,setRules]=useState(false),[surge,setSurge]=useState(0);
   const [reduce,setReduce]=useState(matchMedia('(prefers-reduced-motion: reduce)').matches);
   const audio=useRef(new LabAudio()),request=useRef<{id:string;action:string;before:string}|null>(null);
@@ -73,6 +100,7 @@ function Machine(){
   const s=snapshot?.state,last=s?.last,motion=!!s?.animationsEnabled&&!reduce;
   const bonus=pulse>=0&&last?.pulses[pulse];
   const spinning=stopped<5;
+  const suspense=spinning&&stopped===4&&last?.grid.filter((v,i)=>i%5<4&&v===8).length===2;
   const sound=(cue:Parameters<LabAudio['play']>[0],i=0)=>{
     if(current.current?.state.soundEnabled)audio.current.play(cue,i);
   };
@@ -86,8 +114,13 @@ function Machine(){
       current.current=next;setSnapshot(next);
       if(req&&prev&&(next.revision>prev.revision||prev.session!==next.session)){
         clearTimeout(timer.current);request.current=null;setPending(false);setError(false);
-        if(req.action==='spin'&&next.state.last&&next.state.last.id!==req.before){
-          setStopped(0);setPulse(-1);setLine(0);sound('start');
+        if((req.action==='spin'||req.action==='bonus.buy')&&next.state.last&&next.state.last.id!==req.before){
+          setLine(0);
+          if(next.state.last.purchased){
+            setPulse(0);setSurge(v=>v+1);sound('shock');
+          }else{
+            setStopped(0);setPulse(-1);sound('start');
+          }
         }
       }
     },id=>{
@@ -95,7 +128,7 @@ function Machine(){
       clearTimeout(timer.current);request.current=null;setPending(false);setError(true);
     });
     post('ready');
-    return()=>{stop();clearTimeout(timer.current);audio.current.close();media.removeEventListener('change',update);};
+    return()=>{stop();clearTimeout(pulseTimer.current);clearTimeout(timer.current);audio.current.close();media.removeEventListener('change',update);};
   },[]);
   useEffect(()=>{if(snapshot){finishModeBoot();post('ui-ready');}},[snapshot?.session]);
   useEffect(()=>{
@@ -103,40 +136,54 @@ function Machine(){
     const t=setTimeout(()=>{
       const k=motion?stopped+1:5;
       if(motion)sound('stop',k);
+      if(motion&&k===4&&last.grid.filter((v,i)=>i%5<4&&v===8).length===2)sound('anticipate');
       setStopped(k);
       if(k===5){
-        if(last.pulses.length){setPulse(0);setSurge(v=>v+1);sound('shock');}
+        if(last.pulses.length)setIntro(true);
         else if(last.payout>0)sound(last.payout>=last.bet*10?'full':'win');
       }
-    },motion?(stopped===0?590:205):20);
+    },motion?(stopped===0?590:suspense?920:205):20);
     return()=>clearTimeout(t);
-  },[stopped,motion,last?.id]);
+  },[stopped,motion,last?.id,suspense]);
   useEffect(()=>{
-    if(!motion||!last||last.wins.length<2||spinning||bonus||rules)return;
+    if(!intro)return;
+    const t=setTimeout(()=>{
+      setIntro(false);setPulse(0);setSurge(v=>v+1);sound('shock');
+    },motion?760:0);
+    return()=>clearTimeout(t);
+  },[intro,motion]);
+  useEffect(()=>{
+    if(!motion||!last||last.wins.length<2||spinning||bonus||rules||shop||intro)return;
     const t=setInterval(()=>setLine(v=>(v+1)%last.wins.length),1600);return()=>clearInterval(t);
-  },[last?.id,spinning,pulse,motion,rules]);
+  },[last?.id,spinning,pulse,motion,rules,shop,intro]);
   function act(intent:Intent){
-    if(!snapshot||request.current||spinning||bonus||rules)return;
+    if(!snapshot||request.current||spinning||intro||bonus||rules)return;
     if(s?.soundEnabled||intent.action==='sound.set')audio.current.unlock();
     const id=send(snapshot,intent);
     request.current={id,action:intent.action,before:last?.id??''};
-    setPending(true);setError(false);
+    setPending(intent.action==='spin'||intent.action==='bonus.buy');setError(false);
     timer.current=window.setTimeout(()=>{if(request.current?.id===id){setError(true);post('refresh');}},8000);
   }
   function advance(){
-    if(!bonus||!last||rules)return;
+    if(!bonus||!last||rules||pulseTimer.current)return;
     if(s?.soundEnabled)audio.current.unlock();
     const next=last.pulses[pulse+1];
     if(!next){setPulse(-1);sound('full');return;}
     const charged=next.cells.some((v,i)=>v>0&&!bonus.cells[i]);
-    setPulse(pulse+1);if(charged)setSurge(v=>v+1);
-    sound(!next.remaining?'full':charged?'shock':'empty');
+    setCharging(true);
+    pulseTimer.current=window.setTimeout(()=>{
+      setPulse(pulse+1);if(charged)setSurge(v=>v+1);
+      sound(!next.remaining?'full':charged?'shock':'empty');
+      pulseTimer.current=window.setTimeout(()=>{
+        pulseTimer.current=0;setCharging(false);
+      },motion?320:0);
+    },motion?340:0);
   }
   const affordable=!!s&&Number(s.bankroll)>=s.bet;
   const spin=()=>bonus?advance():affordable&&act({action:'spin'});
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
-      if(rules||e.repeat)return;
+      if(rules||shop||e.repeat)return;
       if(e.code==='Space'&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();spin();}
       if(e.key==='Escape'&&!pending&&!spinning)post('close');
     };
@@ -144,32 +191,47 @@ function Machine(){
   });
   if(!s)return null;
   const de=s.german,tr=(en:string,ger:string)=>de?ger:en,fmt=number(de),names=labels(de);
-  const grid=last?.grid??idle,locked=pending||spinning||!!bonus;
-  const win=!bonus&&!spinning&&last?.wins[line];
+  const grid=last?.purchased?idle:(last?.grid??idle);
+  const locked=pending||spinning||intro||!!bonus;
+  const unshown=last?.coinCells.filter(i=>i%5>=stopped).length??0;
+  const earned=(last?.coinCells.length??0)-unshown;
+  const outcome=!last||spinning||intro||bonus?'idle':last.purchased||last.payout>last.bet?'win':
+    last.payout===last.bet?'push':'loss';
+  const win=!bonus&&!spinning&&!intro&&last?.wins[line];
   const route=win?s.lines[win.line].slice(0,win.count):[];
   const cells=bonus?bonus.cells:[];
   const charged=cells.flatMap((v,i)=>v&&!last?.pulses[pulse-1]?.cells[i]?[i]:[]);
-  const count=bonus?cells.filter(Boolean).length:grid.filter((v,i)=>i%5<stopped&&v===8).length;
-  const complete=bonus&&bonus.remaining===0;
-  const total=bonus&&last?cells.reduce((a,b)=>a+b,0)*last.bet+(count===15?25*last.bet:0):last?.payout??0;
+  const count=bonus?cells.filter(Boolean).length:!last||last.purchased?0:grid.filter((v,i)=>i%5<stopped&&v===8).length;
+  const complete=!!bonus&&bonus.remaining===0;
+  const total=bonus&&last?complete?last.bonus:cells.reduce((a,b)=>a+b,0)*last.bet:last?.payout??0;
   const bi=s.bets.indexOf(s.bet);
   const lower=s.bets.slice(0,bi).filter(v=>v<=Number(s.bankroll)).pop();
   const balance=Number(s.bankroll);
   // Only present the payout after its last reveal. The host already committed it.
-  const visibleBalance=last&&(spinning||(bonus&&!complete))?balance-last.payout:balance;
-  const big=!!last&&!bonus&&!spinning&&last.payout>=10*last.bet;
+  const visibleBalance=last&&(spinning||intro||(bonus&&!complete))?balance-last.payout:balance;
+  const big=!!last&&!bonus&&!spinning&&!intro&&last.payout>=10*last.bet;
   const label=bonus?complete?tr('Return','Zurück'):tr('Pulse','Impuls'):tr('Spin','Drehen');
   const message=error?tr('Check your balance or reopen the game.','Guthaben prüfen oder Spiel neu öffnen.'):
+    suspense?tr('Two coils · final reel','Zwei Spulen · letzte Walze'):
+    intro?tr('Circuit closed · Awakening','Stromkreis geschlossen · Erweckung'):
     spinning?tr('Drawing power…','Spannung steigt …'):
     bonus?complete?(count===15?tr('Full charge · +25×','Volle Ladung · +25×'):tr('Experiment complete','Experiment beendet')):
     tr('Pulses left','Impulse übrig')+'  '+bonus.remaining+'   ·   '+count+'/15':
-    !affordable?tr('Select a smaller bet','Einsatz zu hoch'):
+
     win?tr('Line ','Linie ')+(win.line+1)+'  ·  '+fmt.format(win.amount)+' cr':
     last?.bonus?tr('Awakening','Erweckung')+' · '+fmt.format(last.bonus)+' cr':
+    !affordable?tr('Select a smaller bet','Einsatz zu hoch'):
+    count===2?tr('Two coils · one short','Zwei Spulen · eine fehlt'):
     tr('3 coils unlock Awakening','3 Spulen starten die Erweckung');
-  return <main className="lab-machine" data-spins={s.spins} data-motion={motion} data-bonus={!!bonus} data-win={!spinning&&total>0}>
+  return <main className="lab-machine" data-spins={s.spins} data-motion={motion} data-bonus={!!bonus} data-win={outcome==='win'} data-result={outcome} data-near={suspense} aria-busy={pending}>
     <header>
-      <button onClick={()=>post('close')} disabled={pending&&!error}>← Lobby</button>
+      <div className="lab-tools">
+        <button onClick={()=>post('close')} disabled={pending&&!error}>← Lobby</button>
+        <button className="lab-wallet" disabled={locked} onClick={()=>{if(!request.current)setShop(true);}}>
+          Shop · ϟ {fmt.format(s.coins-unshown)}
+          {earned>0&&<b key={last?.id}> +{earned}</b>}
+        </button>
+      </div>
       <div className="lab-title"><small>✦ &nbsp; INGOLSTADT &nbsp; · &nbsp; MDCCCXVIII &nbsp; ✦</small>
         <h1>Frankenstein</h1><strong>{bonus?tr('The experiment','Das Experiment'):tr('The awakening','Die Erweckung')}</strong></div>
       <nav>
@@ -178,7 +240,7 @@ function Machine(){
           act({action:'sound.set',value:String(!s.soundEnabled)});
         }} disabled={locked}>{s.soundEnabled?'♫':'♩'} {tr('Sound','Ton')}</button>
         <button aria-pressed={s.animationsEnabled} disabled={locked} onClick={()=>act({action:'animations.set',value:String(!s.animationsEnabled)})}>FX</button>
-        <button onClick={()=>setRules(true)} disabled={spinning||pending}>{tr('Rules','Regeln')}</button>
+        <button onClick={()=>setRules(true)} disabled={spinning||intro||charging||pending}>{tr('Rules','Regeln')}</button>
       </nav>
     </header>
     <section className="lab-stage">
@@ -190,7 +252,7 @@ function Machine(){
         <p>{bonus?tr('New hits restore 3 pulses','Treffer laden 3 Impulse'):tr('3+ coils anywhere','3+ Spulen im Feld')}</p>
       </aside>
       <div className="lab-cabinet">
-        <div className="lab-grid" data-pulse={bonus?pulse%2:undefined}>
+        <div className="lab-grid" data-charging={charging} data-pulse={bonus?pulse%2:undefined}>
           {seq(5).map(col=><div className="lab-reel" key={col} data-spin={col>=stopped}>
             {col>=stopped&&<div className="lab-tape">{seq(12).map(k=><img alt="" key={k} src={icons[(k+col*4)%9]}/>)}</div>}
             {seq(3).map(row=>{
@@ -200,17 +262,20 @@ function Machine(){
                 {bonus?cells[i]?<div key={cells[i]} className="lab-token">{fmt.format(cells[i])}×</div>:
                   <span className="lab-socket">+</span>:<>
                   <img draggable={false} src={icons[v]} alt={names[v]}/>
+                  {col<stopped&&last?.coinCells.includes(i)&&<b className="lab-coin" aria-label={tr('Lab coin','Labormünze')}>ϟ</b>}
                   {v>=7&&<strong>{v===7?'WILD':tr('COIL','SPULE')}</strong>}</>}
               </div>;
             })}
           </div>)}
           <Current motion={motion} stopped={stopped} line={route} surge={surge} charged={charged}/>
         </div>
+        {outcome!=='idle'&&<div key={last?.id} className="lab-flare" aria-hidden="true"/>}
         {big&&motion&&<div className="lab-celebrate" key={last.id}>
           <small>{last.payout>=50*last.bet?tr('Overload','Überladung'):tr('High voltage','Hochspannung')}</small>
           <b>{fmt.format(last.payout)} cr</b>
         </div>}
-        <div className="lab-message" role="status">{message}</div>
+        <div className="lab-message" role="status">{message}
+          {bonus&&last?' · '+tr('Stake ','Einsatz ')+fmt.format(last.bet)+' cr':''}</div>
       </div>
       <aside className="lab-right">
         <div className="lab-portrait"><img src={icons[6]} alt={names[6]}/></div>
@@ -225,11 +290,12 @@ function Machine(){
         <div><small>{tr('Bet','Einsatz')}</small><strong>{fmt.format(s.bet)}</strong></div>
         <button aria-label={tr("Raise bet","Einsatz erhöhen")} disabled={locked||s.bets[bi+1]===undefined||s.bets[bi+1]>Number(s.bankroll)} onClick={()=>act({action:'bet.set',value:String(s.bets[bi+1])})}>+</button></div>
       <div className="lab-return"><small>{bonus?'Bonus':tr('Total win','Gesamtgewinn')}</small>
-        <strong key={String(total)}>{spinning?'—':fmt.format(total)}</strong></div>
-      <button className="lab-spin" onClick={spin} disabled={pending||spinning||(!bonus&&!affordable)}>{pending||spinning?'•••':label}</button>
-      {bonus&&!complete?<button onClick={()=>{setPulse((last?.pulses.length??1)-1);setSurge(v=>v+1);sound('full');}}>{tr('Reveal all','Auflösen')}</button>:
+        <strong key={String(total)}>{spinning||intro?'—':fmt.format(total)}</strong></div>
+      <button className="lab-spin" onClick={spin} disabled={pending||spinning||intro||charging||(!bonus&&!affordable)}>{spinning||intro?'•••':label}</button>
+      {bonus&&!complete?<button disabled={charging} onClick={()=>{setPulse((last?.pulses.length??1)-1);setSurge(v=>v+1);sound('full');}}>{tr('Reveal all','Auflösen')}</button>:
         <div className="lab-best"><small>{tr('Best win','Rekord')}</small><strong>{fmt.format(s.biggestPayout)}</strong></div>}
     </footer>
+    {shop&&<Shop s={s} close={()=>setShop(false)} buy={()=>{setShop(false);act({action:'bonus.buy'});}}/>}
     {rules&&<Rules s={s} close={()=>setRules(false)}/>}
   </main>;
 }

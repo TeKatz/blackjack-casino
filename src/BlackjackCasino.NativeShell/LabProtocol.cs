@@ -37,7 +37,7 @@ internal static class LabProtocol
                 || !Guid.TryParseExact(session, "D", out _)) return null;
             bool valid = action switch
             {
-                "spin" => parameter is null,
+                "spin" or "bonus.buy" => parameter is null,
                 "bet.set" => decimal.TryParse(parameter, NumberStyles.None,
                     CultureInfo.InvariantCulture, out decimal bet) && Frankenstein.Bets.Contains(bet),
                 "sound.set" or "animations.set" => parameter is "true" or "false",

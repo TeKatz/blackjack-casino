@@ -29,10 +29,12 @@ internal sealed partial class NativeCasinoRuntime
             settings.SoundEnabled, settings.AnimationsEnabled,
             Bankroll = Bankroll.ToString(CultureInfo.InvariantCulture), Bet = labBet,
             Frankenstein.Bets, Frankenstein.Lines, Frankenstein.Paytable,
+            Profile.Frankenstein.Coins, Profile.Frankenstein.AverageBet,
+            Sample = Profile.Frankenstein.RecentBets.Count, Frankenstein.Price, Frankenstein.CoinPercent,
             Profile.Frankenstein.Spins, Profile.Frankenstein.BiggestPayout,
             Last = spin is null ? null : new
             {
-                spin.Id, spin.Bet, spin.Bonus, spin.Payout, spin.Pulses,
+                spin.Id, spin.Purchased, spin.CoinCells, spin.Bet, spin.Bonus, spin.Payout, spin.Pulses,
                 Grid = spin.Grid.Select(s => (int)s).ToArray(),
                 Wins = spin.Wins.Select(w => new { w.Line, w.Count, w.Amount }).ToArray(),
             },
@@ -62,6 +64,14 @@ internal sealed partial class NativeCasinoRuntime
                     var preferences = Preferences.WithPresentation("frankenstein", settings);
                     PlayerStateStore.SaveOrThrow(preferences with { Bankroll = Bankroll }, directory);
                     Preferences = preferences;
+                    break;
+                case "bonus.buy":
+                    if (Profile.Frankenstein.Coins < Frankenstein.Price || Profile.Frankenstein.AverageBet <= 0m)
+                        return (false, "Laboratory bonus unavailable.");
+                    var purchase = ManorPersistence.Clone(Profile);
+                    var feature = Frankenstein.Purchase(purchase.Frankenstein);
+                    CommitLobbyAggregate(Preferences with { Bankroll = Bankroll + feature.Payout }, purchase);
+                    labLast = feature;
                     break;
                 case "spin":
                     if (labBet > Bankroll) return (false, "Insufficient credits.");

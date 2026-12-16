@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "areas": ["frankenstein"],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Frankenstein lab shop and 20 challenges",
+      "titleDe": "Frankenstein bekommt einen Laborshop und 20 Challenges",
+      "description": "Collect lab coins on the reels and spend 120 to start Awakening at the average of your last 100 paid bets. Track coins and bonus records in Statistics.",
+      "descriptionDe": "Sammle Labormünzen auf den Walzen. Für 120 Münzen startest du die Erweckung mit dem Durchschnitt deiner letzten 100 bezahlten Einsätze. Die Statistik zeigt Münzen und Bonusrekorde."
+    },
+    {
+      "category": "improvement",
+      "title": "More time for each pulse",
+      "titleDe": "Mehr Zeit für jeden Impuls",
+      "description": "Bet up to 10,000 credits. Two coils slow the final reel. Wins and losses change the cabinet lighting. Bonus pulses have a short pause and adjusting controls no longer dims the entire console.",
+      "descriptionDe": "Setze bis zu 10.000 Credits. Zwei Spulen bremsen die letzte Walze. Gewinne und Verluste ändern die Beleuchtung. Bonusimpulse haben kurze Pausen. Beim Ändern der Einstellungen bleibt die Konsole stabil."
+    }
+  ]
+}

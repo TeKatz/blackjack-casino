@@ -65,6 +65,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         ChallengeCategory.Nonograms => GameIdentityCatalog.Name("nonograms"),
         ChallengeCategory.Poker => GameIdentityCatalog.Name("texas-holdem"),
         ChallengeCategory.Arcade => "Arcade Games",
+        ChallengeCategory.Frankenstein => GameIdentityCatalog.Name("frankenstein"),
         ChallengeCategory.SunsetRuby => GameIdentityCatalog.Name("indian-ruby"),
         ChallengeCategory.CasinoEmpire => GameIdentityCatalog.Name("casino-empire"),
         ChallengeCategory.MidnightDescent => "Legacy achievements",
@@ -149,7 +150,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         PlayerProfileState profile = controller.Profile;
         StatisticsSnapshot blackjack = profile.LifetimeStatistics;
         SlotStatistics reels = profile.Slots;
-        SlotStatistics lab = profile.Frankenstein;
+        LabStatistics lab = profile.Frankenstein;
         SlotStatistics legacy = profile.LegacyPooledSlots;
         NeonVaultStatistics vault = profile.NeonVault;
         NineLivesStatistics nine = profile.NineLives;
@@ -346,7 +347,28 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 RecordMetric("Encounters won / lost", $"{adventure.EncountersWon:N0} / {adventure.EncountersLost:N0}"),
                 RecordMetric("Blackjack / five-of-a-kind victories", $"{adventure.BlackjackWins:N0} / {adventure.FiveOfAKindWins:N0}")),
             Slot("midnight-reels", "Midnight Reels", reels),
-            Slot("frankenstein", "Frankenstein", lab),
+            Game("frankenstein", "Frankenstein", "slots", lab.NetProfit,
+                RecordMetric("Spins", RecordNumber(lab.Spins)),
+                RecordMetric("Winning spins", RecordNumber(lab.Wins)),
+                RecordMetric("Biggest payout", RecordMoney(lab.BiggestPayout)),
+                RecordMetric("Lab coin balance", RecordNumber(lab.Coins)),
+                RecordMetric("Reel awakenings", RecordNumber(lab.Triggers)),
+                RecordMetric("Purchased awakenings", RecordNumber(lab.Purchases)),
+                RecordMetric("Spin win rate", RecordPercent(lab.Wins, lab.Spins)),
+                RecordMetric("Pushes", RecordNumber(lab.Pushes)),
+                RecordMetric("Losing spins", RecordNumber(Math.Max(0, lab.Spins - lab.Wins - lab.Pushes))),
+                RecordMetric("Total wagered", RecordMoney(lab.TotalWagered)),
+                RecordMetric("Total returned", RecordMoney(lab.TotalReturned)),
+                RecordMetric("Return / wagered", RecordPercent(lab.TotalReturned, lab.TotalWagered)),
+                RecordMetric("Lab coins collected", RecordNumber(lab.EarnedCoins)),
+                RecordMetric("Lab coins spent", RecordNumber(lab.SpentCoins)),
+                RecordMetric("Most coins per spin", RecordNumber(lab.MostCoins)),
+                RecordMetric("Shop bonus stake", RecordMoney(lab.AverageBet)),
+                RecordMetric("Purchased bonus payouts", RecordMoney(lab.PurchasedReturns)),
+                RecordMetric("Best awakening", RecordMoney(lab.BestBonus)),
+                RecordMetric("Charged cells", RecordNumber(lab.ChargedCells)),
+                RecordMetric("Best charge", $"{lab.BestBoard}/15"),
+                RecordMetric("Full boards", RecordNumber(lab.FullBoards))),
             Game("midnight-manor", "The Hollow Manor", "slots", manor.NetProfit,
                 RecordMetric("Paid spins", RecordNumber(manor.PaidSpins)),
                 RecordMetric("Free spins", RecordNumber(manor.FreeSpins)),

@@ -84,11 +84,18 @@ public sealed class SlotProgression(ProgressionService progression)
 
     public ProgressionAward Process(LabSpin spin)
     {
+        if (spin.Purchased) return ProgressionAward.None;
         var stats = progression.State.Frankenstein;
         var award = ProcessCore(stats, spin.Id, spin.CompletedAt, spin.Bet, spin.Payout, spin.Payout - spin.Bet);
-        if (award != ProgressionAward.None)
-            stats.AdaptiveBalance = AdaptiveSlotBalanceService.Record(
-                stats.AdaptiveBalance ?? new(), spin.Bet, spin.Natural, spin.Payout);
+        if (award == ProgressionAward.None) return award;
+        stats.AdaptiveBalance = AdaptiveSlotBalanceService.Record(
+            stats.AdaptiveBalance ?? new(), spin.Bet, spin.Natural, spin.Payout);
+        stats.RecentBets.Add(spin.Bet);
+        if (stats.RecentBets.Count > 100) stats.RecentBets.RemoveAt(0);
+        stats.Coins += spin.CoinCells.Length;
+        stats.EarnedCoins += spin.CoinCells.Length;
+        stats.MostCoins = Math.Max(stats.MostCoins, spin.CoinCells.Length);
+        stats.RecordBoard(spin);
         return award;
     }
 

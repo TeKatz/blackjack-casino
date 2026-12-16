@@ -24,6 +24,47 @@ public static class ExpandedChallengeCatalog
         void Add(string id, ChallengeCategory category, string name, string description, string de, string descriptionDe,
             decimal goal, long coins, Func<PlayerProfileState, decimal> read, bool endgame = false, string? reward = null) =>
             entries.Add(id, new(new(id, category, name, description, ChallengeMetric.Expanded, goal, coins, endgame, reward), de, descriptionDe, read));
+        Add("lab-spins-1", ChallengeCategory.Frankenstein, "First Spark", "Complete a paid spin.",
+            "Erster Funke", "Schließe eine bezahlte Drehung ab.", 1, 50, p => p.Frankenstein.Spins);
+        Add("lab-spins-100", ChallengeCategory.Frankenstein, "Lab Journal", "Complete 100 paid spins.",
+            "Laborjournal", "Schließe 100 bezahlte Drehungen ab.", 100, 125, p => p.Frankenstein.Spins);
+        Add("lab-spins-1000", ChallengeCategory.Frankenstein, "Night Shift", "Complete 1,000 paid spins.",
+            "Nachtschicht", "Schließe 1.000 bezahlte Drehungen ab.", 1000, 650, p => p.Frankenstein.Spins);
+        Add("lab-spins-5000", ChallengeCategory.Frankenstein, "The Modern Prometheus", "Complete 5,000 paid spins.",
+            "Der moderne Prometheus", "Schließe 5.000 bezahlte Drehungen ab.", 5000, 1800, p => p.Frankenstein.Spins, true);
+        Add("lab-wins-10", ChallengeCategory.Frankenstein, "Positive Charge", "Finish 10 paid spins in profit.",
+            "Positive Ladung", "Erziele bei 10 Drehungen einen Nettogewinn.", 10, 100, p => p.Frankenstein.Wins);
+        Add("lab-wins-100", ChallengeCategory.Frankenstein, "Stable Current", "Finish 100 paid spins in profit.",
+            "Stabiler Strom", "Erziele bei 100 Drehungen einen Nettogewinn.", 100, 450, p => p.Frankenstein.Wins);
+        Add("lab-wins-500", ChallengeCategory.Frankenstein, "Perpetual Motion", "Finish 500 paid spins in profit.",
+            "Perpetuum mobile", "Erziele bei 500 Drehungen einen Nettogewinn.", 500, 1200, p => p.Frankenstein.Wins, true);
+        Add("lab-coins-25", ChallengeCategory.Frankenstein, "Copper Collector", "Collect 25 lab coins.",
+            "Kupfersammler", "Sammle 25 Labormünzen.", 25, 75, p => p.Frankenstein.EarnedCoins);
+        Add("lab-coins-250", ChallengeCategory.Frankenstein, "Research Grant", "Collect 250 lab coins.",
+            "Forschungsgeld", "Sammle 250 Labormünzen.", 250, 300, p => p.Frankenstein.EarnedCoins);
+        Add("lab-coins-1500", ChallengeCategory.Frankenstein, "Treasury of Ingolstadt", "Collect 1,500 lab coins.",
+            "Schatz von Ingolstadt", "Sammle 1.500 Labormünzen.", 1500, 1250, p => p.Frankenstein.EarnedCoins, true);
+        Add("lab-shower-3", ChallengeCategory.Frankenstein, "Coin Shower", "Find 3 lab coins in one spin.",
+            "Münzregen", "Finde 3 Labormünzen bei einer Drehung.", 3, 150, p => p.Frankenstein.MostCoins);
+        Add("lab-shower-4", ChallengeCategory.Frankenstein, "Magnetic Field", "Find 4 lab coins in one spin.",
+            "Magnetfeld", "Finde 4 Labormünzen bei einer Drehung.", 4, 500, p => p.Frankenstein.MostCoins);
+        Add("lab-natural-1", ChallengeCategory.Frankenstein, "A Sign of Life", "Trigger Awakening on the reels.",
+            "Ein Lebenszeichen", "Starte die Erweckung über die Walzen.", 1, 100, p => p.Frankenstein.Triggers);
+        Add("lab-natural-15", ChallengeCategory.Frankenstein, "Lightning Rod", "Trigger 15 Awakenings on the reels.",
+            "Blitzableiter", "Starte 15 Erweckungen über die Walzen.", 15, 400, p => p.Frankenstein.Triggers);
+        Add("lab-natural-100", ChallengeCategory.Frankenstein, "Storm Chaser", "Trigger 100 Awakenings on the reels.",
+            "Sturmjäger", "Starte 100 Erweckungen über die Walzen.", 100, 1500, p => p.Frankenstein.Triggers, true);
+        Add("lab-shop-1", ChallengeCategory.Frankenstein, "Special Order", "Buy an Awakening in the lab shop.",
+            "Sonderbestellung", "Kaufe eine Erweckung im Laborshop.", 1, 150, p => p.Frankenstein.Purchases);
+        Add("lab-shop-10", ChallengeCategory.Frankenstein, "Experiments on Demand", "Buy 10 Awakenings in the lab shop.",
+            "Versuchsreihe", "Kaufe 10 Erweckungen im Laborshop.", 10, 1000, p => p.Frankenstein.Purchases, true);
+        Add("lab-cells-100", ChallengeCategory.Frankenstein, "Power Grid", "Charge 100 cells across bonuses.",
+            "Stromnetz", "Lade insgesamt 100 Bonusfelder auf.", 100, 350, p => p.Frankenstein.ChargedCells);
+        Add("lab-board-10", ChallengeCategory.Frankenstein, "High Voltage", "Charge 10 cells in one bonus.",
+            "Hochspannung", "Lade in einem Bonus 10 Felder auf.", 10, 500, p => p.Frankenstein.BestBoard);
+        Add("lab-board-13", ChallengeCategory.Frankenstein, "Overdrive", "Charge 13 cells in one bonus.",
+            "Überlastung", "Lade in einem Bonus 13 Felder auf.", 13, 1500, p => p.Frankenstein.BestBoard, true);
+
         void Billiards(string fact, string english, string german, int[] goals)
         {
             foreach (int goal in goals)

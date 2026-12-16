@@ -1,6 +1,6 @@
 # Permanent Challenge expansion
 
-The unified registry contains 875 permanent challenge definitions, including retained historical goals. The original expansion added six previously missing areas (Roulette, Sunset Ruby, Casino Empire, Scratchcards, Midnight Descent, Collection Album), additional skill goals and a Mastery category are included. Ten exclusive, non-shop titles use existing title presentation variants. All new challenge names and descriptions are available in German and English.
+The unified registry includes 20 bilingual Frankenstein challenges alongside the other permanent and retained historical goals. The original expansion added six previously missing areas (Roulette, Sunset Ruby, Casino Empire, Scratchcards, Midnight Descent, Collection Album), additional skill goals and a Mastery category are included. Ten exclusive, non-shop titles use existing title presentation variants. All new challenge names and descriptions are available in German and English.
 
 ## Progress and compatibility
 
