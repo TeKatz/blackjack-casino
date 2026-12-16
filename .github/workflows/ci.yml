@@ -37,6 +37,7 @@ jobs:
       regression: ${{ steps.scope.outputs.regression }}
       migration: ${{ steps.scope.outputs.migration }}
       test_mode: ${{ steps.scope.outputs.test_mode }}
+      manor_rebuild: ${{ steps.scope.outputs.manor_rebuild }}
       test_areas: ${{ steps.scope.outputs.test_areas }}
       frontend_tests: ${{ steps.scope.outputs.frontend_tests }}
       dotnet_filter: ${{ steps.scope.outputs.dotnet_filter }}
@@ -59,10 +60,10 @@ jobs:
           python3 - <<'PY'
           import os, re, subprocess, json, sys
           sys.path.insert(0, 'tools')
-          from smart_ci import documentation_only, plan
+          from smart_ci import documentation_only, plan, smoke_impact, validation_flags
           build = True
           balance = True
-          regression = migration = True
+          regression = migration = manor_rebuild = True
           selection = plan([], True)
           try:
               event = os.environ["EVENT"]
@@ -73,6 +74,7 @@ jobs:
                       subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", before], check=True)
                   paths = subprocess.check_output(["git", "diff", "--no-renames", "--name-only", "-z", before, after]).decode("utf-8").split("\0")
                   paths = [path for path in paths if path]
+                  comparison_base = before
                   # A documentation-only push must not skip unpublished code after an
                   # earlier failed/superseded release. Compare to the published SHA.
                   if os.environ["DEVELOPMENT"] == "true":
@@ -83,32 +85,25 @@ jobs:
                           raise ValueError("No exact published Development SHA")
                       if subprocess.call(["git", "cat-file", "-e", published + "^{commit}"], stderr=subprocess.DEVNULL):
                           subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", published], check=True)
+                      comparison_base = published
                       paths = [path for path in subprocess.check_output(
                           ["git", "diff", "--no-renames", "--name-only", "-z", published, after]).decode("utf-8").split("\0") if path]
                   # Only unambiguously non-packaged documentation may skip Windows.
                   build = not paths or not all(documentation_only(path) for path in paths)
-                  balance = build and (not paths or any(
-                      path.startswith(("src/BlackjackCasino.Core/Gambit/", "tools/GambitBalanceLab/")) or
-                      path in (".github/workflows/gambit-balance-lab.yml", ".github/workflows/ci.yml",
-                               "Directory.Build.props", "Directory.Packages.props", "global.json")
-                      for path in paths))
-                  # Full on integration/manual runs; Development normally uses the packaged fast smoke.
+                  # Independent gates: full unit-test selection alone does not
+                  # invalidate an exact Godot export or require migration/balance.
                   full = (os.environ['DEVELOPMENT'] != 'true' or os.environ['FULL_REGRESSION'] == 'true' or event == 'workflow_dispatch')
-                  migration = full or any(
-                      path.startswith(('tools/NativeMigrationDiagnostics/', 'src/BlackjackCasino.Updater/', 'src/BlackjackCasino.CompatLauncher/')) or
-                      (path.startswith('src/') and re.search(r'Migration|Persistence|Profile|PlayerState|Store|Save|Updater|PackageInstaller|PackageDownloader', path, re.I)) or
-                      path in ('Directory.Build.props', 'Directory.Packages.props', 'global.json', 'HostSharedSources.props')
-                      for path in paths)
-                  regression = full or any(
-                      path.startswith('src/BlackjackCasino.NativeShell/') and (path.endswith(('NativeShellForm.cs', 'NativeShellForm.Bridge.cs', 'NativeShellForm.Navigation.cs', 'NativeShellForm.Recovery.cs', 'NativeShellForm.ResolutionPreview.cs', 'Program.cs')) or '/NativeHostMigration' in path or '/NativeProfileManager' in path)
-                      or path.startswith('src/BlackjackCasino.Core/Hosting/') or path.startswith('frontend/src/bridge/')
-                      for path in paths)
-                  selection = plan(paths, full or regression or migration)
+                  balance, regression, migration, manor_rebuild = validation_flags(paths, full)
+                  balance = build and balance
+                  smoke_areas = smoke_impact(paths, comparison_base, after)
+                  if smoke_areas:
+                      print("Reviewed WebView2 smoke regions:", ", ".join(sorted(smoke_areas)))
+                  selection = plan(paths, full or regression or migration, smoke_areas)
                   if selection['mode'] == 'full' and build:
-                      balance = regression = migration = True
+                      regression = True
           except Exception as error:
               print(f"Change classification unavailable: {error}; running full validation")
-              build = balance = regression = migration = True
+              build = balance = regression = migration = manor_rebuild = True
               selection = plan([], True)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               print(f"build={str(build).lower()}", file=output)
@@ -116,6 +111,7 @@ jobs:
               print(f"regression={str(regression).lower()}", file=output)
               print(f"migration={str(migration).lower()}", file=output)
               print(f"test_mode={selection['mode']}", file=output)
+              print(f"manor_rebuild={str(manor_rebuild).lower()}", file=output)
               print('test_areas=' + ','.join(selection['groups']), file=output)
               print('frontend_tests=' + json.dumps(selection['frontend']), file=output)
               print('dotnet_filter=' + selection['dotnet_filter'], file=output)
@@ -126,7 +122,7 @@ jobs:
               print(selection['reason'] + '; areas: ' + ', '.join(selection['groups']), file=summary)
               print('Selected frontend test files: ' + (str(len(selection['frontend'])) if selection['mode'] == 'selective' else 'all'), file=summary)
               print('Excluded .NET test classes: ' + str(selection['excluded_dotnet_classes']), file=summary)
-          print(f"Windows build: {build}; Gambit simulation: {balance}; full WebView2 regression: {regression}; migration rehearsal: {migration}")
+          print(f"Windows build: {build}; Gambit simulation: {balance}; full WebView2 regression: {regression}; migration rehearsal: {migration}; fresh Manor export: {manor_rebuild}")
           PY
 
       - name: Smart CI selection and export-cache safety self-check
@@ -189,10 +185,10 @@ jobs:
         env:
           CACHE_KEY: ${{ steps.manor-cache.outputs.cache-primary-key }}
           CACHE_HIT: ${{ steps.manor-cache.outputs.cache-hit }}
-          TEST_MODE: ${{ needs.repository-contract.outputs.test_mode }}
+          MANOR_REBUILD: ${{ needs.repository-contract.outputs.manor_rebuild }}
         run: |
           $reuse = $false
-          if ($env:CACHE_HIT -eq 'true' -and $env:TEST_MODE -eq 'selective') {
+          if ($env:CACHE_HIT -eq 'true' -and $env:MANOR_REBUILD -eq 'false') {
             python tools/smart_ci.py --restore (Join-Path $env:RUNNER_TEMP 'casino-manor-web-cache') frontend/dist/manor3d $env:CACHE_KEY
             $reuse = $LASTEXITCODE -eq 0
             if (!$reuse) { Write-Warning 'Godot cache invalid; rebuilding the export.' }
