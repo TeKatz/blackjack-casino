@@ -46,32 +46,18 @@
  color:#ffeabe;margin:10px 0 6px;text-shadow:0 4px 12px #000c;overflow-wrap:anywhere;}
 .account-player-title{font:bold clamp(14px,1.2vw,19px) Georgia,serif;filter:drop-shadow(0 0 8px #ca9a4a40);}
 .account-identity-ornament{margin-top:17px;color:#cda863;letter-spacing:.06em;font-size:14px;}
-.prestige-seal{position:relative;display:inline-flex;align-items:center;justify-content:center;
- flex:none;isolation:isolate;filter:drop-shadow(0 7px 9px #000b);}
-.prestige-seal--large{width:117px;height:148px;}
-.prestige-seal__plate{display:flex;position:relative;flex-direction:column;align-items:center;justify-content:center;
- width:84%;height:79%;padding:8px 2px 0;
- color:#ffefb6;background:linear-gradient(138deg,#d0ac6882,#442521 33%,#261a24 66%,#8e5b2b);
- clip-path:polygon(10% 0,90% 0,100% 12%,95% 75%,50% 100%,5% 75%,0 12%);
- box-shadow:inset 0 0 20px #0009;}
-.prestige-seal__plate::before{content:"";position:absolute;inset:4px;z-index:-1;
- clip-path:inherit;background:radial-gradient(ellipse at 50% 18%,#654e44,#23151e 76%);}
-.prestige-seal__crown{position:absolute;z-index:2;top:0;left:0;right:0;text-align:center;
- font:normal 34px Georgia,serif;color:#ffe09b;text-shadow:0 2px 2px #583821,0 0 10px #eeae58;}
-.prestige-seal__label{font:700 9px/1 "Segoe UI",sans-serif;letter-spacing:.13em;color:#f3cf90;margin-bottom:4px;}
-.prestige-seal__plate b{font:normal 47px/1 Georgia,serif;color:#ffe4a4;
- text-shadow:0 2px 0 #493124,0 0 18px #f5b758ba;}
-.prestige-seal__laurel{position:absolute;bottom:0;color:#e2bb70;font-size:25px;text-shadow:0 0 11px #f5bc62;}
-.prestige-seal--compact{width:48px;height:49px;min-width:48px!important;margin-left:5px;}
-.prestige-seal--compact .prestige-seal__crown{font-size:17px;top:-2px;}
-.prestige-seal--compact .prestige-seal__plate{width:84%;height:78%;padding:8px 2px 3px;
- background:linear-gradient(140deg,#cba45c,#3c2a28 25%,#241820 78%,#b68b4d);}
-.prestige-seal--compact .prestige-seal__plate b{font:bold 17px/1 Georgia,serif;}
-.prestige-seal--ceremony{width:155px;height:186px;}
-.prestige-seal--ceremony .prestige-seal__plate b{font-size:65px;}
-.prestige-seal--ceremony .prestige-seal__crown{font-size:42px;}
-.prestige-seal--ceremony .prestige-seal__label{font-size:11px;}
-.profile-widget .prestige-seal--compact{flex:0 0 48px;}
+.prestige-seal{position:relative;display:inline-grid;place-items:center;flex:none;isolation:isolate;aspect-ratio:1;filter:drop-shadow(0 3px 5px #0009);vertical-align:middle}
+.prestige-seal--compact{width:48px;height:48px;min-width:48px}
+.prestige-seal--large{width:124px;height:124px}
+.prestige-seal--ceremony{width:184px;height:184px}
+.prestige-medal-art{position:absolute;inset:0;width:100%;height:100%;display:block}
+.prestige-medal-copy{position:relative;display:grid;justify-items:center;gap:3px;line-height:1;text-shadow:0 2px 3px #000}
+.prestige-medal-copy b{font:700 33px/1 Georgia,serif;color:inherit;letter-spacing:-.06em}
+.prestige-medal-copy small{font:700 8px/1 "Segoe UI",sans-serif;letter-spacing:.13em;color:inherit}
+.prestige-seal--compact .prestige-medal-copy b{font-size:15px;letter-spacing:-.05em}
+.prestige-seal--ceremony .prestige-medal-copy b{font-size:49px}
+.prestige-seal--ceremony .prestige-medal-copy small{font-size:10px}
+.profile-widget .prestige-seal--compact{flex:0 0 48px;margin-left:5px}
 .account-ascend-card{display:grid;grid-template-columns:minmax(0,1fr) clamp(165px,17vw,250px);
  min-width:0;position:relative;overflow:hidden;padding:19px 24px 16px 24px;
  border-radius:90px 18px 18px 90px;border-left:1px solid #b58b498a;
@@ -263,3 +249,40 @@
 [data-reduced=true] .account-ascend-art *,[data-reduced=true] .account-ceremony-modal *,
 [data-reduced=true] .account-ceremony-reveal::before,[data-reduced=true] .account-ceremony-reveal::after{
  animation:none!important;transition:none!important;}
+
+/* Profile composition: independent identity, milestone and lower dashboard panels. */
+.premium-account .account-identity-stage{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;min-height:0;border:0;background:none;box-shadow:none;border-radius:0}
+.premium-account .account-identity-stage::before{display:none}
+.premium-account .account-identity-core{min-height:224px;border:1px solid #b48b4c;border-radius:16px;padding:24px;gap:20px;box-shadow:0 8px 20px #0006}
+.premium-account .account-identity-text{flex:0 1 54%;max-width:54%}
+.premium-account .account-portrait-showcase{flex-basis:clamp(100px,9vw,150px);width:clamp(100px,9vw,150px)}
+.account-current-rank{display:flex;align-items:center;gap:9px;margin-top:12px;color:#ead8ae;font-size:12px}
+.account-current-rank .prestige-seal{width:42px;height:42px;min-width:42px}
+.account-current-rank .prestige-medal-copy b{font-size:14px}
+.premium-account .boutique-equipped-banner{margin-top:5px;color:#e5d9bb}
+.premium-account .account-ascend-card{grid-template-columns:minmax(0,1fr) clamp(96px,10vw,148px);gap:12px;padding:22px;border:1px solid #a68b56;border-radius:16px;background:radial-gradient(ellipse at 90% 50%,#b8955026,transparent 58%),linear-gradient(135deg,#142e26,#101d1c);box-shadow:0 8px 20px #0006}
+.premium-account .account-ascend-art{min-height:0;align-self:center}
+.premium-account .account-ascend-art::before{background:radial-gradient(circle,#e8ca7433,transparent 70%);filter:none}
+.premium-account .account-ascend-art .prestige-seal{transform:none;width:min(100%,124px);height:auto;filter:drop-shadow(0 5px 8px #0008)}
+.premium-account .account-level-goal{max-width:none}
+.account-lower-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch}
+.premium-account .boutique-account-membership{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:center;margin:0;padding:22px;min-width:0;border-radius:16px}
+.account-membership-display{display:grid;place-items:center;min-width:0}
+.premium-account .boutique-account-membership .boutique-member-card{width:100%;max-width:440px;justify-self:center}
+.premium-account .boutique-member-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}
+.premium-account .boutique-member-facts>div{padding:7px 8px}
+.premium-account .boutique-membership-copy{min-width:0}
+.premium-account .boutique-membership-copy .boutique-shop-link{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;min-height:38px;padding:8px 13px;border:1px solid #b29a6582;border-radius:8px;background:linear-gradient(145deg,#24513b,#102c24);color:#f8deab;font-size:12px;cursor:pointer}
+.premium-account .boutique-shop-link:hover,.premium-account .boutique-shop-link:focus-visible{border-color:#f5d591;background:#29583e}
+.premium-account .boutique-shop-link strong{font:600 12px/1.3 "Segoe UI",sans-serif}
+.premium-account .account-progression{padding:20px;min-width:0}
+.premium-account .account-route-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.premium-account .account-route-card{min-height:86px;padding:8px 10px}
+.premium-account .account-route-art{height:38px;font-size:32px}
+.premium-account .account-route-card strong{font-size:clamp(12px,.9vw,16px);max-width:100%;overflow-wrap:anywhere}
+.premium-account .account-route-arrow{font-size:17px;right:6px;bottom:4px}
+.premium-account .account-options-toggle{min-width:0;width:100%;min-height:40px;padding:7px 12px;margin-top:10px;font-size:15px}
+@media(min-width:2100px){.premium-account .account-identity-core{min-height:260px}.premium-account .account-route-card{min-height:104px}.premium-account .account-route-art{height:48px;font-size:40px}}
+@media(max-width:1450px){.account-lower-grid{grid-template-columns:1fr}.premium-account .boutique-account-membership{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.premium-account .account-route-grid{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media(max-width:1100px){.premium-account .account-identity-stage{grid-template-columns:1fr}.premium-account .account-route-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:680px){.premium-account .boutique-account-membership{grid-template-columns:1fr}.premium-account .account-identity-core{padding:15px;gap:12px;flex-wrap:nowrap}.premium-account .account-identity-text{flex:1;max-width:none}.premium-account .account-ascend-card{padding:14px;grid-template-columns:minmax(0,1fr) 82px}.premium-account .account-route-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

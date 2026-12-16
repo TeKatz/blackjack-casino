@@ -41,6 +41,9 @@ describe('Player Profile presentation',()=>{
  it('keeps the shared header prestige crest compact',()=>{
    const html=renderToStaticMarkup(<PrestigeMark prestige={3} size="compact"/>);
    expect(html).toContain('prestige-seal--compact');
+   expect(html).toContain('prestige-medal-art');
+   expect(html).toContain('data-prestige-rank="3"');
+   expect(html).not.toContain('prestige-seal__plate');
    expect(html).toContain('P3');
  });
 });

@@ -17,15 +17,23 @@ type Props={
 };
 type Ceremony='confirm'|'ascending'|'complete'|null;
 
-/** Shared readable, high-contrast prestige heraldry for the profile and the lobby header. */
+/** Shared minted prestige medallion; rank remains readable at every size. */
 export function PrestigeMark({prestige,size='large'}:{prestige:number;size?:'compact'|'large'|'ceremony'}){
- return <span className={'prestige-seal prestige-seal--'+size} aria-label={'Prestige '+prestige}>
-   <span className="prestige-seal__crown" aria-hidden="true">♛</span>
-   <span className="prestige-seal__plate">
-     {size!=='compact'&&<span className="prestige-seal__label">PRESTIGE</span>}
-     <b>P{prestige}</b>
-   </span>
-   {size!=='compact'&&<span className="prestige-seal__laurel" aria-hidden="true">✦</span>}
+ const rank=Math.max(0,Math.floor(prestige));
+ const finishes=['#a6b9b1','#c99b73','#c9d8e1','#e6c17c','#9ad9c4','#d4b8ff'];
+ const finish=finishes[Math.min(rank,5)];
+ return <span className={'prestige-seal prestige-seal--'+size} data-prestige-rank={rank} aria-label={'Prestige '+prestige} style={{color:finish}}>
+   <svg className="prestige-medal-art" viewBox="0 0 120 120" aria-hidden="true">
+     <path d="M60 2L83 8 103 25 116 48 116 72 103 95 83 112 60 118 37 112 17 95 4 72 4 48 17 25 37 8Z" fill="#101c21" stroke="currentColor" strokeWidth="2"/>
+     <circle cx="60" cy="60" r="51" fill="none" stroke="currentColor" strokeWidth="5" opacity=".42"/>
+     <circle cx="60" cy="60" r="46" fill="#142b2b" stroke="currentColor" strokeWidth="1.5"/>
+     <circle cx="60" cy="60" r="42" fill="none" stroke="currentColor" strokeDasharray="1 3" opacity=".65"/>
+     {Array.from({length:12},(_,i)=><path key={i} d="M60 6l3 5-3 5-3-5Z" fill="currentColor" opacity={i%3===0?1:.42} transform={'rotate('+i*30+' 60 60)'}/>)}
+     <path d="M60 19l7 8-7 8-7-8Z" fill="currentColor"/>
+     <path d="M34 88Q60 102 86 88M28 84l6 4-2-8m60 4-6 4 2-8" fill="none" stroke="currentColor" strokeWidth="1.5"/>
+     {Array.from({length:Math.min(rank,5)},(_,i)=><circle key={i} cx={60+(i-(Math.min(rank,5)-1)/2)*9} cy="91" r="2.5" fill="currentColor"/>)}
+   </svg>
+   <span className="prestige-medal-copy"><b>P{prestige}</b>{size!=='compact'&&<small>PRESTIGE</small>}</span>
  </span>;
 }
 
@@ -93,10 +101,9 @@ export function ModernAccount({data,loaded,language,pending,notice,prestigeOutco
        <span className="account-kicker">{de?'MITGLIED DER MIDNIGHT CLUB':'THE MIDNIGHT CLUB MEMBER'}</span>
        <h2>{data.displayName}</h2>
        <div className="account-player-title">{title}</div>
-       <div className="account-identity-ornament" aria-hidden="true">✦ ───── ✦</div>
+       <div className="account-current-rank"><PrestigeMark prestige={data.prestige} size="compact"/><span>{de?'Aktueller Rang':'Current rank'}</span></div>
        <small className="boutique-equipped-banner">{boutiqueDesignName(data.bannerVariant)}</small>
      </div>
-     <PrestigeMark prestige={data.prestige}/>
    </div>
    <div className={'account-ascend-card '+(eligible?'is-eligible':'is-locked')}>
      <div className="account-ascend-copy">
@@ -122,12 +129,7 @@ export function ModernAccount({data,loaded,language,pending,notice,prestigeOutco
          </div>}
      </div>
      <div className="account-ascend-art" aria-hidden="true">
-       <span className="account-art-orbit account-art-orbit--outer"/>
-       <span className="account-art-orbit account-art-orbit--inner"/>
-       <PrestigeMark prestige={nextPrestige} size="ceremony"/>
-       <span className="account-art-pedestal"/>
-       <span className="account-art-spark account-art-spark--one">✦</span>
-       <span className="account-art-spark account-art-spark--two">✧</span>
+       <PrestigeMark prestige={nextPrestige} size="large"/>
      </div>
    </div>
  </section>
@@ -139,6 +141,7 @@ export function ModernAccount({data,loaded,language,pending,notice,prestigeOutco
        <span className="account-stat-copy"><small>{label}</small><strong>{value}</strong></span>
      </article>)}
  </section>
+ <div className="account-lower-grid">
  <section className="account-panel boutique-account-membership" aria-label={de?'Clubmitgliedschaft':'Club membership'}>
    <div className="boutique-membership-copy">
      <span className="account-kicker">THE MIDNIGHT CLUB / {de?'MITGLIEDSCHAFT':'MEMBERSHIP'}</span>
@@ -150,9 +153,9 @@ export function ModernAccount({data,loaded,language,pending,notice,prestigeOutco
        <div><dt>{de?'Spielzeit':'Playtime'}</dt><dd>{data.playtime}</dd></div>
        <div><dt>{de?'Sammlung':'Collection'}</dt><dd>{data.ownedCosmetics} {de?'Designs':'cosmetics'}</dd></div>
      </dl>
-     <button type="button" className="account-route-card boutique-shop-link" onClick={()=>onRoute('shop')}><span aria-hidden="true">◇</span><strong>{de?'Designs entdecken':'Explore designs'}</strong><span aria-hidden="true">›</span></button>
+     <button type="button" className="boutique-shop-link" onClick={()=>onRoute('shop')}><span aria-hidden="true">◇</span><strong>{de?'Designs entdecken':'Explore designs'}</strong><span aria-hidden="true">›</span></button>
    </div>
-   <MemberCardArt variant={data.memberCardVariant} name={data.displayName} level={data.level} prestige={data.prestige}/>
+   <div className="account-membership-display"><MemberCardArt variant={data.memberCardVariant} name={data.displayName} level={data.level} prestige={data.prestige}/></div>
  </section>
  <section className="account-progression account-panel">
    <header className="account-section-header">
@@ -181,6 +184,7 @@ export function ModernAccount({data,loaded,language,pending,notice,prestigeOutco
      <span aria-hidden="true">›</span>
    </button>
  </section>
+ </div>
  {detailsOpen&&<section id="account-data-options" className="account-panel account-data-options">
    <div><span className="account-kicker">{de?'LOKALE SPEICHERDATEN':'LOCAL PLAYER DATA'}</span>
      <h2>{de?'Deine Daten verwalten':'Manage your player data'}</h2>
