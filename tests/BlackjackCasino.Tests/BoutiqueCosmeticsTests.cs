@@ -14,6 +14,7 @@ public sealed class BoutiqueCosmeticsTests
         Assert.Equal(49, items.Select(c => c.Id).Distinct().Count());
         Assert.Equal(45, items.Count(c => c.ShopAvailable));
         Assert.Equal(15, items.Count(c => c.ShopAvailable && c.Kind == CosmeticKind.ProfileBanner));
+        Assert.Equal("The Hollow Manor", items.Single(c => c.Id == "banner-manor").Name);
         Assert.All(items.Where(c => c.ShopAvailable), c => {
             Assert.True(c.Price > 0);
             Assert.Equal(0, c.RequiredPrestige);

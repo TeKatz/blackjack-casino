@@ -209,9 +209,10 @@ export function BannerArt({variant,motion=false,backdrop=false}:{variant?:string
 export function MemberCardArt({variant,name,level,prestige}:{variant?:string;name:string;level?:number;prestige?:number}){
  const theme=boutiqueTheme(variant),p=palettes[theme];
  const premium=['obsidian','amethyst','sakura','neon'].includes(theme);
+ const emblems:Partial<Record<Theme,string>>={linen:'◇',walnut:'◆',marble:'Ⅿ',jade:'✧',velvet:'♥',sapphire:'✦',obsidian:'♛',amethyst:'◈',sakura:'✿',neon:'⬡'};
  return <div className="boutique-member-card" data-card-finish={theme} data-card-quality={premium?'signature':'heritage'} style={{'--boutique-a':p.dark,'--boutique-b':p.light,'--boutique-c':p.accent,'--boutique-grain':grain[theme]} as CSSProperties}>
   <div className="boutique-card-pattern" aria-hidden="true"><BoutiqueScene theme={theme} p={p} card/></div>
-  <div className="boutique-card-brand"><span>THE MIDNIGHT CLUB<small>MEMBER EDITION</small></span><b aria-hidden="true">♠</b></div>
+  <div className="boutique-card-brand"><span>THE MIDNIGHT CLUB<small>MEMBER EDITION</small></span><b aria-hidden="true">{emblems[theme]??'♠'}</b></div>
   <div className="boutique-card-chip" aria-hidden="true"><svg viewBox="0 0 38 29"><rect x="1" y="1" width="36" height="27" rx="5" fill="currentColor"/><path d="M1 9h11l4 4v3l-4 4H1m36-11H26l-4 4v3l4 4h11M16 1v6l3 3 3-3V1m-6 27v-6l3-3 3 3v6" stroke="#382a26" strokeWidth="1.25" fill="none"/></svg></div>
   <div className="boutique-card-name" title={name}>{name}</div>
   <div className="boutique-card-footer"><small>{p.name}</small>{level!==undefined&&<small>LV {level} · P{prestige??0}</small>}<span aria-hidden="true">✦</span></div>

@@ -27,10 +27,10 @@ export function BoutiqueScene({theme,p,card=false}:{theme:string;p:Palette;card?
  case 'manor':scene=<><circle cx="288" cy="43" r="38" fill={light}/><g stroke={a} strokeOpacity=".6" fill="#17141e"><path d="M189 180v-67l19-25v-26l17-26 18 26v28l17 15v75zM306 180v-75l15-17V58l17-25 17 25v30l15 19v73z"/><path d="M238 180V91l13-16V58l32-45 32 45v17l13 16v89z" strokeWidth="1.5"/><path d="M257 65l26-39 26 39M249 94l34-29 34 29M263 180v-31q0-15 20-30 20 15 20 30v31z" fill={shade}/><path d="M216 63v-11m122 11v-13M283 14V3" strokeWidth="2"/></g><g className="boutique-motif-motion" fill="#ffd28a" stroke={a}>{[[225,86],[225,131],[283,83],[283,112],[338,83],[338,129]].map(([x,y])=><path key={x+':'+y} d={`M${x-4} ${y+12}v-13l4-7 4 7v13z`}/>)}</g><g fill="#100f17"><path d="M0 180v-30l43-8 42 10 54-13 62 17 54-10 55 14 50-12v32z"/><path d="M178 180v-54l-14-25 14 11-6-38 12 35 17-11-15 23v59z"/></g><path d="M168 151Q228 140 360 159" stroke={l} strokeOpacity=".35" strokeWidth="6" fill="none"/></>;break;
  default:scene=<><g stroke={metal} fill="none">{range(7).map(i=><path key={i} d={`M${190+i*14} 0L${260+i*14} 90 ${190+i*14} 180M${360-i*14} 0L${290-i*14} 90 ${360-i*14} 180`} opacity={.35+i*.08}/>)}</g><path d="M270 89l-30-31q-17 32 10 47l16-3-10 21h28l-10-21 16 3q27-15 10-47z" fill={metal} stroke={l}/></>;
  }
- return <svg className="boutique-scene" data-scene={theme} viewBox={card?'70 0 290 180':'0 34 360 112'} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ return <svg className="boutique-scene" data-scene={theme} viewBox={card?'70 0 290 180':'0 0 360 112'} preserveAspectRatio={card?"xMidYMid slice":"xMaxYMid slice"} aria-hidden="true">
  <defs><linearGradient id={id('metal')} x1="0" y1="0" x2="1" y2="1"><stop stopColor={a}/><stop offset=".32" stopColor={l}/><stop offset=".65" stopColor={a}/><stop offset="1" stopColor={d}/></linearGradient><linearGradient id={id('shade')} x1="0" y1="0" x2="1" y2="1"><stop stopColor={d}/><stop offset="1" stopColor="#0d131e"/></linearGradient><radialGradient id={id('light')}><stop stopColor={l} stopOpacity=".85"/><stop offset="1" stopColor={a} stopOpacity="0"/></radialGradient></defs>
  <rect width="360" height="180" fill={shade}/><ellipse cx="270" cy="80" rx="170" ry="100" fill={light} opacity=".36"/>
- {scene}
- {!card&&<g fill="none" stroke={metal} opacity=".6"><path d="M8 48v-8h32m280 0h32v8M8 132v8h32m280 0h32v-8" strokeWidth="1.6"/><path d="M48 40h144m-144 100h144" opacity=".45"/></g>}
+ <g transform={card?undefined:"translate(57.6 0) scale(.84 .622222)"}>{scene}</g>
+ {!card&&<g fill="none" stroke={metal} opacity=".6"><path d="M8 15V7h32m280 0h32v8M8 97v8h32m280 0h32v-8" strokeWidth="1.6"/><path d="M48 7h144m-144 98h144" opacity=".45"/></g>}
  </svg>;
 }

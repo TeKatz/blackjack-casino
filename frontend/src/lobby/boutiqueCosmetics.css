@@ -102,5 +102,19 @@
 .shop-catalog .shop-detail .shop-catalog-art .boutique-banner[data-animation=on][data-banner=solar] .boutique-motif-motion{animation:boutique-corona 26s linear infinite!important}
 @media(min-width:2100px) and (min-height:1180px){.boutique-account-membership{grid-template-columns:minmax(0,1fr) minmax(0,500px)}.boutique-account-membership .boutique-member-card{width:min(100%,500px)}.boutique-account-membership .boutique-card-brand,.boutique-account-membership .boutique-card-footer small{font-size:clamp(12px,3.8cqw,16px)}.shop-catalog-art>.boutique-member-card{width:min(90%,300px)}}
 @media(max-width:850px){.boutique-account-membership{grid-template-columns:1fr}.boutique-account-membership .boutique-member-card{justify-self:start}}
-@media(prefers-reduced-motion:reduce){.boutique-banner[data-animation=on] .boutique-motif-motion,.shop-catalog .shop-detail .shop-catalog-art .boutique-banner[data-animation=on] .boutique-motif-motion{animation:none!important}}
-[data-reduced=true] .boutique-banner .boutique-motif-motion,[data-reduced=true] .shop-catalog .shop-detail .shop-catalog-art .boutique-banner[data-animation=on] .boutique-motif-motion{animation:none!important}
+@media(prefers-reduced-motion:reduce){.boutique-banner[data-animation=on][data-banner] .boutique-motif-motion,.shop-catalog .shop-detail .shop-catalog-art .boutique-banner[data-animation=on][data-banner] .boutique-motif-motion{animation:none!important}}
+[data-reduced=true] .boutique-banner[data-banner] .boutique-motif-motion,[data-reduced=true] .shop-catalog .shop-detail .shop-catalog-art .boutique-banner[data-animation=on][data-banner] .boutique-motif-motion,[data-reduced=true] .shop-catalog .shop-detail .shop-catalog-art .boutique-banner[data-animation=on] .boutique-banner-light,[data-reduced=true] .boutique-banner .boutique-banner-light{animation:none!important}
+
+/* Card-specific construction rather than recolored identical frames. */
+.boutique-member-card[data-card-finish=walnut] .boutique-card-brand{font-family:Georgia,serif;letter-spacing:.14em}
+.boutique-member-card[data-card-finish=marble] .boutique-card-brand{font-family:Georgia,serif;letter-spacing:.15em}
+.boutique-member-card[data-card-finish=velvet] .boutique-card-name{font-style:italic;letter-spacing:.02em;text-transform:none}
+.boutique-member-card[data-card-finish=sakura] .boutique-card-name{font-weight:400;text-transform:none}
+.boutique-member-card[data-card-finish=obsidian] .boutique-card-brand{letter-spacing:.2em}
+.boutique-member-card[data-card-finish=amethyst] .boutique-card-brand b{transform:rotate(12deg)}
+.boutique-member-card[data-card-finish=neon] .boutique-card-name{font-family:"Segoe UI",sans-serif;font-weight:800;letter-spacing:.12em}
+.boutique-member-card[data-card-finish=neon] .boutique-card-brand b{color:#71efff;text-shadow:0 0 9px #67dbea}
+.boutique-member-card[data-card-finish=sapphire] .boutique-card-chip{color:#c6e8fc}
+.boutique-member-card[data-card-finish=jade] .boutique-card-chip{color:#d8b975}
+.boutique-member-card[data-card-finish=marble] .boutique-card-chip{color:#e4e6ed}
+.boutique-member-card[data-card-finish=amethyst] .boutique-card-chip{color:#d7b8f2}
