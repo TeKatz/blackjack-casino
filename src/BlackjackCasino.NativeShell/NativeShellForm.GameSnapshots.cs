@@ -84,6 +84,14 @@ internal sealed partial class NativeShellForm
                 rubyEpoch.Revision,
                 State = runtime.IndianRubySnapshot(),
             });
+        else if (activeMode == "frankenstein" && labEpoch is not null)
+            Post("frankenstein.snapshot", new
+            {
+                Version = LabProtocol.Version,
+                Session = labEpoch.Id,
+                labEpoch.Revision,
+                State = runtime.LabSnapshot(),
+            });
         else if (activeMode == "neon-vault" && neonEpoch is not null)
             Post("neon-vault.snapshot", new
             {

@@ -1,4 +1,10 @@
 {
+  "frankenstein": {
+    "tile": "/lobby/keyart-formats/frankenstein-tile.svg",
+    "wide": "/lobby/keyart-formats/frankenstein-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
   "blackjack": {
     "tile": "/lobby/keyart-formats/blackjack-tile.svg",
     "wide": "/lobby/keyart-formats/blackjack-wide.svg",

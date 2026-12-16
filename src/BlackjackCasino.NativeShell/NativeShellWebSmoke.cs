@@ -32,7 +32,7 @@ internal static class NativeShellWebSmoke
         var routeAreas = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["blackjack"] = "blackjack", ["roulette"] = "roulette", ["texas-holdem"] = "poker",
-            ["reels"] = "reels", ["indian-ruby"] = "ruby", ["neon-vault"] = "neonvault",
+            ["reels"] = "reels", ["indian-ruby"] = "ruby", ["frankenstein"] = "slots", ["neon-vault"] = "neonvault",
             ["nine-lives"] = "ninelives", ["casino-empire"] = "empire", ["chill-lounge"] = "lounge",
             ["midnight-merge"] = "merge", ["midnight-dice"] = "dice", ["midnight-manor"] = "manor"
         };
@@ -279,7 +279,7 @@ internal static class NativeShellWebSmoke
                     + "if(!state||state.tiles.length!==document.querySelectorAll('.lobby-game').length)return false;"
                     + "const visible=state.tiles.filter(x=>getComputedStyle(x).display!=='none')"
                     + ".map(x=>x.dataset.lobbyId).sort();"
-                    + "const expected=['indian-ruby','midnight-manor','midnight-reels','neon-vault','nine-lives'].sort();"
+                    + "const expected=['frankenstein','indian-ruby','midnight-manor','midnight-reels','neon-vault','nine-lives'].sort();"
                     + "return state.tiles.every(x=>x.isConnected)&&"
                     + "expected.every(id=>visible.includes(id))&&visible.every(id=>id&&state.tiles.some(t=>t.dataset.lobbyId===id));})()");
                 if (filtered != "true")
@@ -652,7 +652,7 @@ internal static class NativeShellWebSmoke
                             }
                             if (!responsive)
                                 throw new InvalidOperationException($"{mode}: missing responsive CSS at {target.Width} × {target.Height}.");
-                            if (!fullRegression && !(scoped && SelectedRoute(mode))) continue;
+                            if (!fullRegression && !(scoped && SelectedRoute(mode)) && mode != "frankenstein") continue;
                             if (mode == "texas-holdem")
                             {
                                 async Task PokerWait(string probe,string label)
@@ -1217,6 +1217,7 @@ internal static class NativeShellWebSmoke
                                 "nine-lives" => (".nine-layout", ".nine-machine-heading h2"),
                                 "neon-vault" => (".vault-layout", ".vault-brand h1"),
                                 "indian-ruby" => (".ruby-main", ".sunset-title"),
+                                "frankenstein" => (".lab-machine", ".lab-title h1"),
                                 "midnight-manor" => (".content-grid", ".topbar .brand h1"),
                                 _ => null
                             };
@@ -1379,6 +1380,25 @@ internal static class NativeShellWebSmoke
                                     + diagnostic);
                             }
                         }
+                    }
+                    if (mode == "frankenstein")
+                    {
+                        string click = await form.BrowserCore!.ExecuteScriptAsync(
+                            "(()=>{const b=document.querySelector('.lab-spin');if(!b||b.disabled)return false;"
+                            + "window.__labBefore=Number(document.querySelector('.lab-machine').dataset.spins);"
+                            + "b.click();return true;})()");
+                        if (click != "true") throw new InvalidOperationException("Laboratory spin unavailable.");
+                        bool settled = false;
+                        for (int attempt = 0; attempt < 120; attempt++)
+                        {
+                            if (await form.BrowserCore!.ExecuteScriptAsync(
+                                "Number(document.querySelector('.lab-machine')?.dataset.spins)===window.__labBefore+1"
+                                + "&&document.querySelectorAll('.lab-cell').length===15"
+                                + "&&!document.querySelector('.lab-tape')&&!document.querySelector('.lab-spin').disabled") == "true")
+                            { settled = true; break; }
+                            await Task.Delay(100);
+                        }
+                        if (!settled) throw new InvalidOperationException("Laboratory spin did not settle once.");
                     }
                     if (mode == "midnight-dice")
                         await DicePresentationSmoke.VerifyAsync(form.BrowserCore!);

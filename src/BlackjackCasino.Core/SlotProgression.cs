@@ -82,6 +82,16 @@ public sealed class SlotProgression(ProgressionService progression)
         return award;
     }
 
+    public ProgressionAward Process(LabSpin spin)
+    {
+        var stats = progression.State.Frankenstein;
+        var award = ProcessCore(stats, spin.Id, spin.CompletedAt, spin.Bet, spin.Payout, spin.Payout - spin.Bet);
+        if (award != ProgressionAward.None)
+            stats.AdaptiveBalance = AdaptiveSlotBalanceService.Record(
+                stats.AdaptiveBalance ?? new(), spin.Bet, spin.Natural, spin.Payout);
+        return award;
+    }
+
     public ProgressionAward Process(IndianRubySpinResult spin)
     {
         ArgumentNullException.ThrowIfNull(spin);

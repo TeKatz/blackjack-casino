@@ -149,6 +149,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         PlayerProfileState profile = controller.Profile;
         StatisticsSnapshot blackjack = profile.LifetimeStatistics;
         SlotStatistics reels = profile.Slots;
+        SlotStatistics lab = profile.Frankenstein;
         SlotStatistics legacy = profile.LegacyPooledSlots;
         NeonVaultStatistics vault = profile.NeonVault;
         NineLivesStatistics nine = profile.NineLives;
@@ -168,11 +169,11 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         long loungeCompletions = sudoku.CompletedPuzzles + variants.CompletedPuzzles + solitaire.Wins
             + wordSearch.CompletedPuzzles + memory.CompletedGames + jigsaw.CompletedGames + bastion.Victories
             + sweep.Wins + sweep.Losses + chess.Games + runtime.Preferences.LoungePuzzles.Completed.Count;
-        decimal wagered = blackjack.TotalWagered + reels.TotalWagered + legacy.TotalWagered
+        decimal wagered = blackjack.TotalWagered + reels.TotalWagered + lab.TotalWagered + legacy.TotalWagered
             + vault.TotalWagered + nine.TotalWagered + manor.TotalWagered + dice.TotalWagered;
-        decimal net = blackjack.NetProfit + reels.NetProfit + legacy.NetProfit
+        decimal net = blackjack.NetProfit + reels.NetProfit + lab.NetProfit + legacy.NetProfit
             + vault.NetProfit + nine.NetProfit + manor.NetProfit + dice.NetProfit;
-        long spins = reels.Spins + legacy.Spins + vault.Spins + nine.Spins + manor.PaidSpins + manor.FreeSpins;
+        long spins = reels.Spins + lab.Spins + legacy.Spins + vault.Spins + nine.Spins + manor.PaidSpins + manor.FreeSpins;
         object Slot(string id, string title, SlotStatistics item) => new
         {
             Id = id, Title = title, Category = "slots",
@@ -345,6 +346,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 RecordMetric("Encounters won / lost", $"{adventure.EncountersWon:N0} / {adventure.EncountersLost:N0}"),
                 RecordMetric("Blackjack / five-of-a-kind victories", $"{adventure.BlackjackWins:N0} / {adventure.FiveOfAKindWins:N0}")),
             Slot("midnight-reels", "Midnight Reels", reels),
+            Slot("frankenstein", "Frankenstein", lab),
             Game("midnight-manor", "The Hollow Manor", "slots", manor.NetProfit,
                 RecordMetric("Paid spins", RecordNumber(manor.PaidSpins)),
                 RecordMetric("Free spins", RecordNumber(manor.FreeSpins)),

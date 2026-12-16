@@ -57,4 +57,45 @@ public sealed class SlotPlayTests
         Assert.Equal(0,settings.Sanitize().Count); Assert.Equal(0,settings.Sanitize().MinimumBalance);
         var play=new SlotPlayController(); play.StartAuto(settings); Assert.False(play.AutoActive);
     }
+
+    [Fact]
+    public void FrankensteinPaysOnlyTheBestSubstitutionPerLineAndNeverSubstitutesACoil()
+    {
+        var grid = Enumerable.Repeat(LabSymbol.Coil, 15).ToArray();
+        grid[0] = grid[1] = grid[2] = LabSymbol.Heart;
+        grid[3] = LabSymbol.Ace;
+        var hit = Assert.Single(Frankenstein.Evaluate(grid, 10m));
+        Assert.Equal(LabSymbol.Creature, hit.Symbol);
+        Assert.Equal(60m, hit.Amount);
+        Assert.Equal(3, hit.Count);
+        Assert.Throws<ArgumentOutOfRangeException>(() => Frankenstein.Spin(9m, 10m, new()));
+    }
+
+    [Fact]
+    public void FrankensteinLocksChargesResetsAttemptsAndSettlesOnce()
+    {
+        int calls = 0;
+        int Draw(int bound)
+        {
+            if (bound == 100) return 40;
+            int n = calls++;
+            if (n < 15) return n < 3 ? 999 : 0;
+            return n == 27 ? 0 : 999;
+        }
+        var spin = Frankenstein.Spin(100m, 5m, new(), Draw);
+        Assert.Equal(new[] { 3, 2, 3, 2, 1, 0 }, spin.Pulses.Select(p => p.Remaining).ToArray());
+        Assert.Equal(3m, spin.Pulses[0].Cells.Sum());
+        Assert.Equal(20m, spin.Bonus);
+        Assert.Equal(spin.Bonus + spin.Wins.Sum(w => w.Amount), spin.Payout);
+        var profile = new PlayerProfileState();
+        var service = new SlotProgression(new ProgressionService(profile));
+        service.Process(spin);
+        service.Process(spin);
+        Assert.Equal(1, profile.Frankenstein.Spins);
+        Assert.Equal(spin.Payout, profile.Frankenstein.TotalReturned);
+        Assert.Equal(0, profile.IndianRuby.Spins);
+        var full = Frankenstein.Spin(100m, 1m, new(), n => n - 1);
+        Assert.Equal(175m, full.Bonus);
+        Assert.Equal(0, Assert.Single(full.Pulses).Remaining);
+    }
 }

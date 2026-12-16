@@ -6,7 +6,7 @@
 
 | Category | Guides |
 | --- | --- |
-| Tables and slots | [Blackjack](games/blackjack.md), [Texas Hold'em](games/texas-holdem.md), [Fivefold Dice](games/kniffel.md), [Midnight Reels](games/slots.md), [The Hollow Manor](games/midnight-manor-design.md), [3D bonus](games/manor-godot-bonus.md), [Manor math](games/midnight-manor-math.md), [Sunset Ruby](games/indian-ruby.md), [Neon Vault](games/neon-vault.md), [Nine Lives](games/nine-lives.md), [Scratchcards](games/scratchcards.md) |
+| Tables and slots | [Blackjack](games/blackjack.md), [Texas Hold'em](games/texas-holdem.md), [Fivefold Dice](games/kniffel.md), [Midnight Reels](games/slots.md), [The Hollow Manor](games/midnight-manor-design.md), [3D bonus](games/manor-godot-bonus.md), [Manor math](games/midnight-manor-math.md), [Sunset Ruby](games/indian-ruby.md), [Frankenstein](games/frankenstein.md), [Neon Vault](games/neon-vault.md), [Nine Lives](games/nine-lives.md), [Scratchcards](games/scratchcards.md) |
 | Adventure | [Midnight Gambit](games/midnight-gambit/gameplay.md), [balance](games/midnight-gambit/balance-and-compatibility.md), [story](games/midnight-gambit/story.md), [assets](games/midnight-gambit/assets.md), [Willowbrook Valley](games/midnight-valley-prototype.md) |
 | Strategy | [Casino Empire](games/casino-empire.md), [Midnight Merge](games/midnight-merge-foundation.md), [Iron Bastion](games/midnight-bastion.md) |
 | Relaxed | [Civic Horizon](games/midnight-district.md) |

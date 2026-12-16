@@ -77,6 +77,7 @@ def read_fragment(path: str) -> tuple[str, set[str], list[dict]]:
 # concrete features or bugs from a path or a conventional commit prefix.
 AREAS = (
     ("dice", "Fivefold Dice", "Fivefold Dice", ("dice", "kniffel", "midnight-dice"), ("frontend/src/dice/", "src/blackjackcasino.core/kniffel/", "nativecasinoruntime.dice.cs")),
+    ("frankenstein", "Frankenstein", "Frankenstein", ("frankenstein",), ("frontend/src/frankenstein/", "src/blackjackcasino.core/frankenstein.cs")),
     ("ruby", "Sunset Ruby", "Sunset Ruby", ("ruby", "indian-ruby", "sunset-ruby"), ("frontend/src/indianruby/",)),
     ("empire", "Casino Empire", "Casino Empire", ("empire",), ("frontend/src/empire/", "src/blackjackcasino.core/empire/")),
     ("manor", "The Hollow Manor", "The Hollow Manor", ("manor",), ("games/manor-bonus-3d/", "frontend/src/manor/")),

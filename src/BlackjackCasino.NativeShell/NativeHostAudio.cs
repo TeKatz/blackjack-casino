@@ -50,7 +50,7 @@ internal sealed class NativeHostAudio : IDisposable
     {
         null => Soundtrack.Lobby,
         "blackjack" or "roulette" or "texas-holdem" => Soundtrack.Blackjack,
-        "reels" or "neon-vault" or "nine-lives" or "indian-ruby" => Soundtrack.Reels,
+        "reels" or "neon-vault" or "nine-lives" or "indian-ruby" or "frankenstein" => Soundtrack.Reels,
         "midnight-manor" => Soundtrack.Manor,
         "midnight-dice" => Soundtrack.DiceLounge,
         "chill-lounge" => Soundtrack.ChillLounge,

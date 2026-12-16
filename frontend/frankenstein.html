@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="de"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="color-scheme" content="dark"/><title>Frankenstein · The Midnight Club</title>
+<style>html,body{margin:0;min-height:100%;background:#050c14;color:#fff1ce}
+#root{min-height:100vh}
+#mode-boot{position:fixed;inset:0;z-index:10000;background:radial-gradient(ellipse at 50% 30%,#277773,#132733 65%,#050c14);display:grid;place-items:center;color:#ffdfa0;font:700 clamp(26px,5vw,54px) Georgia,serif;letter-spacing:.16em;transition:opacity .25s ease,visibility .25s}
+#mode-boot[data-state=ready]{opacity:0;visibility:hidden;pointer-events:none}
+</style><link rel="stylesheet" href="/cursor/casino-cursor.css"/><script defer src="/cursor/casino-cursor.js"></script></head>
+<body><div id="mode-boot" role="status">FRANKENSTEIN</div><div id="root"></div><script type="module" src="/src/frankenstein/main.tsx"></script></body></html>

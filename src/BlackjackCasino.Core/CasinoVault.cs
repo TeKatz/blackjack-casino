@@ -309,6 +309,7 @@ public static class CasinoVaultService
         decimal total = 0m;
         Add(ref total, profile.LifetimeStatistics?.TotalWagered ?? 0m);
         Add(ref total, profile.Slots?.TotalWagered ?? 0m);
+        Add(ref total, profile.Frankenstein?.TotalWagered ?? 0m);
         Add(ref total, profile.LegacyPooledSlots?.TotalWagered ?? 0m);
         Add(ref total, profile.NeonVault?.TotalWagered ?? 0m);
         Add(ref total, profile.NineLives?.TotalWagered ?? 0m);

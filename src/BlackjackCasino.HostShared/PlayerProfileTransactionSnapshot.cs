@@ -57,6 +57,7 @@ internal static class PlayerProfileTransactionSnapshot
             GambitRecords = source.GambitRecords,
             GambitStoryRecords = source.GambitStoryRecords,
             IndianRuby = source.IndianRuby,
+            Frankenstein = source.Frankenstein,
             TowerDefense = source.TowerDefense,
             Minesweeper = source.Minesweeper,
             Chess = source.Chess,

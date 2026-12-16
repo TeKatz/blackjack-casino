@@ -116,7 +116,9 @@ internal static class NativeLobbySnapshot
                 Id = mode.DesktopModeId,
                 Title = GameIdentityCatalog.Name(mode.DesktopModeId, preferences.Language == UiLanguagePreference.German, mode.DisplayName),
                 Category = Category(mode.DesktopModeId),
-                Description = mode.DesktopModeId == "texas-holdem" && preferences.Language == UiLanguagePreference.German
+                Description = mode.DesktopModeId == "frankenstein" && preferences.Language == UiLanguagePreference.German
+                    ? "Fünf Walzen, zehn Linien. Lade die Spulen und erwecke die Kreatur."
+                    : mode.DesktopModeId == "texas-holdem" && preferences.Language == UiLanguagePreference.German
                     ? "No-Limit Poker gegen KI. Cash Game, Sit & Go und Turbo-Turniere."
                     : Description(mode.DesktopModeId),
                 Enabled = mode.HasWebPage,
@@ -142,7 +144,7 @@ internal static class NativeLobbySnapshot
     {
         "blackjack" or "roulette" or "texas-holdem" or "kniffel" => "Table games",
         "midnight-reels" => "Classic slots",
-        "neon-vault" or "nine-lives" or "midnight-manor" or "indian-ruby" => "Video slots",
+        "neon-vault" or "nine-lives" or "midnight-manor" or "indian-ruby" or "frankenstein" => "Video slots",
         "casino-empire" => "Incremental clicker",
         "midnight-merge" => "Casino restoration",
         "chill-lounge" => "Relaxed games",
@@ -155,6 +157,7 @@ internal static class NativeLobbySnapshot
         "roulette" => "European roulette. Place your bets and spin.",
         "texas-holdem" => "No-limit poker against AI. Cash games, Sit & Go and turbo tournaments.",
         "midnight-reels" => "Three reels, timeless symbols and classic wins.",
+        "frankenstein" => "Five reels, ten lines. Charge the coils and awaken the creature.",
         "indian-ruby" => "Sunset Ruby: five reels, ruby wilds and the Elephant Bonus.",
         "neon-vault" => "Five reels, wilds and electrifying vault bonuses.",
         "nine-lives" => "Find lucky cats and unlock free spins.",

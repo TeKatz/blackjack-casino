@@ -3,7 +3,7 @@ import {matchesLobbyFilter,stableLobbyTiles} from './lobbyTiles';
 
 const ids=['blackjack','roulette','kniffel','chill-lounge','midnight-district','casino-empire',
   'midnight-reels','neon-vault','nine-lives','midnight-manor',
-  'indian-ruby','midnight-merge','arcade-games','midnight-gambit'] as const;
+  'indian-ruby','frankenstein','midnight-merge','arcade-games','midnight-gambit'] as const;
 const modes=ids.map(id=>({id}));
 const visibleIds=(filter:string)=>stableLobbyTiles(modes,filter,ids)
   .filter(tile=>tile.visible).map(tile=>tile.mode.id);
@@ -20,7 +20,7 @@ describe('lobby tile filter stability',()=>{
 
   it('only changes visibility; returning from Slots restores all original cards',()=>{
     expect(visibleIds('slots')).toEqual([
-      'midnight-reels','neon-vault','nine-lives','midnight-manor','indian-ruby']);
+      'midnight-reels','neon-vault','nine-lives','midnight-manor','indian-ruby','frankenstein']);
     expect(visibleIds('adventure')).toEqual(['midnight-gambit']);
     expect(matchesLobbyFilter('arcade-games','adventure')).toBe(false);
     expect(matchesLobbyFilter('midnight-descent','adventure')).toBe(false);

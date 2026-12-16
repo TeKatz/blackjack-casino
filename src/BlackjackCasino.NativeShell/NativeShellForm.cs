@@ -93,6 +93,7 @@ internal sealed partial class NativeShellForm : Form
     private BlackjackModernSession? blackjackEpoch;
     private ModernReelsSession? reelsEpoch;
     private ModernIndianRubySession? rubyEpoch;
+    private LabSession? labEpoch;
     private ModernNeonVaultSession? neonEpoch;
     private ModernNineLivesSession? nineEpoch;
     private ModernMergeSession? mergeEpoch;

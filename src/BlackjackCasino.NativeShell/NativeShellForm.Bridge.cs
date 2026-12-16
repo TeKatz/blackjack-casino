@@ -336,6 +336,7 @@ internal sealed partial class NativeShellForm
                 case "blackjack.ready" when activeMode == "blackjack":
                 case "reels.ready" when activeMode == "reels":
                 case "indian-ruby.ready" when activeMode == "indian-ruby":
+                case "frankenstein.ready" when activeMode == "frankenstein":
                 case "neon-vault.ready" when activeMode == "neon-vault":
                 case "nine-lives.ready" when activeMode == "nine-lives":
                 case "midnight-merge.ready" when activeMode == "midnight-merge":
@@ -347,6 +348,7 @@ internal sealed partial class NativeShellForm
                 case "blackjack.ui-ready" when activeMode == "blackjack":
                 case "reels.ui-ready" when activeMode == "reels":
                 case "indian-ruby.ui-ready" when activeMode == "indian-ruby":
+                case "frankenstein.ui-ready" when activeMode == "frankenstein":
                 case "neon-vault.ui-ready" when activeMode == "neon-vault":
                 case "nine-lives.ui-ready" when activeMode == "nine-lives":
                 case "midnight-merge.ui-ready" when activeMode == "midnight-merge":
@@ -361,6 +363,7 @@ internal sealed partial class NativeShellForm
                 case "blackjack.refresh" when activeMode == "blackjack":
                 case "reels.refresh" when activeMode == "reels":
                 case "indian-ruby.refresh" when activeMode == "indian-ruby":
+                case "frankenstein.refresh" when activeMode == "frankenstein":
                 case "neon-vault.refresh" when activeMode == "neon-vault":
                 case "nine-lives.refresh" when activeMode == "nine-lives":
                 case "midnight-merge.refresh" when activeMode == "midnight-merge":
@@ -370,6 +373,7 @@ internal sealed partial class NativeShellForm
                 case "blackjack.close" when activeMode == "blackjack":
                 case "reels.close" when activeMode == "reels":
                 case "indian-ruby.close" when activeMode == "indian-ruby":
+                case "frankenstein.close" when activeMode == "frankenstein":
                 case "neon-vault.close" when activeMode == "neon-vault":
                 case "nine-lives.close" when activeMode == "nine-lives":
                 case "midnight-merge.close" when activeMode == "midnight-merge":
@@ -404,6 +408,16 @@ internal sealed partial class NativeShellForm
                     if (command is null || rubyEpoch is null) break;
                     ModernIndianRubyReply reply = rubyEpoch.Execute(command, runtime.ApplyIndianRuby);
                     Post("indian-ruby.result", reply);
+                    status.Text = reply.Message;
+                    RefreshGameSnapshot();
+                    break;
+                }
+                case "frankenstein.command" when activeMode == "frankenstein" && listening && ready:
+                {
+                    LabCommand? command = LabProtocol.Parse(args.WebMessageAsJson);
+                    if (command is null || labEpoch is null) break;
+                    LabReply reply = labEpoch.Execute(command, runtime.ApplyLab);
+                    Post("frankenstein.result", reply);
                     status.Text = reply.Message;
                     RefreshGameSnapshot();
                     break;
@@ -493,7 +507,7 @@ internal sealed partial class NativeShellForm
             }
             if (activeMode is null && listening && ready)
                 HandleLobbyAction(message ?? string.Empty, root);
-            else if (ready && message is "reels.command" or "indian-ruby.command" or "neon-vault.command"
+            else if (ready && message is "reels.command" or "indian-ruby.command" or "frankenstein.command" or "neon-vault.command"
                 or "nine-lives.command" or "midnight-merge.command"
                 or "lounge.sudoku.command" or "lounge.solitaire.command"
                 or "lounge.word-search.command" or "lounge.memory.command"

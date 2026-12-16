@@ -7,7 +7,7 @@
 export function matchesLobbyFilter(id:string,filter:string):boolean{
   if(filter==='all')return true;
   if(filter==='tables')return id==='blackjack'||id==='roulette'||id==='kniffel'||id==='texas-holdem';
-  if(filter==='slots')return ['midnight-reels','neon-vault','nine-lives','midnight-manor','indian-ruby'].includes(id);
+  if(filter==='slots')return ['midnight-reels','neon-vault','nine-lives','midnight-manor','indian-ruby','frankenstein'].includes(id);
   if(filter==='adventure')return ['midnight-gambit','midnight-hotline'].includes(id);
   if(filter==='relax')return id==='chill-lounge'||id==='midnight-valley'||id==='midnight-district';
   if(filter==='empire')return id==='casino-empire'||id==='midnight-merge';

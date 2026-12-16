@@ -128,6 +128,7 @@ export const fallbackLobby: LobbySnapshot = {
     {id:'chill-lounge',title:'Chill Lounge',category:'Relaxed games',description:'Offline games at your own pace: Sudoku and Solitaire.',enabled:true,secondary:false},
     {id:'casino-empire',title:gameName('casino-empire'),category:'Incremental clicker',description:'Stack chips, build your casino and unlock lasting progress.',enabled:true,secondary:true},
     {id:'midnight-reels',title:gameName('midnight-reels'),category:'Classic slots',description:'Three reels, a centre payline and old-school charm.',enabled:true,secondary:false},
+    {id:'frankenstein',title:gameName('frankenstein'),category:'Video slots',description:'Charge the coils and awaken the creature.',enabled:true,secondary:false},
     {id:'indian-ruby',title:gameName('indian-ruby'),category:'Video slots',description:'Five reels, elephants, rubies and the Elephant Bonus.',enabled:true,secondary:false},
     {id:'neon-vault',title:gameName('neon-vault'),category:'Video slots',description:'Five reels, 1,024 ways and Vault Break Free Spins.',enabled:true,secondary:false},
     {id:'nine-lives',title:gameName('nine-lives'),category:'Video slots',description:'Five lines, Pounce Wilds and nine bonus spins.',enabled:true,secondary:false},

@@ -26,7 +26,7 @@
 | Area | Experiences in Development |
 | --- | --- |
 | Casino floor | Blackjack, Roulette, Texas Hold'em, Fivefold Dice, Scratchcards |
-| Original slots | Midnight Reels, The Hollow Manor, Sunset Ruby, Neon Vault, Nine Lives |
+| Original slots | Midnight Reels, The Hollow Manor, Sunset Ruby, Neon Vault, Nine Lives, Frankenstein |
 | Adventures | Midnight Gambit, ASTER: Night Shift (ASTER), Willowbrook Valley |
 | Strategy and management | Midnight Merge, Casino Empire, Civic Horizon, Iron Bastion |
 | Arcade & Chill Lounge | Skill games, Royal Jewels, Chess, Sudoku, Solitaire, Mahjong, Nonograms, Jigsaw and more |

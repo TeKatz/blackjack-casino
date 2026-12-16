@@ -76,6 +76,16 @@
     "routeAliases": []
   },
   {
+    "id": "frankenstein",
+    "displayName": {
+      "en": "Frankenstein",
+      "de": "Frankenstein"
+    },
+    "category": "slots",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
     "id": "indian-ruby",
     "displayName": {
       "en": "Sunset Ruby",

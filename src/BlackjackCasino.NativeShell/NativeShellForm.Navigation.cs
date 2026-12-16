@@ -345,6 +345,7 @@ internal sealed partial class NativeShellForm
         }
         if (mode == "reels") runtime.OpenReels();
         if (mode == "indian-ruby") runtime.OpenIndianRuby();
+        if (mode == "frankenstein") runtime.OpenLab();
         if (mode == "neon-vault") runtime.OpenNeonVault();
         if (mode == "nine-lives") runtime.OpenNineLives();
         if (mode == "midnight-merge") runtime.OpenMerge();
@@ -377,6 +378,7 @@ internal sealed partial class NativeShellForm
         blackjackEpoch = mode == "blackjack" ? new BlackjackModernSession() : null;
         reelsEpoch = mode == "reels" ? new ModernReelsSession() : null;
         rubyEpoch = mode == "indian-ruby" ? new ModernIndianRubySession() : null;
+        labEpoch = mode == "frankenstein" ? new LabSession() : null;
         neonEpoch = mode == "neon-vault" ? new ModernNeonVaultSession() : null;
         nineEpoch = mode == "nine-lives" ? new ModernNineLivesSession() : null;
         // Keep Merge's request receipts when only the WebView process restarts.
@@ -475,6 +477,7 @@ internal sealed partial class NativeShellForm
         "chill-lounge" => string.Equals(source, "https://" + VirtualHost + "/lounge.html", StringComparison.Ordinal),
         "reels" => ModernReelsProtocol.Trusted(source),
         "indian-ruby" => ModernIndianRubyProtocol.Trusted(source),
+        "frankenstein" => LabProtocol.Trusted(source),
         "neon-vault" => ModernNeonVaultProtocol.Trusted(source),
         "nine-lives" => ModernNineLivesProtocol.Trusted(source),
         "midnight-merge" => ModernMergeProtocol.Trusted(source),

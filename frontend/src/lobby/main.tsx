@@ -61,11 +61,11 @@ import '../layout/qhd.css';
 
 type Filter = 'all'|'tables'|'slots'|'adventure'|'relax'|'empire'|'collections'|'scratchcards'|'shop'|'stats'|'season'|'challenges'|'vault'|'daily'|'profile';
 const artOrder = ['blackjack','roulette','texas-holdem','kniffel','chill-lounge',DISTRICT_MODE_ID,'casino-empire','midnight-reels',
-  'neon-vault','nine-lives','midnight-manor','indian-ruby','midnight-merge','midnight-valley',ARCADE_MODE_ID,'midnight-gambit',HOTLINE_MODE_ID];
+  'neon-vault','nine-lives','midnight-manor','indian-ruby','frankenstein','midnight-merge','midnight-valley',ARCADE_MODE_ID,'midnight-gambit',HOTLINE_MODE_ID];
 const categoryById: Record<string, string> = {
   'texas-holdem':'TABLE GAMES',blackjack:'TABLE GAMES',roulette:'TABLE GAMES · HIGH LIMIT',kniffel:'TABLE GAMES','chill-lounge':'RELAXED',
   'casino-empire':'EMPIRE','midnight-reels':'SLOTS','neon-vault':'SLOTS',
-  'nine-lives':'SLOTS','midnight-manor':'SLOTS','indian-ruby':'SLOTS','midnight-merge':'CASINO RESTORATION',
+  'nine-lives':'SLOTS','midnight-manor':'SLOTS','indian-ruby':'SLOTS','frankenstein':'SLOTS','midnight-merge':'CASINO RESTORATION',
   'arcade-games':'ARCADE CHALLENGES',
   'midnight-valley':'COZY FARMING · PROTOTYPE',
    [DISTRICT_MODE_ID]:'CITY BUILDER · SANDBOX',
@@ -125,6 +125,7 @@ function GameTile({ mode, hidden, language, motionEnabled, onOpen, onSecondary }
       {mode.id==='midnight-valley'&&<ValleyTileArt/>}
        {mode.id===DISTRICT_MODE_ID&&<DistrictTileArt/>}
       {mode.id===HOTLINE_MODE_ID&&<HotlineTileArt/>}
+      {mode.id==='frankenstein'&&<LobbyModeArt id={mode.id} format="tile"/>}
       {mode.id==='indian-ruby'&&<SunsetLobbyArt/>}
       {mode.id==='texas-holdem'&&<div className="poker-tile-art"><span className="poker-card"><b>A</b>♠</span><span className="poker-card red"><b>K</b>♥</span><span className="poker-card"><b>Q</b>♣</span></div>}
       {mode.id==='roulette'&&<LobbyModeArt id={mode.id} format="tile"/>}
