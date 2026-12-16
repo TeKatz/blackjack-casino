@@ -6,7 +6,9 @@ import type {Building,Command,EmpireSnapshot} from './empireBridge';
 import CasinoStackArt from './CasinoStackArt';
 import BuildingArtwork from './BuildingArtwork';
 import {EmpireLegacyPanel} from './EmpireLegacyPanel';
+import {TourPanel, TourTabs, type Page} from './TourPanel';
 import './empire.css';
+import './tour.css';
 import '../layout/qhd.css';
 
 const names:Record<string,string>={
@@ -74,6 +76,7 @@ function EmpireApp(){
   const [snapshot,setSnapshot]=useState<EmpireSnapshot|null>(null);
   const [notice,setNotice]=useState<string|null>(null);
   const [selected,setSelected]=useState<string|null>(null);
+  const [page,setPage]=useState<Page>(0);
   const [buildingsOpen,setBuildingsOpen]=useState(true);
   const [prestigeOpen,setPrestigeOpen]=useState(false);
   const [legacyOpen,setLegacyOpen]=useState(false);
@@ -236,7 +239,7 @@ function EmpireApp(){
               {pulse>0&&<span key={pulse} className="ce-click-pop" aria-hidden="true">+{fmt(e.tapValue,language)}</span>}
               {pulse>0&&<span key={'r'+pulse} className="ce-click-ripple" aria-hidden="true"/>}
               <span className="ce-stack-hint"><span aria-hidden="true">♠</span>
-                {de?'CHIPS STAPELN':'STACK CHIPS'}<span aria-hidden="true">♠</span></span>
+                {e.tour?.rush?(de?'CHIPRAUSCH · ':'CHIP RUSH · ')+e.tour.rush:(de?'CHIPS STAPELN':'STACK CHIPS')}<span aria-hidden="true">♠</span></span>
             </button>
           </div>
           <div className="ce-stats-row">
@@ -270,6 +273,9 @@ function EmpireApp(){
 
       <aside className="ce-side" aria-label={de?'Casino-Ausbau':'Casino buildings'}>
         <div className="ce-side-frame">
+          {e.tour&&<TourTabs tour={e.tour} page={page} select={setPage} de={de}/>}
+          {e.tour&&page!==0?<TourPanel key={page} page={page} tour={e.tour} economy={e}
+            de={de} name={name} disabled={disabled} command={command}/>:<>
           <button className="ce-accordion-head ce-side-heading" type="button"
             onClick={()=>setBuildingsOpen(v=>!v)} aria-expanded={buildingsOpen}>
             <span>{de?'DEIN CASINO':'YOUR CASINO'}
@@ -316,6 +322,7 @@ function EmpireApp(){
                 </div>
               </div>
             </section>}
+          </>}
         </div>
       </aside>
     </main>
@@ -323,8 +330,8 @@ function EmpireApp(){
       <button onClick={()=>setNotice(null)} aria-label="Dismiss">×</button></div>}
     {confirm&&<div className="ce-modal-shade"><section className="ce-modal" role="dialog" aria-modal="true">
       <h2>{de?'Casino neu eröffnen?':'Reopen your casino?'}</h2>
-      <p>{de?'Gebäudestufen und aktuelle Credits werden zurückgesetzt. Dein Prestige- und Klickfortschritt bleibt erhalten.':
-        'Building levels and current credits reset; your prestige and click history stay.'}</p>
+      <p>{de?'Gebäudestufen und aktuelle Credits werden zurückgesetzt. Tour, Sterne, Team, Energie und Klickfortschritt bleiben erhalten.':
+        'Building levels and current credits reset; tour progress, stars, staff, energy and clicks stay.'}</p>
       <div><button onClick={()=>setConfirm(false)}>{de?'Abbrechen':'Cancel'}</button>
         <button className="ce-upgrade" onClick={()=>{if(command({action:'prestige'}))setConfirm(false);}}>
           {de?'Prestige bestätigen':'Confirm prestige'}</button></div>

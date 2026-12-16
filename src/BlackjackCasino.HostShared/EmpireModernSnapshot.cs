@@ -62,8 +62,24 @@ internal static class EmpireModernSnapshot
                     (double)(current / milestone.Target),
             };
         }).ToArray();
+        var project = service.Project;
         return new
         {
+            Tour = new
+            {
+                service.Floor, service.Links, project.Guest, project.RequiredLinks, project.ExtraStar,
+                Groups = EmpireCatalog.Buildings.ToDictionary(b => b.Id, b => EmpireService.RoomGroup(b.Id)),
+                service.TourStep, service.TourBonus, service.Stars, service.Charge, service.Rush, service.Permits,
+                service.RushLength, service.PermitCount, service.SettlementSeconds, service.Residency,
+                service.TourTaps, TourIncome = Decimal(service.TourIncome),
+                project.Index, project.Phase, project.Circuit, project.Venue.Name,
+                project.Venue.Anchor, project.Venue.Partner, project.AnchorLevel, project.PartnerLevel,
+                project.Levels, project.Venue.Prestige, project.Taps, Passive = Decimal(project.Passive),
+                Price = Decimal(project.Price), project.Reward, project.Ready,
+                Venues = EmpireTour.Venues.Select(v => v.Name).ToArray(),
+                Departments = EmpireTour.Departments.Select(id => new { Id = id, Rank = service.Rank(id) }).ToArray(),
+                Powers = new[] { "rush", "permit", "settlement", "refill" }.Where(service.CanActivate).ToArray(),
+            },
             Legacy = new
             {
                 Unlocked = service.Prestige >= 1,

@@ -19,7 +19,17 @@ export type EmpireLegacy = {
   unlocked:boolean;tokens:number;earned:number;total:number;
   upgrades:LegacyUpgrade[];milestones:LegacyMilestone[];
 };
+export type Tour = {
+  floor:string[];links:number;guest:string;requiredLinks:number;extraStar:boolean;groups:Record<string,number>;
+  tourStep:number;tourBonus:number;stars:number;charge:number;rush:number;permits:number;
+  rushLength:number;permitCount:number;settlementSeconds:number;residency:string;
+  tourTaps:number;tourIncome:string;index:number;phase:number;circuit:number;name:string;
+  anchor:string;partner:string;anchorLevel:number;partnerLevel:number;levels:number;
+  prestige:number;taps:number;passive:string;price:string;reward:number;ready:boolean;
+  venues:string[];departments:{id:string;rank:number}[];powers:string[];
+};
 export type Economy = {
+  tour?:Tour;
   legacy:EmpireLegacy;
   credits:string;rate:string;tapValue:string;clicks:number;prestige:number;
   totalLevels:number;runCredits:string;prestigeRequirement:string;canPrestige:boolean;
@@ -32,7 +42,7 @@ export type EmpireSnapshot={
   lastReply:Reply|null;offline:unknown|null;
   state:{language:'de'|'en';animationsEnabled:boolean;soundEnabled:boolean;detached:boolean;economy:Economy};
 };
-export type Command={action:'tap'|'building.upgrade'|'prestige'|'legacy.buy';id?:string;count?:number};
+export type Command={action:'tap'|'building.upgrade'|'prestige'|'legacy.buy'|'tour.power'|'tour.train'|'tour.invest'|'tour.book'|'tour.place';id?:string;count?:number};
 
 
 const decimal=(x:unknown):x is string=>typeof x==='string'&&/^\d+(?:\.\d+)?$/.test(x)&&x.length<=60;
@@ -59,6 +69,19 @@ export function isEmpireSnapshot(x:unknown):x is EmpireSnapshot{
     &&b.level<=b.maxLevel&&b.maxLevel===8&&b.visualTier<=4
     &&['unlocked','visible','canBuy'].every(k=>typeof b[k]==='boolean')
     &&decimal(b.cost)&&decimal(b.rate)))return false;
+  const t=e.tour;
+  if(t!==undefined&&(!record(t)||!['tourStep','tourBonus','stars','charge','rush','permits',
+    'rushLength','permitCount','settlementSeconds','tourTaps','index','phase','circuit',
+    'anchorLevel','partnerLevel','levels','prestige','taps','reward'].every(k=>int(t[k]))
+    ||!['tourIncome','passive','price'].every(k=>decimal(t[k]))
+    ||!['residency','name','anchor','partner'].every(k=>typeof t[k]==='string')
+    ||!Array.isArray(t.floor)||t.floor.length!==9||!t.floor.every(v=>typeof v==='string')
+    ||!int(t.links)||!int(t.requiredLinks)||typeof t.guest!=='string'||typeof t.extraStar!=='boolean'
+    ||!record(t.groups)||!Object.values(t.groups).every(int)
+    ||typeof t.ready!=='boolean'||!Array.isArray(t.venues)||!t.venues.every(v=>typeof v==='string')
+    ||!int(t.index)||t.index>=t.venues.length||!int(t.phase)||t.phase>2
+    ||!Array.isArray(t.departments)||!t.departments.every(d=>record(d)&&typeof d.id==='string'&&int(d.rank)&&d.rank<=5)
+    ||!Array.isArray(t.powers)||!t.powers.every(v=>typeof v==='string')))return false;
   const l=e.legacy;
   if(!record(l)||typeof l.unlocked!=='boolean'||!int(l.tokens)
     ||!int(l.earned)||!int(l.total)||l.total!==20

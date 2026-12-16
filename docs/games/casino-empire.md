@@ -21,12 +21,19 @@ The 1.0 reboot intentionally removes the legacy property portfolio, level-200 ro
 
 The C# `EmpireService` is authoritative for taps, prices, passive income, unlock requirements and prestige. React renders the UI but cannot mint credits or purchase upgrades itself.
 
-The WebView2 protocol is `empire.command` version **2**, accepting only `tap` (1–20 taps per batch), `building.upgrade`, `prestige`, or the validated `legacy.buy` purchase action. Each successful command is saved durably before an acknowledgement. Request IDs and expected revisions prevent duplicate payouts after retries and reconnects. The receipt cache is bounded; stale revisions cannot replay evicted commands.
+The WebView2 protocol is `empire.command` version **2**, accepting `tap` (1–20 taps per batch), `building.upgrade`, `prestige`, `legacy.buy`, `tour.invest`, `tour.train`, `tour.book`, `tour.power` and `tour.place`. Each successful command is saved durably before an acknowledgement. Request IDs and expected revisions prevent duplicate payouts after retries and reconnects. The receipt cache is bounded; stale revisions cannot replay evicted commands.
 
 The old Empire save schema 3 is **not compatible** with the new economy. Before loading a legacy started save, `PlayerStateStore` makes a one-time backup `player-state.pre-empire-clicker.json` alongside the native profile. The new Empire begins fresh; all non-Empire profile data is retained.
 
 NativeShell embedded and detached WebView2 windows continue to use the same trusted route and profile writer. The outer casino bankroll stays independent of Empire construction credits.
 
-## Next passes
+## World tour
 
-The Legacy paths are the first permanent content layer, not the finished endgame. Balancing, additional abilities and late-game casino expansions will be iterated on after real Windows playtests. Do not confuse initial milestone pacing with a finished long-term economy.
+Each destination has an opening, residency and gala. Meet both room levels, total levels and any Prestige requirement. Each stage also needs fresh taps **or** fresh passive credits. Offline income counts within the usual cap. Spend the listed credits to complete the stage. Reaching the goal alone never spends credits. Each gala adds two percentage points of production up to +100%.
+
+- **First run** — Neon Pier through Riviera Palace. One energy per tap, up to 150. Spend 50 for double taps, a 25% build discount from seven levels or a production advance from twelve. Rush and permits count uses, so leaving the game costs no time.
+- **Prestige 1–4** — Kingsbridge through Onyx Exchange. Invest stars in six staff tracks with five permanent ranks each. A gala also unlocks one switchable specialty. The second set of six destinations strengthens those specialties.
+- **Prestige 6–12** — Mirage Resort through Crown Summit. The final gala requires 92 levels. After it, circuits rotate the starting venue, require maxed room pairs and raise investment budgets up to circuit 100. Two stars refill an empty energy meter.
+- **Floor plan** — Choose an open room and a square. A room already placed swaps with its target. A new room replaces the occupant without losing building levels. Adjacent rooms of different groups add 2.5% each to base production per shared edge. For an extra star, place the requested rooms together and meet the link target before investing. The requested pair itself can belong to the same group.
+
+Prestige preserves the tour, stage counters, floor, team, stars and powers. Rooms produce links only while open. All fields are additive on v4 saves. Legacy points, tour stars and the main bankroll remain separate.

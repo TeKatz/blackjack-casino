@@ -21,6 +21,14 @@ public class EmpireModernBridgeTests
         Assert.NotNull(EmpireModernProtocol.Parse(Make("legacy.buy", "active-1")));
         Assert.Null(EmpireModernProtocol.Parse(Make("legacy.buy", "fake-node")));
         Assert.Null(EmpireModernProtocol.Parse(Make("legacy.buy", "active-1", count: 2)));
+        Assert.NotNull(EmpireModernProtocol.Parse(Make("tour.invest")));
+        Assert.NotNull(EmpireModernProtocol.Parse(Make("tour.place", "8:high-limit")));
+        Assert.Null(EmpireModernProtocol.Parse(Make("tour.place", "9:hotel")));
+        Assert.Null(EmpireModernProtocol.Parse(Make("tour.place", "0:fake")));
+        Assert.Null(EmpireModernProtocol.Parse(Make("tour.power", "rush", count: 2)));
+        Assert.Null(EmpireModernProtocol.Parse(Make("tour.train", "unknown")));
+        Assert.Null(EmpireModernProtocol.Parse(Make("tour.book", "rush")));
+        Assert.Null(EmpireModernProtocol.Parse(Make("tour.invest", "2")));
         Assert.Null(EmpireModernProtocol.Parse(Make("upgrade", "slots")));
         Assert.Null(EmpireModernProtocol.Parse(Make("research", "construction")));
         Assert.Null(EmpireModernProtocol.Parse(Make("automation")));

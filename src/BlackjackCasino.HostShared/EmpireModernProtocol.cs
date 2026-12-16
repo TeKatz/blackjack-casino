@@ -34,7 +34,8 @@ internal static class EmpireModernProtocol
                 || !Guid.TryParseExact(session, "D", out _)
                 || !root.TryGetProperty("expectedRevision", out var revision)
                 || !revision.TryGetInt64(out long rev) || rev < 0) return null;
-            if (action is not ("tap" or "building.upgrade" or "prestige" or "legacy.buy")) return null;
+            if (action is not ("tap" or "building.upgrade" or "prestige" or "legacy.buy"
+                or "tour.place" or "tour.invest" or "tour.train" or "tour.power" or "tour.book")) return null;
             if (root.TryGetProperty("preview", out var preview) &&
                 preview.ValueKind != JsonValueKind.False) return null;
             int count = 1;
@@ -43,6 +44,10 @@ internal static class EmpireModernProtocol
             if (action == "tap" && id is not null) return null;
             if (action == "building.upgrade" && EmpireCatalog.Find(id) is null) return null;
             if (action == "legacy.buy" && EmpireLegacyCatalog.FindUpgrade(id) is null) return null;
+            if (action == "tour.place" && !EmpireService.IsPlacement(id)) return null;
+            if (action == "tour.invest" && id is not null) return null;
+            if (action == "tour.power" && !EmpireTour.IsPower(id)) return null;
+            if ((action is "tour.train" or "tour.book") && !EmpireTour.IsDepartment(id)) return null;
             if (action == "prestige" && id is not null) return null;
             if (action != "tap" && count != 1) return null;
             return new(request!, session!, rev, action!, id, count);
@@ -54,6 +59,11 @@ internal static class EmpireModernProtocol
     internal static EmpireActionResult Apply(EmpireService service, EmpireModernCommand command,
         DateTimeOffset now) => command.Action switch
     {
+        "tour.place" => service.Place(command.Id, now),
+        "tour.invest" => service.Invest(now),
+        "tour.train" => service.Train(command.Id, now),
+        "tour.power" => service.Activate(command.Id, now),
+        "tour.book" => service.Book(command.Id, now),
         "tap" => service.Tap(command.Count, now),
         "building.upgrade" => service.Upgrade(command.Id, now),
         "prestige" => service.ResetForPrestige(now),

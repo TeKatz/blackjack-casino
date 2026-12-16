@@ -117,4 +117,93 @@ public class EmpireClickerTests
         Assert.Equal(0m, service.Credits);
         Assert.Equal(0, service.Clicks);
     }
+
+    [Fact]
+    public void TourInvestmentUsesFreshIncomeAndCommitsOnlyOnce()
+    {
+        var service = new EmpireService(new EmpireState
+        {
+            Started = true, LastAccruedAt = Now, Credits = 60m, Clicks = 1000,
+            Buildings = new() { ["cashier"] = 1, ["slots"] = 1 },
+        });
+        Assert.False(service.Invest(Now).Success);
+        service.Accrue(Now.AddSeconds(200));
+        Assert.True(service.Project.Ready);
+        Assert.Throws<IOException>(() => service.Transact(
+            c => c.Invest(Now.AddSeconds(200)), _ => throw new IOException()));
+        Assert.Equal(0, service.TourStep);
+        Assert.True(service.Invest(Now.AddSeconds(200)).Success);
+        Assert.Equal(120m, service.Credits);
+        Assert.Equal(0m, service.TourIncome);
+        Assert.False(service.Invest(Now.AddSeconds(200)).Success);
+        Assert.True(service.Train("operations", Now.AddSeconds(200)).Success);
+        Assert.False(service.Train("operations", Now.AddSeconds(200)).Success);
+        Assert.Equal(1, new EmpireService(service.Snapshot).Rank("operations"));
+    }
+
+    [Fact]
+    public void RushExpiresInsideABatchAndCannotBeReplayed()
+    {
+        var game = new EmpireService();
+        game.Start(Now);
+        Assert.False(game.Activate("rush", Now).Success);
+        game.Tap(20, Now);
+        game.Tap(20, Now);
+        game.Tap(10, Now);
+        Assert.True(game.Activate("rush", Now).Success);
+        Assert.False(game.Activate("rush", Now).Success);
+        decimal before = game.Credits;
+        game.Tap(20, Now);
+        game.Tap(10, Now);
+        Assert.Equal(59m, game.Credits - before);
+        Assert.Equal(0, game.Rush);
+        Assert.Equal(30, game.Charge);
+    }
+
+    [Fact]
+    public void FloorSwapsPreserveUniqueRoomsAndPrestigePausesLinks()
+    {
+        var game = new EmpireService(new EmpireState
+        {
+            Started = true, LastAccruedAt = Now, Credits = 1000m, RunCredits = 300000m,
+            Buildings = new() { ["cashier"] = 8, ["slots"] = 8, ["tables"] = 4 },
+            TourTaps = 20, Floor = ["cashier", "cashier", "slots"],
+        });
+        Assert.Equal(0, game.Links);
+        Assert.False(game.Place("1:hotel", Now).Success);
+        Assert.True(game.Place("1:slots", Now).Success);
+        Assert.True(game.Place("0:slots", Now).Success);
+        Assert.Equal("cashier", game.Floor[1]);
+        Assert.Equal(1, game.Links);
+        Assert.True(game.Invest(Now).Success);
+        Assert.Equal(2, game.Stars);
+        Assert.True(game.ResetForPrestige(Now).Success);
+        var saved = new EmpireService(game.Snapshot);
+        Assert.Equal(0, saved.Links);
+        Assert.Equal("slots", saved.Floor[0]);
+        Assert.Equal(1, saved.TourStep);
+        Assert.Equal(2, saved.Stars);
+    }
+
+    [Fact]
+    public void AllTourStagesAreReachableAndRepeatWithHigherBudgets()
+    {
+        var game = new EmpireService(new EmpireState
+        {
+            Started = true, LastAccruedAt = Now, Prestige = 12, Credits = 1_000_000_000_000_000m,
+            Buildings = EmpireCatalog.Buildings.ToDictionary(b => b.Id, _ => EmpireCatalog.MaximumLevel),
+        });
+        Assert.False(game.Book("dealers", Now).Success);
+        for (int step = 0; step < EmpireTour.Venues.Count * 6; step++)
+        {
+            var project = game.Project;
+            Assert.False(project.Ready);
+            for (int taps = 0; taps < project.Taps; taps += 20)
+                Assert.True(game.Tap(20, Now).Success);
+            Assert.True(game.Invest(Now).Success);
+        }
+        Assert.Equal(2, game.Project.Circuit);
+        Assert.True(game.Book("dealers", Now).Success);
+        Assert.Equal(5m, game.CriticalClickMultiplier);
+    }
 }

@@ -4,7 +4,7 @@ public sealed record EmpireActionResult(bool Success, string Message);
 public sealed record EmpireAccrual(decimal Credits, TimeSpan Elapsed, bool Capped);
 
 /// <summary>Authoritative, intentionally compact incremental clicker economy.</summary>
-public sealed class EmpireService
+public sealed partial class EmpireService
 {
     private EmpireState state;
     public EmpireService(EmpireState? saved = null)
@@ -49,7 +49,7 @@ public sealed class EmpireService
         ("hybrid-1", .08m), ("hybrid-2", .12m), ("hybrid-3", .15m),
         ("hybrid-4", .18m), ("hybrid-5", .25m));
     public int CriticalClickInterval => OwnsLegacyUpgrade("active-4") ? 20 : 25;
-    public decimal CriticalClickMultiplier => OwnsLegacyUpgrade("active-2") ? 4m : 3m;
+    public decimal CriticalClickMultiplier => (OwnsLegacyUpgrade("active-2") ? 4m : 3m) + Signature("dealers");
     public int TotalLevels => state.Buildings.Values.Sum();
     public int Level(string id) => state.Buildings.GetValueOrDefault(id);
     public decimal PrestigeMultiplier => 1m + state.Prestige * .30m;
@@ -65,33 +65,45 @@ public sealed class EmpireService
         return previous is not null && Unlocked(previous);
     }
 
-    public decimal Production(EmpireBuilding building)
+    public decimal Production(EmpireBuilding building) => Production(building, Links);
+
+    private decimal Production(EmpireBuilding building, int links)
     {
         int level = Level(building.Id);
         if (level <= 0) return 0m;
         decimal tier = level >= 8 ? 2.6m : level >= 5 ? 1.75m : level >= 3 ? 1.3m : 1m;
-        decimal synergy = 1m;
+        decimal synergy = 1m + links * .025m;
         if (building.Id is "slots" or "roulette" && Level("roulette") >= 3) synergy += .15m;
         if (building.Id is "tables" or "poker" && Level("poker") >= 3) synergy += .15m;
         if (building.Id is "bar" or "stage" && Level("stage") >= 3) synergy += .15m;
         if (Level("hotel") >= 5) synergy += .10m;
         return decimal.Floor(building.BaseRate * level * (1m + (level - 1) * .30m)
-            * tier * synergy * PrestigeMultiplier * LegacyProductionMultiplier * 100m) / 100m;
+            * (1m + TourBonus / 100m + Rank("operations") * .06m + Signature("operations") * .12m) * tier * synergy * PrestigeMultiplier * LegacyProductionMultiplier * 100m) / 100m;
     }
 
-    public decimal CreditsPerSecond => EmpireCatalog.Buildings.Sum(Production);
+    public decimal CreditsPerSecond
+    {
+        get
+        {
+            int links = Links;
+            return EmpireCatalog.Buildings.Sum(b => Production(b, links));
+        }
+    }
 
-    public decimal CreditsPerClick
+    public decimal CreditsPerClick => BaseTap * (Rush > 0 ? 2 + Signature("promoters") : 1);
+    private decimal BaseTap
     {
         get
         {
             decimal baseValue = 1m + EmpireCatalog.Buildings.Sum(b => b.ClickPower * Level(b.Id));
             decimal passiveContribution = decimal.Floor(CreditsPerSecond * (.60m + Level("bar") * .025m));
-            return Math.Max(1m, decimal.Floor((baseValue + passiveContribution) * PrestigeMultiplier * LegacyClickMultiplier));
+            return Math.Max(1m, decimal.Floor((baseValue + passiveContribution) * PrestigeMultiplier * LegacyClickMultiplier * (1m + Rank("dealers") * .10m)));
         }
     }
 
-    public decimal NextCost(EmpireBuilding building) => EmpireCatalog.NextCost(building, Level(building.Id));
+    public decimal NextCost(EmpireBuilding building) =>
+        decimal.Ceiling(EmpireCatalog.NextCost(building, Level(building.Id))
+            * (1m - Rank("architects") * .03m - Signature("architects") * .07m - (Permits > 0 ? .25m : 0m)));
     public bool CanBuy(EmpireBuilding building) =>
         Started && Unlocked(building) && Level(building.Id) < EmpireCatalog.MaximumLevel
         && Credits >= NextCost(building);
@@ -162,6 +174,7 @@ public sealed class EmpireService
             Credits = Add(Credits, income),
             LifetimeCredits = Add(LifetimeCredits, income),
             RunCredits = Add(RunCredits, income),
+            TourIncome = Add(TourIncome, income),
             LastAccruedAt = now,
         };
         ReconcileProgression();
@@ -172,18 +185,21 @@ public sealed class EmpireService
     {
         if (!Started || count is < 1 or > 20) return new(false, "Invalid click batch.");
         Accrue(now);
-        decimal value = CreditsPerClick, income = 0m;
+        decimal value = BaseTap, income = 0m;
         // Every 25th click gives a deterministic bonus, avoiding random payout replay.
         for (int i = 1; i <= count; i++)
         {
             bool critical = (state.Clicks + i) % CriticalClickInterval == 0;
-            income = Add(income, value * (critical ? CriticalClickMultiplier : 1m));
+            income = Add(income, value * (i <= Rush ? 2 + Signature("promoters") : 1) * (critical ? CriticalClickMultiplier : 1m));
         }
         state = state with
         {
             Credits = Add(Credits, income),
             LifetimeCredits = Add(LifetimeCredits, income),
             RunCredits = Add(RunCredits, income),
+            Charge = Math.Min(EmpireTour.MaxCharge, Charge + count * (1 + Signature("concierge"))),
+            Rush = Math.Max(0, Rush - count),
+            TourTaps = Math.Min(2000, TourTaps + count),
             Clicks = state.Clicks > long.MaxValue - count ? long.MaxValue : state.Clicks + count,
         };
         ReconcileProgression();
@@ -199,7 +215,7 @@ public sealed class EmpireService
         {
             [building.Id] = Level(building.Id) + 1,
         };
-        state = state with { Buildings = levels, Credits = Credits - NextCost(building) };
+        state = state with { Buildings = levels, Permits = Math.Max(0, Permits - 1), Credits = Credits - NextCost(building) };
         ReconcileProgression();
         return new(true, building.Name + " upgraded.");
     }

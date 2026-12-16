@@ -1,0 +1,76 @@
+.ce-tour-tabs {
+  flex:none;
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:4px;
+  padding:3px 1px 10px;
+}
+.ce-tour-tabs button,.ce-tour button {
+  border:1px solid #ba995761;
+  background:linear-gradient(165deg,#195346,#0b302b);
+  border-radius:9px;
+  padding:9px 2px;
+  font-size:clamp(13px,.72vw,15px);
+  font-weight:650;
+  box-shadow:inset 0 1px #fff1;
+}
+.ce-tour-tabs small {display:block;color:#f8d48d;margin-top:3px;font-size:.94em}
+.ce-tour-tabs [aria-pressed=true],.ce-tour button:enabled {
+  background:linear-gradient(160deg,#ffe5a8,#c79347);
+  border-color:#ffe8b7;
+  color:#18241d;
+}
+.ce-tour-tabs [aria-pressed=true] small {color:#42321d}
+.ce-tour-tabs button:hover,.ce-tour button:enabled:hover {filter:brightness(1.13)}
+.ce-tour {
+  flex:1 1 auto;
+  padding:3px 6px 12px 2px;
+  font-size:clamp(14px,.83vw,18px);
+  font-variant-numeric:tabular-nums;
+  line-height:1.42;
+}
+.ce-tour-cover {
+  padding:20px 14px;
+  border-radius:13px;
+  border:1px solid #dfb87182;
+  background:linear-gradient(90deg,#041613f5,#04161380),url('./art/casino-atmosphere.svg') center/cover;
+}
+.ce-tour-cover small {color:#ffe0a2;letter-spacing:.12em;font-weight:650}
+.ce-tour-cover span {font-size:.92em;color:#a6ecd8}
+.ce-tour h2 {margin:5px 0 14px;font:600 1.65em Georgia,serif;color:#ffdfa4}
+.ce-tour h3 {margin:0 0 7px;font-size:1.07em;color:#f3d291}
+.ce-tour-stops {display:flex;gap:4px;margin:12px 0}
+.ce-tour-stops i {flex:1;height:6px;border-radius:4px;background:#d9ecdd45}
+.ce-tour-stops [data-done=true] {background:#51c9aa}
+.ce-tour-stops [data-current=true] {background:#ffdf92;box-shadow:0 0 8px #fbc86f9c}
+.ce-tour section,.ce-tour details {
+  margin-top:10px;
+  padding:13px;
+  border:1px solid #e8c48040;
+  border-radius:12px;
+  background:linear-gradient(140deg,#123b33,#092521);
+}
+.ce-tour section[data-active=true] {border-color:#76dfbc;background:#174d3e}
+.ce-tour summary {cursor:pointer;color:#f4d398}
+.ce-tour p {margin:8px 0;color:#c3d9d1}
+.ce-tour button {width:100%;margin:3px 0;min-height:40px}
+.ce-tour button:disabled {background:#0b211f;color:#b1c5bf}
+.ce-tour-meter {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;margin:10px 0}
+.ce-tour-meter b {font-weight:600;color:#f7ce87}
+.ce-tour-meter[data-done=true] b {color:#7ee6c4}
+.ce-tour-meter progress {width:100%;height:6px;appearance:none;border:0}
+.ce-tour-meter progress::-webkit-progress-bar {background:#031a17}
+.ce-tour-meter progress::-webkit-progress-value {background:linear-gradient(90deg,#ad8343,#ffe19c)}
+.ce-tour-meter[data-done=true] progress::-webkit-progress-value {background:#46b79c}
+@media(max-width:900px){.ce-building-scroll.ce-tour {height:auto;max-height:none;overflow:visible;flex:none}}
+.ce-floor-grid,.ce-floor-list {display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0}
+.ce-floor-list {grid-template-columns:repeat(2,minmax(0,1fr))}
+.ce-floor-grid button,.ce-floor-list button {margin:0;overflow-wrap:anywhere;padding:6px 3px}
+.ce-floor-grid button {min-height:84px}
+.ce-floor-grid b {display:block;font-size:1.28em}
+.ce-floor-grid button[data-group="0"] {background:#43351c;color:#ffe29e}
+.ce-floor-grid button[data-group="1"] {background:#163d50;color:#b9eaff}
+.ce-floor-grid button[data-group="2"] {background:#472846;color:#ffd2f0}
+.ce-floor-grid [data-dormant=true] {opacity:.55}
+.ce-floor-list button[aria-pressed=false] {background:#164236;color:#e3f3eb;border-color:#94b7a966}
+.ce-floor-grid button:enabled {outline:1px solid #edcd88}

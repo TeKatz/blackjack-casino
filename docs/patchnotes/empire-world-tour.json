@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "areas": ["empire"],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Casino Empire goes on tour",
+      "titleDe": "Casino Empire geht auf Welttour",
+      "description": "Open 12 destinations across 36 stages, earn stars for permanent staff training and switch specialties. After the last gala, revisit the venues with rising budgets.",
+      "descriptionDe": "Erschließe 12 Standorte in 36 Etappen, schule dein Team mit Sternen und wechsle deine Spezialisierung. Nach der letzten Gala kehrst du mit höheren Investitionszielen zurück."
+    },
+    {
+      "category": "feature",
+      "title": "Plan your casino and power up your taps",
+      "titleDe": "Plane dein Casino und lade deine Aktionen auf",
+      "description": "Arrange rooms on a 3×3 floor to boost production and earn bonus stars. Spend tap energy on chip rush, discounted upgrades or an income advance.",
+      "descriptionDe": "Kombiniere Räume im 3×3-Plan für mehr Ertrag und Bonussterne. Nutze Klickenergie für Chiprausch, günstigere Ausbauten oder einen Vorschuss."
+    }
+  ]
+}
