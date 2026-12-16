@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "areas": ["album"],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "A new opening sequence for every album pack",
+      "titleDe": "Neue Öffnungsanimation für alle Sammelpacks",
+      "description": "Hear the foil tear and watch five cards slide out and turn over one by one. Rare finds light up the table and add notes to the melody. Reveal all five instantly whenever you like.",
+      "descriptionDe": "Die Folie knistert und reißt auf. Fünf Karten gleiten auf den Tisch und drehen sich einzeln um. Seltene Funde tauchen den Tisch in ihre Farbe und ergänzen die Melodie. Du kannst jederzeit alle fünf Karten auf einmal aufdecken."
+    }
+  ]
+}
