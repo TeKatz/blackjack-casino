@@ -4,7 +4,7 @@ import {NavIcon} from './NavIcon';
 import {Modal} from './Modal';
 import {localizedSudokuTitle} from './sudokuTitleLocalization';
 import type {AccountSnapshot,PrestigeOutcome} from './recordsBridge';
-import {BannerArt,MemberCardArt} from './BoutiqueCosmetics';
+import {BannerArt,MemberCardArt,boutiqueDesignName} from './BoutiqueCosmetics';
 import './account.css';
 
 type Props={
@@ -84,7 +84,7 @@ export function ModernAccount({data,loaded,language,pending,notice,prestigeOutco
  {!loaded?<p className="record-empty" role="status">{de?'Profil wird geladen…':'Loading profile…'}</p>:<>
  <section className="account-identity-stage" aria-label={de?'Spieleridentität und Prestige':'Player identity and prestige'}>
    <div className="account-identity-core boutique-profile-stage">
-     {data.bannerVariant&&data.bannerVariant!=='banner-classic'&&<BannerArt variant={data.bannerVariant} motion={motionEnabled} backdrop/>}
+     <BannerArt variant={data.bannerVariant} motion={motionEnabled} backdrop/>
      <div className="account-portrait-showcase">
        <PlayerPortrait portrait={data.portraitVariant??data.portraits.find(p=>p.id===data.equippedPortraitId)?.visualVariant}
          frame={data.frameVariant} large/>
@@ -94,6 +94,7 @@ export function ModernAccount({data,loaded,language,pending,notice,prestigeOutco
        <h2>{data.displayName}</h2>
        <div className="account-player-title">{title}</div>
        <div className="account-identity-ornament" aria-hidden="true">✦ ───── ✦</div>
+       <small className="boutique-equipped-banner">{boutiqueDesignName(data.bannerVariant)}</small>
      </div>
      <PrestigeMark prestige={data.prestige}/>
    </div>
@@ -141,8 +142,14 @@ export function ModernAccount({data,loaded,language,pending,notice,prestigeOutco
  <section className="account-panel boutique-account-membership" aria-label={de?'Clubmitgliedschaft':'Club membership'}>
    <div className="boutique-membership-copy">
      <span className="account-kicker">THE MIDNIGHT CLUB / {de?'MITGLIEDSCHAFT':'MEMBERSHIP'}</span>
-     <h2>{de?'Deine Clubkarte':'Your Club Card'}</h2>
-     <p>{de?'Dein persönliches Design begleitet dich auch in der Lobby.':'Your personal finish follows you into the lobby.'}</p>
+     <h2>{boutiqueDesignName(data.memberCardVariant)}</h2>
+     <p>{de?'Dein persönlicher Mitgliedsausweis – mit deinem aktuellen Clubfortschritt.':'Your personal membership credential, reflecting your current club progression.'}</p>
+     <dl className="boutique-member-facts">
+       <div><dt>{de?'Mitglied seit':'Member since'}</dt><dd>{data.created||'—'}</dd></div>
+       <div><dt>{de?'Aktueller Rang':'Current rank'}</dt><dd>Level {data.level} · P{data.prestige}</dd></div>
+       <div><dt>{de?'Spielzeit':'Playtime'}</dt><dd>{data.playtime}</dd></div>
+       <div><dt>{de?'Sammlung':'Collection'}</dt><dd>{data.ownedCosmetics} {de?'Designs':'cosmetics'}</dd></div>
+     </dl>
      <button type="button" className="account-route-card boutique-shop-link" onClick={()=>onRoute('shop')}><span aria-hidden="true">◇</span><strong>{de?'Designs entdecken':'Explore designs'}</strong><span aria-hidden="true">›</span></button>
    </div>
    <MemberCardArt variant={data.memberCardVariant} name={data.displayName} level={data.level} prestige={data.prestige}/>

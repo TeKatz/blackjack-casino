@@ -1,5 +1,6 @@
 import {memo,useId} from 'react';
 import type {CSSProperties} from 'react';
+import {BoutiqueScene} from './BoutiqueScene';
 import './boutiqueCosmetics.css';
 
 const palettes={
@@ -139,7 +140,7 @@ const palettes={
   "metal": "#aec7f7"
  },
  "manor": {
-  "name": "Midnight Manor",
+  "name": "The Hollow Manor",
   "light": "#e5d0be",
   "dark": "#5b3946",
   "accent": "#d7ac82",
@@ -149,7 +150,7 @@ const palettes={
  }
 } as const;
 type Theme=keyof typeof palettes;
-const animated=new Set(['celestial','aurora','solar','moon','manor']);
+const animated=new Set(['amethyst','sakura','neon','celestial','aurora','solar','moon','manor']);
 export function boutiqueTheme(variant?:string):Theme {
  const key=(variant??'classic').replace(/^(banner|member-card|chess-pieces|chess-board)-/,'');
  return Object.prototype.hasOwnProperty.call(palettes,key)?key as Theme:'classic';
@@ -198,23 +199,21 @@ export function ChessBoardPreview({variant}:{variant?:string}){
  const p=palettes[boutiqueTheme(variant)];
  return <div className="boutique-board-preview" style={{...boardStyle(variant),borderColor:p.accent}}>{Array.from({length:64},(_,i)=><span key={i} style={{backgroundColor:(Math.floor(i/8)+i%8)%2?p.dark:p.light}}/>)}</div>;
 }
+export function boutiqueDesignName(variant?:string){return palettes[boutiqueTheme(variant)].name;}
 export function BannerArt({variant,motion=false,backdrop=false}:{variant?:string;motion?:boolean;backdrop?:boolean}){
  const theme=boutiqueTheme(variant),p=palettes[theme];
- const mode=theme==='aurora'?'aurora':theme==='solar'?'solar':theme==='moon'?'moon':theme==='celestial'?'orbit':theme==='sakura'?'petals':theme==='jade'||theme==='amethyst'?'facets':theme==='manor'||theme==='walnut'?'arches':theme==='neon'?'circuit':theme==='marble'?'veins':theme==='velvet'?'drapes':theme==='sapphire'?'waves':theme==='linen'?'linen':'deco';
  return <div aria-hidden="true" className={'boutique-banner'+(backdrop?' boutique-banner-backdrop':'')} data-banner={theme} data-animation={motion&&animated.has(theme)?'on':'off'} style={{'--boutique-a':p.dark,'--boutique-b':p.light,'--boutique-c':p.accent} as CSSProperties}>
-  <svg viewBox="0 0 360 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-   <g fill="none" stroke={p.accent} strokeWidth=".85" opacity=".7">
-   {mode==='aurora'?<>{[0,1,2,3,4,5].map(i=><path key={i} d={`M-20 ${23+i*10}Q85 ${-20+i*9} 160 ${48+i*6}T380 ${10+i*12}`} strokeWidth={i%2?1.5:3} opacity={.4+i*.06}/>)}</>:mode==='solar'?<><circle cx="266" cy="56" r="44" strokeWidth="3"/><circle cx="266" cy="56" r="37" fill="#121918"/>{Array.from({length:24},(_,i)=><path key={i} d="M266 5v-8" transform={`rotate(${i*15} 266 56)`}/>)}</>:mode==='moon'?<><circle cx="268" cy="52" r="32" fill={p.accent} fillOpacity=".28"/><circle cx="282" cy="46" r="29" fill={p.dark} stroke="none"/><ellipse cx="268" cy="52" rx="66" ry="18" transform="rotate(-20 268 52)"/>{[0,1,2].map(i=><circle key={i} cx={100+i*44} cy={22+i*23} r={2+i}/>)}</>:mode==='facets'?<>{Array.from({length:14},(_,i)=><path key={i} d="M0 -22L16 -9 14 16 0 25 -14 16 -16 -9ZM0 -22V25M-16 -9L14 16M16 -9L-14 16" transform={`translate(${(i*47)%360} ${(i*31)%112}) rotate(${i*17})`}/>)}</>:mode==='veins'?<>{Array.from({length:8},(_,i)=><path key={i} d={`M${i*53-10} -10l25 24 -13 21 41 22 -6 22 47 43M${i*53+2} 35l-25 16 -16 29`} strokeWidth={i%2?1:2}/>)}</>:mode==='drapes'?<>{Array.from({length:9},(_,i)=><path key={i} d={`M${i*47-18} 0Q${i*47+18} 57 ${i*47-18} 112M${i*47-8} 0Q${i*47+24} 57 ${i*47-8} 112`} strokeWidth="1.5"/>)}</>:mode==='waves'?<>{Array.from({length:8},(_,i)=><path key={i} d={`M-15 ${i*15}Q54 ${i*15-23} 110 ${i*15}T230 ${i*15}T380 ${i*15}`}/>)}</>:mode==='linen'?<>{Array.from({length:18},(_,i)=><path key={i} d={`M${i*23} 0L${i*23-70} 112M${i*23-50} 0L${i*23+20} 112`} opacity=".55"/>)}</>:mode==='orbit'?<><circle cx="270" cy="55" r="43"/><circle cx="270" cy="55" r="31"/><ellipse cx="270" cy="55" rx="67" ry="24" transform="rotate(-27 270 55)"/>{Array.from({length:21},(_,i)=><path key={i} d={`M${(i*53)%360} ${(i*23)%112}l2 -3 2 3 -2 3Z`} fill={p.accent}/>)}</>:mode==='petals'?<>{Array.from({length:13},(_,i)=><path key={i} d="M0 0Q15 -15 30 0Q15 16 0 0Z" transform={`translate(${(i*57)%360} ${(i*29)%112}) rotate(${i*39})`}/>)}</>:mode==='arches'?<>{[35,112,189,266,343].map(x=><path key={x} d={`M${x-32} 112V44Q${x-32} 19 ${x} 3Q${x+32} 19 ${x+32} 44V112M${x-25} 112V48Q${x-25} 28 ${x} 16Q${x+25} 28 ${x+25} 48V112`}/>)}</>:mode==='circuit'?<>{Array.from({length:9},(_,i)=><path key={i} d={`M0 ${i*14}H${45+i*16}l24 -24h${45+i*4}l24 24H360`}/>)}</>:<>{Array.from({length:7},(_,i)=><path key={i} d={`M${180-i*26} 0L${236-i*26} 56L${180-i*26} 112M${180+i*26} 0L${124+i*26} 56L${180+i*26} 112`}/>)}</>}
-   <rect x="7" y="7" width="346" height="98" rx="6"/><path d="M14 19V14H39M321 14H346V19M14 93V98H39M321 98H346V93"/>
-   </g>
-  </svg><span className="boutique-banner-light"/>
+  <BoutiqueScene theme={theme} p={p}/><span className="boutique-banner-light"/>
  </div>;
 }
 export function MemberCardArt({variant,name,level,prestige}:{variant?:string;name:string;level?:number;prestige?:number}){
  const theme=boutiqueTheme(variant),p=palettes[theme];
- return <div className="boutique-member-card" data-card-finish={theme} style={{'--boutique-a':p.dark,'--boutique-b':p.light,'--boutique-c':p.accent,'--boutique-grain':grain[theme]} as CSSProperties}>
-  <div className="boutique-card-pattern" aria-hidden="true"/><div className="boutique-card-brand"><span>THE MIDNIGHT CLUB</span><b>♠</b></div>
-  <div className="boutique-card-chip" aria-hidden="true">▦</div><div className="boutique-card-name">{name}</div>
+ const premium=['obsidian','amethyst','sakura','neon'].includes(theme);
+ return <div className="boutique-member-card" data-card-finish={theme} data-card-quality={premium?'signature':'heritage'} style={{'--boutique-a':p.dark,'--boutique-b':p.light,'--boutique-c':p.accent,'--boutique-grain':grain[theme]} as CSSProperties}>
+  <div className="boutique-card-pattern" aria-hidden="true"><BoutiqueScene theme={theme} p={p} card/></div>
+  <div className="boutique-card-brand"><span>THE MIDNIGHT CLUB<small>MEMBER EDITION</small></span><b aria-hidden="true">♠</b></div>
+  <div className="boutique-card-chip" aria-hidden="true"><svg viewBox="0 0 38 29"><rect x="1" y="1" width="36" height="27" rx="5" fill="currentColor"/><path d="M1 9h11l4 4v3l-4 4H1m36-11H26l-4 4v3l4 4h11M16 1v6l3 3 3-3V1m-6 27v-6l3-3 3 3v6" stroke="#382a26" strokeWidth="1.25" fill="none"/></svg></div>
+  <div className="boutique-card-name" title={name}>{name}</div>
   <div className="boutique-card-footer"><small>{p.name}</small>{level!==undefined&&<small>LV {level} · P{prestige??0}</small>}<span aria-hidden="true">✦</span></div>
  </div>;
 }
