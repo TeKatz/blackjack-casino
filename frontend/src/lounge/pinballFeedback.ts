@@ -1,5 +1,5 @@
-import type {Hit,Machine} from './pinballPhysics';
-import {MAX_SPEED,OBJECTS,WALLS} from './pinballPhysics';
+import type {Hit,Machine,TableSpec} from './pinballPhysics';
+import {MAX_SPEED,TABLES} from './pinballPhysics';
 
 // Presentation-only event stream. No scoring, impulses, or other physics writes.
 export type Signal='idle'|'bumper'|'target'|'sling'|'launch'|'drain';
@@ -10,12 +10,12 @@ export const newFeedback=():Feedback=>({pulses:[],sparks:[],signal:'idle',signal
 export const hitColor=(kind:Hit['kind'])=>kind==='target'?0x9fe5d6:kind==='sling'?0xffa05a:kind==='drain'?0xbba38a:kind==='launch'?0xf1d6a0:kind==='flipper'?0xffdca2:0xffc479;
 const scored=(kind:Hit['kind']|Signal):kind is 'bumper'|'sling'|'target'=>kind==='bumper'||kind==='sling'||kind==='target';
 const weight=(kind:Hit['kind']|Signal)=>kind==='drain'?5:kind==='launch'?4:kind==='target'?3:kind==='bumper'?2:kind==='sling'?1:0;
-export function observeHit(f:Feedback,h:Hit,animate:boolean){
- const active=scored(h.kind),strength=Math.max(.15,Math.min(1,h.speed/MAX_SPEED)),color=hitColor(h.kind);
+export function observeHit(f:Feedback,h:Hit,animate:boolean,table:TableSpec=TABLES.foundry){
+ const active=scored(h.kind),strength=Math.max(.15,Math.min(1,h.speed/MAX_SPEED)),color=table.id==='overdrive'&&h.kind==='bumper'?0x7ed9f4:table.id==='overdrive'&&h.kind==='sling'?0xc09bff:hitColor(h.kind);
  if(active){
   f.chain=f.chainTime>0?f.chain+1:1;f.chainTime=1.65;
   f.lamps[h.id]=1;
-  if(h.kind==='target'&&h.id>=301&&h.id<=305)f.targetMask|=1<<(h.id-301);
+  if(h.kind==='target'&&h.id>=301&&h.id<301+table.objects.filter(o=>o.kind==='target').length)f.targetMask|=1<<(h.id-301);
  }
  if(scored(h.kind)||h.kind==='launch'||h.kind==='drain'){
   if(f.signalTime<=0||weight(h.kind)>=weight(f.signal)||active&&scored(f.signal)){f.signal=h.kind;f.signalTime=h.kind==='drain'?1.5:h.kind==='launch'?.9:.75;}
@@ -24,8 +24,8 @@ export function observeHit(f:Feedback,h:Hit,animate:boolean){
  }
  if(!animate)return;
  if(h.kind==='wall'||h.kind==='post'){if(strength<.42)return;}
- const object=OBJECTS.find(o=>o.id===h.id),wall=WALLS.find(w=>w.id===h.id);
- const x=h.kind==='drain'?300:object?.x??h.x,y=h.kind==='drain'?966:object?.y??h.y;
+ const object=table.objects.find(o=>o.id===h.id),wall=table.walls.find(w=>w.id===h.id);
+ const x=h.kind==='drain'?table.drainX:object?.x??h.x,y=h.kind==='drain'?table.height-34:object?.y??h.y;
  const angle=wall?Math.atan2(wall.by-wall.ay,wall.bx-wall.ax):0;
  const life=h.kind==='drain'?.65:active?.38:h.kind==='launch'?.42:.18;
  if(f.pulses.length>=24)f.pulses.shift();
