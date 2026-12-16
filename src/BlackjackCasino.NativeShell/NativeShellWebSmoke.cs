@@ -1011,7 +1011,13 @@ internal static class NativeShellWebSmoke
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=development]')?.click()");
                                 await WaitMahjong("Boolean(document.querySelector('.chill-singularity')&&document.querySelector('.chill-pinball')&&!document.querySelector('.chill-billiards')&&[...document.querySelectorAll('.chill-grid .chill-card')].every(card=>card.querySelector('.chill-card-bottom > span')?.textContent?.startsWith('DEV')))", "developer prototype tiles");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-pinball')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('.pinball-screen[data-pinball-render=ready] .pinball-canvas canvas')&&document.querySelector('.pinball-open .chill-exit'))", "Pinball prototype renderer");
+                                await WaitMahjong("Boolean(document.querySelector('[data-pinball-table=foundry]')&&document.querySelector('[data-pinball-table=overdrive]'))", "Pinball table selection");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-pinball-table=foundry]')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('.pinball-screen[data-table=foundry][data-pinball-render=ready] .pinball-canvas canvas')&&document.querySelector('.pinball-open .chill-exit'))", "Pinball Foundry renderer");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.pinball-controls > button:last-child')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('[data-pinball-table=overdrive]'))", "Pinball table return");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-pinball-table=overdrive]')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('.pinball-wide[data-pinball-render=ready] .pinball-canvas canvas')&&document.querySelectorAll('.pinball-wide .pinball-target-lamps span').length===8&&!document.querySelector('.pinball-wide .pinball-side'))", "Pinball wide renderer");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.pinball-open .chill-exit')?.click()");
                                 await WaitMahjong("Boolean(document.querySelector('.chill-pinball')&&document.querySelector('.chill-singularity'))", "Pinball return");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-singularity')?.click()");

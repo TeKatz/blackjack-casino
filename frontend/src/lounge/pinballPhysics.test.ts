@@ -7,6 +7,11 @@ describe('Midnight Pinball mechanical prototype',()=>{
    for(let i=0;i<480*35&&!m.ready;i++){step(m);if(m.ball.x<510&&!m.ready)entered=true;expect(Math.hypot(m.ball.vx,m.ball.vy)).toBeLessThanOrEqual(MAX_SPEED+.001);}
    expect(entered).toBe(true);expect(m.ready).toBe(true);expect(m.drains).toBe(1);expect(m.score).toBeGreaterThan(0);
   }
+  for(const power of [0,.25,.5,.75,1]){
+   const m=createMachine(0,'overdrive');expect(launch(m,power)).toBe(true);let entered=false;
+   for(let i=0;i<480*90&&!m.ready;i++){step(m);if(!m.ready&&m.ball.x<m.table.shooter.x-55)entered=true;}
+   expect(entered).toBe(true);expect(m.ready).toBe(true);expect(m.score).toBeGreaterThan(0);
+  }
  },15000);
  it('injects energy at a bumper and transfers a moving flipper contact impulse',()=>{
   const m=createMachine();m.ready=false;Object.assign(m.ball,{x:272,y:350,vx:0,vy:450});
