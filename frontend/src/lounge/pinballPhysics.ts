@@ -10,7 +10,9 @@ export type Flipper={x:number;y:number;length:number;r:number;angle:number;rest:
 export type Ball={x:number;y:number;vx:number;vy:number;roll:number};
 export type Input={left:boolean;right:boolean;launch:boolean};
 export type Hit={kind:'wall'|'sling'|'bumper'|'target'|'post'|'flipper'|'launch'|'drain';x:number;y:number;speed:number;id:number};
-export type Machine={ball:Ball;flippers:Flipper[];ready:boolean;charge:number;score:number;best:number;drains:number;hits:number;time:number;cooldowns:Record<number,number>;flash:Record<number,number>};
+export type TableId='foundry'|'overdrive';
+export type TableSpec={id:TableId;width:number;height:number;walls:Segment[];objects:Round[];flippers:Flipper[];shooter:Point;drainX:number;launchBase:number;launchRange:number};
+export type Machine={table:TableSpec;ball:Ball;flippers:Flipper[];ready:boolean;charge:number;score:number;best:number;drains:number;hits:number;time:number;cooldowns:Record<number,number>;flash:Record<number,number>};
 const edge=(ax:number,ay:number,bx:number,by:number,r=3,kind:Segment['kind']='wall',id=0):Segment=>({ax,ay,bx,by,r,kind,id});
 export const WALLS:Segment[]=[
  ...[[24,725,24,125],[24,125,44,72],[44,72,93,33],[93,33,164,22],[164,22,452,22],[452,22,519,43],[519,43,564,86],[564,86,584,146],[584,146,584,956],
@@ -26,12 +28,40 @@ export const OBJECTS:Round[]=[
  ...[[115,530],[429,530],[185,611],[359,611],[181,855],[419,855]].map(([x,y],i)=>({id:401+i,x,y,r:8,kind:'post' as const}))
 ];
 export const IDLE:Input={left:false,right:false,launch:false};
-export function createMachine(best=0):Machine{return {
- ball:{x:552,y:923,vx:0,vy:0,roll:0},flippers:[
- {x:181,y:855,length:98,r:10,rest:.32,raised:-.53,angle:.32,omega:0},
- {x:419,y:855,length:98,r:10,rest:Math.PI-.32,raised:Math.PI+.53,angle:Math.PI-.32,omega:0}],
+const pair=(x1:number,x2:number,y:number,length=98):Flipper[]=>[
+ {x:x1,y,length,r:10,rest:.32,raised:-.53,angle:.32,omega:0},
+ {x:x2,y,length,r:10,rest:Math.PI-.32,raised:Math.PI+.53,angle:Math.PI-.32,omega:0}
+];
+const wideWalls:Segment[]=[
+ ...[[22,530,22,132],[22,132,48,70],[48,70,105,24],[105,24,1325,24],[1325,24,1430,129],[1430,129,1430,815],
+ [1370,176,1370,815],[1370,815,1430,815],
+ [22,530,100,590],[100,590,340,660],[340,660,610,735],
+ [1370,530,1295,590],[1295,590,1080,660],[1080,660,850,735],
+ [22,530,22,835],[22,835,510,835],[510,835,610,794],
+ [1370,815,1320,835],[1320,835,950,835],[950,835,850,794],
+ [125,160,125,300],[125,300,175,365],[1270,160,1270,300],[1270,300,1220,365],
+ [445,210,485,300],[485,300,485,345],[925,210,885,300],[885,300,885,345],
+ [565,490,605,525],[605,525,650,525],[895,490,855,525],[855,525,810,525]
+ ].map(v=>edge(v[0],v[1],v[2],v[3])),
+ edge(205,470,280,560,6,'sling',101),edge(280,560,208,545,5),edge(208,545,205,470,5),
+ edge(1195,470,1120,560,6,'sling',102),edge(1120,560,1192,545,5),edge(1192,545,1195,470,5),
+ edge(480,600,550,670,6,'sling',103),edge(550,670,475,654,5),edge(475,654,480,600,5),
+ edge(980,600,910,670,6,'sling',104),edge(910,670,985,654,5),edge(985,654,980,600,5)
+];
+const wideObjects:Round[]=[
+ ...[[270,206],[565,164],[895,164],[1160,206],[365,395],[1095,395],[730,370]].map(([x,y],i)=>({id:201+i,x,y,r:34,kind:'bumper' as const})),
+ ...[205,350,495,640,820,965,1110,1255].map((x,i)=>({id:301+i,x,y:85,r:13,kind:'target' as const})),
+ ...[[195,395],[1225,395],[410,545],[1050,545],[730,248],[610,735],[850,735]].map(([x,y],i)=>({id:401+i,x,y,r:8,kind:'post' as const}))
+];
+export const TABLES:Record<TableId,TableSpec>={
+ foundry:{id:'foundry',width:WIDTH,height:HEIGHT,walls:WALLS,objects:OBJECTS,flippers:pair(181,419,855),shooter:{x:552,y:923},drainX:300,launchBase:1080,launchRange:810},
+ overdrive:{id:'overdrive',width:1450,height:850,walls:wideWalls,objects:wideObjects,flippers:pair(610,850,735),shooter:{x:1400,y:782},drainX:730,launchBase:1190,launchRange:700}
+};
+export function createMachine(best=0,id:TableId='foundry'):Machine{
+ const table=TABLES[id];return {
+ table,ball:{...table.shooter,vx:0,vy:0,roll:0},flippers:table.flippers.map(f=>({...f})),
  ready:true,charge:0,score:0,best,drains:0,hits:0,time:0,cooldowns:{},flash:{}
-};}
+ };}
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
 export const tip=(f:Flipper):Point=>({x:f.x+Math.cos(f.angle)*f.length,y:f.y+Math.sin(f.angle)*f.length});
 function award(m:Machine,kind:Hit['kind'],id:number,x:number,y:number,speed:number,points:number,sink?: (h:Hit)=>void){
@@ -40,7 +70,7 @@ function award(m:Machine,kind:Hit['kind'],id:number,x:number,y:number,speed:numb
 }
 export function launch(m:Machine,power:number,sink?: (h:Hit)=>void):boolean{
  if(!m.ready||!Number.isFinite(power))return false;
- m.ready=false;m.charge=0;m.ball.vx=0;m.ball.vy=-(1080+clamp(power,0,1)*810);
+ m.ready=false;m.charge=0;m.ball.vx=0;m.ball.vy=-(m.table.launchBase+clamp(power,0,1)*m.table.launchRange);
  award(m,'launch',0,m.ball.x,m.ball.y,-m.ball.vy,0,sink);return true;
 }
 function cap(b:Ball){const speed=Math.hypot(b.vx,b.vy);if(speed>MAX_SPEED){b.vx*=MAX_SPEED/speed;b.vy*=MAX_SPEED/speed;}}
@@ -97,14 +127,14 @@ export function step(m:Machine,input:Input=IDLE,dt=STEP,sink?: (h:Hit)=>void){
   b.vy+=GRAVITY*h;const damping=Math.exp(-DRAG*h);b.vx*=damping;b.vy*=damping;cap(b);
   b.x+=b.vx*h;b.y+=b.vy*h;b.roll=(b.roll+Math.hypot(b.vx,b.vy)*h/RADIUS)%(Math.PI*2);
   for(let pass=0;pass<3;pass++){
-   for(let i=0;i<WALLS.length;i++){const w=WALLS[i];segment(m,w.ax,w.ay,w.bx,w.by,w.r,w.kind,w.id||-i-1,0,sink);}
-   for(const o of OBJECTS)contact(m,o.x,o.y,o.r,o.kind,o.id,0,0,sink);
+   for(let i=0;i<m.table.walls.length;i++){const w=m.table.walls[i];segment(m,w.ax,w.ay,w.bx,w.by,w.r,w.kind,w.id||-i-1,0,sink);}
+   for(const o of m.table.objects)contact(m,o.x,o.y,o.r,o.kind,o.id,0,0,sink);
    for(let i=0;i<2;i++){const f=m.flippers[i],p=tip(f);segment(m,f.x,f.y,p.x,p.y,f.r,'flipper',501+i,f.omega,sink);}
   }
   // The shooter lane is a real return path for weak launches.
-  if(b.x>535&&b.y>908&&Math.abs(b.vy)<75&&Math.abs(b.vx)<45){Object.assign(b,{x:552,y:923,vx:0,vy:0});m.ready=true;m.charge=0;}
-  else if(b.y>HEIGHT+18||b.x<-40||b.x>WIDTH+40||b.y<-40){
-   award(m,'drain',0,b.x,b.y,Math.hypot(b.vx,b.vy),0,sink);m.drains++;Object.assign(b,{x:552,y:923,vx:0,vy:0,roll:0});m.ready=true;m.charge=0;
+  if(b.x>m.table.shooter.x-17&&b.y>m.table.shooter.y-15&&Math.abs(b.vy)<75&&Math.abs(b.vx)<45){Object.assign(b,{...m.table.shooter,vx:0,vy:0});m.ready=true;m.charge=0;}
+  else if(b.y>m.table.height+18||b.x<-40||b.x>m.table.width+40||b.y<-40){
+   award(m,'drain',0,b.x,b.y,Math.hypot(b.vx,b.vy),0,sink);m.drains++;Object.assign(b,{...m.table.shooter,vx:0,vy:0,roll:0});m.ready=true;m.charge=0;
   }
  }
 }
