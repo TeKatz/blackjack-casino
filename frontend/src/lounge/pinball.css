@@ -206,3 +206,7 @@
 .pinball-wide[data-table=orrery] .pinball-boost-meter b{color:var(--od-light)}
 @media(max-width:1000px){.pinball-select-grid{grid-template-columns:repeat(2,minmax(0,1fr));overflow:auto}.pinball-selection .pinball-select-card{min-height:220px}}
 @media(max-width:700px){.pinball-selection .pinball-select-grid{grid-template-columns:1fr}}
+
+.pinball-wide[data-table=orrery] .pinball-target-lamps{grid-template-columns:repeat(9,minmax(0,1fr))}
+.pinball-wide[data-table=orrery][data-signal=nova]{--od-light:#ffe0a3;--od-glow:#ffc368aa;--od-faint:#ffc36838;--od-deep:#53382d}
+.pinball-wide[data-table=orrery][data-signal=nova] .pinball-table{box-shadow:inset 0 0 30px var(--od-faint),0 0 22px var(--od-glow)}

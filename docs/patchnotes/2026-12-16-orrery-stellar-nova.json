@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "The Orrery: stellar nova",
+      "titleDe": "The Orrery: Sternen-Nova",
+      "description": "A 2050×850 playfield with orbiting celestial bodies and twelve independently charged bumpers. Every tenth hit triggers a powerful nova impulse and extra points.",
+      "descriptionDe": "Ein 2050×850 großes Spielfeld mit umlaufenden Himmelskörpern und zwölf individuell aufladbaren Bumpern. Jeder zehnte Treffer löst einen starken Nova-Impuls und zusätzliche Punkte aus."
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import type {Application,Texture} from 'pixi.js';
 import {createMachine,step,RADIUS,STEP,TABLES,IDLE,BOOST_CAPACITY} from './pinballPhysics';
 import type {Input,Machine,Hit,TableId} from './pinballPhysics';
 import {PinballAudio} from './pinballAudio';
-import {foundryPlayfield,foundryFlipper,foundryBall,overdrivePlayfield,overdriveFlipper,overdriveBoosterVisual,orreryPlayfield} from './pinballArtwork';
+import {foundryPlayfield,foundryFlipper,foundryBall,overdrivePlayfield,overdriveFlipper,overdriveBoosterVisual,orreryPlayfield,orreryPlanetArt} from './pinballArtwork';
 import {newFeedback,observeHit,advanceFeedback,signalTitle} from './pinballFeedback';
 import type {Feedback,Signal} from './pinballFeedback';
 
@@ -16,7 +16,7 @@ const tableNames:Record<TableId,string>={foundry:'The Foundry',overdrive:'Overdr
 function TablePreview({id}:{id:TableId}){
  const ref=useRef<HTMLCanvasElement>(null);
  useEffect(()=>{const canvas=ref.current,ctx=canvas?.getContext('2d');if(!canvas||!ctx)return;
-  const source=id==='orrery'?orreryPlayfield():id==='overdrive'?overdrivePlayfield():foundryPlayfield();
+  const source=id==='orrery'?orreryPlayfield(true):id==='overdrive'?overdrivePlayfield():foundryPlayfield();
   ctx.clearRect(0,0,canvas.width,canvas.height);const scale=Math.min(canvas.width/source.width,canvas.height/source.height),w=source.width*scale,h=source.height*scale;
   ctx.imageSmoothingQuality='high';ctx.drawImage(source,(canvas.width-w)/2,(canvas.height-h)/2,w,h);source.width=source.height=1;
  },[id]);
@@ -30,7 +30,7 @@ export function PinballScreen(props:Props){
   <header className="pinball-title"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.4</small><h1>Pinball Works</h1><p>{tr('Choose your machine','Wähle deinen Flipper')}</p></div><button onClick={props.onExit}>← Chill Lounge</button></header>
   <div className="pinball-select-grid">{(['foundry','overdrive','orrery'] as const).map((id,i)=><button key={id} type="button" className="pinball-select-card" data-pinball-table={id} onClick={()=>setSelected(id)}>
    <div className="pinball-select-art"><TablePreview id={id}/><span>0{i+1} / {id==='foundry'?'INDUSTRIAL':id==='orrery'?'ASTRAL ATLAS':'WIDE BODY'}</span></div>
-   <div className="pinball-select-copy"><h2>{tableNames[id]}</h2><p>{id==='foundry'?tr('Classic portrait cabinet · 3 bumpers · 5 targets','Klassischer Hochformattisch · 3 Bumper · 5 Ziele'):id==='orrery'?tr('Mechanical planetarium · twin portals · four flippers','Mechanisches Planetarium · zwei Portale · vier Flipper'):tr('Overclock circuit · 13 bumpers · 6 side boosters','Overclock Circuit · 13 Bumper · 6 Seitenbooster')}</p><span>{tr('Session best','Sitzungsrekord')}: {records.current[id].toLocaleString(props.language)}</span><b>{tr('Play table','Tisch spielen')} →</b></div>
+   <div className="pinball-select-copy"><h2>{tableNames[id]}</h2><p>{id==='foundry'?tr('Classic portrait cabinet · 3 bumpers · 5 targets','Klassischer Hochformattisch · 3 Bumper · 5 Ziele'):id==='orrery'?tr('Celestial widebody · twin portals · charged bumpers','Astronomischer Breitformat-Tisch · Portale · Ladebumper'):tr('Overclock circuit · 13 bumpers · 6 side boosters','Overclock Circuit · 13 Bumper · 6 Seitenbooster')}</p><span>{tr('Session best','Sitzungsrekord')}: {records.current[id].toLocaleString(props.language)}</span><b>{tr('Play table','Tisch spielen')} →</b></div>
   </button>)}</div>
  </section>;
 }
@@ -68,7 +68,7 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
   let cancelled=false,app:Application|undefined,observer:ResizeObserver|undefined;const textures:Texture[]=[];
   const init=async()=>{
    try{
-    const {Application,Container,Graphics,Sprite,Texture}=await import('pixi.js');
+    const {Application,Container,Graphics,Sprite,Texture,Text}=await import('pixi.js');
     if(cancelled)return;
     const instance=new Application();
     await instance.init({backgroundAlpha:0,antialias:true,resolution:Math.min(window.devicePixelRatio||1,2),autoDensity:true,preference:'webgl'});
@@ -78,11 +78,21 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
     const playfieldTexture=Texture.from(orrery?orreryPlayfield():wide?overdrivePlayfield():foundryPlayfield()),flipperTexture=Texture.from(wide&&!orrery?overdriveFlipper():foundryFlipper()),ballTexture=Texture.from(foundryBall());
     textures.push(playfieldTexture,flipperTexture,ballTexture);
     const art=new Sprite(playfieldTexture);art.position.set(-25,-25);art.width=table.width+50;art.height=table.height+50;board.addChild(art);
+    const planets=orrery?Array.from({length:3},(_,i)=>Texture.from(orreryPlanetArt(i))):[];
+    textures.push(...planets);
+    const orbits=orrery?[350,1695].flatMap((cx,side)=>planets.map((texture,i)=>{
+     const sprite=new Sprite(texture);sprite.anchor.set(.5);sprite.width=sprite.height=[37,45,29][i];board.addChild(sprite);
+     return {sprite,cx,rx:[85,145,208][i],ry:[18,28,38][i],phase:i*2.15+side*1.1,speed:[.52,.32,.18][i]*(side?-1:1)};
+    })):[];
     const glow=new Graphics(),effects=new Graphics(),armShadows=new Graphics(),plunger=new Graphics(),ballShadow=new Graphics();
     board.addChild(glow,effects,armShadows,plunger);
     const arms=machine.current.flippers.map(()=>{
      const arm=new Sprite(flipperTexture);arm.anchor.set(16/130,.5);arm.width=130;arm.height=32;board.addChild(arm);return arm;
     });
+    const counters=orrery?table.objects.filter(o=>o.kind==='bumper').map(o=>{
+     const text=new Text({text:'0',style:{fontFamily:'Arial',fontWeight:'bold',fontSize:o.r>40?24:19,fill:0xffe6b3}});
+     text.anchor.set(.5);text.position.set(o.x,o.y);board.addChild(text);return {o,text};
+    }):[];
     const ball=new Sprite(ballTexture);ball.anchor.set(.5);ball.width=24;ball.height=24;
     ballShadow.ellipse(4,5,RADIUS*1.1,RADIUS*.82).fill({color:0x02070d,alpha:.6});
     board.addChild(ballShadow,ball);
@@ -103,6 +113,17 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
       for(const hit of impacts.slice(0,6))audio.current?.play(hit.kind,hit.speed,hit.x/table.width*600);
      }else accumulator=0;
      advanceFeedback(f,m,pause.current?0:seconds,animate);
+     for(const orbit of orbits){
+      const t=orbit.phase+(animate?m.time*orbit.speed:0);
+      orbit.sprite.position.set(orbit.cx+Math.cos(t)*orbit.rx,755+Math.sin(t)*orbit.ry);
+      orbit.sprite.rotation=animate?Math.sin(t)*.18:0;
+     }
+     for(const {o,text} of counters){
+      const count=m.bumperCharge[o.id]??0,burst=(m.novaUntil[o.id]??0)>m.time;
+      const value=String(burst&&count===0?10:count);
+      if(text.text!==value)text.text=value;
+      text.tint=burst?0xffffff:count>=8?0xffba70:0xffe6b3;
+     }
      // Keep every visible collision edge locked to the simulation coordinates.
      const b=m.ball;ball.position.set(b.x,b.y);ballShadow.position.set(b.x,b.y);
      armShadows.clear();
@@ -181,7 +202,14 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
        const hit=Math.max(0,(m.flash[o.id]??0)-m.time)/.16;
        const pulse=animate?Math.max(hit,f.lamps[o.id]??0):hit>0?.7:0;
        const lampColor=orrery?accent:wide?(o.x<680?0x40e9ff:o.x<1370?0xc06dff:0xff589f):accent;
-       if(o.kind==='bumper'){
+       if(o.kind==='bumper'&&orrery){
+        const count=m.bumperCharge[o.id]??0,burst=(m.novaUntil[o.id]??0)>m.time;
+        for(let j=0;j<10;j++){
+         const t=j*Math.PI/5-Math.PI/2,lit=burst||j<count,color=burst?0xfff0a8:count>=8?0xffb05f:0xe6c47f;
+         glow.moveTo(o.x+Math.cos(t)*(o.r-9),o.y+Math.sin(t)*(o.r-9)).lineTo(o.x+Math.cos(t)*(o.r-4),o.y+Math.sin(t)*(o.r-4)).stroke({color,width:3,alpha:lit?1:.13});
+        }
+        if(burst)glow.circle(o.x,o.y,o.r-1).stroke({color:0xffe2a0,width:4,alpha:animate?.4+.5*Math.min(1,((m.novaUntil[o.id]??0)-m.time)/.65):.9});
+       }else if(o.kind==='bumper'){
         glow.circle(o.x,o.y,o.r-5).stroke({color:lampColor,width:2,alpha:.38+pulse*.54});
         if(pulse>0){for(let j=0;j<3;j++)glow.circle(o.x,o.y,o.r+3+j*3).stroke({color:lampColor,width:3,alpha:pulse*(.29-j*.075)});glow.circle(o.x,o.y,o.r-16).fill({color:wide?0xc8f8ff:0xffebbe,alpha:pulse*.7});}
        }else{
@@ -209,7 +237,10 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
       }
       for(const p of f.pulses){
        const t=p.age/p.life,alpha=(1-t)*(1-t),strength=p.strength;
-       if(p.kind==='portal'){
+       if(p.kind==='nova'){
+        for(let j=0;j<4;j++){const r=28+t*(110+j*22);effects.circle(p.x,p.y,r).stroke({color:j%2?0xffb966:0xffefb5,width:4-j*.7,alpha:alpha*(.8-j*.15)});}
+        for(let j=0;j<18;j++){const a=j*Math.PI/9+t*.35,r=40+t*(100+j%3*18);effects.moveTo(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r).lineTo(p.x+Math.cos(a)*(r+14),p.y+Math.sin(a)*(r+14)).stroke({color:0xffe5a0,width:2.5,alpha:alpha*.8});}
+       }else if(p.kind==='portal'){
         for(let i=0;i<3;i++){const r=24+t*(55+i*15);effects.circle(p.x,p.y,r).stroke({color:p.color,width:2.8-i*.5,alpha:alpha*(.8-i*.2)});}
         for(let i=0;i<12;i++){const a=i*Math.PI/6+t*3,r=32+t*48;effects.circle(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,2).fill({color:0xf4d99e,alpha});}
        }else if(p.kind==='boost'){

@@ -10,11 +10,11 @@ export type Booster={id:number;x:number;y:number;r:number;vx:number;vy:number};
 export type Flipper={x:number;y:number;length:number;r:number;angle:number;rest:number;raised:number;omega:number};
 export type Ball={x:number;y:number;vx:number;vy:number;roll:number};
 export type Input={left:boolean;right:boolean;launch:boolean};
-export type Hit={kind:'wall'|'sling'|'bumper'|'target'|'post'|'flipper'|'launch'|'drain'|'boost'|'portal';x:number;y:number;speed:number;id:number};
+export type Hit={kind:'wall'|'sling'|'bumper'|'target'|'post'|'flipper'|'launch'|'drain'|'boost'|'portal'|'nova';x:number;y:number;speed:number;id:number};
 export type TableId='foundry'|'overdrive'|'orrery';
 export type Portal={id:number;x:number;y:number;r:number;exitAngle:number};
 export type TableSpec={id:TableId;width:number;height:number;walls:Segment[];objects:Round[];boosters:Booster[];portals?:Portal[];flippers:Flipper[];shooter:Point;drainX:number;launchBase:number;launchRange:number};
-export type Machine={table:TableSpec;ball:Ball;flippers:Flipper[];ready:boolean;charge:number;score:number;best:number;drains:number;hits:number;time:number;boostEnergy:number;boostLock:number;cooldowns:Record<number,number>;flash:Record<number,number>};
+export type Machine={table:TableSpec;ball:Ball;flippers:Flipper[];ready:boolean;charge:number;score:number;best:number;drains:number;hits:number;time:number;boostEnergy:number;boostLock:number;bumperCharge:Record<number,number>;novaUntil:Record<number,number>;cooldowns:Record<number,number>;flash:Record<number,number>};
 const edge=(ax:number,ay:number,bx:number,by:number,r=3,kind:Segment['kind']='wall',id=0):Segment=>({ax,ay,bx,by,r,kind,id});
 export const WALLS:Segment[]=[
  ...[[24,725,24,125],[24,125,44,72],[44,72,93,33],[93,33,164,22],[164,22,452,22],[452,22,519,43],[519,43,564,86],[564,86,584,146],[584,146,584,956],
@@ -77,34 +77,35 @@ const orbitArc=(cx:number,cy:number,r:number,start:number,end:number):Segment[]=
  return Array.from({length:count},(_,i)=>{const a=start+(end-start)*i/count,b=start+(end-start)*(i+1)/count;return edge(cx+Math.cos(a)*r,cy+Math.sin(a)*r,cx+Math.cos(b)*r,cy+Math.sin(b)*r,5);});
 };
 const orreryWalls:Segment[]=[
- ...[[24,565,24,190],[24,190,67,103],[67,103,145,48],[145,48,240,26],[240,26,1110,26],[1110,26,1200,48],[1200,48,1304,145],[1304,145,1304,870],
- [1238,176,1238,870],[1238,870,1304,870],[24,565,125,677],[125,677,300,721],
- [1238,565,1140,671],[1140,671,1020,721],[24,565,24,886],[24,886,450,886],[450,886,540,853],[1238,870,1180,886],[1180,886,870,886],[870,886,780,853]
- ].map(v=>edge(v[0],v[1],v[2],v[3])),
- ...[[300,798-Math.tan(.32)*240,540,798],[1020,798-Math.tan(.32)*240,780,798]].map(v=>edge(v[0],v[1],v[2],v[3],10)),
- ...orbitArc(660,343,171,Math.PI*.13,Math.PI*.66),
- ...orbitArc(660,343,171,Math.PI*1.04,Math.PI*1.62),
- ...orbitArc(660,343,250,Math.PI*1.14,Math.PI*1.39),
- ...orbitArc(660,343,250,Math.PI*1.67,Math.PI*1.92),
- edge(155,475,222,535,6,'sling',101),edge(222,535,145,540,6),edge(145,540,155,475,6),
- edge(1145,475,1078,535,6,'sling',102),edge(1078,535,1155,540,6),edge(1155,540,1145,475,6)
+ ...[[22,420,22,125],[22,125,65,66],[65,66,145,24],[145,24,1920,24],[1920,24,2034,138],[2034,138,2034,815],
+ [1970,176,1970,815],[1970,815,2034,815],[22,420,22,835],[22,835,805,835],[805,835,905,794],[1970,815,1920,835],[1920,835,1245,835],[1245,835,1145,794]].map(v=>edge(v[0],v[1],v[2],v[3])),
+ ...[[22,420,345,535],[345,535,650,735-Math.tan(.32)*255],[650,735-Math.tan(.32)*255,905,735],
+ [1970,420,1705,535],[1705,535,1400,735-Math.tan(.32)*255],[1400,735-Math.tan(.32)*255,1145,735]].map(v=>edge(v[0],v[1],v[2],v[3],10)),
+ ...orbitArc(1025,315,171,Math.PI*.13,Math.PI*.66),
+ ...orbitArc(1025,315,171,Math.PI*1.04,Math.PI*1.62),
+ ...orbitArc(1025,315,250,Math.PI*1.14,Math.PI*1.39),
+ ...orbitArc(1025,315,250,Math.PI*1.67,Math.PI*1.92),
+ ...orbitArc(300,215,145,Math.PI*.92,Math.PI*1.42),
+ ...orbitArc(1730,215,145,Math.PI*1.58,Math.PI*2.08),
+ edge(270,320,350,380,6,'sling',101),edge(350,380,255,385,6),edge(255,385,270,320,6),
+ edge(1760,320,1680,380,6,'sling',102),edge(1680,380,1775,385,6),edge(1775,385,1760,320,6)
 ];
 const orreryObjects:Round[]=[
- ...[[660,343,43],[420,166,30],[900,166,30],[140,270,29],[1170,270,29],[470,515,30],[850,515,30],[660,610,32]].map(([x,y,r],i)=>({id:201+i,x,y,r,kind:'bumper' as const})),
- ...[[330,105],[510,92],[660,88],[810,92],[990,105],[370,375],[950,375]].map(([x,y],i)=>({id:301+i,x,y,r:13,kind:'target' as const})),
- ...[[307,270],[1013,270],[560,540],[760,540]].map(([x,y],i)=>({id:401+i,x,y,r:8,kind:'post' as const}))
+ ...[[1025,315,43],[750,155,34],[1300,155,34],[104,220,32],[1920,275,32],[825,510,34],[1225,510,34],[1025,585,36],[350,200,34],[1700,200,34],[600,350,34],[1450,350,34]].map(([x,y,r],i)=>({id:201+i,x,y,r,kind:'bumper' as const})),
+ ...[[175,90],[470,90],[650,90],[850,85],[1025,85],[1200,85],[1400,90],[1580,90],[1880,90]].map(([x,y],i)=>({id:301+i,x,y,r:13,kind:'target' as const})),
+ ...[[675,450],[1375,450],[925,515],[1125,515]].map(([x,y],i)=>({id:401+i,x,y,r:8,kind:'post' as const}))
 ];
-const orreryPortals:Portal[]=[{id:701,x:244,y:396,r:34,exitAngle:-.64},{id:702,x:1076,y:396,r:34,exitAngle:Math.PI+.64}];
+const orreryPortals:Portal[]=[{id:701,x:490,y:280,r:34,exitAngle:-.64},{id:702,x:1560,y:280,r:34,exitAngle:Math.PI+.64}];
 export const BOOST_CAPACITY=3;
 export const TABLES:Record<TableId,TableSpec>={
- orrery:{id:'orrery',width:1320,height:900,walls:orreryWalls,objects:orreryObjects,boosters:[],portals:orreryPortals,flippers:[...pair(540,780,798),...pair(285,1035,585)],shooter:{x:1271,y:837},drainX:660,launchBase:1160,launchRange:730},
+ orrery:{id:'orrery',width:2050,height:850,walls:orreryWalls,objects:orreryObjects,boosters:[],portals:orreryPortals,flippers:[...pair(905,1145,735),...pair(430,1620,440)],shooter:{x:2000,y:782},drainX:1025,launchBase:1160,launchRange:730},
  foundry:{id:'foundry',width:WIDTH,height:HEIGHT,walls:WALLS,objects:OBJECTS,boosters:[],flippers:pair(181,419,855),shooter:{x:552,y:923},drainX:300,launchBase:1080,launchRange:810},
  overdrive:{id:'overdrive',width:2050,height:850,walls:wideWalls,objects:wideObjects,boosters:wideBoosters,flippers:widePair,shooter:{x:2000,y:782},drainX:1025,launchBase:1190,launchRange:700}
 };
 export function createMachine(best=0,id:TableId='foundry'):Machine{
  const table=TABLES[id];return {
  table,ball:{...table.shooter,vx:0,vy:0,roll:0},flippers:table.flippers.map(f=>({...f})),
- ready:true,charge:0,score:0,best,drains:0,hits:0,time:0,boostEnergy:BOOST_CAPACITY,boostLock:0,cooldowns:{},flash:{}
+ ready:true,charge:0,score:0,best,drains:0,hits:0,time:0,boostEnergy:BOOST_CAPACITY,boostLock:0,bumperCharge:{},novaUntil:{},cooldowns:{},flash:{}
  };}
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
 export const tip=(f:Flipper):Point=>({x:f.x+Math.cos(f.angle)*f.length,y:f.y+Math.sin(f.angle)*f.length});
@@ -136,8 +137,11 @@ function contact(m:Machine,cx:number,cy:number,r:number,kind:Hit['kind'],id:numb
  const active=kind==='bumper'||kind==='sling'||kind==='target';
  if(active&&approach>28&&(m.cooldowns[id]??0)<=m.time){
   m.cooldowns[id]=m.time+.095;
-  if(kind!=='target'){const kick=kind==='bumper'?630:510;const normal=b.vx*nx+b.vy*ny;if(normal<kick){b.vx+=nx*(kick-normal);b.vy+=ny*(kick-normal);}}
-  award(m,kind,id,cx,cy,approach,kind==='bumper'?100:kind==='sling'?25:250,sink);
+  // Each Orrery bumper owns its charge. Only a scored impact counts, never solver passes.
+  let nova=false;
+  if(kind==='bumper'&&m.table.id==='orrery'){const count=(m.bumperCharge[id]??0)+1;nova=count>=10;m.bumperCharge[id]=nova?0:count;if(nova)m.novaUntil[id]=m.time+.65;}
+  if(kind!=='target'){const kick=nova?1750:kind==='bumper'?630:510;const normal=b.vx*nx+b.vy*ny;if(normal<kick){b.vx+=nx*(kick-normal);b.vy+=ny*(kick-normal);}}
+  award(m,nova?'nova':kind,id,cx,cy,nova?Math.hypot(b.vx,b.vy):approach,nova?500:kind==='bumper'?100:kind==='sling'?25:250,sink);
  }else if(!active&&approach>65&&(m.cooldowns[id]??0)<=m.time){
   m.cooldowns[id]=m.time+.035;award(m,kind,id,cx,cy,approach,0,sink);
  }
