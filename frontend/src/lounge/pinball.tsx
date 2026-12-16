@@ -30,7 +30,7 @@ export function PinballScreen(props:Props){
   <header className="pinball-title"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.4</small><h1>Midnight Pinball</h1><p>{tr('Choose your machine','Wähle deinen Flipper')}</p></div><button onClick={props.onExit}>← Chill Lounge</button></header>
   <div className="pinball-select-grid">{(['foundry','overdrive'] as const).map((id,i)=><button key={id} type="button" className="pinball-select-card" data-pinball-table={id} onClick={()=>setSelected(id)}>
    <div className="pinball-select-art"><TablePreview id={id}/><span>0{i+1} / {id==='foundry'?'INDUSTRIAL':'WIDE BODY'}</span></div>
-   <div className="pinball-select-copy"><h2>{tableNames[id]}</h2><p>{id==='foundry'?tr('Classic portrait cabinet · 3 bumpers · 5 targets','Klassischer Hochformattisch · 3 Bumper · 5 Ziele'):tr('Landscape circuit · 7 bumpers · 8 targets · 4 slingshots','Breiter Circuit · 7 Bumper · 8 Ziele · 4 Slingshots')}</p><span>{tr('Session best','Sitzungsrekord')}: {records.current[id].toLocaleString(props.language)}</span><b>{tr('Play table','Tisch spielen')} →</b></div>
+   <div className="pinball-select-copy"><h2>{tableNames[id]}</h2><p>{id==='foundry'?tr('Classic portrait cabinet · 3 bumpers · 5 targets','Klassischer Hochformattisch · 3 Bumper · 5 Ziele'):tr('Triple sector circuit · 9 bumpers · 10 targets · 4 slingshots','Drei Sektoren · 9 Bumper · 10 Ziele · 4 Slingshots')}</p><span>{tr('Session best','Sitzungsrekord')}: {records.current[id].toLocaleString(props.language)}</span><b>{tr('Play table','Tisch spielen')} →</b></div>
   </button>)}</div>
  </section>;
 }
@@ -124,15 +124,28 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
       lampElapsed=0;glow.clear();
       if(animate&&f.impact>0){for(const x of [-19,table.width+19])glow.roundRect(x-2,45,4,table.height-90,2).fill({color:accent,alpha:Math.min(.55,f.impact)});}
       const clock=animate?m.time:0;
+      if(wide){
+       const color=f.signal==='drain'?0xff567c:f.signal==='target'?0x70ffb9:f.signal==='sling'?0xff52c5:f.signal==='launch'?0xd297ff:0x42eaff;
+       const power=animate?Math.min(1,f.signalTime*1.1+f.impact+f.chain*.07):0;
+       for(const y of [-12,table.height+12]){
+        glow.moveTo(12,y).lineTo(table.width-12,y).stroke({color,width:9,alpha:.14+power*.22});
+        glow.moveTo(12,y).lineTo(table.width-12,y).stroke({color,width:2,alpha:.42+power*.5});
+        if(animate&&power>.08){const x=20+(table.width-40)*((clock*1.25+(y>0?.5:0))%1);glow.moveTo(Math.max(12,x-100),y).lineTo(Math.min(table.width-12,x+100),y).stroke({color:0xffffff,width:3,alpha:power*.75});}
+       }
+       for(const [x,width] of [[45,650],[1380,540]])for(let i=0;i<12;i++){
+        const level=Math.min(12,f.chain*2+(m.ready?Math.round(m.charge*12):0));
+        glow.roundRect(x+18+i*(width-36)/12,756,(width-36)/12-6,36,4).fill({color,alpha:i<level?.56:.06});
+       }
+      }
       // Small printed light inserts in the central furnace emblem. No new targets.
       for(let i=0;i<targets.length;i++){
-       const x=wide?targets[i].x:208+i*32,y=wide?132:632,active=(f.targetMask&(1<<i))!==0,alpha=active?.92:animate?.15+.12*(.5+.5*Math.sin(clock*1.8-i*.8)):.20;
+       const x=wide?targets[i].x:208+i*32,y=wide?targets[i].y+36:632,active=(f.targetMask&(1<<i))!==0,alpha=active?.92:animate?.15+.12*(.5+.5*Math.sin(clock*1.8-i*.8)):.20;
        glow.roundRect(x-9,y,18,6,2).fill({color:active?0x9fe5d6:accent,alpha});
        if(active)glow.roundRect(x-11,y-2,22,10,3).stroke({color:0x9fe5d6,width:1,alpha:.4});
       }
       for(let i=0;i<8;i++){
        const y=(wide?221:347)+i*31,level=f.chainTime>0?Math.min(1,f.chain/8):0;
-       for(const x of (wide?[37,1357]:[37,507]))glow.roundRect(x-3,y,6,12,2).fill({color:accent,alpha:i<Math.ceil(level*8)?.8:.15});
+       for(const x of (wide?[37,table.shooter.x-43]:[37,507]))glow.roundRect(x-3,y,6,12,2).fill({color:accent,alpha:i<Math.ceil(level*8)?.8:.15});
       }
       // Light only, never additional solid geometry.
       for(let i=0;i<9;i++){
@@ -144,9 +157,10 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
        if(o.kind==='post')continue;
        const hit=Math.max(0,(m.flash[o.id]??0)-m.time)/.16;
        const pulse=animate?Math.max(hit,f.lamps[o.id]??0):hit>0?.7:0;
+       const lampColor=wide?(o.x<680?0x40e9ff:o.x<1370?0xc06dff:0xff589f):accent;
        if(o.kind==='bumper'){
-        glow.circle(o.x,o.y,o.r-5).stroke({color:accent,width:2,alpha:.38+pulse*.54});
-        if(pulse>0){for(let j=0;j<3;j++)glow.circle(o.x,o.y,o.r+3+j*3).stroke({color:accent,width:3,alpha:pulse*(.29-j*.075)});glow.circle(o.x,o.y,o.r-16).fill({color:wide?0xc8f8ff:0xffebbe,alpha:pulse*.7});}
+        glow.circle(o.x,o.y,o.r-5).stroke({color:lampColor,width:2,alpha:.38+pulse*.54});
+        if(pulse>0){for(let j=0;j<3;j++)glow.circle(o.x,o.y,o.r+3+j*3).stroke({color:lampColor,width:3,alpha:pulse*(.29-j*.075)});glow.circle(o.x,o.y,o.r-16).fill({color:wide?0xc8f8ff:0xffebbe,alpha:pulse*.7});}
        }else{
         const marked=(f.targetMask&(1<<(o.id-301)))!==0;
         glow.circle(o.x,o.y,o.r-4).fill({color:marked?0x9fe5d6:accent,alpha:Math.min(1,(marked?.36:.10)+pulse*.62)});
@@ -155,7 +169,7 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
       }
       for(const w of table.walls)if(w.kind==='sling'){
        const hit=Math.max(0,(m.flash[w.id]??0)-m.time)/.16;
-       glow.moveTo(w.ax,w.ay).lineTo(w.bx,w.by).stroke({color:wide?0xb79cf5:0xffc478,width:3,alpha:.2+Math.min(1,animate?Math.max(hit,f.lamps[w.id]??0):hit)*.7});
+       glow.moveTo(w.ax,w.ay).lineTo(w.bx,w.by).stroke({color:wide?(w.ax<table.drainX?0x40e9ff:0xff589f):0xffc478,width:3,alpha:.2+Math.min(1,animate?Math.max(hit,f.lamps[w.id]??0):hit)*.7});
       }
      }
      effects.clear();
@@ -194,7 +208,7 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
  const press=(action:keyof Input)=>{if(pause.current||status!=='ready')return;touch.current[action]=true;reconcile();audio.current?.arm();if(action!=='launch')audio.current?.play('coil',350,machine.current.flippers[action==='left'?0:1].x/table.width*600);};
  const release=(action:keyof Input)=>{touch.current[action]=false;reconcile();};
  const control=(action:keyof Input,label:string,hint:string,active:boolean)=><button type="button" className="pinball-control" data-active={active} disabled={paused||status!=='ready'} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);press(action);}} onPointerUp={e=>{release(action);if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}} onPointerCancel={()=>release(action)} onLostPointerCapture={()=>release(action)}><strong>{label}</strong><small>{hint}</small></button>;
- return <section className={"pinball-screen"+(wide?" pinball-wide":"")} data-table={tableId} data-motion={animations} data-pinball-render={status}>
+ return <section className={"pinball-screen"+(wide?" pinball-wide":"")} data-table={tableId} data-signal={wide?info.signal:undefined} data-chain={wide&&info.chain>=4?'charged':undefined} data-motion={animations} data-pinball-render={status}>
   {!wide&&<header className="pinball-title"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.4</small><h1>Midnight Pinball</h1><p>{tr('The Foundry · Industrial series','The Foundry · Industrial Series')}</p></div><div className="pinball-status"><i data-ready={info.ready}/>{paused?tr('Paused','Pausiert'):info.ready?tr('Ready to launch','Abschussbereit'):tr('Ball in play','Kugel im Spiel')}</div></header>}
   {wide&&<header className="pinball-wide-hud">
     <div className="pinball-wide-brand"><small>02 · MIDNIGHT CIRCUIT</small><h1>OVERDRIVE</h1><span>{paused?tr('Paused','Pausiert'):info.ready?tr('Ready to launch','Abschussbereit'):tr('Ball in play','Kugel im Spiel')}</span></div>

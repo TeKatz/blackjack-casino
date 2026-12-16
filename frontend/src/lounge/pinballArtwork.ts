@@ -159,97 +159,105 @@ export function foundryBall(){
 // The printed architecture never adds colliders: the steel/rubber edges below
 // are derived directly from the selected physical layout.
 export function overdrivePlayfield(){
- const table=TABLES.overdrive,{width:w,height:h}=table;
- const {canvas,ctx:c}=surface(w+50,h+50,2);c.translate(25,25);
- rect(c,-24,-24,w+48,h+48,25,grad(c,-24,-24,w+24,h+24,[[0,'#2d4561'],[.18,'#11192b'],[.52,'#443a60'],[.8,'#17243a'],[1,'#42677c']]),'#9ebed6',1.6);
- rect(c,-16,-16,w+32,h+32,18,grad(c,0,-16,0,h+16,[[0,'#828fae'],[.025,'#303a55'],[.06,'#152033'],[.95,'#222c43'],[.985,'#6b8fa6'],[1,'#171c2d']]),'#0a101d',1.5);
- rect(c,-8,-8,w+16,h+16,12,'#080e1a','#54acc5',1.2);
- rect(c,0,0,w,h,9,grad(c,0,0,w,h,[[0,'#101e38'],[.4,'#13283a'],[.64,'#201e39'],[1,'#101828']]));
+ const table=TABLES.overdrive,{width:w,height:h}=table,dx=table.drainX,sx=table.shooter.x;
+ // Stay below the common 4096px texture limit; all art uses physical coordinates.
+ const {canvas,ctx:c}=surface(w+50,h+50,1.8);c.translate(25,25);
+ const neon=(x:number,y:number,x2:number,y2:number,color:string,width=2)=>{
+  c.save();c.shadowColor=color;c.shadowBlur=14;line(c,x,y,x2,y2,color,width);c.restore();
+ };
+ rect(c,-24,-24,w+48,h+48,25,grad(c,0,0,w,h,[[0,'#1c5979'],[.25,'#10142d'],[.56,'#4e205f'],[.83,'#121834'],[1,'#275e80']]),'#a4c7e9',1.5);
+ rect(c,-17,-17,w+34,h+34,19,'#080b1b','#262b4f',2);
+ rect(c,-10,-10,w+20,h+20,14,'#050818','#5575a6',1.5);
+ rect(c,0,0,w,h,9,grad(c,0,0,w,h,[[0,'#061b2b'],[.35,'#0a1429'],[.57,'#1c1030'],[1,'#10162b']]));
  c.save();c.beginPath();c.roundRect(0,0,w,h,9);c.clip();
- const nebula=radial(c,730,340,640,[[0,'#2a779a45'],[.38,'#4e438d30'],[1,'#3a408800']]);c.fillStyle=nebula;c.fillRect(0,0,w,h);
- // Recessed, screen-printed circuit paths and a wide turbine motif.
- let seed=38155;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- for(let i=0;i<5200;i++){const x=random()*w,y=random()*h;c.fillStyle=i%2?'#a1cfff07':'#00000012';c.fillRect(x,y,3+random()*17,.55);}
- for(let i=0;i<6;i++){
-  const y=125+i*100;line(c,28,y,1365,y,'#7294c210',1,'butt');
-  line(c,28,y+3,1365,y+3,'#060c1a55',1,'butt');
+ const sectors=[{x:380,y:260,r:385,color:'#17cce9',name:'01 / ION ORBIT'},
+ {x:1025,y:360,r:410,color:'#b449fa',name:'02 / REACTOR'},
+ {x:1660,y:260,r:390,color:'#ff438e',name:'03 / HYPERLANE'}];
+ for(const s of sectors){
+  c.fillStyle=radial(c,s.x,s.y,s.r,[[0,s.color+'32'],[.58,s.color+'0f'],[1,s.color+'00']]);c.fillRect(0,0,w,h);
+  label(c,s.name,s.x,126,15,s.color,800);
  }
- for(const x of [300,730,1150]){
-  for(const r of [112,153,196])circle(c,x,355,r,'#00000000','#7a9cd820',1.5);
-  for(let i=0;i<12;i++){
-   const a=i*Math.PI/6;line(c,x+Math.cos(a)*167,355+Math.sin(a)*167,x+Math.cos(a)*187,355+Math.sin(a)*187,'#8dcad030',2,'butt');
+ // Embedded circuitry and perspective traces, deliberately below the collision hardware.
+ for(let y=150;y<690;y+=42)line(c,30,y,w-86,y,'#7294c213',1,'butt');
+ for(let x=80;x<w-90;x+=48)line(c,x,150,x,690,'#7294c20e',1,'butt');
+ for(const s of sectors){
+  for(const r of [112,160,212,265]){
+   c.save();c.setLineDash([12,8]);circle(c,s.x,s.y,r,'#00000000',s.color+'36',1.4);c.restore();
+  }
+  for(let i=0;i<16;i++){
+   const a=i*Math.PI/8;line(c,s.x+Math.cos(a)*220,s.y+Math.sin(a)*220,s.x+Math.cos(a)*239,s.y+Math.sin(a)*239,s.color+'60',2,'butt');
   }
  }
- for(const x of [68,1330])for(let i=0;i<6;i++){
-  rect(c,x-13,159+i*58,26,34,4,'#0c182b','#577d973b',1);
-  for(let j=0;j<4;j++)line(c,x-7,165+i*58+j*6,x+7,165+i*58+j*6,'#82c4d84a',1.5,'butt');
+ for(const [x,y,side,color] of [[85,385,1,'#20d9ee'],[715,600,-1,'#b45bff'],[1310,610,1,'#f047a3'],[1890,420,-1,'#ff438e']] as const){
+  for(let i=0;i<4;i++){const yy=y+i*19,xx=x+side*i*30;
+   line(c,xx,yy,xx+side*105,yy,color+'70',2,'butt');line(c,xx+side*105,yy,xx+side*155,yy-50,color+'70',2,'butt');circle(c,xx,yy,3,color);}
  }
- // Silkscreened luminous circuit branches stay underneath the moving ball.
- for(const side of [-1,1])for(let i=0;i<4;i++){
-  const x=730+side*(230+i*75),y=440+i*35;
-  line(c,x,y,x+side*80,y,'#6fcadc38',2,'butt');
-  line(c,x+side*80,y,x+side*130,y+58,'#6fcadc38',2,'butt');
-  circle(c,x,y,3,'#76cad65c');
- }
- c.save();c.translate(730,617);
- poly(c,[[-132,-46],[-96,-68],[96,-68],[132,-46],[113,43],[0,77],[-113,43]],'#0c1a2cbb','#6988b475',2);
- poly(c,[[-41,-45],[3,-45],[-7,-10],[34,-10],[-14,43],[-5,7],[-34,7]],grad(c,-40,-40,40,40,[[0,'#a8f4ec'],[.5,'#61c3d6'],[1,'#9979d4']]));
- label(c,'OVERDRIVE',0,35,23,'#d7e9f4',800);label(c,'MIDNIGHT CIRCUIT / 02',0,56,10,'#8da9c9',600);c.restore();
- rect(c,157,37,1150,30,5,'#0d1626aa','#6da3be66',1);
- label(c,'RESONANCE GRID    /    EIGHT CONTACT STATIONS',730,52,15,'#a8e0ec',700);
+ rect(c,155,35,w-290,28,5,'#080c1fcc','#7955bb75',1);
+ label(c,'O V E R D R I V E    /    TRIPLE SECTOR CIRCUIT',dx,49,16,'#d7edff',800);
  for(const [i,o] of table.objects.filter(o=>o.kind==='target').entries()){
-  rect(c,o.x-23,72,46,49,6,'#101b30','#699ab86b',1);
-  label(c,String(i+1).padStart(2,'0'),o.x,110,10,'#a9c5e5');
+  const color=i<3?'#38e3ff':i<7?'#b879ff':'#ff639f';
+  rect(c,o.x-26,o.y-18,52,48,7,'#0b1027',color+'88',1.2);
+  label(c,String(i+1).padStart(2,'0'),o.x,o.y+21,10,color);
  }
- // Shooter, lower return mouth and the under-ramp decorative bays.
- const sx=table.shooter.x;
- rect(c,sx-28,176,56,h-210,6,grad(c,sx-28,0,sx+28,0,[[0,'#09101e'],[.12,'#668caa'],[.3,'#24394d'],[.7,'#18283a'],[.9,'#627eae'],[1,'#0a1422']]),'#0b1424',1);
- for(let y=220;y<720;y+=62)poly(c,[[sx-14,y+13],[sx,y],[sx+14,y+13],[sx+14,y+19],[sx,y+6],[sx-14,y+19]],'#78d8ea62');
- rect(c,sx-21,table.shooter.y-36,42,71,5,'#101e30','#84b9d1',1);
- const dx=table.drainX;
- rect(c,dx-102,h-54,204,54,4,grad(c,0,h-54,0,h,[[0,'#050a12'],[.7,'#111c2c'],[1,'#040810']]),'#6387ad',1.2);
- label(c,'RETURN',dx,h-16,14,'#8cb8d0');
- for(const [x,y,ww] of [[45,680,345],[1040,680,290]]){
-  plate(c,x,y+34,ww,94);for(let i=0;i<10;i++)rect(c,x+16+i*(ww-32)/10,y+65,(ww-32)/10-6,32,3,'#0a1726','#405878',.8);
+ // Central reactor emblem, printed underneath the playfield.
+ c.save();c.translate(dx,615);
+ for(const r of [80,104])circle(c,0,0,r,'#00000000','#b662ff55',2);
+ poly(c,[[-128,-40],[-90,-65],[90,-65],[128,-40],[105,42],[0,71],[-105,42]],'#100b26','#c06cff88',2);
+ neon(-100,-40,-70,-60,'#4de9ff',3);neon(100,-40,70,-60,'#ff4ca4',3);
+ poly(c,[[-32,-44],[12,-44],[-1,-10],[34,-10],[-16,40],[-4,3],[-32,3]],grad(c,-36,-44,36,44,[[0,'#6bf9ff'],[.5,'#bd80ff'],[1,'#ff439f']]));
+ label(c,'OVERDRIVE',0,41,20,'#f1e4ff',800);label(c,'CORE / 02',0,57,10,'#b1a2e3');c.restore();
+ rect(c,sx-28,176,56,h-210,6,grad(c,sx-28,0,sx+28,0,[[0,'#0b1026'],[.2,'#633b83'],[.48,'#11152e'],[.8,'#143b5e'],[1,'#08101f']]),'#9b70e9',1.4);
+ for(let y=220;y<720;y+=62)poly(c,[[sx-14,y+13],[sx,y],[sx+14,y+13],[sx+14,y+19],[sx,y+6],[sx-14,y+19]],'#72e6ff99');
+ rect(c,sx-21,table.shooter.y-36,42,71,5,'#10132a','#b78bff',1);
+ rect(c,dx-102,h-54,204,54,5,'#050716','#a35aff',1.5);
+ label(c,'RETURN / CORE',dx,h-16,14,'#c7a2ff');
+ for(const [x,ww,color] of [[45,650,'#32daff'],[1380,540,'#ff4b9d']] as const){
+  rect(c,x,727,ww,85,8,'#080c1e',color+'66',1.5);
+  label(c,x<100?'ION CAPACITORS':'HYPERLANE CAPACITORS',x+ww/2,742,12,color);
+  for(let i=0;i<12;i++)rect(c,x+18+i*(ww-36)/12,756,(ww-36)/12-6,36,4,'#101b31',color+'66',1);
  }
- for(const w of table.walls.filter(w=>w.kind==='sling')){
-  const left=w.ax<w.bx;
-  const third=[w.ax+(left?-2:2),w.by-18];
-  const points=[[w.ax,w.ay],[w.bx,w.by],third];
-  poly(c,points.map(([x,y])=>[x+3,y+5]),'#030912aa');
-  poly(c,points,grad(c,w.ax,w.ay,w.bx,w.by,[[0,'#7899b8'],[.25,'#385976'],[.64,'#55416f'],[1,'#172c45']]),'#89cbe0',1.5);
-  for(const [x,y] of points)bolt(c,x,y,2.6);
+ // Use the physical triangle's third vertex instead of approximating the sling artwork.
+ for(const s of table.walls.filter(s=>s.kind==='sling')){
+  const next=table.walls.find(v=>v.ax===s.bx&&v.ay===s.by);
+  if(!next)continue;
+  const color=s.ax<dx?'#39dfff':'#ff529e',points=[[s.ax,s.ay],[s.bx,s.by],[next.bx,next.by]];
+  poly(c,points.map(([x,y])=>[x+4,y+6]),'#020511bb');
+  poly(c,points,grad(c,s.ax,s.ay,s.bx,s.by,[[0,'#1b3857'],[.55,'#31214f'],[1,'#101425']]),color,1.8);
+  const cx=(s.ax+s.bx+next.bx)/3,cy=(s.ay+s.by+next.by)/3;
+  poly(c,points.map(([x,y])=>[cx+(x-cx)*.58,cy+(y-cy)*.58]),color+'45',color+'99',1);
  }
- for(const w of table.walls){
-  line(c,w.ax,w.ay+3,w.bx,w.by+3,'#020812bb',w.r*2+5);
-  line(c,w.ax,w.ay,w.bx,w.by,w.kind==='sling'?'#19263c':'#111a2b',w.r*2+1);
-  line(c,w.ax,w.ay,w.bx,w.by,w.kind==='sling'?'#64b5ca':'#8ba4ba',Math.max(1,w.r*2-2));
-  line(c,w.ax,w.ay-1,w.bx,w.by-1,'#d9f3fb',1.2);
+ // Rail thickness is the collider's thickness. No inset geometry at the flipper hinge.
+ for(const s of table.walls){
+  const color=s.kind==='sling'?(s.ax<dx?'#40e6ff':'#ff5aac'):s.ax+s.bx<dx*2?'#4ed5fa':'#d980ff';
+  line(c,s.ax,s.ay+4,s.bx,s.by+4,'#020514bb',s.r*2+5);
+  line(c,s.ax,s.ay,s.bx,s.by,'#131c35',s.r*2);
+  line(c,s.ax,s.ay,s.bx,s.by,color+'99',Math.max(1,s.r*2-3));
+  neon(s.ax,s.ay-1,s.bx,s.by-1,color,Math.min(3,s.r));
  }
  for(const o of table.objects){
-  const {x,y,r}=o;
+  const {x,y,r}=o,color=x<680?'#40e9ff':x<1370?'#c06dff':'#ff589f';
   if(o.kind==='bumper'){
-   circle(c,x+3,y+6,r+7,'#020716b0');circle(c,x,y,r+5,'#17263b','#779fbf',1.2);
-   circle(c,x,y,r,grad(c,x-r,y-r,x+r,y+r,[[0,'#dde4ed'],[.32,'#7c99b1'],[.7,'#2b3c58'],[1,'#18243a']]),'#c0dbea',1.3);
-   circle(c,x,y,r-5,'#112335','#6dd3e7',2);
-   for(let i=0;i<16;i++){const a=i*Math.PI/8;line(c,x+Math.cos(a)*(r-11),y+Math.sin(a)*(r-11),x+Math.cos(a)*(r-7),y+Math.sin(a)*(r-7),'#8edce9',1.6);}
-   circle(c,x,y,r-14,radial(c,x,y,r-14,[[0,'#c7ffff'],[.42,'#498da7'],[.77,'#594e96'],[1,'#202d4d']],-4,-4),'#9fe4f1',1.1);
-   label(c,String(o.id-200),x,y,12,'#102b42',800);
+   circle(c,x+3,y+5,r+5,'#020414cc');circle(c,x,y,r,'#101b31',color,2);
+   c.save();c.shadowColor=color;c.shadowBlur=15;circle(c,x,y,r-5,'#111529',color,3);c.restore();
+   for(let i=0;i<16;i++){const a=i*Math.PI/8;line(c,x+Math.cos(a)*(r-12),y+Math.sin(a)*(r-12),x+Math.cos(a)*(r-8),y+Math.sin(a)*(r-8),color,2);}
+   circle(c,x,y,r-15,radial(c,x,y,r-15,[[0,'#eefaff'],[.27,color],[.75,'#262048'],[1,'#13162c']],-3,-4),color,1);
+   label(c,String(o.id-200),x,y,13,'#fff',800);
   }else if(o.kind==='target'){
-   circle(c,x+1,y+3,r+2,'#030815aa');circle(c,x,y,r,'#748ca6','#cee1ed',1.1);
-   circle(c,x,y,r-4,radial(c,x,y,r-4,[[0,'#bcf5f4'],[.5,'#5ca5b9'],[1,'#384a70']],-2,-2));
-  }else{circle(c,x+1,y+3,r+2,'#060a16aa');circle(c,x,y,r,radial(c,x,y,r,[[0,'#e0edf5'],[.5,'#8095ad'],[1,'#26334a']],-2,-2),'#c3d6e5',1);bolt(c,x,y,3);}
+   circle(c,x+1,y+3,r+2,'#030815aa');circle(c,x,y,r,'#17213b',color,1.5);
+   circle(c,x,y,r-4,radial(c,x,y,r-4,[[0,'#ffffff'],[.5,color],[1,'#272448']],-2,-2));
+  }else{circle(c,x+1,y+3,r+2,'#060a16aa');circle(c,x,y,r,'#19263c','#b2b7e5',1);bolt(c,x,y,3);}
  }
  c.restore();
  for(const x of [-19,w+19])for(let y=38;y<h-16;y+=100)bolt(c,x,y,3.7);
- for(const x of [-12,w+12])line(c,x,55,x,h-55,'#8edbea80',1.3,'butt');
+ neon(12,-12,dx,-12,'#31e3ff',3);neon(dx,-12,w-12,-12,'#ff4eac',3);
+ neon(12,h+12,dx,h+12,'#31e3ff',3);neon(dx,h+12,w-12,h+12,'#ff4eac',3);
  return canvas;
 }
 export function overdriveFlipper(){
  const {canvas,ctx:c}=surface(130,32,3);c.translate(16,16);
  line(c,0,0,98,0,'#151c2d',20);
  line(c,0,0,98,0,grad(c,0,-9,0,9,[[0,'#bbd7e6'],[.25,'#72859e'],[.65,'#354159'],[1,'#172035']]),18);
- line(c,0,0,98,0,grad(c,0,-6,0,6,[[0,'#b4eff3'],[.35,'#67acbf'],[.7,'#46679a'],[1,'#493f7f']]),12);
+ line(c,0,0,98,0,grad(c,0,-6,0,6,[[0,'#e1ffff'],[.35,'#39d5f3'],[.7,'#6651b2'],[1,'#a843cd']]),12);
  line(c,9,-4,91,-4,'#d9f7ff',1.3);line(c,14,4,90,4,'#253555',1);
  for(let x=28;x<77;x+=7)line(c,x,-2,x+4,2,'#292d59',1.3);
  circle(c,0,0,6.6,grad(c,-6,-6,6,6,[[0,'#e5f4fb'],[.5,'#94adc1'],[1,'#43536e']]),'#303c56',1);

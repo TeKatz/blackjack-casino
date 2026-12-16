@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Overdrive: triple sector circuit",
+      "titleDe": "Overdrive: Drei-Sektoren-Circuit",
+      "description": "A much wider neon playfield with new routes, nine bumpers, ten targets and reactive cabinet and HUD lighting.",
+      "descriptionDe": "Ein deutlich breiteres Neon-Spielfeld mit neuen Laufwegen, neun Bumpern, zehn Zielen sowie reaktiver Tisch- und HUD-Beleuchtung."
+    },
+    {
+      "category": "fix",
+      "title": "Smooth Overdrive inlanes",
+      "titleDe": "Flüssige Overdrive-Zuläufe",
+      "description": "The lower guides now meet the resting flippers at the same angle and thickness.",
+      "descriptionDe": "Die unteren Führungen gehen jetzt im gleichen Winkel und mit gleicher Stärke in die ruhenden Flipperarme über."
+    }
+  ]
+}

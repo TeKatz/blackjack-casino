@@ -11,7 +11,7 @@ export const hitColor=(kind:Hit['kind'])=>kind==='target'?0x9fe5d6:kind==='sling
 const scored=(kind:Hit['kind']|Signal):kind is 'bumper'|'sling'|'target'=>kind==='bumper'||kind==='sling'||kind==='target';
 const weight=(kind:Hit['kind']|Signal)=>kind==='drain'?5:kind==='launch'?4:kind==='target'?3:kind==='bumper'?2:kind==='sling'?1:0;
 export function observeHit(f:Feedback,h:Hit,animate:boolean,table:TableSpec=TABLES.foundry){
- const active=scored(h.kind),strength=Math.max(.15,Math.min(1,h.speed/MAX_SPEED)),color=table.id==='overdrive'&&h.kind==='bumper'?0x7ed9f4:table.id==='overdrive'&&h.kind==='sling'?0xc09bff:hitColor(h.kind);
+ const active=scored(h.kind),strength=Math.max(.15,Math.min(1,h.speed/MAX_SPEED)),color=table.id==='overdrive'?(h.kind==='bumper'?(h.x<680?0x40e9ff:h.x<1370?0xc06dff:0xff589f):h.kind==='sling'?0xff52c5:h.kind==='target'?0x70ffb9:h.kind==='launch'?0xd297ff:h.kind==='drain'?0xff567c:hitColor(h.kind)):hitColor(h.kind);
  if(active){
   f.chain=f.chainTime>0?f.chain+1:1;f.chainTime=1.65;
   f.lamps[h.id]=1;
