@@ -41,6 +41,7 @@ jobs:
       test_areas: ${{ steps.scope.outputs.test_areas }}
       frontend_tests: ${{ steps.scope.outputs.frontend_tests }}
       dotnet_filter: ${{ steps.scope.outputs.dotnet_filter }}
+      native_units: ${{ steps.scope.outputs.native_units }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -60,11 +61,12 @@ jobs:
           python3 - <<'PY'
           import os, re, subprocess, json, sys
           sys.path.insert(0, 'tools')
-          from smart_ci import documentation_only, plan, smoke_impact, validation_flags
+          from smart_ci import documentation_only, plan, smoke_impact, validation_flags, native_unit_required
           build = True
           balance = True
           regression = migration = manor_rebuild = True
           selection = plan([], True)
+          native_units = True
           try:
               event = os.environ["EVENT"]
               before = os.environ["BASE_SHA"] if event == "pull_request" else os.environ["BEFORE"]
@@ -99,11 +101,12 @@ jobs:
                   if smoke_areas:
                       print("Reviewed WebView2 smoke regions:", ", ".join(sorted(smoke_areas)))
                   selection = plan(paths, full or regression or migration, smoke_areas)
+                  native_units = native_unit_required(paths, selection, smoke_areas)
                   if selection['mode'] == 'full' and build:
                       regression = True
           except Exception as error:
               print(f"Change classification unavailable: {error}; running full validation")
-              build = balance = regression = migration = manor_rebuild = True
+              build = balance = regression = migration = manor_rebuild = native_units = True
               selection = plan([], True)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               print(f"build={str(build).lower()}", file=output)
@@ -115,12 +118,14 @@ jobs:
               print('test_areas=' + ','.join(selection['groups']), file=output)
               print('frontend_tests=' + json.dumps(selection['frontend']), file=output)
               print('dotnet_filter=' + selection['dotnet_filter'], file=output)
+              print(f'native_units={str(native_units).lower()}', file=output)
           print('Smart CI:', selection['mode'], selection['reason'], selection['groups'])
           print('Frontend selected files:', len(selection['frontend']), '; excluded .NET classes:', selection['excluded_dotnet_classes'])
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
               print('### Smart CI: ' + selection['mode'], file=summary)
               print(selection['reason'] + '; areas: ' + ', '.join(selection['groups']), file=summary)
               print('Selected frontend test files: ' + (str(len(selection['frontend'])) if selection['mode'] == 'selective' else 'all'), file=summary)
+              print('Native unit tests: ' + ('required' if native_units else 'not impacted (browser-only leaf; native build and runtime smoke retained)'), file=summary)
               print('Excluded .NET test classes: ' + str(selection['excluded_dotnet_classes']), file=summary)
           print(f"Windows build: {build}; Gambit simulation: {balance}; full WebView2 regression: {regression}; migration rehearsal: {migration}; fresh Manor export: {manor_rebuild}")
           PY
@@ -316,6 +321,7 @@ jobs:
         run: dotnet build BlackjackCasino.sln --configuration Release --no-restore -p:Version=${{ env.VERSION }}
 
       - name: Test .NET suite (impact-selected or full)
+        if: needs.repository-contract.outputs.native_units != 'false'
         shell: pwsh
         env:
           TEST_MODE: ${{ needs.repository-contract.outputs.test_mode }}

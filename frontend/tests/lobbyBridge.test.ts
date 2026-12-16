@@ -17,6 +17,11 @@ describe('Modern lobby bridge: read-only C# snapshots', () => {
     expect(isLobbySnapshot({ ...fallbackLobby, coins: 1115 })).toBe(false);
     expect(isLobbySnapshot({ ...fallbackLobby, seasonFraction: 1.5 })).toBe(false);
     expect(isLobbySnapshot({ ...fallbackLobby, challengeFraction: NaN })).toBe(false);
+    expect(isLobbySnapshot({...fallbackLobby,challengeCompleted:4})).toBe(false);
+    expect(isLobbySnapshot({...fallbackLobby,challengeTotal:-1})).toBe(false);
+    expect(isLobbySnapshot({...fallbackLobby,challengeOverallFraction:1.2})).toBe(false);
+    expect(isLobbySnapshot({...fallbackLobby,challengeOverallFraction:.5,
+      challengeTotal:10,challengeCompleted:5})).toBe(true);
     expect(isLobbySnapshot({ ...fallbackLobby, vaultFraction: -0.2 })).toBe(false);
     expect(isLobbySnapshot({ ...fallbackLobby, language: 'fr' })).toBe(false);
     expect(isLobbySnapshot({ ...fallbackLobby, musicVolume: Number.NaN })).toBe(false);

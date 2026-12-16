@@ -49,8 +49,45 @@ CORE_FILES = {"BlackjackHand.cs": "tables", "BlackjackRound.cs": "tables",
               "NeonVault.cs": "slots", "NineLives.cs": "slots",
               "AdaptiveSlotBalance.cs": "slots", "SlotMachine.cs": "slots",
               "SlotPlayController.cs": "slots"}
-# Prefixes are intentionally narrow. Progression, economy, shared bridges,
-# challenges, recovery, profiles, audio and unknown test names stay in the baseline.
+# Reviewed leaf-only tests whose names previously matched a broad baseline word.
+# Shared protocol, economy, profile, progression, and unknown tests remain baseline.
+# The static reverse-reference scan still selects affected tests outside their owner.
+FRONT_TEST_OWNERS = {
+    "frontend/tests/adventureBridge.test.ts": "adventure",
+    "frontend/tests/blackjackBridge.test.ts": "blackjack",
+    "frontend/tests/diceBridge.test.ts": "dice",
+    "frontend/tests/empireBridge.test.ts": "empire",
+    "frontend/tests/indianRubyBridge.test.ts": "ruby",
+    "frontend/tests/jewelsBridge.test.ts": "jewels",
+    "frontend/tests/jigsawBridge.test.ts": "jigsaw",
+    "frontend/tests/memoryBridge.test.ts": "memory",
+    "frontend/tests/mergeBridge.test.ts": "merge",
+    "frontend/tests/minesweeperBridge.test.ts": "minesweeper",
+    "frontend/tests/neonVaultBridge.test.ts": "neonvault",
+    "frontend/tests/nineLivesBridge.test.ts": "ninelives",
+    "frontend/tests/pokerBridge.test.ts": "poker",
+    "frontend/tests/puzzleStudioBridge.test.ts": "puzzles",
+    "frontend/tests/reelsBridge.test.ts": "reels",
+    "frontend/tests/solitaireBridge.test.ts": "solitaire",
+    "frontend/tests/sudokuBridge.test.ts": "sudoku",
+    "frontend/tests/sudokuVariantBridge.test.ts": "sudoku",
+    "frontend/tests/towerDefenseBridge.test.ts": "towerdefense",
+    "frontend/tests/wordSearchBridge.test.ts": "wordsearch",
+    "frontend/src/lobby/district/districtEconomy.test.ts": "district",
+    # Lobby-only presentation; production lobby changes still fail open to full.
+    **{"frontend/src/lobby/" + name: "lobby-ui" for name in (
+        "GamePreviewPresentation.test.tsx", "LobbyHero.test.tsx",
+        "LobbyModeArt.test.tsx", "ModeScenes.test.ts", "NavIcon.test.tsx",
+        "PremiumTileLayers.test.tsx", "heroResolution.test.tsx",
+        "LobbyDashboard.test.tsx", "EditorialHome.test.tsx",
+    )},
+}
+# These games implement their simulation entirely in the browser. Their native
+# startup/authorization and packaged route smoke remain mandatory.
+BROWSER_LOCAL = {"pinball", "billiards", "singularity"}
+
+# Prefixes remain intentionally narrow; only reviewed exact exceptions above
+# can override the shared-test baseline.
 TEST_PREFIXES = {
     "blackjack": ("blackjack", "premiumtable", "visualupgrade", "hand evaluator", "handevaluator", "fulltable", "shoe", "tablerules"),
     "poker": ("poker", "holdem"), "roulette": ("roulette", "sharedroulette"),
@@ -78,6 +115,8 @@ BASELINE_WORDS = ("challenge", "progression", "economy", "profile", "persistence
 
 
 def test_group(path):
+    if path in FRONT_TEST_OWNERS:
+        return FRONT_TEST_OWNERS[path]
     name = PurePosixPath(path).name.lower()
     if any(word in name for word in BASELINE_WORDS):
         return None
@@ -320,6 +359,31 @@ def groups_for(paths, smoke_areas=None):
     return expand_groups(groups), "known leaf areas"
 
 
+def native_unit_required(paths, selection, smoke_areas=None):
+    """Skip C# unit execution only for proven browser-local leaf changes.
+    A full/unknown plan, a native production change, any other area, or a
+    shared smoke edit requires native units. Build and runtime smoke are
+    independent mandatory gates.
+    """
+    if selection["mode"] != "selective" or not paths:
+        return True
+    if not set(selection["groups"]) <= BROWSER_LOCAL | {"lounge"}:
+        return True
+    local = False
+    for path in paths:
+        if metadata(path):
+            continue
+        if path == WEB_SMOKE:
+            if not smoke_areas or not smoke_areas <= BROWSER_LOCAL:
+                return True
+            local = True
+            continue
+        if not path.startswith("frontend/") or changed_group(path) not in BROWSER_LOCAL:
+            return True
+        local = True
+    return not local
+
+
 def tracked_files():
     return set(subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
                .decode("utf-8").rstrip("\0").split("\0"))
@@ -507,7 +571,9 @@ def self_test():
     assert groups_for(["frontend/src/bridge/protocol.ts"])[0] is None
     assert groups_for(["src/BlackjackCasino.Core/ProfileNormalization.cs"])[0] is None
     assert groups_for(["frontend/src/lobby/unknown.ts"])[0] is None
-    assert test_group("frontend/tests/quickFixesPackage2.test.ts") is None
+    assert test_group("frontend/tests/protocol.test.ts") is None
+    assert test_group("frontend/tests/lobbyBridge.test.ts") is None
+    assert test_group("frontend/tests/diceBridge.test.ts") == "dice"
     assert test_group(DOTNET_DIR + "ChessJewelsChallengeTests.cs") is None
     assert test_group(DOTNET_DIR + "GambitTests.cs") == "gambit"
     # Mixed real-world content changes must not turn a known leaf into full CI.
@@ -528,7 +594,7 @@ def self_test():
     assert documentation_only("docs/games/midnight-gambit/gameplay.md")
     assert not documentation_only("docs/legal/THIRD-PARTY-NOTICES.txt")
     assert not documentation_only("docs/patchnotes/example.json")
-    assert test_group("frontend/src/lobby/district/districtEconomy.test.ts") is None
+    assert test_group("frontend/src/lobby/district/districtEconomy.test.ts") == "district"
     assert groups_for(district_content + ["frontend/src/bridge/protocol.ts"])[0] is None
     assert groups_for(district_content + ["frontend/public/district/unknown.js"])[0] is None
     assert groups_for(district_content + ["tools/check_asset_licenses.py"])[0] is None
@@ -543,6 +609,13 @@ def self_test():
         assert "singularity" not in replay["groups"] and "billiards" not in replay["groups"], replay["groups"]
         assert "src/lounge/pinballPhysics.test.ts" in replay["frontend"]
         assert "src/lounge/billiardsPhysics.test.ts" not in replay["frontend"]
+        assert "src/lobby/district/districtEconomy.test.ts" not in replay["frontend"]
+        assert "tests/diceBridge.test.ts" not in replay["frontend"]
+        assert "tests/protocol.test.ts" in replay["frontend"]
+        assert not native_unit_required(["frontend/src/lounge/pinballPhysics.ts", WEB_SMOKE], replay, {"pinball"})
+        assert native_unit_required(["frontend/src/lounge/pinballPhysics.ts", WEB_SMOKE], replay)
+        assert native_unit_required(["frontend/src/lounge/pinballPhysics.ts", CORE + "ProfileNormalization.cs"], replay)
+        assert native_unit_required(["frontend/src/lounge/pinballPhysics.ts"], plan([], True))
         print("Smart CI Pinball smoke replay:", replay["groups"],
               "frontend files:", len(replay["frontend"]),
               "excluded .NET classes:", replay["excluded_dotnet_classes"])

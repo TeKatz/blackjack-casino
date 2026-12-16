@@ -228,6 +228,16 @@ describe('Shadow Heist — cover and guard vision',()=>{
    expect(s.lives).toBe(3-lost);
   }
   expect(s.over).toBe(true);
+  // Preserve the former cross-game quick-fix check in the owning simulation.
+  const a=createExpansionTwoRun('shadow-heist',32),b=createExpansionTwoRun('shadow-heist',32);
+  if(a.kind!=='shadow-heist'||b.kind!=='shadow-heist')throw new Error('Expected Shadow Heist');
+  for(const run of [a,b]){run.guards=[];run.invincible=999;run.timeLeft=1000;}
+  for(let i=0;i<600;i++){
+   stepArcadeRun(a,ARCADE_STEP,false,{left:true,up:true});
+   stepArcadeRun(b,ARCADE_STEP,false,{right:true,down:true});
+   expect(a.x).toBeGreaterThanOrEqual(48);expect(a.y).toBeGreaterThanOrEqual(66);
+   expect(b.x).toBeLessThanOrEqual(913);expect(b.y).toBeLessThanOrEqual(474);
+  }
  });
 });
 

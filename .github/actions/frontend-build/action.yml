@@ -2,7 +2,7 @@ name: Build casino frontend
 description: Restore pinned dependencies, verify browser artwork, and build the local casino UI.
 inputs:
   run-tests:
-    description: Run the frontend test suite before the production build.
+    description: Run the frontend test suite after the production build and type check.
     default: 'true'
   test-mode:
     description: full or selective; unknown values run the full suite.
@@ -22,6 +22,13 @@ runs:
       shell: pwsh
       working-directory: frontend
       run: npm ci --no-audit --no-fund
+    - name: Type-check and build React/PixiJS
+      shell: pwsh
+      working-directory: frontend
+      env:
+        # npm ci already synchronized all assets via postinstall; avoid repeated pre-hooks.
+        npm_config_ignore_scripts: 'true'
+      run: npm run build
     - name: Frontend regression tests
       if: inputs.run-tests == 'true'
       shell: pwsh
@@ -46,13 +53,6 @@ runs:
         Write-Host "Smart CI frontend selected $($files.Count) test files"
         npx --no-install vitest run @files
         exit $LASTEXITCODE
-    - name: Type-check and build React/PixiJS
-      shell: pwsh
-      working-directory: frontend
-      env:
-        # npm ci already synchronized all assets via postinstall; avoid repeated pre-hooks.
-        npm_config_ignore_scripts: 'true'
-      run: npm run build
     - name: Verify generated artwork
       shell: pwsh
       working-directory: frontend

@@ -15,6 +15,7 @@ describe('Nine Lives three independent compositor reels',()=>{
    const strip=reelStrip(id,reel,shown,landed);
    const first=4+9+reel*4;
    expect(strip.slice(1,4)).toEqual(shown);
+   expect(reelFrames(110,reel)[0].transform).toBe('translate3d(0,-110px,0)');
    expect(strip.slice(first,first+3)).toEqual(landed);
    expect(strip.at(-1)).toBe(landed[0]);
    expect(reelFrames(110,reel).at(-1)?.transform).toBe(`translate3d(0,${-first*110}px,0)`);
