@@ -40,7 +40,7 @@ internal static class NativeShellWebSmoke
         {
             "slots", "tables", "lounge-shared", "asset-compliance", "gambit", "district", "arcade", "valley", "hotline", "jewels",
             "chess", "sudoku", "solitaire", "wordsearch", "memory", "jigsaw", "minesweeper",
-            "puzzles", "adventure", "towerdefense", "singularity", "scratchcards"
+            "puzzles", "adventure", "towerdefense", "singularity", "billiards", "pinball", "scratchcards"
         }).ToHashSet(StringComparer.Ordinal);
         // Missing/unknown scope or a newly registered route preserves the old
         // all-route smoke rather than silently skipping an unmapped game.
@@ -1001,56 +1001,71 @@ internal static class NativeShellWebSmoke
                                     }
                                     throw new InvalidOperationException("Mahjong " + label + " at " + target.Width);
                                 }
-                                if (SelectedLounge("singularity"))
+                                if (SelectedLounge("billiards"))
                                 {
-                                // Billiards is a regular strategy game. Singularity alone remains a developer prototype.
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=strategy]')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('.chill-billiards')&&!document.querySelector('.chill-singularity')&&!document.querySelector('.chill-billiards .chill-card-bottom > span')?.textContent?.startsWith('DEV'))", "regular Billiards entry");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=all]')?.click()");
+                                    // SMART-CI BEGIN billiards
+                                    // Billiards is a regular strategy game.
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=strategy]')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('.chill-billiards')&&!document.querySelector('.chill-singularity')&&!document.querySelector('.chill-billiards .chill-card-bottom > span')?.textContent?.startsWith('DEV'))", "regular Billiards entry");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=all]')?.click()");
+                                    // SMART-CI END billiards
+                                }
+                                if (SelectedLounge("pinball") || SelectedLounge("singularity"))
+                                {
                                 await WaitMahjong("Boolean(document.querySelector('.chill-mahjong')&&document.querySelector('.chill-nonograms')&&document.querySelector('[data-gallery-filter=development]'))", "regular gallery and developer filter");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=development]')?.click()");
                                 await WaitMahjong("Boolean(document.querySelector('.chill-singularity')&&document.querySelector('.chill-pinball')&&!document.querySelector('.chill-billiards')&&[...document.querySelectorAll('.chill-grid .chill-card')].every(card=>card.querySelector('.chill-card-bottom > span')?.textContent?.startsWith('DEV')))", "developer prototype tiles");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-pinball')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('[data-pinball-table=foundry]')&&document.querySelector('[data-pinball-table=overdrive]'))", "Pinball table selection");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-pinball-table=foundry]')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('.pinball-screen[data-table=foundry][data-pinball-render=ready] .pinball-canvas canvas')&&document.querySelector('.pinball-open .chill-exit'))", "Pinball Foundry renderer");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.pinball-controls > button:last-child')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('[data-pinball-table=overdrive]'))", "Pinball table return");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-pinball-table=overdrive]')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('.pinball-wide[data-pinball-render=ready] .pinball-canvas canvas')&&document.querySelectorAll('.pinball-wide .pinball-target-lamps span').length===8&&!document.querySelector('.pinball-wide .pinball-side'))", "Pinball wide renderer");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.pinball-open .chill-exit')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('.chill-pinball')&&document.querySelector('.chill-singularity'))", "Pinball return");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-singularity')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('.singularity-screen .sg-pulse button')&&document.querySelector('.singularity-open .chill-exit'))", "Singularity prototype entry");
-                                await WaitMahjong("(()=>{const n=document.querySelector('.singularity-screen');return !!n&&['gpu','fallback'].includes(n.dataset.sgRenderer)&&Number(n.dataset.sgObjects)>100000&&n.querySelectorAll('.sg-space canvas').length===2;})()", "dense galaxy renderer");
-                                await form.BrowserCore!.ExecuteScriptAsync("window.__singularityMass=document.querySelector('[data-sg-absorbed]')?.dataset.sgAbsorbed;document.querySelector('.sg-pulse button:not(:disabled)')?.click()");
-                                await WaitMahjong("(()=>{const n=document.querySelector('[data-sg-absorbed]');return !!n&&typeof window.__singularityMass==='string'&&BigInt(n.dataset.sgAbsorbed)>BigInt(window.__singularityMass)&&!!document.querySelector('[data-sg-layout=focus]')&&!!document.querySelector('[data-sg-panel=research] .sg-upgrade');})()", "finite galaxy absorption and focus layout");
-                                await WaitMahjong("(()=>{const u=document.querySelector('[data-sg-panel=research] .sg-upgrade'),p=document.querySelector('.sg-pulse button'),v=document.querySelector('.sg-mission-primary');if(!u||!p||!v)return false;return [u,p,v].every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight+2;});})()", "focus layout first upgrade, objective and pulse above fold");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-tab=atlas]')?.click()");
-                                await WaitMahjong("document.querySelectorAll('.sg-regions progress').length===5&&!document.querySelector('.sg-upgrade')", "galaxy statistics separate from research");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-tab=goals]')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('[data-sg-panel=goals] .sg-goal-history')&&!document.querySelector('.sg-upgrade')&&document.querySelector('.sg-space canvas'))", "milestones isolated while galaxy stays mounted");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-tab=research]')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('[data-sg-panel=research] .sg-upgrade')&&!document.querySelector('.sg-galaxy-stats'))", "research restores without statistics");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-dev-toggle]')?.click()");
-                                await WaitMahjong("Number(document.querySelector('[data-sg-dev-fps]')?.textContent)>0", "developer measured FPS");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-sandbox-start]')?.click()");
-                                await WaitMahjong("document.querySelector('.singularity-screen')?.dataset.sgSandbox==='true'", "developer sandbox starts");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-speed=\"0\"]')?.click();document.querySelector('[data-sg-mass-preset=\"60\"]')?.click()");
-                                await WaitMahjong("document.querySelector('.singularity-screen')?.dataset.sgObjects==='0'", "developer finite galaxy completion preset");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-mass-preset=\"6\"]')?.click();document.querySelector('[data-sg-dev-toggle]')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('[data-sg-evolution=\"1\"]')&&Number(document.querySelector('[data-sg-goals]')?.dataset.sgGoals)>0&&document.querySelector('[data-sg-abilities]'))", "progression evolution and milestones");
-                                await WaitMahjong("Boolean(document.querySelector('[data-sg-ability=wave]:not(:disabled)')&&document.querySelector('[data-sg-ability=overdrive]'))", "unlocked cosmic abilities");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-ability=wave]')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('.sg-ability[data-active=true] [data-sg-ability=wave]:disabled'))", "gravity wave activation");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-dev-toggle]')?.click()");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-sandbox-end]')?.click()");
-                                await WaitMahjong("(()=>{const n=document.querySelector('.singularity-screen');return n?.dataset.sgSandbox==='false'&&Number(n.dataset.sgObjects)>100000;})()", "developer sandbox restores original galaxy");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.singularity-open .chill-exit')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('.chill-singularity'))", "Singularity return");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=all]')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('.chill-mahjong')&&document.querySelectorAll('.chill-grid .chill-card').length>=1)", "regular gallery restored");
-                                Console.WriteLine("PASS: developer Singularity entry and regular Lounge gallery at "+target.Width+"x"+target.Height);
+                                    if (SelectedLounge("pinball"))
+                                    {
+                                    // SMART-CI BEGIN pinball
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-pinball')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('[data-pinball-table=foundry]')&&document.querySelector('[data-pinball-table=overdrive]'))", "Pinball table selection");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-pinball-table=foundry]')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('.pinball-screen[data-table=foundry][data-pinball-render=ready] .pinball-canvas canvas')&&document.querySelector('.pinball-open .chill-exit'))", "Pinball Foundry renderer");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.pinball-controls > button:last-child')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('[data-pinball-table=overdrive]'))", "Pinball table return");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-pinball-table=overdrive]')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('.pinball-wide[data-pinball-render=ready] .pinball-canvas canvas')&&document.querySelectorAll('.pinball-wide .pinball-target-lamps span').length===8&&!document.querySelector('.pinball-wide .pinball-side'))", "Pinball wide renderer");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.pinball-open .chill-exit')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('.chill-pinball')&&document.querySelector('.chill-singularity'))", "Pinball return");
+                                    // SMART-CI END pinball
+                                    }
+                                    if (SelectedLounge("singularity"))
+                                    {
+                                    // SMART-CI BEGIN singularity
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-singularity')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('.singularity-screen .sg-pulse button')&&document.querySelector('.singularity-open .chill-exit'))", "Singularity prototype entry");
+                                    await WaitMahjong("(()=>{const n=document.querySelector('.singularity-screen');return !!n&&['gpu','fallback'].includes(n.dataset.sgRenderer)&&Number(n.dataset.sgObjects)>100000&&n.querySelectorAll('.sg-space canvas').length===2;})()", "dense galaxy renderer");
+                                    await form.BrowserCore!.ExecuteScriptAsync("window.__singularityMass=document.querySelector('[data-sg-absorbed]')?.dataset.sgAbsorbed;document.querySelector('.sg-pulse button:not(:disabled)')?.click()");
+                                    await WaitMahjong("(()=>{const n=document.querySelector('[data-sg-absorbed]');return !!n&&typeof window.__singularityMass==='string'&&BigInt(n.dataset.sgAbsorbed)>BigInt(window.__singularityMass)&&!!document.querySelector('[data-sg-layout=focus]')&&!!document.querySelector('[data-sg-panel=research] .sg-upgrade');})()", "finite galaxy absorption and focus layout");
+                                    await WaitMahjong("(()=>{const u=document.querySelector('[data-sg-panel=research] .sg-upgrade'),p=document.querySelector('.sg-pulse button'),v=document.querySelector('.sg-mission-primary');if(!u||!p||!v)return false;return [u,p,v].every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight+2;});})()", "focus layout first upgrade, objective and pulse above fold");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-tab=atlas]')?.click()");
+                                    await WaitMahjong("document.querySelectorAll('.sg-regions progress').length===5&&!document.querySelector('.sg-upgrade')", "galaxy statistics separate from research");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-tab=goals]')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('[data-sg-panel=goals] .sg-goal-history')&&!document.querySelector('.sg-upgrade')&&document.querySelector('.sg-space canvas'))", "milestones isolated while galaxy stays mounted");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-tab=research]')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('[data-sg-panel=research] .sg-upgrade')&&!document.querySelector('.sg-galaxy-stats'))", "research restores without statistics");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-dev-toggle]')?.click()");
+                                    await WaitMahjong("Number(document.querySelector('[data-sg-dev-fps]')?.textContent)>0", "developer measured FPS");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-sandbox-start]')?.click()");
+                                    await WaitMahjong("document.querySelector('.singularity-screen')?.dataset.sgSandbox==='true'", "developer sandbox starts");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-speed=\"0\"]')?.click();document.querySelector('[data-sg-mass-preset=\"60\"]')?.click()");
+                                    await WaitMahjong("document.querySelector('.singularity-screen')?.dataset.sgObjects==='0'", "developer finite galaxy completion preset");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-mass-preset=\"6\"]')?.click();document.querySelector('[data-sg-dev-toggle]')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('[data-sg-evolution=\"1\"]')&&Number(document.querySelector('[data-sg-goals]')?.dataset.sgGoals)>0&&document.querySelector('[data-sg-abilities]'))", "progression evolution and milestones");
+                                    await WaitMahjong("Boolean(document.querySelector('[data-sg-ability=wave]:not(:disabled)')&&document.querySelector('[data-sg-ability=overdrive]'))", "unlocked cosmic abilities");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-ability=wave]')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('.sg-ability[data-active=true] [data-sg-ability=wave]:disabled'))", "gravity wave activation");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-dev-toggle]')?.click()");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-sg-sandbox-end]')?.click()");
+                                    await WaitMahjong("(()=>{const n=document.querySelector('.singularity-screen');return n?.dataset.sgSandbox==='false'&&Number(n.dataset.sgObjects)>100000;})()", "developer sandbox restores original galaxy");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.singularity-open .chill-exit')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('.chill-singularity'))", "Singularity return");
+                                    // SMART-CI END singularity
+                                    }
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=all]')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('.chill-mahjong')&&document.querySelectorAll('.chill-grid .chill-card').length>=1)", "regular gallery restored");
+                                    Console.WriteLine("PASS: selected developer prototypes and regular Lounge gallery at "+target.Width+"x"+target.Height);
                                 }
                                 if (SelectedLounge("puzzles"))
                                 {
