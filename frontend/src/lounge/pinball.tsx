@@ -3,7 +3,7 @@ import type {Application,Texture} from 'pixi.js';
 import {createMachine,step,RADIUS,STEP,TABLES,IDLE,BOOST_CAPACITY} from './pinballPhysics';
 import type {Input,Machine,Hit,TableId} from './pinballPhysics';
 import {PinballAudio} from './pinballAudio';
-import {foundryPlayfield,foundryFlipper,foundryBall,overdrivePlayfield,overdriveFlipper,overdriveBoosterVisual} from './pinballArtwork';
+import {foundryPlayfield,foundryFlipper,foundryBall,overdrivePlayfield,overdriveFlipper,overdriveBoosterVisual,orreryPlayfield} from './pinballArtwork';
 import {newFeedback,observeHit,advanceFeedback,signalTitle} from './pinballFeedback';
 import type {Feedback,Signal} from './pinballFeedback';
 
@@ -12,30 +12,30 @@ type Readout={score:number;best:number;drains:number;hits:number;ready:boolean;c
 const read=(m:Machine,input:Input,f:Feedback,fps=0):Readout=>({score:m.score,best:m.best,drains:m.drains,hits:m.hits,ready:m.ready,charge:m.charge,fps,speed:Math.round(Math.hypot(m.ball.vx,m.ball.vy)),left:input.left,right:input.right,signal:f.signal,chain:f.chain,gain:f.gain,targetMask:f.targetMask,boostEnergy:m.boostEnergy});
 const keyAction=(code:string):keyof Input|null=>['ShiftLeft','ArrowLeft','KeyA'].includes(code)?'left':['ShiftRight','ArrowRight','KeyD'].includes(code)?'right':code==='Space'?'launch':null;
 type TableProps=Props&{tableId:TableId;best:number;onBest:(best:number)=>void};
-const tableNames:Record<TableId,string>={foundry:'The Foundry',overdrive:'Overdrive'};
+const tableNames:Record<TableId,string>={foundry:'The Foundry',overdrive:'Overdrive',orrery:'The Orrery'};
 function TablePreview({id}:{id:TableId}){
  const ref=useRef<HTMLCanvasElement>(null);
  useEffect(()=>{const canvas=ref.current,ctx=canvas?.getContext('2d');if(!canvas||!ctx)return;
-  const source=id==='overdrive'?overdrivePlayfield():foundryPlayfield();
+  const source=id==='orrery'?orreryPlayfield():id==='overdrive'?overdrivePlayfield():foundryPlayfield();
   ctx.clearRect(0,0,canvas.width,canvas.height);const scale=Math.min(canvas.width/source.width,canvas.height/source.height),w=source.width*scale,h=source.height*scale;
   ctx.imageSmoothingQuality='high';ctx.drawImage(source,(canvas.width-w)/2,(canvas.height-h)/2,w,h);source.width=source.height=1;
  },[id]);
  return <canvas ref={ref} width={1000} height={540} aria-hidden="true"/>;
 }
 export function PinballScreen(props:Props){
- const [selected,setSelected]=useState<TableId|null>(null),records=useRef<Record<TableId,number>>({foundry:0,overdrive:0});
+ const [selected,setSelected]=useState<TableId|null>(null),records=useRef<Record<TableId,number>>({foundry:0,overdrive:0,orrery:0});
  const de=props.language==='de',tr=(en:string,ger:string)=>de?ger:en;
  if(selected)return <PinballTable key={selected} {...props} tableId={selected} best={records.current[selected]} onBest={value=>{records.current[selected]=Math.max(records.current[selected],value);}} onExit={()=>setSelected(null)}/>;
  return <section className="pinball-screen pinball-selection" data-motion={props.animations}>
   <header className="pinball-title"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.4</small><h1>Pinball Works</h1><p>{tr('Choose your machine','Wähle deinen Flipper')}</p></div><button onClick={props.onExit}>← Chill Lounge</button></header>
-  <div className="pinball-select-grid">{(['foundry','overdrive'] as const).map((id,i)=><button key={id} type="button" className="pinball-select-card" data-pinball-table={id} onClick={()=>setSelected(id)}>
-   <div className="pinball-select-art"><TablePreview id={id}/><span>0{i+1} / {id==='foundry'?'INDUSTRIAL':'WIDE BODY'}</span></div>
-   <div className="pinball-select-copy"><h2>{tableNames[id]}</h2><p>{id==='foundry'?tr('Classic portrait cabinet · 3 bumpers · 5 targets','Klassischer Hochformattisch · 3 Bumper · 5 Ziele'):tr('Overclock circuit · 13 bumpers · 6 side boosters','Overclock Circuit · 13 Bumper · 6 Seitenbooster')}</p><span>{tr('Session best','Sitzungsrekord')}: {records.current[id].toLocaleString(props.language)}</span><b>{tr('Play table','Tisch spielen')} →</b></div>
+  <div className="pinball-select-grid">{(['foundry','overdrive','orrery'] as const).map((id,i)=><button key={id} type="button" className="pinball-select-card" data-pinball-table={id} onClick={()=>setSelected(id)}>
+   <div className="pinball-select-art"><TablePreview id={id}/><span>0{i+1} / {id==='foundry'?'INDUSTRIAL':id==='orrery'?'ASTRAL ATLAS':'WIDE BODY'}</span></div>
+   <div className="pinball-select-copy"><h2>{tableNames[id]}</h2><p>{id==='foundry'?tr('Classic portrait cabinet · 3 bumpers · 5 targets','Klassischer Hochformattisch · 3 Bumper · 5 Ziele'):id==='orrery'?tr('Mechanical planetarium · twin portals · four flippers','Mechanisches Planetarium · zwei Portale · vier Flipper'):tr('Overclock circuit · 13 bumpers · 6 side boosters','Overclock Circuit · 13 Bumper · 6 Seitenbooster')}</p><span>{tr('Session best','Sitzungsrekord')}: {records.current[id].toLocaleString(props.language)}</span><b>{tr('Play table','Tisch spielen')} →</b></div>
   </button>)}</div>
  </section>;
 }
 function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBest}:TableProps){
- const table=TABLES[tableId],wide=tableId==='overdrive',targets=table.objects.filter(o=>o.kind==='target'),accent=wide?0x7ed9f4:0xffc478;
+ const table=TABLES[tableId],orrery=tableId==='orrery',wide=tableId!=='foundry',targets=table.objects.filter(o=>o.kind==='target'),accent=orrery?0xd9b572:wide?0x7ed9f4:0xffc478;
  const de=language==='de',tr=(en:string,ger:string)=>de?ger:en;
  const hostRef=useRef<HTMLDivElement>(null),machine=useRef(createMachine(best,tableId)),input=useRef<Input>({...IDLE}),keys=useRef(new Set<string>()),touch=useRef<Input>({...IDLE}),audio=useRef<PinballAudio|null>(null),motion=useRef(animations);
  const feedback=useRef(newFeedback());
@@ -75,7 +75,7 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
     if(cancelled){instance.destroy(true,{children:true});return;}
     app=instance;host.appendChild(instance.canvas);instance.canvas.setAttribute('aria-label','Pinball Works playfield');
     const root=new Container(),board=new Container();instance.stage.addChild(root);root.addChild(board);board.position.set(25,25);
-    const playfieldTexture=Texture.from(wide?overdrivePlayfield():foundryPlayfield()),flipperTexture=Texture.from(wide?overdriveFlipper():foundryFlipper()),ballTexture=Texture.from(foundryBall());
+    const playfieldTexture=Texture.from(orrery?orreryPlayfield():wide?overdrivePlayfield():foundryPlayfield()),flipperTexture=Texture.from(wide&&!orrery?overdriveFlipper():foundryFlipper()),ballTexture=Texture.from(foundryBall());
     textures.push(playfieldTexture,flipperTexture,ballTexture);
     const art=new Sprite(playfieldTexture);art.position.set(-25,-25);art.width=table.width+50;art.height=table.height+50;board.addChild(art);
     const glow=new Graphics(),effects=new Graphics(),armShadows=new Graphics(),plunger=new Graphics(),ballShadow=new Graphics();
@@ -106,11 +106,11 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
      // Keep every visible collision edge locked to the simulation coordinates.
      const b=m.ball;ball.position.set(b.x,b.y);ballShadow.position.set(b.x,b.y);
      armShadows.clear();
-     for(let i=0;i<2;i++){
+     for(let i=0;i<m.flippers.length;i++){
       const f=m.flippers[i],arm=arms[i],tx=f.x+Math.cos(f.angle)*f.length,ty=f.y+Math.sin(f.angle)*f.length;
       armShadows.moveTo(f.x+2,f.y+5).lineTo(tx+2,ty+5).stroke({color:0x030908,width:f.r*2+5,cap:'round',alpha:.65});
       arm.position.set(f.x,f.y);arm.rotation=f.angle;
-      arm.tint=input.current[i===0?'left':'right']?(wide?0xd4f8ff:0xfff0d7):0xffffff;
+      arm.tint=input.current[i%2===0?'left':'right']?(wide&&!orrery?0xd4f8ff:0xfff0d7):0xffffff;
      }
      plunger.clear();
      const pull=m.charge*23,sx=table.shooter.x,sy=table.shooter.y,base=sy+21+pull;
@@ -125,7 +125,7 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
       lampElapsed=0;glow.clear();
       if(animate&&f.impact>0){for(const x of [-19,table.width+19])glow.roundRect(x-2,45,4,table.height-90,2).fill({color:accent,alpha:Math.min(.55,f.impact)});}
       const clock=animate?m.time:0;
-      if(wide){
+      if(wide&&!orrery){
        const color=f.signal==='boost'?0x64ffe1:f.signal==='drain'?0xff567c:f.signal==='target'?0x70ffb9:f.signal==='sling'?0xff52c5:f.signal==='launch'?0xd297ff:0x42eaff;
        const power=animate?Math.min(1,f.signalTime*1.1+f.impact+f.chain*.07):0;
        for(const y of [-12,table.height+12]){
@@ -151,19 +151,27 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
         glow.roundRect(x+18+i*(width-36)/12,756,(width-36)/12-6,36,4).fill({color,alpha:i<level?.56:.06});
        }
       }
+      if(orrery){
+       for(const gate of table.portals??[]){
+        const ready=m.boostEnergy>0&&m.time>=m.boostLock,hit=f.lamps[gate.id]??0,color=gate.id===701?0x8dd6cb:0xf4c37b;
+        glow.circle(gate.x,gate.y,gate.r-5).stroke({color,width:2,alpha:ready?.8:.22});
+        if(animate&&ready){const t=clock*1.8;for(let i=0;i<6;i++){const a=t+i*Math.PI/3;glow.circle(gate.x+Math.cos(a)*(gate.r-10),gate.y+Math.sin(a)*(gate.r-10),2.6).fill({color,alpha:.8});}}
+        if(hit>0)glow.circle(gate.x,gate.y,gate.r-4).fill({color,alpha:hit*.4});
+       }
+      }
       // Small printed light inserts in the central furnace emblem. No new targets.
-      for(let i=0;i<targets.length;i++){
+      for(let i=0;i<targets.length&&!orrery;i++){
        const x=wide?targets[i].x+23:208+i*32,y=wide?targets[i].y+7:632,active=(f.targetMask&(1<<i))!==0,alpha=active?.92:animate?.15+.12*(.5+.5*Math.sin(clock*1.8-i*.8)):.20;
        const lampWidth=wide?9:18,lampHeight=wide?3:6;
        glow.roundRect(x-lampWidth/2,y,lampWidth,lampHeight,2).fill({color:active?0x9fe5d6:accent,alpha});
        if(active)glow.roundRect(x-lampWidth/2-1,y-1,lampWidth+2,lampHeight+2,2).stroke({color:0x9fe5d6,width:1,alpha:.4});
       }
-      for(let i=0;i<8;i++){
+      for(let i=0;i<8&&!orrery;i++){
        const y=(wide?221:347)+i*31,level=f.chainTime>0?Math.min(1,f.chain/8):0;
        for(const x of (wide?[37,table.shooter.x-43]:[37,507]))glow.roundRect(x-3,y,6,12,2).fill({color:accent,alpha:i<Math.ceil(level*8)?.8:.15});
       }
       // Light only, never additional solid geometry.
-      for(let i=0;i<9;i++){
+      for(let i=0;i<9&&!orrery;i++){
        const y=(wide?220:245)+i*(wide?62:68),alpha=m.ready?(animate ? .24+.55*(.5+.5*Math.sin(clock*4-i*.62)):.65):.16;
        glow.roundRect(sx-23,y,3,17,1).fill({color:accent,alpha});
        glow.roundRect(sx+21,y,3,17,1).fill({color:accent,alpha:alpha*.7});
@@ -172,7 +180,7 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
        if(o.kind==='post')continue;
        const hit=Math.max(0,(m.flash[o.id]??0)-m.time)/.16;
        const pulse=animate?Math.max(hit,f.lamps[o.id]??0):hit>0?.7:0;
-       const lampColor=wide?(o.x<680?0x40e9ff:o.x<1370?0xc06dff:0xff589f):accent;
+       const lampColor=orrery?accent:wide?(o.x<680?0x40e9ff:o.x<1370?0xc06dff:0xff589f):accent;
        if(o.kind==='bumper'){
         glow.circle(o.x,o.y,o.r-5).stroke({color:lampColor,width:2,alpha:.38+pulse*.54});
         if(pulse>0){for(let j=0;j<3;j++)glow.circle(o.x,o.y,o.r+3+j*3).stroke({color:lampColor,width:3,alpha:pulse*(.29-j*.075)});glow.circle(o.x,o.y,o.r-16).fill({color:wide?0xc8f8ff:0xffebbe,alpha:pulse*.7});}
@@ -184,7 +192,7 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
       }
       for(const w of table.walls)if(w.kind==='sling'){
        const hit=Math.max(0,(m.flash[w.id]??0)-m.time)/.16;
-       glow.moveTo(w.ax,w.ay).lineTo(w.bx,w.by).stroke({color:wide?(w.ax<table.drainX?0x40e9ff:0xff589f):0xffc478,width:3,alpha:.2+Math.min(1,animate?Math.max(hit,f.lamps[w.id]??0):hit)*.7});
+       glow.moveTo(w.ax,w.ay).lineTo(w.bx,w.by).stroke({color:orrery?accent:wide?(w.ax<table.drainX?0x40e9ff:0xff589f):0xffc478,width:3,alpha:.2+Math.min(1,animate?Math.max(hit,f.lamps[w.id]??0):hit)*.7});
       }
      }
      effects.clear();
@@ -195,13 +203,16 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
        else if(!pause.current){trail.push({x:b.x,y:b.y});if(trail.length>14)trail.shift();}
        for(let i=1;i<trail.length;i++){
         const a=trail[i-1],z=trail[i],fade=i/trail.length;
-        effects.moveTo(a.x,a.y).lineTo(z.x,z.y).stroke({color:f.signal==='boost'?0x64ffe1:0xa27bff,width:3+fade*11,alpha:fade*.28,cap:'round'});
+        effects.moveTo(a.x,a.y).lineTo(z.x,z.y).stroke({color:orrery?0xc8b082:f.signal==='boost'?0x64ffe1:0xa27bff,width:3+fade*11,alpha:fade*.28,cap:'round'});
         effects.moveTo(a.x,a.y).lineTo(z.x,z.y).stroke({color:0xe9ffff,width:1.5+fade*3,alpha:fade*.45,cap:'round'});
        }
       }
       for(const p of f.pulses){
        const t=p.age/p.life,alpha=(1-t)*(1-t),strength=p.strength;
-       if(p.kind==='boost'){
+       if(p.kind==='portal'){
+        for(let i=0;i<3;i++){const r=24+t*(55+i*15);effects.circle(p.x,p.y,r).stroke({color:p.color,width:2.8-i*.5,alpha:alpha*(.8-i*.2)});}
+        for(let i=0;i<12;i++){const a=i*Math.PI/6+t*3,r=32+t*48;effects.circle(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,2).fill({color:0xf4d99e,alpha});}
+       }else if(p.kind==='boost'){
         const dx=Math.cos(p.angle),dy=Math.sin(p.angle),nx=-dy,ny=dx;
         for(let i=0;i<3;i++){const r=12+t*(65+i*15);effects.circle(p.x,p.y,r).stroke({color:p.color,width:3-i*.65,alpha:alpha*(.48-i*.10)});}
         for(let i=0;i<7;i++){
@@ -244,15 +255,15 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
  return <section className={"pinball-screen"+(wide?" pinball-wide":"")} data-table={tableId} data-target-count={targets.length} data-signal={wide?info.signal:undefined} data-chain={wide&&info.chain>=4?'charged':undefined} data-boost={wide?info.boostEnergy:undefined} data-motion={animations} data-pinball-render={status}>
   {!wide&&<header className="pinball-title"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.4</small><h1>Pinball Works</h1><p>{tr('The Foundry · Industrial series','The Foundry · Industrial Series')}</p></div><div className="pinball-status"><i data-ready={info.ready}/>{paused?tr('Paused','Pausiert'):info.ready?tr('Ready to launch','Abschussbereit'):tr('Ball in play','Kugel im Spiel')}</div></header>}
   {wide&&<header className="pinball-wide-hud">
-    <div className="pinball-wide-brand"><small>02 · MIDNIGHT CIRCUIT</small><h1>OVERDRIVE</h1><span>{paused?tr('Paused','Pausiert'):info.ready?tr('Ready to launch','Abschussbereit'):tr('Ball in play','Kugel im Spiel')}</span></div>
+    <div className="pinball-wide-brand"><small>{orrery?'03 · ASTRAL ATLAS':'02 · MIDNIGHT CIRCUIT'}</small><h1>{orrery?'THE ORRERY':'OVERDRIVE'}</h1><span>{paused?tr('Paused','Pausiert'):info.ready?tr('Ready to launch','Abschussbereit'):tr('Ball in play','Kugel im Spiel')}</span></div>
     <div className="pinball-display" data-active={info.gain>0}><span>{tr('SCORE','PUNKTE')}</span><strong>{info.score.toLocaleString(language)}</strong><div className="pinball-score-gain" data-active={info.gain>0}>{info.gain>0?'+'+info.gain.toLocaleString(language):' '}</div></div>
     <div className="pinball-wide-signal" data-signal={info.signal}><small>{tr('LIVE SIGNAL','LIVE-SIGNAL')}</small><strong>{signalTitle[info.signal][de?1:0]}</strong><div className="pinball-target-lamps" aria-label={tr('Targets hit this ball','Getroffene Ziele dieser Kugel')}>{targets.map((o,i)=><span key={o.id} data-lit={(info.targetMask&(1<<i))!==0}>{i+1}</span>)}</div></div>
-    <div className="pinball-wide-stat"><span className="pinball-boost-meter">{tr('Boost charge','Boost-Ladung')} <b>{info.boostEnergy}/{BOOST_CAPACITY}</b></span><span>{tr('Best','Rekord')} <b>{info.best.toLocaleString(language)}</b></span><span>{tr('Drains','Verloren')} <b>{info.drains}</b></span><span>{tr('Chain','Trefferfolge')} <b>{info.chain>1?info.chain+'×':'—'}</b></span><div className="pinball-display-lamps" aria-hidden="true">{Array.from({length:8},(_,i)=><i key={i} data-lit={i<Math.min(8,info.chain)}/>)}</div></div>
+    <div className="pinball-wide-stat"><span className="pinball-boost-meter">{orrery?tr('Gate charges','Portalladungen'):tr('Boost charge','Boost-Ladung')} <b>{info.boostEnergy}/{BOOST_CAPACITY}</b></span><span>{tr('Best','Rekord')} <b>{info.best.toLocaleString(language)}</b></span><span>{tr('Drains','Verloren')} <b>{info.drains}</b></span><span>{tr('Chain','Trefferfolge')} <b>{info.chain>1?info.chain+'×':'—'}</b></span><div className="pinball-display-lamps" aria-hidden="true">{Array.from({length:8},(_,i)=><i key={i} data-lit={i<Math.min(8,info.chain)}/>)}</div></div>
     <button onClick={onExit}>← {tr('Tables','Tische')}</button>
    </header>}
   <div className="pinball-layout">
    {!wide&&<aside className="pinball-side pinball-score"><div className="pinball-brand"><div className="pinball-brand-mark" aria-hidden="true"><i/><i/><i/></div><small>MIDNIGHT WORKS</small><h2>THE FOUNDRY</h2><span>INDUSTRIAL SERIES · No. 01</span></div><div className="pinball-display" data-active={info.gain>0}><span>{tr('SCORE','PUNKTE')}</span><strong>{info.score.toLocaleString(language)}</strong><div className="pinball-score-gain" data-active={info.gain>0}>{info.gain>0?'+'+info.gain.toLocaleString(language):' '}</div><div className="pinball-display-lamps" aria-hidden="true">{Array.from({length:8},(_,i)=><i key={i} data-lit={i<Math.min(8,info.chain)}/>)}</div></div><div className="pinball-stat"><span>{tr('Session best','Sitzungsrekord')}</span><b>{info.best.toLocaleString(language)}</b></div><div className="pinball-stat"><span>{tr('Balls lost','Verlorene Kugeln')}</span><b>{info.drains}</b></div><div className="pinball-stat"><span>{tr('Scoring hits','Punktetreffer')}</span><b>{info.hits}</b></div><div className="pinball-telemetry" data-signal={info.signal}><small>{tr('LIVE SIGNAL','LIVE-SIGNAL')}</small><strong>{signalTitle[info.signal][de?1:0]}</strong><div className="pinball-target-lamps" aria-label={tr('Targets hit this ball','Getroffene Ziele dieser Kugel')}>{Array.from({length:5},(_,i)=><span key={i} data-lit={(info.targetMask&(1<<i))!==0}>{i+1}</span>)}</div><div className="pinball-chain"><span>{tr('Hit sequence','Trefferfolge')}</span><b>{info.chain>1?info.chain+'×':'—'}</b></div></div><div className="pinball-rule"><span className="pinball-stamp">FREE PLAY</span><b>{tr('Free play','Freies Spiel')}</b><p>{tr('Unlimited balls. Test the mechanical feel without stakes or rewards.','Unbegrenzte Kugeln. Teste das mechanische Spielgefühl ohne Einsätze oder Belohnungen.')}</p></div></aside>}
-   <div className="pinball-table" data-signal={info.signal}><div className="pinball-cabinet-label" aria-hidden="true">{wide?"OVERDRIVE / 02":"FOUNDRY / 01"}</div><div ref={hostRef} className="pinball-canvas"/>{status!=='ready'&&<div className="pinball-overlay">{status==='loading'?tr('Preparing the machine…','Flipper wird vorbereitet…'):<><b>{tr('Renderer unavailable','Renderer nicht verfügbar')}</b><button onClick={()=>{setStatus('loading');setGeneration(g=>g+1);}}>{tr('Retry','Erneut versuchen')}</button></>}</div>}{paused&&status==='ready'&&<div className="pinball-overlay"><b>{tr('Paused','Pausiert')}</b><button onClick={togglePause}>{tr('Resume','Fortsetzen')}</button></div>}</div>
+   <div className="pinball-table" data-signal={info.signal}><div className="pinball-cabinet-label" aria-hidden="true">{orrery?'ORRERY / 03':wide?'OVERDRIVE / 02':'FOUNDRY / 01'}</div><div ref={hostRef} className="pinball-canvas"/>{status!=='ready'&&<div className="pinball-overlay">{status==='loading'?tr('Preparing the machine…','Flipper wird vorbereitet…'):<><b>{tr('Renderer unavailable','Renderer nicht verfügbar')}</b><button onClick={()=>{setStatus('loading');setGeneration(g=>g+1);}}>{tr('Retry','Erneut versuchen')}</button></>}</div>}{paused&&status==='ready'&&<div className="pinball-overlay"><b>{tr('Paused','Pausiert')}</b><button onClick={togglePause}>{tr('Resume','Fortsetzen')}</button></div>}</div>
    {!wide&&<aside className="pinball-side pinball-controls"><small>{tr('MECHANICAL CONTROLS','MECHANISCHE STEUERUNG')}</small><div className="pinball-control-grid">{control('left',tr('Left flipper','Links'),'A / ⇧ L',info.left)}{control('right',tr('Right flipper','Rechts'),'D / ⇧ R',info.right)}</div>
     <div className="pinball-charge"><span>{tr('Plunger tension','Federkraft')} <b>{Math.round(info.charge*100)}%</b></span><progress max={1} value={info.charge}/></div>{control('launch',tr('Hold to charge','Halten zum Spannen'),tr('SPACE · release to launch','LEERTASTE · loslassen'),info.charge>0)}
     <p>{tr('The arrow keys also operate the flippers. Hold a flipper up to catch a slow ball.','Auch die Pfeiltasten steuern die Flipper. Halte einen Flipper oben, um eine langsame Kugel abzufangen.')}</p>

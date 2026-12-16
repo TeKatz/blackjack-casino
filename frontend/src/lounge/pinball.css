@@ -192,3 +192,17 @@
 .pinball-wide[data-signal=boost] .pinball-wide-hud .pinball-display,.pinball-wide[data-chain=charged] .pinball-wide-signal{box-shadow:inset 0 0 25px var(--od-faint),0 0 18px var(--od-glow)}
 .pinball-wide .pinball-boost-meter b{color:#7dffe3;text-shadow:0 0 9px #40fff180}
 .pinball-wide[data-boost="0"] .pinball-boost-meter b{color:#a7a9c5;text-shadow:none}
+
+/* Third machine: a restrained brass-and-ink astronomical instrument. */
+.pinball-select-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pinball-select-card[data-pinball-table=orrery]{background:linear-gradient(145deg,#4c3933,#151e2b 75%);border-color:#b9966577}
+.pinball-select-card[data-pinball-table=orrery] h2,.pinball-select-card[data-pinball-table=orrery] .pinball-select-copy>b{color:#ead3a2}
+.pinball-select-card[data-pinball-table=orrery] .pinball-select-art{background:radial-gradient(ellipse at 50% 35%,#65533c66,#101721 80%)}
+.pinball-wide[data-table=orrery]{--od-light:#ead3a2;--od-glow:#c4a06b80;--od-faint:#c4a06b20;--od-deep:#28303b}
+.pinball-wide[data-table=orrery][data-signal=portal]{--od-light:#b3eadb;--od-glow:#75cbbb90;--od-faint:#75cbbb30;--od-deep:#193c42}
+.pinball-wide[data-table=orrery] .pinball-table{background:radial-gradient(ellipse at 50% 50%,#263640,#111620 80%);border-color:var(--od-glow)}
+.pinball-wide[data-table=orrery] .pinball-wide-hud .pinball-display,.pinball-wide[data-table=orrery] .pinball-wide-brand,.pinball-wide[data-table=orrery] .pinball-wide-signal,.pinball-wide[data-table=orrery] .pinball-wide-stat,.pinball-wide[data-table=orrery] .pinball-wide-controls{background:linear-gradient(145deg,var(--od-deep),#1a1e2b 72%,#362923)}
+.pinball-wide[data-table=orrery] .pinball-target-lamps{grid-template-columns:repeat(7,minmax(0,1fr))}
+.pinball-wide[data-table=orrery] .pinball-boost-meter b{color:var(--od-light)}
+@media(max-width:1000px){.pinball-select-grid{grid-template-columns:repeat(2,minmax(0,1fr));overflow:auto}.pinball-selection .pinball-select-card{min-height:220px}}
+@media(max-width:700px){.pinball-selection .pinball-select-grid{grid-template-columns:1fr}}

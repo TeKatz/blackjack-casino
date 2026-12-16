@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Pinball Works: The Orrery",
+      "titleDe": "Pinball Works: The Orrery",
+      "description": "A third, brass astronomical table with curved orbital paths, four linked flippers and twin charge-limited gates that teleport the ball across the playfield.",
+      "descriptionDe": "Ein dritter astronomischer Messingtisch mit gebogenen Umlaufbahnen, vier gekoppelten Flipperarmen und zwei Portalen, die die Kugel mit begrenzten Ladungen quer über das Spielfeld versetzen."
+    }
+  ]
+}

@@ -10,9 +10,10 @@ export type Booster={id:number;x:number;y:number;r:number;vx:number;vy:number};
 export type Flipper={x:number;y:number;length:number;r:number;angle:number;rest:number;raised:number;omega:number};
 export type Ball={x:number;y:number;vx:number;vy:number;roll:number};
 export type Input={left:boolean;right:boolean;launch:boolean};
-export type Hit={kind:'wall'|'sling'|'bumper'|'target'|'post'|'flipper'|'launch'|'drain'|'boost';x:number;y:number;speed:number;id:number};
-export type TableId='foundry'|'overdrive';
-export type TableSpec={id:TableId;width:number;height:number;walls:Segment[];objects:Round[];boosters:Booster[];flippers:Flipper[];shooter:Point;drainX:number;launchBase:number;launchRange:number};
+export type Hit={kind:'wall'|'sling'|'bumper'|'target'|'post'|'flipper'|'launch'|'drain'|'boost'|'portal';x:number;y:number;speed:number;id:number};
+export type TableId='foundry'|'overdrive'|'orrery';
+export type Portal={id:number;x:number;y:number;r:number;exitAngle:number};
+export type TableSpec={id:TableId;width:number;height:number;walls:Segment[];objects:Round[];boosters:Booster[];portals?:Portal[];flippers:Flipper[];shooter:Point;drainX:number;launchBase:number;launchRange:number};
 export type Machine={table:TableSpec;ball:Ball;flippers:Flipper[];ready:boolean;charge:number;score:number;best:number;drains:number;hits:number;time:number;boostEnergy:number;boostLock:number;cooldowns:Record<number,number>;flash:Record<number,number>};
 const edge=(ax:number,ay:number,bx:number,by:number,r=3,kind:Segment['kind']='wall',id=0):Segment=>({ax,ay,bx,by,r,kind,id});
 export const WALLS:Segment[]=[
@@ -70,8 +71,33 @@ const wideBoosters:Booster[]=[
  {id:605,x:1555,y:565,r:66,vx:-690,vy:-860},
  {id:606,x:1370,y:620,r:66,vx:-590,vy:-920},
 ];
+// Orrery: interrupted orbital rails, twin gates and auxiliary flippers.
+const orbitArc=(cx:number,cy:number,r:number,start:number,end:number):Segment[]=>{
+ const count=Math.ceil(Math.abs(end-start)/.15);
+ return Array.from({length:count},(_,i)=>{const a=start+(end-start)*i/count,b=start+(end-start)*(i+1)/count;return edge(cx+Math.cos(a)*r,cy+Math.sin(a)*r,cx+Math.cos(b)*r,cy+Math.sin(b)*r,5);});
+};
+const orreryWalls:Segment[]=[
+ ...[[24,565,24,190],[24,190,67,103],[67,103,145,48],[145,48,240,26],[240,26,1110,26],[1110,26,1200,48],[1200,48,1304,145],[1304,145,1304,870],
+ [1238,176,1238,870],[1238,870,1304,870],[24,565,125,677],[125,677,300,721],
+ [1238,565,1140,671],[1140,671,1020,721],[24,565,24,886],[24,886,450,886],[450,886,540,853],[1238,870,1180,886],[1180,886,870,886],[870,886,780,853]
+ ].map(v=>edge(v[0],v[1],v[2],v[3])),
+ ...[[300,798-Math.tan(.32)*240,540,798],[1020,798-Math.tan(.32)*240,780,798]].map(v=>edge(v[0],v[1],v[2],v[3],10)),
+ ...orbitArc(660,343,171,Math.PI*.13,Math.PI*.66),
+ ...orbitArc(660,343,171,Math.PI*1.04,Math.PI*1.62),
+ ...orbitArc(660,343,250,Math.PI*1.14,Math.PI*1.39),
+ ...orbitArc(660,343,250,Math.PI*1.67,Math.PI*1.92),
+ edge(155,475,222,535,6,'sling',101),edge(222,535,145,540,6),edge(145,540,155,475,6),
+ edge(1145,475,1078,535,6,'sling',102),edge(1078,535,1155,540,6),edge(1155,540,1145,475,6)
+];
+const orreryObjects:Round[]=[
+ ...[[660,343,43],[420,166,30],[900,166,30],[140,270,29],[1170,270,29],[470,515,30],[850,515,30],[660,610,32]].map(([x,y,r],i)=>({id:201+i,x,y,r,kind:'bumper' as const})),
+ ...[[330,105],[510,92],[660,88],[810,92],[990,105],[370,375],[950,375]].map(([x,y],i)=>({id:301+i,x,y,r:13,kind:'target' as const})),
+ ...[[307,270],[1013,270],[560,540],[760,540]].map(([x,y],i)=>({id:401+i,x,y,r:8,kind:'post' as const}))
+];
+const orreryPortals:Portal[]=[{id:701,x:244,y:396,r:34,exitAngle:-.64},{id:702,x:1076,y:396,r:34,exitAngle:Math.PI+.64}];
 export const BOOST_CAPACITY=3;
 export const TABLES:Record<TableId,TableSpec>={
+ orrery:{id:'orrery',width:1320,height:900,walls:orreryWalls,objects:orreryObjects,boosters:[],portals:orreryPortals,flippers:[...pair(540,780,798),...pair(285,1035,585)],shooter:{x:1271,y:837},drainX:660,launchBase:1160,launchRange:730},
  foundry:{id:'foundry',width:WIDTH,height:HEIGHT,walls:WALLS,objects:OBJECTS,boosters:[],flippers:pair(181,419,855),shooter:{x:552,y:923},drainX:300,launchBase:1080,launchRange:810},
  overdrive:{id:'overdrive',width:2050,height:850,walls:wideWalls,objects:wideObjects,boosters:wideBoosters,flippers:widePair,shooter:{x:2000,y:782},drainX:1025,launchBase:1190,launchRange:700}
 };
@@ -100,7 +126,7 @@ function contact(m:Machine,cx:number,cy:number,r:number,kind:Hit['kind'],id:numb
  b.x=cx+nx*(radius+.025);b.y=cy+ny*(radius+.025);
  const approach=-(rvx*nx+rvy*ny);
  if(approach<=0)return;
- if(m.table.boosters.length&&kind==='flipper'&&approach>65&&Math.hypot(surfaceX,surfaceY)>120)m.boostEnergy=BOOST_CAPACITY;
+ if((m.table.boosters.length||m.table.portals?.length)&&kind==='flipper'&&approach>65&&Math.hypot(surfaceX,surfaceY)>120)m.boostEnergy=BOOST_CAPACITY;
  const bounce=kind==='flipper'?.64:kind==='bumper'?.85:kind==='sling'?.78:kind==='target'?.65:.72;
  const impulse=(1+bounce)*approach;
  b.vx+=nx*impulse;b.vy+=ny*impulse;
@@ -137,6 +163,20 @@ function fireBooster(m:Machine,sink?: (h:Hit)=>void){
   break;
  }
 }
+function firePortal(m:Machine,sink?: (h:Hit)=>void){
+ const gates=m.table.portals,b=m.ball;
+ if(!gates||m.boostEnergy<=0||m.time<m.boostLock)return;
+ for(let i=0;i<gates.length;i++){
+  const gate=gates[i];if(Math.hypot(b.x-gate.x,b.y-gate.y)>gate.r-RADIUS*.5)continue;
+  const exit=gates[(i+1)%gates.length],dx=Math.cos(exit.exitAngle),dy=Math.sin(exit.exitAngle);
+  const speed=clamp(Math.hypot(b.vx,b.vy),780,1550);
+  m.boostEnergy--;m.boostLock=m.time+1.15;
+  b.x=exit.x+dx*(exit.r+RADIUS+12);b.y=exit.y+dy*(exit.r+RADIUS+12);b.vx=dx*speed;b.vy=dy*speed;
+  award(m,'portal',gate.id,gate.x,gate.y,speed,175,sink);
+  m.flash[exit.id]=m.time+.16;
+  break;
+ }
+}
 export function step(m:Machine,input:Input=IDLE,dt=STEP,sink?: (h:Hit)=>void){
  if(!Number.isFinite(dt)||dt<=0)return;
  // 480Hz fixed step with two bounded collision substeps. At maximum speed
@@ -148,8 +188,8 @@ export function step(m:Machine,input:Input=IDLE,dt=STEP,sink?: (h:Hit)=>void){
  }
  for(let k=0;k<2;k++){
   m.time+=h;
-  for(let i=0;i<2;i++){
-   const f=m.flippers[i],pressed=i===0?input.left:input.right,target=pressed?f.raised:f.rest;
+  for(let i=0;i<m.flippers.length;i++){
+   const f=m.flippers[i],pressed=i%2===0?input.left:input.right,target=pressed?f.raised:f.rest;
    const move=clamp(target-f.angle,-(pressed?FLIP_SPEED:RETURN_SPEED)*h,(pressed?FLIP_SPEED:RETURN_SPEED)*h);
    f.angle+=move;f.omega=move/h;
   }
@@ -160,9 +200,10 @@ export function step(m:Machine,input:Input=IDLE,dt=STEP,sink?: (h:Hit)=>void){
   for(let pass=0;pass<3;pass++){
    for(let i=0;i<m.table.walls.length;i++){const w=m.table.walls[i];segment(m,w.ax,w.ay,w.bx,w.by,w.r,w.kind,w.id||-i-1,0,sink);}
    for(const o of m.table.objects)contact(m,o.x,o.y,o.r,o.kind,o.id,0,0,sink);
-   for(let i=0;i<2;i++){const f=m.flippers[i],p=tip(f);segment(m,f.x,f.y,p.x,p.y,f.r,'flipper',501+i,f.omega,sink);}
+   for(let i=0;i<m.flippers.length;i++){const f=m.flippers[i],p=tip(f);segment(m,f.x,f.y,p.x,p.y,f.r,'flipper',501+i,f.omega,sink);}
   }
   if(m.table.boosters.length)fireBooster(m,sink);
+  if(m.table.portals)firePortal(m,sink);
   // The shooter lane is a real return path for weak launches.
   if(b.x>m.table.shooter.x-(m.table.id==='overdrive'?20:17)&&b.y>m.table.shooter.y-15&&Math.abs(b.vy)<75&&Math.abs(b.vx)<45){Object.assign(b,{...m.table.shooter,vx:0,vy:0});m.ready=true;m.charge=0;}
   else if(b.y>m.table.height+18||b.x<-40||b.x>m.table.width+40||b.y<-40){

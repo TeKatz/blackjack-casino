@@ -320,3 +320,68 @@ export function overdriveFlipper(){
  circle(c,0,0,6.6,grad(c,-6,-6,6,6,[[0,'#e5f4fb'],[.5,'#94adc1'],[1,'#43536e']]),'#303c56',1);
  bolt(c,0,0,3.3);circle(c,98,0,3,'#bdedf1','#4d7695',1);return canvas;
 }
+
+/** Hand-drawn mechanical planetarium. All solid components use solver coordinates. */
+export function orreryPlayfield(){
+ const table=TABLES.orrery,{width:w,height:h}=table;
+ const {canvas,ctx:c}=surface(w+50,h+50,2);c.translate(25,25);
+ const gold='#d2aa68',ivory='#ead6a1',blue='#6da6ab';
+ rect(c,-24,-24,w+48,h+48,30,grad(c,0,0,w,h,[[0,'#805033'],[.22,'#25151a'],[.5,'#69432d'],[.8,'#2c1c22'],[1,'#986746']]),'#c6a477',2);
+ rect(c,-14,-14,w+28,h+28,22,'#171c24','#ab8150',3);
+ rect(c,0,0,w,h,14,grad(c,0,0,w,h,[[0,'#152c39'],[.45,'#0c1826'],[1,'#27212e']]),'#d5ac71',1.5);
+ c.save();c.beginPath();c.roundRect(0,0,w,h,14);c.clip();
+ let seed=381;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ for(let i=0;i<440;i++){const x=28+rand()*(w-56),y=55+rand()*(h-110);circle(c,x,y,rand()>.94?1.8:.65,i%4?'#e1d5ac40':'#7fbbd17a');}
+ const cx=660,cy=343;
+ for(const r of [94,133,204,283]){
+  c.save();c.setLineDash([2,10]);circle(c,cx,cy,r,'#00000000','#c6a47750',1.4);c.restore();
+ }
+ for(let i=0;i<48;i++){const t=i*Math.PI/24;line(c,cx+Math.cos(t)*278,cy+Math.sin(t)*278,cx+Math.cos(t)*(i%4?285:296),cy+Math.sin(t)*(i%4?285:296),'#c6a47775',i%4?1:2);}
+ for(const [x,y,t] of [[225,205,'LUNA'],[1095,205,'SOL']] as const){
+  circle(c,x,y,69,'#0e1b28','#a0804d55',1);circle(c,x,y,55,'#00000000','#a0804d80',1);
+  for(let i=0;i<12;i++){const q=i*Math.PI/6;line(c,x+Math.cos(q)*58,y+Math.sin(q)*58,x+Math.cos(q)*65,y+Math.sin(q)*65,gold,1);}
+  label(c,t,x,y,14,ivory);
+ }
+ rect(c,415,36,490,28,5,'#1c2530','#b79a65',1);
+ label(c,'T H E   O R R E R Y  /  ASTRAL ATLAS',660,50,16,ivory,800);
+ circle(c,cx,cy,81,'#14202c','#ba955b55',1);circle(c,cx,cy,70,'#00000000','#e6c98280',2);
+ for(let i=0;i<24;i++){const t=i*Math.PI/12;line(c,cx+Math.cos(t)*48,cy+Math.sin(t)*48,cx+Math.cos(t)*65,cy+Math.sin(t)*65,gold,i%2?1:2);}
+ for(const [i,gate] of (table.portals??[]).entries()){
+  const {x,y,r}=gate,col=i===0?'#84c1c0':'#dca66a';
+  circle(c,x,y,r+6,'#121b27','#c2a16a',2);
+  circle(c,x,y,r,radial(c,x,y,r,[[0,'#050813'],[.58,'#172a3d'],[1,col]]),col,2);
+  for(let j=0;j<12;j++){const t=j*Math.PI/6;line(c,x+Math.cos(t)*(r+1),y+Math.sin(t)*(r+1),x+Math.cos(t)*(r+5),y+Math.sin(t)*(r+5),ivory,2);}
+  label(c,i?'II':'I',x,y,16,ivory);label(c,i?'SOL GATE':'LUNA GATE',x,y-52,13,col);
+ }
+ for(const s of table.walls.filter(s=>s.kind==='sling')){
+  const next=table.walls.find(v=>v.ax===s.bx&&v.ay===s.by);if(!next)continue;
+  const points=[[s.ax,s.ay],[s.bx,s.by],[next.bx,next.by]];
+  poly(c,points,'#392c31',gold,2);
+ }
+ for(const s of table.walls){
+  line(c,s.ax,s.ay+3,s.bx,s.by+3,'#050913',s.r*2+5);
+  line(c,s.ax,s.ay,s.bx,s.by,'#684a32',s.r*2+1);
+  line(c,s.ax,s.ay,s.bx,s.by,gold,Math.max(1,s.r*2-3));
+  line(c,s.ax,s.ay-1,s.bx,s.by-1,ivory,1.3);
+ }
+ let n=0;
+ for(const o of table.objects){
+  const {x,y,r}=o;
+  circle(c,x+2,y+4,r+2,'#060912aa');
+  if(o.kind==='bumper'){
+   n++;circle(c,x,y,r,'#503c36',gold,2);circle(c,x,y,r-5,'#162a34',ivory,1.5);
+   for(let j=0;j<12;j++){const t=j*Math.PI/6;line(c,x+Math.cos(t)*(r-10),y+Math.sin(t)*(r-10),x+Math.cos(t)*(r-5),y+Math.sin(t)*(r-5),gold,1.5);}
+   circle(c,x,y,r-13,radial(c,x,y,r-13,[[0,'#ffecb5'],[.35,'#c49354'],[.78,'#69402b'],[1,'#2e2531']],-3,-4),ivory,1);
+   label(c,o.id===201?'☉':String(n),x,y,o.id===201?25:11,'#fff2c7');
+  }else if(o.kind==='target'){
+   circle(c,x,y,r,'#273b3e',gold,1.6);circle(c,x,y,r-4,radial(c,x,y,r-4,[[0,'#d7f0d7'],[.5,blue],[1,'#253a40']]));
+  }else{circle(c,x,y,r,'#2e3030',gold,1);bolt(c,x,y,3);}
+ }
+ rect(c,32,772,190,79,6,'#1a202b','#8f7048',1);label(c,'CELESTIAL ATLAS',127,791,13,ivory);label(c,'No. III · MECHANICAL',127,815,10,gold);
+ rect(c,1092,772,125,79,6,'#1a202b','#8f7048',1);label(c,'TWIN GATES',1154,790,12,ivory);label(c,'A / D',1154,815,12,gold);
+ label(c,'A S T R A L   R E T U R N',660,875,12,gold);
+ for(let y=230;y<810;y+=74){line(c,1256,y+9,1271,y-2,gold,2);line(c,1271,y-2,1286,y+9,gold,2);}
+ c.restore();
+ for(const x of [-15,w+15])for(let y=60;y<h;y+=120)bolt(c,x,y,4);
+ return canvas;
+}
