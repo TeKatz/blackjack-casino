@@ -17,7 +17,7 @@ export function observeHit(f:Feedback,h:Hit,animate:boolean){
   f.lamps[h.id]=1;
   if(h.kind==='target'&&h.id>=301&&h.id<=305)f.targetMask|=1<<(h.id-301);
  }
- if(active||h.kind==='launch'||h.kind==='drain'){
+ if(scored(h.kind)||h.kind==='launch'||h.kind==='drain'){
   if(f.signalTime<=0||weight(h.kind)>=weight(f.signal)||active&&scored(f.signal)){f.signal=h.kind;f.signalTime=h.kind==='drain'?1.5:h.kind==='launch'?.9:.75;}
   if(h.kind==='drain'){f.chain=0;f.chainTime=0;f.targetMask=0;}
   if(h.kind==='launch')f.targetMask=0;
