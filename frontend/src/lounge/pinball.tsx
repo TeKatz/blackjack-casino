@@ -78,8 +78,7 @@ export function PinballScreen({language,soundEnabled,animations,onExit}:Props){
       for(const hit of impacts.slice(0,6))audio.current?.play(hit.kind,hit.speed,hit.x);
      }else accumulator=0;
      advanceFeedback(f,m,pause.current?0:seconds,animate);
-     // Only the cabinet artwork vibrates; the ball and collision surfaces never move.
-     art.x=-25+(animate?Math.sin(m.time*75)*f.impact*1.1:0);art.y=-25+(animate?Math.cos(m.time*66)*f.impact*.8:0);
+     // Keep every visible collision edge locked to the simulation coordinates.
      const b=m.ball;ball.position.set(b.x,b.y);ballShadow.position.set(b.x,b.y);
      armShadows.clear();
      for(let i=0;i<2;i++){
@@ -100,6 +99,7 @@ export function PinballScreen({language,soundEnabled,animations,onExit}:Props){
      lampElapsed+=seconds;
      if(lampElapsed>=1/60){
       lampElapsed=0;glow.clear();
+      if(animate&&f.impact>0){for(const x of [-19,619])glow.roundRect(x-2,45,4,910,2).fill({color:0xffbb6a,alpha:Math.min(.55,f.impact)});}
       const clock=animate?m.time:0;
       // Small printed light inserts in the central furnace emblem. No new targets.
       for(let i=0;i<5;i++){

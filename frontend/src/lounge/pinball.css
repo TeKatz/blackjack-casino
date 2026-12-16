@@ -81,3 +81,26 @@
  .pinball-control{min-height:50px}
 }
 @media(max-width:1000px){.pinball-layout{grid-template-columns:minmax(0,1fr) minmax(190px,.65fr)}.pinball-side{padding:10px}.pinball-title{padding:0}.pinball-cabinet-label{display:none}.pinball-canvas{inset:2px 5px}.pinball-table:before,.pinball-table:after{display:none}}
+
+/* Reactive polish. All layout dimensions stay fixed while signals change. */
+.pinball-score-gain{height:1.15em;font-size:clamp(12px,1vw,18px);font-weight:700;font-variant-numeric:tabular-nums;color:#a6e2cb;opacity:0}
+.pinball-score-gain[data-active=true]{opacity:1}
+.pinball-display-lamps i:nth-child(-n+3){background:#382d1f;box-shadow:inset 0 1px #ffd6a025}
+.pinball-display-lamps i[data-lit=true]{background:#e2af6d;box-shadow:0 0 8px #f4ba7e80}
+.pinball-display[data-active=true]{outline-color:#ddb97a;box-shadow:inset 0 2px 12px #000,0 0 18px #e6a75b22}
+.pinball-telemetry{display:grid;gap:8px;padding:12px;border:1px solid #a68b6055;border-radius:8px;background:linear-gradient(145deg,#111b19,#26332b);flex:none}
+.pinball-telemetry>small{font-size:clamp(9px,.68vw,13px);letter-spacing:.14em;color:#baa780}
+.pinball-telemetry>strong{font-size:clamp(14px,1.12vw,22px);color:#e8c99a;min-height:1.2em;line-height:1.2}
+.pinball-telemetry[data-signal=target]>strong{color:#a6e2cb}
+.pinball-telemetry[data-signal=sling]>strong{color:#ffb881}
+.pinball-telemetry[data-signal=drain]>strong{color:#b4ad9c}
+.pinball-target-lamps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pinball-target-lamps span{display:grid;place-items:center;min-height:22px;border:1px solid #a5906255;background:#0d1715;color:#998c72;border-radius:4px;font:700 clamp(10px,.8vw,15px) monospace}
+.pinball-target-lamps span[data-lit=true]{background:#326354;border-color:#a6e2cb;color:#d4fff0;box-shadow:0 0 8px #8bd1bb45}
+.pinball-chain{display:flex;justify-content:space-between;align-items:center;color:#b8c5b7;font-size:clamp(11px,.8vw,15px)}
+.pinball-chain b{color:#eac48b;font-variant-numeric:tabular-nums}
+.pinball-screen[data-motion=true] .pinball-display,.pinball-screen[data-motion=true] .pinball-telemetry>strong,.pinball-screen[data-motion=true] .pinball-target-lamps span,.pinball-screen[data-motion=true] .pinball-display-lamps i,.pinball-screen[data-motion=true] .pinball-score-gain{transition:color .15s,background .16s,opacity .18s,box-shadow .16s,border-color .16s}
+@keyframes pinball-reveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.pinball-screen[data-motion=true] .pinball-title,.pinball-screen[data-motion=true] .pinball-side,.pinball-screen[data-motion=true] .pinball-overlay{animation:pinball-reveal .24s ease-out both}
+@media(min-width:1001px) and (max-height:1150px){.pinball-side{gap:7px}.pinball-telemetry{padding:9px;gap:5px}.pinball-brand{padding-bottom:8px}.pinball-brand-mark{width:42px;margin:2px 0 7px}.pinball-display{padding:10px}.pinball-stat{padding:4px 0}.pinball-rule{padding-top:8px}.pinball-rule p{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.pinball-screen *{animation:none!important;transition:none!important}}

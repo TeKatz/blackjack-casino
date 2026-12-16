@@ -8,8 +8,8 @@ type Spark={x:number;y:number;vx:number;vy:number;age:number;life:number;color:n
 export type Feedback={pulses:Pulse[];sparks:Spark[];signal:Signal;signalTime:number;chain:number;chainTime:number;gain:number;gainTime:number;impact:number;lastScore:number;lamps:Record<number,number>;targetMask:number};
 export const newFeedback=():Feedback=>({pulses:[],sparks:[],signal:'idle',signalTime:0,chain:0,chainTime:0,gain:0,gainTime:0,impact:0,lastScore:0,lamps:{},targetMask:0});
 export const hitColor=(kind:Hit['kind'])=>kind==='target'?0x9fe5d6:kind==='sling'?0xffa05a:kind==='drain'?0xbba38a:kind==='launch'?0xf1d6a0:kind==='flipper'?0xffdca2:0xffc479;
-const scored=(kind:Hit['kind']):kind is 'bumper'|'sling'|'target'=>kind==='bumper'||kind==='sling'||kind==='target';
-const weight=(kind:Hit['kind'])=>kind==='drain'?5:kind==='launch'?4:kind==='target'?3:kind==='bumper'?2:kind==='sling'?1:0;
+const scored=(kind:Hit['kind']|Signal):kind is 'bumper'|'sling'|'target'=>kind==='bumper'||kind==='sling'||kind==='target';
+const weight=(kind:Hit['kind']|Signal)=>kind==='drain'?5:kind==='launch'?4:kind==='target'?3:kind==='bumper'?2:kind==='sling'?1:0;
 export function observeHit(f:Feedback,h:Hit,animate:boolean){
  const active=scored(h.kind),strength=Math.max(.15,Math.min(1,h.speed/MAX_SPEED)),color=hitColor(h.kind);
  if(active){
