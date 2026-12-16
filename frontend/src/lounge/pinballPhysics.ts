@@ -35,8 +35,8 @@ const pair=(x1:number,x2:number,y:number,length=98):Flipper[]=>[
 const wideWalls:Segment[]=[
  ...[[22,530,22,132],[22,132,48,70],[48,70,105,24],[105,24,1325,24],[1325,24,1430,129],[1430,129,1430,815],
  [1370,176,1370,815],[1370,815,1430,815],
- [22,530,100,590],[100,590,340,660],[340,660,610,735],
- [1370,530,1295,590],[1295,590,1080,660],[1080,660,850,735],
+ [22,530,100,590],[100,590,340,660],[340,660,615,737],
+ [1370,530,1295,590],[1295,590,1080,660],[1080,660,845,737],
  [22,530,22,835],[22,835,510,835],[510,835,610,794],
  [1370,815,1320,835],[1320,835,950,835],[950,835,850,794],
  [125,160,125,300],[125,300,175,365],[1270,160,1270,300],[1270,300,1220,365],
@@ -51,7 +51,7 @@ const wideWalls:Segment[]=[
 const wideObjects:Round[]=[
  ...[[270,206],[565,164],[895,164],[1160,206],[365,395],[1095,395],[730,370]].map(([x,y],i)=>({id:201+i,x,y,r:34,kind:'bumper' as const})),
  ...[205,350,495,640,820,965,1110,1255].map((x,i)=>({id:301+i,x,y:85,r:13,kind:'target' as const})),
- ...[[195,395],[1225,395],[410,545],[1050,545],[730,248],[610,735],[850,735]].map(([x,y],i)=>({id:401+i,x,y,r:8,kind:'post' as const}))
+ ...[[195,395],[1225,395],[410,545],[1050,545],[730,248]].map(([x,y],i)=>({id:401+i,x,y,r:8,kind:'post' as const}))
 ];
 export const TABLES:Record<TableId,TableSpec>={
  foundry:{id:'foundry',width:WIDTH,height:HEIGHT,walls:WALLS,objects:OBJECTS,flippers:pair(181,419,855),shooter:{x:552,y:923},drainX:300,launchBase:1080,launchRange:810},
@@ -132,7 +132,7 @@ export function step(m:Machine,input:Input=IDLE,dt=STEP,sink?: (h:Hit)=>void){
    for(let i=0;i<2;i++){const f=m.flippers[i],p=tip(f);segment(m,f.x,f.y,p.x,p.y,f.r,'flipper',501+i,f.omega,sink);}
   }
   // The shooter lane is a real return path for weak launches.
-  if(b.x>m.table.shooter.x-17&&b.y>m.table.shooter.y-15&&Math.abs(b.vy)<75&&Math.abs(b.vx)<45){Object.assign(b,{...m.table.shooter,vx:0,vy:0});m.ready=true;m.charge=0;}
+  if(b.x>m.table.shooter.x-(m.table.id==='overdrive'?20:17)&&b.y>m.table.shooter.y-15&&Math.abs(b.vy)<75&&Math.abs(b.vx)<45){Object.assign(b,{...m.table.shooter,vx:0,vy:0});m.ready=true;m.charge=0;}
   else if(b.y>m.table.height+18||b.x<-40||b.x>m.table.width+40||b.y<-40){
    award(m,'drain',0,b.x,b.y,Math.hypot(b.vx,b.vy),0,sink);m.drains++;Object.assign(b,{...m.table.shooter,vx:0,vy:0,roll:0});m.ready=true;m.charge=0;
   }
