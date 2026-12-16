@@ -216,7 +216,7 @@ export function TowerDefenseScreen({state,language,pending,error,animations,soun
         &&progress.level>=locks[kind]&&game.coins>=price(costs[kind]))
         issue({action:'tower.build',pad,kind});}}
        animations={animations} onCue={playCue}/>
-      <div className="td-board-bottom"><span>✦ &nbsp; MIDNIGHT BASTION</span><span>{chapter.number+' / '+chapter[language].toUpperCase()}</span></div>
+      <div className="td-board-bottom"><span>✦ &nbsp; IRON BASTION</span><span>{chapter.number+' / '+chapter[language].toUpperCase()}</span></div>
     </div>
     {game.phase==='running'&&<div className="td-wave-progress" aria-label={killPct+'% defeated'}>
       <span>{language==='de'?'GEGNER BESIEGT':'ENEMIES DEFEATED'}</span>

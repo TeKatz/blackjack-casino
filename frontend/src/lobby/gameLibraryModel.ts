@@ -1,3 +1,4 @@
+import {gameName,gameAliases} from '../gameIdentity';
 import type {LobbyMode} from './lobbyBridge';
 import {ARCADE_MODE_ID,arcadeGames,arcadeLobbyMode} from './arcadeCatalog';
 
@@ -34,27 +35,29 @@ export function rememberLibrarySelection(value:LibraryPreferences,id:string):Lib
 }
 
 const loungeEntries=[
- ['sudoku','Sudoku','Sudoku','classic mini x killer samurai jigsaw Zahlenrätsel'],
- ['solitaire','Midnight Solitaire','Midnight Solitaire','Klondike FreeCell Spider Pyramid Golf TriPeaks Patience Karten'],
- ['word-search','Word Search','Wortsuche','words Wörter'],
- ['memory','Memory','Memory','pairs Paare'],
- ['jigsaw','Jigsaw Puzzle','Puzzle','pieces Teile'],
- ['tales-backroom','Tales from the Backroom','Tales from the Backroom','The Black Stag Dead Man’s Hand Dead Man\'s Hand Abenteuer Adventure'],
- ['tower-defense','Midnight Bastion','Midnight Bastion','Tower Defense Strategie'],
- ['minesweeper','Midnight Sweep','Midnight Sweep','Minesweeper Minensuche'],
- ['nonograms','Midnight Nonograms','Midnight Nonograms','Picross Zahlenrätsel Pixelbilder'],
- ['mahjong','Midnight Mahjong','Midnight Mahjong','Mahjong Solitaire Steine Paare'],
+ ['sudoku','classic mini x killer samurai jigsaw Zahlenrätsel'],
+ ['solitaire','Klondike FreeCell Spider Pyramid Golf TriPeaks Patience Karten'],
+ ['word-search','words Wörter'],
+ ['memory','pairs Paare'],
+ ['jigsaw','pieces Teile'],
+ ['tales-backroom','The Black Stag Dead Man’s Hand Dead Man\'s Hand Abenteuer Adventure'],
+ ['tower-defense','Tower Defense Strategie'],
+ ['minesweeper','Minesweeper Minensuche'],
+ ['nonograms','Picross Zahlenrätsel Pixelbilder'],
+ ['mahjong','Mahjong Solitaire Steine Paare'],
+ ['chess','Schach chess strategy'],
+ ['jewels','match-3 puzzle Juwelen'],
+ ['billiards','pool 8-ball 9-ball Billard'],
 ] as const;
 export function libraryCatalog(modes:readonly LobbyMode[],language:'de'|'en'):LibraryEntry[]{
- const de=language==='de';
  const routes=[...modes.filter(m=>m.id!==ARCADE_MODE_ID),arcadeLobbyMode(language)];
- const direct=routes.map(m=>({id:m.id,route:m.id,title:m.title,group:m.category,keywords:m.description+' '+m.id,enabled:m.enabled,direct:true}));
+ const direct=routes.map(m=>({id:m.id,route:m.id,title:gameName(m.id,language,m.title),group:m.category,keywords:m.description+' '+m.id+' '+gameAliases(m.id),enabled:m.enabled,direct:true}));
  const lounge=routes.find(m=>m.id==='chill-lounge');
- const loungeItems=lounge?loungeEntries.map(([id,en,german,keywords])=>({
-  id:'lounge:'+id,route:lounge.id,title:de?german:en,group:'Chill Lounge',keywords,enabled:lounge.enabled,direct:false,
+ const loungeItems=lounge?loungeEntries.map(([id,keywords])=>({
+  id:'lounge:'+id,route:lounge.id,title:gameName(id,language),group:'Chill Lounge',keywords:keywords+' '+gameAliases(id),enabled:lounge.enabled,direct:false,
  })):[];
- const arcade=arcadeGames.map(g=>({id:'arcade:'+g.id,route:ARCADE_MODE_ID,title:g.name,
-  group:'Arcade',keywords:g.description[language]+' '+g.category,enabled:true,direct:false}));
+ const arcade=arcadeGames.map(g=>({id:'arcade:'+g.id,route:ARCADE_MODE_ID,title:gameName(g.id,language,g.name),
+  group:'Arcade',keywords:g.description[language]+' '+g.category+' '+gameAliases(g.id),enabled:true,direct:false}));
  return [...direct,...loungeItems,...arcade];
 }
 function normalize(text:string){return text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/ß/g,'ss');}

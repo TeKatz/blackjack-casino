@@ -1,3 +1,4 @@
+import {gameIdentities,gameName,gameAliases} from '../src/gameIdentity';
 import {describe,it,expect} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {ArcadeMenu} from '../src/lobby/ArcadeMenu';
@@ -17,10 +18,16 @@ describe('Arcade Games lobby collection',()=>{
  it('ships distinct playable minigames, with bounded duration and complete localization',()=>{
   expect(arcadeGames.length).toBeGreaterThan(0);
   expect(new Set(arcadeGames.map(g=>g.id)).size).toBe(arcadeGames.length);
+  const keys=gameIdentities.flatMap(g=>[g.id,...g.routeAliases]);
+  expect(new Set(keys).size).toBe(keys.length);
+  expect(gameName('midnight-dice')).toBe('Fivefold Dice');
+  expect(gameName('midnight-district')).toBe('Civic Horizon');
+  expect(gameAliases('jewels')).toContain('Midnight Jewels');
+  for(const game of arcadeGames)expect(game.name).toBe(gameName(game.id));
   expect(arcadeGames.map(g=>g.name)).toEqual(expect.arrayContaining([
-   'Midnight Wings','Cave Escape','Hexagon Hell','Perfect Stack','Spike Rush',
+   'Skybound','Cave Escape','Hexagon Hell','Perfect Stack','Spike Rush',
    'Blade Timing','Bullet Storm','Neon Breaker','Death Snake','Endless Ascent',
-   'Midnight Beats','Phantom Hook','Neon Drift','Gravity Chamber','Echo Sequence',
+   'Pulsewave','Phantom Hook','Neon Drift','Gravity Chamber','Echo Sequence',
    'Prism Lock','Meteor Miner','Circuit Rush','Shadow Heist','Pulse Perfect','Neon Blocks'
   ]));
   for(const game of arcadeGames){
@@ -43,7 +50,7 @@ describe('Arcade Games lobby collection',()=>{
    expect(html).toContain('data-testid="arcade-menu"');
    expect((html.match(/data-arcade-id=/g)||[]).length).toBe(arcadeGames.length);
    expect(html).toContain('aria-pressed="true"');
-   expect(html).toContain('Midnight Wings');
+   expect(html).toContain('Skybound');
    expect(html).toContain('Endless Ascent');
    expect(html).not.toContain('ALLE 10 SPIELBAR');
    expect(html).not.toContain('ALL 10 PLAYABLE');

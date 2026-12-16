@@ -33,7 +33,7 @@ const descriptions:Record<SolitaireVariant,{en:string;de:string}>={
   de:'Drei Gipfel räumen. Jede Karte muss einen Rang höher oder niedriger sein.'},
 };
 const words={
- en:{eyebrow:'MIDNIGHT SOLITAIRE · THE MIDNIGHT CLUB',title:'Let the cards settle.',
+ en:{eyebrow:'SOLITAIRE COLLECTION · THE MIDNIGHT CLUB',title:'Let the cards settle.',
  description:'Six solitaire classics, eight table types, and no wagers or countdowns. Your decisions stay saved.',
  choose:'Choose a table',resume:'RESUME',view:'VIEW SOLVED',new:'NEW DEAL',
  saved:'In progress',solved:'Solved',noSaved:'No saved game',moves:'MOVES',deal:'DEAL',time:'TIME',
@@ -56,7 +56,7 @@ const words={
  noRush:'No speed bonuses. No wagers. The rules, saves and rewards all remain in C#.',
  cardBack:'Face-down card',tap:'Click or drag to place selected cards.',
  noMove:'Move rejected by the game rules.',select:'Select a card'},
- de:{eyebrow:'MIDNIGHT SOLITAIRE · THE MIDNIGHT CLUB',title:'Lass die Karten zur Ruhe kommen.',
+ de:{eyebrow:'SOLITAIRE COLLECTION · THE MIDNIGHT CLUB',title:'Lass die Karten zur Ruhe kommen.',
  description:'Sechs Solitär-Klassiker, acht Spieltische und kein Einsatz oder Zeitdruck. Deine Partien bleiben gespeichert.',
  choose:'Wähle deinen Tisch',resume:'FORTSETZEN',view:'GELÖSTES SPIEL',new:'NEUE PARTIE',
  saved:'Begonnen',solved:'Gelöst',noSaved:'Kein Spielstand',moves:'ZÜGE',deal:'PARTIE',time:'ZEIT',

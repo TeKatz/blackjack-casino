@@ -10,7 +10,7 @@ internal static class DicePresentationSmoke
         async Task RequireAsync(string script, string failure)
         {
             if (await core.ExecuteScriptAsync(script) != "true")
-                throw new InvalidOperationException("Midnight Dice: " + failure);
+                throw new InvalidOperationException("Fivefold Dice: " + failure);
         }
 
         async Task WaitAsync(string script, string failure)
@@ -20,7 +20,7 @@ internal static class DicePresentationSmoke
                 if (await core.ExecuteScriptAsync(script) == "true") return;
                 await Task.Delay(50);
             }
-            throw new InvalidOperationException("Midnight Dice: " + failure);
+            throw new InvalidOperationException("Fivefold Dice: " + failure);
         }
 
         await WaitAsync("""
@@ -121,6 +121,6 @@ internal static class DicePresentationSmoke
         await RequireAsync("""
             (()=>{window.__diceSmoke.observer.disconnect();delete window.__diceSmoke;return true;})()
             """, "could not clean up the presentation probe.");
-        Console.WriteLine("PASS: Midnight Dice timed roll, exclusive surfaces, held dice and stable score selection.");
+        Console.WriteLine("PASS: Fivefold Dice timed roll, exclusive surfaces, held dice and stable score selection.");
     }
 }

@@ -1,3 +1,4 @@
+import {gameName} from '../gameIdentity';
 /** Presentation-only lobby bridge. The native shell owns navigation and all player state. */
 export type LobbyMode = {
   id: string; title: string; category: string; description: string;
@@ -115,23 +116,23 @@ export const fallbackLobby: LobbySnapshot = {
       description:'Play Lucky Sevens, Gold Rush, Platinum Vault and Diamond Royale.',
       descriptionDe:'Entdecke Lucky Sevens, Gold Rush, Platinum Vault und Diamond Royale.',
       category:'feature',accent:'#e7c486'},
-    {title:'Midnight Manor',titleDe:'Midnight Manor',
+    {title:gameName('midnight-manor'),titleDe:gameName('midnight-manor','de'),
       description:'Explore the 3D haunted manor during the bonus game.',
       descriptionDe:'Erkunde das 3D-Spukhaus im Bonusspiel.',
       category:'improvement',accent:'#b5a1d9'},
   ],
   language: 'en', modes: [
-    {id:'roulette',title:'Roulette',category:'Table games',description:'European single-zero roulette. High-limit table.',enabled:true,secondary:false},
-    {id:'blackjack',title:'Blackjack',category:'Table games',description:'A quiet seat, a fresh shoe and your next decision.',enabled:true,secondary:false},
-    {id:'kniffel',title:'Midnight Dice',category:'Table games',description:'Five dice and your score sheet. Play solo or with AI opponents.',enabled:true,secondary:false},
+    {id:'roulette',title:gameName('roulette'),category:'Table games',description:'European single-zero roulette. High-limit table.',enabled:true,secondary:false},
+    {id:'blackjack',title:gameName('blackjack'),category:'Table games',description:'A quiet seat, a fresh shoe and your next decision.',enabled:true,secondary:false},
+    {id:'kniffel',title:gameName('kniffel'),category:'Table games',description:'Five dice and your score sheet. Play solo or with AI opponents.',enabled:true,secondary:false},
     {id:'chill-lounge',title:'Chill Lounge',category:'Relaxed games',description:'Offline games at your own pace: Sudoku and Solitaire.',enabled:true,secondary:false},
-    {id:'casino-empire',title:'Casino Empire',category:'Incremental clicker',description:'Stack chips, build your casino and unlock lasting progress.',enabled:true,secondary:true},
-    {id:'midnight-reels',title:'Midnight Reels',category:'Classic slots',description:'Three reels, a centre payline and old-school charm.',enabled:true,secondary:false},
-    {id:'indian-ruby',title:'Sunset Ruby',category:'Video slots',description:'Five reels, elephants, rubies and the Elephant Bonus.',enabled:true,secondary:false},
-    {id:'neon-vault',title:'Neon Vault',category:'Video slots',description:'Five reels, 1,024 ways and Vault Break Free Spins.',enabled:true,secondary:false},
-    {id:'nine-lives',title:'Nine Lives',category:'Video slots',description:'Five lines, Pounce Wilds and nine bonus spins.',enabled:true,secondary:false},
-    {id:'midnight-manor',title:'Midnight Manor',category:'Video slots',description:'Five haunted reels, Free Spins and rooms that remember.',enabled:true,secondary:false},
-    {id:'midnight-merge',title:'Midnight Merge',category:'Casino restoration',description:'Bring the Midnight Club back room by room.',enabled:true,secondary:false},
+    {id:'casino-empire',title:gameName('casino-empire'),category:'Incremental clicker',description:'Stack chips, build your casino and unlock lasting progress.',enabled:true,secondary:true},
+    {id:'midnight-reels',title:gameName('midnight-reels'),category:'Classic slots',description:'Three reels, a centre payline and old-school charm.',enabled:true,secondary:false},
+    {id:'indian-ruby',title:gameName('indian-ruby'),category:'Video slots',description:'Five reels, elephants, rubies and the Elephant Bonus.',enabled:true,secondary:false},
+    {id:'neon-vault',title:gameName('neon-vault'),category:'Video slots',description:'Five reels, 1,024 ways and Vault Break Free Spins.',enabled:true,secondary:false},
+    {id:'nine-lives',title:gameName('nine-lives'),category:'Video slots',description:'Five lines, Pounce Wilds and nine bonus spins.',enabled:true,secondary:false},
+    {id:'midnight-manor',title:gameName('midnight-manor'),category:'Video slots',description:'Five haunted reels, Free Spins and rooms that remember.',enabled:true,secondary:false},
+    {id:'midnight-merge',title:gameName('midnight-merge'),category:'Casino restoration',description:'Bring the Midnight Club back room by room.',enabled:true,secondary:false},
   ],
 };
 

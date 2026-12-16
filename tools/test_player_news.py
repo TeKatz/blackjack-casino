@@ -13,7 +13,7 @@ class PlayerNewsTests(unittest.TestCase):
             ("test(dice): coverage", ["frontend/tests/diceBridge.test.ts"]),
             ("ci: build", [".github/workflows/ci.yml"])], set())
         self.assertEqual(1,len(notes))
-        self.assertEqual("Midnight Dice",notes[0]["titleDe"])
+        self.assertEqual("Fivefold Dice",notes[0]["titleDe"])
         self.assertEqual("fix",notes[0]["category"])
         self.assertNotIn("internal",notes[0]["description"])
 
@@ -24,8 +24,8 @@ class PlayerNewsTests(unittest.TestCase):
             ("test: regression", ["frontend/src/hotline/hollanderCase.test.ts"]),
         ], set())
         by_title = {n["title"]: n for n in notes}
-        self.assertEqual({"Midnight Hotline", "Midnight Gambit", "Midnight Valley"}, set(by_title))
-        self.assertIn("Register und Archiv", by_title["Midnight Hotline"]["descriptionDe"])
+        self.assertEqual({"ASTER: Night Shift", "Midnight Gambit", "Willowbrook Valley"}, set(by_title))
+        self.assertIn("Register und Archiv", by_title["ASTER: Night Shift"]["descriptionDe"])
         self.assertNotIn("Casino lobby", by_title)
         self.assertEqual([], inferred_notes([("test: coverage", ["frontend/src/hotline/hollanderCase.test.ts"])], set()))
 
@@ -38,7 +38,7 @@ class PlayerNewsTests(unittest.TestCase):
             raise AssertionError(args)
         git.side_effect = fake
         notes = collect("previous")
-        self.assertEqual("Midnight Hotline", notes[0]["title"])
+        self.assertEqual("ASTER: Night Shift", notes[0]["title"])
         self.assertIn("Spielstände", notes[0]["descriptionDe"])
 
     def test_explicit_fragments_replace_generic_copy_and_order_categories(self):

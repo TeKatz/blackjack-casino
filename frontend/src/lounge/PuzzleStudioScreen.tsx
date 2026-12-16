@@ -27,11 +27,11 @@ export function PuzzleStudioScreen({state,language,pending,error,command}:{state
  };
  const rows=Math.max(1,...state.rows.map(x=>x.length)),cols=Math.max(1,...state.columns.map(x=>x.length));
  const maxX=Math.max(1,...state.tiles.map(t=>t.x+1+t.z*.17)),maxY=Math.max(1,...state.tiles.map(t=>t.y+1+t.z*.17));
- const title=nonogram?'Midnight Nonograms':'Midnight Mahjong';
+ const title=nonogram?'Nonograms':'Mahjong Garden';
  const tiers=de?['Einführung','Gartenpfade','Terrassen','Mondpalast','Meistergarten']:['First steps','Garden paths','Terraces','Moon palace','Master garden'];
  const select=(level:number)=>command({action:'studio.select',level});
  if(!nonogram&&state.screen==='menu')return <section className="studio-page mahjong-library" data-studio-mode="mahjong" data-studio-screen="menu">
-  <header className="studio-head"><div><small>THE MIDNIGHT CLUB · TILE GARDEN</small><h1>Midnight Mahjong</h1>
+  <header className="studio-head"><div><small>THE MIDNIGHT CLUB · TILE GARDEN</small><h1>Mahjong Garden</h1>
    <p>{de?'30 Bretter in fünf Kapiteln. Finde freie Paare, plane voraus und räume den Garten Stein für Stein.':'30 boards across five chapters. Find free pairs, plan ahead and clear the garden tile by tile.'}</p></div>
    <div className="studio-tally"><strong>{state.completed.length}/{state.total}</strong><span>{de?'Gelöst':'Solved'}</span></div></header>
   <div className="mahjong-resume"><div><small>{de?'DEIN SPIELSTAND':'YOUR PROGRESS'}</small><h2>{de?'Level':'Level'} {String(state.level+1).padStart(2,'0')} · {tiers[Math.floor(state.level/6)]}</h2><p>{de?'Jeder Spielstand wird separat gespeichert. Alle Level sind frei wählbar.':'Each board is saved separately. All levels are available.'}</p></div>
@@ -72,7 +72,7 @@ export function PuzzleStudioScreen({state,language,pending,error,command}:{state
       disabled={pending||state.finished} aria-label={(de?'Zeile ':'Row ')+(r+1)+', '+(de?'Spalte ':'column ')+(c+1)+', '+(m===1?(de?'gefüllt':'filled'):m===2?(de?'markiert':'crossed'):(de?'leer':'empty'))}
       onClick={()=>command({action:'studio.mark',index,mark})} onContextMenu={e=>{e.preventDefault();if(!pending&&!state.finished)command({action:'studio.mark',index,mark:2});}}>{m===2?'×':''}</button>;
     })}</div>)}</div></div></>:
-    <><div className="mahjong-table-heading"><div><small>{de?'MIDNIGHT MAHJONG · SPIELTISCH':'MIDNIGHT MAHJONG · TABLE'}</small><strong>{tiers[Math.floor(state.level/6)]}</strong></div><span>{state.levels?.[state.level]?.layers??1} {de?'Ebenen':'layers'} · {state.tiles.length/2} {de?'Paare':'pairs'}</span></div>
+    <><div className="mahjong-table-heading"><div><small>{de?'MAHJONG GARDEN · SPIELTISCH':'MAHJONG GARDEN · TABLE'}</small><strong>{tiers[Math.floor(state.level/6)]}</strong></div><span>{state.levels?.[state.level]?.layers??1} {de?'Ebenen':'layers'} · {state.tiles.length/2} {de?'Paare':'pairs'}</span></div>
     <div className="mahjong-scroll"><div className="mahjong-board" style={{'--board-w':maxX,'--board-h':maxY,'--board-ratio':maxX/maxY*.76} as CSSProperties}>
      {state.tiles.map((tile,i)=>tile.removed?null:<button type="button" key={i} disabled={!tile.free||state.finished} aria-disabled={pending||!tile.free||state.finished} aria-pressed={selected===i} data-free={tile.free}
       aria-label={(de?'Stein ':'Tile ')+(tile.face+1)+', '+(de?'Ebene ':'layer ')+(tile.z+1)+(tile.free?'':de?', blockiert':', blocked')}

@@ -76,10 +76,10 @@ def read_fragment(path: str) -> tuple[str, set[str], list[dict]]:
 # Fallback rules name actual affected areas, but deliberately do not invent
 # concrete features or bugs from a path or a conventional commit prefix.
 AREAS = (
-    ("dice", "Midnight Dice", "Midnight Dice", ("dice", "kniffel", "midnight-dice"), ("frontend/src/dice/", "src/blackjackcasino.core/kniffel/", "nativecasinoruntime.dice.cs")),
+    ("dice", "Fivefold Dice", "Fivefold Dice", ("dice", "kniffel", "midnight-dice"), ("frontend/src/dice/", "src/blackjackcasino.core/kniffel/", "nativecasinoruntime.dice.cs")),
     ("ruby", "Sunset Ruby", "Sunset Ruby", ("ruby", "indian-ruby", "sunset-ruby"), ("frontend/src/indianruby/",)),
     ("empire", "Casino Empire", "Casino Empire", ("empire",), ("frontend/src/empire/", "src/blackjackcasino.core/empire/")),
-    ("manor", "Midnight Manor", "Midnight Manor", ("manor",), ("games/manor-bonus-3d/", "frontend/src/manor/")),
+    ("manor", "The Hollow Manor", "The Hollow Manor", ("manor",), ("games/manor-bonus-3d/", "frontend/src/manor/")),
     ("descent", "Midnight Descent", "Midnight Descent", ("descent",), ("games/midnight-descent/",)),
     ("merge", "Midnight Merge", "Midnight Merge", ("merge", "midnight-merge"), ("frontend/src/merge/", "src/blackjackcasino.core/midnightmerge/")),
     ("reels", "Midnight Reels", "Midnight Reels", ("reels",), ("frontend/src/reels/",)),
@@ -92,11 +92,11 @@ AREAS = (
     ("album", "Collection album", "Sammelalbum", ("album", "collection"), ("frontend/src/lobby/album", "frontend/src/lobby/modernalbum")),
     ("scratchcards", "Scratchcards", "Rubbellose", ("scratchcards", "scratchcard"), ("frontend/src/lobby/scratchcards", "frontend/src/lobby/modernscratchcards")),
     ("arcade", "Arcade", "Arcade", ("arcade",), ("frontend/src/lobby/arcade",)),
-    ("hotline", "Midnight Hotline", "Midnight Hotline", ("hotline", "aster", "hollander"), ("frontend/src/hotline/", "nativecasinoruntime.hotline")),
+    ("hotline", "ASTER: Night Shift", "ASTER: Night Shift", ("hotline", "aster", "hollander"), ("frontend/src/hotline/", "nativecasinoruntime.hotline")),
     ("gambit", "Midnight Gambit", "Midnight Gambit", ("gambit",), ("frontend/src/lobby/gambit", "nativecasinoruntime.gambit", "src/blackjackcasino.core/gambit/")),
-    ("valley", "Midnight Valley", "Midnight Valley", ("valley", "asset-lab"), ("frontend/src/lobby/valley", "frontend/src/lobby/usevalley", "nativecasinoruntime.valley", "src/blackjackcasino.core/valley/")),
+    ("valley", "Willowbrook Valley", "Willowbrook Valley", ("valley", "asset-lab"), ("frontend/src/lobby/valley", "frontend/src/lobby/usevalley", "nativecasinoruntime.valley", "src/blackjackcasino.core/valley/")),
     ("audio", "Sound and music", "Sound und Musik", ("audio", "sound"), ("frontend/src/audio/", "nativeaudio", "src/blackjackcasino.assets/music/")),
-    ("district", "Midnight District", "Midnight District", ("district", "midnight-district"), ("frontend/src/lobby/district/", "frontend/public/district/")),
+    ("district", "Civic Horizon", "Civic Horizon", ("district", "midnight-district"), ("frontend/src/lobby/district/", "frontend/public/district/")),
     ("lobby", "Casino lobby", "Casino-Lobby", ("lobby",), ("frontend/src/lobby/",)),
     ("updates", "Updates", "Updates", ("updates", "updater"), ("src/blackjackcasino.update/", "src/blackjackcasino.updater/")),
 )

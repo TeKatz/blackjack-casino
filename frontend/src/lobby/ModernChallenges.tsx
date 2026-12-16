@@ -17,19 +17,19 @@ const statuses:{id:ChallengeStatus;en:string;de:string}[]=[
   {id:'unclaimed',en:'Unclaimed',de:'Nicht abgeholt'},
 ];
 const categoryIcons:Record<string,string>={
-  'Midnight District':'▥','Midnight Billiards':'⑧',
+  'Civic Horizon':'▥','Velvet Billiards':'⑧',
   Roulette:'◉','Sunset Ruby':'♦','Casino Empire':'♛',Scratchcards:'▧','Legacy achievements':'⚔','Midnight Gambit':'♠','Collection Album':'▤',Mastery:'♕',
-  Blackjack:'♠',"Texas Hold'em":'♣','Midnight Reels':'▣','Midnight Manor':'☽','Neon Vault':'◇','Nine Lives':'●',
-  'Midnight Dice':'⚄',Sudoku:'▦','Word Search':'⌕',Memory:'✦',Solitaire:'♣',
-  Jigsaw:'◈','Arcade Games':'✦','Midnight Merge':'♛','Midnight Bastion':'♜','Midnight Sweep':'✺','Midnight Chess':'♞','Midnight Jewels':'💎','Midnight Mahjong':'▦','Midnight Nonograms':'▧',Adventure:'⚔',Lifetime:'♜',Prestige:'♕',
+  Blackjack:'♠',"Texas Hold'em":'♣','Midnight Reels':'▣','The Hollow Manor':'☽','Neon Vault':'◇','Nine Lives':'●',
+  'Fivefold Dice':'⚄',Sudoku:'▦','Word Search':'⌕',Memory:'✦',Solitaire:'♣',
+  Jigsaw:'◈','Arcade Games':'✦','Midnight Merge':'♛','Iron Bastion':'♜','Minefield':'✺','Chess':'♞','Royal Jewels':'💎','Mahjong Garden':'▦','Nonograms':'▧',Adventure:'⚔',Lifetime:'♜',Prestige:'♕',
 };
 const groups=[
-  {id:'casino',de:'Casino-Spiele',en:'Casino games',categories:['Blackjack','Roulette',"Texas Hold'em",'Midnight Dice','Midnight Reels','Midnight Manor','Neon Vault','Nine Lives','Sunset Ruby','Scratchcards']},
-  {id:'lounge',de:'Chill Lounge',en:'Chill Lounge',categories:['Sudoku','Word Search','Memory','Jigsaw','Solitaire','Midnight Bastion','Midnight Sweep','Midnight Chess','Midnight Jewels','Midnight Mahjong','Midnight Nonograms','Midnight Billiards','Adventure']},
-  {id:'worlds',de:'Spielwelten & Arcade',en:'Worlds & arcade',categories:['Midnight Merge','Casino Empire','Midnight Gambit','Midnight District','Legacy achievements','Arcade Games']},
+  {id:'casino',de:'Casino-Spiele',en:'Casino games',categories:['Blackjack','Roulette',"Texas Hold'em",'Fivefold Dice','Midnight Reels','The Hollow Manor','Neon Vault','Nine Lives','Sunset Ruby','Scratchcards']},
+  {id:'lounge',de:'Chill Lounge',en:'Chill Lounge',categories:['Sudoku','Word Search','Memory','Jigsaw','Solitaire','Iron Bastion','Minefield','Chess','Royal Jewels','Mahjong Garden','Nonograms','Velvet Billiards','Adventure']},
+  {id:'worlds',de:'Spielwelten & Arcade',en:'Worlds & arcade',categories:['Midnight Merge','Casino Empire','Midnight Gambit','Civic Horizon','Legacy achievements','Arcade Games']},
   {id:'profile',de:'Sammlung & Meisterschaft',en:'Collection & mastery',categories:['Collection Album','Mastery','Lifetime','Prestige']},
 ] as const;
-const labelCategory=(category:string,de:boolean)=>de?({'Lifetime':'Lebenszeit','Word Search':'Wortsuche','Collection Album':'Sammelalbum','Scratchcards':'Rubbellose','Mastery':'Meisterschaft'} as Record<string,string>)[category]??category:category;
+const labelCategory=(category:string,de:boolean)=>category==='Solitaire'?'Solitaire Collection':de?({'Lifetime':'Lebenszeit','Word Search':'Wortsuche','Collection Album':'Sammelalbum','Scratchcards':'Rubbellose','Mastery':'Meisterschaft'} as Record<string,string>)[category]??category:category;
 const entryCategory=(entry:ChallengeEntry)=>entry.isAdventure?'Adventure':entry.category;
 const rewardName=(entry:ChallengeEntry,de:boolean)=>({Title:de?'Exklusiver Titel':'Exclusive title',Frame:de?'Exklusiver Rahmen':'Exclusive frame',Portrait:de?'Exklusives Porträt':'Exclusive portrait',CardSet:de?'Exklusives Kartenset':'Exclusive card set',DiceSet:de?'Exklusiver Würfelskin':'Exclusive dice set'}[entry.cosmeticRewardKind??'Portrait']);
 const pct=(v:number)=>Math.round(Math.max(0,Math.min(1,v))*100);

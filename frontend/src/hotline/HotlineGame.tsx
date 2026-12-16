@@ -32,9 +32,9 @@ export function HotlineGame({language,onBack}:{language:Language;onBack:()=>void
  {page==='dayBoot'&&<HotlineBoot language={language} onComplete={completeDayBoot} onCancel={backToMenu}/>}
  {page==='dayLogin'&&session&&<WorkstationLogin language={language} onLogin={enterDay}/>}
  {page==='boot'&&<HotlineBoot language={language} onComplete={completeBoot} onCancel={cancelBoot}/>}
- {page==='menu'&&<main className="mh-main-menu" aria-label="Midnight Hotline">
+ {page==='menu'&&<main className="mh-main-menu" aria-label="ASTER: Night Shift">
   <div className="mh-menu-art" aria-hidden="true"><div className="mh-menu-monitor"><div className="mh-menu-screen"><i/><span>ASTER</span><small>RESPONSE SERVICES</small><b>23:48</b><em>LINE STANDBY</em></div><div className="mh-menu-monitor-led"/></div><div className="mh-menu-phone"><div/><i/><span/></div><div className="mh-menu-desk"/></div>
-  <div className="mh-menu-copy"><div className="mh-menu-eyebrow"><span/> ASTER RESPONSE SERVICES / 2004</div><h1>Midnight<span>Hotline</span></h1><p>{de?'Manche Anrufe bleiben besser unbeantwortet.':'Some calls are better left unanswered.'}</p>
+  <div className="mh-menu-copy"><div className="mh-menu-eyebrow"><span/> ASTER RESPONSE SERVICES / 2004</div><h1>ASTER: <span>Night Shift</span></h1><p>{de?'Manche Anrufe bleiben besser unbeantwortet.':'Some calls are better left unanswered.'}</p>
    {panel==='main'?<nav key="main" className="mh-menu-panel" aria-label={de?'Hauptmenü':'Main menu'}>
     <button type="button" onClick={()=>{refresh();setPanel('new');}}><span>01</span>{de?'Neue Schicht':'New shift'}<b>›</b></button>
     <button type="button" disabled={!latest} onClick={()=>latest&&load(latest.slot)}><span>02</span>{de?'Fortsetzen':'Continue'}<b>›</b></button>

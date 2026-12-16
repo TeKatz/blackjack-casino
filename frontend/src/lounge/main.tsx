@@ -1,3 +1,4 @@
+import {gameTitle} from '../gameIdentity';
 import {PuzzleStudioScreen} from './PuzzleStudioScreen';
 import {NonogramScreen} from './NonogramScreen';
 import {isStudioReply,issueStudioIntent} from './puzzleStudioBridge';
@@ -54,54 +55,54 @@ type Localized = { en: string; de: string };
 type GalleryId = LoungeId | 'singularity' | 'billiards' | 'pinball';
 type GameInfo = { id: GalleryId; category: Exclude<Filter,'all'>; title: Localized; subtitle: Localized;
   description: Localized; icon: string; decoration: string; };
-const singularityGame: GameInfo = {id:'singularity',category:'development',title:{en:'Midnight Singularity',de:'Midnight Singularity'},subtitle:{en:'Consume an entire galaxy',de:'Verschlinge eine ganze Galaxie'},description:{en:'Grow a black hole by absorbing a finite galaxy of 10⁶⁰ mass units. Developer prototype.',de:'Lass ein Schwarzes Loch wachsen, indem du eine endliche Galaxie mit 10⁶⁰ Masseneinheiten absorbierst. Entwickler-Prototyp.'},icon:'◉',decoration:'DEV · GRAVITY · GROWTH'};
-const pinballGame:GameInfo={id:'pinball',category:'development',title:{en:'Midnight Pinball',de:'Midnight Pinball'},subtitle:{en:'Keep the ball alive',de:'Halte die Kugel im Spiel'},description:{en:'An inclined mechanical pinball table with powered bumpers and motor-driven flippers. Developer prototype.',de:'Ein geneigter Flipper mit aktiven Bumpern und motorbetriebenen Flipperarmen. Entwickler-Prototyp.'},icon:'◉',decoration:'DEV · FLIP · REBOUND'};
-const billiardsGame:GameInfo={id:'billiards',category:'strategy',title:{en:'Midnight Billiards',de:'Midnight Billiards'},subtitle:{en:'The perfect angle',de:'Der perfekte Winkel'},description:{en:'Play 8-ball, 9-ball, free practice and 50 precision trickshots. Collect exclusive cues, tables and ball sets.',de:'Spiele 8-Ball, 9-Ball, freies Training und 50 präzise Trickshots. Sammle exklusive Queues, Tische und Kugelsets.'},icon:'⑧',decoration:'AIM · STRIKE · MASTER'};
+const singularityGame: GameInfo = {id:'singularity',category:'development',title:gameTitle('singularity'),subtitle:{en:'Consume an entire galaxy',de:'Verschlinge eine ganze Galaxie'},description:{en:'Grow a black hole by absorbing a finite galaxy of 10⁶⁰ mass units. Developer prototype.',de:'Lass ein Schwarzes Loch wachsen, indem du eine endliche Galaxie mit 10⁶⁰ Masseneinheiten absorbierst. Entwickler-Prototyp.'},icon:'◉',decoration:'DEV · GRAVITY · GROWTH'};
+const pinballGame:GameInfo={id:'pinball',category:'development',title:gameTitle('pinball'),subtitle:{en:'Keep the ball alive',de:'Halte die Kugel im Spiel'},description:{en:'An inclined mechanical pinball table with powered bumpers and motor-driven flippers. Developer prototype.',de:'Ein geneigter Flipper mit aktiven Bumpern und motorbetriebenen Flipperarmen. Entwickler-Prototyp.'},icon:'◉',decoration:'DEV · FLIP · REBOUND'};
+const billiardsGame:GameInfo={id:'billiards',category:'strategy',title:gameTitle('billiards'),subtitle:{en:'The perfect angle',de:'Der perfekte Winkel'},description:{en:'Play 8-ball, 9-ball, free practice and 50 precision trickshots. Collect exclusive cues, tables and ball sets.',de:'Spiele 8-Ball, 9-Ball, freies Training und 50 präzise Trickshots. Sammle exklusive Queues, Tische und Kugelsets.'},icon:'⑧',decoration:'AIM · STRIKE · MASTER'};
 const catalog: GameInfo[] = [
-  {id:'jewels',category:'puzzles',title:{en:'Midnight Jewels',de:'Midnight Jewels'},subtitle:{en:'Every match shines',de:'Jedes Match funkelt'},description:{en:'Follow the Royal Journey from the Royal Collection into the Lost Dynasty. Master 100 varied levels.',de:'Folge der Royal Journey von der Royal Collection in die Lost Dynasty und meistere 100 abwechslungsreiche Level.'},icon:'◆',decoration:'MATCH · SHINE · CASCADE'},
-  {id:'chess',category:'strategy',title:{en:'Midnight Chess',de:'Midnight Chess'},subtitle:{en:'Think ahead',de:'Denke voraus'},description:{en:'Play classic chess against four levels of offline AI. Your match is saved after every move.',de:'Spiele klassisches Schach gegen vier Offline-KI-Stufen. Jeder Zug wird gespeichert.'},icon:'♞',decoration:'THINK · PLAN · PLAY'},
-  { id:'sudoku', category:'puzzles', title:{en:'Sudoku',de:'Sudoku'},
+  {id:'jewels',category:'puzzles',title:gameTitle('jewels'),subtitle:{en:'Every match shines',de:'Jedes Match funkelt'},description:{en:'Follow the Royal Journey from the Royal Collection into the Lost Dynasty. Master 100 varied levels.',de:'Folge der Royal Journey von der Royal Collection in die Lost Dynasty und meistere 100 abwechslungsreiche Level.'},icon:'◆',decoration:'MATCH · SHINE · CASCADE'},
+  {id:'chess',category:'strategy',title:gameTitle('chess'),subtitle:{en:'Think ahead',de:'Denke voraus'},description:{en:'Play classic chess against four levels of offline AI. Your match is saved after every move.',de:'Spiele klassisches Schach gegen vier Offline-KI-Stufen. Jeder Zug wird gespeichert.'},icon:'♞',decoration:'THINK · PLAN · PLAY'},
+  { id:'sudoku', category:'puzzles', title:gameTitle('sudoku'),
     subtitle:{en:'The quiet grid',de:'Das stille Raster'},
     description:{en:'Six difficulties, daily puzzles and a saved game for every quiet moment.',
       de:'Sechs Schwierigkeitsgrade, Tagesrätsel und gespeicherte Partien für jede ruhige Minute.'},
     icon:'▦',decoration:'1  ·  9  ·  3' },
-  { id:'solitaire', category:'cards', title:{en:'Midnight Solitaire',de:'Midnight Solitaire'},
+  { id:'solitaire', category:'cards', title:gameTitle('solitaire'),
     subtitle:{en:'A well-played hand',de:'Ein ruhiges Kartenspiel'},
     description:{en:'Klondike, FreeCell, Spider, Pyramid, Golf and TriPeaks. Your deals stay saved.',
       de:'Klondike, FreeCell, Spider, Pyramid, Golf und TriPeaks. Deine Partien bleiben gespeichert.'},
     icon:'♠',decoration:'A  ♠  K  ♥' },
-  { id:'word-search',category:'puzzles',title:{en:'Word Search',de:'Wortsuche'},
+  { id:'word-search',category:'puzzles',title:gameTitle('word-search'),
     subtitle:{en:'Find your words',de:'Finde deine Wörter'},
     description:{en:'Explore themed letter grids without a countdown. Continue your last puzzle anytime.',
       de:'Entdecke Themenrätsel ohne Zeitdruck. Dein letztes Rätsel lässt sich jederzeit fortsetzen.'},
     icon:'⌕',decoration:'W  O  R  D' },
-  { id:'memory',category:'cards',title:{en:'Memory',de:'Memory'},
+  { id:'memory',category:'cards',title:gameTitle('memory'),
     subtitle:{en:'A little recollection',de:'Eine kleine Erinnerung'},
     description:{en:'Turn cards, uncover pairs and build your streak. Every match at your pace.',
       de:'Decke Karten auf, finde Paare und baue deine Serie aus. Ganz in deinem Tempo.'},
     icon:'◈',decoration:'◇  ◆  ◇  ◆' },
-  { id:'jigsaw',category:'puzzles',title:{en:'Jigsaw Puzzle',de:'Puzzle'},
+  { id:'jigsaw',category:'puzzles',title:gameTitle('jigsaw'),
     subtitle:{en:'Piece by piece',de:'Stück für Stück'},
     description:{en:'Pick a scene and a piece count. Leave and return to the same unfinished picture.',
       de:'Wähle Motiv und Teilezahl. Ein begonnenes Bild wartet beim nächsten Besuch auf dich.'},
     icon:'✧',decoration:'◪  ◩  ◰' },
-  { id:'tales-backroom',category:'stories',title:{en:'Tales from the Backroom',de:'Tales from the Backroom'},
+  { id:'tales-backroom',category:'stories',title:gameTitle('tales-backroom'),
     subtitle:{en:'A story behind the door',de:'Geschichten hinter der Tür'},
     description:{en:'Create a character, roll the d20 and follow a branching tabletop adventure.',
       de:'Erstelle deinen Charakter, wirf den W20 und erlebe verzweigte Pen-&-Paper-Abenteuer.'},
     icon:'✦',decoration:'D20  ·  STORY' },
-  { id:'tower-defense',category:'strategy',title:{en:'Midnight Bastion',de:'Midnight Bastion'},
+  { id:'tower-defense',category:'strategy',title:gameTitle('tower-defense'),
     subtitle:{en:'Hold the midnight line',de:'Verteidige die Mitternachtsfeste'},
     description:{en:'Build towers, upgrade defences and face fifteen enemy waves. A strategy game at your own pace.',
       de:'Errichte Türme, verbessere deine Verteidigung und überstehe 15 Gegnerwellen. Strategie in deinem Tempo.'},
     icon:'♜',decoration:'DEFEND  ·  UPGRADE  ·  SURVIVE' },
-  { id:'minesweeper',category:'strategy',title:{en:'Midnight Sweep',de:'Midnight Sweep'},
+  { id:'minesweeper',category:'strategy',title:gameTitle('minesweeper'),
     subtitle:{en:'Chart the unknown',de:'Kartiere die Dunkelheit'},
     description:{en:'Reveal a nocturnal minefield, mark hazards and use one Echo Scan to read the stars.',
       de:'Decke ein nächtliches Minenfeld auf, markiere Gefahren und nutze einen Echo-Scan, um die Sterne zu lesen.'},
     icon:'✺',decoration:'OBSERVE  ·  MARK  ·  SURVIVE' },
-  {id:'nonograms',category:'puzzles',title:{en:'Midnight Nonograms',de:'Midnight Nonograms'},subtitle:{en:'Pictures in the numbers',de:'Bilder aus Zahlen'},description:{en:'Twenty-five uniquely solvable pictures from 5×5 to 25×25. Mark, reveal and collect completed motifs.',de:'25 eindeutig lösbare Bilder von 5×5 bis 25×25. Markiere Felder und sammle gelöste Motive.'},icon:'▦',decoration:'PIXELS · LOGIC'},
-  {id:'mahjong',category:'puzzles',title:{en:'Midnight Mahjong',de:'Midnight Mahjong'},subtitle:{en:'The quiet tile garden',de:'Der stille Steingarten'},description:{en:'Thirty solvable layered layouts. Match free tiles, request a hint or undo the last pair.',de:'30 lösbare Layouts mit mehreren Ebenen. Finde freie Paare, nutze Hinweise oder nimm ein Paar zurück.'},icon:'◇',decoration:'TILES · PAIRS'},
+  {id:'nonograms',category:'puzzles',title:gameTitle('nonograms'),subtitle:{en:'Pictures in the numbers',de:'Bilder aus Zahlen'},description:{en:'Twenty-five uniquely solvable pictures from 5×5 to 25×25. Mark, reveal and collect completed motifs.',de:'25 eindeutig lösbare Bilder von 5×5 bis 25×25. Markiere Felder und sammle gelöste Motive.'},icon:'▦',decoration:'PIXELS · LOGIC'},
+  {id:'mahjong',category:'puzzles',title:gameTitle('mahjong'),subtitle:{en:'The quiet tile garden',de:'Der stille Steingarten'},description:{en:'Thirty solvable layered layouts. Match free tiles, request a hint or undo the last pair.',de:'30 lösbare Layouts mit mehreren Ebenen. Finde freie Paare, nutze Hinweise oder nimm ein Paar zurück.'},icon:'◇',decoration:'TILES · PAIRS'},
   billiardsGame,
 ];
 const words = {

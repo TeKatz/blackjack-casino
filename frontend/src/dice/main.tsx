@@ -52,7 +52,7 @@ const labels={
   goSetup:'Game setup',goCasino:'Return to casino',reopenResult:'Match results',
   confirm:'This operation writes to your saved game.',
   noResult:'An unfinished match has no final receipt.',
-  loading:'Opening the Midnight Dice tables…',saveUncertain:'No save confirmation received. Reopen the table to recover the committed C# state.',
+  loading:'Opening the Fivefold Dice tables…',saveUncertain:'No save confirmation received. Reopen the table to recover the committed C# state.',
   recover:'Recover the table',saved:'Your last move is saved before the animation plays.',
   status:'TABLE STATUS',plus:'ADDITIONAL FIVE-OF-A-KIND!',scored:'scored',netLossDetail:'Entry fee minus any returned prize',
   ready:'Ready for your roll',season:'Season XP',xp:'Player XP'},

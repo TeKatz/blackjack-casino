@@ -1,3 +1,4 @@
+import {gameName} from '../gameIdentity';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {drawValley,initialPlots,cameraOrigin,walkable,worldCollisions,nearestWalkable,TILE,type WorldResource,type WorldChest} from './valleyWorld';
@@ -23,7 +24,7 @@ import {ValleyMainMenu,ValleySettings,type ValleyPreferences,type ProfileSelecti
 import './valleyMenu.css';
 
 export function valleyLobbyMode(language:'de'|'en'){
- return {id:'midnight-valley',title:'Midnight Valley',category:language==='de'?'Cozy Farming':'Cozy farming',description:language==='de'?'Deine Farm, dein Rhythmus. Anbauen, sammeln, gestalten und entspannen.':'Your farm, your rhythm. Grow, gather, create and relax.',enabled:true,secondary:false};
+ return {id:'midnight-valley',title:gameName('midnight-valley'),category:language==='de'?'Cozy Farming':'Cozy farming',description:language==='de'?'Deine Farm, dein Rhythmus. Anbauen, sammeln, gestalten und entspannen.':'Your farm, your rhythm. Grow, gather, create and relax.',enabled:true,secondary:false};
 }
 export function ValleyTileArt(){
  const ref=useRef<HTMLCanvasElement>(null);
@@ -132,7 +133,7 @@ function ValleyGameScreen({language,motionEnabled,onBack,profile,prefs,setPrefs}
       if(source instanceof HTMLLinkElement)clone.setAttribute('href',source.href);
       doc.head.appendChild(clone);
      }
-     doc.documentElement.lang=language;doc.title='Midnight Valley · Asset Lab';
+     doc.documentElement.lang=language;doc.title='Willowbrook Valley · Asset Lab';
      doc.body.className='valley-screen valley-popout valley-visual'+(motionEnabled?'':' valley-no-motion');doc.body.appendChild(portal);
      attached=true;setDetached(true);setOpening(false);lab.setStatus('');
     }
@@ -318,7 +319,7 @@ function ValleyGameScreen({language,motionEnabled,onBack,profile,prefs,setPrefs}
  const timeLabel=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
  const selectedDef=farm.catalog.find(d=>d.id===item),name=(id:string)=>{const d=farm.catalog.find(d=>d.id===id);return d?(de?d.de:d.en):id;};
  const hasSide=labOpen&&!detached;
- const areaName=map?(de?map.de:map.en):'Midnight Valley';
+ const areaName=map?(de?map.de:map.en):'Willowbrook Valley';
  const mapArt=map&&<svg className="valley-mini-map" viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-label={tr('Area overview with exits and your position','Gebietsübersicht mit Ausgängen und deiner Position')}>
  {miniPaths.map(([t,d])=><path key={t} d={d} fill={t==='m'?'#749a55':t==='c'?'#a7a798':t==='a'?'#d0bc8d':t==='h'?'#926744':t==='k'?'#a6aaa1':t==='w'?'#477e85':t==='p'?'#b8a077':t==='b'||t==='s'?'#5e5547':t==='f'?'#bd9b70':'#6d8957'}/>)}
  {(map.landmarks??[]).map(l=><g key={l.id} data-valley-landmark={l.id}><circle cx={l.x+.5} cy={l.z+.5} r={.37} fill="#e6b987" stroke="#5d4637" strokeWidth={.12}/><title>{l[language]}</title></g>)}
@@ -328,7 +329,7 @@ function ValleyGameScreen({language,motionEnabled,onBack,profile,prefs,setPrefs}
  const [toast,setToast]=useState('');
  useEffect(()=>{if(!notice||notice===message('loaded')||notice===message('ok')){setToast('');return;}setToast(notice);const timer=window.setTimeout(()=>setToast(''),2400);return()=>window.clearTimeout(timer);},[notice,lastAction]);
  const meter=(label:string,value:number,health=false)=><div className={'valley-energy'+(health?' valley-health':'')}><span>{label} <b>{value}/100</b></span><div role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}><i style={{width:value+'%'}} data-low={value<20}/></div></div>;
- return <section className={"valley-screen valley-living valley-visual"+(motionEnabled?"":" valley-no-motion")} aria-label="Midnight Valley" data-valley-front={front?front.field.x+':'+front.field.z:''} data-valley-front-kind={front?.kind??''} data-valley-placements={lab.workspace.placements.length} data-valley-edit-mode={labOpen?(removing?'delete':placing?'place':'play'):'closed'} data-valley-saving={farm.pending} data-valley-profile-active={profile.slot} data-valley-last-action={lastAction} data-valley-action-count={actionCount}>
+ return <section className={"valley-screen valley-living valley-visual"+(motionEnabled?"":" valley-no-motion")} aria-label="Willowbrook Valley" data-valley-front={front?front.field.x+':'+front.field.z:''} data-valley-front-kind={front?.kind??''} data-valley-placements={lab.workspace.placements.length} data-valley-edit-mode={labOpen?(removing?'delete':placing?'place':'play'):'closed'} data-valley-saving={farm.pending} data-valley-profile-active={profile.slot} data-valley-last-action={lastAction} data-valley-action-count={actionCount}>
   <div className={'valley-play'+(hasSide?' valley-lab-open':' valley-full-world')}>
    <div className="valley-game-stage">
     {state&&<><div className="valley-map-routes" data-valley-area={area}><strong>{areaName}</strong>{mapArt}<button className="valley-map-expand" onClick={()=>{keys.current.clear();setMapOpen(true);}} disabled={labOpen||!!dialogue||pause||inventoryOpen||sleepOpen||mapOpen||sceneRunning}>{tr('Map','Karte')} · M</button></div>

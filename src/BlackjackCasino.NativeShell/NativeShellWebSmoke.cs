@@ -373,7 +373,7 @@ internal static class NativeShellWebSmoke
                             {
                                 const string loungeChallenges = """
                                     (()=>{const category=id=>document.querySelector('[data-challenge-category="'+id+'"]');
-                                      const chess=category('Midnight Chess'),jewels=category('Midnight Jewels');
+                                      const chess=category('Chess'),jewels=category('Royal Jewels');
                                       return !!chess&&!!jewels&&chess.querySelector('small')?.textContent.includes('/25')
                                         &&jewels.querySelector('small')?.textContent.includes('/25');})()
                                     """;
@@ -789,7 +789,7 @@ internal static class NativeShellWebSmoke
                                         if (await form.BrowserCore!.ExecuteScriptAsync(script) == "true") return;
                                         await Task.Delay(100);
                                     }
-                                    throw new InvalidOperationException("Midnight Chess " + label + " at " + target.Width);
+                                    throw new InvalidOperationException("Chess " + label + " at " + target.Width);
                                 }
                                 await WaitChess("Boolean(document.querySelector('.chess-room[data-screen=menu]') && document.querySelectorAll('.chess-difficulties button').length===4)", "menu");
                                 // Resume the synthetic match on the second viewport; the first visit starts one.
@@ -812,7 +812,7 @@ internal static class NativeShellWebSmoke
                                 await WaitChess("Boolean(document.querySelector('.chess-room[data-screen=menu]'))", "save and return to menu");
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chess-open .chill-exit')?.click()");
                                 await WaitChess("Boolean(document.querySelector('.chill-grid .chill-chess'))", "return to Lounge");
-                                Console.WriteLine("PASS: Midnight Chess native match and desktop layout at " + target.Width + "x" + target.Height);
+                                Console.WriteLine("PASS: Chess native match and desktop layout at " + target.Width + "x" + target.Height);
                                 }
                                 if (SelectedLounge("jewels"))
                                 {
@@ -828,7 +828,7 @@ internal static class NativeShellWebSmoke
                                           return {viewport:[innerWidth,innerHeight],screen:document.querySelector('.jewel-room')?.getAttribute('data-screen'),gems:document.querySelectorAll('.jewel-board [data-gem]').length,cells:document.querySelectorAll('.jewel-board [data-cell]').length,locked:document.querySelector('.jewel-board')?.getAttribute('data-locked'),header:box('.chill-header'),content:box('.chill-content'),room:box('.jewel-room'),heading:box('.jewel-heading'),play:box('.jewel-play'),table:box('.jewel-table'),slot:box('.jewel-board-slot'),board:box('.jewel-board'),goals:box('.jewel-goals'),score:box('.jewel-score')};
                                         })()
                                         """);
-                                    throw new InvalidOperationException("Midnight Jewels "+label+" at "+target.Width+": "+diagnostics);
+                                    throw new InvalidOperationException("Royal Jewels "+label+" at "+target.Width+": "+diagnostics);
                                 }
                                 await WaitJewels("Boolean(document.querySelector('.jewel-room[data-screen=menu]')&&document.querySelectorAll('.journey-room-select [data-journey-room]').length===5&&document.querySelectorAll('.jewel-map-node').length===10&&document.querySelector('[data-journey-view=map]')?.getAttribute('aria-pressed')==='true')", "default Royal Journey map");
                                 await WaitJewels("document.querySelector('#journey-chapter')?.options.length===2", "two campaign chapters");
@@ -949,7 +949,7 @@ internal static class NativeShellWebSmoke
                                 }
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.jewels-open .chill-exit')?.click()");
                                 await WaitJewels("Boolean(document.querySelector('.chill-grid .chill-jewels'))","return to Lounge");
-                                Console.WriteLine("PASS: Midnight Jewels native cascade and desktop layout at "+target.Width+"x"+target.Height);
+                                Console.WriteLine("PASS: Royal Jewels native cascade and desktop layout at "+target.Width+"x"+target.Height);
                                 }
                                 await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.mastery-entry')?.click()");
                                 const string masteryProbe = """
@@ -1581,7 +1581,7 @@ internal static class NativeShellWebSmoke
                     "document.querySelector('.lobby-nav [data-nav-icon=relax]')?.closest('button')?.click()");
                 await Task.Delay(250);
                 form.SetDeveloperProfileForAcceptance(false);
-                await RequireGambitAsync("!document.querySelector('[data-lobby-id=midnight-valley]')", "Normal profile exposed Midnight Valley.");
+                await RequireGambitAsync("!document.querySelector('[data-lobby-id=midnight-valley]')", "Normal profile exposed Willowbrook Valley.");
                 if (form.DeveloperToolsForAcceptance)
                     throw new InvalidOperationException("Normal profile exposed F8 tools.");
                 await form.BrowserCore.ExecuteScriptAsync("""
@@ -1596,7 +1596,7 @@ internal static class NativeShellWebSmoke
                 if (await form.BrowserCore.ExecuteScriptAsync("window.__valleyAccessProbe.replied") != "false")
                     throw new InvalidOperationException("Normal profile reached native Valley endpoints.");
                 form.SetDeveloperProfileForAcceptance(true);
-                await RequireGambitAsync("Boolean(document.querySelector('[data-lobby-id=midnight-valley] [class*=lobby-gold-button]'))", "Developer profile did not expose Midnight Valley.");
+                await RequireGambitAsync("Boolean(document.querySelector('[data-lobby-id=midnight-valley] [class*=lobby-gold-button]'))", "Developer profile did not expose Willowbrook Valley.");
                 if (!form.DeveloperToolsForAcceptance)
                     throw new InvalidOperationException("Developer profile did not expose F8.");
                 // Positive control: the same valid request must now be answered by

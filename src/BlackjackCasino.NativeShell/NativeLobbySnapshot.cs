@@ -114,7 +114,7 @@ internal static class NativeLobbySnapshot
             Modes = NativeRouteCatalog.CasinoRoutes.Select(mode => new
             {
                 Id = mode.DesktopModeId,
-                Title = mode.DisplayName,
+                Title = GameIdentityCatalog.Name(mode.DesktopModeId, preferences.Language == UiLanguagePreference.German, mode.DisplayName),
                 Category = Category(mode.DesktopModeId),
                 Description = mode.DesktopModeId == "texas-holdem" && preferences.Language == UiLanguagePreference.German
                     ? "No-Limit Poker gegen KI. Cash Game, Sit & Go und Turbo-Turniere."
@@ -122,7 +122,7 @@ internal static class NativeLobbySnapshot
                 Enabled = mode.HasWebPage,
                 Secondary = mode.HasSecondaryWindow && mode.HasWebPage,
             }).Concat(new[] { new {
-                Id = "midnight-gambit", Title = "Midnight Gambit", Category = "Deckbuilding Roguelite",
+                Id = "midnight-gambit", Title = GameIdentityCatalog.Name("midnight-gambit", preferences.Language == UiLanguagePreference.German), Category = "Deckbuilding Roguelite",
                 Description = preferences.Language == UiLanguagePreference.German
                     ? "Baue dein Deck, entdecke Relikte und bezwinge drei Akte."
                     : "Build your deck, discover relics and conquer three acts.",

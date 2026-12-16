@@ -190,12 +190,12 @@ export function filterChallenges(entries:ChallengeEntry[],category:string,status
 }
 export const previewChallenges:ChallengesSnapshot={
   total:3,complete:1,claimed:0,ready:1,readyCoins:250,
-  categories:['Blackjack','Midnight Manor'],
+  categories:['Blackjack','The Hollow Manor'],
   entries:[
     {id:'bj-50',name:'A Seat at the Table',description:'Play 50 Blackjack rounds.',category:'Blackjack',
       isAdventure:false,isEndgame:false,progress:50,goal:50,progressLabel:'50',goalLabel:'50',
       fraction:1,complete:true,claimed:false,canClaim:true,automaticallyAwarded:false,coinReward:250,pack:'Common'},
-    {id:'manor-500',name:'After Dark',description:'Play 500 paid spins in Midnight Manor.',category:'Midnight Manor',
+    {id:'manor-500',name:'After Dark',description:'Play 500 paid spins in The Hollow Manor.',category:'The Hollow Manor',
       isAdventure:false,isEndgame:false,progress:180,goal:500,progressLabel:'180',goalLabel:'500',
       fraction:.36,complete:false,claimed:false,canClaim:false,automaticallyAwarded:false,coinReward:500,pack:null},
     {id:'bj-1000',name:'Master Dealer',description:'Play 1000 rounds.',category:'Blackjack',
@@ -230,7 +230,7 @@ export const previewStatistics:StatisticsSnapshot={
   overview:{net:'+$1,230.00',netPositive:true,wagered:'$14,000.00',slotSpins:'592',playtime:'14h 20m',rounds:'59',loungeCompletions:'22',gamesTracked:2},
   games:[{id:'blackjack',title:'Blackjack',category:'tables',net:'+$300.00',positive:true,metrics:[
     {label:'Rounds',value:'59'},{label:'Hands',value:'60'},{label:'Hand win rate',value:'47.5%'},{label:'Biggest round win',value:'$320.00'}]},
-  {id:'midnight-manor',title:'Midnight Manor',category:'slots',net:'+$930.00',positive:true,metrics:[
+  {id:'midnight-manor',title:'The Hollow Manor',category:'slots',net:'+$930.00',positive:true,metrics:[
     {label:'Paid spins',value:'592'},{label:'Free spins',value:'42'},{label:'Total wagered',value:'$12,000.00'}]}],
   session:{rounds:'3',hands:'3',playtime:'19m',won:'2',lost:'1',pushes:'0',wagered:'$120.00',net:'+$30.00',blackjacks:'0',bestStreak:'2'},
   tables:[{name:'Velvet Table',hands:'48',net:'+$300.00',positive:true,rounds:'42',winRate:'50.0%'}],

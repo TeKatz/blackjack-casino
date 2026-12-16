@@ -63,7 +63,7 @@ export function ChessScreen({state:s,language,commands:c,animations}:{state:Ches
  const start=()=>{if(s.hasSaved)setConfirm('new');else c.send('chess.new',{difficulty});};
  const metrics=<div className="chess-metrics"><span><small>{l('Played','Partien')}</small><b>{s.games}</b></span><span><small>{l('Wins','Siege')}</small><b>{s.wins}</b></span><span><small>{l('Draws','Remis')}</small><b>{s.draws}</b></span><span><small>Mastery</small><b>{s.mastery} MP</b></span></div>;
  return <section className="chess-room" data-screen={s.screen} data-testid="midnight-chess" data-motion={animations}>
-  <header className="chess-heading"><div><small>THE MIDNIGHT CLUB · STRATEGY</small><h1>Midnight Chess</h1><p>{l('Every move is a decision.','Jeder Zug ist eine Entscheidung.')}</p></div><div className="chess-seal"><ChessPiece variant={s.pieceVariant} piece="N"/></div></header>
+  <header className="chess-heading"><div><small>THE MIDNIGHT CLUB · STRATEGY</small><h1>Chess</h1><p>{l('Every move is a decision.','Jeder Zug ist eine Entscheidung.')}</p></div><div className="chess-seal"><ChessPiece variant={s.pieceVariant} piece="N"/></div></header>
   {s.screen==='menu'?<div className="chess-menu-layout">
    <div className="chess-menu-art"><LoungePreview id="chess" format="featured"/><div><small>THE STRATEGY CHAMBER</small><h2>{l('Think ahead.','Denke voraus.')}</h2><p>{l('Classic chess. Offline. No stakes.','Klassisches Schach. Offline. Ohne Einsatz.')}</p></div></div>
    <div className="chess-panel chess-menu-actions">{metrics}

@@ -87,7 +87,7 @@ export function NonogramScreen({state,language,pending,acknowledged=0,error,comm
  const tools=<div className="nonogram-tools" role="group" aria-label={de?'Werkzeuge':'Tools'}>
      {([1,2,0] as const).map((value,i)=><button type="button" key={value} aria-pressed={tool===value} onClick={()=>setTool(value)}><span className={'nonogram-tool-icon tool-'+value}>{value===1?'■':value===2?'×':'◇'}</span>{value===1?(de?'Füllen':'Fill'):value===2?(de?'Markieren':'Cross'):(de?'Radieren':'Erase')}<kbd>{i+1}</kbd></button>)}
     </div>;
- const header=<header className="studio-head nonogram-head"><div><small>THE MIDNIGHT CLUB · PIXEL ATELIER</small><h1>Midnight Nonograms</h1>
+ const header=<header className="studio-head nonogram-head"><div><small>THE MIDNIGHT CLUB · PIXEL ATELIER</small><h1>Nonograms</h1>
    <p>{de?'Ein Bild entsteht aus Logik. Entschlüssele die Zahlen an den Rändern.':'A picture built from logic. Decode the numbers along the edges.'}</p></div>
    <div className="studio-tally"><strong>{state.completed.length}/{state.total}</strong><span>{de?'Gelöst':'Solved'}</span></div></header>;
  if(state.screen==='menu')return <section className="nonogram-cabinet nonogram-library" data-studio-mode="nonograms" data-studio-screen="menu" aria-busy={pending}>
@@ -110,7 +110,7 @@ export function NonogramScreen({state,language,pending,acknowledged=0,error,comm
   {header}
   <div className="nonogram-layout">
    <aside className="nonogram-side">
-    {dense&&<div className="nonogram-dense-brand"><small>THE MIDNIGHT CLUB · PIXEL ATELIER</small><h1>Midnight Nonograms</h1><span>{state.completed.length}/{state.total} {de?'Gelöst':'Solved'}</span></div>}
+    {dense&&<div className="nonogram-dense-brand"><small>THE MIDNIGHT CLUB · PIXEL ATELIER</small><h1>Nonograms</h1><span>{state.completed.length}/{state.total} {de?'Gelöst':'Solved'}</span></div>}
     <div className="nonogram-identity"><small>{de?'SAMMLUNG':'COLLECTION'} {Math.floor(state.level/5)+1} / 5</small><h2>{names[Math.floor(state.level/5)]}</h2><span>{de?'Level':'Level'} {levelName(state.level)} · {n} × {n}</span></div>
     <div className="nonogram-line-progress"><div><span>{de?'Passende Linien':'Matching lines'}</span><b>{matched}/{n*2}</b></div><div className="nonogram-progress-track" role="progressbar" aria-label={de?'Passende Linien':'Matching lines'} aria-valuemin={0} aria-valuemax={n*2} aria-valuenow={matched}><span style={{width:100*matched/(n*2)+'%'}}/></div></div>
     <div className="nonogram-metrics"><div><small>{de?'Züge':'Moves'}</small><strong>{state.moves}</strong></div><div><small>{de?'Hinweise':'Hints'}</small><strong>{state.hints}</strong></div><div><small>{de?'Gefüllt':'Filled'}</small><strong>{filled}</strong></div><div><small>{de?'Felder':'Cells'}</small><strong>{n*n}</strong></div></div>

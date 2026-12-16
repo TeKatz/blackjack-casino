@@ -27,7 +27,7 @@ export function PinballScreen(props:Props){
  const de=props.language==='de',tr=(en:string,ger:string)=>de?ger:en;
  if(selected)return <PinballTable key={selected} {...props} tableId={selected} best={records.current[selected]} onBest={value=>{records.current[selected]=Math.max(records.current[selected],value);}} onExit={()=>setSelected(null)}/>;
  return <section className="pinball-screen pinball-selection" data-motion={props.animations}>
-  <header className="pinball-title"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.4</small><h1>Midnight Pinball</h1><p>{tr('Choose your machine','Wähle deinen Flipper')}</p></div><button onClick={props.onExit}>← Chill Lounge</button></header>
+  <header className="pinball-title"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.4</small><h1>Pinball Works</h1><p>{tr('Choose your machine','Wähle deinen Flipper')}</p></div><button onClick={props.onExit}>← Chill Lounge</button></header>
   <div className="pinball-select-grid">{(['foundry','overdrive'] as const).map((id,i)=><button key={id} type="button" className="pinball-select-card" data-pinball-table={id} onClick={()=>setSelected(id)}>
    <div className="pinball-select-art"><TablePreview id={id}/><span>0{i+1} / {id==='foundry'?'INDUSTRIAL':'WIDE BODY'}</span></div>
    <div className="pinball-select-copy"><h2>{tableNames[id]}</h2><p>{id==='foundry'?tr('Classic portrait cabinet · 3 bumpers · 5 targets','Klassischer Hochformattisch · 3 Bumper · 5 Ziele'):tr('Overclock circuit · 13 bumpers · 6 side boosters','Overclock Circuit · 13 Bumper · 6 Seitenbooster')}</p><span>{tr('Session best','Sitzungsrekord')}: {records.current[id].toLocaleString(props.language)}</span><b>{tr('Play table','Tisch spielen')} →</b></div>
@@ -73,7 +73,7 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
     const instance=new Application();
     await instance.init({backgroundAlpha:0,antialias:true,resolution:Math.min(window.devicePixelRatio||1,2),autoDensity:true,preference:'webgl'});
     if(cancelled){instance.destroy(true,{children:true});return;}
-    app=instance;host.appendChild(instance.canvas);instance.canvas.setAttribute('aria-label','Midnight Pinball playfield');
+    app=instance;host.appendChild(instance.canvas);instance.canvas.setAttribute('aria-label','Pinball Works playfield');
     const root=new Container(),board=new Container();instance.stage.addChild(root);root.addChild(board);board.position.set(25,25);
     const playfieldTexture=Texture.from(wide?overdrivePlayfield():foundryPlayfield()),flipperTexture=Texture.from(wide?overdriveFlipper():foundryFlipper()),ballTexture=Texture.from(foundryBall());
     textures.push(playfieldTexture,flipperTexture,ballTexture);
@@ -239,7 +239,7 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
  const release=(action:keyof Input)=>{touch.current[action]=false;reconcile();};
  const control=(action:keyof Input,label:string,hint:string,active:boolean)=><button type="button" className="pinball-control" data-active={active} disabled={paused||status!=='ready'} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);press(action);}} onPointerUp={e=>{release(action);if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}} onPointerCancel={()=>release(action)} onLostPointerCapture={()=>release(action)}><strong>{label}</strong><small>{hint}</small></button>;
  return <section className={"pinball-screen"+(wide?" pinball-wide":"")} data-table={tableId} data-target-count={targets.length} data-signal={wide?info.signal:undefined} data-chain={wide&&info.chain>=4?'charged':undefined} data-boost={wide?info.boostEnergy:undefined} data-motion={animations} data-pinball-render={status}>
-  {!wide&&<header className="pinball-title"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.4</small><h1>Midnight Pinball</h1><p>{tr('The Foundry · Industrial series','The Foundry · Industrial Series')}</p></div><div className="pinball-status"><i data-ready={info.ready}/>{paused?tr('Paused','Pausiert'):info.ready?tr('Ready to launch','Abschussbereit'):tr('Ball in play','Kugel im Spiel')}</div></header>}
+  {!wide&&<header className="pinball-title"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.4</small><h1>Pinball Works</h1><p>{tr('The Foundry · Industrial series','The Foundry · Industrial Series')}</p></div><div className="pinball-status"><i data-ready={info.ready}/>{paused?tr('Paused','Pausiert'):info.ready?tr('Ready to launch','Abschussbereit'):tr('Ball in play','Kugel im Spiel')}</div></header>}
   {wide&&<header className="pinball-wide-hud">
     <div className="pinball-wide-brand"><small>02 · MIDNIGHT CIRCUIT</small><h1>OVERDRIVE</h1><span>{paused?tr('Paused','Pausiert'):info.ready?tr('Ready to launch','Abschussbereit'):tr('Ball in play','Kugel im Spiel')}</span></div>
     <div className="pinball-display" data-active={info.gain>0}><span>{tr('SCORE','PUNKTE')}</span><strong>{info.score.toLocaleString(language)}</strong><div className="pinball-score-gain" data-active={info.gain>0}>{info.gain>0?'+'+info.gain.toLocaleString(language):' '}</div></div>

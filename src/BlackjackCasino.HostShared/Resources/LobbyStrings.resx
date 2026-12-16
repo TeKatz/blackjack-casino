@@ -34,7 +34,7 @@
   <data name="Lobby.Empire.Subtitle" xml:space="preserve"><value>Your name above the door</value></data>
   <data name="Lobby.Empire.Description" xml:space="preserve"><value>Stack chips, grow your casino with evolving buildings and unlock lasting progress.</value></data>
   <data name="Lobby.Chill.Subtitle" xml:space="preserve"><value>A quieter corner</value></data>
-  <data name="Lobby.Chill.Description" xml:space="preserve"><value>Offline games at your own pace. Settle into Sudoku or Midnight Solitaire — no wagers, no rush.</value></data>
+  <data name="Lobby.Chill.Description" xml:space="preserve"><value>Offline games at your own pace. Settle into Sudoku or Solitaire Collection — no wagers, no rush.</value></data>
   <data name="Lobby.Dice.Subtitle" xml:space="preserve"><value>The dice lounge</value></data>
   <data name="Lobby.Dice.Description" xml:space="preserve"><value>Five dice and your score sheet. Play solo or join a casino table with three AI opponents.</value></data>
   <data name="Lobby.FinishHand" xml:space="preserve"><value>Finish your hand before returning to the lobby.</value></data>
@@ -42,5 +42,5 @@
   <data name="Lobby.Mode.Reels" xml:space="preserve"><value>Midnight Reels · classic slots</value></data>
   <data name="Lobby.Mode.NeonVault" xml:space="preserve"><value>Neon Vault · high roller slots</value></data>
   <data name="Lobby.Mode.NineLives" xml:space="preserve"><value>Nine Lives · high risk slots</value></data>
-  <data name="Lobby.Mode.Manor" xml:space="preserve"><value>Midnight Manor · video slots</value></data>
+  <data name="Lobby.Mode.Manor" xml:space="preserve"><value>The Hollow Manor · video slots</value></data>
 </root>

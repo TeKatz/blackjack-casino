@@ -25,11 +25,11 @@
 
 | Area | Experiences in Development |
 | --- | --- |
-| Casino floor | Blackjack, Roulette, Texas Hold'em, Midnight Dice, Scratchcards |
-| Original slots | Midnight Reels, Midnight Manor, Sunset Ruby, Neon Vault, Nine Lives |
-| Adventures | Midnight Gambit, Midnight Hotline (ASTER), Midnight Valley |
-| Strategy and management | Midnight Merge, Casino Empire, Midnight Bastion |
-| Arcade & Chill Lounge | Skill games, Midnight Jewels, Chess, Sudoku, Solitaire, Mahjong, Nonograms, Jigsaw and more |
+| Casino floor | Blackjack, Roulette, Texas Hold'em, Fivefold Dice, Scratchcards |
+| Original slots | Midnight Reels, The Hollow Manor, Sunset Ruby, Neon Vault, Nine Lives |
+| Adventures | Midnight Gambit, ASTER: Night Shift (ASTER), Willowbrook Valley |
+| Strategy and management | Midnight Merge, Casino Empire, Civic Horizon, Iron Bastion |
+| Arcade & Chill Lounge | Skill games, Royal Jewels, Chess, Sudoku, Solitaire, Mahjong, Nonograms, Jigsaw and more |
 
 Discover [game guides and systems](https://github.com/TeKatz/blackjack-casino/blob/dev/docs/index.md).
 

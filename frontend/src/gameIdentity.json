@@ -1,0 +1,564 @@
+[
+  {
+    "id": "blackjack",
+    "displayName": {
+      "en": "Blackjack",
+      "de": "Blackjack"
+    },
+    "category": "casino",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "roulette",
+    "displayName": {
+      "en": "Roulette",
+      "de": "Roulette"
+    },
+    "category": "casino",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "texas-holdem",
+    "displayName": {
+      "en": "Texas Hold'em",
+      "de": "Texas Hold'em"
+    },
+    "category": "casino",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "kniffel",
+    "displayName": {
+      "en": "Fivefold Dice",
+      "de": "Fivefold Dice"
+    },
+    "category": "casino",
+    "legacyNames": [
+      "Midnight Dice"
+    ],
+    "routeAliases": [
+      "midnight-dice"
+    ]
+  },
+  {
+    "id": "scratchcards",
+    "displayName": {
+      "en": "Scratchcards",
+      "de": "Rubbellose"
+    },
+    "category": "casino",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "midnight-reels",
+    "displayName": {
+      "en": "Midnight Reels",
+      "de": "Midnight Reels"
+    },
+    "category": "slots",
+    "legacyNames": [],
+    "routeAliases": [
+      "reels"
+    ]
+  },
+  {
+    "id": "nine-lives",
+    "displayName": {
+      "en": "Nine Lives",
+      "de": "Nine Lives"
+    },
+    "category": "slots",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "indian-ruby",
+    "displayName": {
+      "en": "Sunset Ruby",
+      "de": "Sunset Ruby"
+    },
+    "category": "slots",
+    "legacyNames": [
+      "Indian Ruby"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "neon-vault",
+    "displayName": {
+      "en": "Neon Vault",
+      "de": "Neon Vault"
+    },
+    "category": "slots",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "midnight-manor",
+    "displayName": {
+      "en": "The Hollow Manor",
+      "de": "The Hollow Manor"
+    },
+    "category": "slots",
+    "legacyNames": [
+      "Midnight Manor"
+    ],
+    "routeAliases": [
+      "manor"
+    ]
+  },
+  {
+    "id": "midnight-gambit",
+    "displayName": {
+      "en": "Midnight Gambit",
+      "de": "Midnight Gambit"
+    },
+    "category": "adventure",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "midnight-hotline",
+    "displayName": {
+      "en": "ASTER: Night Shift",
+      "de": "ASTER: Night Shift"
+    },
+    "category": "adventure",
+    "legacyNames": [
+      "Midnight Hotline"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "midnight-valley",
+    "displayName": {
+      "en": "Willowbrook Valley",
+      "de": "Willowbrook Valley"
+    },
+    "category": "development",
+    "legacyNames": [
+      "Midnight Valley"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "midnight-district",
+    "displayName": {
+      "en": "Civic Horizon",
+      "de": "Civic Horizon"
+    },
+    "category": "management",
+    "legacyNames": [
+      "Midnight District"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "casino-empire",
+    "displayName": {
+      "en": "Casino Empire",
+      "de": "Casino Empire"
+    },
+    "category": "management",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "midnight-merge",
+    "displayName": {
+      "en": "Midnight Merge",
+      "de": "Midnight Merge"
+    },
+    "category": "management",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "sudoku",
+    "displayName": {
+      "en": "Sudoku",
+      "de": "Sudoku"
+    },
+    "category": "lounge",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "solitaire",
+    "displayName": {
+      "en": "Solitaire Collection",
+      "de": "Solitaire Collection"
+    },
+    "category": "lounge",
+    "legacyNames": [
+      "Midnight Solitaire"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "word-search",
+    "displayName": {
+      "en": "Word Search",
+      "de": "Wortsuche"
+    },
+    "category": "lounge",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "memory",
+    "displayName": {
+      "en": "Memory",
+      "de": "Memory"
+    },
+    "category": "lounge",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "jigsaw",
+    "displayName": {
+      "en": "Jigsaw Puzzle",
+      "de": "Puzzle"
+    },
+    "category": "lounge",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "tales-backroom",
+    "displayName": {
+      "en": "Tales from the Backroom",
+      "de": "Tales from the Backroom"
+    },
+    "category": "lounge",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "tower-defense",
+    "displayName": {
+      "en": "Iron Bastion",
+      "de": "Iron Bastion"
+    },
+    "category": "lounge",
+    "legacyNames": [
+      "Midnight Bastion"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "minesweeper",
+    "displayName": {
+      "en": "Minefield",
+      "de": "Minefield"
+    },
+    "category": "lounge",
+    "legacyNames": [
+      "Midnight Sweep"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "nonograms",
+    "displayName": {
+      "en": "Nonograms",
+      "de": "Nonograms"
+    },
+    "category": "lounge",
+    "legacyNames": [
+      "Midnight Nonograms"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "mahjong",
+    "displayName": {
+      "en": "Mahjong Garden",
+      "de": "Mahjong Garden"
+    },
+    "category": "lounge",
+    "legacyNames": [
+      "Midnight Mahjong"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "chess",
+    "displayName": {
+      "en": "Chess",
+      "de": "Chess"
+    },
+    "category": "lounge",
+    "legacyNames": [
+      "Midnight Chess"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "jewels",
+    "displayName": {
+      "en": "Royal Jewels",
+      "de": "Royal Jewels"
+    },
+    "category": "lounge",
+    "legacyNames": [
+      "Midnight Jewels"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "billiards",
+    "displayName": {
+      "en": "Velvet Billiards",
+      "de": "Velvet Billiards"
+    },
+    "category": "lounge",
+    "legacyNames": [
+      "Midnight Billiards"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "singularity",
+    "displayName": {
+      "en": "Singularity",
+      "de": "Singularity"
+    },
+    "category": "development",
+    "legacyNames": [
+      "Midnight Singularity"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "pinball",
+    "displayName": {
+      "en": "Pinball Works",
+      "de": "Pinball Works"
+    },
+    "category": "development",
+    "legacyNames": [
+      "Midnight Pinball"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "midnight-wings",
+    "displayName": {
+      "en": "Skybound",
+      "de": "Skybound"
+    },
+    "category": "arcade",
+    "legacyNames": [
+      "Midnight Wings"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "cave-escape",
+    "displayName": {
+      "en": "Cave Escape",
+      "de": "Cave Escape"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "hexagon-hell",
+    "displayName": {
+      "en": "Hexagon Hell",
+      "de": "Hexagon Hell"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "perfect-stack",
+    "displayName": {
+      "en": "Perfect Stack",
+      "de": "Perfect Stack"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "spike-rush",
+    "displayName": {
+      "en": "Spike Rush",
+      "de": "Spike Rush"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "blade-timing",
+    "displayName": {
+      "en": "Blade Timing",
+      "de": "Blade Timing"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "bullet-storm",
+    "displayName": {
+      "en": "Bullet Storm",
+      "de": "Bullet Storm"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "neon-breaker",
+    "displayName": {
+      "en": "Neon Breaker",
+      "de": "Neon Breaker"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "death-snake",
+    "displayName": {
+      "en": "Death Snake",
+      "de": "Death Snake"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "endless-ascent",
+    "displayName": {
+      "en": "Endless Ascent",
+      "de": "Endless Ascent"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "midnight-beats",
+    "displayName": {
+      "en": "Pulsewave",
+      "de": "Pulsewave"
+    },
+    "category": "arcade",
+    "legacyNames": [
+      "Midnight Beats"
+    ],
+    "routeAliases": []
+  },
+  {
+    "id": "phantom-hook",
+    "displayName": {
+      "en": "Phantom Hook",
+      "de": "Phantom Hook"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "neon-drift",
+    "displayName": {
+      "en": "Neon Drift",
+      "de": "Neon Drift"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "gravity-chamber",
+    "displayName": {
+      "en": "Gravity Chamber",
+      "de": "Gravity Chamber"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "echo-sequence",
+    "displayName": {
+      "en": "Echo Sequence",
+      "de": "Echo Sequence"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "prism-lock",
+    "displayName": {
+      "en": "Prism Lock",
+      "de": "Prism Lock"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "meteor-miner",
+    "displayName": {
+      "en": "Meteor Miner",
+      "de": "Meteor Miner"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "circuit-rush",
+    "displayName": {
+      "en": "Circuit Rush",
+      "de": "Circuit Rush"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "shadow-heist",
+    "displayName": {
+      "en": "Shadow Heist",
+      "de": "Shadow Heist"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "pulse-perfect",
+    "displayName": {
+      "en": "Pulse Perfect",
+      "de": "Pulse Perfect"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
+    "id": "neon-blocks",
+    "displayName": {
+      "en": "Neon Blocks",
+      "de": "Neon Blocks"
+    },
+    "category": "arcade",
+    "legacyNames": [],
+    "routeAliases": []
+  }
+]

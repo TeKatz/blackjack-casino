@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lobby",
+    "lounge",
+    "arcade",
+    "dice",
+    "manor",
+    "hotline",
+    "valley",
+    "district"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "A distinct identity for every game",
+      "titleDe": "Eine eigene Identität für jedes Spiel",
+      "description": "Seventeen games receive independent display names. A shared game identity catalog connects lobby, library, Mastery and Arcade challenges. Existing saves, progression and technical identifiers are retained.",
+      "descriptionDe": "Siebzehn Spiele erhalten eigenständige Anzeigenamen. Ein gemeinsamer Namenskatalog verbindet Lobby, Bibliothek, Mastery und Arcade-Challenges. Spielstände, Fortschritt und technische IDs bleiben erhalten."
+    }
+  ]
+}

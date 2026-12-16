@@ -165,13 +165,13 @@
   <data name="Challenge.merge-area-1.Name" xml:space="preserve"><value>Grand Reopening</value></data>
   <data name="Challenge.merge-area-1.Description" xml:space="preserve"><value>Fully restore your first Midnight Club area.</value></data>
   <data name="Challenge.dice-game-1.Name" xml:space="preserve"><value>First Sheet</value></data>
-  <data name="Challenge.dice-game-1.Description" xml:space="preserve"><value>Complete a Midnight Dice game in either mode.</value></data>
+  <data name="Challenge.dice-game-1.Description" xml:space="preserve"><value>Complete a Fivefold Dice game in either mode.</value></data>
   <data name="Challenge.dice-games-10.Name" xml:space="preserve"><value>Dice Lounge Regular</value></data>
-  <data name="Challenge.dice-games-10.Description" xml:space="preserve"><value>Complete 10 Midnight Dice games.</value></data>
+  <data name="Challenge.dice-games-10.Description" xml:space="preserve"><value>Complete 10 Fivefold Dice games.</value></data>
   <data name="Challenge.dice-games-50.Name" xml:space="preserve"><value>A Stack of Sheets</value></data>
-  <data name="Challenge.dice-games-50.Description" xml:space="preserve"><value>Complete 50 Midnight Dice games.</value></data>
+  <data name="Challenge.dice-games-50.Description" xml:space="preserve"><value>Complete 50 Fivefold Dice games.</value></data>
   <data name="Challenge.dice-games-250.Name" xml:space="preserve"><value>The Long Roll</value></data>
-  <data name="Challenge.dice-games-250.Description" xml:space="preserve"><value>Complete 250 Midnight Dice games.</value></data>
+  <data name="Challenge.dice-games-250.Description" xml:space="preserve"><value>Complete 250 Fivefold Dice games.</value></data>
   <data name="Challenge.dice-score-200.Name" xml:space="preserve"><value>Finding Your Rhythm</value></data>
   <data name="Challenge.dice-score-200.Description" xml:space="preserve"><value>Score at least 200 points in one game.</value></data>
   <data name="Challenge.dice-score-250.Name" xml:space="preserve"><value>A Beautiful Sheet</value></data>
@@ -205,9 +205,9 @@
   <data name="Challenge.dice-payout-100000.Name" xml:space="preserve"><value>A Golden Sheet</value></data>
   <data name="Challenge.dice-payout-100000.Description" xml:space="preserve"><value>Receive at least $100,000 from one casino dice table.</value></data>
   <data name="Challenge.dice-games-25.Name" xml:space="preserve"><value>Evening Ritual</value></data>
-  <data name="Challenge.dice-games-25.Description" xml:space="preserve"><value>Complete 25 Midnight Dice games.</value></data>
+  <data name="Challenge.dice-games-25.Description" xml:space="preserve"><value>Complete 25 Fivefold Dice games.</value></data>
   <data name="Challenge.dice-games-100.Name" xml:space="preserve"><value>Hundred Sheets</value></data>
-  <data name="Challenge.dice-games-100.Description" xml:space="preserve"><value>Complete 100 Midnight Dice games.</value></data>
+  <data name="Challenge.dice-games-100.Description" xml:space="preserve"><value>Complete 100 Fivefold Dice games.</value></data>
   <data name="Challenge.dice-score-275.Name" xml:space="preserve"><value>Almost Perfect</value></data>
   <data name="Challenge.dice-score-275.Description" xml:space="preserve"><value>Score at least 275 points in one game.</value></data>
   <data name="Challenge.dice-bonus-10.Name" xml:space="preserve"><value>Above Average</value></data>
@@ -295,9 +295,9 @@
   <data name="Challenge.reels-spins-1500.Name" xml:space="preserve"><value>Mechanical Memory</value></data>
   <data name="Challenge.reels-spins-1500.Description" xml:space="preserve"><value>Play 1,500 Midnight Reels spins.</value></data>
   <data name="Challenge.manor-spins-25.Name" xml:space="preserve"><value>Invitation Accepted</value></data>
-  <data name="Challenge.manor-spins-25.Description" xml:space="preserve"><value>Play 25 Midnight Manor paid spins.</value></data>
+  <data name="Challenge.manor-spins-25.Description" xml:space="preserve"><value>Play 25 The Hollow Manor paid spins.</value></data>
   <data name="Challenge.manor-spins-100.Name" xml:space="preserve"><value>The House Knows You</value></data>
-  <data name="Challenge.manor-spins-100.Description" xml:space="preserve"><value>Play 100 Midnight Manor paid spins.</value></data>
+  <data name="Challenge.manor-spins-100.Description" xml:space="preserve"><value>Play 100 The Hollow Manor paid spins.</value></data>
   <data name="Challenge.manor-free-50.Name" xml:space="preserve"><value>Haunted Night</value></data>
   <data name="Challenge.manor-free-50.Description" xml:space="preserve"><value>Play 50 Manor Free Spins.</value></data>
   <data name="Challenge.manor-free-sessions-5.Name" xml:space="preserve"><value>Moonlit</value></data>
@@ -373,7 +373,7 @@
   <data name="Challenge.reels-wager-1000000.Name" xml:space="preserve"><value>Reel Institution</value></data>
   <data name="Challenge.reels-wager-1000000.Description" xml:space="preserve"><value>Wager $1,000,000 on separately tracked Midnight Reels spins.</value></data>
   <data name="Challenge.manor-spins-10000.Name" xml:space="preserve"><value>Permanent Resident</value></data>
-  <data name="Challenge.manor-spins-10000.Description" xml:space="preserve"><value>Play 10,000 Midnight Manor paid spins.</value></data>
+  <data name="Challenge.manor-spins-10000.Description" xml:space="preserve"><value>Play 10,000 The Hollow Manor paid spins.</value></data>
   <data name="Challenge.manor-free-5000.Name" xml:space="preserve"><value>Endless Haunted Night</value></data>
   <data name="Challenge.manor-free-5000.Description" xml:space="preserve"><value>Play 5,000 Manor free spins.</value></data>
   <data name="Challenge.manor-exits-100.Name" xml:space="preserve"><value>Master of the Gate</value></data>
@@ -413,7 +413,7 @@
   <data name="Challenge.prestige-10.Name" xml:space="preserve"><value>Eternal High Roller</value></data>
   <data name="Challenge.prestige-10.Description" xml:space="preserve"><value>Reach Prestige 10.</value></data>
   <data name="Challenge.solitaire-first.Name" xml:space="preserve"><value>First Shuffle</value></data>
-  <data name="Challenge.solitaire-first.Description" xml:space="preserve"><value>Win your first Midnight Solitaire game.</value></data>
+  <data name="Challenge.solitaire-first.Description" xml:space="preserve"><value>Win your first Solitaire Collection game.</value></data>
   <data name="Challenge.solitaire-10.Name" xml:space="preserve"><value>A Quiet Hand</value></data>
   <data name="Challenge.solitaire-10.Description" xml:space="preserve"><value>Win 10 Solitaire games.</value></data>
   <data name="Challenge.solitaire-25.Name" xml:space="preserve"><value>Cards After Dark</value></data>

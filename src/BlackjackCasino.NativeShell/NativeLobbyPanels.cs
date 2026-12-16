@@ -46,30 +46,30 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
 
     private static string RecordCategory(ChallengeCategory category) => category switch
     {
-        ChallengeCategory.MidnightDice => "Midnight Dice",
-        ChallengeCategory.MidnightReels => "Midnight Reels",
-        ChallengeCategory.MidnightManor => "Midnight Manor",
-        ChallengeCategory.NeonVault => "Neon Vault",
-        ChallengeCategory.NineLives => "Nine Lives",
-        ChallengeCategory.MidnightMerge => "Midnight Merge",
-        ChallengeCategory.WordSearch => "Word Search",
+        ChallengeCategory.MidnightDice => GameIdentityCatalog.Name("kniffel"),
+        ChallengeCategory.MidnightReels => GameIdentityCatalog.Name("midnight-reels"),
+        ChallengeCategory.MidnightManor => GameIdentityCatalog.Name("midnight-manor"),
+        ChallengeCategory.NeonVault => GameIdentityCatalog.Name("neon-vault"),
+        ChallengeCategory.NineLives => GameIdentityCatalog.Name("nine-lives"),
+        ChallengeCategory.MidnightMerge => GameIdentityCatalog.Name("midnight-merge"),
+        ChallengeCategory.WordSearch => GameIdentityCatalog.Name("word-search"),
         ChallengeCategory.Solitaire => "Solitaire",
-        ChallengeCategory.TowerDefense => "Midnight Bastion",
-        ChallengeCategory.Minesweeper => "Midnight Sweep",
-        ChallengeCategory.Chess => "Midnight Chess",
-        ChallengeCategory.Jewels => "Midnight Jewels",
-        ChallengeCategory.MidnightDistrict => "Midnight District",
-        ChallengeCategory.Billiards => "Midnight Billiards",
-        ChallengeCategory.Mahjong => "Midnight Mahjong",
-        ChallengeCategory.Nonograms => "Midnight Nonograms",
-        ChallengeCategory.Poker => "Texas Hold'em",
+        ChallengeCategory.TowerDefense => GameIdentityCatalog.Name("tower-defense"),
+        ChallengeCategory.Minesweeper => GameIdentityCatalog.Name("minesweeper"),
+        ChallengeCategory.Chess => GameIdentityCatalog.Name("chess"),
+        ChallengeCategory.Jewels => GameIdentityCatalog.Name("jewels"),
+        ChallengeCategory.MidnightDistrict => GameIdentityCatalog.Name("midnight-district"),
+        ChallengeCategory.Billiards => GameIdentityCatalog.Name("billiards"),
+        ChallengeCategory.Mahjong => GameIdentityCatalog.Name("mahjong"),
+        ChallengeCategory.Nonograms => GameIdentityCatalog.Name("nonograms"),
+        ChallengeCategory.Poker => GameIdentityCatalog.Name("texas-holdem"),
         ChallengeCategory.Arcade => "Arcade Games",
-        ChallengeCategory.SunsetRuby => "Sunset Ruby",
-        ChallengeCategory.CasinoEmpire => "Casino Empire",
+        ChallengeCategory.SunsetRuby => GameIdentityCatalog.Name("indian-ruby"),
+        ChallengeCategory.CasinoEmpire => GameIdentityCatalog.Name("casino-empire"),
         ChallengeCategory.MidnightDescent => "Legacy achievements",
-        ChallengeCategory.MidnightGambit => "Midnight Gambit",
+        ChallengeCategory.MidnightGambit => GameIdentityCatalog.Name("midnight-gambit"),
         ChallengeCategory.Collection => "Collection Album",
-        ChallengeCategory.Scratchcards => "Scratchcards",
+        ChallengeCategory.Scratchcards => GameIdentityCatalog.Name("scratchcards"),
         _ => category.ToString(),
     };
 
@@ -191,12 +191,12 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         };
         object Game(string id, string title, string category, decimal gameNet, params object[] metrics) => new
         {
-            Id = id, Title = title, Category = category,
+            Id = id, Title = GameIdentityCatalog.Name(id, fallback: title), Category = category,
             Net = RecordNet(gameNet), Positive = gameNet >= 0, Metrics = metrics,
         };
         object Activity(string id, string title, params object[] metrics) => new
         {
-            Id = id, Title = title, Category = "relaxed", Net = (string?)null,
+            Id = id, Title = GameIdentityCatalog.Name(id, fallback: title), Category = "relaxed", Net = (string?)null,
             Positive = true, Metrics = metrics,
         };
 
@@ -214,7 +214,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 RecordMetric("Best win streak", RecordNumber(blackjack.BestWinStreak)),
                 RecordMetric("Surrenders / insurance", $"{blackjack.Surrenders:N0} / {blackjack.InsuranceTaken:N0}"),
                 RecordMetric("Double wins", RecordNumber(blackjack.DoubleWins))),
-            Game("midnight-dice", "Midnight Dice", "tables", dice.NetProfit,
+            Game("midnight-dice", "Fivefold Dice", "tables", dice.NetProfit,
                 RecordMetric("Completed games", RecordNumber(dice.CompletedGames)),
                 RecordMetric("Casual / casino", $"{Math.Max(0, dice.CompletedGames - dice.CasinoGamesCompleted):N0} / {dice.CasinoGamesCompleted:N0}"),
                 RecordMetric("Best / average score", dice.CompletedGames == 0 ? "—" : $"{dice.BestScore:N0} / {(double)dice.TotalScore / dice.CompletedGames:0.0}"),
@@ -259,7 +259,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 RecordMetric("Completed puzzles", RecordNumber(variants.MiniCompleted)),
                 RecordMetric("4×4 / 6×6 solved", $"{variants.Mini4Completed:N0} / {variants.Mini6Completed:N0}"),
                 RecordMetric("Variant completed total", RecordNumber(variants.CompletedPuzzles))),
-            Activity("solitaire", "Midnight Solitaire",
+            Activity("solitaire", "Solitaire Collection",
                 RecordMetric("Games started", RecordNumber(solitaire.GamesStarted)),
                 RecordMetric("Games won", RecordNumber(solitaire.Wins)),
                 RecordMetric("Win rate", RecordPercent(solitaire.Wins, solitaire.GamesStarted)),
@@ -303,7 +303,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 RecordMetric("Milestones reached", RecordNumber(merge.MilestonesReached)),
                 RecordMetric("Highest item tier", RecordNumber(merge.HighestTierCreated)),
                 RecordMetric("Items spawned", RecordNumber(merge.ItemsSpawned))),
-            Activity("chess", "Midnight Chess",
+            Activity("chess", "Chess",
                 RecordMetric("Completed matches", RecordNumber(chess.Games)),
                 RecordMetric("Games won", RecordNumber(chess.Wins)),
                 RecordMetric("Games lost", RecordNumber(chess.Losses)),
@@ -315,7 +315,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 RecordMetric("Pieces captured", RecordNumber(chess.Captures)),
                 RecordMetric("Castling moves", RecordNumber(chess.Castles)),
                 RecordMetric("Pawn promotions", RecordNumber(chess.Promotions))),
-            Activity("minesweeper", "Midnight Sweep",
+            Activity("minesweeper", "Minefield",
                 RecordMetric("Games won", RecordNumber(sweep.Wins)),
                 RecordMetric("Games lost", RecordNumber(sweep.Losses)),
                 RecordMetric("Win rate", RecordPercent(sweep.Wins, sweep.Wins + sweep.Losses)),
@@ -326,7 +326,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 RecordMetric("Echo scans used", RecordNumber(sweep.ScansUsed)),
                 RecordMetric("Fastest clear", sweep.BestWinSeconds <= 0 ? "—" :
                     RecordDuration(TimeSpan.FromSeconds(sweep.BestWinSeconds)))),
-            Activity("tower-defense", "Midnight Bastion",
+            Activity("tower-defense", "Iron Bastion",
                 RecordMetric("Mastery level", RecordNumber(bastion.Level)),
                 RecordMetric("Maps completed", RecordNumber(bastion.CompletedStages.Count)),
                 RecordMetric("Victories / defeats", $"{bastion.Victories:N0} / {bastion.Defeats:N0}"),
@@ -344,7 +344,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
                 RecordMetric("Encounters won / lost", $"{adventure.EncountersWon:N0} / {adventure.EncountersLost:N0}"),
                 RecordMetric("Blackjack / five-of-a-kind victories", $"{adventure.BlackjackWins:N0} / {adventure.FiveOfAKindWins:N0}")),
             Slot("midnight-reels", "Midnight Reels", reels),
-            Game("midnight-manor", "Midnight Manor", "slots", manor.NetProfit,
+            Game("midnight-manor", "The Hollow Manor", "slots", manor.NetProfit,
                 RecordMetric("Paid spins", RecordNumber(manor.PaidSpins)),
                 RecordMetric("Free spins", RecordNumber(manor.FreeSpins)),
                 RecordMetric("Big wins", RecordNumber(manor.BigWins)),
@@ -396,8 +396,8 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
             });
         }
         foreach (var (id, name, total) in new[] {
-            ("nonograms", "Midnight Nonograms", BlackjackCasino.Core.LoungePuzzles.PuzzleStudio.NonogramCount),
-            ("mahjong", "Midnight Mahjong", BlackjackCasino.Core.LoungePuzzles.PuzzleStudio.MahjongCount) })
+            ("nonograms", "Nonograms", BlackjackCasino.Core.LoungePuzzles.PuzzleStudio.NonogramCount),
+            ("mahjong", "Mahjong Garden", BlackjackCasino.Core.LoungePuzzles.PuzzleStudio.MahjongCount) })
         {
             var progress = runtime.Preferences.LoungePuzzles;
             var runs = progress.Runs.Where(x => x.Key.StartsWith(id + ":", StringComparison.Ordinal)).ToArray();

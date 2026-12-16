@@ -16,7 +16,7 @@ const difficulties=[
 ];
 const labels={
  en:{
- eyebrow:'THE MIDNIGHT CLUB · CHILL LOUNGE',title:'Midnight Sweep',
+ eyebrow:'THE MIDNIGHT CLUB · CHILL LOUNGE',title:'Minefield',
  intro:'Chart the dark. Read the numbers. One false step can extinguish the stars.',
  tagline:'CONSTELLATION SURVEY',choose:'Choose your starfield',
  chooseSub:'Three hand-crafted challenges, each with a guaranteed safe opening.',
@@ -37,7 +37,7 @@ const labels={
  tile:'Tile',hidden:'hidden',revealed:'revealed',flagged:'marked',scanned:'scanned',hazard:'hazard',
  },
  de:{
- eyebrow:'THE MIDNIGHT CLUB · CHILL LOUNGE',title:'Midnight Sweep',
+ eyebrow:'THE MIDNIGHT CLUB · CHILL LOUNGE',title:'Minefield',
  intro:'Kartiere die Dunkelheit. Lies die Zahlen. Ein falscher Schritt kann die Sterne erlöschen lassen.',
  tagline:'STERNENKARTIERUNG',choose:'Wähle dein Sternenfeld',
  chooseSub:'Drei Herausforderungen mit garantiert sicherem ersten Zug.',

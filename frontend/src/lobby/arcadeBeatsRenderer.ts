@@ -171,7 +171,7 @@ function drawFeedback(ctx:Ctx,s:BeatsRun){
 export function drawBeatsRun(ctx:Ctx,s:BeatsRun):void{
  ctx.save();ctx.clearRect(0,0,W,H);
  drawBackdrop(ctx,s);drawHighway(ctx,s);drawNotes(ctx,s);drawFeedback(ctx,s);
- text(ctx,'MIDNIGHT BEATS',25,39,23,'#f9dfac');
+ text(ctx,'PULSEWAVE',25,39,23,'#f9dfac');
  text(ctx,'ENDLESS RHYTHM',27,61,12,'#9de7d8');
  text(ctx,'STAGE '+s.stage,754,37,18,'#eacb9d');
  text(ctx,s.bpm+' BPM',756,60,15,'#a1e7dd');

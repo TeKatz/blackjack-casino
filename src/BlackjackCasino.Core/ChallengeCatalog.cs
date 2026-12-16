@@ -125,7 +125,7 @@ public static class ChallengeCatalog
 {
     private static readonly IReadOnlyList<ChallengeDefinition> Challenges = Array.AsReadOnly(new[]
     {
-        // Midnight Sweep milestones are account-wide and read only committed terminal-run receipts.
+        // Minefield milestones are account-wide and read only committed terminal-run receipts.
         C("sweep-first", ChallengeCategory.Minesweeper, "First Light", "Clear your first midnight minefield.", ChallengeMetric.SweepWins, 1, 75),
         C("sweep-10", ChallengeCategory.Minesweeper, "Night Surveyor", "Clear ten minefields.", ChallengeMetric.SweepWins, 10, 200),
         C("sweep-50", ChallengeCategory.Minesweeper, "Lunar Cartographer", "Clear 50 minefields.", ChallengeMetric.SweepWins, 50, 600),
@@ -196,7 +196,7 @@ public static class ChallengeCatalog
         E("sudoku-expert-50", ChallengeCategory.Sudoku, "Expert's Corner", "Complete 50 Expert Sudokus.", ChallengeMetric.SudokuExpertCompleted, 50, 1500),
         C("sudoku-master-10", ChallengeCategory.Sudoku, "Mindful Master", "Complete 10 Master Sudokus.", ChallengeMetric.SudokuMasterCompleted, 10, 750),
 
-        C("solitaire-first", ChallengeCategory.Solitaire, "First Shuffle", "Win your first Midnight Solitaire game.", ChallengeMetric.SolitaireWins, 1, 75),
+        C("solitaire-first", ChallengeCategory.Solitaire, "First Shuffle", "Win your first Solitaire Collection game.", ChallengeMetric.SolitaireWins, 1, 75),
         C("solitaire-10", ChallengeCategory.Solitaire, "A Quiet Hand", "Win 10 Solitaire games.", ChallengeMetric.SolitaireWins, 10, 175),
         C("solitaire-25", ChallengeCategory.Solitaire, "Cards After Dark", "Win 25 Solitaire games.", ChallengeMetric.SolitaireWins, 25, 300),
         C("solitaire-50", ChallengeCategory.Solitaire, "Solitaire Regular", "Win 50 Solitaire games.", ChallengeMetric.SolitaireWins, 50, 500),
@@ -296,10 +296,10 @@ public static class ChallengeCatalog
         C("merge-milestones-3", ChallengeCategory.MidnightMerge, "Lobby Makeover", "Reach all three lobby restoration milestones.", ChallengeMetric.MergeMilestones, 3, 250),
         C("merge-area-1", ChallengeCategory.MidnightMerge, "Grand Reopening", "Fully restore your first Midnight Club area.", ChallengeMetric.MergeAreasCompleted, 1, 400),
 
-        C("dice-game-1", ChallengeCategory.MidnightDice, "First Sheet", "Complete a Midnight Dice game in either mode.", ChallengeMetric.DiceGames, 1, 50),
-        C("dice-games-10", ChallengeCategory.MidnightDice, "Dice Lounge Regular", "Complete 10 Midnight Dice games.", ChallengeMetric.DiceGames, 10, 150),
-        C("dice-games-50", ChallengeCategory.MidnightDice, "A Stack of Sheets", "Complete 50 Midnight Dice games.", ChallengeMetric.DiceGames, 50, 400),
-        E("dice-games-250", ChallengeCategory.MidnightDice, "The Long Roll", "Complete 250 Midnight Dice games.", ChallengeMetric.DiceGames, 250, 1500),
+        C("dice-game-1", ChallengeCategory.MidnightDice, "First Sheet", "Complete a Fivefold Dice game in either mode.", ChallengeMetric.DiceGames, 1, 50),
+        C("dice-games-10", ChallengeCategory.MidnightDice, "Dice Lounge Regular", "Complete 10 Fivefold Dice games.", ChallengeMetric.DiceGames, 10, 150),
+        C("dice-games-50", ChallengeCategory.MidnightDice, "A Stack of Sheets", "Complete 50 Fivefold Dice games.", ChallengeMetric.DiceGames, 50, 400),
+        E("dice-games-250", ChallengeCategory.MidnightDice, "The Long Roll", "Complete 250 Fivefold Dice games.", ChallengeMetric.DiceGames, 250, 1500),
         C("dice-score-200", ChallengeCategory.MidnightDice, "Finding Your Rhythm", "Score at least 200 points in one game.", ChallengeMetric.DiceBestScore, 200, 100),
         C("dice-score-250", ChallengeCategory.MidnightDice, "A Beautiful Sheet", "Score at least 250 points in one game.", ChallengeMetric.DiceBestScore, 250, 200),
         E("dice-score-300", ChallengeCategory.MidnightDice, "Three Hundred Club", "Score at least 300 points in one game.", ChallengeMetric.DiceBestScore, 300, 500),
@@ -316,8 +316,8 @@ public static class ChallengeCatalog
         C("dice-podium-10", ChallengeCategory.MidnightDice, "Always in Contention", "Finish in the top two at 10 casino dice tables.", ChallengeMetric.DicePodiums, 10, 300),
         C("dice-wager-100000", ChallengeCategory.MidnightDice, "Serious Seat", "Pay $100,000 in casino dice entry fees.", ChallengeMetric.DiceWagered, 100000, 300),
         E("dice-payout-100000", ChallengeCategory.MidnightDice, "A Golden Sheet", "Receive at least $100,000 from one casino dice table.", ChallengeMetric.DiceBiggestPayout, 100000, 1000),
-        C("dice-games-25", ChallengeCategory.MidnightDice, "Evening Ritual", "Complete 25 Midnight Dice games.", ChallengeMetric.DiceGames, 25, 250),
-        E("dice-games-100", ChallengeCategory.MidnightDice, "Hundred Sheets", "Complete 100 Midnight Dice games.", ChallengeMetric.DiceGames, 100, 800),
+        C("dice-games-25", ChallengeCategory.MidnightDice, "Evening Ritual", "Complete 25 Fivefold Dice games.", ChallengeMetric.DiceGames, 25, 250),
+        E("dice-games-100", ChallengeCategory.MidnightDice, "Hundred Sheets", "Complete 100 Fivefold Dice games.", ChallengeMetric.DiceGames, 100, 800),
         C("dice-score-275", ChallengeCategory.MidnightDice, "Almost Perfect", "Score at least 275 points in one game.", ChallengeMetric.DiceBestScore, 275, 350),
         C("dice-bonus-10", ChallengeCategory.MidnightDice, "Above Average", "Earn the upper bonus in 10 completed games.", ChallengeMetric.DiceUpperBonuses, 10, 200),
         C("dice-five-10", ChallengeCategory.MidnightDice, "Five in Style", "Record 10 five of a kinds in completed games.", ChallengeMetric.DiceFiveOfAKinds, 10, 350),
@@ -367,9 +367,9 @@ public static class ChallengeCatalog
         C("reels-profit-1000", ChallengeCategory.MidnightReels, "Old-School Edge", "Reach $1,000 Midnight Reels net profit.", ChallengeMetric.ReelsNetProfit, 1000, 350),
         C("reels-spins-1500", ChallengeCategory.MidnightReels, "Mechanical Memory", "Play 1,500 Midnight Reels spins.", ChallengeMetric.ReelsSpins, 1500, 900),
 
-        // Midnight Manor — 10 challenges.
-        C("manor-spins-25", ChallengeCategory.MidnightManor, "Invitation Accepted", "Play 25 Midnight Manor paid spins.", ChallengeMetric.ManorPaidSpins, 25, 60),
-        C("manor-spins-100", ChallengeCategory.MidnightManor, "The House Knows You", "Play 100 Midnight Manor paid spins.", ChallengeMetric.ManorPaidSpins, 100, 160),
+        // The Hollow Manor — 10 challenges.
+        C("manor-spins-25", ChallengeCategory.MidnightManor, "Invitation Accepted", "Play 25 The Hollow Manor paid spins.", ChallengeMetric.ManorPaidSpins, 25, 60),
+        C("manor-spins-100", ChallengeCategory.MidnightManor, "The House Knows You", "Play 100 The Hollow Manor paid spins.", ChallengeMetric.ManorPaidSpins, 100, 160),
         C("manor-free-50", ChallengeCategory.MidnightManor, "Haunted Night", "Play 50 Manor Free Spins.", ChallengeMetric.ManorFreeSpins, 50, 180),
         C("manor-free-sessions-5", ChallengeCategory.MidnightManor, "Moonlit", "Trigger 5 Free Spin sessions.", ChallengeMetric.ManorFreeSessions, 5, 150),
         C("manor-bonus-5", ChallengeCategory.MidnightManor, "Open the Door", "Trigger Escape the Manor 5 times.", ChallengeMetric.ManorBonuses, 5, 180),
@@ -413,7 +413,7 @@ public static class ChallengeCatalog
         E("reels-wins-2500", ChallengeCategory.MidnightReels, "Mechanical Master", "Win 2,500 separately tracked Midnight Reels spins.", ChallengeMetric.ReelsWins, 2500, 3000),
         E("reels-return-1000000", ChallengeCategory.MidnightReels, "Golden Tray", "Return $1,000,000 from separately tracked Midnight Reels spins.", ChallengeMetric.ReelsReturned, 1000000, 2500),
         E("reels-wager-1000000", ChallengeCategory.MidnightReels, "Reel Institution", "Wager $1,000,000 on separately tracked Midnight Reels spins.", ChallengeMetric.ReelsWagered, 1000000, 2500),
-        E("manor-spins-10000", ChallengeCategory.MidnightManor, "Permanent Resident", "Play 10,000 Midnight Manor paid spins.", ChallengeMetric.ManorPaidSpins, 10000, 2500),
+        E("manor-spins-10000", ChallengeCategory.MidnightManor, "Permanent Resident", "Play 10,000 The Hollow Manor paid spins.", ChallengeMetric.ManorPaidSpins, 10000, 2500),
         E("manor-free-5000", ChallengeCategory.MidnightManor, "Endless Haunted Night", "Play 5,000 Manor free spins.", ChallengeMetric.ManorFreeSpins, 5000, 2500),
         E("manor-exits-100", ChallengeCategory.MidnightManor, "Master of the Gate", "Reach the Moonlit Gate 100 times.", ChallengeMetric.ManorExits, 100, 3000),
         E("manor-max-exits-10", ChallengeCategory.MidnightManor, "Impossible Ten", "Escape through a 1,000× Moonlit Gate 10 times.", ChallengeMetric.ManorMaximumExits, 10, 4000),

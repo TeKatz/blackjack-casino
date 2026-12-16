@@ -73,21 +73,21 @@ public static class LoungeMastery
     // Adding a game requires its own provider and authoritative facts, not an engine or Exchange change.
     public static IReadOnlyList<MasteryProvider> Providers { get; } = Array.AsReadOnly(new MasteryProvider[]
     {
-        new("sudoku", "Sudoku", "Sudoku", Sudoku),
-        new("solitaire", "Midnight Solitaire", "Midnight Solitaire", Solitaire),
-        new("word-search", "Word Search", "Wortsuche", Words),
-        new("memory", "Memory", "Memory", Memory),
-        new("jigsaw", "Jigsaw Puzzle", "Puzzle", Jigsaw),
-        new("tales-backroom", "Tales from the Backroom", "Tales from the Backroom", Adventure),
-        new("tower-defense", "Midnight Bastion", "Midnight Bastion", Bastion),
-        new("minesweeper", "Midnight Sweep", "Midnight Sweep", Sweep),
-        new("nonograms", "Midnight Nonograms", "Midnight Nonograms", s => Studio(s, "nonograms")),
-        new("mahjong", "Midnight Mahjong", "Midnight Mahjong", s => Studio(s, "mahjong")),
-        new("chess", "Midnight Chess", "Midnight Chess", s =>
+        new("sudoku", GameIdentityCatalog.Name("sudoku"), GameIdentityCatalog.Name("sudoku", true), Sudoku),
+        new("solitaire", GameIdentityCatalog.Name("solitaire"), GameIdentityCatalog.Name("solitaire", true), Solitaire),
+        new("word-search", GameIdentityCatalog.Name("word-search"), GameIdentityCatalog.Name("word-search", true), Words),
+        new("memory", GameIdentityCatalog.Name("memory"), GameIdentityCatalog.Name("memory", true), Memory),
+        new("jigsaw", GameIdentityCatalog.Name("jigsaw"), GameIdentityCatalog.Name("jigsaw", true), Jigsaw),
+        new("tales-backroom", GameIdentityCatalog.Name("tales-backroom"), GameIdentityCatalog.Name("tales-backroom", true), Adventure),
+        new("tower-defense", GameIdentityCatalog.Name("tower-defense"), GameIdentityCatalog.Name("tower-defense", true), Bastion),
+        new("minesweeper", GameIdentityCatalog.Name("minesweeper"), GameIdentityCatalog.Name("minesweeper", true), Sweep),
+        new("nonograms", GameIdentityCatalog.Name("nonograms"), GameIdentityCatalog.Name("nonograms", true), s => Studio(s, "nonograms")),
+        new("mahjong", GameIdentityCatalog.Name("mahjong"), GameIdentityCatalog.Name("mahjong", true), s => Studio(s, "mahjong")),
+        new("chess", GameIdentityCatalog.Name("chess"), GameIdentityCatalog.Name("chess", true), s =>
             [M("easy",s.Profile.Chess.EasyWins,40),M("normal",s.Profile.Chess.NormalWins,90),
              M("hard",s.Profile.Chess.HardWins,180),M("expert",s.Profile.Chess.ExpertWins,320)]),
         // Finite campaign: only new permanent stars grant MP, never repeated clears or Cozy wins.
-        new("jewels", "Midnight Jewels", "Midnight Jewels", s =>
+        new("jewels", GameIdentityCatalog.Name("jewels"), GameIdentityCatalog.Name("jewels", true), s =>
             [M("campaign-stars", Jewels.JewelProgress.Stars(s.Profile.Jewels), 30)]),
     });
 
@@ -301,7 +301,7 @@ public static class LoungeMastery
             {
                 long points = state.GamePoints.GetValueOrDefault(id);
                 int level = Level(points);
-                string fallback = id == "billiards" ? "Midnight Billiards" : id;
+                string fallback = GameIdentityCatalog.Name(id);
                 return new MasteryGameSnapshot(id, names.GetValueOrDefault(id)?.English ?? fallback,
                     names.GetValueOrDefault(id)?.German ?? fallback, points, level, LevelStart(level), LevelStart(level + 1));
             }).ToArray();

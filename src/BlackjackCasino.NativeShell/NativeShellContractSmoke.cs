@@ -345,7 +345,7 @@ internal static class NativeShellContractSmoke
                     diceEpoch.Id, 0, "casual.start", null, null, null);
                 ModernDiceReply casualReceipt = diceEpoch.Execute(casual, session.ApplyDice);
                 if (!casualReceipt.Success || casualReceipt.Revision != 1)
-                    throw new InvalidOperationException("Casual Midnight Dice start failed.");
+                    throw new InvalidOperationException("Casual Fivefold Dice start failed.");
                 var roll = new ModernDiceCommand(Guid.NewGuid().ToString("D"),
                     diceEpoch.Id, 1, "roll", null, null, null);
                 ModernDiceReply rollReceipt = diceEpoch.Execute(roll, session.ApplyDice);

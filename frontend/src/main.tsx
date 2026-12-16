@@ -274,7 +274,7 @@ function ManorApp() {
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">☾</span>
-          <div><span className="eyebrow">{t(language, 'club')}</span><h1>MIDNIGHT MANOR</h1></div>
+          <div><span className="eyebrow">{t(language, 'club')}</span><h1>THE HOLLOW MANOR</h1></div>
         </div>
         <div className="topbar-actions">
           <label className="language-picker" htmlFor="manor-language">

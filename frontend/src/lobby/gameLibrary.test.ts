@@ -5,6 +5,9 @@ describe('local game library',()=>{
  it('finds Ruby, all Arcade games, lounge variants and German terms without inventing routes',()=>{
   const entries=libraryCatalog([mode('indian-ruby','Sunset Ruby'),mode('chill-lounge','Chill Lounge')],'de');
   expect(searchLibrary(entries,'ruby').some(e=>e.route==='indian-ruby')).toBe(true);
+  expect(searchLibrary(entries,'Midnight Jewels').map(e=>[e.id,e.title])).toEqual([['lounge:jewels','Royal Jewels']]);
+  expect(searchLibrary(entries,'Midnight Wings').map(e=>[e.id,e.title])).toEqual([['arcade:midnight-wings','Skybound']]);
+  expect(searchLibrary(entries,'Schach').map(e=>e.id)).toContain('lounge:chess');
   expect(searchLibrary(entries,'FreeCell').map(e=>e.route)).toEqual(['chill-lounge']);
   expect(searchLibrary(entries,'Wortsuche').map(e=>e.route)).toEqual(['chill-lounge']);
   expect(searchLibrary(entries,'Phantom Hook').map(e=>e.route)).toEqual(['arcade-games']);

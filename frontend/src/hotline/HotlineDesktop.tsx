@@ -1,3 +1,4 @@
+import {gameName} from '../gameIdentity';
 import type {ClueSearch} from './investigationRegistry';
 import {investigationAppAvailable} from './investigationBriefing';
 import {InvestigationRegisters} from './InvestigationRegisters';
@@ -48,7 +49,7 @@ type AppId=typeof apps[number]['id'];
 type DeskWindow=SavedWindow&{loading:boolean};
 type Gesture={id:AppId;pointerId:number;edge:ResizeEdge|'move';rect:WindowRect;startX:number;startY:number};
 export function hotlineLobbyMode(language:Language):LobbyMode{
- return {id:HOTLINE_MODE_ID,title:'Midnight Hotline',category:language==='de'?'Mystery · Prototyp':'Mystery · Prototype',description:language==='de'?'Dein erster Arbeitstag an einer ungewöhnlichen Telefonzentrale.':'Your first day at an unusual call center.',enabled:true,secondary:false};
+ return {id:HOTLINE_MODE_ID,title:gameName('midnight-hotline'),category:language==='de'?'Mystery · Prototyp':'Mystery · Prototype',description:language==='de'?'Dein erster Arbeitstag an einer ungewöhnlichen Telefonzentrale.':'Your first day at an unusual call center.',enabled:true,secondary:false};
 }
 function AppIcon({id}:{id:AppId}){
  return <svg viewBox="0 0 48 48" aria-hidden="true" className="mh-icon-art" stroke="#30455b" strokeWidth="1.5" strokeLinejoin="round">
@@ -168,7 +169,7 @@ export function HotlineDesktop({language,onBack,visible=true,initial,slot,onNext
  const pictureUp=(e:ReactPointerEvent<HTMLButtonElement>,cancel=false)=>{const drag=pictureDrag.current;if(!drag||drag.pointer!==e.pointerId)return;pictureDrag.current=null;setDraggingPicture(null);if(!cancel){const trash=desktop.current?.querySelector('[data-mh-trash]')?.getBoundingClientRect();if(trash&&e.clientX>=trash.left&&e.clientX<=trash.right&&e.clientY>=trash.top&&e.clientY<=trash.bottom)setPictures(old=>trashPicture(old,drag.id));}};
  const openPicture=(file:PaintFile)=>{if(file.id===CLUE_ID){open('trash');return;}setStrokes(file.strokes.map(s=>({...s,points:s.points.map(p=>({...p}))})));open('paint');};
  const label=(a:typeof apps[number])=>de?a.de:a.en;
- return <main className={"mh-desktop"+(leaving?" mh-desktop-leaving":"")} ref={desktop} aria-label="Midnight Hotline" hidden={!visible} onPointerDownCapture={unlockRing} onKeyDownCapture={unlockRing}>
+ return <main className={"mh-desktop"+(leaving?" mh-desktop-leaving":"")} ref={desktop} aria-label="ASTER: Night Shift" hidden={!visible} onPointerDownCapture={unlockRing} onKeyDownCapture={unlockRing}>
   <CompanyWallpaper/>
   <div className="mh-icons">{visibleApps.map(a=><button key={a.id} data-mh-trash={a.id==='trash'?'true':undefined} className={"mh-shortcut"+(a.id==='trash'&&draggingPicture?' mh-trash-target':'')+(a.id==="mail"&&unread>0?" mh-shortcut-unread":"")+(a.id==="phone"&&ringing?" mh-shortcut-ringing":"")} type="button" onClick={()=>open(a.id)}><AppIcon id={a.id}/>{a.id==="mail"&&unread>0&&<b className="mh-mail-badge" aria-label={unread+(de?" ungelesene Nachrichten":" unread messages")}>{unread}</b>}{a.id==="phone"&&ringing&&<b className="mh-ring-badge" aria-label={de?"Eingehender Anruf":"Incoming call"}>!</b>}<span>{label(a)}</span></button>)}</div>
   {pictures.filter(f=>!f.trashed).map(f=><button type="button" className={'mh-picture-shortcut'+(draggingPicture===f.id?' mh-picture-dragging':'')} key={f.id} style={{left:f.x,top:f.y}} title={f.name} aria-label={f.name} onPointerDown={e=>pictureDown(e,f)} onPointerMove={pictureMove} onPointerUp={e=>pictureUp(e)} onPointerCancel={e=>pictureUp(e,true)} onLostPointerCapture={e=>pictureUp(e,true)} onDoubleClick={()=>openPicture(f)} onKeyDown={e=>{if(e.key==='Enter')openPicture(f);if(e.key==='Delete')setPictures(old=>trashPicture(old,f.id));}}><PaintFileArt file={f}/><span>{f.name}.bmp</span></button>)}

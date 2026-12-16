@@ -1,6 +1,6 @@
 # Product branding and compatibility
 
-The official public product name is **The Midnight Club**. Use this name in player-facing text, Windows window titles, package product metadata, release names, public documentation and promotional material. Individual game-mode names remain unchanged.
+The official public product name is **The Midnight Club**. Use this name in player-facing text, Windows window titles, package product metadata, release names, public documentation and promotional material. Individual game-mode display names are defined in the shared Game Identity Catalog (`frontend/src/gameIdentity.json`). React and C# use the same catalog; historical route IDs, save keys and achievement IDs remain unchanged. Legacy display names remain searchable.
 
 The historical BlackjackCasino assembly names, executable names, solution and project paths, application data directory, persistence keys, update ZIP filename and existing download endpoint are compatibility identifiers. Retain them unless a dedicated migration is designed and tested. A cosmetic brand change must not create a new profile directory, strand an existing updater, invalidate old shortcuts or change game saves.
 
