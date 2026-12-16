@@ -23,10 +23,14 @@ REFERENCE = re.compile(r"""['"]((?:\.{1,2}/|/)[^'"\r\n]+)['"]""")
 CS_TYPE = re.compile(r"\b(?:class|struct|interface|enum|record(?:\s+(?:class|struct))?)\s+([A-Z]\w*)")
 DOTNET_DIR = "tests/BlackjackCasino.Tests/"
 CORE = "src/BlackjackCasino.Core/"
+WEB_SMOKE = "src/BlackjackCasino.NativeShell/NativeShellWebSmoke.cs"
+SMOKE_AREAS = {"billiards", "pinball", "singularity"}
+SMOKE_MARKER = re.compile(r"\s*// SMART-CI (BEGIN|END) ([a-z]+)\s*")
 ASSET_COMPLIANCE = {"docs/legal/THIRD-PARTY-NOTICES.txt", "frontend/src/lobby/asset-licenses.json"}
 SLOTS = {"reels", "ruby", "neonvault", "ninelives", "manor"}
 LOUNGE = {"jewels", "chess", "sudoku", "solitaire", "wordsearch", "memory",
-          "jigsaw", "minesweeper", "puzzles", "adventure", "towerdefense", "singularity"}
+          "jigsaw", "minesweeper", "puzzles", "adventure", "towerdefense", "singularity",
+          "billiards", "pinball"}
 FRONT_DIRS = {"blackjack": "blackjack", "dice": "dice", "empire": "empire",
               "hotline": "hotline", "indianRuby": "ruby", "merge": "merge",
               "neonVault": "neonvault", "nineLives": "ninelives", "poker": "poker",
@@ -64,6 +68,7 @@ TEST_PREFIXES = {
     "puzzles": ("puzzlestudio", "puzzlegeometry", "nonogram", "mahjong"),
     "adventure": ("adventure", "deadmanshand", "modernadventure"),
     "towerdefense": ("towerdefense",), "singularity": ("singularity",),
+    "billiards": ("billiards",), "pinball": ("pinball",),
     "scratchcards": ("scratchcard",),
 }
 BASELINE_WORDS = ("challenge", "progression", "economy", "profile", "persistence",
@@ -107,6 +112,7 @@ def source_group(path):
                 "puzzles": ("nonogram", "puzzlestudio", "puzzlegeometry"),
                 "adventure": ("adventure", "backroom"), "towerdefense": ("towerdefense",),
                 "singularity": ("singularity",),
+                "billiards": ("billiards",), "pinball": ("pinball",),
             }.items():
                 if name.startswith(prefixes):
                     return group
@@ -191,13 +197,115 @@ def expand_groups(groups):
     return groups
 
 
-def groups_for(paths):
+def split_smoke_regions(source):
+    """Only explicitly reviewed probe bodies may narrow a changed native smoke.
+    Preserve the complete exterior (including markers, gates and setup).
+    Missing, duplicate, nested or unknown markers fail closed to full smoke.
+    """
+    exterior = []
+    regions = {}
+    current = None
+    for line in source.splitlines(keepends=True):
+        marker = SMOKE_MARKER.fullmatch(line)
+        if marker:
+            action, area = marker.groups()
+            if area not in SMOKE_AREAS:
+                return None
+            if action == "BEGIN":
+                if current is not None or area in regions:
+                    return None
+                current = area
+                regions[area] = []
+            else:
+                if current != area:
+                    return None
+                current = None
+            exterior.append(line)
+        elif "SMART-CI" in line:
+            return None
+        elif current is None:
+            exterior.append(line)
+        else:
+            regions[current].append(line)
+    if current is not None or set(regions) != SMOKE_AREAS:
+        return None
+    return exterior, regions
+
+
+def changed_smoke_regions(old, new):
+    before, after = split_smoke_regions(old), split_smoke_regions(new)
+    if before is None or after is None or before[0] != after[0]:
+        return None
+    changed = {area for area in SMOKE_AREAS if before[1][area] != after[1][area]}
+    return changed or None
+
+
+def smoke_impact(paths, before, after):
+    if WEB_SMOKE not in paths:
+        return None
+    try:
+        # Use the same exact published SHA as the rest of the change plan.
+        old, new = (subprocess.check_output(["git", "show", f"{ref}:{WEB_SMOKE}"],
+                                             cwd=ROOT).decode("utf-8-sig")
+                    for ref in (before, after))
+    except (OSError, UnicodeError, subprocess.CalledProcessError):
+        return None
+    return changed_smoke_regions(old, new)
+
+
+def validation_flags(paths, full):
+    """Independent expensive gates. Full test selection alone is not a reason
+    to run the balance lab, historical migration or regenerate Godot.
+    Unknown non-frontend production/config changes retain the old safety net.
+    """
+    def test_only(path):
+        return (path == WEB_SMOKE or path.startswith(DOTNET_DIR)
+                or bool(FRONT_TEST.search(path))
+                or path.startswith("frontend/tests/"))
+
+    unknown_production = any(
+        not metadata(p) and not test_only(p) and not p.startswith("frontend/")
+        and changed_group(p) is None for p in paths)
+    broad = full or not paths or unknown_production
+    balance = broad or any(
+        p.startswith((CORE + "Gambit/", "tools/GambitBalanceLab/")) or
+        p in (".github/workflows/gambit-balance-lab.yml", ".github/workflows/ci.yml",
+              "Directory.Build.props", "Directory.Packages.props", "global.json")
+        for p in paths)
+    migration = broad or any(
+        p.startswith(("tools/NativeMigrationDiagnostics/", "src/BlackjackCasino.Updater/",
+                      "src/BlackjackCasino.CompatLauncher/")) or
+        (p.startswith("src/") and re.search(
+            r"Migration|Persistence|Profile|PlayerState|Store|Save|Updater|PackageInstaller|PackageDownloader", p, re.I)) or
+        p in ("Directory.Build.props", "Directory.Packages.props", "global.json", "HostSharedSources.props")
+        for p in paths)
+    regression = broad or any(
+        p.startswith("src/BlackjackCasino.NativeShell/") and (
+            p.endswith(("NativeShellForm.cs", "NativeShellForm.Bridge.cs", "NativeShellForm.Navigation.cs",
+                        "NativeShellForm.Recovery.cs", "NativeShellForm.ResolutionPreview.cs", "Program.cs"))
+            or "/NativeHostMigration" in p or "/NativeProfileManager" in p)
+        or p.startswith(CORE + "Hosting/") or p.startswith("frontend/src/bridge/")
+        for p in paths)
+    # The exact export cache already keys all Godot source/toolchain inputs.
+    # Manual/integration full validation may explicitly request a fresh export.
+    manor = full or not paths or any(
+        p.startswith("games/") or p in (
+            "tools/build_manor_bonus_web.ps1", "tools/godot_toolchain.ps1",
+            "tools/sync_godot_cursor.py", ".github/actions/godot-toolchain-cache/action.yml")
+        for p in paths)
+    return balance, regression, migration, manor
+
+
+def groups_for(paths, smoke_areas=None):
     if not paths:
         return None, "empty or unavailable comparison"
     groups = set()
     unknown = []
     for path in paths:
         if metadata(path):
+            continue
+        if path == WEB_SMOKE and smoke_areas and smoke_areas <= SMOKE_AREAS:
+            groups.update(smoke_areas)
             continue
         group = changed_group(path)
         if group is None:
@@ -278,8 +386,8 @@ def core_impact(files, changed):
     return groups, names
 
 
-def plan(paths, force_full=False):
-    groups, reason = groups_for(paths)
+def plan(paths, force_full=False, smoke_areas=None):
+    groups, reason = groups_for(paths, smoke_areas)
     if force_full or groups is None:
         return {"mode": "full", "reason": "explicit/full safety gate" if force_full else reason,
                 "groups": [], "frontend": [], "dotnet_filter": "", "excluded_dotnet_classes": 0}
@@ -374,6 +482,27 @@ def self_test():
     assert SLOTS <= groups_for([CORE + "AdaptiveSlotBalance.cs"])[0]
     assert groups_for([CORE + "Jewels/Match.cs"])[0] == {"jewels", "lounge"}
     assert groups_for(["frontend/src/lounge/jewels.tsx"])[0] == {"jewels", "lounge"}
+    assert groups_for(["frontend/src/lounge/billiardsPhysics.ts"])[0] == {"billiards", "lounge"}
+    assert groups_for(["frontend/src/lounge/pinball.tsx"])[0] == {"pinball", "lounge"}
+    assert test_group("frontend/src/lounge/pinballPhysics.test.ts") == "pinball"
+    assert test_group("frontend/src/lounge/billiardsPhysics.test.ts") == "billiards"
+    # Real smoke gates and all common code remain outside reviewed regions.
+    smoke = "\\n".join(f"// SMART-CI BEGIN {area}\\nold {area}\\n// SMART-CI END {area}"
+                      for area in sorted(SMOKE_AREAS)) + "\\nshared setup\\n"
+    smoke = smoke.replace("\\n", "\n")
+    assert changed_smoke_regions(smoke, smoke.replace("old pinball", "new pinball")) == {"pinball"}
+    assert changed_smoke_regions(smoke, smoke.replace("shared setup", "changed setup")) is None
+    assert changed_smoke_regions(smoke, smoke.replace("END pinball", "END billiards")) is None
+    assert changed_smoke_regions(smoke, smoke.replace("BEGIN pinball", "BEGIN unknown")) is None
+    assert groups_for([WEB_SMOKE])[0] is None
+    assert groups_for([WEB_SMOKE, "frontend/src/lounge/pinball.tsx"], {"pinball"})[0] == {"pinball", "lounge"}
+    assert groups_for([WEB_SMOKE], {"billiards", "pinball"})[0] == {"billiards", "pinball", "lounge"}
+    assert validation_flags([WEB_SMOKE, "frontend/src/lounge/pinball.tsx"], False) == (False, False, False, False)
+    assert validation_flags(["frontend/src/unknown.ts"], False) == (False, False, False, False)
+    assert validation_flags([CORE + "ProfileNormalization.cs"], False)[:3] == (True, True, True)
+    assert validation_flags([CORE + "Gambit/Simulation.cs"], False)[0]
+    assert validation_flags(["games/manor-bonus-3d/project.godot"], False)[3]
+    assert validation_flags(["frontend/src/lounge/pinball.tsx"], True) == (True, True, True, True)
     assert LOUNGE <= groups_for(["frontend/src/lounge/main.tsx"])[0]
     assert groups_for(["frontend/src/bridge/protocol.ts"])[0] is None
     assert groups_for(["src/BlackjackCasino.Core/ProfileNormalization.cs"])[0] is None
@@ -407,6 +536,16 @@ def self_test():
     # Exercise the actual dependency graph and test selection on the current
     # checkout, without pinning test counts or requiring historical assets.
     files = tracked_files()
+    if WEB_SMOKE in files and "frontend/src/lounge/pinballPhysics.ts" in files:
+        replay = plan(["frontend/src/lounge/pinballPhysics.ts", WEB_SMOKE], smoke_areas={"pinball"})
+        assert replay["mode"] == "selective", replay["reason"]
+        assert {"pinball", "lounge"} <= set(replay["groups"])
+        assert "singularity" not in replay["groups"] and "billiards" not in replay["groups"], replay["groups"]
+        assert "src/lounge/pinballPhysics.test.ts" in replay["frontend"]
+        assert "src/lounge/billiardsPhysics.test.ts" not in replay["frontend"]
+        print("Smart CI Pinball smoke replay:", replay["groups"],
+              "frontend files:", len(replay["frontend"]),
+              "excluded .NET classes:", replay["excluded_dotnet_classes"])
     current_content = [p for p in district_content if p in files]
     if any(p.startswith("frontend/src/lobby/district/") for p in current_content):
         selection = plan(current_content)
