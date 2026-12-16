@@ -1,4 +1,4 @@
-import {WIDTH,HEIGHT,RADIUS,WALLS,OBJECTS} from './pinballPhysics';
+import {WIDTH,HEIGHT,RADIUS,WALLS,OBJECTS,TABLES} from './pinballPhysics';
 
 type Paint=string|CanvasGradient|CanvasPattern;
 function surface(w:number,h:number,scale:number){
@@ -153,4 +153,105 @@ export function foundryBall(){
  c.beginPath();c.ellipse(-3,-4,4.4,2.6,-.45,0,Math.PI*2);c.fillStyle='#ffffffdd';c.fill();
  c.beginPath();c.ellipse(3,5,5.5,1.8,.3,0,Math.PI*2);c.fillStyle='#e7b77d70';c.fill();
  c.restore();return canvas;
+}
+
+// Overdrive is a new wide-body machine, not a stretched Foundry texture.
+// The printed architecture never adds colliders: the steel/rubber edges below
+// are derived directly from the selected physical layout.
+export function overdrivePlayfield(){
+ const table=TABLES.overdrive,{width:w,height:h}=table;
+ const {canvas,ctx:c}=surface(w+50,h+50,2);c.translate(25,25);
+ rect(c,-24,-24,w+48,h+48,25,grad(c,-24,-24,w+24,h+24,[[0,'#2d4561'],[.18,'#11192b'],[.52,'#443a60'],[.8,'#17243a'],[1,'#42677c']]),'#9ebed6',1.6);
+ rect(c,-16,-16,w+32,h+32,18,grad(c,0,-16,0,h+16,[[0,'#828fae'],[.025,'#303a55'],[.06,'#152033'],[.95,'#222c43'],[.985,'#6b8fa6'],[1,'#171c2d']]),'#0a101d',1.5);
+ rect(c,-8,-8,w+16,h+16,12,'#080e1a','#54acc5',1.2);
+ rect(c,0,0,w,h,9,grad(c,0,0,w,h,[[0,'#101e38'],[.4,'#13283a'],[.64,'#201e39'],[1,'#101828']]));
+ c.save();c.beginPath();c.roundRect(0,0,w,h,9);c.clip();
+ const nebula=radial(c,730,340,640,[[0,'#2a779a45'],[.38,'#4e438d30'],[1,'#3a408800']]);c.fillStyle=nebula;c.fillRect(0,0,w,h);
+ // Recessed, screen-printed circuit paths and a wide turbine motif.
+ let seed=38155;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ for(let i=0;i<5200;i++){const x=random()*w,y=random()*h;c.fillStyle=i%2?'#a1cfff07':'#00000012';c.fillRect(x,y,3+random()*17,.55);}
+ for(let i=0;i<6;i++){
+  const y=125+i*100;line(c,28,y,1365,y,'#7294c210',1,'butt');
+  line(c,28,y+3,1365,y+3,'#060c1a55',1,'butt');
+ }
+ for(const x of [300,730,1150]){
+  for(const r of [112,153,196])circle(c,x,355,r,'#00000000','#7a9cd820',1.5);
+  for(let i=0;i<12;i++){
+   const a=i*Math.PI/6;line(c,x+Math.cos(a)*167,355+Math.sin(a)*167,x+Math.cos(a)*187,355+Math.sin(a)*187,'#8dcad030',2,'butt');
+  }
+ }
+ for(const x of [68,1330])for(let i=0;i<6;i++){
+  rect(c,x-13,159+i*58,26,34,4,'#0c182b','#577d973b',1);
+  for(let j=0;j<4;j++)line(c,x-7,165+i*58+j*6,x+7,165+i*58+j*6,'#82c4d84a',1.5,'butt');
+ }
+ // Silkscreened luminous circuit branches stay underneath the moving ball.
+ for(const side of [-1,1])for(let i=0;i<4;i++){
+  const x=730+side*(230+i*75),y=440+i*35;
+  line(c,x,y,x+side*80,y,'#6fcadc38',2,'butt');
+  line(c,x+side*80,y,x+side*130,y+58,'#6fcadc38',2,'butt');
+  circle(c,x,y,3,'#76cad65c');
+ }
+ c.save();c.translate(730,617);
+ poly(c,[[-132,-46],[-96,-68],[96,-68],[132,-46],[113,43],[0,77],[-113,43]],'#0c1a2cbb','#6988b475',2);
+ poly(c,[[-41,-45],[3,-45],[-7,-10],[34,-10],[-14,43],[-5,7],[-34,7]],grad(c,-40,-40,40,40,[[0,'#a8f4ec'],[.5,'#61c3d6'],[1,'#9979d4']]));
+ label(c,'OVERDRIVE',0,35,23,'#d7e9f4',800);label(c,'MIDNIGHT CIRCUIT / 02',0,56,10,'#8da9c9',600);c.restore();
+ rect(c,157,37,1150,30,5,'#0d1626aa','#6da3be66',1);
+ label(c,'RESONANCE GRID    /    EIGHT CONTACT STATIONS',730,52,15,'#a8e0ec',700);
+ for(const [i,o] of table.objects.filter(o=>o.kind==='target').entries()){
+  rect(c,o.x-23,72,46,49,6,'#101b30','#699ab86b',1);
+  label(c,String(i+1).padStart(2,'0'),o.x,110,10,'#a9c5e5');
+ }
+ // Shooter, lower return mouth and the under-ramp decorative bays.
+ const sx=table.shooter.x;
+ rect(c,sx-28,176,56,h-210,6,grad(c,sx-28,0,sx+28,0,[[0,'#09101e'],[.12,'#668caa'],[.3,'#24394d'],[.7,'#18283a'],[.9,'#627eae'],[1,'#0a1422']]),'#0b1424',1);
+ for(let y=220;y<720;y+=62)poly(c,[[sx-14,y+13],[sx,y],[sx+14,y+13],[sx+14,y+19],[sx,y+6],[sx-14,y+19]],'#78d8ea62');
+ rect(c,sx-21,table.shooter.y-36,42,71,5,'#101e30','#84b9d1',1);
+ const dx=table.drainX;
+ rect(c,dx-102,h-54,204,54,4,grad(c,0,h-54,0,h,[[0,'#050a12'],[.7,'#111c2c'],[1,'#040810']]),'#6387ad',1.2);
+ label(c,'RETURN',dx,h-16,14,'#8cb8d0');
+ for(const [x,y,ww] of [[45,680,345],[1040,680,290]]){
+  plate(c,x,y+34,ww,94);for(let i=0;i<10;i++)rect(c,x+16+i*(ww-32)/10,y+65,(ww-32)/10-6,32,3,'#0a1726','#405878',.8);
+ }
+ for(const w of table.walls.filter(w=>w.kind==='sling')){
+  const left=w.ax<w.bx;
+  const third=[w.ax+(left?-2:2),w.by-18];
+  const points=[[w.ax,w.ay],[w.bx,w.by],third];
+  poly(c,points.map(([x,y])=>[x+3,y+5]),'#030912aa');
+  poly(c,points,grad(c,w.ax,w.ay,w.bx,w.by,[[0,'#7899b8'],[.25,'#385976'],[.64,'#55416f'],[1,'#172c45']]),'#89cbe0',1.5);
+  for(const [x,y] of points)bolt(c,x,y,2.6);
+ }
+ for(const w of table.walls){
+  line(c,w.ax,w.ay+3,w.bx,w.by+3,'#020812bb',w.r*2+5);
+  line(c,w.ax,w.ay,w.bx,w.by,w.kind==='sling'?'#19263c':'#111a2b',w.r*2+1);
+  line(c,w.ax,w.ay,w.bx,w.by,w.kind==='sling'?'#64b5ca':'#8ba4ba',Math.max(1,w.r*2-2));
+  line(c,w.ax,w.ay-1,w.bx,w.by-1,'#d9f3fb',1.2);
+ }
+ for(const o of table.objects){
+  const {x,y,r}=o;
+  if(o.kind==='bumper'){
+   circle(c,x+3,y+6,r+7,'#020716b0');circle(c,x,y,r+5,'#17263b','#779fbf',1.2);
+   circle(c,x,y,r,grad(c,x-r,y-r,x+r,y+r,[[0,'#dde4ed'],[.32,'#7c99b1'],[.7,'#2b3c58'],[1,'#18243a']]),'#c0dbea',1.3);
+   circle(c,x,y,r-5,'#112335','#6dd3e7',2);
+   for(let i=0;i<16;i++){const a=i*Math.PI/8;line(c,x+Math.cos(a)*(r-11),y+Math.sin(a)*(r-11),x+Math.cos(a)*(r-7),y+Math.sin(a)*(r-7),'#8edce9',1.6);}
+   circle(c,x,y,r-14,radial(c,x,y,r-14,[[0,'#c7ffff'],[.42,'#498da7'],[.77,'#594e96'],[1,'#202d4d']],-4,-4),'#9fe4f1',1.1);
+   label(c,String(o.id-200),x,y,12,'#102b42',800);
+  }else if(o.kind==='target'){
+   circle(c,x+1,y+3,r+2,'#030815aa');circle(c,x,y,r,'#748ca6','#cee1ed',1.1);
+   circle(c,x,y,r-4,radial(c,x,y,r-4,[[0,'#bcf5f4'],[.5,'#5ca5b9'],[1,'#384a70']],-2,-2));
+  }else{circle(c,x+1,y+3,r+2,'#060a16aa');circle(c,x,y,r,radial(c,x,y,r,[[0,'#e0edf5'],[.5,'#8095ad'],[1,'#26334a']],-2,-2),'#c3d6e5',1);bolt(c,x,y,3);}
+ }
+ c.restore();
+ for(const x of [-19,w+19])for(let y=38;y<h-16;y+=100)bolt(c,x,y,3.7);
+ for(const x of [-12,w+12])line(c,x,55,x,h-55,'#8edbea80',1.3,'butt');
+ return canvas;
+}
+export function overdriveFlipper(){
+ const {canvas,ctx:c}=surface(130,32,3);c.translate(16,16);
+ line(c,0,0,98,0,'#151c2d',20);
+ line(c,0,0,98,0,grad(c,0,-9,0,9,[[0,'#bbd7e6'],[.25,'#72859e'],[.65,'#354159'],[1,'#172035']]),18);
+ line(c,0,0,98,0,grad(c,0,-6,0,6,[[0,'#b4eff3'],[.35,'#67acbf'],[.7,'#46679a'],[1,'#493f7f']]),12);
+ line(c,9,-4,91,-4,'#d9f7ff',1.3);line(c,14,4,90,4,'#253555',1);
+ for(let x=28;x<77;x+=7)line(c,x,-2,x+4,2,'#292d59',1.3);
+ circle(c,0,0,6.6,grad(c,-6,-6,6,6,[[0,'#e5f4fb'],[.5,'#94adc1'],[1,'#43536e']]),'#303c56',1);
+ bolt(c,0,0,3.3);circle(c,98,0,3,'#bdedf1','#4d7695',1);return canvas;
 }
