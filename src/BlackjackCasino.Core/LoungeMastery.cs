@@ -285,6 +285,43 @@ public static class LoungeMastery
         return next;
     }
 
+    // Browser-local Pinball uses the same durable cumulative watermark model as
+    // Billiards. No award for merely launching or losing a ball.
+    public static readonly string[] PinballTables = ["foundry", "overdrive", "orrery"];
+    private static readonly HashSet<string> PinballFields = PinballTables
+        .SelectMany(id => new[] { id + "-balls", id + "-score", id + "-best-ball" })
+        .Concat(new[] { "hits", "bumpers", "targets", "boosts", "portals", "novas", "best-chain" })
+        .ToHashSet(StringComparer.Ordinal);
+    public static long PinballFact(LoungeMasteryState state, string fact) => fact switch
+    {
+        "balls" => PinballTables.Sum(id => PinballFact(state, id + "-balls")),
+        "score" => PinballTables.Sum(id => PinballFact(state, id + "-score")),
+        "best-ball" => PinballTables.Max(id => PinballFact(state, id + "-best-ball")),
+        _ => state.Observed.GetValueOrDefault("pinball/" + fact)
+    };
+    public static bool ValidPinballFacts(IReadOnlyDictionary<string,long> facts) =>
+        facts.Count <= PinballFields.Count && facts.All(p => PinballFields.Contains(p.Key) && p.Value >= 0 && p.Value <= 1_000_000_000_000L);
+    public static LoungeMasteryState ObservePinball(LoungeMasteryState state, IReadOnlyDictionary<string,long> facts)
+    {
+        if (!ValidPinballFacts(facts)) return state;
+        var next = state.Copy();
+        bool changed = false;
+        foreach (var pair in facts)
+        {
+            long previous = PinballFact(state, pair.Key);
+            if (pair.Value <= previous) continue;
+            next.Observed["pinball/" + pair.Key] = pair.Value;
+            changed = true;
+        }
+        if (!changed) return state;
+        // Score thresholds are cumulative and aggregate across all tables.
+        // Each 1,000 score yields 10 MP; a nova grants 5 additional MP.
+        long points = checked((PinballFact(next, "score") / 1000 - PinballFact(state, "score") / 1000) * 10
+            + (PinballFact(next, "novas") - PinballFact(state, "novas")) * 5);
+        if (points > 0) next.GamePoints["pinball"] = checked(next.GamePoints.GetValueOrDefault("pinball") + points);
+        return next;
+    }
+
     public static long LevelStart(int level) => (long)(level - 1) * level * 125;
     public static int Level(long points)
     {
@@ -296,7 +333,7 @@ public static class LoungeMastery
     public static LoungeMasterySnapshot Snapshot(LoungeMasteryState state, bool includeBilliards = true)
     {
         var names = Providers.ToDictionary(x => x.Id, StringComparer.Ordinal);
-        var rows = Providers.Select(x => x.Id).Concat(includeBilliards ? new[] { "billiards" } : Array.Empty<string>()).Concat(state.GamePoints.Keys).Distinct(StringComparer.Ordinal)
+        var rows = Providers.Select(x => x.Id).Concat(includeBilliards ? new[] { "billiards", "pinball" } : Array.Empty<string>()).Concat(state.GamePoints.Keys).Distinct(StringComparer.Ordinal)
             .Select(id =>
             {
                 long points = state.GamePoints.GetValueOrDefault(id);

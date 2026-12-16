@@ -11,12 +11,14 @@ const tabs:{id:GameGroup;de:string;en:string}[]=[
   {id:'arcade',de:'Arcade',en:'Arcade'},
 ];
 const symbols:Record<string,string>={
+  pinball:'◉',
   'midnight-gambit-story':'♠','midnight-gambit':'♠',blackjack:'♠','midnight-dice':'⚄','tower-defense':'♜',minesweeper:'✺',chess:'♞',sudoku:'▦','sudoku-x':'╳','sudoku-killer':'Σ','sudoku-jigsaw':'▩','sudoku-samurai':'✧','sudoku-mini':'▫','midnight-reels':'▣',
   'midnight-manor':'☽','neon-vault':'◇','nine-lives':'●',
   'neon-features':'◇','nine-features':'●','legacy-slots':'▣',
 };
 
 const germanMetrics:Record<string,string>={
+  'Balls drained':'Verlorene Kugeln','Scoring hits':'Punktetreffer','Bumper hits':'Bumpertreffer','Target hits':'Zieltreffer','Side boosts':'Seitenbooster','Portal transits':'Portaltransits','Stellar novas':'Sternen-Novas','Best chain':'Beste Trefferfolge','Best single ball':'Beste Einzelkugel','Foundry · score / balls / best ball':'Foundry · Punkte / Kugeln / beste Kugel','Overdrive · score / balls / best ball':'Overdrive · Punkte / Kugeln / beste Kugel','Orrery · score / balls / best ball':'Orrery · Punkte / Kugeln / beste Kugel','Lounge Mastery points':'Lounge-Mastery-Punkte',
   'Completed matches':'Abgeschlossene Partien','Draws':'Remis','Easy / Normal / Hard / Expert wins':'Siege Leicht / Normal / Schwer / Experte','Checks delivered':'Schachgebote','Pieces captured':'Geschlagene Figuren','Castling moves':'Rochaden','Pawn promotions':'Bauernumwandlungen',
   'Warden wins / runs':'Warden · Siege / Läufe','Rogue wins / runs':'Rogue · Siege / Läufe','Arcanist wins / runs':'Arcanist · Siege / Läufe','Alchemist wins / runs':'Alchemist · Siege / Läufe','Gauntlets entered':'Begonnene Prüfungsreihen','Gauntlet victories':'Abgeschlossene Prüfungsreihen','Gauntlet battles won':'Bestandene Prüfungen','Best gauntlet stage':'Höchste bestandene Prüfung','Best Ascension':'Höchster Aufstieg','Campaigns started':'Begonnene Kampagnen','Defeats':'Niederlagen','Elite encounters won':'Besiegte Eliten','Guardians defeated':'Besiegte Wächter','Flawless guardians':'Wächter ohne LP-Verlust','Acts completed':'Abgeschlossene Akte','Cards upgraded':'Verbesserte Karten','Potions used':'Verwendete Tränke','Gold spent':'Ausgegebenes Kampagnengold','Peak gold':'Höchster Goldbestand','Discovered relics':'Entdeckte Relikte','Winning archetypes':'Siegreiche Archetypen','Challenges won':'Gewonnene Herausforderungen','Mastery XP':'Meisterschafts-XP','Active playtime (minutes)':'Aktive Spielzeit (Minuten, ca.)',
   "Battles won":"Gewonnene Kämpfe","Cards played":"Gespielte Karten","Best difficulty":"Beste Schwierigkeit","Wins":"Siege",

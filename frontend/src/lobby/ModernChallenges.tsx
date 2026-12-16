@@ -17,7 +17,7 @@ const statuses:{id:ChallengeStatus;en:string;de:string}[]=[
   {id:'unclaimed',en:'Unclaimed',de:'Nicht abgeholt'},
 ];
 const categoryIcons:Record<string,string>={
-  'Civic Horizon':'▥','Velvet Billiards':'⑧',
+  'Civic Horizon':'▥','Velvet Billiards':'⑧','Pinball Works':'◉',
   Roulette:'◉','Sunset Ruby':'♦','Casino Empire':'♛',Scratchcards:'▧','Legacy achievements':'⚔','Midnight Gambit':'♠','Collection Album':'▤',Mastery:'♕',
   Blackjack:'♠',"Texas Hold'em":'♣','Midnight Reels':'▣','The Hollow Manor':'☽','Neon Vault':'◇','Nine Lives':'●',
   'Fivefold Dice':'⚄',Sudoku:'▦','Word Search':'⌕',Memory:'✦',Solitaire:'♣',
@@ -25,7 +25,7 @@ const categoryIcons:Record<string,string>={
 };
 const groups=[
   {id:'casino',de:'Casino-Spiele',en:'Casino games',categories:['Blackjack','Roulette',"Texas Hold'em",'Fivefold Dice','Midnight Reels','The Hollow Manor','Neon Vault','Nine Lives','Sunset Ruby','Scratchcards']},
-  {id:'lounge',de:'Chill Lounge',en:'Chill Lounge',categories:['Sudoku','Word Search','Memory','Jigsaw','Solitaire','Iron Bastion','Minefield','Chess','Royal Jewels','Mahjong Garden','Nonograms','Velvet Billiards','Adventure']},
+  {id:'lounge',de:'Chill Lounge',en:'Chill Lounge',categories:['Sudoku','Word Search','Memory','Jigsaw','Solitaire','Iron Bastion','Minefield','Chess','Royal Jewels','Mahjong Garden','Nonograms','Velvet Billiards','Pinball Works','Adventure']},
   {id:'worlds',de:'Spielwelten & Arcade',en:'Worlds & arcade',categories:['Midnight Merge','Casino Empire','Midnight Gambit','Civic Horizon','Legacy achievements','Arcade Games']},
   {id:'profile',de:'Sammlung & Meisterschaft',en:'Collection & mastery',categories:['Collection Album','Mastery','Lifetime','Prestige']},
 ] as const;

@@ -60,6 +60,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         ChallengeCategory.Jewels => GameIdentityCatalog.Name("jewels"),
         ChallengeCategory.MidnightDistrict => GameIdentityCatalog.Name("midnight-district"),
         ChallengeCategory.Billiards => GameIdentityCatalog.Name("billiards"),
+        ChallengeCategory.Pinball => GameIdentityCatalog.Name("pinball"),
         ChallengeCategory.Mahjong => GameIdentityCatalog.Name("mahjong"),
         ChallengeCategory.Nonograms => GameIdentityCatalog.Name("nonograms"),
         ChallengeCategory.Poker => GameIdentityCatalog.Name("texas-holdem"),
@@ -360,6 +361,23 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
             Slot("neon-vault", "Neon Vault", vault),
             Slot("nine-lives", "Nine Lives", nine),
         };
+        long Pinball(string fact) => LoungeMastery.PinballFact(profile.LoungeMastery, fact);
+        string PinballTable(string id) => $"{Pinball(id + "-score"):N0} / {Pinball(id + "-balls"):N0} / {Pinball(id + "-best-ball"):N0}";
+        games.Add(Activity("pinball", "Pinball Works",
+            RecordMetric("Balls drained", RecordNumber(Pinball("balls"))),
+            RecordMetric("Total score", RecordNumber(Pinball("score"))),
+            RecordMetric("Best single ball", RecordNumber(Pinball("best-ball"))),
+            RecordMetric("Scoring hits", RecordNumber(Pinball("hits"))),
+            RecordMetric("Bumper hits", RecordNumber(Pinball("bumpers"))),
+            RecordMetric("Target hits", RecordNumber(Pinball("targets"))),
+            RecordMetric("Side boosts", RecordNumber(Pinball("boosts"))),
+            RecordMetric("Portal transits", RecordNumber(Pinball("portals"))),
+            RecordMetric("Stellar novas", RecordNumber(Pinball("novas"))),
+            RecordMetric("Best chain", RecordNumber(Pinball("best-chain"))),
+            RecordMetric("Foundry · score / balls / best ball", PinballTable("foundry")),
+            RecordMetric("Overdrive · score / balls / best ball", PinballTable("overdrive")),
+            RecordMetric("Orrery · score / balls / best ball", PinballTable("orrery")),
+            RecordMetric("Lounge Mastery points", RecordNumber(profile.LoungeMastery.GamePoints.GetValueOrDefault("pinball")))));
         // Preserve all special-mode statistics from the WPF Overview; never
         // reclassify old pooled slot data into any modern machine.
         games.Add(Game("neon-features", "Neon Vault · Features", "slots", vault.NetProfit,

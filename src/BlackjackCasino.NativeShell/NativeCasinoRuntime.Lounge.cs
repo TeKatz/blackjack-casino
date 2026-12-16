@@ -113,6 +113,17 @@ internal sealed partial class NativeCasinoRuntime
         return true;
     }
 
+    internal bool ObservePinball(IReadOnlyDictionary<string,long> facts)
+    {
+        if (disposed || loungeRequiresRestart || HandInProgress || lounge is null || !LoungeMastery.ValidPinballFacts(facts)) return false;
+        LoungeMasteryState next = LoungeMastery.ObservePinball(Profile.LoungeMastery, facts);
+        if (ReferenceEquals(next, Profile.LoungeMastery)) return true;
+        PlayerProfileState candidate = ManorPersistence.Clone(Profile);
+        candidate.LoungeMastery = next;
+        CommitLobbyAggregate(Preferences with { Bankroll = Bankroll }, candidate);
+        return true;
+    }
+
     internal bool ExchangeLoungeMastery(long expectedSpent, long points, out decimal payout)
     {
         payout = 0;

@@ -56,7 +56,7 @@ type GalleryId = LoungeId | 'singularity' | 'billiards' | 'pinball';
 type GameInfo = { id: GalleryId; category: Exclude<Filter,'all'>; title: Localized; subtitle: Localized;
   description: Localized; icon: string; decoration: string; };
 const singularityGame: GameInfo = {id:'singularity',category:'development',title:gameTitle('singularity'),subtitle:{en:'Consume an entire galaxy',de:'Verschlinge eine ganze Galaxie'},description:{en:'Grow a black hole by absorbing a finite galaxy of 10⁶⁰ mass units. Developer prototype.',de:'Lass ein Schwarzes Loch wachsen, indem du eine endliche Galaxie mit 10⁶⁰ Masseneinheiten absorbierst. Entwickler-Prototyp.'},icon:'◉',decoration:'DEV · GRAVITY · GROWTH'};
-const pinballGame:GameInfo={id:'pinball',category:'development',title:gameTitle('pinball'),subtitle:{en:'Keep the ball alive',de:'Halte die Kugel im Spiel'},description:{en:'An inclined mechanical pinball table with powered bumpers and motor-driven flippers. Developer prototype.',de:'Ein geneigter Flipper mit aktiven Bumpern und motorbetriebenen Flipperarmen. Entwickler-Prototyp.'},icon:'◉',decoration:'DEV · FLIP · REBOUND'};
+const pinballGame:GameInfo={id:'pinball',category:'strategy',title:gameTitle('pinball'),subtitle:{en:'Keep the ball alive',de:'Halte die Kugel im Spiel'},description:{en:'Three unique machines with mechanical flippers, boosters, portals and stellar novas. Earn challenges and Lounge Mastery.',de:'Drei eigenständige Flipper mit Boostern, Portalen und Sternen-Novas. Sammle Challenges und Lounge Mastery.'},icon:'◉',decoration:'FLIP · REBOUND · MASTER'};
 const billiardsGame:GameInfo={id:'billiards',category:'strategy',title:gameTitle('billiards'),subtitle:{en:'The perfect angle',de:'Der perfekte Winkel'},description:{en:'Play 8-ball, 9-ball, free practice and 50 precision trickshots. Collect exclusive cues, tables and ball sets.',de:'Spiele 8-Ball, 9-Ball, freies Training und 50 präzise Trickshots. Sammle exklusive Queues, Tische und Kugelsets.'},icon:'⑧',decoration:'AIM · STRIKE · MASTER'};
 const catalog: GameInfo[] = [
   {id:'jewels',category:'puzzles',title:gameTitle('jewels'),subtitle:{en:'Every match shines',de:'Jedes Match funkelt'},description:{en:'Follow the Royal Journey from the Royal Collection into the Lost Dynasty. Master 100 varied levels.',de:'Folge der Royal Journey von der Royal Collection in die Lost Dynasty und meistere 100 abwechslungsreiche Level.'},icon:'◆',decoration:'MATCH · SHINE · CASCADE'},
@@ -104,6 +104,7 @@ const catalog: GameInfo[] = [
   {id:'nonograms',category:'puzzles',title:gameTitle('nonograms'),subtitle:{en:'Pictures in the numbers',de:'Bilder aus Zahlen'},description:{en:'Twenty-five uniquely solvable pictures from 5×5 to 25×25. Mark, reveal and collect completed motifs.',de:'25 eindeutig lösbare Bilder von 5×5 bis 25×25. Markiere Felder und sammle gelöste Motive.'},icon:'▦',decoration:'PIXELS · LOGIC'},
   {id:'mahjong',category:'puzzles',title:gameTitle('mahjong'),subtitle:{en:'The quiet tile garden',de:'Der stille Steingarten'},description:{en:'Thirty solvable layered layouts. Match free tiles, request a hint or undo the last pair.',de:'30 lösbare Layouts mit mehreren Ebenen. Finde freie Paare, nutze Hinweise oder nimm ein Paar zurück.'},icon:'◇',decoration:'TILES · PAIRS'},
   billiardsGame,
+  pinballGame,
 ];
 const words = {
  en: {club:'THE MIDNIGHT CLUB',back:'← Casino lobby',kicker:'A QUIETER CORNER',
@@ -280,15 +281,16 @@ function App() {
  const jewelCommands=useJewelCommands(snapshot?.jewels??null,language,snapshot?.animationsEnabled??true,snapshot?.soundEnabled??true);
  const singularityKey=snapshot?.singularityProfileKey;
  const showingSingularity=singularityOpen&&!!singularityKey&&!snapshot?.boardOnly;
- const showingPinball=pinballOpen&&!!singularityKey&&!snapshot?.boardOnly;
- useEffect(()=>{if(!singularityKey||snapshot?.boardOnly)setPinballOpen(false);},[singularityKey,snapshot?.boardOnly]);
+ const pinballKey=snapshot?.pinballProfileKey;
+ const showingPinball=pinballOpen&&!!pinballKey&&!snapshot?.boardOnly;
+ useEffect(()=>{if(!pinballKey||snapshot?.boardOnly)setPinballOpen(false);},[pinballKey,snapshot?.boardOnly]);
  const billiardsKey=snapshot?.billiardsProfileKey;
  const showingBilliards=billiardsOpen&&!!billiardsKey&&!snapshot?.boardOnly;
  useEffect(()=>{if(!billiardsKey||snapshot?.boardOnly)setBilliardsOpen(false);},[billiardsKey,snapshot?.boardOnly]);
  const showingOverview=!!snapshot&&!showingSingularity&&!showingBilliards&&!showingPinball&&!snapshot.jewels&&!snapshot.chess&&!snapshot.sudoku&&!snapshot.solitaire
    &&!snapshot.wordSearch&&!snapshot.memory&&!snapshot.jigsaw&&!snapshot.adventure
    &&!snapshot.towerDefense&&!snapshot.minesweeper&&!snapshot.studio;
- const availableCatalog=useMemo(()=>{const regular=billiardsKey?catalog:catalog.filter(game=>game.id!=='billiards');return singularityKey&&!snapshot?.boardOnly?[...regular,singularityGame,pinballGame]:regular;},[billiardsKey,singularityKey,snapshot?.boardOnly]);
+ const availableCatalog=useMemo(()=>{const regular=catalog.filter(game=>(game.id!=='billiards'||!!billiardsKey)&&(game.id!=='pinball'||!!pinballKey));return singularityKey&&!snapshot?.boardOnly?[...regular,singularityGame]:regular;},[billiardsKey,pinballKey,singularityKey,snapshot?.boardOnly]);
  const effectiveFeatured=catalog.some(game=>game.id===featured)?featured:'chess';
  const effectiveFilter=filter==='development'&&!singularityKey?'all':filter;
  const filtered=useMemo(()=>availableCatalog.filter(game=>effectiveFilter==='all'||game.category===effectiveFilter),[effectiveFilter,availableCatalog]);
@@ -300,7 +302,7 @@ function App() {
    {id:'cards',name:t.cards},{id:'stories',name:t.stories},{id:'strategy',name:t.strategy},
    ...(singularityKey?[{id:'development' as const,name:language==='de'?'Entwicklung · DEV':'Development · DEV'}]:[]),
  ];
- function open(id:GalleryId) { if(id==='pinball'){if(showingOverview&&singularityKey&&!snapshot?.boardOnly&&!masteryOpen)setPinballOpen(true);return;} if(id==='billiards'){if(showingOverview&&billiardsKey&&!snapshot?.boardOnly&&!masteryOpen)setBilliardsOpen(true);return;} if(id==='singularity'){if(showingOverview&&singularityKey)setSingularityOpen(true);return;} if(snapshot && isLoungeId(id))sendLoungeCommand('lounge.open',id); }
+ function open(id:GalleryId) { if(id==='pinball'){if(showingOverview&&pinballKey&&!snapshot?.boardOnly&&!masteryOpen)setPinballOpen(true);return;} if(id==='billiards'){if(showingOverview&&billiardsKey&&!snapshot?.boardOnly&&!masteryOpen)setBilliardsOpen(true);return;} if(id==='singularity'){if(showingOverview&&singularityKey)setSingularityOpen(true);return;} if(snapshot && isLoungeId(id))sendLoungeCommand('lounge.open',id); }
  function studioCommand(intent:StudioIntent):boolean{
    // Use the last received native revision, not the last rendered revision.
    const latest=studioSnapshotRef.current;
@@ -415,7 +417,7 @@ function App() {
        : <button className="chill-exit" onClick={()=>sendLoungeCommand('lounge.close')}>{t.back}</button>}
    </header>
    <div className="chill-content">
-    {showingPinball&&singularityKey ? <PinballScreen key={singularityKey} language={language} soundEnabled={snapshot?.soundEnabled??true} animations={snapshot?.animationsEnabled??true} onExit={()=>setPinballOpen(false)}/>
+    {showingPinball&&pinballKey ? <PinballScreen key={pinballKey} profileKey={pinballKey} nativeFacts={snapshot?.pinballFacts} masteryPoints={snapshot?.mastery?.games.find(g=>g.id==='pinball')?.points??0} language={language} soundEnabled={snapshot?.soundEnabled??true} animations={snapshot?.animationsEnabled??true} onExit={()=>setPinballOpen(false)}/>
       : showingBilliards&&billiardsKey ? <BilliardsScreen key={billiardsKey} profileKey={billiardsKey} nativeFacts={snapshot?.billiardsFacts} masteryPoints={snapshot?.mastery?.games.find(g=>g.id==='billiards')?.points??0} language={language} animations={snapshot?.animationsEnabled??true} soundEnabled={snapshot?.soundEnabled??true} onExit={()=>setBilliardsOpen(false)}/>
       : showingSingularity&&singularityKey ? <SingularityScreen key={singularityKey} profileKey={singularityKey} language={language} animations={snapshot?.animationsEnabled??true}/>
       : snapshot?.jewels ? <JewelsScreen key={snapshot.jewels.session} state={snapshot.jewels} language={language} commands={jewelCommands} animations={snapshot.animationsEnabled}/>
@@ -483,7 +485,7 @@ function App() {
            <em>{game.subtitle[language]}</em>
            <span className="chill-description">{game.description[language]}</span>
            <span className="chill-card-bottom">
-             <span>{(game.id==='singularity'||game.id==='pinball')?(language==='de'?'DEV · Prototyp':'DEV · Prototype'):statusMap.get(game.id) || t.continued}</span>
+             <span>{game.id==='singularity'?(language==='de'?'DEV · Prototyp':'DEV · Prototype'):statusMap.get(game.id) || t.continued}</span>
              <b>{t.play} <span aria-hidden="true">→</span></b>
            </span>
          </span>

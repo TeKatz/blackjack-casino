@@ -65,6 +65,8 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
         BilliardsProfileKey = !boardOnly
             ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(owner.ProfileDirectory)))
             : null,
+        PinballProfileKey = !boardOnly ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(owner.ProfileDirectory))) : null,
+        PinballFacts = !boardOnly ? Profile.LoungeMastery.Observed.Where(p => p.Key.StartsWith("pinball/", StringComparison.Ordinal)).ToDictionary(p => p.Key["pinball/".Length..], p => p.Value) : null,
         Chess = chess?.Snapshot(),
         Jewels = jewels?.Snapshot(),
         Mastery = LoungeMastery.Snapshot(Profile.LoungeMastery, !boardOnly),
@@ -288,7 +290,7 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
         {
             switch (type)
             {
-                case "lounge.billiards.observe" when sudoku is null && solitaire is null && wordSearch is null
+                case "lounge.pinball.observe" or "lounge.billiards.observe" when sudoku is null && solitaire is null && wordSearch is null
                     && memory is null && jigsaw is null && adventure is null && tower is null && mine is null && studio is null && chess is null && jewels is null:
                     using (var doc = System.Text.Json.JsonDocument.Parse(payload))
                     {
@@ -301,8 +303,9 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
                         foreach (var fact in facts.EnumerateObject())
                             if (values.Count >= 16 || fact.Value.ValueKind != System.Text.Json.JsonValueKind.Number
                                 || !fact.Value.TryGetInt64(out long value) || !values.TryAdd(fact.Name, value)) return null;
-                        bool success = owner.ObserveBilliards(values);
-                        return new("lounge.billiards.result", new { Success = success });
+                        bool pinball = type == "lounge.pinball.observe";
+                        bool success = pinball ? owner.ObservePinball(values) : owner.ObserveBilliards(values);
+                        return new(pinball ? "lounge.pinball.result" : "lounge.billiards.result", new { Success = success });
                     }
                 case "lounge.mastery.exchange" when sudoku is null && solitaire is null && wordSearch is null
                     && memory is null && jigsaw is null && adventure is null && tower is null && mine is null && studio is null && chess is null && jewels is null:

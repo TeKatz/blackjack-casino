@@ -20,9 +20,15 @@ public sealed class LoungeMasteryTests
         var state = LoungeMastery.Reconcile(profile.LoungeMastery, Sources(profile));
         Assert.Equal(0L, state.Total);
         var games = LoungeMastery.Snapshot(state).Games;
-        Assert.Equal(LoungeMastery.Providers.Count + 1, games.Count);
+        Assert.Equal(LoungeMastery.Providers.Count + 2, games.Count);
+        Assert.Contains(games, game => game.Id == "pinball" && game.Points == 0);
+        Assert.Equal(25, ChallengeRegistry.All.Count(c => c.Category == ChallengeCategory.Pinball));
         Assert.Contains(games, game => game.Id == "billiards" && game.Points == 0);
         Assert.Contains(ChallengeRegistry.Visible(profile), challenge => challenge.Category == ChallengeCategory.Billiards);
+        Assert.Contains(ChallengeRegistry.Visible(profile), challenge => challenge.Category == ChallengeCategory.Pinball);
+        var pinball = LoungeMastery.ObservePinball(state, new Dictionary<string,long> { ["foundry-score"] = 1500, ["orrery-score"] = 500, ["novas"] = 1 });
+        Assert.Equal(25L, pinball.GamePoints["pinball"]);
+        Assert.Same(pinball, LoungeMastery.ObservePinball(pinball, new Dictionary<string,long> { ["foundry-score"] = 1500, ["orrery-score"] = 500, ["novas"] = 1 }));
     }
     [Fact]
     public void HistoricalFactsAreImportedOnceAndNeverRevalued()

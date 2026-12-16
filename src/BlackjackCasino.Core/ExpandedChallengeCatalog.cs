@@ -41,6 +41,26 @@ public static class ExpandedChallengeCatalog
         Billiards("best-run", "Balls in one visit", "Kugeln in einer Aufnahme", [3, 5, 7]);
         Billiards("tricks", "Distinct trickshots cleared", "Unterschiedliche Trickshots gelöst", [1, 10, 25, 50]);
         Billiards("local-matches", "Local matches completed", "Lokale Partien abgeschlossen", [1, 10]);
+        void Pinball(string fact, string english, string german, int[] goals)
+        {
+            foreach (int goal in goals)
+                Add($"pinball-{fact}-{goal}", ChallengeCategory.Pinball, $"{english} · {goal:N0}", $"{english}: {goal:N0}.",
+                    $"{german} · {goal:N0}", $"{german}: {goal:N0}.", goal,
+                    goals.Length == 1 ? 300 : goal == goals[0] ? 100 : goal == goals[^1] ? 900 : 350,
+                    p => LoungeMastery.PinballFact(p.LoungeMastery, fact), goals.Length > 1 && goal == goals[^1]);
+        }
+        Pinball("balls", "Balls played", "Kugeln gespielt", [10, 100, 500]);
+        Pinball("score", "Lifetime score", "Gesamtpunktzahl", [10000, 100000, 1000000]);
+        Pinball("best-ball", "Score with one ball", "Punkte mit einer Kugel", [2000, 10000, 25000]);
+        Pinball("bumpers", "Bumper hits", "Bumpertreffer", [100, 1000, 10000]);
+        Pinball("targets", "Target hits", "Zieltreffer", [25, 250, 1500]);
+        Pinball("boosts", "Overdrive boosts", "Overdrive-Booster", [25, 250]);
+        Pinball("portals", "Orrery gate transits", "Orrery-Portaltransits", [10, 100]);
+        Pinball("novas", "Stellar nova discharges", "Sternen-Nova-Entladungen", [10, 100]);
+        Pinball("best-chain", "Hits in one chain", "Treffer in einer Kette", [10]);
+        Pinball("foundry-best-ball", "Foundry single-ball score", "Foundry-Einzelkugelrekord", [5000]);
+        Pinball("overdrive-best-ball", "Overdrive single-ball score", "Overdrive-Einzelkugelrekord", [5000]);
+        Pinball("orrery-best-ball", "Orrery single-ball score", "Orrery-Einzelkugelrekord", [5000]);
         foreach (var a in DistrictMastery.Achievements)
             Add(a.Id, ChallengeCategory.MidnightDistrict, a.Name, a.Description, a.GermanName, a.GermanDescription,
                 a.Goal, a.Coins, profile => DistrictMastery.Progress(profile.DistrictMastery,a), a.Endgame, a.Reward);

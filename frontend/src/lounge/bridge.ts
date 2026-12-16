@@ -29,6 +29,8 @@ import type { SweepState } from './minesweeperBridge';
 export type LoungeSnapshot = {
   mastery?:MasterySnapshot;
   billiardsFacts?:Record<string,number>|null;
+  pinballFacts?:Record<string,number>|null;
+  pinballProfileKey?:string|null;
   billiardsProfileKey?:string|null;
   singularityProfileKey?:string|null;
   chess?:ChessState|null;
@@ -49,7 +51,7 @@ export type LoungeSnapshot = {
 export const isLoungeId = (value: unknown): value is LoungeId =>
   typeof value === 'string' && loungeIds.some(id => id === value);
 export function isLoungeSnapshot(value: unknown): value is LoungeSnapshot {
-  if (!record(value) || (value.billiardsProfileKey!=null&&(typeof value.billiardsProfileKey!=='string'||!/^[A-F0-9]{64}$/.test(value.billiardsProfileKey))) || (value.singularityProfileKey!=null&&(typeof value.singularityProfileKey!=='string'||!/^[A-F0-9]{64}$/.test(value.singularityProfileKey))) || (value.mastery!==undefined&&!isMasterySnapshot(value.mastery)) || (value.boardOnly!==undefined&&typeof value.boardOnly!=='boolean') || value.version !== 1 || (value.language !== 'de' && value.language !== 'en')
+  if (!record(value) || (value.pinballProfileKey!=null&&(typeof value.pinballProfileKey!=='string'||!/^[A-F0-9]{64}$/.test(value.pinballProfileKey))) || (value.billiardsProfileKey!=null&&(typeof value.billiardsProfileKey!=='string'||!/^[A-F0-9]{64}$/.test(value.billiardsProfileKey))) || (value.singularityProfileKey!=null&&(typeof value.singularityProfileKey!=='string'||!/^[A-F0-9]{64}$/.test(value.singularityProfileKey))) || (value.mastery!==undefined&&!isMasterySnapshot(value.mastery)) || (value.boardOnly!==undefined&&typeof value.boardOnly!=='boolean') || value.version !== 1 || (value.language !== 'de' && value.language !== 'en')
     || typeof value.session!=='string' || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(value.session)
     || typeof value.revision!=='number'||!Number.isSafeInteger(value.revision)||value.revision<0
     || !(value.sudoku===null||isSudokuState(value.sudoku))

@@ -1010,16 +1010,13 @@ internal static class NativeShellWebSmoke
                                     await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=all]')?.click()");
                                     // SMART-CI END billiards
                                 }
-                                if (SelectedLounge("pinball") || SelectedLounge("singularity"))
+                                if (SelectedLounge("pinball"))
                                 {
-                                await WaitMahjong("Boolean(document.querySelector('.chill-mahjong')&&document.querySelector('.chill-nonograms')&&document.querySelector('[data-gallery-filter=development]'))", "regular gallery and developer filter");
-                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=development]')?.click()");
-                                await WaitMahjong("Boolean(document.querySelector('.chill-singularity')&&document.querySelector('.chill-pinball')&&!document.querySelector('.chill-billiards')&&[...document.querySelectorAll('.chill-grid .chill-card')].every(card=>card.querySelector('.chill-card-bottom > span')?.textContent?.startsWith('DEV')))", "developer prototype tiles");
-                                    if (SelectedLounge("pinball"))
-                                    {
                                     // SMART-CI BEGIN pinball
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=strategy]')?.click()");
+                                    await WaitMahjong("Boolean(document.querySelector('.chill-pinball')&&!document.querySelector('.chill-pinball .chill-card-bottom > span')?.textContent?.startsWith('DEV'))", "regular Pinball entry");
                                     await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.chill-pinball')?.click()");
-                                    await WaitMahjong("Boolean(document.querySelector('[data-pinball-table=foundry]')&&document.querySelector('[data-pinball-table=overdrive]'))", "Pinball table selection");
+                                    await WaitMahjong("Boolean(document.querySelector('[data-pinball-table=foundry]')&&document.querySelector('[data-pinball-table=overdrive]')&&document.querySelector('[data-pinball-table=orrery]'))", "Pinball table selection");
                                     await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-pinball-table=foundry]')?.click()");
                                     await WaitMahjong("Boolean(document.querySelector('.pinball-screen[data-table=foundry][data-pinball-render=ready] .pinball-canvas canvas')&&document.querySelector('.pinball-open .chill-exit'))", "Pinball Foundry renderer");
                                     await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.pinball-controls > button:last-child')?.click()");
@@ -1027,9 +1024,15 @@ internal static class NativeShellWebSmoke
                                     await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-pinball-table=overdrive]')?.click()");
                                     await WaitMahjong("(()=>{const screen=document.querySelector('.pinball-wide[data-table=overdrive][data-pinball-render=ready]');if(!screen)return false;const canvas=screen.querySelector('.pinball-canvas canvas'),lamps=[...screen.querySelectorAll('.pinball-target-lamps span')],expected=Number(screen.dataset.targetCount);return !!canvas&&canvas.width>0&&canvas.height>0&&Number.isInteger(expected)&&expected>0&&lamps.length===expected&&lamps.every((lamp,i)=>Number(lamp.textContent)===i+1&&lamp.hasAttribute('data-lit'))&&!screen.querySelector('.pinball-side');})()", "Pinball wide renderer");
                                     await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('.pinball-open .chill-exit')?.click()");
-                                    await WaitMahjong("Boolean(document.querySelector('.chill-pinball')&&document.querySelector('.chill-singularity'))", "Pinball return");
+                                    await WaitMahjong("Boolean(document.querySelector('.chill-pinball'))", "Pinball return");
+                                    await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=all]')?.click()");
                                     // SMART-CI END pinball
-                                    }
+                                }
+                                if (SelectedLounge("singularity"))
+                                {
+                                await WaitMahjong("Boolean(document.querySelector('.chill-mahjong')&&document.querySelector('.chill-nonograms')&&document.querySelector('[data-gallery-filter=development]'))", "regular gallery and developer filter");
+                                await form.BrowserCore!.ExecuteScriptAsync("document.querySelector('[data-gallery-filter=development]')?.click()");
+                                await WaitMahjong("Boolean(document.querySelector('.chill-singularity')&&!document.querySelector('.chill-pinball')&&!document.querySelector('.chill-billiards')&&[...document.querySelectorAll('.chill-grid .chill-card')].every(card=>card.querySelector('.chill-card-bottom > span')?.textContent?.startsWith('DEV')))", "developer prototype tiles");
                                     if (SelectedLounge("singularity"))
                                     {
                                     // SMART-CI BEGIN singularity

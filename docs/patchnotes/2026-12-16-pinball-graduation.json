@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Pinball Works graduates to the Chill Lounge",
+      "titleDe": "Pinball Works zieht in die Chill Lounge ein",
+      "description": "All three machines are available to every profile. Earn 25 global challenges, permanent Lounge Mastery points and profile-bound lifetime and per-table statistics.",
+      "descriptionDe": "Alle drei Maschinen stehen jedem Profil offen. Sammle 25 globale Challenges, dauerhafte Lounge-Mastery-Punkte und profilgebundene Gesamt- und Tischstatistiken."
+    }
+  ]
+}
