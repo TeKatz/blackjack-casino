@@ -3,7 +3,7 @@ import type {Application,Texture} from 'pixi.js';
 import {createMachine,step,RADIUS,STEP,TABLES,IDLE,BOOST_CAPACITY} from './pinballPhysics';
 import type {Input,Machine,Hit,TableId} from './pinballPhysics';
 import {PinballAudio} from './pinballAudio';
-import {foundryPlayfield,foundryFlipper,foundryBall,overdrivePlayfield,overdriveFlipper} from './pinballArtwork';
+import {foundryPlayfield,foundryFlipper,foundryBall,overdrivePlayfield,overdriveFlipper,overdriveBoosterVisual} from './pinballArtwork';
 import {newFeedback,observeHit,advanceFeedback,signalTitle} from './pinballFeedback';
 import type {Feedback,Signal} from './pinballFeedback';
 
@@ -134,15 +134,17 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
         if(animate&&power>.08){const x=20+(table.width-40)*((clock*1.25+(y>0?.5:0))%1);glow.moveTo(Math.max(12,x-100),y).lineTo(Math.min(table.width-12,x+100),y).stroke({color:0xffffff,width:3,alpha:power*.75});}
        }
        for(const pad of table.boosters){
+        const {x,y,r,tx,ty,sensorX,sensorY}=overdriveBoosterVisual(pad);
         const ready=m.boostEnergy>0&&(m.cooldowns[pad.id]??0)<=m.time&&m.boostLock<=m.time;
         const hit=animate?f.lamps[pad.id]??0:0,base=pad.x<table.drainX?0x40fff1:0xff62ef;
         const phase=animate?.5+.5*Math.sin(clock*5-pad.id*.8):.5;
-        glow.circle(pad.x,pad.y,pad.r-7).stroke({color:base,width:3,alpha:ready?.45+phase*.28:.12});
-        for(let i=0;i<6;i++){
-         const angle=Math.atan2(pad.vy,pad.vx)+(i-2.5)*.23,r=pad.r-17;
-         glow.moveTo(pad.x+Math.cos(angle)*(r-12),pad.y+Math.sin(angle)*(r-12)).lineTo(pad.x+Math.cos(angle)*r,pad.y+Math.sin(angle)*r).stroke({color:base,width:4,alpha:ready?.55+phase*.35:.12});
+        glow.circle(x,y,r-4).stroke({color:base,width:2,alpha:ready?.45+phase*.28:.12});
+        for(let i=0;i<5;i++){
+         const angle=Math.atan2(pad.vy,pad.vx)+(i-2)*.24,rr=r-8;
+         glow.moveTo(x+Math.cos(angle)*(rr-5),y+Math.sin(angle)*(rr-5)).lineTo(x+Math.cos(angle)*rr,y+Math.sin(angle)*rr).stroke({color:base,width:2,alpha:ready?.55+phase*.35:.12});
         }
-        if(hit>0){glow.circle(pad.x,pad.y,pad.r+5).stroke({color:base,width:7,alpha:hit*.45});glow.circle(pad.x,pad.y,pad.r-10).fill({color:base,alpha:hit*.16});}
+        glow.moveTo(sensorX-tx*25,sensorY-ty*25).lineTo(sensorX+tx*25,sensorY+ty*25).stroke({color:base,width:2.5,alpha:Math.min(1,ready?.35+phase*.4:hit)});
+        if(hit>0){glow.circle(x,y,r-2).stroke({color:base,width:4,alpha:hit*.75});glow.circle(x,y,r-6).fill({color:base,alpha:hit*.22});}
        }
        for(const [x,width] of [[45,650],[1380,540]])for(let i=0;i<12;i++){
         const level=Math.min(12,f.chain*2+(m.ready?Math.round(m.charge*12):0));
@@ -151,9 +153,10 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
       }
       // Small printed light inserts in the central furnace emblem. No new targets.
       for(let i=0;i<targets.length;i++){
-       const x=wide?targets[i].x:208+i*32,y=wide?targets[i].y+36:632,active=(f.targetMask&(1<<i))!==0,alpha=active?.92:animate?.15+.12*(.5+.5*Math.sin(clock*1.8-i*.8)):.20;
-       glow.roundRect(x-9,y,18,6,2).fill({color:active?0x9fe5d6:accent,alpha});
-       if(active)glow.roundRect(x-11,y-2,22,10,3).stroke({color:0x9fe5d6,width:1,alpha:.4});
+       const x=wide?targets[i].x+23:208+i*32,y=wide?targets[i].y+7:632,active=(f.targetMask&(1<<i))!==0,alpha=active?.92:animate?.15+.12*(.5+.5*Math.sin(clock*1.8-i*.8)):.20;
+       const lampWidth=wide?9:18,lampHeight=wide?3:6;
+       glow.roundRect(x-lampWidth/2,y,lampWidth,lampHeight,2).fill({color:active?0x9fe5d6:accent,alpha});
+       if(active)glow.roundRect(x-lampWidth/2-1,y-1,lampWidth+2,lampHeight+2,2).stroke({color:0x9fe5d6,width:1,alpha:.4});
       }
       for(let i=0;i<8;i++){
        const y=(wide?221:347)+i*31,level=f.chainTime>0?Math.min(1,f.chain/8):0;
@@ -200,7 +203,7 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
        const t=p.age/p.life,alpha=(1-t)*(1-t),strength=p.strength;
        if(p.kind==='boost'){
         const dx=Math.cos(p.angle),dy=Math.sin(p.angle),nx=-dy,ny=dx;
-        for(let i=0;i<4;i++){const r=22+t*(90+i*18);effects.circle(p.x,p.y,r).stroke({color:p.color,width:4-i*.65,alpha:alpha*(.65-i*.12)});}
+        for(let i=0;i<3;i++){const r=12+t*(65+i*15);effects.circle(p.x,p.y,r).stroke({color:p.color,width:3-i*.65,alpha:alpha*(.48-i*.10)});}
         for(let i=0;i<7;i++){
          const k=(i-3)*9,dist=t*185+i*4;
          effects.moveTo(p.x+dx*dist+nx*k,p.y+dy*dist+ny*k).lineTo(p.x+dx*(dist+30)+nx*k,p.y+dy*(dist+30)+ny*k).stroke({color:i%2?p.color:0xeaffff,width:i===3?5:2,alpha:alpha*.8,cap:'round'});

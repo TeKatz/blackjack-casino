@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Overdrive: cleaner hardware presentation",
+      "titleDe": "Overdrive: sauber integrierte Module",
+      "description": "Recessed booster modules, separated rail indicators, compact target lamps and hardware clearance pockets keep the neon playfield readable without changing ball physics.",
+      "descriptionDe": "Eingelassene Boostermodule, getrennte Schienenanzeigen, kompakte Ziellampen und freie Bereiche um die Mechanik machen das Neon-Spielfeld übersichtlicher, ohne die Kugelphysik zu verändern."
+    }
+  ]
+}

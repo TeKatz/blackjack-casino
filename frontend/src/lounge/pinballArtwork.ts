@@ -1,4 +1,5 @@
 import {WIDTH,HEIGHT,RADIUS,WALLS,OBJECTS,TABLES} from './pinballPhysics';
+import type {Booster} from './pinballPhysics';
 
 type Paint=string|CanvasGradient|CanvasPattern;
 function surface(w:number,h:number,scale:number){
@@ -158,6 +159,23 @@ export function foundryBall(){
 // Overdrive is a new wide-body machine, not a stretched Foundry texture.
 // The printed architecture never adds colliders: the steel/rubber edges below
 // are derived directly from the selected physical layout.
+// The non-solid induction field is wider than its inset physical-looking
+// module. Both the baked plate and Pixi lamps use this same visual geometry.
+export function overdriveBoosterVisual(pad:Booster){
+ const table=TABLES.overdrive;
+ let nearest=Infinity,x=pad.x,y=pad.y,tx=1,ty=0;
+ for(const rail of table.walls){
+  if(rail.r!==10||rail.kind!=='wall')continue;
+  const dx=rail.bx-rail.ax,dy=rail.by-rail.ay,length=Math.hypot(dx,dy);
+  if(!length)continue;
+  const t=Math.max(0,Math.min(1,((pad.x-rail.ax)*dx+(pad.y-rail.ay)*dy)/(length*length)));
+  const px=rail.ax+t*dx,py=rail.ay+t*dy,d=Math.hypot(pad.x-px,pad.y-py);
+  if(d<nearest){nearest=d;x=px;y=py;tx=dx/length;ty=dy/length;}
+ }
+ // Orient the normal toward the playable side, not toward the lower cabinet.
+ const nx=ty*(pad.x<table.drainX?1:-1),ny=-Math.abs(tx);
+ return {x:x+nx*49,y:y+ny*49,r:25,tx,ty,nx,ny,sensorX:x+nx*20,sensorY:y+ny*20};
+}
 export function overdrivePlayfield(){
  const table=TABLES.overdrive,{width:w,height:h}=table,dx=table.drainX,sx=table.shooter.x;
  // Stay below the common 4096px texture limit; all art uses physical coordinates.
@@ -175,8 +193,23 @@ export function overdrivePlayfield(){
  {x:1660,y:260,r:390,color:'#ff438e',name:'03 / HYPERLANE'}];
  for(const s of sectors){
   c.fillStyle=radial(c,s.x,s.y,s.r,[[0,s.color+'32'],[.58,s.color+'0f'],[1,s.color+'00']]);c.fillRect(0,0,w,h);
-  label(c,s.name,s.x,126,15,s.color,800);
+  label(c,s.name,s.x===380?295:s.x,134,13,s.color,800);
  }
+ // Decorative ink is clipped out of each hardware clearance pocket.
+ // Intersect complementary clips individually so overlapping pockets cannot
+ // accidentally reopen a hole (as one combined even-odd path would).
+ c.save();
+ const excludeCircle=(x:number,y:number,r:number)=>{
+  c.beginPath();c.rect(0,0,w,h);c.moveTo(x+r,y);c.arc(x,y,r,0,Math.PI*2);c.clip('evenodd');
+ };
+ const excludeRail=(ax:number,ay:number,bx:number,by:number,r:number)=>{
+  c.beginPath();c.rect(0,0,w,h);
+  c.save();c.translate(ax,ay);c.rotate(Math.atan2(by-ay,bx-ax));
+  c.roundRect(-r,-r,Math.hypot(bx-ax,by-ay)+r*2,r*2,r);c.restore();c.clip('evenodd');
+ };
+ for(const o of table.objects)excludeCircle(o.x,o.y,o.r+13);
+ for(const rail of table.walls)excludeRail(rail.ax,rail.ay,rail.bx,rail.by,rail.r+10);
+ for(const pad of table.boosters){const v=overdriveBoosterVisual(pad);excludeCircle(v.x,v.y,v.r+10);}
  // Embedded circuitry and perspective traces, deliberately below the collision hardware.
  for(let y=150;y<690;y+=42)line(c,30,y,w-86,y,'#7294c213',1,'butt');
  for(let x=80;x<w-90;x+=48)line(c,x,150,x,690,'#7294c20e',1,'butt');
@@ -190,14 +223,15 @@ export function overdrivePlayfield(){
  }
  for(const [x,y,side,color] of [[85,385,1,'#20d9ee'],[715,600,-1,'#b45bff'],[1310,610,1,'#f047a3'],[1890,420,-1,'#ff438e']] as const){
   for(let i=0;i<4;i++){const yy=y+i*19,xx=x+side*i*30;
-   line(c,xx,yy,xx+side*105,yy,color+'70',2,'butt');line(c,xx+side*105,yy,xx+side*155,yy-50,color+'70',2,'butt');circle(c,xx,yy,3,color);}
+   line(c,xx,yy,xx+side*105,yy,color+'38',1.5,'butt');line(c,xx+side*105,yy,xx+side*155,yy-50,color+'38',1.5,'butt');circle(c,xx,yy,2,color+'80');}
  }
+ c.restore();
  rect(c,155,35,w-290,28,5,'#080c1fcc','#7955bb75',1);
  label(c,'O V E R D R I V E    /    OVERCLOCK CIRCUIT',dx,49,16,'#d7edff',800);
  for(const [i,o] of table.objects.filter(o=>o.kind==='target').entries()){
   const color=i<3?'#38e3ff':i<7?'#b879ff':'#ff639f';
-  rect(c,o.x-26,o.y-18,52,48,7,'#0b1027',color+'88',1.2);
-  label(c,String(i+1).padStart(2,'0'),o.x,o.y+21,10,color);
+  rect(c,o.x-18,o.y-17,51,34,6,'#0b1027',color+'88',1.2);
+  label(c,String(i+1).padStart(2,'0'),o.x+23,o.y-5,10,color);
  }
  // Central reactor emblem, printed underneath the playfield.
  c.save();c.translate(dx,615);
@@ -213,23 +247,31 @@ export function overdrivePlayfield(){
  label(c,'RETURN / CORE',dx,h-16,14,'#c7a2ff');
  for(const [x,ww,color] of [[45,650,'#32daff'],[1380,540,'#ff4b9d']] as const){
   rect(c,x,727,ww,85,8,'#080c1e',color+'66',1.5);
-  label(c,x<100?'ION CAPACITORS':'HYPERLANE CAPACITORS',x+ww/2,742,12,color);
+  label(c,x<100?'ION BOOST / CAPACITORS':'PLASMA BOOST / CAPACITORS',x+ww/2,742,12,color);
   for(let i=0;i<12;i++)rect(c,x+18+i*(ww-36)/12,756,(ww-36)/12-6,36,4,'#101b31',color+'66',1);
  }
- // Flush induction coils use the exact activation geometry.
- for(const pad of table.boosters){
-  const {x,y,r}=pad,color=x<dx?'#40fff1':'#ff62ef',angle=Math.atan2(pad.vy,pad.vx);
+ // Inset modules follow the rail with a narrow separate sensor strip.
+ // All persistent light stays inside the plate, clear of the actual rubber.
+ for(const [i,pad] of table.boosters.entries()){
+  const v=overdriveBoosterVisual(pad),{x,y,r}=v,color=pad.x<dx?'#40fff1':'#ff62ef',angle=Math.atan2(pad.vy,pad.vx);
+  const sx=v.sensorX,sy=v.sensorY;
+  line(c,sx-v.tx*28,sy-v.ty*28,sx+v.tx*28,sy+v.ty*28,'#091123',7);
+  line(c,sx-v.tx*27,sy-v.ty*27,sx+v.tx*27,sy+v.ty*27,color+'90',2.4);
+  for(const k of [-21,0,21])circle(c,sx+v.tx*k,sy+v.ty*k,2.4,color);
   c.save();c.translate(x,y);
-  circle(c,0,0,r,radial(c,0,0,r,[[0,color+'2a'],[.7,'#101d3877'],[1,color+'08']]),color+'72',1.5);
-  circle(c,0,0,r-7,'#00000000',color+'b0',2);
-  for(let i=0;i<16;i++){const t=i*Math.PI/8;line(c,Math.cos(t)*(r-16),Math.sin(t)*(r-16),Math.cos(t)*(r-9),Math.sin(t)*(r-9),color,2,'butt');}
-  c.rotate(angle);
+  circle(c,0,2,r+3,'#060915');circle(c,0,0,r,radial(c,0,0,r,[[0,'#1b3850'],[.7,'#0b1429'],[1,'#111a30']]),color+'a0',1.5);
+  circle(c,0,0,r-4,'#00000000',color+'62',1);
+  for(let j=0;j<12;j++){const t=j*Math.PI/6;line(c,Math.cos(t)*(r-8),Math.sin(t)*(r-8),Math.cos(t)*(r-5),Math.sin(t)*(r-5),color+'b0',1.5,'butt');}
+  c.save();c.rotate(angle);
   for(let j=-1;j<=1;j++){
-   const k=j*19;
-   poly(c,[[k-9,-22],[k+3,-22],[k+20,0],[k+3,22],[k-9,22],[k+8,0]],color+'77',color,1.3);
+   const k=j*9;
+   poly(c,[[k-5,-9],[k,-9],[k+8,0],[k,9],[k-5,9],[k+3,0]],color+'b0',color,0.8);
   }
   c.restore();
-  label(c,x<dx?'ION / BOOST':'PLASMA / BOOST',x,y-r+10,10,color,800);
+  // Small ID integrated into the lower side of the module rather than floating over hardware.
+  rect(c,-10,11,20,9,3,'#090e20',color+'48',.6);
+  label(c,'B'+String(i+1),0,15.5,7,color,800);
+  c.restore();
  }
  // Use the physical triangle's third vertex instead of approximating the sling artwork.
  for(const s of table.walls.filter(s=>s.kind==='sling')){
@@ -256,7 +298,7 @@ export function overdrivePlayfield(){
    c.save();c.shadowColor=color;c.shadowBlur=15;circle(c,x,y,r-5,'#111529',color,3);c.restore();
    for(let i=0;i<16;i++){const a=i*Math.PI/8;line(c,x+Math.cos(a)*(r-12),y+Math.sin(a)*(r-12),x+Math.cos(a)*(r-8),y+Math.sin(a)*(r-8),color,2);}
    circle(c,x,y,r-15,radial(c,x,y,r-15,[[0,'#eefaff'],[.27,color],[.75,'#262048'],[1,'#13162c']],-3,-4),color,1);
-   label(c,String(o.id-200),x,y,13,'#fff',800);
+   label(c,String(table.objects.filter(v=>v.kind==='bumper').indexOf(o)+1),x,y,r<30?11:13,'#fff',800);
   }else if(o.kind==='target'){
    circle(c,x+1,y+3,r+2,'#030815aa');circle(c,x,y,r,'#17213b',color,1.5);
    circle(c,x,y,r-4,radial(c,x,y,r-4,[[0,'#ffffff'],[.5,color],[1,'#272448']],-2,-2));
