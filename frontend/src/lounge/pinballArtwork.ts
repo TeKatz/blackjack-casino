@@ -193,7 +193,7 @@ export function overdrivePlayfield(){
    line(c,xx,yy,xx+side*105,yy,color+'70',2,'butt');line(c,xx+side*105,yy,xx+side*155,yy-50,color+'70',2,'butt');circle(c,xx,yy,3,color);}
  }
  rect(c,155,35,w-290,28,5,'#080c1fcc','#7955bb75',1);
- label(c,'O V E R D R I V E    /    TRIPLE SECTOR CIRCUIT',dx,49,16,'#d7edff',800);
+ label(c,'O V E R D R I V E    /    OVERCLOCK CIRCUIT',dx,49,16,'#d7edff',800);
  for(const [i,o] of table.objects.filter(o=>o.kind==='target').entries()){
   const color=i<3?'#38e3ff':i<7?'#b879ff':'#ff639f';
   rect(c,o.x-26,o.y-18,52,48,7,'#0b1027',color+'88',1.2);
@@ -215,6 +215,21 @@ export function overdrivePlayfield(){
   rect(c,x,727,ww,85,8,'#080c1e',color+'66',1.5);
   label(c,x<100?'ION CAPACITORS':'HYPERLANE CAPACITORS',x+ww/2,742,12,color);
   for(let i=0;i<12;i++)rect(c,x+18+i*(ww-36)/12,756,(ww-36)/12-6,36,4,'#101b31',color+'66',1);
+ }
+ // Flush induction coils use the exact activation geometry.
+ for(const pad of table.boosters){
+  const {x,y,r}=pad,color=x<dx?'#40fff1':'#ff62ef',angle=Math.atan2(pad.vy,pad.vx);
+  c.save();c.translate(x,y);
+  circle(c,0,0,r,radial(c,0,0,r,[[0,color+'2a'],[.7,'#101d3877'],[1,color+'08']]),color+'72',1.5);
+  circle(c,0,0,r-7,'#00000000',color+'b0',2);
+  for(let i=0;i<16;i++){const t=i*Math.PI/8;line(c,Math.cos(t)*(r-16),Math.sin(t)*(r-16),Math.cos(t)*(r-9),Math.sin(t)*(r-9),color,2,'butt');}
+  c.rotate(angle);
+  for(let j=-1;j<=1;j++){
+   const k=j*19;
+   poly(c,[[k-9,-22],[k+3,-22],[k+20,0],[k+3,22],[k-9,22],[k+8,0]],color+'77',color,1.3);
+  }
+  c.restore();
+  label(c,x<dx?'ION / BOOST':'PLASMA / BOOST',x,y-r+10,10,color,800);
  }
  // Use the physical triangle's third vertex instead of approximating the sling artwork.
  for(const s of table.walls.filter(s=>s.kind==='sling')){

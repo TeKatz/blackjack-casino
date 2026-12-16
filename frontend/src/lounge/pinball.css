@@ -185,3 +185,10 @@
 .pinball-wide[data-chain=charged] .pinball-wide-stat,.pinball-wide[data-chain=charged] .pinball-display{box-shadow:inset 0 0 20px var(--od-faint),0 0 13px var(--od-glow)}
 .pinball-wide[data-motion=true] .pinball-wide-brand,.pinball-wide[data-motion=true] .pinball-wide-signal,.pinball-wide[data-motion=true] .pinball-wide-stat,.pinball-wide[data-motion=true] .pinball-display,.pinball-wide[data-motion=true] .pinball-table,.pinball-wide[data-motion=true] .pinball-wide-controls{transition:border-color .18s,background-color .18s,box-shadow .22s}
 @media(prefers-reduced-motion:reduce){.pinball-wide[data-motion=true] .pinball-wide-brand,.pinball-wide[data-motion=true] .pinball-wide-signal,.pinball-wide[data-motion=true] .pinball-wide-stat,.pinball-wide[data-motion=true] .pinball-display,.pinball-wide[data-motion=true] .pinball-table,.pinball-wide[data-motion=true] .pinball-wide-controls{transition:none}}
+
+/* Overdrive overclock feedback: bounded effects, no layout motion or strobe. */
+.pinball-wide[data-signal=boost]{--od-light:#a2fff0;--od-glow:#45ffdcaa;--od-faint:#45ffdc38;--od-deep:#123e4d}
+.pinball-wide[data-signal=boost] .pinball-table{box-shadow:inset 0 0 40px var(--od-faint),0 0 25px var(--od-glow)}
+.pinball-wide[data-signal=boost] .pinball-wide-hud .pinball-display,.pinball-wide[data-chain=charged] .pinball-wide-signal{box-shadow:inset 0 0 25px var(--od-faint),0 0 18px var(--od-glow)}
+.pinball-wide .pinball-boost-meter b{color:#7dffe3;text-shadow:0 0 9px #40fff180}
+.pinball-wide[data-boost="0"] .pinball-boost-meter b{color:#a7a9c5;text-shadow:none}

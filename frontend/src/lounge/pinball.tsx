@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import type {Application,Texture} from 'pixi.js';
-import {createMachine,step,RADIUS,STEP,TABLES,IDLE} from './pinballPhysics';
+import {createMachine,step,RADIUS,STEP,TABLES,IDLE,BOOST_CAPACITY} from './pinballPhysics';
 import type {Input,Machine,Hit,TableId} from './pinballPhysics';
 import {PinballAudio} from './pinballAudio';
 import {foundryPlayfield,foundryFlipper,foundryBall,overdrivePlayfield,overdriveFlipper} from './pinballArtwork';
@@ -8,8 +8,8 @@ import {newFeedback,observeHit,advanceFeedback,signalTitle} from './pinballFeedb
 import type {Feedback,Signal} from './pinballFeedback';
 
 type Props={language:'de'|'en';soundEnabled:boolean;animations:boolean;onExit:()=>void};
-type Readout={score:number;best:number;drains:number;hits:number;ready:boolean;charge:number;fps:number;speed:number;left:boolean;right:boolean;signal:Signal;chain:number;gain:number;targetMask:number};
-const read=(m:Machine,input:Input,f:Feedback,fps=0):Readout=>({score:m.score,best:m.best,drains:m.drains,hits:m.hits,ready:m.ready,charge:m.charge,fps,speed:Math.round(Math.hypot(m.ball.vx,m.ball.vy)),left:input.left,right:input.right,signal:f.signal,chain:f.chain,gain:f.gain,targetMask:f.targetMask});
+type Readout={score:number;best:number;drains:number;hits:number;ready:boolean;charge:number;fps:number;speed:number;left:boolean;right:boolean;signal:Signal;chain:number;gain:number;targetMask:number;boostEnergy:number};
+const read=(m:Machine,input:Input,f:Feedback,fps=0):Readout=>({score:m.score,best:m.best,drains:m.drains,hits:m.hits,ready:m.ready,charge:m.charge,fps,speed:Math.round(Math.hypot(m.ball.vx,m.ball.vy)),left:input.left,right:input.right,signal:f.signal,chain:f.chain,gain:f.gain,targetMask:f.targetMask,boostEnergy:m.boostEnergy});
 const keyAction=(code:string):keyof Input|null=>['ShiftLeft','ArrowLeft','KeyA'].includes(code)?'left':['ShiftRight','ArrowRight','KeyD'].includes(code)?'right':code==='Space'?'launch':null;
 type TableProps=Props&{tableId:TableId;best:number;onBest:(best:number)=>void};
 const tableNames:Record<TableId,string>={foundry:'The Foundry',overdrive:'Overdrive'};
@@ -30,7 +30,7 @@ export function PinballScreen(props:Props){
   <header className="pinball-title"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.4</small><h1>Midnight Pinball</h1><p>{tr('Choose your machine','Wähle deinen Flipper')}</p></div><button onClick={props.onExit}>← Chill Lounge</button></header>
   <div className="pinball-select-grid">{(['foundry','overdrive'] as const).map((id,i)=><button key={id} type="button" className="pinball-select-card" data-pinball-table={id} onClick={()=>setSelected(id)}>
    <div className="pinball-select-art"><TablePreview id={id}/><span>0{i+1} / {id==='foundry'?'INDUSTRIAL':'WIDE BODY'}</span></div>
-   <div className="pinball-select-copy"><h2>{tableNames[id]}</h2><p>{id==='foundry'?tr('Classic portrait cabinet · 3 bumpers · 5 targets','Klassischer Hochformattisch · 3 Bumper · 5 Ziele'):tr('Triple sector circuit · 9 bumpers · 10 targets · 4 slingshots','Drei Sektoren · 9 Bumper · 10 Ziele · 4 Slingshots')}</p><span>{tr('Session best','Sitzungsrekord')}: {records.current[id].toLocaleString(props.language)}</span><b>{tr('Play table','Tisch spielen')} →</b></div>
+   <div className="pinball-select-copy"><h2>{tableNames[id]}</h2><p>{id==='foundry'?tr('Classic portrait cabinet · 3 bumpers · 5 targets','Klassischer Hochformattisch · 3 Bumper · 5 Ziele'):tr('Overclock circuit · 13 bumpers · 6 side boosters','Overclock Circuit · 13 Bumper · 6 Seitenbooster')}</p><span>{tr('Session best','Sitzungsrekord')}: {records.current[id].toLocaleString(props.language)}</span><b>{tr('Play table','Tisch spielen')} →</b></div>
   </button>)}</div>
  </section>;
 }
@@ -88,6 +88,7 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
     board.addChild(ballShadow,ball);
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     let lampElapsed=1;
+    const trail:{x:number;y:number}[]=[];
     const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);instance.renderer.resize(w,h);const sw=table.width+50,sh=table.height+50,scale=Math.min(w/sw,h/sh);root.scale.set(scale);root.position.set((w-sw*scale)/2,(h-sh*scale)/2);};
     observer=new ResizeObserver(resize);observer.observe(host);resize();
     let accumulator=0,readAt=0,frames=0,elapsed=0,fps=0;
@@ -125,12 +126,23 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
       if(animate&&f.impact>0){for(const x of [-19,table.width+19])glow.roundRect(x-2,45,4,table.height-90,2).fill({color:accent,alpha:Math.min(.55,f.impact)});}
       const clock=animate?m.time:0;
       if(wide){
-       const color=f.signal==='drain'?0xff567c:f.signal==='target'?0x70ffb9:f.signal==='sling'?0xff52c5:f.signal==='launch'?0xd297ff:0x42eaff;
+       const color=f.signal==='boost'?0x64ffe1:f.signal==='drain'?0xff567c:f.signal==='target'?0x70ffb9:f.signal==='sling'?0xff52c5:f.signal==='launch'?0xd297ff:0x42eaff;
        const power=animate?Math.min(1,f.signalTime*1.1+f.impact+f.chain*.07):0;
        for(const y of [-12,table.height+12]){
         glow.moveTo(12,y).lineTo(table.width-12,y).stroke({color,width:9,alpha:.14+power*.22});
         glow.moveTo(12,y).lineTo(table.width-12,y).stroke({color,width:2,alpha:.42+power*.5});
         if(animate&&power>.08){const x=20+(table.width-40)*((clock*1.25+(y>0?.5:0))%1);glow.moveTo(Math.max(12,x-100),y).lineTo(Math.min(table.width-12,x+100),y).stroke({color:0xffffff,width:3,alpha:power*.75});}
+       }
+       for(const pad of table.boosters){
+        const ready=m.boostEnergy>0&&(m.cooldowns[pad.id]??0)<=m.time&&m.boostLock<=m.time;
+        const hit=animate?f.lamps[pad.id]??0:0,base=pad.x<table.drainX?0x40fff1:0xff62ef;
+        const phase=animate?.5+.5*Math.sin(clock*5-pad.id*.8):.5;
+        glow.circle(pad.x,pad.y,pad.r-7).stroke({color:base,width:3,alpha:ready?.45+phase*.28:.12});
+        for(let i=0;i<6;i++){
+         const angle=Math.atan2(pad.vy,pad.vx)+(i-2.5)*.23,r=pad.r-17;
+         glow.moveTo(pad.x+Math.cos(angle)*(r-12),pad.y+Math.sin(angle)*(r-12)).lineTo(pad.x+Math.cos(angle)*r,pad.y+Math.sin(angle)*r).stroke({color:base,width:4,alpha:ready?.55+phase*.35:.12});
+        }
+        if(hit>0){glow.circle(pad.x,pad.y,pad.r+5).stroke({color:base,width:7,alpha:hit*.45});glow.circle(pad.x,pad.y,pad.r-10).fill({color:base,alpha:hit*.16});}
        }
        for(const [x,width] of [[45,650],[1380,540]])for(let i=0;i<12;i++){
         const level=Math.min(12,f.chain*2+(m.ready?Math.round(m.charge*12):0));
@@ -174,12 +186,30 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
      }
      effects.clear();
      if(animate){
+      if(wide){
+       const last=trail[trail.length-1];
+       if(m.ready||Math.hypot(b.vx,b.vy)<260||last&&Math.hypot(last.x-b.x,last.y-b.y)>180)trail.length=0;
+       else if(!pause.current){trail.push({x:b.x,y:b.y});if(trail.length>14)trail.shift();}
+       for(let i=1;i<trail.length;i++){
+        const a=trail[i-1],z=trail[i],fade=i/trail.length;
+        effects.moveTo(a.x,a.y).lineTo(z.x,z.y).stroke({color:f.signal==='boost'?0x64ffe1:0xa27bff,width:3+fade*11,alpha:fade*.28,cap:'round'});
+        effects.moveTo(a.x,a.y).lineTo(z.x,z.y).stroke({color:0xe9ffff,width:1.5+fade*3,alpha:fade*.45,cap:'round'});
+       }
+      }
       for(const p of f.pulses){
        const t=p.age/p.life,alpha=(1-t)*(1-t),strength=p.strength;
-       if(p.kind==='bumper'){
+       if(p.kind==='boost'){
+        const dx=Math.cos(p.angle),dy=Math.sin(p.angle),nx=-dy,ny=dx;
+        for(let i=0;i<4;i++){const r=22+t*(90+i*18);effects.circle(p.x,p.y,r).stroke({color:p.color,width:4-i*.65,alpha:alpha*(.65-i*.12)});}
+        for(let i=0;i<7;i++){
+         const k=(i-3)*9,dist=t*185+i*4;
+         effects.moveTo(p.x+dx*dist+nx*k,p.y+dy*dist+ny*k).lineTo(p.x+dx*(dist+30)+nx*k,p.y+dy*(dist+30)+ny*k).stroke({color:i%2?p.color:0xeaffff,width:i===3?5:2,alpha:alpha*.8,cap:'round'});
+        }
+       }else if(p.kind==='bumper'){
         const r=31+t*(24+strength*22);
         effects.circle(p.x,p.y,r).stroke({color:p.color,width:2.5,alpha:alpha*.65});
         effects.circle(p.x,p.y,r+5).stroke({color:p.color,width:1,alpha:alpha*.35});
+        if(wide){effects.circle(p.x,p.y,r+16+t*22).stroke({color:p.color,width:4,alpha:alpha*.32});for(let i=0;i<8;i++){const a=i*Math.PI/4+t;effects.moveTo(p.x+Math.cos(a)*(r+9),p.y+Math.sin(a)*(r+9)).lineTo(p.x+Math.cos(a)*(r+23),p.y+Math.sin(a)*(r+23)).stroke({color:p.color,width:2,alpha:alpha*.7});}}
        }else if(p.kind==='target'){
         const r=12+t*21;
         effects.circle(p.x,p.y,r).stroke({color:p.color,width:2,alpha:alpha*.8});
@@ -194,7 +224,7 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
        }else effects.circle(p.x,p.y,5+t*12).stroke({color:p.color,width:1.5,alpha:alpha*.55});
       }
       for(const p of f.sparks){const alpha=1-p.age/p.life;effects.moveTo(p.x-p.vx*.025,p.y-p.vy*.025).lineTo(p.x,p.y).stroke({color:p.color,width:1.6,alpha:alpha*.7});}
-     }
+     }else trail.length=0;
      readAt+=seconds;
      if(elapsed>=.5){fps=Math.round(frames/elapsed);frames=0;elapsed=0;}
      if(readAt>=.10){readAt=0;setInfo(read(m,input.current,f,fps));onBest(m.best);}
@@ -208,13 +238,13 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
  const press=(action:keyof Input)=>{if(pause.current||status!=='ready')return;touch.current[action]=true;reconcile();audio.current?.arm();if(action!=='launch')audio.current?.play('coil',350,machine.current.flippers[action==='left'?0:1].x/table.width*600);};
  const release=(action:keyof Input)=>{touch.current[action]=false;reconcile();};
  const control=(action:keyof Input,label:string,hint:string,active:boolean)=><button type="button" className="pinball-control" data-active={active} disabled={paused||status!=='ready'} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);press(action);}} onPointerUp={e=>{release(action);if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}} onPointerCancel={()=>release(action)} onLostPointerCapture={()=>release(action)}><strong>{label}</strong><small>{hint}</small></button>;
- return <section className={"pinball-screen"+(wide?" pinball-wide":"")} data-table={tableId} data-target-count={targets.length} data-signal={wide?info.signal:undefined} data-chain={wide&&info.chain>=4?'charged':undefined} data-motion={animations} data-pinball-render={status}>
+ return <section className={"pinball-screen"+(wide?" pinball-wide":"")} data-table={tableId} data-target-count={targets.length} data-signal={wide?info.signal:undefined} data-chain={wide&&info.chain>=4?'charged':undefined} data-boost={wide?info.boostEnergy:undefined} data-motion={animations} data-pinball-render={status}>
   {!wide&&<header className="pinball-title"><div><small>THE MIDNIGHT CLUB · DEV BUILD 0.4</small><h1>Midnight Pinball</h1><p>{tr('The Foundry · Industrial series','The Foundry · Industrial Series')}</p></div><div className="pinball-status"><i data-ready={info.ready}/>{paused?tr('Paused','Pausiert'):info.ready?tr('Ready to launch','Abschussbereit'):tr('Ball in play','Kugel im Spiel')}</div></header>}
   {wide&&<header className="pinball-wide-hud">
     <div className="pinball-wide-brand"><small>02 · MIDNIGHT CIRCUIT</small><h1>OVERDRIVE</h1><span>{paused?tr('Paused','Pausiert'):info.ready?tr('Ready to launch','Abschussbereit'):tr('Ball in play','Kugel im Spiel')}</span></div>
     <div className="pinball-display" data-active={info.gain>0}><span>{tr('SCORE','PUNKTE')}</span><strong>{info.score.toLocaleString(language)}</strong><div className="pinball-score-gain" data-active={info.gain>0}>{info.gain>0?'+'+info.gain.toLocaleString(language):' '}</div></div>
     <div className="pinball-wide-signal" data-signal={info.signal}><small>{tr('LIVE SIGNAL','LIVE-SIGNAL')}</small><strong>{signalTitle[info.signal][de?1:0]}</strong><div className="pinball-target-lamps" aria-label={tr('Targets hit this ball','Getroffene Ziele dieser Kugel')}>{targets.map((o,i)=><span key={o.id} data-lit={(info.targetMask&(1<<i))!==0}>{i+1}</span>)}</div></div>
-    <div className="pinball-wide-stat"><span>{tr('Best','Rekord')} <b>{info.best.toLocaleString(language)}</b></span><span>{tr('Drains','Verloren')} <b>{info.drains}</b></span><span>{tr('Chain','Trefferfolge')} <b>{info.chain>1?info.chain+'×':'—'}</b></span><div className="pinball-display-lamps" aria-hidden="true">{Array.from({length:8},(_,i)=><i key={i} data-lit={i<Math.min(8,info.chain)}/>)}</div></div>
+    <div className="pinball-wide-stat"><span className="pinball-boost-meter">{tr('Boost charge','Boost-Ladung')} <b>{info.boostEnergy}/{BOOST_CAPACITY}</b></span><span>{tr('Best','Rekord')} <b>{info.best.toLocaleString(language)}</b></span><span>{tr('Drains','Verloren')} <b>{info.drains}</b></span><span>{tr('Chain','Trefferfolge')} <b>{info.chain>1?info.chain+'×':'—'}</b></span><div className="pinball-display-lamps" aria-hidden="true">{Array.from({length:8},(_,i)=><i key={i} data-lit={i<Math.min(8,info.chain)}/>)}</div></div>
     <button onClick={onExit}>← {tr('Tables','Tische')}</button>
    </header>}
   <div className="pinball-layout">

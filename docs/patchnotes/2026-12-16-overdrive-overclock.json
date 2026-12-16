@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Overdrive: Overclock circuit",
+      "titleDe": "Overdrive: Overclock Circuit",
+      "description": "Six directional induction pads accelerate slow side returns back into the playfield, with four additional bumpers, stronger neon impact waves, directional energy trails and dedicated boost feedback.",
+      "descriptionDe": "Sechs gerichtete Induktionsfelder beschleunigen langsame Seitenzuläufe zurück ins Spielfeld. Vier weitere Bumper, stärkere Neon-Impulswellen, Energiespuren und eigenes Boost-Feedback beleben den Tisch."
+    }
+  ]
+}

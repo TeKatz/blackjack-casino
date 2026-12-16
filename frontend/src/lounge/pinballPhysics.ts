@@ -6,13 +6,14 @@ const GRAVITY=485,DRAG=.12,FLIP_SPEED=23,RETURN_SPEED=15;
 export type Point={x:number;y:number};
 export type Segment={ax:number;ay:number;bx:number;by:number;r:number;kind:'wall'|'sling';id:number};
 export type Round={x:number;y:number;r:number;kind:'bumper'|'post'|'target';id:number};
+export type Booster={id:number;x:number;y:number;r:number;vx:number;vy:number};
 export type Flipper={x:number;y:number;length:number;r:number;angle:number;rest:number;raised:number;omega:number};
 export type Ball={x:number;y:number;vx:number;vy:number;roll:number};
 export type Input={left:boolean;right:boolean;launch:boolean};
-export type Hit={kind:'wall'|'sling'|'bumper'|'target'|'post'|'flipper'|'launch'|'drain';x:number;y:number;speed:number;id:number};
+export type Hit={kind:'wall'|'sling'|'bumper'|'target'|'post'|'flipper'|'launch'|'drain'|'boost';x:number;y:number;speed:number;id:number};
 export type TableId='foundry'|'overdrive';
-export type TableSpec={id:TableId;width:number;height:number;walls:Segment[];objects:Round[];flippers:Flipper[];shooter:Point;drainX:number;launchBase:number;launchRange:number};
-export type Machine={table:TableSpec;ball:Ball;flippers:Flipper[];ready:boolean;charge:number;score:number;best:number;drains:number;hits:number;time:number;cooldowns:Record<number,number>;flash:Record<number,number>};
+export type TableSpec={id:TableId;width:number;height:number;walls:Segment[];objects:Round[];boosters:Booster[];flippers:Flipper[];shooter:Point;drainX:number;launchBase:number;launchRange:number};
+export type Machine={table:TableSpec;ball:Ball;flippers:Flipper[];ready:boolean;charge:number;score:number;best:number;drains:number;hits:number;time:number;boostEnergy:number;boostLock:number;cooldowns:Record<number,number>;flash:Record<number,number>};
 const edge=(ax:number,ay:number,bx:number,by:number,r=3,kind:Segment['kind']='wall',id=0):Segment=>({ax,ay,bx,by,r,kind,id});
 export const WALLS:Segment[]=[
  ...[[24,725,24,125],[24,125,44,72],[44,72,93,33],[93,33,164,22],[164,22,452,22],[452,22,519,43],[519,43,564,86],[564,86,584,146],[584,146,584,956],
@@ -56,17 +57,28 @@ const wideWalls:Segment[]=[
 ];
 const wideObjects:Round[]=[
  ...[[270,205],[350,285],[585,185],[835,165],[990,320],[1250,150],[1440,190],[1650,280],[1860,160]].map(([x,y],i)=>({id:201+i,x,y,r:34,kind:'bumper' as const})),
+ ...[[85,365],[535,365],[1580,205],[1895,365]].map(([x,y],i)=>({id:220+i,x,y,r:28,kind:'bumper' as const})),
  ...[[240,83],[380,83],[560,83],[760,83],[960,83],[1160,83],[1360,83],[1560,83],[1760,83],[1870,103]].map(([x,y],i)=>({id:301+i,x,y,r:13,kind:'target' as const})),
  ...[[570,415],[1010,470],[1510,430],[1770,450],[630,285]].map(([x,y],i)=>({id:401+i,x,y,r:8,kind:'post' as const}))
 ];
+// Flush, non-solid induction pads on the long return lanes.
+const wideBoosters:Booster[]=[
+ {id:601,x:150,y:465,r:68,vx:760,vy:-810},
+ {id:602,x:475,y:550,r:68,vx:650,vy:-900},
+ {id:603,x:680,y:620,r:66,vx:590,vy:-840},
+ {id:604,x:1845,y:465,r:72,vx:-800,vy:-770},
+ {id:605,x:1555,y:565,r:66,vx:-690,vy:-860},
+ {id:606,x:1370,y:620,r:66,vx:-590,vy:-920},
+];
+export const BOOST_CAPACITY=3;
 export const TABLES:Record<TableId,TableSpec>={
- foundry:{id:'foundry',width:WIDTH,height:HEIGHT,walls:WALLS,objects:OBJECTS,flippers:pair(181,419,855),shooter:{x:552,y:923},drainX:300,launchBase:1080,launchRange:810},
- overdrive:{id:'overdrive',width:2050,height:850,walls:wideWalls,objects:wideObjects,flippers:widePair,shooter:{x:2000,y:782},drainX:1025,launchBase:1190,launchRange:700}
+ foundry:{id:'foundry',width:WIDTH,height:HEIGHT,walls:WALLS,objects:OBJECTS,boosters:[],flippers:pair(181,419,855),shooter:{x:552,y:923},drainX:300,launchBase:1080,launchRange:810},
+ overdrive:{id:'overdrive',width:2050,height:850,walls:wideWalls,objects:wideObjects,boosters:wideBoosters,flippers:widePair,shooter:{x:2000,y:782},drainX:1025,launchBase:1190,launchRange:700}
 };
 export function createMachine(best=0,id:TableId='foundry'):Machine{
  const table=TABLES[id];return {
  table,ball:{...table.shooter,vx:0,vy:0,roll:0},flippers:table.flippers.map(f=>({...f})),
- ready:true,charge:0,score:0,best,drains:0,hits:0,time:0,cooldowns:{},flash:{}
+ ready:true,charge:0,score:0,best,drains:0,hits:0,time:0,boostEnergy:BOOST_CAPACITY,boostLock:0,cooldowns:{},flash:{}
  };}
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
 export const tip=(f:Flipper):Point=>({x:f.x+Math.cos(f.angle)*f.length,y:f.y+Math.sin(f.angle)*f.length});
@@ -76,7 +88,7 @@ function award(m:Machine,kind:Hit['kind'],id:number,x:number,y:number,speed:numb
 }
 export function launch(m:Machine,power:number,sink?: (h:Hit)=>void):boolean{
  if(!m.ready||!Number.isFinite(power))return false;
- m.ready=false;m.charge=0;m.ball.vx=0;m.ball.vy=-(m.table.launchBase+clamp(power,0,1)*m.table.launchRange);
+ m.ready=false;m.charge=0;m.boostEnergy=BOOST_CAPACITY;m.boostLock=0;m.ball.vx=0;m.ball.vy=-(m.table.launchBase+clamp(power,0,1)*m.table.launchRange);
  award(m,'launch',0,m.ball.x,m.ball.y,-m.ball.vy,0,sink);return true;
 }
 function cap(b:Ball){const speed=Math.hypot(b.vx,b.vy);if(speed>MAX_SPEED){b.vx*=MAX_SPEED/speed;b.vy*=MAX_SPEED/speed;}}
@@ -88,6 +100,7 @@ function contact(m:Machine,cx:number,cy:number,r:number,kind:Hit['kind'],id:numb
  b.x=cx+nx*(radius+.025);b.y=cy+ny*(radius+.025);
  const approach=-(rvx*nx+rvy*ny);
  if(approach<=0)return;
+ if(m.table.boosters.length&&kind==='flipper'&&approach>65&&Math.hypot(surfaceX,surfaceY)>120)m.boostEnergy=BOOST_CAPACITY;
  const bounce=kind==='flipper'?.64:kind==='bumper'?.85:kind==='sling'?.78:kind==='target'?.65:.72;
  const impulse=(1+bounce)*approach;
  b.vx+=nx*impulse;b.vy+=ny*impulse;
@@ -111,6 +124,18 @@ function segment(m:Machine,ax:number,ay:number,bx:number,by:number,r:number,kind
  let sx=0,sy=0;
  if(omega){const vx=m.ball.x-x,vy=m.ball.y-y,len=Math.hypot(vx,vy)||1;sx=-omega*(y-ay+vy/len*r);sy=omega*(x-ax+vx/len*r);}
  contact(m,x,y,r,kind,id,sx,sy,sink);
+}
+function fireBooster(m:Machine,sink?: (h:Hit)=>void){
+ const b=m.ball;
+ if(m.boostEnergy<=0||m.time<m.boostLock||b.vy< -85||Math.hypot(b.vx,b.vy)>920)return;
+ for(const pad of m.table.boosters){
+  if((m.cooldowns[pad.id]??0)>m.time||Math.hypot(b.x-pad.x,b.y-pad.y)>pad.r)continue;
+  // Limited injections between moving-flipper strikes prevent idle loops.
+  m.boostEnergy--;m.boostLock=m.time+.85;m.cooldowns[pad.id]=m.time+2.2;
+  b.vx=pad.vx;b.vy=pad.vy;cap(b);
+  award(m,'boost',pad.id,b.x,b.y,Math.hypot(b.vx,b.vy),75,sink);
+  break;
+ }
 }
 export function step(m:Machine,input:Input=IDLE,dt=STEP,sink?: (h:Hit)=>void){
  if(!Number.isFinite(dt)||dt<=0)return;
@@ -137,6 +162,7 @@ export function step(m:Machine,input:Input=IDLE,dt=STEP,sink?: (h:Hit)=>void){
    for(const o of m.table.objects)contact(m,o.x,o.y,o.r,o.kind,o.id,0,0,sink);
    for(let i=0;i<2;i++){const f=m.flippers[i],p=tip(f);segment(m,f.x,f.y,p.x,p.y,f.r,'flipper',501+i,f.omega,sink);}
   }
+  if(m.table.boosters.length)fireBooster(m,sink);
   // The shooter lane is a real return path for weak launches.
   if(b.x>m.table.shooter.x-(m.table.id==='overdrive'?20:17)&&b.y>m.table.shooter.y-15&&Math.abs(b.vy)<75&&Math.abs(b.vx)<45){Object.assign(b,{...m.table.shooter,vx:0,vy:0});m.ready=true;m.charge=0;}
   else if(b.y>m.table.height+18||b.x<-40||b.x>m.table.width+40||b.y<-40){
