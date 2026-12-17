@@ -1,4 +1,4 @@
-import {W,H,R,PEG,catcher,fire,step,type Round} from './bouncePhysics';
+import {W,H,R,PEG,catcher,trajectory,railRadius,type Level,type Round} from './bouncePhysics';
 
 type Brush=CanvasRenderingContext2D;
 function disc(c:Brush,x:number,y:number,r:number,color:string|CanvasGradient){
@@ -33,6 +33,33 @@ function jewel(color:string,gold=false){
   }
   return c.canvas;
 }
+function harbor(){
+  const c=surface(W,H);
+  const dusk=c.createLinearGradient(0,0,0,H);
+  ['#201235','#8c3555','#fa8557','#301935'].forEach((v,i)=>dusk.addColorStop([0,.42,.76,1][i],v));
+  c.fillStyle=dusk;c.fillRect(0,0,W,H);
+  shine(c,930,295,325,'#ffd178aa');
+  disc(c,930,295,127,'#ffc177');
+  for(let i=0;i<9;i++){
+    c.fillStyle='#b84856';c.fillRect(798,295+15*i,265,2+i);
+  }
+  for(let j=0;j<3;j++){
+    for(let i=0;i<45;i++){
+      const x=i*29,y=500+j*60-155*(.5+.5*Math.sin(i*37.3+j*16));
+      c.fillStyle=['#7b344c','#452043','#211935'][j];
+      c.fillRect(x,y,31,631-y);c.fillRect(x+7,y-14,10,15);
+      if(i%4===0)c.fillRect(x+11,y-67,2,62);
+      c.fillStyle='#ffaf6559';
+      for(let k=0;k<8;k++)if((i+k)%3)c.fillRect(x+4,y+9+k*13,15,3);
+    }
+  }
+  c.fillStyle='#17172f';c.fillRect(0,630,W,130);
+  for(let i=0;i<350;i++){
+    c.fillStyle=i%3?'#fb795738':'#ffce7545';
+    c.fillRect(i*167.4%W,631+(i*i*3.71)%129,6+i%32,2);
+  }
+  return c.canvas;
+}
 function landscape(){
   const c=surface(W,H);
   const sky=c.createLinearGradient(0,0,0,H);
@@ -56,8 +83,8 @@ function landscape(){
   return c.canvas;
 }
 
-export function renderer(c:Brush,motion:boolean){
-  const sky=landscape(),blue=jewel('#72eaff'),gold=jewel('#ffda71',true);
+export function renderer(c:Brush,motion:boolean,level:Level){
+  const sky=level===2?harbor():landscape(),blue=jewel('#72eaff'),gold=jewel('#ffda71',true);
   const trail:{x:number;y:number;t:number}[]=[];
   let caughtAt=-1,catchX=0,wasCaught=false;
   let guide:{x:number;y:number}[]=[],lastAngle=NaN,lastScore=-1;
@@ -65,19 +92,22 @@ export function renderer(c:Brush,motion:boolean){
   c.textAlign='center';
   return (g:Round,angle:number)=>{
     c.drawImage(sky,0,0,W,H);
+    c.save();c.lineCap='round';
+    for(const r of g.rails){
+      c.beginPath();c.moveTo(r.x,r.y);c.lineTo(r.x+r.dx,r.y+r.dy);
+      c.lineWidth=railRadius*2;c.strokeStyle='#ffce98';c.stroke();
+      c.lineWidth=15;c.strokeStyle='#221d39';c.stroke();
+      c.lineWidth=4;c.strokeStyle='#ff796c';c.stroke();
+      for(const t of [0,1])disc(c,r.x+t*r.dx,r.y+t*r.dy,5,'#fff0d3');
+    }
+    c.restore();
     for(const p of g.pegs){
       if(!p.hit)c.drawImage(p.gold?gold:blue,p.x-42,p.y-42,84,84);
       else if(g.time-p.hit<.24)disc(c,p.x,p.y,PEG,'#fff5cf');
     }
     if(!g.ball&&g.left&&g.balls){
       if(lastAngle!==angle||lastScore!==g.score){
-        const preview={...g,pegs:g.pegs.map(p=>({...p}))};
-        fire(preview,angle);
-        guide=[];
-        for(let i=0;i<520&&preview.ball&&!preview.chain;i++){
-          step(preview);
-          if(i%12===0)guide.push({x:preview.ball.x,y:preview.ball.y});
-        }
+        guide=trajectory(g,angle);
         lastAngle=angle;lastScore=g.score;
       }
       guide.forEach(p=>disc(c,p.x,p.y,3,'#fff'));

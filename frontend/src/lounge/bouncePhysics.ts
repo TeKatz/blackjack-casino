@@ -3,16 +3,39 @@ export const W=1240, H=760, STEP=1/480, R=11, PEG=15;
 export function launch(angle:number){
   return {x:W/2,y:48,vx:650*Math.sin(angle),vy:650*Math.cos(angle)};
 }
-function layout(){
+export type Level=1|2;
+export const railRadius=10;
+const ramps=[
+  {x:110,y:225,dx:230,dy:105},{x:1130,y:225,dx:-230,dy:105},
+  {x:585,y:430,dx:-200,dy:110},{x:655,y:430,dx:200,dy:110},
+];
+type Rail=typeof ramps[number];
+function contact(x:number,y:number,r:Rail){
+  const t=Math.max(0,Math.min(1,((x-r.x)*r.dx+(y-r.y)*r.dy)/(r.dx*r.dx+r.dy*r.dy)));
+  const dx=x-r.x-t*r.dx,dy=y-r.y-t*r.dy;
+  return {dx,dy,d:Math.hypot(dx,dy)};
+}
+function layout(level:Level){
+  if(level===2){
+    const pegs=[];
+    for(let row=0;row<8;row++){
+      for(let col=-8;col<=8;col++){
+        const x=W/2+col*70,y=150+row*70+25*Math.sin(Math.abs(col)*.8+row*.7);
+        if(ramps.some(r=>contact(x,y,r).d<54))continue;
+        pegs.push({x,y,gold:Math.abs(col)===[4,1,7,3,6,2,7,4][row],hit:0,points:0});
+      }
+    }
+    return pegs;
+  }
   return Array.from({length:105},(_,i)=>{
     const row=Math.floor(i/15), col=i%15;
     return {x:W/2+78*(col-7)+19*(row%2?1:-1), y:172+80*row+18*Math.cos(col*.93+row),
       gold:(col+row*3)%8===1, hit:0,points:0};
   });
 }
-export function newRound(){
-  const pegs=layout();
-  return {pegs, left:pegs.filter(p=>p.gold).length, balls:10, score:0, chain:0,
+export function newRound(level:Level=1){
+  const pegs=layout(level);
+  return {level,rails:level===2?ramps:[],pegs, left:pegs.filter(p=>p.gold).length, balls:10, score:0, chain:0,
     ball:null as ReturnType<typeof launch>|null, time:0, caught:false};
 }
 export type Round=ReturnType<typeof newRound>;
@@ -40,6 +63,15 @@ export function step(g:Round){
     b.vx*=-.87;
   }
   if(b.y<R){b.y=R;b.vy=Math.abs(b.vy)*.87;}
+  for(const rail of g.rails){
+    const {dx,dy,d}=contact(b.x,b.y,rail);
+    if(d>=R+railRadius)continue;
+    const nx=d?dx/d:0,ny=d?dy/d:-1;
+    b.x+=nx*(R+railRadius-d);
+    b.y+=ny*(R+railRadius-d);
+    const vn=b.vx*nx+b.vy*ny;
+    if(vn<0){b.vx-=1.84*vn*nx;b.vy-=1.84*vn*ny;}
+  }
   for(const p of g.pegs){
     if(p.hit&&g.time-p.hit>=.24)continue;
     const dx=b.x-p.x, dy=b.y-p.y, d2=dx*dx+dy*dy;
@@ -64,4 +96,17 @@ export function step(g:Round){
     g.balls++;
     g.ball=null;
   }else if(b.y>H+R)g.ball=null;
+}
+
+// A catch or drain can remove the preview ball during the current step.
+export function trajectory(g:Round,angle:number){
+  const preview={...g,pegs:g.pegs.map(p=>({...p}))};
+  fire(preview,angle);
+  const dots=[];
+  for(let i=0;i<520&&preview.ball&&!preview.chain;i++){
+    step(preview);
+    if(!preview.ball||preview.ball.y+R>=H-22)break;
+    if(i%12===0)dots.push({x:preview.ball.x,y:preview.ball.y});
+  }
+  return dots;
 }

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Bounce level selection",
+      "titleDe": "Levelauswahl für Bounce",
+      "description": "Dev profiles can choose Star Valley or try four permanent ramps in Sunset Harbor.",
+      "descriptionDe": "Dev-Profile können das Sternental wählen oder im Abendhafen vier feste Rampen ausprobieren."
+    },
+    {
+      "category": "fix",
+      "title": "Bounce aiming",
+      "titleDe": "Zielen in Bounce",
+      "description": "Fixed a disappearing cannon and frozen board when the aiming preview reached the bottom.",
+      "descriptionDe": "Die Kanone verschwindet nicht mehr, wenn die Zielvorschau das untere Spielfeldende erreicht."
+    }
+  ]
+}
