@@ -27,7 +27,7 @@
 .legion-select>div button{padding:0 0 1.4em;background:#0a1a33;border:1px solid #6b95b6;border-radius:20px;overflow:hidden;text-align:left;box-shadow:0 18px 45px #04091288;transition:transform .2s}
 .legion-select>div button:last-child{background:#281628;border-color:#ad705f}
 .legion-select>div button:is(:hover,:focus-visible){transform:translateY(-5px);outline:2px solid #ffd27c}
-.legion-select svg{display:block;width:100%}
+.legion-select button img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;border-bottom:1px solid #ffffff40}
 .legion-select strong{display:block;font:700 1.75em Georgia;margin:.72em 1em .33em}
 .legion-select strong span{float:right}
 .legion-select button small{margin-left:2.1em;color:#e3def1}

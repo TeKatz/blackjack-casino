@@ -3,37 +3,6 @@ import {advance,levels,fresh} from './legionModel';
 import {view} from './legionView';
 import './legion.css';
 
-function Landscape({idNumber}:{idNumber:number}){
- const hot=idNumber===1;
- const forest=idNumber===2,neon=idNumber===3;
- const id='route-'+idNumber;
- return <svg viewBox="0 0 640 290" aria-hidden="true">
-   <defs><linearGradient id={id} x2="0" y2="1">
-     <stop stopColor={forest?'#12384a':neon?'#151147':hot?'#53204b':'#103968'}/><stop offset="1" stopColor={forest?'#bbe578':neon?'#fc49ac':hot?'#ff963b':'#80ebf3'}/>
-   </linearGradient></defs>
-   <rect width="640" height="290" fill={'url(#'+id+')'}/>
-   <circle cx="414" cy="111" r="67" fill={hot?'#ffd27c':'#d7ffff'}/>
-   {[0,1].map(side=><g key={side} transform={side?'translate(640 0) scale(-1 1)':''}>
-     {forest?<path fill="#317653" d="M0 0H120L142 92L180 50L266 144L320 190V290H0Z"/>:
-      neon?<path fill="#23134e" d="M0 28H80V132H115V64H160V123H193V92H229V154H260V127H280V180H320V290H0Z"/>:
-      hot?<path fill="#8f3640" d="M0 50H100V114H144V90H220V155H265V203H320V290H0Z"/>:
-       <><path fill="#567fba" d="M0 100L80 50L120 119L192 26L300 185H320V290H0Z"/>
-       <path fill="#e1fcff" d="M140 93L192 26L245 104L199 77L184 94L169 77Z"/></>}
-     <path fill={forest?'#123f31':neon?'#301467':hot?'#421f39':'#0d3654'} d="M0 135L174 163L320 181V290H0Z"/>
-     {Array.from({length:10},(_,i)=><g key={i} transform={'translate('+i*24+' '+(185+i*6)+') scale('+(1-i*.065)+')'}>
-       {forest?<><rect x="-7" y="-90" width="14" height="120" fill="#61372a"/><circle cy="-88" r="44" fill={i%2?'#438b39':'#77b741'}/></>:
-        neon?<rect x="2" y="-109" width="6" height="127" fill={i%2?'#ff3293':'#41fff2'}/>:
-        hot?<path fill="#ff6827" d="M0 0L42 11L17 14L110 70L56 61Z"/>:
-       <path fill="#135268" d="M0 -128L-26 -80H-14L-41 -25H-28L-50 13H50L28 -25H41L14 -80H26Z"/>}
-     </g>)}
-     <path fill={forest?'#b8a162':neon?'#411d7a':hot?'#c16b4c':'#89bad1'} d="M291 177H321V290H92Z"/>
-     <path fill="#ffdfa1" d="M288 177H294L115 290H85Z"/>
-   </g>)}
-   {Array.from({length:35},(_,i)=><circle key={i} cx={320+(i%7-3)*(8+Math.floor(i/7)*5)}
-     cy={188+Math.floor(i/7)*16} r={3+Math.floor(i/7)*1.6} fill={i<14?'#df243d':'#144fe5'} stroke="#eafaff"/>)}
- </svg>;
-}
-
 export function LegionScreen({de,motion,exit}:{de:boolean;motion:boolean;exit:()=>void}){
  const surface=useRef<HTMLCanvasElement>(null),labels=useRef<HTMLCanvasElement>(null);
  const ref=useRef(fresh());
@@ -98,7 +67,7 @@ export function LegionScreen({de,motion,exit}:{de:boolean;motion:boolean;exit:()
      <h1>Midnight <span>Legion</span></h1>
      <h2>{de?'Wähle deine Route':'Choose your route'}</h2>
      <div>{levels.map((level,i)=><button key={i} onClick={()=>start(i)}>
-       <Landscape idNumber={i}/>
+       <img src={`/lounge/art/legion-${i+1}.webp`} alt="" draggable={false}/>
        <strong>0{i+1}　{level.name[de?0:1]} <span>→</span></strong>
        <small>{level.stages[level.stages.length-1].z} m　·　{(de?['Einzelsägen','Doppelsägen','Dornen & Schildträger','Laser & Drohnen']:['Blades','Twin blades','Thorns & guards','Lasers & drones'])[i]}</small>
      </button>)}</div>

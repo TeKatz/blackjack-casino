@@ -11,7 +11,10 @@ describe('editorial home',()=>{
   const selected=selectEditorialModes(modes,['chill-lounge','blackjack','unknown','roulette','blackjack','midnight-reels','neon-vault'],true);
   expect(selected.resume.map(m=>m.id)).toEqual(['blackjack','roulette','midnight-reels']);
   expect(selected.featured.every(m=>m.enabled)).toBe(true);
-  expect(selected.relaxed.map(m=>m.id)).toEqual(['chill-lounge','midnight-district']);
+  expect(selected.relaxed.map(m=>m.id)).toEqual(['chill-lounge']);
+  const worlds={...districtLobbyMode('en'),id:'little-worlds' as const};
+  const picks=selectEditorialModes([...modes,worlds],[],false);
+  expect(picks.featured.map(m=>m.id)).toEqual(expect.arrayContaining(['midnight-district','little-worlds']));
  });
  it('renders the arcade spotlight, restored lounge art and member details without duplicating news',()=>{
   const data={...fallbackLobby,displayName:'Test Member',news:[{title:'Actual news',description:'Actual details',accent:'#ffffff'}]};
@@ -20,7 +23,7 @@ describe('editorial home',()=>{
   expect(html).toContain('Featured Tonight');expect(html).toContain('Explore Worlds');expect(html).toContain('Find games');
   expect(html).toContain('data-daily-reward-day="1"');expect(html).not.toContain('data-lobby-id');
   for(const id of ['tables','slots','adventure','empire'])expect(html).toContain('editorial-art-world-'+id);
-  expect(html).toContain('data-testid="editorial-district"');expect(html).toContain('data-lounge-parallax');expect(html).toContain('editorial-lounge-back');expect(html).toContain('editorial-lounge-front');
+  expect(html).not.toContain('data-testid="editorial-district"');expect(html).toContain('editorial-art-midnight-district');expect(html).toContain('data-lounge-parallax');expect(html).toContain('editorial-lounge-back');expect(html).toContain('editorial-lounge-front');
   expect(html.match(/<img[^>]*class="lobby-hero-layer lobby-hero-layer-/g)).toHaveLength(4);
   for(const [plane,file] of [['back','hero-room.png'],['mid','hero-seating.png'],['table','hero-table.png'],['front','hero-front.png']]){
    const tag=html.match(new RegExp('<img[^>]*class="lobby-hero-layer lobby-hero-layer-'+plane+'"[^>]*>'))?.[0];
