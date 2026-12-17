@@ -99,7 +99,9 @@ float field(vec3 p){
  f+=.14*texture(lattice,q*6.2).r+.07*texture(lattice,q*14.1).r;
  return smoothstep(.62-cover*.24,.80-cover*.24,f)*min(1.,cover*4.);
 }
-uniform vec3 cursor;
+uniform vec3 cursor,epicentre,eventColor;
+uniform float eventRadius,eventAge;
+uniform int eventKind;
 uniform bool ocean,clouds;
 out vec4 color;
 void main(){
@@ -169,6 +171,26 @@ void main(){
  if(radius>0.){
   float ring=1.-smoothstep(aa,2.*aa,abs(d-radius));
   terrain=mix(terrain,vec3(.98,.94,.71),max(.15*(1.-smoothstep(.0,radius,d)),ring));
+ }
+ if(eventRadius>0.){
+  float r=length(p-epicentre)/eventRadius;
+  float front=exp(-55.*abs(r-1.25*sqrt(eventAge)));
+  float dust=texture(lattice,p*.44+eventAge*.08).r;
+  float mask=1.-smoothstep(.45,1.,r);
+  float sparks=dust*.92;
+  if(eventKind==0||eventKind==3){
+   vec3 drift=vec3(0.,eventAge*1.6,0.);
+   float drops=texture(lattice,p*vec3(4.,1.,4.)+drift).r;
+   sparks+=smoothstep(.68,.92,drops);
+  }else if(eventKind==5){
+   sparks+=.65*pow(max(0.,cos(35.*r-26.*eventAge)),5.);
+  }else if(eventKind>=6){
+   float cracks=abs(texture(lattice,4.*p).r-.5);
+   sparks=(1.-smoothstep(.0,.08,cracks))+.18*dust;
+   if(eventKind==7)sparks+=1.4*exp(-6.*r);
+   if(eventKind==8)sparks+=1.8*exp(-3.*r-6.*eventAge);
+  }
+  terrain+=eventColor*(1.-eventAge)*(front+sparks*mask);
  }
  color=vec4(terrain,1.);
 }`;

@@ -1,3 +1,8 @@
+import {History,stamp} from './History';
+import {labels} from './chronicle';
+import type {Frame} from './chronicle';
+import {powers} from './forces';
+import type {Power} from './forces';
 import {biomes} from './life';
 import type {Weather} from './atmosphere';
 import {useEffect,useRef,useState} from 'react';
@@ -23,7 +28,7 @@ type Props={language:'en'|'de';profileKey?:string;motionEnabled:boolean;onBack:(
 export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:Props){
  const de=language==='de',t=(a:string,b:string)=>de?a:b;
  const canvas=useRef<HTMLCanvasElement>(null),engine=useRef<ReturnType<typeof studio>|null>(null);
- const [status,setStatus]=useState<Status>({life:{nodes:[],hunters:0,births:0,deaths:0,hunts:0,sample:null,trees:0,groups:0,cover:0,count:0,eating:0},minute:960,seed:273,land:42,sea:0,zoom:1,saved:false,undo:false,redo:false,spinning:false,failed:false});
+ const [status,setStatus]=useState<Status>({automatic:false,life:{nodes:[],hunters:0,births:0,deaths:0,hunts:0,sample:null,trees:0,groups:0,cover:0,count:0,eating:0},minute:960,seed:273,land:42,sea:0,zoom:1,saved:false,undo:false,redo:false,spinning:false,failed:false});
  const [tool,choose]=useState<Tool>('orbit'),[radius,size]=useState(.145),[power,strength]=useState(.58);
  const [hidden,hide]=useState(false),[seed,setSeed]=useState('');
  const dialog=useRef<HTMLDialogElement>(null);
@@ -41,55 +46,69 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
   return life.nodes.filter(n=>n.parent===id).flatMap(node=>[{node,depth},...descendants(node.id,depth+1)]);
  }
  const pad=(v:number)=>String(v).padStart(2,'0');
- const config={inspect:panel==='life'&&!hidden,layer,weather,speed,tool: hidden?'orbit' as const:tool,radius,power,motion:motionEnabled};
+ const [powerTool,arm]=useState<Power>(),[forces,showForces]=useState(false);
+ const [frames,preview]=useState<Frame[]|null>(null);
+ const config={powerTool:hidden?undefined:powerTool,inspect:panel==='life'&&!hidden,layer,weather,speed:frames?0:speed,tool: hidden?'orbit' as const:tool,radius,power,motion:motionEnabled};
  useEffect(()=>{
   try{
    engine.current=studio(canvas.current!,profileKey?'little-worlds.v1.'+profileKey:undefined,config,setStatus);
   }catch(error){console.error('Little Worlds',error);setStatus(s=>({...s,failed:true}));}
   return ()=>{engine.current?.dispose();engine.current=null;};
  },[profileKey]);
- useEffect(()=>{engine.current?.configure(config);},[tool,radius,power,motionEnabled,hidden,profileKey,weather,speed,layer,panel]);
+ useEffect(()=>{engine.current?.configure(config);},[tool,radius,power,motionEnabled,hidden,profileKey,weather,speed,layer,panel,powerTool,frames]);
  useEffect(()=>{
   function key(e:KeyboardEvent){
-   if(tree.current?.open||dialog.current?.open||e.altKey)return;
+   if(frames||tree.current?.open||dialog.current?.open||e.altKey)return;
    if(e.key==='Escape'){
-    if(hidden)hide(false);else onBack();
+    if(hidden)hide(false);else if(powerTool)arm(undefined);else onBack();
    }else if(e.ctrlKey||e.metaKey){
     const k=e.key.toLowerCase();
     if(k!=='z'&&k!=='y')return;
     engine.current?.history(k==='y'||e.shiftKey);
    }else if(e.key.toLowerCase()==='h')hide(v=>!v);
    else if(e.target instanceof HTMLInputElement||hidden)return;
-   else if(tools[Number(e.key)-1])choose(tools[Number(e.key)-1][0]);
+   else if(tools[Number(e.key)-1]){arm(undefined);showForces(false);choose(tools[Number(e.key)-1][0]);}
    else if(e.key==='+'||e.key==='-')engine.current?.zoom(e.key==='+'?1.2:1/1.2);
    else return;
    e.preventDefault();e.stopPropagation();
   }
   window.addEventListener('keydown',key,true);
   return ()=>window.removeEventListener('keydown',key,true);
- },[hidden,onBack]);
+ },[hidden,onBack,powerTool,frames]);
  const randomSeed=()=>setSeed(String(1+Math.floor(Math.random()*999999)));
  const finish=()=>engine.current?.finish();
  return <main className="lw" aria-label="Little Worlds">
-  <canvas tabIndex={0} ref={canvas} aria-label={t('Planet bearbeiten','Edit planet')} data-paint={!hidden&&tool!=='orbit'}/>
+  <canvas tabIndex={0} ref={canvas} aria-label={t('Planet bearbeiten','Edit planet')} data-paint={!hidden&&(!!powerTool||tool!=='orbit')}/>
   {status.failed?<div className="lw-panel lw-error" role="alert">
    <h2>Little Worlds</h2><p>{t('Der Planet benötigt eine aktive WebGL-2-Verbindung.','The planet requires an active WebGL 2 context.')}</p>
    <button onClick={onBack}>‹ Lobby</button></div>:hidden?
    <button className="lw-show" onClick={()=>hide(false)}>{t('Menü','Menu')} · H</button>:<>
    <header>
     <button onClick={onBack}><Icon path="M20 12H4m7-7-7 7 7 7"/> Lobby</button>
-    <div><small>EVOLUTION　/　DEV 0.6</small><h1>Little Worlds</h1></div>
+    <div><small>HISTORY　/　DEV 0.8</small><h1>Little Worlds</h1></div>
     <div className="lw-history">
      <button disabled={!status.undo} onClick={()=>engine.current?.history()} title="Ctrl + Z"><Icon path="M9 5 3 11l6 6M4 11h10q7 0 7 8"/>{t('Zurück','Undo')}</button>
      <button disabled={!status.redo} onClick={()=>engine.current?.history(true)} title="Ctrl + Y"><Icon path="m15 5 6 6-6 6m5-6H10q-7 0-7 8"/>{t('Vor','Redo')}</button>
     </div>
+    <button onClick={()=>{const rows=engine.current?.timeline();if(rows?.length)preview(rows);}}>{t('Chronik','History')}</button>
     <button onClick={()=>hide(true)} title="H"><Icon path="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/>{t('Freie Sicht','Hide UI')}</button>
    </header>
    <aside className="lw-panel lw-tools">
+    <div className="lw-tabs">
+     <button aria-pressed={!forces} onClick={()=>{showForces(false);arm(undefined);}}>{t('Gelände','Terrain')}</button>
+     <button aria-pressed={forces} onClick={()=>{showForces(true);choose('orbit');}}>{t('Kräfte','Powers')}</button>
+    </div>
+    {forces?<><div className="lw-powers">
+     {powers.map(([kind,german,english,color])=><button key={kind} aria-pressed={powerTool===kind}
+      onClick={()=>{arm(powerTool===kind?undefined:kind);setLayer(0);}}><i style={{background:color}}/>{t(german,english)}</button>)}
+    </div>
+    <label className="lw-auto"><input type="checkbox" checked={status.automatic} onChange={()=>engine.current?.toggleEvents()}/>
+     {t('Zufallsereignisse inkl. Katastrophen','Random events including disasters')}</label></>:<>
     <small>Terraforming</small>
     {tools.map(([id,german,english,path],i)=><button key={id} aria-pressed={tool===id} onClick={()=>choose(id)}>
      <Icon path={path}/>{t(german,english)}<kbd>{i+1}</kbd>
     </button>)}
+    </>}
     <hr/>
     <label>{t('Pinselgröße','Brush size')} <b>{Math.round(radius*1000)}</b>
      <input type="range" min="35" max="350" step="5" value={Math.round(radius*1000)} onChange={e=>size(+e.target.value/1000)}/>
@@ -115,7 +134,7 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
       <dt>{t('Beim Fressen','Grazing')}</dt><dd>{life.eating}</dd>
      </dl>
      <button className="lw-primary" onClick={()=>{message('');tree.current?.showModal();}}>{t('Stammbaum','Family tree')} · {life.nodes.length}</button>
-     <button disabled={!life.groups} onClick={()=>{choose('orbit');setLayer(0);engine.current?.visit();}}>
+     <button disabled={!life.groups} onClick={()=>{arm(undefined);choose('orbit');setLayer(0);engine.current?.visit();}}>
       {t('Zur nächsten Herde','Next herd')}</button>
      {!life.groups&&<p>{t('Weidetiere brauchen zusammenhängendes, fruchtbares Land.','Grazers need connected fertile land.')}</p>}
      {(!speed||!motionEnabled)&&<button onClick={()=>engine.current?.advance()}>{t('Einzelschritt','Step simulation')}</button>}
@@ -165,7 +184,8 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
     </>}
    </aside>
    <footer>
-    <p>{tool==='orbit'?t('Ziehen zum Drehen','Drag to orbit'):
+    {status.latest&&<p className="lw-last">{stamp(status.latest.time)}　·　{labels[status.latest.kind][de?0:1]} {status.latest.detail}</p>}
+    <p>{powerTool?t('Linksklick zum Auslösen · Esc zum Abwählen','Click to cast · Esc to disarm'):tool==='orbit'?t('Ziehen zum Drehen','Drag to orbit'):
      t('Links malen · Rechts drehen','Left drag to sculpt · Right drag to orbit')}　·　{t('Mausrad zum Zoomen','Scroll to zoom')}
      {tool==='level'&&t(' · Höhe vom Startpunkt',' · Uses starting height')}</p>
     <div className="lw-panel">
@@ -175,7 +195,8 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
      <button aria-pressed={status.spinning} onClick={()=>engine.current?.spin()}><Icon path={tools[0][3]}/>{t('Rotation','Rotate')}</button>
     </div>
    </footer>
-   <dialog className="lw-panel lw-tree" ref={tree}>
+   {frames&&<History frames={frames} de={de} close={()=>preview(null)} visit={pin=>{arm(undefined);choose('orbit');engine.current?.locateEvent(pin);}}/>}
+   <dialog className="lw-panel lw-tree"  ref={tree}>
     <button className="lw-close" onClick={()=>tree.current?.close()}>{t('Schließen','Close')}</button>
     <small>EVOLUTION</small><h2>{t('Stammbaum','Family tree')}</h2>
     <p>{life.births} {t('Geburten','births')} · {life.deaths} {t('Todesfälle','deaths')} · {life.hunts} {t('Jagderfolge','kills')}</p>
@@ -195,14 +216,14 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
        <button>{t('Benennen','Rename')}</button>
       </form>
       <p>{t('Größe','Size')} {Math.round(node.size*100)} · Tempo {Math.round(node.speed*100)} · {t('Fell','Coat')} {Math.round(node.warmth*100)}</p>
-      <button disabled={!node.count} onClick={()=>{tree.current?.close();choose('orbit');setLayer(0);engine.current?.visit(node.id);}}>
+      <button disabled={!node.count} onClick={()=>{tree.current?.close();arm(undefined);choose('orbit');setLayer(0);engine.current?.visit(node.id);}}>
        {node.count?node.count+' · Gen '+node.generation+'　'+t('Besuchen','Visit'):t('Kein Bestand','No population')}
       </button>
      </article>;
     })}</div>
    </dialog>
    <dialog className="lw-panel" ref={dialog}>
-    <form onSubmit={e=>{e.preventDefault();if(valid){engine.current?.generate(Number(seed));dialog.current?.close();choose('orbit');}}}>
+    <form onSubmit={e=>{e.preventDefault();if(valid){engine.current?.generate(Number(seed));dialog.current?.close();arm(undefined);choose('orbit');}}}>
      <small>GENESIS</small><h2>{t('Neue Welt','New world')}</h2>
      <p>{t('Die neue Welt ersetzt deinen Planeten. Mit demselben Seed erhältst du wieder dieselbe Ausgangslandschaft.','This replaces your planet. The same seed recreates the original landscape.')}</p>
      <label>Seed · 1 – 999999<input value={seed} inputMode="numeric" maxLength={6} onChange={e=>setSeed(e.target.value)}/></label>

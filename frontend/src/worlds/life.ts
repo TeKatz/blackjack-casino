@@ -1,3 +1,5 @@
+import {applyStrike} from './forces';
+import type {Strike} from './forces';
 import {capacity,evolution} from './evolution';
 import {clamp} from './terrain';
 import type {World} from './terrain';
@@ -15,6 +17,7 @@ export function biosphere(points:Float32Array,indices:Uint32Array){
   links[a].push(b);links[b].push(c);links[c].push(a);
  }
  const climate=new Float32Array(n*3),zones=new Uint8Array(n),rain=new Float32Array(n);
+ const base=new Float32Array(n);
  const coast=new Uint8Array(n),queue=new Uint32Array(n);
  const forests=new Float32Array(n*5),animals=new Float32Array(capacity*9);
  const fauna=evolution(points,links,climate),{herds}=fauna;
@@ -51,7 +54,9 @@ export function biosphere(points:Float32Array,indices:Uint32Array){
   for(let i=0;i<n;i++){
    const j=i*3,x=points[j],y=Math.abs(points[j+1]),z=points[j+2];
    const altitude=Math.max(0,world.heights[i]-world.sea);
-   climate[j]=32-48*y*y-350*altitude;
+   const shift=fresh?0:climate[j]-base[i];
+   base[i]=32-48*y*y-350*altitude;
+   climate[j]=base[i]+shift;
    const anomaly=fresh?0:climate[j+1]-rain[i];
    rain[i]=unit(.49+.26*Math.cos(10*y)+.19*Math.sin(x*9+z*6+seed)+.26*(1-coast[i]/18)-2*altitude);
    climate[j+1]=unit(rain[i]+anomaly);
@@ -82,6 +87,7 @@ export function biosphere(points:Float32Array,indices:Uint32Array){
   if(elapsed>=.6){
    const delta=elapsed;elapsed=0;
    for(let i=0;i<n;i++){
+    climate[3*i]+=(base[i]-climate[3*i])*delta*.034;
     climate[3*i+1]+=(unit(rain[i]+(cover-.52)*.38)-climate[3*i+1])*delta*.095;
     classify(world,i,delta*.075);
    }
@@ -90,8 +96,9 @@ export function biosphere(points:Float32Array,indices:Uint32Array){
   fauna.tick(world,dt);
  }
  function snapshot(){
-  const data=new Uint8Array(n*2);
+  const data=new Uint8Array(n*3);
   for(let i=0;i<n;i++){
+   data[2*n+i]=128+Math.round(climate[i*3]-base[i]);
    data[2*i]=Math.round(255*climate[i*3+1]);data[2*i+1]=Math.round(255*climate[i*3+2]);
   }
   let raw='';
@@ -101,10 +108,11 @@ export function biosphere(points:Float32Array,indices:Uint32Array){
  function restore(w:World,raw:string){
   try{
    const data=JSON.parse(raw);
-   if(data.v!==1||typeof data.plants!=='string'||data.plants.length>3*n)return false;
+   if(data.v!==1||typeof data.plants!=='string'||data.plants.length>4*n)return false;
    const bytes=atob(data.plants);
-   if(bytes.length!==n*2||!fauna.restore(data.fauna))return false;
+   if((bytes.length!==n*2&&bytes.length!==n*3)||!fauna.restore(data.fauna))return false;
    for(let i=0;i<n;i++){
+    climate[3*i]=base[i]+(bytes.length===3*n?bytes.charCodeAt(2*n+i)-128:0);
     climate[3*i+1]=bytes.charCodeAt(2*i)/255;
     climate[3*i+2]=bytes.charCodeAt(2*i+1)/255;
     classify(w,i,0);
@@ -132,6 +140,7 @@ export function biosphere(points:Float32Array,indices:Uint32Array){
   const all=herds.flat();
   return {...fauna.stats(),sample,trees,cover:Math.round(100*grass/n),groups:herds.length,count:all.length,eating:all.filter(a=>a.feeding).length};
  }
- return {fauna,snapshot,restore,update,tick,positions,stats,herds,climate,zones,forests,animals,get trees(){return trees;},get revision(){return revision;}};
+ function strike(world:World,event:Strike){applyStrike(points,world,climate,base,event);update(world);}
+ return {strike,fauna,snapshot,restore,update,tick,positions,stats,herds,climate,zones,forests,animals,get trees(){return trees;},get revision(){return revision;}};
 }
 export type Life=ReturnType<typeof biosphere>;

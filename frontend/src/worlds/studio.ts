@@ -1,3 +1,6 @@
+import {archive} from './chronicle';
+import type {Frame} from './chronicle';
+import type {Power,Strike} from './forces';
 import {biosphere} from './life';
 import {skyState} from './atmosphere';
 import {daySeconds} from './atmosphere';
@@ -6,9 +9,9 @@ import {clamp,decode,encode,genesis,globe,landPercent,sculpt} from './terrain';
 import type {World,Point,Tool} from './terrain';
 import {initialCamera,makePicker,renderer} from './renderer';
 
-export type Status={life:ReturnType<ReturnType<typeof biosphere>["stats"]>;minute:number;seed:number;land:number;sea:number;undo:boolean;redo:boolean;zoom:number;
+export type Status={latest?:Frame;automatic:boolean;life:ReturnType<ReturnType<typeof biosphere>["stats"]>;minute:number;seed:number;land:number;sea:number;undo:boolean;redo:boolean;zoom:number;
  spinning:boolean;saved:boolean;failed:boolean};
-export type Settings={inspect:boolean;layer:number;weather:Weather;speed:number;tool:Tool;radius:number;power:number;motion:boolean};
+export type Settings={powerTool?:Power;inspect:boolean;layer:number;weather:Weather;speed:number;tool:Tool;radius:number;power:number;motion:boolean};
 
 export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Settings,report:(s:Status)=>void){
  const {points,indices}=globe();
@@ -23,7 +26,7 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
  const identity=new Float32Array([1,0,0,0,1,0,0,0,1]);
  let saved=!!world,failed=false,land=landPercent(points,current);
  let camera=initialCamera(),spinning=false;
- type Snapshot={world:World;bio:string;days:number;clock:number};
+ type Snapshot={log:string;world:World;bio:string;days:number;clock:number};
  const past:Snapshot[]=[],future:Snapshot[]=[];
  let days=16/24;
  const minute=()=>Math.floor((days%1)*1440);
@@ -35,11 +38,15 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
    if(Number.isFinite(stored.clock)&&stored.clock>=0)clock=stored.clock;
   }
  }
+ const log=archive(points,life);
+ log.load(world&&raw?JSON.parse(raw).log:undefined,land);
+ let effect:(Strike & {age:number})|undefined;
+ let observed=log.time();
  let autosave=0;
  let cursor:Point|null=null,previous:Point|null=null;
  let drag:{id:number;x:number;y:number;orbit:boolean;level:number}|null=null;
  let changingSea=false;
- const status=()=>report({life:life.stats(site),minute:minute(),seed:current.seed,land,sea:current.sea,undo:past.length>0,redo:future.length>0,
+ const status=()=>report({latest:log.latest(),automatic:log.enabled(),life:life.stats(site),minute:minute(),seed:current.seed,land,sea:current.sea,undo:past.length>0,redo:future.length>0,
   zoom:camera.zoom,spinning,saved,failed});
  function refresh(){
   dirty=true;
@@ -61,14 +68,19 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
      const steps=Math.ceil(dt*settings.speed/.1);
      for(let step=0;step<steps;step++)life.tick(current,dt*settings.speed/steps,cover);
     }
+    if(!drag&&!changingSea&&observed!==log.time())observe();
     autosave+=dt;
     if(autosave>=20&&!changingSea&&!drag)persist();
     if(minute()!==old)status();
    }
-   gpu.draw(camera,current.sea,cursor,settings.radius,clock,days,settings.weather,current,life,settings.layer,changingSea);
+   if(effect){
+    effect.age+=settings.motion?dt/2.5:1;
+    if(effect.age>=1)effect=undefined;
+   }
+   gpu.draw(camera,current.sea,cursor,settings.radius,clock,days,settings.weather,current,life,settings.layer,changingSea,effect);
    dirty=false;
   }
-  if((settings.motion&&settings.speed)||spinning)frame=requestAnimationFrame(tick);
+  if(!frame&&((settings.motion&&settings.speed)||spinning||effect))frame=requestAnimationFrame(tick);
  }
  function resize(){
   const scale=Math.min(devicePixelRatio||1,Math.sqrt(3700000/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
@@ -76,34 +88,37 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
   canvas.height=Math.max(1,Math.round(canvas.clientHeight*scale));refresh();
  }
  function checkpoint(){
-  past.push({world:{...current,heights:current.heights.slice()},bio:life.snapshot(),days,clock});
+  past.push({world:{...current,heights:current.heights.slice()},bio:life.snapshot(),log:log.save(),days,clock});
   if(past.length>24)past.shift();
   future.length=0;
  }
  function persist(){
   autosave=0;
   saved=false;
-  try{if(key){localStorage.setItem(key,JSON.stringify({...JSON.parse(encode(current)),bio:life.snapshot(),days,clock}));saved=true;}}catch{/* Keep editing after a quota failure. */}
+  try{if(key){localStorage.setItem(key,JSON.stringify({...JSON.parse(encode(current)),bio:life.snapshot(),log:log.save(),days,clock}));saved=true;}}catch{/* Keep editing after a quota failure. */}
  }
- function commit(reset=false,restore?:string){
+ function commit(reset=false,restore?:string,historyLog?:string,kind="terrain"){
   life.update(current,reset);
   if(restore)life.restore(current,restore);
-  persist();
   land=landPercent(points,current);
+  if(reset){log.load(historyLog,land);observed=log.time();effect=undefined;}
+  else {log.observe(land);log.record(kind,land);}
+  persist();
   status();refresh();
  }
  function finish(){
+  const seaEdit=changingSea;
   const changed=(drag&&!drag.orbit)||changingSea;
   if(drag&&canvas.hasPointerCapture(drag.id))canvas.releasePointerCapture(drag.id);
   drag=null;previous=null;changingSea=false;
-  if(changed)commit();
+  if(changed)commit(false,undefined,undefined,seaEdit?"sea":"terrain");
  }
  function history(redo=false){
   finish();
   const next=(redo?future:past).pop();
   if(!next)return;
-  (redo?past:future).push({world:current,bio:life.snapshot(),days,clock});
-  current=next.world;days=next.days;clock=next.clock;cursor=null;gpu.upload(current);commit(true,next.bio);
+  (redo?past:future).push({world:current,bio:life.snapshot(),log:log.save(),days,clock});
+  current=next.world;days=next.days;clock=next.clock;cursor=null;gpu.upload(current);commit(true,next.bio,next.log);
  }
  function resetCamera(){
   camera=initialCamera();cursor=null;spinning=false;status();refresh();
@@ -134,10 +149,31 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
   }
   previous=point;gpu.upload(current);refresh();
  }
+ function strike(kind:Power,site:number,centre:Point,automatic=false){
+  checkpoint();
+  const event={kind,centre,radius:automatic ? .21 : settings.radius,strength:automatic ? .77 : settings.power};
+  life.strike(current,event);
+  effect={...event,age:0};
+  land=landPercent(points,current);
+  log.observe(land);
+  log.record(kind,land,automatic?'Auto':'',site);
+  gpu.upload(current);persist();status();refresh();
+ }
+ function observe(){
+  observed=log.time();log.observe(land);
+  const event=log.natural(current.seed);
+  if(event){
+   const k=event.site*3;
+   strike(event.kind,event.site,[points[k],points[k+1],points[k+2]],true);
+  }
+ }
  function down(e:PointerEvent){
   if(drag||failed||e.button>2)return;
   finish();canvas.focus({preventScroll:true});spinning=false;status();
   const hit=locate(e);
+  if(e.button===0&&hit&&settings.powerTool){
+   strike(settings.powerTool,hit.site,hit.centre);return;
+  }
   const orbit=e.button!==0||settings.tool==='orbit'||!hit;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,orbit,level:hit?.level??0};
   canvas.setPointerCapture(e.pointerId);
@@ -155,10 +191,10 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
    camera.yaw+=(e.clientX-drag.x)*scale;
    camera.pitch=clamp(camera.pitch+(e.clientY-drag.y)*scale,-Math.PI/2,Math.PI/2);
    drag.x=e.clientX;drag.y=e.clientY;
-  }else if((settings.tool!=='orbit'||settings.inspect)&&!spinning){
+  }else if((settings.powerTool||settings.tool!=='orbit'||settings.inspect)&&!spinning){
    const hit=locate(e);
    if(settings.inspect&&site!==(hit?.site??-1)){site=hit?.site??-1;status();}
-   if(settings.tool==='orbit')return;
+   if(!settings.powerTool&&settings.tool==='orbit')return;
    cursor=hit?.centre??null;
    if(drag&&cursor)paint(cursor);
    if(!cursor)previous=null;
@@ -192,9 +228,17 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
  status();
  return {
   history,resetCamera,zoom,finish,
+  timeline:log.frames,
+  toggleEvents(){log.toggle();persist();status();},
+  locateEvent(pin:number){
+   const i=pin*3;
+   if(pin<0||i>=points.length)return;
+   camera={yaw:-Math.atan2(points[i],points[i+2]),pitch:Math.asin(points[i+1]),zoom:2};
+   spinning=false;cursor=null;status();refresh();
+  },
   introduce(hunter:boolean){
    const ok=life.fauna.introduce(current,hunter);
-   if(ok){persist();status();refresh();}
+   if(ok){log.record("arrival",land);persist();status();refresh();}
    return ok;
   },
   rename(id:number,name:string){life.fauna.rename(id,name);persist();status();},
@@ -209,6 +253,7 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
    finish();
    const cover=skyState(days,identity,settings.weather,current.seed).cover;
    for(let i=0;i<20;i++)life.tick(current,.15,cover);
+   observe();
    status();refresh();
   },
   setMinute(value:number){
@@ -216,7 +261,7 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
    status();refresh();
   },
   configure(next:Settings){
-   if(next.tool!==settings.tool){finish();cursor=null;spinning=false;status();}
+   if(next.tool!==settings.tool||next.powerTool!==settings.powerTool){finish();cursor=null;spinning=false;status();}
    settings=next;refresh();
   },
   spin(){spinning=!spinning;cursor=null;status();refresh();},

@@ -44,3 +44,19 @@ it('restores populations and lineage names and rejects out-of-range animals',()=
  expect(life.restore(world,JSON.stringify(invalid))).toBe(false);
  expect(life.stats().count).toBe(before.count);
 });
+
+it('loads the original two-channel biosphere and retains local climate shifts',()=>{
+ const {points,indices}=globe(16),world=genesis(points,273);
+ const life=biosphere(points,indices);
+ life.update(world);
+ const archive=JSON.parse(life.snapshot());
+ archive.plants=btoa(atob(archive.plants).slice(0,world.heights.length*2));
+ expect(life.restore(world,JSON.stringify(archive))).toBe(true);
+ const before=life.climate[0];
+ life.strike(world,{kind:'frost',centre:[points[0],points[1],points[2]],radius:.25,strength:.8});
+ expect(before-life.climate[0]).toBeGreaterThan(40);
+ const saved=life.snapshot();
+ life.update(world,true);
+ expect(life.restore(world,saved)).toBe(true);
+ expect(before-life.climate[0]).toBeGreaterThan(40);
+});

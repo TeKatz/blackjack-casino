@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "areas": ["little-worlds", "lobby"],
+  "entries": [{
+    "category": "feature",
+    "title": "Little Worlds · Forces of Nature & Planetary History",
+    "titleDe": "Little Worlds · Naturkräfte und Weltchronik",
+    "description": "On developer profiles, bring rain, grow forests or trigger volcanic eruptions. Enable random events if you like. Replay historical maps and population changes in History.",
+    "descriptionDe": "Lass es im Dev-Profil regnen, fördere das Pflanzenwachstum oder löse Vulkanausbrüche aus. Zufallsereignisse sind optional. In der Chronik kannst du frühere Karten und Bestände im Zeitraffer ansehen."
+  }]
+}

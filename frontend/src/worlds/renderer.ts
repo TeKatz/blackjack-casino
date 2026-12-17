@@ -1,3 +1,5 @@
+import {powers} from './forces';
+import type {Strike} from './forces';
 import {mesh,lifeVertex,lifeFragment} from './wildlife';
 import type {Life} from './life';
 import {cloudVolume,skyState} from './atmosphere';
@@ -113,7 +115,7 @@ export function renderer(canvas:HTMLCanvasElement,points:Float32Array,indices:Ui
  gl.vertexAttribPointer(1,1,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(1);
  return {
   upload(world:World){gl.bindBuffer(gl.ARRAY_BUFFER,terrain);gl.bufferData(gl.ARRAY_BUFFER,world.heights,gl.DYNAMIC_DRAW);},
-  draw(cam:Camera,sea:number,cursor:Point|null,radius:number,time:number,days:number,weather:Weather,world:World,life:Life,layer:number,editing:boolean){
+  draw(cam:Camera,sea:number,cursor:Point|null,radius:number,time:number,days:number,weather:Weather,world:World,life:Life,layer:number,editing:boolean,effect?:Strike & {age:number}){
    const seed=world.seed;
    const changed=revision!==life.revision;
    if(changed){
@@ -141,6 +143,14 @@ export function renderer(canvas:HTMLCanvasElement,points:Float32Array,indices:Ui
    surface.set('drift',time*.012);surface.set('pattern',(seed%997)*.017);
    gl.uniform1i(surface.uniform('clouds'),0);
    gl.uniform3fv(surface.uniform('cursor'),cursor??[0,0,0]);
+   surface.set('eventRadius',effect?.radius??0);
+   if(effect){
+    gl.uniform3fv(surface.uniform('epicentre'),effect.centre);
+    const hex=powers.find(p=>p[0]===effect.kind)![3];
+    gl.uniform3fv(surface.uniform('eventColor'),[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255));
+    surface.set('eventAge',effect.age);
+    gl.uniform1i(surface.uniform('eventKind'),powers.findIndex(p=>p[0]===effect.kind));
+   }
    surface.set('radius',cursor?radius:0);
    for(const ocean of [0,1]){
     gl.uniform1i(surface.uniform('ocean'),ocean);
