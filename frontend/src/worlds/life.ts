@@ -82,14 +82,14 @@ export function biosphere(points:Float32Array,indices:Uint32Array){
   }
   revision++;
  }
- function tick(world:World,dt:number,cover:number){
+ function tick(world:World,dt:number,cover:number,growth=1){
   elapsed+=dt;
   if(elapsed>=.6){
    const delta=elapsed;elapsed=0;
    for(let i=0;i<n;i++){
     climate[3*i]+=(base[i]-climate[3*i])*delta*.034;
     climate[3*i+1]+=(unit(rain[i]+(cover-.52)*.38)-climate[3*i+1])*delta*.095;
-    classify(world,i,delta*.075);
+    classify(world,i,delta*.075*growth);
    }
    grow(world);
   }

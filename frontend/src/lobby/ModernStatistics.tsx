@@ -1,7 +1,8 @@
+import {worldStatistics} from '../worlds/Observatory';
 import {useMemo,useState} from 'react';
 import type {StatisticsSnapshot} from './recordsBridge';
 import './records.css';
-type Props={data:StatisticsSnapshot;loaded:boolean;language:'en'|'de';onBack:()=>void};
+type Props={worldProfile?:string;data:StatisticsSnapshot;loaded:boolean;language:'en'|'de';onBack:()=>void};
 type GameGroup='all'|'tables'|'slots'|'relaxed'|'arcade';
 const tabs:{id:GameGroup;de:string;en:string}[]=[
   {id:'all',de:'Alle Spiele',en:'All games'},
@@ -11,7 +12,7 @@ const tabs:{id:GameGroup;de:string;en:string}[]=[
   {id:'arcade',de:'Arcade',en:'Arcade'},
 ];
 const symbols:Record<string,string>={
-  frankenstein:'ϟ',pinball:'◉',
+  'little-worlds':'◉',frankenstein:'ϟ',pinball:'◉',
   'midnight-gambit-story':'♠','midnight-gambit':'♠',blackjack:'♠','midnight-dice':'⚄','tower-defense':'♜',minesweeper:'✺',chess:'♞',sudoku:'▦','sudoku-x':'╳','sudoku-killer':'Σ','sudoku-jigsaw':'▩','sudoku-samurai':'✧','sudoku-mini':'▫','midnight-reels':'▣',
   'midnight-manor':'☽','neon-vault':'◇','nine-lives':'●',
   'neon-features':'◇','nine-features':'●','legacy-slots':'▣',
@@ -159,14 +160,15 @@ const germanMetrics:Record<string,string>={
   "Pounce Wilds": "Pounce-Wilds",
   "Full Grid Frenzies": "Full-Grid-Frenzies"
 };
-export function ModernStatistics({data,loaded,language,onBack}:Props){
+export function ModernStatistics({worldProfile,data,loaded,language,onBack}:Props){
   const de=language==='de';
   const [group,setGroup]=useState<GameGroup>('all');
   const [search,setSearch]=useState('');
   const [expanded,setExpanded]=useState<Record<string,boolean>>({});
   const [showSession,setShowSession]=useState(true);
-  const games=useMemo(()=>data.games.filter(game=>(group==='all'||game.category===group)
-    &&game.title.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())),[data.games,group,search]);
+  const worlds=useMemo(()=>worldStatistics(worldProfile,de),[worldProfile,de]);
+  const games=useMemo(()=>[...data.games,...worlds].filter(game=>(group==='all'||game.category===group)
+    &&game.title.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())),[data.games,group,search,worlds]);
   const overview=data.overview;
   return <main className="record-page statistics-page" aria-label={de?'Statistiken':'Statistics'}>
     <div className="record-page-scroll">
@@ -217,7 +219,7 @@ export function ModernStatistics({data,loaded,language,onBack}:Props){
             <header className="stat-card-head">
               <span className="stat-game-symbol" aria-hidden="true">{symbols[game.id]||'♣'}</span>
               <div><span>{game.category==='tables'?(de?'TISCHSPIELE':'TABLE GAMES'):
-                game.category==='slots'?'VIDEO SLOTS':game.category==='arcade'?'ARCADE':(de?'CHILL LOUNGE':'RELAXED GAMES')}</span>
+                game.id==='little-worlds'?(de?'ENTSPANNT':'RELAXED'):game.category==='slots'?'VIDEO SLOTS':game.category==='arcade'?'ARCADE':(de?'CHILL LOUNGE':'RELAXED GAMES')}</span>
                 <h3>{game.title}</h3></div>
               {game.net&&<strong className={'stat-net '+(game.positive?'positive':'negative')}>{game.net}</strong>}
             </header>

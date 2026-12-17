@@ -1,3 +1,7 @@
+import {Observatory} from './Observatory';
+import type {Selection} from './Observatory';
+import {Research} from './Research';
+import {initial,price,unlocked,goals,landscapes} from './discovery';
 import {History,stamp} from './History';
 import {labels} from './chronicle';
 import type {Frame} from './chronicle';
@@ -25,10 +29,15 @@ function Icon({path}:{path:string}){
 }
 
 type Props={language:'en'|'de';profileKey?:string;motionEnabled:boolean;onBack:()=>void};
-export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:Props){
+export default function LittleWorlds(props:Props){
+ const [selected,enter]=useState<Selection|null>(null);
+ return selected?<Planet {...props} start={selected} onBack={()=>enter(null)}/>:
+  <Observatory de={props.language==='de'} profile={props.profileKey} enter={enter} back={props.onBack}/>;
+}
+function Planet({language,start,motionEnabled,onBack}:Props & {start:Selection}){
  const de=language==='de',t=(a:string,b:string)=>de?a:b;
  const canvas=useRef<HTMLCanvasElement>(null),engine=useRef<ReturnType<typeof studio>|null>(null);
- const [status,setStatus]=useState<Status>({automatic:false,life:{nodes:[],hunters:0,births:0,deaths:0,hunts:0,sample:null,trees:0,groups:0,cover:0,count:0,eating:0},minute:960,seed:273,land:42,sea:0,zoom:1,saved:false,undo:false,redo:false,spinning:false,failed:false});
+ const [status,setStatus]=useState<Status>({discovery:initial(start),automatic:false,life:{nodes:[],hunters:0,births:0,deaths:0,hunts:0,sample:null,trees:0,groups:0,cover:0,count:0,eating:0},minute:960,seed:273,land:42,sea:0,zoom:1,saved:false,undo:false,redo:false,spinning:false,failed:false});
  const [tool,choose]=useState<Tool>('orbit'),[radius,size]=useState(.145),[power,strength]=useState(.58);
  const [hidden,hide]=useState(false),[seed,setSeed]=useState('');
  const dialog=useRef<HTMLDialogElement>(null);
@@ -48,19 +57,40 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
  const pad=(v:number)=>String(v).padStart(2,'0');
  const [powerTool,arm]=useState<Power>(),[forces,showForces]=useState(false);
  const [frames,preview]=useState<Frame[]|null>(null);
- const config={powerTool:hidden?undefined:powerTool,inspect:panel==='life'&&!hidden,layer,weather,speed:frames?0:speed,tool: hidden?'orbit' as const:tool,radius,power,motion:motionEnabled};
+ const [lab,openLab]=useState(false);
+ const p=status.discovery;
+ const limit=unlocked(p,'lens') ? .5 : .35;
+ const [sea,tide]=useState(0);
+ const next=goals.find((_,i)=>!p.done.includes(i));
+ const [newName,setNewName]=useState(start.name),[newMode,setNewMode]=useState(start.creative);
+ const [toast,notify]=useState('');
+ const prior=useRef<number|null>(null);
+ useEffect(()=>{
+  if(prior.current!==null&&p.done.length>prior.current){
+   const last=goals[p.done[p.done.length-1]];
+   notify('✦ '+last[de?2:3]+(p.creative?'':'   +4 ✧   +1 ✦'));
+  }
+  prior.current=p.done.length;
+ },[p.done.length,de]);
+ useEffect(()=>{
+  if(!toast)return;
+  const timer=setTimeout(()=>notify(''),3400);
+  return ()=>clearTimeout(timer);
+ },[toast]);
+ const rateLimit=unlocked(p,'time');
+ const config={powerTool:hidden?undefined:powerTool,inspect:panel==='life'&&!hidden,layer,weather,speed:frames||lab?0:!rateLimit&&(speed===24||speed===.5)?1:speed,tool: hidden?'orbit' as const:tool,radius:Math.min(limit,radius),power,motion:motionEnabled};
  useEffect(()=>{
   try{
-   engine.current=studio(canvas.current!,profileKey?'little-worlds.v1.'+profileKey:undefined,config,setStatus);
+   engine.current=studio(canvas.current!,start.key,config,setStatus,start);
   }catch(error){console.error('Little Worlds',error);setStatus(s=>({...s,failed:true}));}
   return ()=>{engine.current?.dispose();engine.current=null;};
- },[profileKey]);
- useEffect(()=>{engine.current?.configure(config);},[tool,radius,power,motionEnabled,hidden,profileKey,weather,speed,layer,panel,powerTool,frames]);
+ },[start]);
+ useEffect(()=>{engine.current?.configure(config);},[tool,radius,power,motionEnabled,hidden,start,weather,speed,layer,panel,powerTool,frames,lab,limit,rateLimit]);
  useEffect(()=>{
   function key(e:KeyboardEvent){
-   if(frames||tree.current?.open||dialog.current?.open||e.altKey)return;
+   if(lab||frames||tree.current?.open||dialog.current?.open||e.altKey)return;
    if(e.key==='Escape'){
-    if(hidden)hide(false);else if(powerTool)arm(undefined);else onBack();
+    if(hidden)hide(false);else if(powerTool)arm(undefined);else {engine.current?.save();onBack();}
    }else if(e.ctrlKey||e.metaKey){
     const k=e.key.toLowerCase();
     if(k!=='z'&&k!=='y')return;
@@ -74,34 +104,41 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
   }
   window.addEventListener('keydown',key,true);
   return ()=>window.removeEventListener('keydown',key,true);
- },[hidden,onBack,powerTool,frames]);
+ },[hidden,onBack,powerTool,frames,lab]);
  const randomSeed=()=>setSeed(String(1+Math.floor(Math.random()*999999)));
  const finish=()=>engine.current?.finish();
  return <main className="lw" aria-label="Little Worlds">
   <canvas tabIndex={0} ref={canvas} aria-label={t('Planet bearbeiten','Edit planet')} data-paint={!hidden&&(!!powerTool||tool!=='orbit')}/>
   {status.failed?<div className="lw-panel lw-error" role="alert">
    <h2>Little Worlds</h2><p>{t('Der Planet benötigt eine aktive WebGL-2-Verbindung.','The planet requires an active WebGL 2 context.')}</p>
-   <button onClick={onBack}>‹ Lobby</button></div>:hidden?
+   <button onClick={onBack}>‹ {t("Menü","Menu")}</button></div>:hidden?
    <button className="lw-show" onClick={()=>hide(false)}>{t('Menü','Menu')} · H</button>:<>
+   {toast&&<div className="lw-milestone" role="status">{toast}</div>}
    <header>
-    <button onClick={onBack}><Icon path="M20 12H4m7-7-7 7 7 7"/> Lobby</button>
-    <div><small>HISTORY　/　DEV 0.8</small><h1>Little Worlds</h1></div>
+    <button onClick={()=>{engine.current?.save();onBack();}}><Icon path="M20 12H4m7-7-7 7 7 7"/> {t("Menü","Menu")}</button>
+    <div><small>{p.creative?t('KREATIV','CREATIVE'):t('ENTDECKUNG','DISCOVERY')}　/　1.0</small><h1>Little Worlds</h1></div>
     <div className="lw-history">
      <button disabled={!status.undo} onClick={()=>engine.current?.history()} title="Ctrl + Z"><Icon path="M9 5 3 11l6 6M4 11h10q7 0 7 8"/>{t('Zurück','Undo')}</button>
      <button disabled={!status.redo} onClick={()=>engine.current?.history(true)} title="Ctrl + Y"><Icon path="m15 5 6 6-6 6m5-6H10q-7 0-7 8"/>{t('Vor','Redo')}</button>
     </div>
+    <button className="lw-lab-button" onClick={()=>openLab(true)}>{t('Forschung','Research')} · {p.done.length}/{goals.length}</button>
     <button onClick={()=>{const rows=engine.current?.timeline();if(rows?.length)preview(rows);}}>{t('Chronik','History')}</button>
     <button onClick={()=>hide(true)} title="H"><Icon path="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/>{t('Freie Sicht','Hide UI')}</button>
    </header>
    <aside className="lw-panel lw-tools">
+    {!p.creative&&<div className="lw-wallet" title={t('Essenz · Wissen · Sternenstaub','Essence · Knowledge · Stardust')}>
+     <b>◈ {Math.floor(p.essence)}</b> <b>✧ {p.knowledge}</b> <b>✦ {p.dust}</b>
+    </div>}
     <div className="lw-tabs">
      <button aria-pressed={!forces} onClick={()=>{showForces(false);arm(undefined);}}>{t('Gelände','Terrain')}</button>
      <button aria-pressed={forces} onClick={()=>{showForces(true);choose('orbit');}}>{t('Kräfte','Powers')}</button>
     </div>
     {forces?<><div className="lw-powers">
-     {powers.map(([kind,german,english,color])=><button key={kind} aria-pressed={powerTool===kind}
-      onClick={()=>{arm(powerTool===kind?undefined:kind);setLayer(0);}}><i style={{background:color}}/>{t(german,english)}</button>)}
+     {powers.map(([kind,german,english,color])=><button key={kind} disabled={price(p,kind)>p.essence} aria-pressed={powerTool===kind}
+      onClick={()=>{arm(powerTool===kind?undefined:kind);setLayer(0);}}><i style={{background:color}}/>{t(german,english)}
+       {!p.creative&&<span>{Number.isFinite(price(p,kind))?price(p,kind):'◇'}</span>}</button>)}
     </div>
+    {!p.creative&&<small>{t('◇ Forschung nötig','◇ Research required')}</small>}
     <label className="lw-auto"><input type="checkbox" checked={status.automatic} onChange={()=>engine.current?.toggleEvents()}/>
      {t('Zufallsereignisse inkl. Katastrophen','Random events including disasters')}</label></>:<>
     <small>Terraforming</small>
@@ -110,8 +147,8 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
     </button>)}
     </>}
     <hr/>
-    <label>{t('Pinselgröße','Brush size')} <b>{Math.round(radius*1000)}</b>
-     <input type="range" min="35" max="350" step="5" value={Math.round(radius*1000)} onChange={e=>size(+e.target.value/1000)}/>
+    <label>{t('Pinselgröße','Brush size')} <b>{Math.round(config.radius*1000)}</b>
+     <input type="range" min="35" max={limit*1000} step="5" value={Math.round(config.radius*1000)} onChange={e=>size(+e.target.value/1000)}/>
     </label>
     <label>{t('Stärke','Strength')} <b>{Math.round(power*100)}%</b>
      <input type="range" min="5" max="100" value={Math.round(power*100)} onChange={e=>strength(+e.target.value/100)}/>
@@ -156,7 +193,7 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
      <input type="range" min="0" max="1439" value={status.minute} aria-label={t('Uhrzeit','Time of day')}
       onChange={e=>{setSpeed(0);engine.current?.setMinute(+e.target.value);}}/>
      <div className="lw-tabs">
-      {[0,1,4,12].map(rate=><button key={rate} aria-pressed={(motionEnabled?speed:0)===rate}
+      {(rateLimit?[0,.5,1,4,12,24]:[0,1,4,12]).map(rate=><button key={rate} aria-pressed={(motionEnabled?speed:0)===rate}
        disabled={!motionEnabled} onClick={()=>setSpeed(rate)}>{rate?rate+'×':'Ⅱ'}</button>)}
      </div>
      <p>{motionEnabled?t('1× · 4 Minuten pro Tag','1× · 4 minutes per day'):t('Reduzierte Bewegung','Reduced motion')}</p>
@@ -169,7 +206,7 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
      </div>
     </div>:<>
     <small>{t('Deine Welt','Your world')}</small>
-    <h2>Gaia <span>· {status.seed}</span></h2>
+    <h2>{p.name} <span>· {status.seed}</span></h2>
     <div className="lw-fractions"><span>Land <b>{status.land}%</b></span><span>{t('Meer','Sea')} <b>{100-status.land}%</b></span></div>
     <div className="lw-bar"><div style={{width:status.land+'%'}}/></div>
     <label>{t('Meeresspiegel','Sea level')} <b>{Math.round(status.sea*1000)}</b>
@@ -177,9 +214,17 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
       onChange={e=>engine.current?.sea(+e.target.value/1000)}
       onPointerUp={finish} onPointerCancel={finish} onKeyUp={finish} onBlur={finish}/>
     </label>
-    <button onClick={()=>{randomSeed();dialog.current?.showModal();}}>
+    <button onClick={()=>{setNewName(p.name);setNewMode(p.creative);randomSeed();dialog.current?.showModal();}}>
      <Icon path="M4 9a9 9 0 0 1 16-2l1 2m0-6v6h-6m5 6a9 9 0 0 1-16 2l-1-2m0 6v-6h6"/>{t('Neue Welt','New world')}
     </button>
+    {!p.creative&&<button className="lw-next" onClick={()=>openLab(true)}>
+     <small>{t('Nächstes Ziel','Next objective')}</small>
+     {next?<><strong>{next[de?2:3]}</strong>
+      <progress max={next[1]} value={Math.min(next[1],p.best[next[0]])}/>
+      {p.best[next[0]]} / {next[1]}
+      {next[0]==='biomes'&&<span>{t('Leben öffnen und auf Biome zeigen','Open Life and point at biomes')}</span>}
+     </>:t('Alle Ziele erreicht','All objectives complete')}
+    </button>}
     <p>{status.saved?t('Lokal gespeichert','Saved locally'):t('Nur in dieser Sitzung','Session only')}</p>
     </>}
    </aside>
@@ -195,6 +240,7 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
      <button aria-pressed={status.spinning} onClick={()=>engine.current?.spin()}><Icon path={tools[0][3]}/>{t('Rotation','Rotate')}</button>
     </div>
    </footer>
+   {lab&&<Research p={p} de={de} buy={id=>engine.current?.buy(id)} close={()=>openLab(false)}/>}
    {frames&&<History frames={frames} de={de} close={()=>preview(null)} visit={pin=>{arm(undefined);choose('orbit');engine.current?.locateEvent(pin);}}/>}
    <dialog className="lw-panel lw-tree"  ref={tree}>
     <button className="lw-close" onClick={()=>tree.current?.close()}>{t('Schließen','Close')}</button>
@@ -223,13 +269,17 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
     })}</div>
    </dialog>
    <dialog className="lw-panel" ref={dialog}>
-    <form onSubmit={e=>{e.preventDefault();if(valid){engine.current?.generate(Number(seed));dialog.current?.close();arm(undefined);choose('orbit');}}}>
+    <form onSubmit={e=>{e.preventDefault();if(valid&&newName.trim()){engine.current?.generate(Number(seed),newName.trim(),newMode,sea);setSpeed(1);size(.145);dialog.current?.close();arm(undefined);choose('orbit');}}}>
      <small>GENESIS</small><h2>{t('Neue Welt','New world')}</h2>
-     <p>{t('Die neue Welt ersetzt deinen Planeten. Mit demselben Seed erhältst du wieder dieselbe Ausgangslandschaft.','This replaces your planet. The same seed recreates the original landscape.')}</p>
+     <p>{t('Die neue Welt ersetzt diesen Planeten samt Forschung. Mit demselben Seed erhältst du wieder dieselbe Ausgangslandschaft.','This replaces this planet and its research. The same seed recreates the original landscape.')}</p>
+     <div className="lw-tabs">{[false,true].map(c=><button type="button" key={String(c)} aria-pressed={newMode===c} onClick={()=>setNewMode(c)}>
+      {c?t('Kreativ','Creative'):t('Entdeckung','Discovery')}</button>)}</div>
+     <div className="lw-tabs">{landscapes.map(([g,e,v])=><button type="button" key={v} aria-pressed={sea===v} onClick={()=>tide(v)}>{t(g,e)}</button>)}</div>
+     <label>{t('Name','Name')}<input maxLength={24} required value={newName} onChange={e=>setNewName(e.target.value)}/></label>
      <label>Seed · 1 – 999999<input value={seed} inputMode="numeric" maxLength={6} onChange={e=>setSeed(e.target.value)}/></label>
      <div><button type="button" onClick={()=>dialog.current?.close()}>{t('Abbrechen','Cancel')}</button>
       <button type="button" onClick={randomSeed}>{t('Zufall','Random')}</button>
-      <button className="lw-primary" disabled={!valid}>{t('Erschaffen','Create')}</button></div>
+      <button className="lw-primary" disabled={!valid||!newName.trim()}>{t('Erschaffen','Create')}</button></div>
     </form>
    </dialog>
   </>}

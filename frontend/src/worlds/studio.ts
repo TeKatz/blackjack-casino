@@ -1,3 +1,5 @@
+import {initial,restoreProgress,price,progress,research} from './discovery';
+import type {Progress,Start,Project} from './discovery';
 import {archive} from './chronicle';
 import type {Frame} from './chronicle';
 import type {Power,Strike} from './forces';
@@ -9,24 +11,27 @@ import {clamp,decode,encode,genesis,globe,landPercent,sculpt} from './terrain';
 import type {World,Point,Tool} from './terrain';
 import {initialCamera,makePicker,renderer} from './renderer';
 
-export type Status={latest?:Frame;automatic:boolean;life:ReturnType<ReturnType<typeof biosphere>["stats"]>;minute:number;seed:number;land:number;sea:number;undo:boolean;redo:boolean;zoom:number;
+export type Status={discovery:Progress;latest?:Frame;automatic:boolean;life:ReturnType<ReturnType<typeof biosphere>["stats"]>;minute:number;seed:number;land:number;sea:number;undo:boolean;redo:boolean;zoom:number;
  spinning:boolean;saved:boolean;failed:boolean};
 export type Settings={powerTool?:Power;inspect:boolean;layer:number;weather:Weather;speed:number;tool:Tool;radius:number;power:number;motion:boolean};
 
-export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Settings,report:(s:Status)=>void){
+export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Settings,report:(s:Status)=>void,start:Start={name:'Gaia',creative:true,seed:273}){
  const {points,indices}=globe();
  const pick=makePicker(points,indices);
  let gpu=renderer(canvas,points,indices);
  let world:World|null=null,raw:string|null=null;
  try{if(key){raw=localStorage.getItem(key);world=decode(raw,points.length/3);}}catch{/* Session only. */}
- let current=world??genesis(points,273);
+ if(raw&&!world)throw Error('Unreadable world');
+ let current=world??genesis(points,start.seed);
+ if(!world)current.sea=start.sea??0;
+ let discovery=restoreProgress(start,raw?JSON.parse(raw).progress:null);
  const life=biosphere(points,indices);
  life.update(current);
  let nextGroup=0,site=-1;
  const identity=new Float32Array([1,0,0,0,1,0,0,0,1]);
  let saved=!!world,failed=false,land=landPercent(points,current);
  let camera=initialCamera(),spinning=false;
- type Snapshot={log:string;world:World;bio:string;days:number;clock:number};
+ type Snapshot={progress:Progress;log:string;world:World;bio:string;days:number;clock:number};
  const past:Snapshot[]=[],future:Snapshot[]=[];
  let days=16/24;
  const minute=()=>Math.floor((days%1)*1440);
@@ -46,7 +51,7 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
  let cursor:Point|null=null,previous:Point|null=null;
  let drag:{id:number;x:number;y:number;orbit:boolean;level:number}|null=null;
  let changingSea=false;
- const status=()=>report({latest:log.latest(),automatic:log.enabled(),life:life.stats(site),minute:minute(),seed:current.seed,land,sea:current.sea,undo:past.length>0,redo:future.length>0,
+ const status=()=>report({discovery:{...discovery},latest:log.latest(),automatic:log.enabled(),life:life.stats(site),minute:minute(),seed:current.seed,land,sea:current.sea,undo:past.length>0,redo:future.length>0,
   zoom:camera.zoom,spinning,saved,failed});
  function refresh(){
   dirty=true;
@@ -66,7 +71,7 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
     if(!changingSea&&(!drag||drag.orbit)){
      const cover=skyState(days,identity,settings.weather,current.seed).cover;
      const steps=Math.ceil(dt*settings.speed/.1);
-     for(let step=0;step<steps;step++)life.tick(current,dt*settings.speed/steps,cover);
+     for(let step=0;step<steps;step++)life.tick(current,dt*settings.speed/steps,cover,discovery.tech.includes("flora")?1.6:1);
     }
     if(!drag&&!changingSea&&observed!==log.time())observe();
     autosave+=dt;
@@ -88,21 +93,22 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
   canvas.height=Math.max(1,Math.round(canvas.clientHeight*scale));refresh();
  }
  function checkpoint(){
-  past.push({world:{...current,heights:current.heights.slice()},bio:life.snapshot(),log:log.save(),days,clock});
+  past.push({progress:structuredClone(discovery),world:{...current,heights:current.heights.slice()},bio:life.snapshot(),log:log.save(),days,clock});
   if(past.length>24)past.shift();
   future.length=0;
  }
  function persist(){
   autosave=0;
   saved=false;
-  try{if(key){localStorage.setItem(key,JSON.stringify({...JSON.parse(encode(current)),bio:life.snapshot(),log:log.save(),days,clock}));saved=true;}}catch{/* Keep editing after a quota failure. */}
+  try{if(key){localStorage.setItem(key,JSON.stringify({...JSON.parse(encode(current)),progress:discovery,bio:life.snapshot(),log:log.save(),days,clock}));saved=true;}}catch{/* Keep editing after a quota failure. */}
  }
  function commit(reset=false,restore?:string,historyLog?:string,kind="terrain"){
   life.update(current,reset);
   if(restore)life.restore(current,restore);
   land=landPercent(points,current);
   if(reset){log.load(historyLog,land);observed=log.time();effect=undefined;}
-  else {log.observe(land);log.record(kind,land);}
+  else {discovery.best.edits++;log.observe(land);log.record(kind,land);}
+  progress(discovery,life,log.time());
   persist();
   status();refresh();
  }
@@ -117,8 +123,8 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
   finish();
   const next=(redo?future:past).pop();
   if(!next)return;
-  (redo?past:future).push({world:current,bio:life.snapshot(),log:log.save(),days,clock});
-  current=next.world;days=next.days;clock=next.clock;cursor=null;gpu.upload(current);commit(true,next.bio,next.log);
+  (redo?past:future).push({progress:discovery,world:current,bio:life.snapshot(),log:log.save(),days,clock});
+  discovery=next.progress;current=next.world;days=next.days;clock=next.clock;cursor=null;gpu.upload(current);commit(true,next.bio,next.log);
  }
  function resetCamera(){
   camera=initialCamera();cursor=null;spinning=false;status();refresh();
@@ -150,17 +156,22 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
   previous=point;gpu.upload(current);refresh();
  }
  function strike(kind:Power,site:number,centre:Point,automatic=false){
+  const cost=automatic?0:price(discovery,kind);
+  if(cost>discovery.essence)return;
   checkpoint();
+  discovery.essence-=cost;
+  if(!automatic&&!discovery.used.includes(kind))discovery.used.push(kind);
   const event={kind,centre,radius:automatic ? .21 : settings.radius,strength:automatic ? .77 : settings.power};
   life.strike(current,event);
   effect={...event,age:0};
   land=landPercent(points,current);
   log.observe(land);
+  progress(discovery,life,log.time());
   log.record(kind,land,automatic?'Auto':'',site);
   gpu.upload(current);persist();status();refresh();
  }
  function observe(){
-  observed=log.time();log.observe(land);
+  observed=log.time();log.observe(land);progress(discovery,life,observed);
   const event=log.natural(current.seed);
   if(event){
    const k=event.site*3;
@@ -193,7 +204,12 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
    drag.x=e.clientX;drag.y=e.clientY;
   }else if((settings.powerTool||settings.tool!=='orbit'||settings.inspect)&&!spinning){
    const hit=locate(e);
-   if(settings.inspect&&site!==(hit?.site??-1)){site=hit?.site??-1;status();}
+   if(settings.inspect&&site!==(hit?.site??-1)){site=hit?.site??-1;
+    if(site>=0&&!discovery.seen.includes(life.zones[site])){
+     discovery.seen.push(life.zones[site]);discovery.knowledge+=3;
+     progress(discovery,life,log.time());
+    }
+    status();}
    if(!settings.powerTool&&settings.tool==='orbit')return;
    cursor=hit?.centre??null;
    if(drag&&cursor)paint(cursor);
@@ -224,10 +240,16 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
  document.addEventListener('visibilitychange',refresh,opts);
  const observer=new ResizeObserver(resize);
  observer.observe(canvas);
+ progress(discovery,life,log.time());
  gpu.upload(current);resize();
+ if(!world)persist();
  status();
  return {
   history,resetCamera,zoom,finish,
+  save(){finish();persist();status();return saved;},
+  buy(id:Project){
+   if(research(discovery,id)){progress(discovery,life,log.time());persist();status();}
+  },
   timeline:log.frames,
   toggleEvents(){log.toggle();persist();status();},
   locateEvent(pin:number){
@@ -252,7 +274,7 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
   advance(){
    finish();
    const cover=skyState(days,identity,settings.weather,current.seed).cover;
-   for(let i=0;i<20;i++)life.tick(current,.15,cover);
+   for(let i=0;i<20;i++)life.tick(current,.15,cover,discovery.tech.includes("flora")?1.6:1);
    observe();
    status();refresh();
   },
@@ -270,8 +292,8 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
    current.sea=clamp(value,-.1,.1);
    land=landPercent(points,current);status();refresh();
   },
-  generate(seed:number){
-   finish();checkpoint();current=genesis(points,seed);days=16/24;clock=0;
+  generate(seed:number,name=discovery.name,creative=discovery.creative,sea=0){
+   finish();checkpoint();discovery=initial({seed,name,creative});current=genesis(points,seed);current.sea=sea;days=16/24;clock=0;
    resetCamera();gpu.upload(current);commit(true);
   },
   dispose(){

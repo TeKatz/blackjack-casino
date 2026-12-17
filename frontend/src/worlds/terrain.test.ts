@@ -1,3 +1,4 @@
+import {initial,progress,research,price,restoreProgress} from './discovery';
 import {biosphere} from './life';
 import {expect,it} from 'vitest';
 import {decode,encode,genesis,globe,sculpt} from './terrain';
@@ -59,4 +60,23 @@ it('loads the original two-channel biosphere and retains local climate shifts',(
  life.update(world,true);
  expect(life.restore(world,saved)).toBe(true);
  expect(before-life.climate[0]).toBeGreaterThan(40);
+});
+
+it('grants discovery rewards once, enforces research dependencies and preserves creative access',()=>{
+ const {points,indices}=globe(16);
+ const life=biosphere(points,indices);
+ life.update(genesis(points,273));
+ const start={seed:273,creative:false,name:'Gaia'};
+ const p=initial(start);
+ p.seen.push(0,2,4);
+ progress(p,life,0);
+ const saved=restoreProgress(start,JSON.parse(JSON.stringify(p)));
+ progress(saved,life,0);
+ expect(saved).toEqual(p);
+ expect(research(saved,'flora')).toBe(false);
+ expect(research(saved,'hydro')).toBe(true);
+ expect(research(saved,'hydro')).toBe(false);
+ expect(price(saved,'rain')).toBe(3);
+ expect(price(saved,'impact')).toBe(Infinity);
+ expect(price(initial({...start,creative:true}),'impact')).toBe(0);
 });

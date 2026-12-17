@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "areas": ["little-worlds","lobby"],
+  "entries": [{
+    "category": "feature",
+    "title": "Little Worlds 1.0 · Discovery",
+    "titleDe": "Little Worlds 1.0 · Entdeckung",
+    "description": "Developer profiles now have three local world slots. Explore biomes, unlock ten technologies and pursue 24 milestones in Discovery, or play freely in Creative. Existing planets retain free access in slot one.",
+    "descriptionDe": "Dev-Profile erhalten drei lokale Spielstände. Untersuche Biome, erforsche zehn Technologien und erreiche 24 Meilensteine oder spiele frei im Kreativmodus. Bestehende Planeten bleiben auf Platz eins frei spielbar."
+  }]
+}

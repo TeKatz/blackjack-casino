@@ -68,7 +68,7 @@ const categoryById: Record<string, string> = {
   'casino-empire':'EMPIRE','midnight-reels':'SLOTS','neon-vault':'SLOTS',
   'nine-lives':'SLOTS','midnight-manor':'SLOTS','indian-ruby':'SLOTS','frankenstein':'SLOTS','midnight-merge':'CASINO RESTORATION',
   'arcade-games':'ARCADE CHALLENGES',
-  'little-worlds':'HISTORY · DEV 0.8',
+  'little-worlds':'DISCOVERY · 1.0',
   'midnight-valley':'COZY FARMING · PROTOTYPE',
    [DISTRICT_MODE_ID]:'CITY BUILDER · SANDBOX',
   'midnight-gambit':'DECKBUILDING ROGUELITE',
@@ -617,7 +617,7 @@ function LobbyApp() {
         onBack={()=>{closeRecords();setFilter('all');}}
         onClaim={id=>{setRecordsPending(id);lobbyCommand('lobby.records.claim',id);}}
         onClaimAll={()=>{setRecordsPending('all');lobbyCommand('lobby.records.claim-all');}}/>:
-      recordsVisible==='statistics'?<ModernStatistics data={statistics}
+      recordsVisible==='statistics'?<ModernStatistics data={statistics} worldProfile={data.developerProfile?data.districtProfileKey:undefined}
         language={data.language} loaded={statisticsLoaded}
         onBack={()=>{closeRecords();setFilter('all');}}/>:
       recordsVisible==='profile'?<ModernAccount data={account} loaded={accountLoaded} pending={recordsPending}
