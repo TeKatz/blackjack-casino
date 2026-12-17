@@ -9,7 +9,7 @@ import {trafficGraph} from './districtTraffic';
 import {chapterCareer,chapterReached} from './districtChapters';
 import {projectRemaining} from './districtProjects';
 import type {PopulationReport,CommutePair} from './districtPopulation';
-import {waterNetwork,waterRoute,regionalWaterRoute,waterDistance,shoreBerth} from './districtWaterNetwork';
+import {waterNetwork,waterRoute,regionalWaterRoute,waterDistance} from './districtWaterNetwork';
 import type {WaterNetwork,WaterPort} from './districtWaterNetwork';
 
 type Context=Pick<Metrics,'population'|'utilities'>;

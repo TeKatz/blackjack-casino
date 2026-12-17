@@ -3,7 +3,7 @@ import type {DragEvent} from 'react';
 import {Application,Assets,Container,Graphics,Sprite,Texture} from 'pixi.js';
 import type {TdEnemy,TdPoint,TdTower,TowerDefenseState,TowerKind} from './towerDefenseBridge';
 import type {BastionCue} from './towerDefenseAudio';
-import {collectNewShots,enemySpeed,interpolateEnemy,positionOnPath,previewRange} from './towerDefenseVisuals';
+import {collectNewShots,interpolateEnemy,positionOnPath,previewRange} from './towerDefenseVisuals';
 
 type Props={
  model:TowerDefenseState;selected:number|null;onSelect:(pad:number)=>void;
@@ -45,7 +45,7 @@ function drawTerrainDetails(g:Graphics,path:readonly TdPoint[],pads:readonly TdP
  for(let i=0;i<180;i++){
   const x=range(i*31+8,20,940),y=range(i*41+12,20,580);
   if(nearRoad(x,y)||pads.some(p=>Math.hypot(p.x-x,p.y-y)<49))continue;
-  const r=range(i*19+5,11,23),c=i%4;
+  const r=range(i*19+5,11,23);
   // Upright layered pines replace the irregular rotated triangle trees.
   g.ellipse(x+4,y+r*.5,r*.9,r*.35).fill({color:0x051b1d,alpha:.52});
   for(let tier=0;tier<3;tier++){

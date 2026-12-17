@@ -2,7 +2,7 @@ import {DistrictTraffic} from './districtTraffic';
 import {busPlan,busTopology,resolveBusRoute,updateBusNetwork} from './districtBus';
 import {earlyBusLines} from './districtEarlyLandmarks';
 import {EARLY_LANDMARKS} from './districtModel';
-import {earlyReserved,earlyComplete,fundEarly,advanceEarly,recordObservatoryVisit,removeEarlySite} from './districtEarlyLandmarks';
+import {earlyComplete,fundEarly,advanceEarly,recordObservatoryVisit,removeEarlySite} from './districtEarlyLandmarks';
 import {DistrictRail,railNetwork,railPlan,hubRailReady} from './districtRail';
 import type {Lot} from './districtModel';
 import {HUB_ID,HUB_COST,hubCenter,hubComplete,fundHub,hubRule,setHubRule,hubReserved,ensureHubSite,surveyHubSite} from './districtLandmarks';
@@ -15,7 +15,7 @@ import {initialMarket,stock} from './districtMarket';
 import type {World} from './districtEconomy';
 import {describe,it,expect} from 'vitest';
 import {initialWorld,newWorld,build,buildRoad,planRoad,eraseArea,placement,buyParcel,canBuyParcel,decodeWorld,expansionCost,ownsCell,metrics} from './districtEconomy';
-import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,WATER_DEPTH,parcelSize,parcelCenter,START_PARCEL,WATER,terrainHeight,terrainBlend,terrainNormal,cellTerrain,roadHeight,roadCorners,roadDeckCorners,pickTerrain,parcelOf,clipWaterTriangle,parcelBorders} from './districtTerrain';
+import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,WATER_DEPTH,parcelSize,parcelCenter,START_PARCEL,WATER,terrainHeight,terrainBlend,terrainNormal,cellTerrain,roadHeight,roadCorners,roadDeckCorners,pickTerrain,clipWaterTriangle,parcelBorders} from './districtTerrain';
 import {cameraBasis,at,ROAD_LEVEL_HEIGHT,roadNeighbor,cellKey} from './districtModel';
 import {waterSite} from './districtWaterNetwork';
 describe('Beyond the Horizon',()=>{

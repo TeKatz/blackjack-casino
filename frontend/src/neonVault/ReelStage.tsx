@@ -1,5 +1,4 @@
 import {memo,useLayoutEffect,useMemo,useRef} from 'react';
-import type {CSSProperties} from 'react';
 import type {NeonSpin,NeonSymbol} from './bridge';
 import {SymbolArt} from './Symbols';
 import {reelStopDuration,reelKeyframes,reelVisualStrip,reelTrackGeometry} from './reelMotion';

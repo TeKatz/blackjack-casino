@@ -57,7 +57,7 @@ export function SudokuVariantScreen({game,language,pending,error,command}:Props)
     <div className="variant-scroll"><div className={'variant-grid variant-'+game.mode} style={boardStyle} data-digits={game.digits} role="grid" aria-label={titles[game.mode]}>
      {Array.from({length:game.board.length},(_,i)=>{
       if(game.board[i]==='-')return <span className="variant-void" key={i} aria-hidden="true"/>;
-      const row=Math.floor(i/size),col=i%size,reg=game.regions[i],cage=cageMap[i];
+      const row=Math.floor(i/size),col=i%size,cage=cageMap[i];
       const edges=(map:number[],highlightRegions=false)=>{
        const top=row===0||map[i-size]!==map[i];
        const right=col===size-1||map[i+1]!==map[i];

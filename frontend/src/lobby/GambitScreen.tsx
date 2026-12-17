@@ -11,7 +11,7 @@ import {Health,Energy,StatusGlyph,RelicGlyph,PotionSprite,CardIllustration,Enemy
 import {Modal} from './Modal';
 import {GambitArena} from './GambitArena';
 import {GambitPortrait} from './GambitPortrait';
-import {confirmedCue,sceneUrl,titleSceneUrl,battleSceneUrl,roomSceneUrl,allTargets} from './gambitAssets';
+import {confirmedCue,titleSceneUrl,battleSceneUrl,roomSceneUrl,allTargets} from './gambitAssets';
 import type {CombatCue,CombatFoe} from './gambitAssets';
 
 import './gambit.css';

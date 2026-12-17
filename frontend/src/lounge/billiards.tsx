@@ -3,7 +3,7 @@ import type {Application,Container,Sprite,Texture} from 'pixi.js';
 import {createBallArt} from './billiardsBallArt';
 import {BilliardsAudio} from './billiardsAudio';
 import {clampSpin,MAX_SPIN} from './billiardsPhysics';
-import {aimTrace,HEIGHT,JAWS,MAX_SPEED,POCKETS,RADIUS,RAILS,rack,respot,shot,step,STEP,WIDTH} from './billiardsPhysics';
+import {aimTrace,HEIGHT,JAWS,MAX_SPEED,POCKETS,RADIUS,RAILS,respot,shot,step,STEP,WIDTH} from './billiardsPhysics';
 import type {Table,Spin,Impact} from './billiardsPhysics';
 import {placeBall} from './billiardsPhysics';
 import {newMatch,loadMatch,storeMatch,beginStroke,noteImpact,finishStroke,legalTargets,moveCue,aiPlace,planAi} from './billiardsRules';

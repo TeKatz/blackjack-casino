@@ -560,7 +560,6 @@ it('constructs metropolitan facilities only through staged freight, then operate
  expect(w.market?.nodes?.[sourceKey].output.materials).toBe(0);
  const targets=metroTargets(spec);
  for(let i=0;i<3;i++){
-  const site=metroAt(w.city,center)!;
   expect(metroStage(spec,w.metro![key])).toBe(i);
   for(const g of Object.keys(stock()) as (keyof ReturnType<typeof stock>)[]){
    let room=Math.max(0,targets[i][g]-(w.metro?.[key]?.[g]??targets[i][g]));

@@ -1,8 +1,7 @@
 import {earlySpec} from './districtModel';
-import {bridgeComplete,bridgeAvailable,damAvailable,damComplete} from './districtLandmarks';
-import {BUILDINGS,isUtility,isService,isRoad,isRail,isOffice,isRecreation,isWaterBuilding,UTILITY_RULES,SERVICE_RULES,metroSpec,isMetroSite,facilityRules} from './districtModel';
+import {BUILDINGS,isUtility,isService,isRoad,isRail,isOffice,isRecreation,isWaterBuilding,UTILITY_RULES,metroSpec,isMetroSite,facilityRules} from './districtModel';
 import type {Kind,Category} from './districtModel';
-import type {World,Metrics} from './districtEconomy';
+import type {World} from './districtEconomy';
 import {GOODS,recipes,inventoryCapacity} from './districtMarket';
 import type {Good} from './districtMarket';
 import {retailCapacityPerShop} from './districtScaling';
@@ -23,33 +22,7 @@ export const starterRetailSupport=(w:World)=>chapterCareer(w)?!chapterReached(w,
 export const utilityTransition=(w:World)=>chapterCareer(w)?{power:0,water:0}:!guidedCareer(w)?{power:0,water:0}:{power:w.rank<3?1:Math.max(0,Math.min(1,1-(w.population-180)/220)),water:w.rank<4?1:Math.max(0,Math.min(1,1-(w.population-400)/500))};
 export type CatalogGroup=Category|'utilities'|'waterfront'|'airport';
 export const catalogGroup=(kind:Kind):CatalogGroup=>kind.startsWith('airport-')?'airport':isUtility(kind)?'utilities':isWaterBuilding(kind)?'waterfront':BUILDINGS.find(b=>b.id===kind)!.category;
-export const GUIDE=[
- {icon:'⌂',en:'Found a neighborhood',de:'Ein Viertel entsteht',bodyEn:'Connect a few homes to a street, then add a small shop and greenery. New residents arrive gradually. A fixed regional utility allowance helps you get started; build local plants as needed. Temporary support supplies small shops.',bodyDe:'Verbinde einige Häuser mit einer Straße und ergänze ein kleines Geschäft und Grünflächen. Einwohner ziehen langsam ein. Eine feste regionale Grundversorgung erleichtert den Start. Ergänze lokale Anlagen bei Bedarf. Starthilfe unterstützt kleine Geschäfte.'},
- {icon:'✚',en:'Care for your residents',de:'Für Einwohner sorgen',bodyEn:'Police and fire services now open up. Their build preview shows coverage. Services improve quality of life; there is no disaster timer.',bodyDe:'Polizei und Feuerwehr werden freigeschaltet. Die Bauvorschau zeigt die Abdeckung. Dienste verbessern die Lebensqualität – es gibt keinen Katastrophen-Countdown.'},
- {icon:'⚙',en:'Build a local economy',de:'Eine lokale Wirtschaft aufbauen',bodyEn:'Farms, workshops and storage are available. The shop starter supply gradually ends. Goods now arrive automatically by truck; build only what you need.',bodyDe:'Farmen, Werkstätten und Lager sind verfügbar. Die Starthilfe für Geschäfte läuft aus. Waren kommen automatisch per LKW – baue nur so viel, wie du brauchst.'},
- {icon:'ϟ',en:'Generate local electricity',de:'Strom selbst erzeugen',bodyEn:'Wind and solar now supplement the gradually declining starter supply. Select a plant to see current coverage. Streets distribute electricity automatically.',bodyDe:'Wind und Solar ergänzen jetzt die langsam auslaufende Grundversorgung. Wähle eine Anlage für die Abdeckungsansicht. Straßen verteilen Strom automatisch.'},
- {icon:'◈',en:'Expand water and industry',de:'Wasser und Industrie ausbauen',bodyEn:'Water towers, metalworks and improved logistics are available. Water is distributed automatically. Shortfalls only reduce output moderately.',bodyDe:'Wassertürme, Metallwerke und bessere Logistik sind verfügbar. Wasser wird automatisch verteilt. Engpässe bremsen die Produktion nur moderat.'},
- {icon:'▰',en:'Connect to the region',de:'Die Region mitgestalten',bodyEn:'Voluntary regional contracts now open. Surplus goods travel to the highway automatically. There are no deadlines; local needs come first.',bodyDe:'Freiwillige regionale Bauaufträge sind verfügbar. Überschüsse fahren automatisch zum Highway. Es gibt keine Fristen; lokale Bedürfnisse haben Vorrang.'}
-] as const;
-export const guideStage=(w:World)=>Math.min(w.rank,GUIDE.length-1);
-export function cityHint(w:World,m:Metrics,language:'de'|'en',external:boolean):{group:CatalogGroup|'projects';text:string}{
- const t=(en:string,de:string)=>language==='de'?de:en;
- if(m.homes===0)return {group:'residential',text:t('Start with a few homes beside a street.','Beginne mit einigen Häusern neben einer Straße.')};
- if(m.connected<m.homes)return {group:'infrastructure',text:t('Connect homes to streets so residents can move in more easily.','Verbinde Wohnhäuser mit Straßen, damit Einwohner leichter zuziehen.')};
- if(w.rank>=1||guidedCareer(w))if(!w.city.some(l=>l.kind==='shop'))return {group:'commercial',text:t('Build a local shop to provide goods and jobs.','Baue ein Geschäft für Warenversorgung und Arbeitsplätze.')};
- if(systemAvailable(w,'power')&&m.utilities.coverage.power<.85)return {group:'utilities',text:t('Electricity is low. Add a connected power source.','Strom ist knapp. Ergänze eine angeschlossene Stromquelle.')};
- if(systemAvailable(w,'water')&&m.utilities.coverage.water<.85)return {group:'utilities',text:t('Water is low. Add a connected water facility.','Wasser ist knapp. Ergänze eine angeschlossene Wasseranlage.')};
- if(m.population.unemployed>=8&&m.employment<75)return {group:systemAvailable(w,'goods')?'industrial':'commercial',text:t('Your city has job seekers. Create a few more jobs.','Deine Stadt hat Arbeitssuchende. Schaffe einige weitere Arbeitsplätze.')};
- if(systemAvailable(w,'goods')&&!w.city.some(l=>l.kind==='farm'))return {group:'industrial',text:t('A farm can supply food locally. Connect it to your streets.','Eine Farm kann lokal Lebensmittel liefern. Schließe sie ans Straßennetz an.')};
- if(systemAvailable(w,'services')&&m.population.residents>=24&&m.services.summary['police-station'].coverage<.45)return {group:'services',text:t('A police station can improve residential coverage.','Eine Polizeiwache kann die Wohngebietsversorgung verbessern.')};
- if(systemAvailable(w,'projects')&&w.rank>=5&&!external)return {group:'infrastructure',text:t('Connect industry to the highway, a regional rail terminal or a harbor on a waterway to the map edge.','Verbinde Industrie für regionalen Handel mit dem Highway, einem regionalen Güterbahnhof oder einem Hafen mit Wasserweg zum Kartenrand.')};
- if(damAvailable(w)&&w.landmarkDam&&!damComplete(w.landmarkDam))return {group:'projects',text:t('Build the hydroelectric dam for clean power and a second crossing.','Baue den Wasserkraftdamm für sauberen Strom und eine zweite Querung.')};
- if(bridgeAvailable(w)&&w.landmarkBridge&&!bridgeComplete(w.landmarkBridge))return {group:'projects',text:t('A permanent river crossing awaits construction.','Eine dauerhafte Flussquerung wartet auf ihren Bau.')};
- if(m.capacity>0&&w.population/m.capacity>.85)return {group:'residential',text:t('Make room for new residents with more housing.','Schaffe Platz für neue Einwohner mit mehr Wohnraum.')};
- return {group:'nature',text:t('Your city has room to grow. Add greenery or let it develop at its own pace.','Deine Stadt hat Raum zum Wachsen. Ergänze Grünflächen oder lass sie in Ruhe weiterwachsen.')};
-}
 export const GOOD_INFO:Record<Good,{icon:string;en:string;de:string}>={food:{icon:'🌾',en:'Food',de:'Lebensmittel'},consumer:{icon:'▣',en:'Consumer goods',de:'Konsumgüter'},materials:{icon:'▤',en:'Materials',de:'Baustoffe'},industrial:{icon:'⚙',en:'Industrial goods',de:'Industriegüter'},metals:{icon:'⬡',en:'Metals',de:'Metalle'},technology:{icon:'▧',en:'Technology',de:'Technologie'}};
-export const GROUP_ICON:Record<CatalogGroup,string>={residential:'⌂',commercial:'▣',infrastructure:'↔',nature:'♣',industrial:'⚙',services:'✚',utilities:'ϟ',waterfront:'≈',airport:'✈'};
 export type BuildingFact={icon:string;value:string;label:string;tone:'neutral'|'input'|'output'|'power'|'water'};
 export function buildingFacts(kind:Kind,language:'de'|'en',detail=false,showPower=true,showWater=true,population=0):BuildingFact[]{
  const b=BUILDINGS.find(b=>b.id===kind)!,out:BuildingFact[]=[],t=(en:string,de:string)=>language==='de'?de:en;

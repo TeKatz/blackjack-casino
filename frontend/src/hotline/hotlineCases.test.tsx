@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {briefing,cases,incidents,searchIncidents,getIncident} from './hotlineContent';
-import {initialStory,storyReducer,HOTLINE_PASSWORD,SUPERVISOR_NUMBER,SUPERVISOR_MAIL_DELAY,CALL_CONNECT_MS,FIRST_CALL_DELAY,NEXT_CALL_DELAY,THANK_YOU_DELAY,GOODBYE_DELAY,MAIL_REPORT_DELAY,NEWS_REPORT_DELAY,nextStoryDeadline,storyMail} from './hotlineStory';
+import {initialStory,storyReducer,HOTLINE_PASSWORD,SUPERVISOR_NUMBER,SUPERVISOR_MAIL_DELAY,CALL_CONNECT_MS,FIRST_CALL_DELAY,NEXT_CALL_DELAY,THANK_YOU_DELAY,GOODBYE_DELAY,MAIL_REPORT_DELAY,nextStoryDeadline,storyMail} from './hotlineStory';
 import type {StoryState} from './hotlineStory';
 import {FINAL_DURATION,FINAL_LINE_OFFSETS,CLOSING_DELAY,CLOSING_CALL_ID,routineScore,closingLines} from './hotlineDay';
 import {availableIncident,conversationClosing,canSelectDiagnosis} from './hotlineStory';

@@ -1,4 +1,4 @@
-import {cellKey,networkCity,SERVICE_KINDS,SERVICE_RULES,serviceRules,serviceTier,isService,serviceCategory,facilityRules,isMetroActive,roadSpeed,frontageCells,groundFrontage} from './districtModel';
+import {cellKey,networkCity,SERVICE_KINDS,SERVICE_RULES,serviceTier,serviceCategory,facilityRules,isMetroActive,roadSpeed,frontageCells,groundFrontage} from './districtModel';
 import type {City,ServiceKind,ServiceTier,Cell} from './districtModel';
 import {trafficGraph} from './districtTraffic';
 import type {Stop,TrafficGraph} from './districtTraffic';

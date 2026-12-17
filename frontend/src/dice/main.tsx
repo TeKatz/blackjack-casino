@@ -1,7 +1,7 @@
 import {finishModeBoot} from '../boot/finishModeBoot';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {categories,issueDiceIntent,listenDice} from './bridge';
+import {issueDiceIntent,listenDice} from './bridge';
 import type {DiceCategory,DiceCelebration,DiceGame,DiceIntent,DiceReply,DiceSnapshot} from './bridge';
 import {DiceAmbient} from './Ambient';
 import {DiceCube,Die} from './DiceCube';
@@ -93,7 +93,6 @@ const labels={
   status:'SPIELSTATUS',plus:'ZUSÄTZLICHER KNIFFEL!',scored:'erzielt',netLossDetail:'Einsatz abzüglich ausgezahlter Prämie',
   ready:'Bereit zum Würfeln',season:'Saison-XP',xp:'Spieler-XP'},
 };
-function Face({n}:{n:number}){return <span className="md-face">#{n}</span>}
 function CategoryRows({game,language,compact=false}:{game:DiceGame;language:'en'|'de';compact?:boolean}){
  return <div className={'md-sheet-rows'+(compact?' compact':'')}>
   {game.categories.map((r,i)=><div key={r.id} className={'md-sheet-static'+(i===6?' break':'')}>

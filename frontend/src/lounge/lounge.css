@@ -55,7 +55,7 @@ button:focus-visible{outline:2px solid #f5d28d;outline-offset:3px}
 @keyframes chill-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @keyframes chill-breathe{50%{opacity:.66;filter:brightness(1.3)}}
 @keyframes chill-haze{to{transform:translate(15px,-9px)}}
-@media(max-width:1150px){.chill-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.chill-content{padding-top:16px}.chill-card-body{min-height:195px}.chill-hero{min-height:140px}.chill-lantern{font-size:75px}}
+@media(max-width:1150px){.chill-content{padding-top:16px}.chill-card-body{min-height:195px}.chill-hero{min-height:140px}.chill-lantern{font-size:75px}}
 @media(max-width:730px){.chill-grid{grid-template-columns:1fr}.chill-local{display:none}.chill-hero{padding:20px}.chill-lantern{display:none}.chill-footer{flex-direction:column;gap:5px}.chill-brand strong{font-size:20px}.chill-exit{padding:9px 11px}}
 @media(prefers-reduced-motion:reduce){.chill-sparkles,.chill-lantern,.chill-card{animation:none!important}.chill-card,.chill-icon,.chill-filter button{transition:none!important}}
 

@@ -27,7 +27,7 @@ import {DistrictAir,airportStatusText,flightPhaseText,initialAirStats,airportSur
 import {isAirport,isAirportPavement,isDistrictIndustry,isResearch,researchAnchor,isMetro,isMetroSite,metroSpec,metroAnchor} from './districtModel';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {LobbyMode} from '../lobbyBridge';
-import {at,BUILDINGS,DISTRICT_MODE_ID,GRID,RANKS,cellKey,roadMask,roadShape,isRoad,roadSpeed,roadElevation,ROAD_LEVEL_HEIGHT,groundFrontage,cameraBasis,networkCity,accessCity,isGateway,highwayGateways,externalRailEntry,externalRailExit,externalRailLots,isService,SERVICE_KINDS,SERVICE_RULES,serviceRules,visualModel,frontageCells,isUtility,UTILITY_RULES,isRail,isRailStation,stationAnchor,hasRail,isWaterBuilding,isShoreBuilding} from './districtModel';
+import {at,BUILDINGS,DISTRICT_MODE_ID,RANKS,cellKey,roadMask,roadShape,isRoad,roadSpeed,roadElevation,ROAD_LEVEL_HEIGHT,groundFrontage,cameraBasis,networkCity,accessCity,isGateway,highwayGateways,externalRailEntry,externalRailExit,externalRailLots,isService,SERVICE_KINDS,SERVICE_RULES,serviceRules,visualModel,frontageCells,isUtility,UTILITY_RULES,isRail,isRailStation,stationAnchor,hasRail,isWaterBuilding} from './districtModel';
 import type {Cell,Kind,ServiceKind,RoadLevel} from './districtModel';
 import {building,build,buildRoad,planRoad,changeTax,canBuyParcel,buyParcel,adjacentLand,expansionCost,expansionRank,newWorld,metrics,rememberMetrics,placement,unlocked,pendingAt,buildDuration,orderLots,planServiceUpgrade,upgradeService,serviceUpgradePhase} from './districtEconomy';
 import type {Mode,World,RoadPlan,RoadBuildOptions} from './districtEconomy';
@@ -58,7 +58,7 @@ import {CHAPTERS,chapterCareer,chapterIndex,advanceChapter,adoptChapters,chapter
 import {FreightDispatcher} from './districtFreight';
 import {fundChapterProgram,homeDevelopmentQuality} from './districtPrograms';
 import type {VehiclePose,TrafficDensity,TrafficCapacity} from './districtTraffic';
-import {parcelSize,parcelCenter,parcelOf,terrainHeight,cellTerrain,foundation,roadHeight,pickTerrain,WATER,heightDensity} from './districtTerrain';
+import {parcelSize,parcelCenter,parcelOf,terrainHeight,foundation,roadHeight,pickTerrain,WATER,heightDensity} from './districtTerrain';
 import {AnimatedValue,HudHistory,UiIcon,UiPresence,percent,useReducedMotion} from './districtInterface';
 import './district.css';
 import {growthReasonLabel} from './districtGrowth';

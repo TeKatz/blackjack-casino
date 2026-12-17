@@ -10,7 +10,7 @@ import {metroAvailable,metroSites,metroRemaining,decodeMetro} from './districtMe
 import type {MetroState} from './districtMetro';
 import {initialResearch,decodeResearch,researchAvailable,researchCenter,researchRemaining} from './districtResearch';
 import type {ResearchState} from './districtResearch';
-import {earlySpec,at,BUILDINGS,cellKey,editCity,GRID,MAX_GRID,NEIGHBORS,RANKS,roadMask,validCell,isRoad,farmCells,farmAnchor,isGateway,isOriginalGateway,isPublicRoute,isPublicRail,networkCity,accessCity,accessLinks,isRail,hasRail,roadAllows,roadLevel,roadEdgeLevel,roadNeighbor,hasOverhead,railAllows,isRailStation,stationLots,stationAnchor,stationTrackCell,isWaterBuilding,isWaterDecoration,isShoreBuilding,isDistrictIndustry,isResearch,researchCells,researchAnchor,isMetro,isMetroSite,metroSpec,metroCells,metroAnchor,isService,serviceRules,serviceTier,nextServiceTier} from './districtModel';
+import {earlySpec,at,BUILDINGS,cellKey,editCity,NEIGHBORS,RANKS,validCell,isRoad,farmCells,farmAnchor,isGateway,isOriginalGateway,isPublicRoute,isPublicRail,networkCity,accessCity,accessLinks,isRail,hasRail,roadAllows,roadLevel,roadEdgeLevel,roadNeighbor,hasOverhead,railAllows,isRailStation,stationLots,stationAnchor,stationTrackCell,isWaterBuilding,isDistrictIndustry,isResearch,researchCells,researchAnchor,isMetro,isMetroSite,metroSpec,metroCells,metroAnchor,isService,serviceRules,serviceTier,nextServiceTier} from './districtModel';
 import type {Cell,City,Kind,Lot,ServiceTier} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 import {populationReport} from './districtPopulation';

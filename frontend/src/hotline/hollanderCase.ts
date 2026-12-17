@@ -1,7 +1,6 @@
 import type {Localized} from './hotlineContent';
 import type {Mail} from './hotlineStory';
 import type {InvestigationDocument} from './investigationDocuments';
-import type {Clue} from './hotlineInvestigation';
 import type {ArchiveRecord} from './hotlineArchive';
 const L=(de:string,en:string):Localized=>[de,en];
 const D=(n:number,mailId:string,name:string,title:Localized,lines:Localized[],label?:Localized,value?:Localized):InvestigationDocument=>({id:'H05-'+n,mailId:'hollander-'+mailId,name:name+'.bmp',title,lines,gate:'identity',...(label&&value?{clue:{label,value}}:{})});
@@ -145,8 +144,3 @@ export const specificReplies:Record<string,Localized[]> = {
  'doc:H05-35':[L('Die Zeugin hat eine Auseinandersetzung gesehen. Eine sichere Identifizierung fehlt.','The witness saw an argument. A reliable identification is missing.')],
  'doc:H05-36':[L('Das vorläufige Zeitfenster lässt sich mit anderen Quellen vergleichen. Ein bestimmter Tathergang ist damit noch nicht bewiesen.','The preliminary time window can be compared with other sources. It does not establish a particular account of the offence.')]
 };
-export function fallbackReplies(clue:Clue):Localized[]{
- if(clue.source==='person')return [L('Ich habe die Personenangaben notiert. Ohne Verbindung zum Fall veranlasse ich keine Befragung.','I noted the person details. Without a connection to the case I will not arrange an interview.'),L('Gleichen Sie den Datensatz mit einer Aussage oder einem Dokument ab.','Compare the record with a statement or document.')];
- if(clue.source==='vehicle')return [L('Der Registereintrag ist angekommen. Wir müssen die unabhängigen Fahrzeugmerkmale prüfen.','The registry entry arrived. We need to check independent vehicle features.'),L('Ein ähnliches Kennzeichen kann zufällig sein.','A similar registration can be coincidental.')];
- return [L('Das ist vermerkt. Prüfen Sie, ob es einen unabhängigen Beleg für Ihre Schlussfolgerung gibt.','Noted. Check whether there is independent evidence for your conclusion.'),L('Ich nehme das in den Vorgang auf. Halten Sie die Quellen getrennt.','I will add that to the file. Keep the sources distinct.')];
-}

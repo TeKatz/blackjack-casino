@@ -23,10 +23,6 @@ export function AnimatedNumber({value,language,format,animate,prefix=''}:{value:
  return <span ref={element}>{prefix+formatNumber(initial.current,language,format)}</span>;
 }
 type Props={view:State;language:Lang;fmt:(n:number)=>string};
-export function EvolutionSummary({view,language,fmt}:Props){
- const l=language==='de'?1:0,mass=blackHoleMass(view),i=evolutionIndex(mass),current=evolutions[i],next=evolutions[i+1];
- return <div className="sg-evolution" data-sg-evolution={i} style={{borderColor:current.color}}><small>EVOLUTION · {i+1}/{evolutions.length}</small><strong style={{color:current.color}}>{current.name[l]}</strong>{next?<span>{language==='de'?'Nächste: ':'Next: '}{next.name[l]} · {fmt(next.mass)}</span>:<span>{current.description[l]}</span>}{next&&<progress max={1} value={Math.min(1,Math.max(0,(Math.log10(mass)-Math.log10(current.mass))/(Math.log10(next.mass)-Math.log10(current.mass))))}/>}</div>;
-}
 export function Goals({view,language,fmt,full=false}:Props&{full?:boolean}){
  const de=language==='de',mass=blackHoleMass(view),cleared=PARTICLE_COUNT-objectsRemaining(view),mc=goalCount(mass,massGoals),oc=goalCount(cleared,objectGoals),bon=milestoneBonus(mass,cleared);
  const rows=[{id:'mass',name:de?'Wachsende Singularität':'Growing singularity',value:mass,goals:massGoals,count:mc,reward:de?'+0,4% Einfang':'+0.4% capture'},{id:'objects',name:de?'Leere die Galaxie':'Clear the galaxy',value:cleared,goals:objectGoals,count:oc,reward:de?'+0,8% Energie':'+0.8% energy'}];

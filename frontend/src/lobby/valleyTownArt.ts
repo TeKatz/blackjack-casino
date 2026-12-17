@@ -18,7 +18,7 @@ const rect=(c:Ctx,x:number,y:number,w:number,h:number,color:string)=>{if(w<=0||h
 export function drawTownBuilding(c:Ctx,d:Design,x:number,y:number){
  const {w,h,wall,shade,roof,roofLight,roofDark,trim,style,windows,door}=d,top=y-h+4;
  c.save();c.translate(x,top);
- const bottom=h-4,base=h-9,roofH=style==='hip'?21:style==='manor'?30:style==='shop'?23:Math.floor(h*.43);
+ const base=h-9,roofH=style==='hip'?21:style==='manor'?30:style==='shop'?23:Math.floor(h*.43);
  const tall=style==='timber'||style==='manor';
  rect(c,2,base-1,w-2,7,'#35442e66');rect(c,4,roofH-2,w-8,base-roofH+2,'#483b34');
  rect(c,6,roofH,w-12,base-roofH-2,wall);

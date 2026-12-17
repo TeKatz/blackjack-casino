@@ -1,11 +1,11 @@
-import {MAX_AIRCRAFT_AGENTS,airAgentBudget,flightPassengers} from './districtScaling';
+import {airAgentBudget,flightPassengers} from './districtScaling';
 import {at,cellKey,NEIGHBORS,isAirport,groundFrontage,roadMask} from './districtModel';
 import type {Cell,City,Lot} from './districtModel';
 import {roadHeight,landscapeKey} from './districtTerrain';
 import type {Landscape} from './districtTerrain';
 import type {World,Metrics} from './districtEconomy';
 
-export const MIN_RUNWAY=8,MAX_AIRCRAFT=MAX_AIRCRAFT_AGENTS;
+export const MIN_RUNWAY=8;
 export const MAX_RUNWAY_GRADE=.36;
 const distance=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
 const neighbors=(c:Cell)=>NEIGHBORS.map(d=>({x:c.x+d.x,z:c.z+d.z}));
@@ -99,7 +99,7 @@ const heading=(a:Cell,b:Cell)=>Math.atan2(b.x-a.x,b.z-a.z)*-2/Math.PI;
 const ease=(t:number)=>t*t*(3-2*t);
 function segments(r:AirportRoute,w:World):Segment[]{
  const strip=r.runway,first=strip[0],last=strip[strip.length-1],dx=Math.sign(last.x-first.x),dz=Math.sign(last.z-first.z),ground=(c:Cell):Point=>({...c,height:roadHeight(w,c.x,c.z)+.035});
- const groundPath=(cells:readonly Cell[])=>cells.map(ground),start=ground(first),end=ground(last);
+ const groundPath=(cells:readonly Cell[])=>cells.map(ground),start=ground(first);
  const outside=(c:Cell,dir:number,alt:number):Point=>({x:dx?dx*dir>0?w.size+3:-4:c.x,z:dz?dz*dir>0?w.size+3:-4:c.z,height:alt});
  const approach:Point={x:first.x-dx*5,z:first.z-dz*5,height:start.height+1.25},takeoff:Point={x:first.x-dx*5,z:first.z-dz*5,height:start.height+1.65};
  const taxi=groundPath(r.taxi),reverse=[...taxi].reverse(),park=taxi[taxi.length-1];

@@ -8,7 +8,6 @@ import type {ServiceReport} from './districtServices';
 import type {BusLine} from './districtBus';
 import {categoryOf,jobsFor} from './districtNeighborhood';
 export type VehicleKind='sedan'|'delivery'|'truck';
-export const vehicleLength:Record<VehicleKind,number>={sedan:.30,delivery:.36,truck:.40};
 export const VEHICLE_VARIANTS={
  sedan:['sedan','hatchback-sports','sedan-sports','suv','suv-luxury','taxi','van'],
  delivery:['delivery','delivery-flat'],

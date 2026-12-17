@@ -1,6 +1,6 @@
 import {busAgentBudget} from './districtScaling';
 import {accessCity,accessRoadKeys,cellKey,networkCity} from './districtModel';
-import type {Lot,Cell} from './districtModel';
+import type {Lot} from './districtModel';
 import type {World} from './districtEconomy';
 import {findRoute,routeTime,trafficGraph} from './districtTraffic';
 import type {Stop,TrafficGraph} from './districtTraffic';
@@ -14,7 +14,6 @@ export const BUS_COLORS=['#4fd6c7','#60a5fa','#fbbf65','#e797dc','#a6d875','#f28
 export const MAX_BUS_LINES=32,MAX_BUS_STOPS=12;
 export type BusDefinition={id:string;name:string;color:string;enabled:boolean;stops:string[]};
 export type BusNetwork={mode:'auto'|'manual';lines:BusDefinition[]};
-export const initialBusNetwork=():BusNetwork=>({mode:'auto',lines:[]});
 export const isBusStop=(lot:Lot)=>lot.kind==='bus-stop'||lot.kind==='landmark-bus-exchange';
 export function decodeBusNetwork(raw:unknown,size:number):BusNetwork|null{
  if(!raw||typeof raw!=='object')return null;const n=raw as BusNetwork;

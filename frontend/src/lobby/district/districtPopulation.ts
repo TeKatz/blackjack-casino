@@ -1,4 +1,4 @@
-import {BUILDINGS,cellKey,networkCity,isUtility,isService,isOffice,serviceCategory} from './districtModel';
+import {BUILDINGS,cellKey,networkCity,isUtility,isOffice,serviceCategory} from './districtModel';
 import type {City,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 import {trafficGraph} from './districtTraffic';

@@ -10,7 +10,6 @@ import {blankAsset,drawAsset,encodePixels,terrainIds,resourceIds,itemIconIds,def
 export type CropKind='carrot'|'tomato'|'pumpkin'|'sunflower'|'cabbage';
 export type Plot={x:number;z:number;kind:CropKind|null;stage:number;wet:boolean};
 export const crops:readonly CropKind[]=['carrot','tomato','pumpkin','sunflower','cabbage'];
-export const cropNames:Record<CropKind,[string,string]>={carrot:['Carrot','Karotte'],tomato:['Tomato','Tomate'],pumpkin:['Pumpkin','Kürbis'],sunflower:['Sunflower','Sonnenblume'],cabbage:['Cabbage','Kohl']};
 export const initialPlots=():Plot[]=>Array.from({length:20},(_,i)=>({x:8+i%5,z:9+Math.floor(i/5),kind:i<15?crops[i%5]:null,stage:i<15?1+Math.floor(i/5):0,wet:false}));
 // Pixel world coordinates: 16 logical pixels per tile, no fractional sprite scaling.
 export const TILE=16;

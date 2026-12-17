@@ -1,6 +1,6 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {PointerEvent as ReactPointerEvent} from 'react';
-import type {TaleBoard,TaleBoardNode,TaleClass,TaleEncounter,TaleIntent,TaleRun,TaleState} from './adventureBridge';
+import type {TaleBoard,TaleBoardNode,TaleEncounter,TaleIntent,TaleRun,TaleState} from './adventureBridge';
 import './adventure.css';
 import './adventureStoryPolish.css';
 import {BackroomItemIcon} from './BackroomItemIcon';

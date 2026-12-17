@@ -161,7 +161,6 @@ export function EmpireLegacyPanel({legacy,prestige,de,disabled,buy}:Props){
   const [category,setCategory]=useState<string>('clicks');
   const owned=legacy.upgrades.filter(u=>u.owned).length;
   const visibleMilestones=legacy.milestones.filter(m=>m.earned).length;
-  const language=de?'de':'en';
 
 
   return <div className="ce-legacy-panel">

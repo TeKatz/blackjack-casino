@@ -529,7 +529,6 @@ export function parseObj(text:string,footprint=.94,materials?:ReadonlyMap<string
 }
 
 export const cellKey=({x,z,level}:Cell)=>x+':'+z+(level?':'+level:'');
-export const groundKey=({x,z}:Cell)=>x+':'+z;
 export const roadLevel=(c:Cell):RoadLevel=>c.level??0;
 export const groundFrontage=(l:Lot)=>isAccessRoad(l.kind)&&!roadLevel(l)&&l.ramp===undefined;
 export function hasOverhead(city:City,c:Cell){return !!at(city,{x:c.x,z:c.z,level:1})||!!at(city,{x:c.x,z:c.z,level:2});}

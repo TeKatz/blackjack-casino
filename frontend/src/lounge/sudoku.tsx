@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import type {Difficulty,SudokuGame,SudokuIntent,SudokuState} from './sudokuBridge';
-import {difficulties,sudokuEditIntent} from './sudokuBridge';
+import type {Difficulty,SudokuIntent,SudokuState} from './sudokuBridge';
+import {sudokuEditIntent} from './sudokuBridge';
 import './sudoku.css';
 import {SudokuModeMenu} from './SudokuModeMenu';
 import {SudokuVariantScreen} from './SudokuVariantScreen';

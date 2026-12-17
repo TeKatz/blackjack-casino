@@ -91,22 +91,6 @@ func _cube(parent: Node3D, label: String, at: Vector3, size: Vector3,
     return node
 
 
-func _cylinder(parent: Node3D, label: String, at: Vector3, radius: float,
-        height: float, material: Material) -> MeshInstance3D:
-    var m := CylinderMesh.new()
-    m.top_radius = radius
-    m.bottom_radius = radius
-    m.height = height
-    m.radial_segments = 16
-    var node := MeshInstance3D.new()
-    node.name = label
-    node.mesh = m
-    node.position = at
-    node.material_override = material
-    parent.add_child(node)
-    return node
-
-
 func _sphere(parent: Node3D, label: String, at: Vector3, radius: float,
         material: Material) -> MeshInstance3D:
     var m := SphereMesh.new()
@@ -167,87 +151,6 @@ func _build_environment() -> void:
     _lighting.shadow_enabled = false
     _lighting.shadow_bias = 0.065
     add_child(_lighting)
-
-
-func _build_room() -> void:
-    var wood := _mat(Color("#b5a094"), 0.02, 0.62, preload("res://art/wood.svg"))
-    var wallpaper := _mat(Color("#b9b0b6"), 0.02, 0.83, preload("res://art/wallpaper.svg"))
-    var marble := _mat(Color("#bfc0c9"), 0.08, 0.4, preload("res://art/marble.svg"))
-    var brass := _mat(Color("#d1b98d"), 0.8, 0.3, preload("res://art/brass.svg"))
-    var fabric := _mat(Color("#8e6a6e"), 0.03, 0.91, preload("res://art/fabric.svg"))
-    var dark_wood := _mat(Color("#66504a"), 0.13, 0.71, preload("res://art/wood.svg"))
-
-    _cube(self, "Parquet", Vector3(0, -0.22, -1), Vector3(18.8, 0.38, 21.0), wood)
-    _cube(self, "Ceiling", Vector3(0, 6.1, -1), Vector3(18.8, 0.28, 21), wallpaper)
-    _cube(self, "WestWall", Vector3(-9.35, 2.94, -1), Vector3(0.32, 6.0, 21.0), wallpaper)
-    _cube(self, "EastWall", Vector3(9.35, 2.94, -1), Vector3(0.32, 6.0, 21.0), wallpaper)
-    _cube(self, "BackWall", Vector3(0, 2.94, -11.45), Vector3(18.8, 6.0, 0.32), wallpaper)
-    _cube(self, "FrontWall", Vector3(0, 2.94, 9.4), Vector3(18.8, 6.0, 0.32), wallpaper)
-
-    for x in [-9.15, 9.15]:
-        _cube(self, "TimberDado", Vector3(x, 1.06, -1.0), Vector3(0.25, 2.1, 20.2), dark_wood)
-        _cube(self, "TimberRail", Vector3(x, 2.19, -1.0), Vector3(0.27, 0.14, 20.2), brass)
-        for z in [-7.5, -4.2, -0.9, 2.4, 5.7]:
-            _cube(self, "WallMoulding", Vector3(x + (-0.055 if x<0 else 0.055), 3.85, z), Vector3(0.08, 2.1, 2.8), dark_wood)
-    _cube(self, "RearWainscoting", Vector3(0, 1.02, -11.25), Vector3(18.4, 2.0, 0.16), dark_wood)
-    _cube(self, "RearRail", Vector3(0, 2.1, -11.22), Vector3(18.4, 0.16, 0.18), brass)
-
-    # The central carpet has a woven material and an inlaid brass border.
-    _cube(self, "Carpet", Vector3(0, 0.025, -0.55), Vector3(4.35, 0.035, 14.2), fabric)
-    for x in [-2.15, 2.15]:
-        _cube(self, "RunnerBorder", Vector3(x, 0.052, -0.55), Vector3(0.045, 0.015, 14.25), brass)
-
-    for x in [-7.6, -2.7, 2.7, 7.6]:
-        for z in [-9.0, 5.6]:
-            _cylinder(self, "MarbleColumn", Vector3(x, 2.65, z), 0.36, 5.1, marble)
-            _cylinder(self, "ColumnPlinth", Vector3(x, 0.32, z), 0.53, 0.62, dark_wood)
-            _cylinder(self, "ColumnCapital", Vector3(x, 5.21, z), 0.55, 0.31, brass)
-    for z in [-8.45, -4.7, -1.1, 2.6, 6.3]:
-        _cube(self, "CeilingRib", Vector3(0, 5.86, z), Vector3(18.5, 0.24, 0.2), dark_wood)
-        _cube(self, "RibGilding", Vector3(0, 5.72, z), Vector3(18.1, 0.03, 0.06), brass)
-
-    # Functional room is kept distinct from the React-side entry animation.
-    _cube(self, "RaisedThreshold", Vector3(0, 0.08, -8.0), Vector3(16.3, 0.09, 0.42), marble)
-
-
-func _build_hall_details() -> void:
-    var brass := _mat(Color("#d7b789"), 0.79, 0.28, preload("res://art/brass.svg"))
-    var blueglass := _mat(Color("#8fb4d1"), 0.05, 0.22, preload("res://art/glass.svg"), Color("#375b86"), 0.26)
-    var deepwood := _mat(Color("#66504a"), 0.08, 0.74, preload("res://art/wood.svg"))
-    for x in [-9.07, 9.07]:
-        for z in [-5.25, 2.75]:
-            _cube(self, "MoonWindow", Vector3(x, 3.86, z), Vector3(0.07, 2.24, 2.05), blueglass)
-            for dz in [-0.93, 0.0, 0.93]:
-                _cube(self, "WindowMullion", Vector3(x + (-0.08 if x<0 else 0.08), 3.86, z+dz), Vector3(0.16, 2.34, 0.07), brass)
-            for dy in [-1.08, 0.0, 1.08]:
-                _cube(self, "WindowLead", Vector3(x + (-0.09 if x<0 else 0.09), 3.86+dy, z), Vector3(0.17, 0.06, 2.18), brass)
-            var light := OmniLight3D.new()
-            light.position = Vector3(x + (1.1 if x<0 else -1.1), 3.85, z)
-            light.omni_range = 6.8
-            light.light_energy = 0.6
-            light.light_color = Color("#91b4df")
-            add_child(light)
-
-    # Chandelier is suspended over the camera approach, with emissive candle tips.
-    _cylinder(self, "CeilingChain", Vector3(0, 5.22, 0.2), 0.05, 1.65, brass)
-    _cylinder(self, "ChandelierCore", Vector3(0, 4.29, 0.2), 0.14, 1.1, brass)
-    for i in range(8):
-        var angle := TAU * float(i) / 8.0
-        var point := Vector3(cos(angle) * 1.4, 4.01, 0.2 + sin(angle) * 1.4)
-        var arm := _cube(self, "ChandelierArm", Vector3(point.x*0.5, 4.05, 0.2+sin(angle)*0.7), Vector3(1.35, 0.085, 0.085), brass)
-        arm.rotation.y = -angle
-        _cylinder(self, "ChandelierCandle", point + Vector3(0, 0.22, 0), 0.072, 0.45, deepwood)
-        _sphere(self, "CandleFlame", point + Vector3(0, 0.5, 0), 0.09,
-            _mat(Color("#ffeccc"), 0.0, 0.36, null, Color("#ffb87a"), 2.0))
-    for x in [-7.45, 7.45]:
-        for z in [-3.5, 3.6]:
-            _cube(self, "WallSconceBack", Vector3(x, 3.25, z), Vector3(0.25, 0.8, 0.51), brass)
-            var sign := OmniLight3D.new()
-            sign.position = Vector3(x + (0.7 if x < 0 else -0.7), 3.33, z)
-            sign.omni_range = 4.6
-            sign.light_energy = 0.6
-            sign.light_color = Color("#f2bc89")
-            add_child(sign)
 
 
 func _build_doors() -> void:
@@ -314,21 +217,6 @@ func _build_doors() -> void:
         {"id": 7, "name": "Ballroom"},
         {"id": 4, "name": "Candle Landing"},
     ])
-
-
-func _build_decoration() -> void:
-    var wood := _mat(Color("#736264"), 0.06, 0.67, preload("res://art/wood.svg"))
-    var brass := _mat(Color("#d2b68c"), 0.73, 0.3, preload("res://art/brass.svg"))
-    var marble := _mat(Color("#bcb6bd"), 0.09, 0.48, preload("res://art/marble.svg"))
-    for x in [-6.5, 6.5]:
-        _cube(self, "ConsoleTable", Vector3(x, 0.95, -0.3), Vector3(1.65, 0.16, 1.5), wood)
-        for dx in [-0.62, 0.62]:
-            for dz in [-0.55, 0.55]:
-                _cylinder(self, "TableLeg", Vector3(x+dx, 0.45, -0.3+dz), 0.07, 0.88, brass)
-        _cube(self, "VaseBase", Vector3(x, 1.19, -0.3), Vector3(0.45, 0.32, 0.45), marble)
-        _sphere(self, "Vase", Vector3(x, 1.58, -0.3), 0.32, marble)
-    _cube(self, "ManorCoatOfArms", Vector3(0, 4.4, -11.12), Vector3(2.8, 1.0, 0.12), brass)
-    _cube(self, "ReliefPlaque", Vector3(0, 4.42, -11.02), Vector3(2.42, 0.72, 0.06), wood)
 
 
 func _build_labels() -> void:

@@ -1,5 +1,5 @@
 import {commercialInvestmentDemand,householdDemandScale,cargoBufferFactor,retailCapacityPerShop,housingEmploymentFactor} from './districtScaling';
-import {earlySpec,cellKey,isRoad,isRail,at,isService,facilityRules,serviceRules,isOffice,isRecreation,isUtility,UTILITY_RULES,housingReserveTarget} from './districtModel';
+import {earlySpec,cellKey,isRoad,isRail,at,facilityRules,isOffice,isRecreation,isUtility,UTILITY_RULES,housingReserveTarget} from './districtModel';
 import type {City,Kind,Lot} from './districtModel';
 import {analyzeCity,jobsFor} from './districtNeighborhood';
 export const GOODS=['food','consumer','materials','industrial','metals','technology'] as const;

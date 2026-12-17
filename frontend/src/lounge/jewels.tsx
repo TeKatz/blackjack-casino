@@ -8,7 +8,7 @@ import type {JewelMenuPage} from './JewelMenu';
 import {jewelVariantArt} from './jewelCosmeticArt';
 import {PowerMark,ObstacleMark,TerrainLayers,JewelEffects,sparksPerGem,powerNames,terrainNames,shapeNames} from './jewelMechanics';
 import type {JewelObstacle} from './jewelMechanics';
-import type {JewelAction,JewelState,JewelFrame,Board,JewelTerrain,JewelSpecial,JewelEffect,JewelLevel,JewelCosmetics} from './jewelsBridge';
+import type {JewelAction,JewelState,JewelFrame,Board,JewelTerrain,JewelSpecial,JewelEffect,JewelCosmetics} from './jewelsBridge';
 import {gemArt,gemColors,gemNames} from './royalJewelsArt';
 import {RoyalJewelSound} from './royalJewelsSound';
 import type {JewelSoundCue} from './royalJewelsSound';

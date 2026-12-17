@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {emptyWorkspace,parseWorkspace,applyDraft,mergeWorkspaces,STORAGE_KEY,DRAFT_KEY,MAX_WORKSPACE_BYTES,validateWorkspace,draftDelta,putAsset,removeAsset,type Workspace} from './valleyAssets';
+import {emptyWorkspace,parseWorkspace,applyDraft,mergeWorkspaces,STORAGE_KEY,DRAFT_KEY,MAX_WORKSPACE_BYTES,validateWorkspace,draftDelta,putAsset,removeAsset} from './valleyAssets';
 import {recordWorkspace,stepWorkspace,workspaceHistory,type WorkspaceChange,type WorkspaceHistory} from './valleyAssetTools';
 
 export function useValleyWorkspace(){

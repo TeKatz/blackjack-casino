@@ -34,7 +34,6 @@ export type BeatsRun=Base&{
  laneGlow:number[];lastHitPoints:number;
 };
 export type BeatsEvent='flap'|'score'|'stage'|'fail'|null;
-const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 function random(run:Base){
  run.seed=(Math.imul(run.seed,1664525)+1013904223)>>>0;
  return run.seed/4294967296;

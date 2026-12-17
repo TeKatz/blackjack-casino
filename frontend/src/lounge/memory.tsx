@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import type {MemoryDeck,MemoryDifficulty,MemoryIntent,MemoryState,MemorySymbol} from './memoryBridge';
+import type {MemoryDifficulty,MemoryIntent,MemoryState,MemorySymbol} from './memoryBridge';
 import './memory.css';
 import {MemoryIllustration} from './MemoryIllustration';
 type Lang='en'|'de';

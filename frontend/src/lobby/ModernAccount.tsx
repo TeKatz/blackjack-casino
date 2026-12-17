@@ -1,6 +1,5 @@
 import {useEffect,useState} from 'react';
 import {PlayerPortrait,CosmeticTitle,portraitPath} from './Cosmetics';
-import {NavIcon} from './NavIcon';
 import {Modal} from './Modal';
 import {localizedSudokuTitle} from './sudokuTitleLocalization';
 import type {AccountSnapshot,PrestigeOutcome} from './recordsBridge';

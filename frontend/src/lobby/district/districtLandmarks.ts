@@ -9,7 +9,6 @@ import type {Good} from './districtMarket';
 export const BRIDGE_ID='grand-river-bridge';
 export const BRIDGE_COST=3500;
 export const BRIDGE_GOODS={materials:96,industrial:36} as const;
-export type BridgeGood=keyof typeof BRIDGE_GOODS;
 export type BridgeSite={start:number;end:number;z:number;funded:boolean;paused:boolean;materials:number;industrial:number};
 export const bridgeCells=(b:BridgeSite):Cell[]=>Array.from({length:b.end-b.start+1},(_,i)=>({x:b.start+i,z:b.z}));
 export const bridgeCenter=(b:BridgeSite):Cell=>({x:(b.start+b.end)/2,z:b.z});

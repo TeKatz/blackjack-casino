@@ -2,7 +2,7 @@ import {finishModeBoot} from '../boot/finishModeBoot';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {isMergeSnapshot,listenMerge,sendMergeIntent,MERGE_CAPACITY} from './bridge';
-import type {MergeDefinition,MergeIntent,MergeItem,MergeSnapshot} from './bridge';
+import type {MergeIntent,MergeItem,MergeSnapshot} from './bridge';
 import {MergeItemArt} from './ItemArt';
 import {RestorationScene} from './RestorationScene';
 import {MergeAmbient} from './Ambient';

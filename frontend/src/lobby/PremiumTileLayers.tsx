@@ -1,7 +1,7 @@
 import {isAnimatedTile,type AnimatedTileId} from './TileFxEngine';
 import './tileMotion.css';
 
-/** DOM optical layers complement the single shared masked PixiJS WebGL stage. */
+/** CSS drives the optical layers and each game’s signature. */
 export function PremiumTileLayers({id,enabled}:{id:string;enabled:boolean}){
  if(!isAnimatedTile(id))return null;
  return <div className="tile-motion-layers" data-tile-motion={id} data-running={enabled}

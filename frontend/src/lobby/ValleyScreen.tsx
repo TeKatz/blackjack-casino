@@ -1,7 +1,7 @@
 import {gameName} from '../gameIdentity';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {drawValley,initialPlots,cameraOrigin,walkable,worldCollisions,nearestWalkable,TILE,type WorldResource,type WorldChest} from './valleyWorld';
+import {drawValley,initialPlots,cameraOrigin,walkable,worldCollisions,nearestWalkable,type WorldResource,type WorldChest} from './valleyWorld';
 import {ValleyAssetLab,useValleyWorkspace} from './ValleyAssetLab';
 import {place,putAsset,slotIds,editableCollision,placementAtPoint} from './valleyAssets';
 import {makeDefaultAsset} from './valleyWorld';

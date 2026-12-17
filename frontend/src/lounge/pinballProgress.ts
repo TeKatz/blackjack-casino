@@ -1,6 +1,5 @@
 import type {Hit,TableId} from './pinballPhysics';
 
-export const pinballTables=['foundry','overdrive','orrery'] as const;
 const fields=['foundry-balls','overdrive-balls','orrery-balls','foundry-score','overdrive-score','orrery-score','foundry-best-ball','overdrive-best-ball','orrery-best-ball','hits','bumpers','targets','boosts','portals','novas','best-chain'] as const;
 type Fact=typeof fields[number];
 export type PinballFacts=Record<Fact,number>;
