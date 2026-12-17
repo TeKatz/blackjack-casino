@@ -12,9 +12,15 @@ const add=(a:UtilityPair,b:UtilityPair)=>{a.power+=b.power;a.water+=b.water;};
 const ratio=(s:number,d:number)=>d>0?Math.min(1,s/d):1;
 const base=pair(100,100);
 const meta=new Map(BUILDINGS.map(b=>[b.id,b]));
+function skipsUtilities(kind:Lot['kind']):boolean{
+ return isRoad(kind)||isRail(kind)||kind==='airport-runway'||kind==='airport-taxiway'||kind==='airport-gate'
+  ||kind==='district-frontage'||kind==='research-pad'||kind==='research-center'||kind==='metro-pad'
+  ||isMetroSite(kind)||kind==='bus-stop'||kind==='farm-field'
+  ||(categoryOf(kind)==='nature'&&kind!=='landmark-botanical-garden');
+}
 export function utilityDemand(lot:Lot):UtilityPair{
  if(lot.kind==='landmark-botanical-garden')return pair(0,12);
- if(isRoad(lot.kind)||isRail(lot.kind)||lot.kind==='airport-runway'||lot.kind==='airport-taxiway'||lot.kind==='airport-gate'||lot.kind==='district-frontage'||lot.kind==='research-pad'||lot.kind==='research-center'||lot.kind==='metro-pad'||isMetroSite(lot.kind)||lot.kind==='bus-stop'||lot.kind==='farm-field'||categoryOf(lot.kind)==='nature')return pair();
+ if(skipsUtilities(lot.kind))return pair();
  const b=meta.get(lot.kind)!,jobs=jobsFor(lot.kind,lot.serviceTier);
  if(isUtility(lot.kind))return pair(); // basic municipal operation is included in maintenance
  if(b.capacity)return pair(b.capacity*.28,b.capacity*.34);
@@ -28,7 +34,7 @@ export function utilityReport(city:City,size:number,population:PopulationReport,
  const graph=trafficGraph(networkCity(city,size)),groups=new Map<number,Group>(),facilities=new Map<string,{capacity:UtilityPair;connected:boolean}>(),demand=pair(),capacity=pair(base.power,base.water),served=pair(),lots=new Map<string,UtilityPair>(),production=new Map<string,number>();
  const group=(id:number)=>{let g=groups.get(id);if(!g){g={demand:pair(),capacity:pair(),lots:[]};groups.set(id,g);}return g;};
  for(const lot of city){
-  if(isRoad(lot.kind)||isRail(lot.kind)||lot.kind==='airport-runway'||lot.kind==='airport-taxiway'||lot.kind==='airport-gate'||lot.kind==='district-frontage'||lot.kind==='research-pad'||lot.kind==='research-center'||lot.kind==='metro-pad'||isMetroSite(lot.kind)||lot.kind==='bus-stop'||lot.kind==='farm-field'||categoryOf(lot.kind)==='nature'&&lot.kind!=='landmark-botanical-garden')continue;
+  if(skipsUtilities(lot.kind))continue;
   const key=cellKey(lot);
   const road=accessRoadKeys(city,lot).map(k=>graph.roads.get(k)).find(r=>!!r);
   const g=group(road?.component??-1);

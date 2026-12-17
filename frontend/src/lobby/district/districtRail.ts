@@ -10,6 +10,7 @@ import {trafficGraph} from './districtTraffic';
 import {projectRemaining} from './districtProjects';
 import {chapterCareer,chapterReached} from './districtChapters';
 import type {PopulationReport,CommutePair} from './districtPopulation';
+import {remainingRoadPopulation} from './districtCommutes';
 
 type Track={cell:Lot;neighbors:string[];component:number};
 export type Station={lot:Lot;key:string;tracks:string[];roadGroups:number[];external?:true;construction?:true};
@@ -132,8 +133,7 @@ export function railPlan(w:World,m:Metrics){
  // no passengers, wages, or revenue are invented by an empty train.
  const covered=new Set(lines.map(l=>l.component));
  for(const a of passenger){for(const b of passenger){if(a.key>=b.key)continue;const route=railLoop(network,a,b);if(!route)continue;const component=network.tracks.get(cellKey(route[0]))!.component;if(covered.has(component))continue;covered.add(component);lines.push({from:a,to:b,route,component,riders:0,key:a.key+'>'+b.key});}}
- let weight=0,diverted=0;const commutes=population.commutes.flatMap(pair=>{const taken=served.get(pair)??0,workers=pair.workers-taken;diverted+=taken;if(!workers)return [];weight+=workers;return [{...pair,workers,weight}];});
- const roadPopulation:PopulationReport=diverted?{...population,commutes,commuteWeight:weight,commutingWorkers:Math.max(0,population.commutingWorkers-diverted)}:population;
+ const roadPopulation=remainingRoadPopulation(population,served);
  return {network,stations,lines,roadPopulation};
 }
 // A forecast may recognize reachable existing rail stocks, never hypothetical

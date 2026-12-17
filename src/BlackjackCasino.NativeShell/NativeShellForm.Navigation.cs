@@ -201,6 +201,26 @@ internal sealed partial class NativeShellForm
         }
     }
 
+    private Task ConfigureWebViewAsync(CoreWebView2 core)
+    {
+        core.Settings.AreDefaultContextMenusEnabled = false;
+        core.Settings.AreDevToolsEnabled = false;
+        core.Settings.AreHostObjectsAllowed = false;
+        core.Settings.IsStatusBarEnabled = false;
+        core.Settings.IsZoomControlEnabled = false;
+        core.Settings.IsWebMessageEnabled = true;
+        // WebView2 owns keyboard focus, so normal WinForms KeyDown does
+        // not see F11. Forward the shortcut from each bundled React page.
+        return core.AddScriptToExecuteOnDocumentCreatedAsync(
+            "window.addEventListener('keydown',function(e){"
+            + "if(e.key==='F11'&&!e.repeat){e.preventDefault();"
+            + "e.stopImmediatePropagation();"
+            + "window.chrome.webview.postMessage({type:'host.fullscreen.toggle'});"
+            + "}"
+            + (ResolutionToolsEnabled ? "else if(e.key==='F8'&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();window.chrome.webview.postMessage({type:'host.resolution.menu'});}" : "")
+            + "},true);");
+    }
+
     private async Task OpenLobbyAsync()
     {
         if (closing || lobbyBrowserDisabled || activeMode is not null
@@ -237,22 +257,7 @@ internal sealed partial class NativeShellForm
             browserStartupPhase = "configuring lobby WebView2";
             CoreWebView2 core = web.CoreWebView2
                 ?? throw new InvalidOperationException("Lobby WebView2 initialization failed.");
-            core.Settings.AreDefaultContextMenusEnabled = false;
-            core.Settings.AreDevToolsEnabled = false;
-            core.Settings.AreHostObjectsAllowed = false;
-            core.Settings.IsStatusBarEnabled = false;
-            core.Settings.IsZoomControlEnabled = false;
-            core.Settings.IsWebMessageEnabled = true;
-            // WebView2 owns keyboard focus, so normal WinForms KeyDown does
-            // not see F11. Forward the shortcut from each bundled React page.
-            await core.AddScriptToExecuteOnDocumentCreatedAsync(
-                "window.addEventListener('keydown',function(e){"
-                + "if(e.key==='F11'&&!e.repeat){e.preventDefault();"
-                + "e.stopImmediatePropagation();"
-                + "window.chrome.webview.postMessage({type:'host.fullscreen.toggle'});"
-                + "}"
-                + (ResolutionToolsEnabled ? "else if(e.key==='F8'&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();window.chrome.webview.postMessage({type:'host.resolution.menu'});}" : "")
-                + "},true);");
+            await ConfigureWebViewAsync(core);
             if (closing || browser != web || activeMode is not null) return;
             core.SetVirtualHostNameToFolderMapping(
                 VirtualHost, frontendFolder, CoreWebView2HostResourceAccessKind.DenyCors);
@@ -412,22 +417,7 @@ internal sealed partial class NativeShellForm
             browserStartupPhase = "configuring " + mode + " WebView2";
             CoreWebView2 core = web.CoreWebView2
                 ?? throw new InvalidOperationException("WebView2 core was not initialized.");
-            core.Settings.AreDefaultContextMenusEnabled = false;
-            core.Settings.AreDevToolsEnabled = false;
-            core.Settings.AreHostObjectsAllowed = false;
-            core.Settings.IsStatusBarEnabled = false;
-            core.Settings.IsZoomControlEnabled = false;
-            core.Settings.IsWebMessageEnabled = true;
-            // WebView2 owns keyboard focus, so normal WinForms KeyDown does
-            // not see F11. Forward the shortcut from each bundled React page.
-            await core.AddScriptToExecuteOnDocumentCreatedAsync(
-                "window.addEventListener('keydown',function(e){"
-                + "if(e.key==='F11'&&!e.repeat){e.preventDefault();"
-                + "e.stopImmediatePropagation();"
-                + "window.chrome.webview.postMessage({type:'host.fullscreen.toggle'});"
-                + "}"
-                + (ResolutionToolsEnabled ? "else if(e.key==='F8'&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();window.chrome.webview.postMessage({type:'host.resolution.menu'});}" : "")
-                + "},true);");
+            await ConfigureWebViewAsync(core);
             if (closing || browser != web) return;
             core.SetVirtualHostNameToFolderMapping(
                 VirtualHost, frontendFolder, CoreWebView2HostResourceAccessKind.DenyCors);

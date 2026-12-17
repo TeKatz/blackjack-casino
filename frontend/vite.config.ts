@@ -1,8 +1,20 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { bootStyle } from './bootStyle';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'inline-mode-boot-style',
+      transformIndexHtml: {
+        order: 'pre',
+        handler(html) {
+          return html.replace('<!-- mode-boot-style -->', () => bootStyle);
+        },
+      },
+    },
+  ],
   base: './',
   build: {
     outDir: 'dist',

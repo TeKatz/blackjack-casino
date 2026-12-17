@@ -9,6 +9,7 @@ import {trafficGraph} from './districtTraffic';
 import {chapterCareer,chapterReached} from './districtChapters';
 import {projectRemaining} from './districtProjects';
 import type {PopulationReport,CommutePair} from './districtPopulation';
+import {remainingRoadPopulation} from './districtCommutes';
 import {waterNetwork,waterRoute,regionalWaterRoute,waterDistance} from './districtWaterNetwork';
 import type {WaterNetwork,WaterPort} from './districtWaterNetwork';
 
@@ -42,9 +43,7 @@ export function waterPlan(w:World,m:Context,population:PopulationReport=m.popula
  for(const c of [...candidates.values()].sort((a,b)=>b.line.riders-a.line.riders||a.line.key.localeCompare(b.line.key))){lines.push(c.line);for(const [pair,count] of c.assigned)served.set(pair,count);}
  const covered=new Set(lines.map(l=>l.from.component));
  for(const a of ferries)for(const b of ferries){if(a.key>=b.key||covered.has(a.component))continue;const route=waterRoute(network,a.berth,b.berth);if(!route)continue;covered.add(a.component);lines.push({key:a.key+'>'+b.key,from:a,to:b,route,riders:0});}
- let weight=0,diverted=0;
- const commutes=population.commutes.flatMap(pair=>{const taken=served.get(pair)??0,workers=pair.workers-taken;diverted+=taken;if(!workers)return [];weight+=workers;return [{...pair,workers,weight}];});
- const roadPopulation:PopulationReport=diverted?{...population,commutes,commuteWeight:weight,commutingWorkers:Math.max(0,population.commutingWorkers-diverted)}:population;
+ const roadPopulation=remainingRoadPopulation(population,served);
  return {network,ports,lines,roadPopulation};
 }
 export type WaterPlan=ReturnType<typeof waterPlan>;

@@ -5,6 +5,7 @@ import type {World} from './districtEconomy';
 import {findRoute,routeTime,trafficGraph} from './districtTraffic';
 import type {Stop,TrafficGraph} from './districtTraffic';
 import type {CommutePair,PopulationReport} from './districtPopulation';
+import {remainingRoadPopulation} from './districtCommutes';
 
 export type BusLine={key:string;from:Lot;to:Lot;route:readonly string[];reverse:readonly string[];riders:number;stops?:readonly Lot[];stopIndices?:readonly number[];signature?:string;color?:string;name?:string};
 export type BusStats={active:number;riders:number;completed:number};
@@ -130,9 +131,7 @@ export function busPlan(w:World,population:PopulationReport,roadAgentBudget=250)
    }
   }
  }
- let weight=0,diverted=0;
- const commutes=population.commutes.flatMap(pair=>{const taken=served.get(pair)??0,workers=pair.workers-taken;diverted+=taken;if(!workers)return [];weight+=workers;return [{...pair,workers,weight}];});
- const roadPopulation:PopulationReport=diverted?{...population,commutes,commuteWeight:weight,commutingWorkers:Math.max(0,population.commutingWorkers-diverted)}:population;
+ const roadPopulation=remainingRoadPopulation(population,served);
  const result={lines,roadPopulation};cache.set(graph,{population,budget:roadAgentBudget,network:w.busNetwork,result});return result;
 }
 
@@ -169,7 +168,5 @@ function manualBusPlan(w:World,population:PopulationReport,budget:number):{lines
   chosen.forEach(i=>lines[i].riders+=n);served.set(pair,n);
   if(lines.every((_,i)=>free(i)<=0))break;
  }
- let weight=0,diverted=0;
- const commutes=population.commutes.flatMap(pair=>{const taken=served.get(pair)??0,workers=pair.workers-taken;diverted+=taken;if(!workers)return [];weight+=workers;return [{...pair,workers,weight}];});
- return {lines,roadPopulation:diverted?{...population,commutes,commuteWeight:weight,commutingWorkers:Math.max(0,population.commutingWorkers-diverted)}:population};
+ return {lines,roadPopulation:remainingRoadPopulation(population,served)};
 }
