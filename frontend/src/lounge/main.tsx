@@ -1,3 +1,4 @@
+import {LegionScreen} from './legion';
 import {BounceScreen} from './bounce';
 import {gameTitle} from '../gameIdentity';
 import {PuzzleStudioScreen} from './PuzzleStudioScreen';
@@ -53,10 +54,11 @@ import {galleryPage, galleryFormat, GALLERY_CAPACITY} from './livingGallery';
 type Language = 'de' | 'en';
 type Filter = 'all' | 'puzzles' | 'cards' | 'stories' | 'strategy' | 'development';
 type Localized = { en: string; de: string };
-type GalleryId = LoungeId | 'singularity' | 'billiards' | 'pinball' | 'bounce';
+type GalleryId = LoungeId | 'singularity' | 'billiards' | 'pinball' | 'bounce' | 'legion';
 type GameInfo = { id: GalleryId; category: Exclude<Filter,'all'>; title: Localized; subtitle: Localized;
   description: Localized; icon: string; decoration: string; };
 const bounceGame:GameInfo={id:'bounce',category:'strategy',title:gameTitle('bounce'),subtitle:{en:'Chase the perfect rebound',de:'Finde den perfekten Winkel'},description:{en:'Clear the golden targets and catch the ball for another shot.',de:'Triff alle goldenen Ziele und fange die Kugel für einen weiteren Schuss.'},icon:'●',decoration:'AIM · BOUNCE · MASTER'};
+const legionGame:GameInfo={id:'legion',category:'development',title:{en:'Midnight Legion',de:'Midnight Legion'},subtitle:{en:'Storm the Frost Pass',de:'Stürme den Frostpass'},description:{en:'Lead an army through moving blades and multiplier gates to the final battle.',de:'Führe deine Armee durch Multiplikatortore und vorbei an Sägen bis zur Endschlacht.'},icon:'⚔',decoration:'DEV · 3D · LEGION'};
 const singularityGame: GameInfo = {id:'singularity',category:'development',title:gameTitle('singularity'),subtitle:{en:'Consume an entire galaxy',de:'Verschlinge eine ganze Galaxie'},description:{en:'Grow a black hole by absorbing a finite galaxy of 10⁶⁰ mass units. Developer prototype.',de:'Lass ein Schwarzes Loch wachsen, indem du eine endliche Galaxie mit 10⁶⁰ Masseneinheiten absorbierst. Entwickler-Prototyp.'},icon:'◉',decoration:'DEV · GRAVITY · GROWTH'};
 const pinballGame:GameInfo={id:'pinball',category:'strategy',title:gameTitle('pinball'),subtitle:{en:'Keep the ball alive',de:'Halte die Kugel im Spiel'},description:{en:'Three unique machines with mechanical flippers, boosters, portals and stellar novas. Earn challenges and Lounge Mastery.',de:'Drei eigenständige Flipper mit Boostern, Portalen und Sternen-Novas. Sammle Challenges und Lounge Mastery.'},icon:'◉',decoration:'FLIP · REBOUND · MASTER'};
 const billiardsGame:GameInfo={id:'billiards',category:'strategy',title:gameTitle('billiards'),subtitle:{en:'The perfect angle',de:'Der perfekte Winkel'},description:{en:'Play 8-ball, 9-ball, free practice and 50 precision trickshots. Collect exclusive cues, tables and ball sets.',de:'Spiele 8-Ball, 9-Ball, freies Training und 50 präzise Trickshots. Sammle exklusive Queues, Tische und Kugelsets.'},icon:'⑧',decoration:'AIM · STRIKE · MASTER'};
@@ -287,6 +289,9 @@ function App() {
  const [bounceProfile,setBounceProfile]=useState<string|null>(null);
  const showingBounce=!!bounceKey&&bounceProfile===bounceKey&&!snapshot?.boardOnly;
  useEffect(()=>{if(!bounceKey||snapshot?.boardOnly||bounceProfile!==bounceKey)setBounceProfile(null);},[bounceKey,snapshot?.boardOnly,bounceProfile]);
+ const [legionOwner,setLegionOwner]=useState<string|null>(null);
+ const showingLegion=!!singularityKey&&legionOwner===singularityKey&&!snapshot?.boardOnly;
+ useEffect(()=>{if(!showingLegion)setLegionOwner(null);},[showingLegion]);
  const showingSingularity=singularityOpen&&!!singularityKey&&!snapshot?.boardOnly;
  const pinballKey=snapshot?.pinballProfileKey;
  const showingPinball=pinballOpen&&!!pinballKey&&!snapshot?.boardOnly;
@@ -294,10 +299,10 @@ function App() {
  const billiardsKey=snapshot?.billiardsProfileKey;
  const showingBilliards=billiardsOpen&&!!billiardsKey&&!snapshot?.boardOnly;
  useEffect(()=>{if(!billiardsKey||snapshot?.boardOnly)setBilliardsOpen(false);},[billiardsKey,snapshot?.boardOnly]);
- const showingOverview=!!snapshot&&!showingBounce&&!showingSingularity&&!showingBilliards&&!showingPinball&&!snapshot.jewels&&!snapshot.chess&&!snapshot.sudoku&&!snapshot.solitaire
+ const showingOverview=!!snapshot&&!showingLegion&&!showingBounce&&!showingSingularity&&!showingBilliards&&!showingPinball&&!snapshot.jewels&&!snapshot.chess&&!snapshot.sudoku&&!snapshot.solitaire
    &&!snapshot.wordSearch&&!snapshot.memory&&!snapshot.jigsaw&&!snapshot.adventure
    &&!snapshot.towerDefense&&!snapshot.minesweeper&&!snapshot.studio;
- const availableCatalog=useMemo(()=>{const regular=catalog.filter(game=>(game.id!=='bounce'||(!!bounceKey&&!snapshot?.boardOnly))&&(game.id!=='billiards'||!!billiardsKey)&&(game.id!=='pinball'||!!pinballKey));return singularityKey&&!snapshot?.boardOnly?[...regular,singularityGame]:regular;},[bounceKey,billiardsKey,pinballKey,singularityKey,snapshot?.boardOnly]);
+ const availableCatalog=useMemo(()=>{const regular=catalog.filter(game=>(game.id!=='bounce'||(!!bounceKey&&!snapshot?.boardOnly))&&(game.id!=='billiards'||!!billiardsKey)&&(game.id!=='pinball'||!!pinballKey));return singularityKey&&!snapshot?.boardOnly?[...regular,singularityGame,legionGame]:regular;},[bounceKey,billiardsKey,pinballKey,singularityKey,snapshot?.boardOnly]);
  const effectiveFeatured=catalog.some(game=>game.id===featured)?featured:'chess';
  const effectiveFilter=filter==='development'&&!singularityKey?'all':filter;
  const filtered=useMemo(()=>availableCatalog.filter(game=>effectiveFilter==='all'||game.category===effectiveFilter),[effectiveFilter,availableCatalog]);
@@ -310,6 +315,10 @@ function App() {
    ...(singularityKey?[{id:'development' as const,name:language==='de'?'Entwicklung · DEV':'Development · DEV'}]:[]),
  ];
  function open(id:GalleryId) {
+   if(id==='legion'){
+     if(showingOverview&&singularityKey&&!snapshot?.boardOnly&&!masteryOpen)setLegionOwner(singularityKey);
+     return;
+   }
    if(id==='bounce'){
      if(showingOverview&&bounceKey&&!snapshot?.boardOnly&&!masteryOpen)setBounceProfile(bounceKey);
      return;
@@ -364,6 +373,7 @@ function App() {
    setMemoryError('');
    setMemoryPending(issueMemoryIntent(snapshot.memorySession,snapshot.memoryRevision,intent));
  }
+ if(showingLegion)return <LegionScreen de={language==='de'} motion={snapshot?.animationsEnabled??true} exit={()=>setLegionOwner(null)}/>;
  return <main className={"chill-shell"+(snapshot?.boardOnly?" board-only":"")+(snapshot?.towerDefense?" bastion-open":"")+(snapshot?.minesweeper?" sweep-open":"")+(snapshot?.chess?" chess-open":"")+(snapshot?.jewels?" jewels-open":"")+(showingSingularity?" singularity-open":"")+(showingBilliards?" billiards-open":"")+(showingPinball?" pinball-open":"")+(showingOverview?(masteryOpen?" mastery-open":" chill-home"):"")+(snapshot?.memory?.screen==='library'?" memory-library-open":"")+(snapshot?.jigsaw?.screen==="game"?" jigsaw-open":"")+(snapshot?.studio?.mode==="mahjong"&&snapshot.studio.screen==="game"?" mahjong-open":"")+(snapshot?.studio?.mode==="nonograms"?" nonogram-open":"")+(snapshot?.studio?.mode==="nonograms"&&snapshot.studio.screen==="game"&&snapshot.studio.size>=20?" nonogram-dense":"")} data-pending={!!(pending||solitairePending||wordSearchPending||memoryPending||jigsawPending||adventurePending||towerDefensePending||sweepPending)} data-motion={snapshot?.animationsEnabled??true}>
    <div className="chill-sparkles" aria-hidden="true"/>
    <header className="chill-header">

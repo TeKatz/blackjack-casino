@@ -1,0 +1,20 @@
+.legion{position:fixed;inset:0;z-index:30;background:#132749;color:white;font:clamp(16px,1vw,25px) system-ui;isolation:isolate;overflow:hidden}
+.legion canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.legion canvas+canvas{pointer-events:none}
+.legion header,.legion footer{position:absolute;z-index:3;display:flex;align-items:center;justify-content:center;gap:2vw;background:#091831ed;padding:.65em 2vw}
+.legion header{top:0;left:0;right:0;border-bottom:2px solid #ffffff50}
+.legion button{border:1px solid #7990ae;border-radius:10px;background:#1f3757;color:white;padding:.55em 1em;font:inherit;font-weight:650;cursor:pointer}
+.legion button:hover{filter:brightness(1.25)}
+.legion strong{letter-spacing:.13em}
+.legion span,.legion article small{color:#ffd27c}
+.legion header div{flex:1}
+.legion progress{display:block;width:100%;height:.65em;accent-color:#58dacc}
+.legion header b{font-size:1.55em;color:#80dfff}
+.legion footer{bottom:2vh;left:50%;transform:translateX(-50%);border-radius:1em;pointer-events:none}
+.legion footer b{padding:.3em 1.6em;border-radius:.5em}
+.legion b[data-active=true]{background:#ffd27c;color:#152842}
+.legion-overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#05153827,#07183594)}
+.legion article{width:min(36vw,740px);background:#091731ef;border:1px solid #89b9df;padding:2.4em;border-radius:1.3em;text-align:center;box-shadow:0 24px 80px #04133276}
+.legion h1{font:italic 900 2.9em Georgia;margin:.4em 0}
+.legion p{line-height:1.6;color:#d4e5ff}
+.legion article button{background:#ffcf77;color:#0b1c34;margin:.6em}

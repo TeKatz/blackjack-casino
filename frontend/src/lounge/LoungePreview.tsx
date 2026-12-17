@@ -3,7 +3,7 @@ import {gemArt} from './royalJewelsArt';
 import type {LoungeId} from './bridge';
 import type {GalleryFormat} from './livingGallery';
 
-type ArtId=LoungeId|'singularity'|'billiards'|'pinball'|'bounce';
+type ArtId=LoungeId|'singularity'|'billiards'|'pinball'|'bounce'|'legion';
 const palettes:Record<ArtId,[string,string,string]>={
  sudoku:['#173c3b','#527c70','#b7ddbe'],solitaire:['#382b40','#895c69','#e2a8a0'],
  'word-search':['#193b43','#466f71','#b7d5c9'],memory:['#342d48','#735570','#ddafbd'],
@@ -14,6 +14,7 @@ const palettes:Record<ArtId,[string,string,string]>={
  jewels:['#102f28','#638a58','#f4d68e'],
  singularity:['#0b102b','#433368','#d7bbff'],
  billiards:['#102b28','#356650','#e5c181'],
+ legion:['#0b2450','#257eab','#ffd689'],
  bounce:['#0b1930','#236579','#ffda8b'],
  pinball:['#111b36','#3c4871','#ffc57c'],
 };
@@ -41,6 +42,12 @@ function Piece({kind,color=ivory}:{kind:'knight'|'king'|'pawn';color?:string}){
 }
 function Scene({id}:{id:ArtId}){
  switch(id){
+ case 'legion':return <g>
+  <path d="M-56 -86H56L130 88H-130Z" fill="#c6dcec"/>
+  {cells(42).map(i=><circle key={i} cx={(i%7-3)*14} cy={Math.floor(i/7)*12+(i<21?-74:3)} r="6" fill={i<21?'#c62243':'#116bea'}/>)}
+  <rect x="-72" y="-28" width="144" height="45" rx="8" fill="#694bc1"/>
+  <text x="0" y="6" textAnchor="middle" fill="white" fontSize="33" fontWeight="900">×4</text>
+ </g>;
  case 'bounce':return <g>
    {cells(15).map(i=><circle key={i} cx={(i%5-2)*42} cy={(Math.floor(i/5)-1)*42+16} r="10" stroke="white" fill={i%4?'#48bad0':'#ffae32'}/>)}
    <path d="M-78 -74L-42 -38L0 -4L47 -45" fill="none" stroke="white" strokeWidth="3" strokeDasharray="4 5"/>

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Legion prototype",
+      "titleDe": "Midnight Legion – Prototyp",
+      "description": "Developer profiles can lead a 3D army through the Frost Pass in the Chill Lounge. Choose gates, dodge blades and defeat the red legion.",
+      "descriptionDe": "Dev-Profile können in der Chill Lounge eine 3D-Armee über den Frostpass führen. Wähle Tore, weiche Sägen aus und besiege die rote Legion."
+    }
+  ]
+}
