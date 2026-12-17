@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Bounce opens to all profiles",
+      "titleDe": "Bounce für alle Profile",
+      "description": "Play ten Bounce levels in the Chill Lounge, earn 20 challenges and track your records. Earn 2 MP per gold target, 3 per catch, 25 per victory and 50 extra for each first clear.",
+      "descriptionDe": "Spiele zehn Bounce-Level in der Chill Lounge, meistere 20 Challenges und verfolge deine Rekorde. Du erhältst 2 MP pro Goldtreffer, 3 pro Fang, 25 pro Sieg und 50 zusätzlich für den ersten Sieg je Level."
+    }
+  ]
+}

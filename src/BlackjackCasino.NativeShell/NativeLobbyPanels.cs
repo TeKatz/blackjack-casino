@@ -60,6 +60,7 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
         ChallengeCategory.Jewels => GameIdentityCatalog.Name("jewels"),
         ChallengeCategory.MidnightDistrict => GameIdentityCatalog.Name("midnight-district"),
         ChallengeCategory.Billiards => GameIdentityCatalog.Name("billiards"),
+        ChallengeCategory.Bounce => GameIdentityCatalog.Name("bounce"),
         ChallengeCategory.Pinball => GameIdentityCatalog.Name("pinball"),
         ChallengeCategory.Mahjong => GameIdentityCatalog.Name("mahjong"),
         ChallengeCategory.Nonograms => GameIdentityCatalog.Name("nonograms"),
@@ -385,6 +386,20 @@ internal sealed class NativeLobbyPanels(NativeCasinoRuntime runtime)
             Slot("neon-vault", "Neon Vault", vault),
             Slot("nine-lives", "Nine Lives", nine),
         };
+        long Bounce(string fact) => LoungeMastery.BounceFact(profile.LoungeMastery, fact);
+        bool bounceDe = runtime.Preferences.Language == UiLanguagePreference.German;
+        games.Add(Activity("bounce", "Bounce",
+            RecordMetric(bounceDe ? "Schüsse" : "Shots taken", RecordNumber(Bounce("shots"))),
+            RecordMetric(bounceDe ? "Siege" : "Victories", RecordNumber(Bounce("wins"))),
+            RecordMetric(bounceDe ? "Geschaffte Level" : "Levels cleared", $"{Bounce("levels")} / 10"),
+            RecordMetric(bounceDe ? "Goldtreffer" : "Gold targets hit", RecordNumber(Bounce("gold"))),
+            RecordMetric(bounceDe ? "Gefangene Kugeln" : "Balls caught", RecordNumber(Bounce("caught"))),
+            RecordMetric("Best chain", RecordNumber(Bounce("chain"))),
+            RecordMetric("Total score", RecordNumber(Bounce("score"))),
+            RecordMetric("Personal best", RecordNumber(Bounce("best"))),
+            RecordMetric(bounceDe ? "Siege je Level (1–10)" : "Wins by level (1–10)",
+                string.Join(" / ", Enumerable.Range(1, 10).Select(i => RecordNumber(Bounce($"win{i}"))))),
+            RecordMetric("Lounge Mastery", RecordNumber(profile.LoungeMastery.GamePoints.GetValueOrDefault("bounce")))));
         long Pinball(string fact) => LoungeMastery.PinballFact(profile.LoungeMastery, fact);
         string PinballTable(string id) => $"{Pinball(id + "-score"):N0} / {Pinball(id + "-balls"):N0} / {Pinball(id + "-best-ball"):N0}";
         games.Add(Activity("pinball", "Pinball Works",

@@ -356,6 +356,16 @@
     "routeAliases": []
   },
   {
+    "id": "bounce",
+    "displayName": {
+      "en": "Bounce",
+      "de": "Bounce"
+    },
+    "category": "lounge",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
     "id": "pinball",
     "displayName": {
       "en": "Pinball Works",

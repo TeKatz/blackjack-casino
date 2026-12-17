@@ -65,7 +65,9 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
         BilliardsProfileKey = !boardOnly
             ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(owner.ProfileDirectory)))
             : null,
+        BounceProfileKey = !boardOnly ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(owner.ProfileDirectory))) : null,
         PinballProfileKey = !boardOnly ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(owner.ProfileDirectory))) : null,
+        BounceFacts = !boardOnly ? Profile.LoungeMastery.Observed.Where(p => p.Key.StartsWith("bounce/", StringComparison.Ordinal)).ToDictionary(p => p.Key["bounce/".Length..], p => p.Value) : null,
         PinballFacts = !boardOnly ? Profile.LoungeMastery.Observed.Where(p => p.Key.StartsWith("pinball/", StringComparison.Ordinal)).ToDictionary(p => p.Key["pinball/".Length..], p => p.Value) : null,
         Chess = chess?.Snapshot(),
         Jewels = jewels?.Snapshot(),
@@ -290,7 +292,7 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
         {
             switch (type)
             {
-                case "lounge.pinball.observe" or "lounge.billiards.observe" when sudoku is null && solitaire is null && wordSearch is null
+                case "lounge.bounce.observe" or "lounge.pinball.observe" or "lounge.billiards.observe" when sudoku is null && solitaire is null && wordSearch is null
                     && memory is null && jigsaw is null && adventure is null && tower is null && mine is null && studio is null && chess is null && jewels is null:
                     using (var doc = System.Text.Json.JsonDocument.Parse(payload))
                     {
@@ -303,6 +305,8 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
                         foreach (var fact in facts.EnumerateObject())
                             if (values.Count >= 16 || fact.Value.ValueKind != System.Text.Json.JsonValueKind.Number
                                 || !fact.Value.TryGetInt64(out long value) || !values.TryAdd(fact.Name, value)) return null;
+                        if (type == "lounge.bounce.observe")
+                            return new("lounge.bounce.result", new { Success = owner.ObserveBounce(values) });
                         bool pinball = type == "lounge.pinball.observe";
                         bool success = pinball ? owner.ObservePinball(values) : owner.ObserveBilliards(values);
                         return new(pinball ? "lounge.pinball.result" : "lounge.billiards.result", new { Success = success });

@@ -322,6 +322,37 @@ public static class LoungeMastery
         return next;
     }
 
+    private static readonly string[] BounceWins = Enumerable.Range(1, 10).Select(n => $"win{n}").ToArray();
+    private static readonly HashSet<string> BounceFields = new(
+        BounceWins.Concat(new[] { "shots", "gold", "caught", "score", "best", "chain" }), StringComparer.Ordinal);
+
+    public static long BounceFact(LoungeMasteryState state, string fact) => fact switch
+    {
+        "wins" => BounceWins.Sum(key => BounceFact(state, key)),
+        "levels" => BounceWins.Count(key => BounceFact(state, key) > 0),
+        _ => state.Observed.GetValueOrDefault("bounce/" + fact)
+    };
+
+    public static bool ValidBounceFacts(IReadOnlyDictionary<string,long> facts) =>
+        facts.Count == BounceFields.Count && facts.All(p => BounceFields.Contains(p.Key) && p.Value is >= 0 and <= 1_000_000_000_000L)
+        && facts["shots"] <= 100_000_000 && facts["caught"] <= facts["shots"]
+        && facts["gold"] <= 21 * facts["shots"] && facts["chain"] <= 136
+        && facts["best"] <= facts["score"] && facts["score"] <= 680_000 * facts["shots"]
+        && BounceWins.Sum(key => facts[key]) * 13 <= facts["gold"];
+
+    public static LoungeMasteryState ObserveBounce(LoungeMasteryState state, IReadOnlyDictionary<string,long> facts)
+    {
+        if (!ValidBounceFacts(facts) || facts.All(p => p.Value <= BounceFact(state, p.Key))) return state;
+        var next = state.Copy();
+        foreach (var pair in facts)
+            if (pair.Value > BounceFact(state, pair.Key)) next.Observed["bounce/" + pair.Key] = pair.Value;
+        static long Earned(LoungeMasteryState s) => BounceFact(s, "gold") * 2 + BounceFact(s, "caught") * 3
+            + BounceFact(s, "wins") * 25 + BounceFact(s, "levels") * 50;
+        long points = Earned(next) - Earned(state);
+        if (points > 0) next.GamePoints["bounce"] = checked(next.GamePoints.GetValueOrDefault("bounce") + points);
+        return next;
+    }
+
     public static long LevelStart(int level) => (long)(level - 1) * level * 125;
     public static int Level(long points)
     {
@@ -333,7 +364,7 @@ public static class LoungeMastery
     public static LoungeMasterySnapshot Snapshot(LoungeMasteryState state, bool includeBilliards = true)
     {
         var names = Providers.ToDictionary(x => x.Id, StringComparer.Ordinal);
-        var rows = Providers.Select(x => x.Id).Concat(includeBilliards ? new[] { "billiards", "pinball" } : Array.Empty<string>()).Concat(state.GamePoints.Keys).Distinct(StringComparer.Ordinal)
+        var rows = Providers.Select(x => x.Id).Concat(includeBilliards ? new[] { "billiards", "pinball", "bounce" } : Array.Empty<string>()).Concat(state.GamePoints.Keys).Distinct(StringComparer.Ordinal)
             .Select(id =>
             {
                 long points = state.GamePoints.GetValueOrDefault(id);

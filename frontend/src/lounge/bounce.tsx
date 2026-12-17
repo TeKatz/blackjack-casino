@@ -3,23 +3,28 @@ import {useEffect,useRef,useState} from 'react';
 import {W,H,STEP,fire,newRound,step,type Level,type Round} from './bouncePhysics';
 import './bounce.css';
 
+import {career,recordShot,send,type Facts} from './bounceProgress';
 import {renderer} from './bounceArt';
 
 function stats(g:Round){
   return {balls:g.balls,left:g.left,score:g.score,chain:g.chain,caught:g.caught,
     done:!g.ball&&(!g.left||!g.balls)};
 }
-export function BounceScreen({de,motion}:{de:boolean;motion:boolean}){
+export function BounceScreen({de,motion,owner,native,points}:{de:boolean;motion:boolean;owner:string;native?:Facts|null;points:number}){
+  const [facts]=useState(()=>career(owner,native));
+  useEffect(()=>{
+    if(Object.keys(facts).some(k=>facts[k]>(native?.[k]??0)))send(owner,facts);
+  },[owner,facts]);
   const [level,select]=useState<Level|null>(null);
-  if(level)return <Board level={level} de={de} motion={motion} back={()=>select(null)}/>;
+  if(level)return <Board owner={owner} facts={facts} level={level} de={de} motion={motion} back={()=>select(null)}/>;
   return <section className="bounce-menu">
-    <small>CHILL LOUNGE · DEV  /  0.4</small>
+    <small>CHILL LOUNGE · {points.toLocaleString(de?'de':'en')} MP · {de?'Rekord':'Best'} {facts.best.toLocaleString(de?'de':'en')}</small>
     <h1>Bounce</h1>
     <h2>{de?'Level auswählen':'Choose a level'}</h2>
     <div>{stages.map(id=>
       <button key={id} onClick={()=>select(id)}>
         <Preview level={id}/>
-        <span><small>{String(id).padStart(2,'0')}</small> {title(id,de)} <i>→</i></span>
+        <span><small>{String(id).padStart(2,'0')}</small> {title(id,de)} <i>{facts['win'+id]?'✓':'→'}</i></span>
         <p>{hints[id-1][de?0:1]}</p>
         <footer>{de?'Schwierigkeit':'Difficulty'} {id}/10 · {newRound(id).left} {de?'Goldziele':'gold targets'}</footer>
       </button>)}</div>
@@ -36,9 +41,10 @@ function Preview({level}:{level:Level}){
   },[level]);
   return <canvas aria-hidden="true" ref={ref} width={W/2} height={H/2}/>;
 }
-function Board({de,motion,level,back}:{de:boolean;motion:boolean;level:Level;back:()=>void}){
+function Board({de,motion,level,back,owner,facts}:{owner:string;facts:Facts;de:boolean;motion:boolean;level:Level;back:()=>void}){
   const canvas=useRef<HTMLCanvasElement>(null);
   const [game,setGame]=useState(()=>newRound(level));
+  const recorded=useRef(new WeakMap<Round,{gold:number;score:number}>());
   const [hud,setHud]=useState(()=>stats(game));
   const angle=useRef(.12);
   const limit=(v:number)=>Math.max(-1.38,Math.min(1.38,v));
@@ -55,7 +61,15 @@ function Board({de,motion,level,back}:{de:boolean;motion:boolean;level:Level;bac
     function frame(now:number){
       pending+=Math.min(.1,(now-last)/1000);
       last=now;
+      const active=!!game.ball;
       while(pending>=STEP){step(game);pending-=STEP;}
+      if(active&&!game.ball){
+        const prior=recorded.current.get(game);
+        const gold=game.pegs.filter(p=>p.gold&&p.hit).length;
+        recordShot(facts,game,gold-(prior?.gold??0),game.score-(prior?.score??0));
+        recorded.current.set(game,{gold,score:game.score});
+        send(owner,facts);
+      }
       const next=stats(game),key=JSON.stringify(next);
       if(key!==previous){previous=key;setHud(next);}
       draw(game,angle.current);
@@ -63,7 +77,7 @@ function Board({de,motion,level,back}:{de:boolean;motion:boolean;level:Level;bac
     }
     id=requestAnimationFrame(frame);
     return ()=>cancelAnimationFrame(id);
-  },[game,motion,level]);
+  },[game,motion,level,owner,facts]);
   return <section className="bounce-stage">
     <div className="bounce-board">
       <canvas width={W*2} height={H*2} ref={canvas} tabIndex={0} aria-label={de?'Bounce Spielfeld':'Bounce board'}

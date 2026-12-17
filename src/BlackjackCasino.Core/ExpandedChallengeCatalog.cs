@@ -82,6 +82,21 @@ public static class ExpandedChallengeCatalog
         Billiards("best-run", "Balls in one visit", "Kugeln in einer Aufnahme", [3, 5, 7]);
         Billiards("tricks", "Distinct trickshots cleared", "Unterschiedliche Trickshots gelöst", [1, 10, 25, 50]);
         Billiards("local-matches", "Local matches completed", "Lokale Partien abgeschlossen", [1, 10]);
+        void Bounce(string fact, string english, string german, int[] goals)
+        {
+            foreach (int goal in goals)
+                Add($"bounce-{fact}-{goal}", ChallengeCategory.Bounce, $"{english} · {goal:N0}", $"{english}: {goal:N0}.",
+                    $"{german} · {goal:N0}", $"{german}: {goal:N0}.", goal,
+                    goals.Length == 1 ? 300 : goal == goals[0] ? 100 : goal == goals[^1] ? 900 : 350,
+                    p => LoungeMastery.BounceFact(p.LoungeMastery, fact), goals.Length > 1 && goal == goals[^1]);
+        }
+        Bounce("shots", "Shots taken", "Schüsse", [10, 100, 500]);
+        Bounce("gold", "Gold targets hit", "Goldtreffer", [25, 250, 1000]);
+        Bounce("caught", "Balls caught", "Gefangene Kugeln", [5, 25, 100]);
+        Bounce("chain", "Hits in one shot", "Treffer mit einem Schuss", [5, 10, 15]);
+        Bounce("wins", "Victories", "Siege", [1, 10, 50]);
+        Bounce("levels", "Distinct levels cleared", "Verschiedene Level geschafft", [3, 6, 10]);
+        Bounce("best", "Score in one round", "Punkte in einer Runde", [25000, 50000]);
         void Pinball(string fact, string english, string german, int[] goals)
         {
             foreach (int goal in goals)
