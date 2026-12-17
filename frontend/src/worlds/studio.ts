@@ -1,12 +1,14 @@
+import {biosphere} from './life';
+import {skyState} from './atmosphere';
 import {daySeconds} from './atmosphere';
 import type {Weather} from './atmosphere';
 import {clamp,decode,encode,genesis,globe,landPercent,sculpt} from './terrain';
 import type {World,Point,Tool} from './terrain';
 import {initialCamera,makePicker,renderer} from './renderer';
 
-export type Status={minute:number;seed:number;land:number;sea:number;undo:boolean;redo:boolean;zoom:number;
+export type Status={life:ReturnType<ReturnType<typeof biosphere>["stats"]>;minute:number;seed:number;land:number;sea:number;undo:boolean;redo:boolean;zoom:number;
  spinning:boolean;saved:boolean;failed:boolean};
-export type Settings={weather:Weather;speed:number;tool:Tool;radius:number;power:number;motion:boolean};
+export type Settings={inspect:boolean;layer:number;weather:Weather;speed:number;tool:Tool;radius:number;power:number;motion:boolean};
 
 export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Settings,report:(s:Status)=>void){
  const {points,indices}=globe();
@@ -15,6 +17,10 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
  let world:World|null=null;
  try{if(key)world=decode(localStorage.getItem(key),points.length/3);}catch{/* Session only. */}
  let current=world??genesis(points,273);
+ const life=biosphere(points,indices);
+ life.update(current);
+ let nextGroup=0,site=-1;
+ const identity=new Float32Array([1,0,0,0,1,0,0,0,1]);
  let saved=!!world,failed=false,land=landPercent(points,current);
  let camera=initialCamera(),spinning=false;
  const past:World[]=[],future:World[]=[];
@@ -24,7 +30,7 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
  let cursor:Point|null=null,previous:Point|null=null;
  let drag:{id:number;x:number;y:number;orbit:boolean;level:number}|null=null;
  let changingSea=false;
- const status=()=>report({minute:minute(),seed:current.seed,land,sea:current.sea,undo:past.length>0,redo:future.length>0,
+ const status=()=>report({life:life.stats(site),minute:minute(),seed:current.seed,land,sea:current.sea,undo:past.length>0,redo:future.length>0,
   zoom:camera.zoom,spinning,saved,failed});
  function refresh(){
   dirty=true;
@@ -41,9 +47,14 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
     const old=minute();
     days+=dt*settings.speed/daySeconds;
     clock+=dt*Math.sqrt(settings.speed);
+    if(!changingSea&&(!drag||drag.orbit)){
+     const cover=skyState(days,identity,settings.weather,current.seed).cover;
+     const steps=Math.ceil(dt*settings.speed/.1);
+     for(let step=0;step<steps;step++)life.tick(current,dt*settings.speed/steps,cover);
+    }
     if(minute()!==old)status();
    }
-   gpu.draw(camera,current.sea,cursor,settings.radius,clock,days,settings.weather,current.seed);
+   gpu.draw(camera,current.sea,cursor,settings.radius,clock,days,settings.weather,current,life,settings.layer,changingSea);
    dirty=false;
   }
   if((settings.motion&&settings.speed)||spinning)frame=requestAnimationFrame(tick);
@@ -58,7 +69,8 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
   if(past.length>24)past.shift();
   future.length=0;
  }
- function commit(){
+ function commit(reset=false){
+  life.update(current,reset);
   saved=false;
   try{if(key){localStorage.setItem(key,encode(current));saved=true;}}catch{/* Keep editing after a quota failure. */}
   land=landPercent(points,current);
@@ -122,18 +134,22 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
  function move(e:PointerEvent){
   if(failed||(drag&&drag.id!==e.pointerId))return;
   if(drag?.orbit){
+   if(site!==-1){site=-1;status();}
    const scale=3.1/canvas.clientHeight/Math.pow(camera.zoom,.7);
    camera.yaw+=(e.clientX-drag.x)*scale;
    camera.pitch=clamp(camera.pitch+(e.clientY-drag.y)*scale,-Math.PI/2,Math.PI/2);
    drag.x=e.clientX;drag.y=e.clientY;
-  }else if(settings.tool!=='orbit'&&!spinning){
-   cursor=locate(e)?.centre??null;
+  }else if((settings.tool!=='orbit'||settings.inspect)&&!spinning){
+   const hit=locate(e);
+   if(settings.inspect&&site!==(hit?.site??-1)){site=hit?.site??-1;status();}
+   if(settings.tool==='orbit')return;
+   cursor=hit?.centre??null;
    if(drag&&cursor)paint(cursor);
    if(!cursor)previous=null;
   }else return;
   refresh();
  }
- function leave(){if(!drag){cursor=null;refresh();}}
+ function leave(){if(!drag){cursor=null;if(site!==-1){site=-1;status();}refresh();}}
  function up(e:PointerEvent){if(drag?.id===e.pointerId)finish();}
  function lose(event:Event){event.preventDefault();finish();failed=true;status();}
  function restore(){
@@ -159,6 +175,18 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
  status();
  return {
   history,resetCamera,zoom,finish,
+  visit(){
+   if(!life.herds.length)return;
+   const i=life.herds[nextGroup++%life.herds.length][0].at*3;
+   camera={yaw:-Math.atan2(points[i],points[i+2]),pitch:Math.asin(points[i+1]),zoom:9};
+   spinning=false;cursor=null;status();refresh();
+  },
+  advance(){
+   finish();
+   const cover=skyState(days,identity,settings.weather,current.seed).cover;
+   for(let i=0;i<20;i++)life.tick(current,.15,cover);
+   status();refresh();
+  },
   setMinute(value:number){
    days=Math.floor(days)+(clamp(value,0,1439)+.01)/1440;
    status();refresh();
@@ -175,7 +203,7 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
   },
   generate(seed:number){
    finish();checkpoint();current=genesis(points,seed);
-   resetCamera();gpu.upload(current);commit();
+   resetCamera();gpu.upload(current);commit(true);
   },
   dispose(){
    events.abort();observer.disconnect();finish();

@@ -65,13 +65,15 @@ void main(){
 export const worldVertex=`#version 300 es
 layout(location=0) in vec3 radial;
 layout(location=1) in float elevation;
+layout(location=2) in vec3 climate;
+out vec3 eco;
 uniform mat3 spin;
 uniform float sea,distanceZ,aspect,focal;
 uniform bool ocean,clouds;
 out vec3 position,local;
 out float altitude;
 void main(){
- local=radial;
+ eco=climate;local=radial;
  altitude=elevation-sea;
  position=spin*radial*(1.+(clouds?max(.08,sea+.052):(ocean?sea:elevation)));
  float w=distanceZ-position.z;
@@ -81,6 +83,8 @@ void main(){
 export const worldFragment=`#version 300 es
 precision highp float;
 in vec3 position,local;
+in vec3 eco;
+uniform int layer;
 in float altitude;
 uniform float time,distanceZ,radius,cover,storm,drift,pattern;
 uniform vec3 sun,moon;
@@ -118,7 +122,7 @@ void main(){
   float cell=texture(lattice,p*.057+pattern).r;
   float pulse=smoothstep(.55,.82,cell)*pow(max(0.,cos(time*1.6+floor(cell*5.)*1.2)),32.);
   light+=vec3(.4,.55,.88)*pulse*core;
-  float opacity=density*(.63+.2*daylight);
+  float opacity=density*(.63+.2*daylight)*smoothstep(1.6,3.,distanceZ);
   if(radius>0.)opacity*=.33;
   color=vec4(light,opacity);
   return;
@@ -138,11 +142,12 @@ void main(){
  }else{
   vec3 facet=normalize(cross(dFdx(position),dFdy(position)));
   float slope=1.-clamp(dot(n,facet),0.,1.);
-  float dry=.5+.5*sin(p.z*7.+sin(p.x*12.)+p.y*8.);
-  terrain=mix(vec3(.11,.47,.34),vec3(.56,.74,.36),dry);
+  vec3 leaf=mix(vec3(.63,.76,.26),vec3(.065,.42,.26),smoothstep(.38,.82,eco.y));
+  terrain=mix(vec3(.87,.64,.35),leaf,smoothstep(.04,.64,eco.z));
+  terrain=mix(terrain,vec3(.61,.58,.42),1.-smoothstep(-6.,4.,eco.x));
   terrain=mix(vec3(.99,.84,.55),terrain,smoothstep(.002,.011,altitude));
   terrain=mix(terrain,vec3(.43,.39,.39),smoothstep(.036,.073,altitude+.053*slope));
-  terrain=mix(terrain,ice,max(polar,smoothstep(.071,.098,altitude+.017*abs(p.y)-.018*slope)));
+  terrain=mix(terrain,ice,1.-smoothstep(-8.,-3.,eco.x));
   float light=dot(mix(n,facet,.69),sun);
   terrain*=.19+daylight*(.34+.78*max(light,0.));
  }
@@ -150,6 +155,15 @@ void main(){
  terrain*=mix(vec3(.51,.69,1.08)+lunar*.52,vec3(1.),daylight);
  terrain+=vec3(.94,.27,.055)*twilight*(.19+rim);
  terrain+=vec3(.22,.62,.94)*rim*(.12+.9*daylight);
+ if(layer>0){
+  terrain=vec3(.036,.105,.18);
+  if(!ocean){
+   if(layer==1)terrain=mix(vec3(.18,.56,1.),vec3(1.,.37,.13),smoothstep(-12.,32.,eco.x));
+   if(layer==2)terrain=mix(vec3(.92,.64,.26),vec3(.04,.46,.94),eco.y);
+   if(layer==3)terrain=mix(vec3(.27,.18,.13),vec3(.22,.98,.46),eco.z);
+   terrain*=.75+.25*dot(view,n);
+  }
+ }
  float d=length(p-cursor);
  float aa=max(fwidth(d),.0002);
  if(radius>0.){

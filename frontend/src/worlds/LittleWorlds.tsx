@@ -1,3 +1,4 @@
+import {biomes} from './life';
 import type {Weather} from './atmosphere';
 import {useEffect,useRef,useState} from 'react';
 import {studio} from './studio';
@@ -22,22 +23,23 @@ type Props={language:'en'|'de';profileKey?:string;motionEnabled:boolean;onBack:(
 export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:Props){
  const de=language==='de',t=(a:string,b:string)=>de?a:b;
  const canvas=useRef<HTMLCanvasElement>(null),engine=useRef<ReturnType<typeof studio>|null>(null);
- const [status,setStatus]=useState<Status>({minute:960,seed:273,land:42,sea:0,zoom:1,saved:false,undo:false,redo:false,spinning:false,failed:false});
+ const [status,setStatus]=useState<Status>({life:{sample:null,trees:0,groups:0,cover:0,count:0,eating:0},minute:960,seed:273,land:42,sea:0,zoom:1,saved:false,undo:false,redo:false,spinning:false,failed:false});
  const [tool,choose]=useState<Tool>('orbit'),[radius,size]=useState(.145),[power,strength]=useState(.58);
  const [hidden,hide]=useState(false),[seed,setSeed]=useState('');
  const dialog=useRef<HTMLDialogElement>(null);
  const valid=/^[1-9]\d{0,5}$/.test(seed);
  const [weather,setWeather]=useState<Weather>('auto'),[speed,setSpeed]=useState(1);
- const [sky,setSky]=useState(false);
+ const [panel,setPanel]=useState('world'),[layer,setLayer]=useState(0);
+ const life=status.life;
  const pad=(v:number)=>String(v).padStart(2,'0');
- const config={weather,speed,tool: hidden?'orbit' as const:tool,radius,power,motion:motionEnabled};
+ const config={inspect:panel==='life'&&!hidden,layer,weather,speed,tool: hidden?'orbit' as const:tool,radius,power,motion:motionEnabled};
  useEffect(()=>{
   try{
    engine.current=studio(canvas.current!,profileKey?'little-worlds.v1.'+profileKey:undefined,config,setStatus);
   }catch(error){console.error('Little Worlds',error);setStatus(s=>({...s,failed:true}));}
   return ()=>{engine.current?.dispose();engine.current=null;};
  },[profileKey]);
- useEffect(()=>{engine.current?.configure(config);},[tool,radius,power,motionEnabled,hidden,profileKey,weather,speed]);
+ useEffect(()=>{engine.current?.configure(config);},[tool,radius,power,motionEnabled,hidden,profileKey,weather,speed,layer,panel]);
  useEffect(()=>{
   function key(e:KeyboardEvent){
    if(dialog.current?.open||e.altKey)return;
@@ -67,7 +69,7 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
    <button className="lw-show" onClick={()=>hide(false)}>{t('Menü','Menu')} · H</button>:<>
    <header>
     <button onClick={onBack}><Icon path="M20 12H4m7-7-7 7 7 7"/> Lobby</button>
-    <div><small>ATMOSPHERE　/　DEV 0.2</small><h1>Little Worlds</h1></div>
+    <div><small>FIRST LIFE　/　DEV 0.4</small><h1>Little Worlds</h1></div>
     <div className="lw-history">
      <button disabled={!status.undo} onClick={()=>engine.current?.history()} title="Ctrl + Z"><Icon path="M9 5 3 11l6 6M4 11h10q7 0 7 8"/>{t('Zurück','Undo')}</button>
      <button disabled={!status.redo} onClick={()=>engine.current?.history(true)} title="Ctrl + Y"><Icon path="m15 5 6 6-6 6m5-6H10q-7 0-7 8"/>{t('Vor','Redo')}</button>
@@ -89,10 +91,36 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
    </aside>
    <aside className="lw-panel lw-data">
     <div className="lw-tabs">
-     <button aria-pressed={!sky} onClick={()=>setSky(false)}>{t('Welt','World')}</button>
-     <button aria-pressed={sky} onClick={()=>setSky(true)}>{t('Himmel','Sky')}</button>
+     <button aria-pressed={panel==='world'} onClick={()=>{setPanel('world');setLayer(0);}}>{t('Welt','World')}</button>
+     <button aria-pressed={panel==='sky'} onClick={()=>{setPanel('sky');setLayer(0);}}>{t('Himmel','Sky')}</button>
+     <button aria-pressed={panel==='life'} onClick={()=>setPanel('life')}>{t('Leben','Life')}</button>
     </div>
-    {sky?<div className="lw-sky">
+    {panel==='life'?<div className="lw-life">
+     <small>{t('Biosphäre','Biosphere')}</small>
+     <dl>
+      <dt>{t('Grünflächen','Green cover')}</dt><dd>{life.cover}%</dd>
+      <dt>{t('Bäume','Trees')}</dt><dd>{life.trees}</dd>
+      <dt>{t('Herden','Herds')}</dt><dd>{life.groups}</dd>
+      <dt>{t('Weidetiere','Grazers')}</dt><dd>{life.count}</dd>
+      <dt>{t('Beim Fressen','Grazing')}</dt><dd>{life.eating}</dd>
+     </dl>
+     <button disabled={!life.groups} onClick={()=>{choose('orbit');setLayer(0);engine.current?.visit();}}>
+      {t('Zur nächsten Herde','Next herd')}</button>
+     {!life.groups&&<p>{t('Weidetiere brauchen zusammenhängendes, fruchtbares Land.','Grazers need connected fertile land.')}</p>}
+     {(!speed||!motionEnabled)&&<button onClick={()=>engine.current?.advance()}>{t('Einzelschritt','Step simulation')}</button>}
+     <hr/><small>{t('Karten','Maps')}</small>
+     <div className="lw-tabs lw-weather">
+      {(de?['Natur','Wärme','Feuchte','Pflanzen']:['Natural','Heat','Moisture','Plants']).map((name,i)=>
+       <button key={i} aria-pressed={layer===i} onClick={()=>setLayer(i)}>{name}</button>)}
+     </div>
+     {layer>0&&<div className="lw-key" data-layer={layer}><span>{layer===1?'−12 °C':'0%'}</span><span>{layer===1?'32 °C':'100%'}</span></div>}
+     <div className="lw-reading">
+      {life.sample?<><strong>{biomes[life.sample.zone][de?0:1]} · {life.sample.temp} °C</strong>
+       {life.sample.zone>0&&<div>{t('Feuchte','Moisture')} {life.sample.wet}% · {t('Grün','Growth')} {life.sample.plants}%</div>}</>:
+       t('Zeige auf die Oberfläche, um das Biom zu prüfen.','Point at the surface to inspect a biome.')}
+     </div>
+     <p>{t('Leben wird beim Start aus dem Gelände neu erzeugt.','Life regenerates from the terrain on launch.')}</p>
+    </div>:panel==='sky'?<div className="lw-sky">
      <small>{t('Weltzeit','World time')}</small>
      <h2>{pad(Math.floor(status.minute/60))}:{pad(status.minute%60)}</h2>
      <input type="range" min="0" max="1439" value={status.minute} aria-label={t('Uhrzeit','Time of day')}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "areas": ["little-worlds", "lobby"],
+  "entries": [{
+    "category": "feature",
+    "title": "Little Worlds · Living Earth & First Life",
+    "titleDe": "Little Worlds · Living Earth & First Life",
+    "description": "On developer profiles, inspect temperature, moisture and plant growth in the Life tab. Watch forests emerge and jump to a herd of grazing animals. Terrain stays saved and life regenerates when you return.",
+    "descriptionDe": "Im Dev-Profil zeigt der Reiter Leben Temperatur, Feuchte und Pflanzenwachstum. Beobachte, wie Wälder entstehen, und springe direkt zu einer Herde. Das Gelände bleibt gespeichert. Beim Start entsteht die Tier- und Pflanzenwelt neu."
+  }]
+}

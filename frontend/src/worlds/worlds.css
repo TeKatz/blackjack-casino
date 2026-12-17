@@ -72,3 +72,11 @@
 .lw-sky .lw-tabs{margin-top:1em;margin-bottom:.6em}
 .lw-sky .lw-weather{display:grid;grid-template-columns:1fr 1fr}
 .lw-sky input{accent-color:#ffe1a0}
+.lw-life dl{display:grid;grid-template-columns:1fr auto;gap:.45em;color:var(--sub)}
+.lw-life dd{margin:0;text-align:right;color:var(--mint)}
+.lw-life>button{margin:.65em 0}
+.lw-life .lw-weather{grid-template-columns:1fr 1fr;display:grid;gap:.28em;margin:.75em 0}
+.lw-key{display:flex;justify-content:space-between;font-size:.8em;margin-bottom:1em;padding-top:.7em;background:linear-gradient(90deg,#452e21,#38fa75) no-repeat top/100% .4em}
+.lw-key[data-layer="1"]{background-image:linear-gradient(90deg,#2e8fff,#ff5e21)}
+.lw-key[data-layer="2"]{background-image:linear-gradient(90deg,#eba342,#0a75f0)}
+.lw-reading{min-height:4em;margin:.75em 0;padding:.65em;border-radius:.65em;background:#071727;color:var(--sub);font-size:.85em}.lw-reading strong{color:var(--mint)}
