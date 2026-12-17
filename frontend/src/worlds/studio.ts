@@ -1,10 +1,12 @@
+import {daySeconds} from './atmosphere';
+import type {Weather} from './atmosphere';
 import {clamp,decode,encode,genesis,globe,landPercent,sculpt} from './terrain';
 import type {World,Point,Tool} from './terrain';
 import {initialCamera,makePicker,renderer} from './renderer';
 
-export type Status={seed:number;land:number;sea:number;undo:boolean;redo:boolean;zoom:number;
+export type Status={minute:number;seed:number;land:number;sea:number;undo:boolean;redo:boolean;zoom:number;
  spinning:boolean;saved:boolean;failed:boolean};
-export type Settings={tool:Tool;radius:number;power:number;motion:boolean};
+export type Settings={weather:Weather;speed:number;tool:Tool;radius:number;power:number;motion:boolean};
 
 export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Settings,report:(s:Status)=>void){
  const {points,indices}=globe();
@@ -16,11 +18,13 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
  let saved=!!world,failed=false,land=landPercent(points,current);
  let camera=initialCamera(),spinning=false;
  const past:World[]=[],future:World[]=[];
+ let days=16/24;
+ const minute=()=>Math.floor((days%1)*1440);
  let frame=0,last=0,clock=0,dirty=true;
  let cursor:Point|null=null,previous:Point|null=null;
  let drag:{id:number;x:number;y:number;orbit:boolean;level:number}|null=null;
  let changingSea=false;
- const status=()=>report({seed:current.seed,land,sea:current.sea,undo:past.length>0,redo:future.length>0,
+ const status=()=>report({minute:minute(),seed:current.seed,land,sea:current.sea,undo:past.length>0,redo:future.length>0,
   zoom:camera.zoom,spinning,saved,failed});
  function refresh(){
   dirty=true;
@@ -33,11 +37,16 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
    const dt=Math.min(.06,(now-last)/1000);
    last=now;
    if(spinning)camera.yaw+=dt*.08;
-   if(settings.motion)clock+=dt;
-   gpu.draw(camera,current.sea,cursor,settings.radius,clock);
+   if(settings.motion&&settings.speed){
+    const old=minute();
+    days+=dt*settings.speed/daySeconds;
+    clock+=dt*Math.sqrt(settings.speed);
+    if(minute()!==old)status();
+   }
+   gpu.draw(camera,current.sea,cursor,settings.radius,clock,days,settings.weather,current.seed);
    dirty=false;
   }
-  if(settings.motion||spinning)frame=requestAnimationFrame(tick);
+  if((settings.motion&&settings.speed)||spinning)frame=requestAnimationFrame(tick);
  }
  function resize(){
   const scale=Math.min(devicePixelRatio||1,Math.sqrt(3700000/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
@@ -150,6 +159,10 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
  status();
  return {
   history,resetCamera,zoom,finish,
+  setMinute(value:number){
+   days=Math.floor(days)+(clamp(value,0,1439)+.01)/1440;
+   status();refresh();
+  },
   configure(next:Settings){
    if(next.tool!==settings.tool){finish();cursor=null;spinning=false;status();}
    settings=next;refresh();

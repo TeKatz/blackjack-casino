@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "areas": ["little-worlds", "lobby"],
+  "entries": [{
+    "category": "feature",
+    "title": "Little Worlds · Atmosphere 0.2",
+    "titleDe": "Little Worlds · Atmosphere 0.2",
+    "description": "On developer profiles, open Sky to set the time of day, speed up the sun and moon or watch cloud banks and thunderstorms travel across your planet.",
+    "descriptionDe": "Im Dev-Profil kannst du unter Himmel die Uhrzeit einstellen, Sonne und Mond im Zeitraffer beobachten und Wolken oder Gewitter über deinen Planeten ziehen lassen."
+  }]
+}

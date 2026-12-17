@@ -68,7 +68,7 @@ const categoryById: Record<string, string> = {
   'casino-empire':'EMPIRE','midnight-reels':'SLOTS','neon-vault':'SLOTS',
   'nine-lives':'SLOTS','midnight-manor':'SLOTS','indian-ruby':'SLOTS','frankenstein':'SLOTS','midnight-merge':'CASINO RESTORATION',
   'arcade-games':'ARCADE CHALLENGES',
-  'little-worlds':'GENESIS · DEV 0.1',
+  'little-worlds':'ATMOSPHERE · DEV 0.2',
   'midnight-valley':'COZY FARMING · PROTOTYPE',
    [DISTRICT_MODE_ID]:'CITY BUILDER · SANDBOX',
   'midnight-gambit':'DECKBUILDING ROGUELITE',

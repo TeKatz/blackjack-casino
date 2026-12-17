@@ -1,3 +1,5 @@
+import {cloudVolume,skyState} from './atmosphere';
+import type {Weather} from './atmosphere';
 import {skyVertex,skyFragment,worldVertex,worldFragment} from './shaders';
 import type {World,Point} from './terrain';
 
@@ -73,6 +75,10 @@ export function renderer(canvas:HTMLCanvasElement,points:Float32Array,indices:Ui
   const buf=gl!.createBuffer()!;
   gl!.bindBuffer(target,buf);buffers.push(buf);return buf;
  }
+ const texture=gl.createTexture();
+ gl.bindTexture(gl.TEXTURE_3D,texture);
+ gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,64,64,64,0,gl.RED,gl.UNSIGNED_BYTE,cloudVolume());
+ gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  bind(gl.ELEMENT_ARRAY_BUFFER);
  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
  bind(gl.ARRAY_BUFFER);
@@ -82,26 +88,43 @@ export function renderer(canvas:HTMLCanvasElement,points:Float32Array,indices:Ui
  gl.vertexAttribPointer(1,1,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(1);
  return {
   upload:(world:World)=>gl.bufferData(gl.ARRAY_BUFFER,world.heights,gl.DYNAMIC_DRAW),
-  draw(cam:Camera,sea:number,cursor:Point|null,radius:number,time:number){
+  draw(cam:Camera,sea:number,cursor:Point|null,radius:number,time:number,days:number,weather:Weather,seed:number){
+   const spin=rotation(cam);
+   const {sun,moon,cover,storm}=skyState(days,spin,weather,seed);
    const aspect=canvas.width/canvas.height,d=distance(cam.zoom),f=focal(aspect);
    gl.viewport(0,0,canvas.width,canvas.height);
    gl.clear(gl.DEPTH_BUFFER_BIT);
    gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
    sky.use();sky.set('aspect',aspect);sky.set('time',time);
+   gl.uniform3fv(sky.uniform('sun'),sun);
+   gl.uniform3fv(sky.uniform('moon'),moon);
    sky.set('disc',f*(1+sea)/Math.sqrt(d*d-(1+sea)**2));
    gl.drawArrays(gl.TRIANGLES,0,3);
    gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
    surface.use();surface.set('aspect',aspect);surface.set('time',time);
    surface.set('distanceZ',d);surface.set('focal',f);surface.set('sea',sea);
-   gl.uniformMatrix3fv(surface.uniform('spin'),false,rotation(cam));
+   gl.uniformMatrix3fv(surface.uniform('spin'),false,spin);
+   gl.uniform3fv(surface.uniform('sun'),sun);
+   gl.uniform3fv(surface.uniform('moon'),moon);
+   surface.set('cover',cover);surface.set('storm',storm);
+   surface.set('drift',time*.012);surface.set('pattern',(seed%997)*.017);
+   gl.uniform1i(surface.uniform('clouds'),0);
    gl.uniform3fv(surface.uniform('cursor'),cursor??[0,0,0]);
    surface.set('radius',cursor?radius:0);
    for(const ocean of [0,1]){
     gl.uniform1i(surface.uniform('ocean'),ocean);
     gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_INT,0);
    }
+   if(cover>0){
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.uniform1i(surface.uniform('clouds'),1);
+    gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_INT,0);
+    gl.depthMask(true);gl.disable(gl.BLEND);
+   }
   },
   dispose(){
+   gl.deleteTexture(texture);
    for(const b of buffers)gl.deleteBuffer(b);
    for(const p of programs)gl.deleteProgram(p);
   }

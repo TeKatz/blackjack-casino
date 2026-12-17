@@ -1,3 +1,4 @@
+import type {Weather} from './atmosphere';
 import {useEffect,useRef,useState} from 'react';
 import {studio} from './studio';
 import type {Status} from './studio';
@@ -21,19 +22,22 @@ type Props={language:'en'|'de';profileKey?:string;motionEnabled:boolean;onBack:(
 export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:Props){
  const de=language==='de',t=(a:string,b:string)=>de?a:b;
  const canvas=useRef<HTMLCanvasElement>(null),engine=useRef<ReturnType<typeof studio>|null>(null);
- const [status,setStatus]=useState<Status>({seed:273,land:42,sea:0,zoom:1,saved:false,undo:false,redo:false,spinning:false,failed:false});
+ const [status,setStatus]=useState<Status>({minute:960,seed:273,land:42,sea:0,zoom:1,saved:false,undo:false,redo:false,spinning:false,failed:false});
  const [tool,choose]=useState<Tool>('orbit'),[radius,size]=useState(.145),[power,strength]=useState(.58);
  const [hidden,hide]=useState(false),[seed,setSeed]=useState('');
  const dialog=useRef<HTMLDialogElement>(null);
  const valid=/^[1-9]\d{0,5}$/.test(seed);
- const config={tool: hidden?'orbit' as const:tool,radius,power,motion:motionEnabled};
+ const [weather,setWeather]=useState<Weather>('auto'),[speed,setSpeed]=useState(1);
+ const [sky,setSky]=useState(false);
+ const pad=(v:number)=>String(v).padStart(2,'0');
+ const config={weather,speed,tool: hidden?'orbit' as const:tool,radius,power,motion:motionEnabled};
  useEffect(()=>{
   try{
    engine.current=studio(canvas.current!,profileKey?'little-worlds.v1.'+profileKey:undefined,config,setStatus);
   }catch(error){console.error('Little Worlds',error);setStatus(s=>({...s,failed:true}));}
   return ()=>{engine.current?.dispose();engine.current=null;};
  },[profileKey]);
- useEffect(()=>{engine.current?.configure(config);},[tool,radius,power,motionEnabled,hidden,profileKey]);
+ useEffect(()=>{engine.current?.configure(config);},[tool,radius,power,motionEnabled,hidden,profileKey,weather,speed]);
  useEffect(()=>{
   function key(e:KeyboardEvent){
    if(dialog.current?.open||e.altKey)return;
@@ -63,7 +67,7 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
    <button className="lw-show" onClick={()=>hide(false)}>{t('Menü','Menu')} · H</button>:<>
    <header>
     <button onClick={onBack}><Icon path="M20 12H4m7-7-7 7 7 7"/> Lobby</button>
-    <div><small>GENESIS　/　DEV 0.1</small><h1>Little Worlds</h1></div>
+    <div><small>ATMOSPHERE　/　DEV 0.2</small><h1>Little Worlds</h1></div>
     <div className="lw-history">
      <button disabled={!status.undo} onClick={()=>engine.current?.history()} title="Ctrl + Z"><Icon path="M9 5 3 11l6 6M4 11h10q7 0 7 8"/>{t('Zurück','Undo')}</button>
      <button disabled={!status.redo} onClick={()=>engine.current?.history(true)} title="Ctrl + Y"><Icon path="m15 5 6 6-6 6m5-6H10q-7 0-7 8"/>{t('Vor','Redo')}</button>
@@ -84,6 +88,28 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
     </label>
    </aside>
    <aside className="lw-panel lw-data">
+    <div className="lw-tabs">
+     <button aria-pressed={!sky} onClick={()=>setSky(false)}>{t('Welt','World')}</button>
+     <button aria-pressed={sky} onClick={()=>setSky(true)}>{t('Himmel','Sky')}</button>
+    </div>
+    {sky?<div className="lw-sky">
+     <small>{t('Weltzeit','World time')}</small>
+     <h2>{pad(Math.floor(status.minute/60))}:{pad(status.minute%60)}</h2>
+     <input type="range" min="0" max="1439" value={status.minute} aria-label={t('Uhrzeit','Time of day')}
+      onChange={e=>{setSpeed(0);engine.current?.setMinute(+e.target.value);}}/>
+     <div className="lw-tabs">
+      {[0,1,4,12].map(rate=><button key={rate} aria-pressed={(motionEnabled?speed:0)===rate}
+       disabled={!motionEnabled} onClick={()=>setSpeed(rate)}>{rate?rate+'×':'Ⅱ'}</button>)}
+     </div>
+     <p>{motionEnabled?t('1× · 4 Minuten pro Tag','1× · 4 minutes per day'):t('Reduzierte Bewegung','Reduced motion')}</p>
+     <hr/><small>{t('Wetter','Weather')}</small>
+     <div className="lw-tabs lw-weather">
+      {(['auto','clear','clouds','storm'] as const).map((id,i)=>
+       <button key={id} aria-pressed={weather===id} onClick={()=>setWeather(id)}>
+        {(de?['Auto','Klar','Wolkig','Gewitter']:['Auto','Clear','Cloudy','Storm'])[i]}
+       </button>)}
+     </div>
+    </div>:<>
     <small>{t('Deine Welt','Your world')}</small>
     <h2>Gaia <span>· {status.seed}</span></h2>
     <div className="lw-fractions"><span>Land <b>{status.land}%</b></span><span>{t('Meer','Sea')} <b>{100-status.land}%</b></span></div>
@@ -97,6 +123,7 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
      <Icon path="M4 9a9 9 0 0 1 16-2l1 2m0-6v6h-6m5 6a9 9 0 0 1-16 2l-1-2m0 6v-6h6"/>{t('Neue Welt','New world')}
     </button>
     <p>{status.saved?t('Lokal gespeichert','Saved locally'):t('Nur in dieser Sitzung','Session only')}</p>
+    </>}
    </aside>
    <footer>
     <p>{tool==='orbit'?t('Ziehen zum Drehen','Drag to orbit'):

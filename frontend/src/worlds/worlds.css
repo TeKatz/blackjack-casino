@@ -66,3 +66,9 @@
  .lw footer button{min-height:2.1em;padding:.25em .6em}
  .lw button{padding:.45em .7em}
 }
+.lw-tabs{display:flex;gap:.32em;margin-bottom:1.15em}
+.lw .lw-tabs button{margin:0;flex:1;min-width:0;padding:.52em .1em;font-size:.88em}
+.lw-sky h2{margin-bottom:.35em}
+.lw-sky .lw-tabs{margin-top:1em;margin-bottom:.6em}
+.lw-sky .lw-weather{display:grid;grid-template-columns:1fr 1fr}
+.lw-sky input{accent-color:#ffe1a0}
