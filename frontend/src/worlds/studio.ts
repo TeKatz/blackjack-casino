@@ -71,7 +71,9 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
     if(!changingSea&&(!drag||drag.orbit)){
      const cover=skyState(days,identity,settings.weather,current.seed).cover;
      const steps=Math.ceil(dt*settings.speed/.1);
-     for(let step=0;step<steps;step++)life.tick(current,dt*settings.speed/steps,cover,discovery.tech.includes("flora")?1.6:1);
+     let geological=false;
+     for(let step=0;step<steps;step++)geological=life.tick(current,dt*settings.speed/steps,cover,discovery.tech.includes("flora")?1.6:1)||geological;
+     if(geological){gpu.upload(current);land=landPercent(points,current);}
     }
     if(!drag&&!changingSea&&observed!==log.time())observe();
     autosave+=dt;
@@ -275,6 +277,7 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
    finish();
    const cover=skyState(days,identity,settings.weather,current.seed).cover;
    for(let i=0;i<20;i++)life.tick(current,.15,cover,discovery.tech.includes("flora")?1.6:1);
+   gpu.upload(current);land=landPercent(points,current);
    observe();
    status();refresh();
   },

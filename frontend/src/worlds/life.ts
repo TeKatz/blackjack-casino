@@ -1,3 +1,4 @@
+import {ecosystem} from './ecosystem';
 import {applyStrike} from './forces';
 import type {Strike} from './forces';
 import {capacity,evolution} from './evolution';
@@ -20,6 +21,7 @@ export function biosphere(points:Float32Array,indices:Uint32Array){
  const base=new Float32Array(n);
  const coast=new Uint8Array(n),queue=new Uint32Array(n);
  const forests=new Float32Array(n*5),animals=new Float32Array(capacity*9);
+ const ecology=ecosystem(points,links);
  const fauna=evolution(points,links,climate),{herds}=fauna;
  let trees=0,grass=0,seed=-1,elapsed=0,revision=0;
  function noise(i:number){
@@ -63,6 +65,7 @@ export function biosphere(points:Float32Array,indices:Uint32Array){
    classify(world,i,fresh?-1:0);
   }
   if(fresh){
+   ecology.reset(world,climate);
    for(let i=0;i<14;i++)fauna.introduce(world,false);
    for(let i=0;i<4;i++)fauna.introduce(world,true);
   }else fauna.reconcile(world);
@@ -83,17 +86,20 @@ export function biosphere(points:Float32Array,indices:Uint32Array){
   revision++;
  }
  function tick(world:World,dt:number,cover:number,growth=1){
+  const changed=ecology.tick(world,climate,dt);
+  const season=Math.sin(ecology.stats().age/240*Math.PI*2);
   elapsed+=dt;
   if(elapsed>=.6){
    const delta=elapsed;elapsed=0;
    for(let i=0;i<n;i++){
-    climate[3*i]+=(base[i]-climate[3*i])*delta*.034;
-    climate[3*i+1]+=(unit(rain[i]+(cover-.52)*.38)-climate[3*i+1])*delta*.095;
+    climate[3*i]+=(base[i]+season*points[3*i+1]*12-climate[3*i])*delta*.034;
+    climate[3*i+1]+=(unit(rain[i]+(cover-.52)*.38+season*points[3*i+1]*.15)-climate[3*i+1])*delta*.095;
     classify(world,i,delta*.075*growth);
    }
    grow(world);
   }
   fauna.tick(world,dt);
+  return changed;
  }
  function snapshot(){
   const data=new Uint8Array(n*3);
@@ -103,12 +109,12 @@ export function biosphere(points:Float32Array,indices:Uint32Array){
   }
   let raw='';
   for(let i=0;i<data.length;i+=8192)raw+=String.fromCharCode(...data.subarray(i,i+8192));
-  return JSON.stringify({v:1,fauna:fauna.save(),plants:btoa(raw)});
+  return JSON.stringify({v:2,fauna:fauna.save(),plants:btoa(raw),ecology:ecology.save()});
  }
  function restore(w:World,raw:string){
   try{
    const data=JSON.parse(raw);
-   if(data.v!==1||typeof data.plants!=='string'||data.plants.length>4*n)return false;
+   if((data.v!==1&&data.v!==2)||typeof data.plants!=='string'||data.plants.length>4*n)return false;
    const bytes=atob(data.plants);
    if((bytes.length!==n*2&&bytes.length!==n*3)||!fauna.restore(data.fauna))return false;
    for(let i=0;i<n;i++){
@@ -117,6 +123,7 @@ export function biosphere(points:Float32Array,indices:Uint32Array){
     climate[3*i+2]=bytes.charCodeAt(2*i+1)/255;
     classify(w,i,0);
    }
+   if(data.v===2){if(!ecology.restore(data.ecology))return false;}else ecology.reset(w,climate);
    grow(w);return true;
   }catch{return false;}
  }
@@ -138,7 +145,7 @@ export function biosphere(points:Float32Array,indices:Uint32Array){
   const sample=site<0?null:{zone:zones[site],temp:Math.round(climate[3*site]),
    wet:Math.round(100*climate[3*site+1]),plants:Math.round(100*climate[3*site+2])};
   const all=herds.flat();
-  return {...fauna.stats(),sample,trees,cover:Math.round(100*grass/n),groups:herds.length,count:all.length,eating:all.filter(a=>a.feeding).length};
+  return {...fauna.stats(),ecology:ecology.stats(),sample,trees,cover:Math.round(100*grass/n),groups:herds.length,count:all.length,eating:all.filter(a=>a.feeding).length};
  }
  function strike(world:World,event:Strike){applyStrike(points,world,climate,base,event);update(world);}
  return {strike,fauna,snapshot,restore,update,tick,positions,stats,herds,climate,zones,forests,animals,get trees(){return trees;},get revision(){return revision;}};

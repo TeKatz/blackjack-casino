@@ -5,7 +5,7 @@ type Traits={size:number;speed:number;warmth:number};
 type Species=Traits & {parent:number;born:number;hunter:boolean;name:string};
 type Animal=Traits & {at:number;to:number;progress:number;heading:number;age:number;
  hunger:number;feeding:boolean;species:number;generation:number;cooldown:number};
-export const capacity=320;
+export const capacity=640;
 const roots=():Species[]=>[false,true].map(hunter=>({parent:-1,born:0,hunter,name:hunter?'Vesper':'Aurea',size:.5,speed:.5,warmth:.5}));
 
 export function evolution(points:Float32Array,links:number[][],climate:Float32Array){
@@ -35,7 +35,7 @@ export function evolution(points:Float32Array,links:number[][],climate:Float32Ar
    size:.32+random()*.36,speed:.32+random()*.36,warmth:.29+random()*.42};
  }
  function introduce(w:World,hunter:boolean){
-  if(herds.flat().length>capacity-6||herds.length>=36)return false;
+  if(herds.flat().length>capacity-6||herds.length>=64)return false;
   const prey=herds.filter(h=>!species[h[0].species].hunter);
   if(hunter&&!prey.length)return false;
   for(let k=0;k<1500;k++){
@@ -87,7 +87,7 @@ export function evolution(points:Float32Array,links:number[][],climate:Float32Ar
  // applies to the whole breeding group, never to an isolated newborn.
  function branch(group:Animal[]){
   const id=group[0].species,base=species[id];
-  if(species.length>=80||group.length<4||time-base.born<75||group.filter(a=>a.generation>=2).length<3)return;
+  if(species.length>=160||group.length<4||time-base.born<75||group.filter(a=>a.generation>=2).length<3)return;
   const mean=(key:keyof Traits)=>group.reduce((sum,a)=>sum+a[key],0)/group.length;
   const size=mean('size'),speed=mean('speed'),warmth=mean('warmth');
   if(Math.hypot(size-base.size,speed-base.speed,warmth-base.warmth)<.135)return;
@@ -192,10 +192,10 @@ export function evolution(points:Float32Array,links:number[][],climate:Float32Ar
  function restore(value:ReturnType<typeof save>){
   const {species:list,herds:groups}=value;
   const valid=(t:Traits)=>[t.size,t.warmth,t.speed].every(x=>Number.isFinite(x)&&x>=0&&x<=1);
-  if(!Array.isArray(list)||list.length<2||list.length>80||!list.every((s,i)=>valid(s)&&
+  if(!Array.isArray(list)||list.length<2||list.length>160||!list.every((s,i)=>valid(s)&&
    Number.isInteger(s.parent)&&s.parent>=-1&&s.parent<i&&typeof s.hunter==='boolean'&&
    typeof s.name==='string'&&s.name.length<=30&&Number.isFinite(s.born)))return false;
-  if(!Array.isArray(groups)||groups.length>36||groups.flat().length>capacity||!groups.every(h=>Array.isArray(h)&&h.length&&h.every(a=>
+  if(!Array.isArray(groups)||groups.length>64||groups.flat().length>capacity||!groups.every(h=>Array.isArray(h)&&h.length&&h.every(a=>
    valid(a)&&[a.at,a.to].every(i=>Number.isInteger(i)&&i>=0&&i<n)&&Number.isInteger(a.species)&&
    a.species===h[0].species&&!!list[a.species]&&typeof a.feeding==='boolean'&&
    [a.age,a.hunger,a.cooldown,a.heading,a.progress,a.generation].every(x=>Number.isFinite(x)&&Math.abs(x)<1e8))))return false;

@@ -1,3 +1,4 @@
+import {emptyEcology} from './ecosystem';
 import {Observatory} from './Observatory';
 import type {Selection} from './Observatory';
 import {Research} from './Research';
@@ -37,7 +38,7 @@ export default function LittleWorlds(props:Props){
 function Planet({language,start,motionEnabled,onBack}:Props & {start:Selection}){
  const de=language==='de',t=(a:string,b:string)=>de?a:b;
  const canvas=useRef<HTMLCanvasElement>(null),engine=useRef<ReturnType<typeof studio>|null>(null);
- const [status,setStatus]=useState<Status>({discovery:initial(start),automatic:false,life:{nodes:[],hunters:0,births:0,deaths:0,hunts:0,sample:null,trees:0,groups:0,cover:0,count:0,eating:0},minute:960,seed:273,land:42,sea:0,zoom:1,saved:false,undo:false,redo:false,spinning:false,failed:false});
+ const [status,setStatus]=useState<Status>({discovery:initial(start),automatic:false,life:{ecology:emptyEcology,nodes:[],hunters:0,births:0,deaths:0,hunts:0,sample:null,trees:0,groups:0,cover:0,count:0,eating:0},minute:960,seed:273,land:42,sea:0,zoom:1,saved:false,undo:false,redo:false,spinning:false,failed:false});
  const [tool,choose]=useState<Tool>('orbit'),[radius,size]=useState(.145),[power,strength]=useState(.58);
  const [hidden,hide]=useState(false),[seed,setSeed]=useState('');
  const dialog=useRef<HTMLDialogElement>(null);
@@ -116,7 +117,7 @@ function Planet({language,start,motionEnabled,onBack}:Props & {start:Selection})
    {toast&&<div className="lw-milestone" role="status">{toast}</div>}
    <header>
     <button onClick={()=>{engine.current?.save();onBack();}}><Icon path="M20 12H4m7-7-7 7 7 7"/> {t("Menü","Menu")}</button>
-    <div><small>{p.creative?t('KREATIV','CREATIVE'):t('ENTDECKUNG','DISCOVERY')}　/　1.0</small><h1>Little Worlds</h1></div>
+    <div><small>{p.creative?t('KREATIV','CREATIVE'):t('ENTDECKUNG','DISCOVERY')}　/　2.0</small><h1>Little Worlds</h1></div>
     <div className="lw-history">
      <button disabled={!status.undo} onClick={()=>engine.current?.history()} title="Ctrl + Z"><Icon path="M9 5 3 11l6 6M4 11h10q7 0 7 8"/>{t('Zurück','Undo')}</button>
      <button disabled={!status.redo} onClick={()=>engine.current?.history(true)} title="Ctrl + Y"><Icon path="m15 5 6 6-6 6m5-6H10q-7 0-7 8"/>{t('Vor','Redo')}</button>
@@ -175,6 +176,10 @@ function Planet({language,start,motionEnabled,onBack}:Props & {start:Selection})
       {t('Zur nächsten Herde','Next herd')}</button>
      {!life.groups&&<p>{t('Weidetiere brauchen zusammenhängendes, fruchtbares Land.','Grazers need connected fertile land.')}</p>}
      {(!speed||!motionEnabled)&&<button onClick={()=>engine.current?.advance()}>{t('Einzelschritt','Step simulation')}</button>}
+     <hr/><small>{t('Ökosystem','Ecosystem')}</small>
+     <dl>{[[t('Bodenfruchtbarkeit','Soil fertility'),life.ecology.soil+'%'],[t('Gräser','Grasses'),life.ecology.grass+'%'],[t('Gehölze','Woody plants'),life.ecology.forest+'%'],['Plankton',life.ecology.plankton],[t('Fische','Fish'),life.ecology.fish],[t('Meeresräuber','Marine predators'),life.ecology.marinePredators],[t('Pflanzenkrankheiten','Plant disease'),life.ecology.disease+'%'],[t('Erdzeitalter','Geological era'),life.ecology.era+1],[t('Fossilindex','Fossil index'),life.ecology.fossils]].map(([label,value])=><div key={label} style={{display:'contents'}}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+     <small>{t('Populationsgeschichte','Population history')}</small>
+     <svg viewBox="0 0 240 65" width="100%" aria-label={t('Marine Population','Marine population')}><polyline fill="none" stroke="#65c9e8" strokeWidth="2" points={life.ecology.history.map((h,i)=>i*240/Math.max(1,life.ecology.history.length-1)+','+(65-60*h.marine/Math.max(1,...life.ecology.history.map(v=>v.marine)))).join(' ')}/></svg>
      <hr/><small>{t('Karten','Maps')}</small>
      <div className="lw-tabs lw-weather">
       {(de?['Natur','Wärme','Feuchte','Pflanzen']:['Natural','Heat','Moisture','Plants']).map((name,i)=>
@@ -188,7 +193,7 @@ function Planet({language,start,motionEnabled,onBack}:Props & {start:Selection})
      </div>
 
     </div>:panel==='sky'?<div className="lw-sky">
-     <small>{t('Weltzeit','World time')}</small>
+     <small>{t('Weltzeit','World time')} · { (de?['Frühling','Sommer','Herbst','Winter']:['Spring','Summer','Autumn','Winter'])[life.ecology.season]}</small>
      <h2>{pad(Math.floor(status.minute/60))}:{pad(status.minute%60)}</h2>
      <input type="range" min="0" max="1439" value={status.minute} aria-label={t('Uhrzeit','Time of day')}
       onChange={e=>{setSpeed(0);engine.current?.setMinute(+e.target.value);}}/>
