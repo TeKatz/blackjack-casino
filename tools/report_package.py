@@ -9,6 +9,29 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 
+def verify_district(archive, root, folded):
+    library = root / "frontend/public/district/kenney"
+    prefix = "ModernFrontend/district/kenney/"
+    manifest = json.loads((library / "manifest.json").read_bytes())
+    live = set(json.loads(archive.read(prefix + "runtime.json")))
+    if not live:
+        raise ValueError("Empty district runtime inventory")
+    for pack in manifest["packs"]:
+        for model in pack["models"]:
+            key = f"kenney/{pack['pack']}/{model['id']}"
+            for field in ("obj", "mtl", "preview"):
+                relative = pack["pack"] + "/" + model[field]
+                path = prefix + relative
+                if key in live:
+                    if archive.read(path) != (library / relative).read_bytes():
+                        raise ValueError(f"District asset differs from source: {path}")
+                elif path.casefold() in folded:
+                    raise ValueError(f"Unused district asset in ZIP: {path}")
+            live.discard(key)
+    if live:
+        raise ValueError(f"Unknown district models: {sorted(live)}")
+
+
 def verify_artwork(archive, root=ROOT):
     """Validate the final ZIP, not just its pre-compression staging directory."""
     entries = json.loads((root / "frontend/shared-assets.json").read_text(encoding="utf-8"))
@@ -24,12 +47,20 @@ def verify_artwork(archive, root=ROOT):
         path = "ModernFrontend/" + entry["target"].removeprefix("frontend/public/")
         if path.casefold() in folded:
             raise ValueError(f"Retired duplicate artwork in ZIP: {path}")
+    reserve = tuple(json.loads((root / "frontend/reserve-art.json").read_bytes()))
+    if (root / "frontend/public/district/kenney").is_dir():
+        verify_district(archive, root, folded)
     checked = 0
     for entry in entries:
         target = entry["target"]
         if not target.startswith("frontend/public/"):
             continue
-        path = "ModernFrontend/" + target.removeprefix("frontend/public/")
+        relative = target.removeprefix("frontend/public/")
+        path = "ModernFrontend/" + relative
+        if relative.endswith(".png") and relative.startswith(reserve):
+            if path.casefold() in folded:
+                raise ValueError(f"Reserve artwork in ZIP: {path}")
+            continue
         expected = hashlib.sha256((root / entry["source"]).read_bytes()).digest()
         with archive.open(path) as stream:
             actual = hashlib.file_digest(stream, "sha256").digest()

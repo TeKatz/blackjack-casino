@@ -36,9 +36,11 @@ class PackageReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "frontend").mkdir()
+            (root / "frontend/reserve-art.json").write_text('["reserve/"]', encoding="utf-8")
             (root / "source.png").write_bytes(b"original")
             (root / "frontend/shared-assets.json").write_text(json.dumps([
-                {"source": "source.png", "target": "frontend/public/art/source.png"}
+                {"source": "source.png", "target": "frontend/public/art/source.png"},
+                {"source": "unused.png", "target": "frontend/public/reserve/unused.png"}
             ]), encoding="utf-8")
             (root / "frontend/retired-artwork.json").write_text(json.dumps([
                 {"source": "source.png", "target": "frontend/public/lobby/art/old.png"}
@@ -50,6 +52,7 @@ class PackageReportTests(unittest.TestCase):
                 (b"original", None, True),
                 (b"changed", None, False),
                 (b"original", old, False),
+                (b"original", "ModernFrontend/reserve/unused.png", False),
                 (b"original", path.upper(), False),
                 (b"original", "MidnightDescent/MidnightDescent.pck", False),
             ):

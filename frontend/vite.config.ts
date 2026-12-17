@@ -1,10 +1,27 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { bootStyle } from './bootStyle';
+import { BUILDINGS, MODELS } from './src/lobby/district/districtModel';
+import { VEHICLE_MODELS } from './src/lobby/district/districtTraffic';
 
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: 'district-runtime-models',
+      apply: 'build',
+      generateBundle() {
+        // Include catalog previews as well as models used by the renderer.
+        const models = [...BUILDINGS, ...MODELS, ...VEHICLE_MODELS]
+          .filter(model => model.pack.startsWith('kenney/'))
+          .map(model => model.pack + '/' + model.file);
+        this.emitFile({
+          type: 'asset',
+          fileName: 'district/kenney/runtime.json',
+          source: JSON.stringify([...new Set(models)].sort()),
+        });
+      },
+    },
     {
       name: 'inline-mode-boot-style',
       transformIndexHtml: {

@@ -48,9 +48,16 @@ try {
         Require-PackageFile "ModernFrontend/album/atlas/$($atlas.File)" $atlas.Sha256
     }
     $aliases = Get-Content (Join-Path $PSScriptRoot '../frontend/shared-assets.json') -Raw | ConvertFrom-Json
+    $reserve = Get-Content (Join-Path $PSScriptRoot '../frontend/reserve-art.json') -Raw | ConvertFrom-Json
     foreach ($alias in $aliases) {
         if (!$alias.target.StartsWith('frontend/public/')) { continue }
         $relative = $alias.target.Substring('frontend/public/'.Length)
+        if ($relative.EndsWith('.png') -and ($reserve | Where-Object { $relative.StartsWith($_) })) {
+            if (Test-Path -LiteralPath (Join-Path $app "ModernFrontend/$relative")) {
+                throw "Reserve artwork still packaged: $relative"
+            }
+            continue
+        }
         $original = Join-Path (Join-Path $PSScriptRoot '..') $alias.source
         Require-PackageFile "ModernFrontend/$relative" (Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash
     }
