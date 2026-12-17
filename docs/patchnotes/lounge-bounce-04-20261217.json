@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Eight new Bounce boards",
+      "titleDe": "Acht neue Bounce-Level",
+      "description": "Dev profiles can explore ten boards with live aiming guides, moving obstacles, wind, gravity and geysers. Level selection shows difficulty and gold targets.",
+      "descriptionDe": "Dev-Profile können zehn Spielfelder mit dynamischer Zielhilfe, beweglichen Hindernissen, Wind, Schwerkraft und Geysiren spielen. Die Levelauswahl zeigt Schwierigkeit und Goldziele."
+    }
+  ]
+}

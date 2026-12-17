@@ -22,15 +22,20 @@
 .bounce-stage aside div:not(.bounce-meter){min-height:4.2em}
 .bounce-stage .bounce-back{margin-top:.55em;background:#202e50;color:#d9edff;border:1px solid #5b7496}
 .bounce-stage .bounce-back:hover{background:#32476b}
-.bounce-menu{width:min(84vw,142vh);margin:4vh auto 0;color:#eaf8ff;font:clamp(16px,1vw,24px)/1.4 system-ui;text-align:center}
+.bounce-menu{width:min(94vw,176vh);margin:1vh auto 0;color:#eaf8ff;font:clamp(16px,1vw,24px)/1.4 system-ui;text-align:center}
 .bounce-menu small{color:#ffdc95;letter-spacing:.18em;font-size:.8em}
-.bounce-menu h1{font:italic bold 4.6em Georgia;margin:.04em 0;color:#ffdc95}
-.bounce-menu h2{font-size:1.15em;font-weight:500;margin:0 0 1.65em}
-.bounce-menu>div{display:grid;grid-template-columns:1fr 1fr;gap:2vw}
+.bounce-menu h1{font:italic bold 3em Georgia;margin:.04em 0;color:#ffdc95}
+.bounce-menu h2{font-size:1.15em;font-weight:500;margin:0 0 1em}
+.bounce-menu>div{display:grid;grid-template-columns:repeat(5,1fr);gap:1vw}
 .bounce-menu button{padding:0;overflow:hidden;border:1px solid #749bad;border-radius:20px;background:linear-gradient(125deg,#15294a,#121629);color:inherit;text-align:left;cursor:pointer;font:inherit;box-shadow:0 16px 36px #0005}
 .bounce-menu button:last-child{background:linear-gradient(125deg,#46233d,#181326);border-color:#ba8073}
 .bounce-menu button:is(:hover,:focus-visible){border-color:#ffda8b;box-shadow:0 0 0 2px #ffda8b,0 8px 36px #ffda8b29}
 .bounce-menu canvas{display:block;width:100%;height:auto}
-.bounce-menu span{display:block;margin:.7em 1em .2em;font:bold 1.6em Georgia}
+.bounce-menu span{display:block;margin:.7em 1em .2em;font:bold 1.2em Georgia}
 .bounce-menu i{float:right;color:#ffdb91}
-.bounce-menu p{margin:0 1.6em 1.35em;color:#d1dfed}
+.bounce-menu p{margin:0 1.25em .5em;font-size:.86em;min-height:2.8em;color:#d1dfed}
+
+.bounce-menu footer{padding:.8em 1.25em;border-top:1px solid #ffffff20;color:#ffdc95;font-size:.83em}
+.bounce-menu button{display:flex;flex-direction:column;align-items:stretch}
+.bounce-menu button footer{margin-top:auto}
+@media(max-width:1350px){.bounce-menu>div{grid-template-columns:repeat(3,1fr)}}
