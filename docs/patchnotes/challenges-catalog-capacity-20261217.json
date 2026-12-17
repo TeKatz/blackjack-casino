@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "Full challenge list",
+      "titleDe": "Vollständige Challenge-Liste",
+      "description": "Larger challenge lists can load again. Placeholder totals are hidden while loading.",
+      "descriptionDe": "Größere Challenge-Listen laden wieder. Während des Ladens bleiben Beispielzahlen ausgeblendet."
+    }
+  ]
+}

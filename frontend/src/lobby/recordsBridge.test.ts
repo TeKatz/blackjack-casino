@@ -1,6 +1,19 @@
 import {describe,it,expect} from 'vitest';
 import {isAlbum,isAlbumResult,previewAlbum} from './albumBridge';
 import {filterChallenges,isChallenges,isStatistics,isAccount,isPrestigeOutcome,isHistory,isVault,previewChallenges,previewStatistics,previewAccount,previewHistory,previewVault} from './recordsBridge';
+describe('Growing challenge catalogues',()=>{
+  it('accepts new categories and milestones while checking every entry',()=>{
+    const categories=Array.from({length:36},(_,i)=>i===35?'Bounce':'Game '+i);
+    const entries=Array.from({length:1020},(_,i)=>({
+      ...previewChallenges.entries[2],id:'challenge-'+i,category:categories[i%categories.length],
+    }));
+    const data={...previewChallenges,entries,categories,total:entries.length,complete:0,ready:0,readyCoins:0};
+    expect(isChallenges(data)).toBe(true);
+    expect(isChallenges({...data,total:1000})).toBe(false);
+    entries[1019].coinReward=-1;
+    expect(isChallenges(data)).toBe(false);
+  });
+});
 describe('Album bridge',()=>{
  it('rejects incomplete catalogues and forged pack receipts',()=>{
    expect(isAlbum(previewAlbum)).toBe(false);

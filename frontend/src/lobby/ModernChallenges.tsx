@@ -105,6 +105,12 @@ export function ModernChallenges({data,loaded,language,pending,onBack,onClaim,on
   const current=Math.min(page,maxPage);
   const shown=all.slice(current*pageSize,(current+1)*pageSize);
   const resetPage=()=>setPage(0);
+  if(!loaded)return <main className="record-page" aria-label="Challenges" aria-busy="true">
+    <div className="record-page-scroll">
+      <button className="shop-back" type="button" onClick={onBack}>‹ {de?'Zurück zur Lobby':'Back to lobby'}</button>
+      <p className="record-empty" role="status">{de?'Aufgaben werden geladen…':'Loading your challenges…'}</p>
+    </div>
+  </main>;
   return <main className="record-page" aria-label={de?'Challenges':'Challenges'}>
     <div className="record-page-scroll">
       <header className="record-hero challenge-hero">
@@ -188,7 +194,7 @@ export function ModernChallenges({data,loaded,language,pending,onBack,onClaim,on
       </section>
       <div className="record-list-head"><h2>{de?'Meilensteine':'Milestones'}</h2>
         <span>{all.length} {de?'Ergebnisse':'results'}</span></div>
-      {!loaded?<p className="record-empty" role="status">{de?'Aufgaben werden geladen…':'Loading your challenges…'}</p>:
+      {
       all.length===0?<p className="record-empty">{de?'Keine passenden Aufgaben gefunden.':'No challenges match those filters.'}</p>:
       <section className="record-challenge-grid">
         {shown.map(entry=><Card key={entry.id} entry={entry} de={de}

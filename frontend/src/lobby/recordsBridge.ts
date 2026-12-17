@@ -68,8 +68,8 @@ const count=(x:unknown):x is number=>num(x)&&Number.isSafeInteger(x);
 const pct=(x:unknown)=>num(x)&&x<=1;
 export function isChallenges(x:unknown):x is ChallengesSnapshot{
   if(!obj(x)||!count(x.total)||!count(x.complete)||!count(x.claimed)||!count(x.ready)
-    ||!count(x.readyCoins)||!Array.isArray(x.categories)||x.categories.length>35
-    ||!x.categories.every(str)||!Array.isArray(x.entries)||x.entries.length>1000
+    ||!count(x.readyCoins)||!Array.isArray(x.categories)||x.categories.length>128
+    ||!x.categories.every(str)||!Array.isArray(x.entries)||x.entries.length>4096
     ||x.total!==x.entries.length)return false;
   return x.entries.every((e:unknown)=>obj(e)&&str(e.id)&&/^[a-z0-9-]{1,80}$/.test(e.id)
     &&['name','description','category','progressLabel','goalLabel'].every(k=>str(e[k]))
