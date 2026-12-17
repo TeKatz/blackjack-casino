@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Bounce prototype",
+      "titleDe": "Bounce-Prototyp",
+      "description": "Developer profiles can play Bounce in the Chill Lounge. Hit gold targets and catch the ball for another shot.",
+      "descriptionDe": "Dev-Profile können Bounce in der Chill Lounge spielen. Triff goldene Ziele und fange die Kugel für einen weiteren Schuss."
+    }
+  ]
+}

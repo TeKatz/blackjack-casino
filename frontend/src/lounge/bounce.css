@@ -1,0 +1,13 @@
+.bounce-stage{display:flex;align-items:center;justify-content:center;gap:2vw;color:#e3f6ff;font:clamp(16px,1vw,22px)/1.45 system-ui}
+.bounce-board{position:relative;width:min(68vw,calc((100dvh - 140px)*1.263));border:2px solid #679ca8;border-radius:22px;box-shadow:0 12px 40px #0007;background:radial-gradient(ellipse at 50% 110%,#236579,transparent 70%),radial-gradient(circle,#779bc52b 1px,transparent 2px) 0 0/32px 32px,#0b1930}
+.bounce-board canvas{display:block;width:100%;cursor:crosshair;touch-action:none;border-radius:20px}
+.bounce-board strong{position:absolute;inset:40% 0 auto;text-align:center;padding:1em;background:#081527ed;color:#ffd483;font-size:2em}
+.bounce-stage aside{width:clamp(270px,20vw,430px);padding:1.6em;background:linear-gradient(145deg,#163247,#091726);border:1px solid #547783;border-radius:20px}
+.bounce-stage small{color:#92dded;letter-spacing:.18em;text-transform:uppercase}
+.bounce-stage h1{font:italic bold 3em Georgia;margin:0 0 .45em;color:#ffda8b}
+.bounce-stage b{display:block;font-size:2em}
+.bounce-stage p{border-bottom:1px solid #ffffff24;padding-bottom:.5em}
+.bounce-stage em{float:right;color:#ffd583;font-weight:bold}
+.bounce-stage aside div{margin:1em 0;color:#bed3e1;font-size:.94em}
+.bounce-stage button{background:#ffcf80;color:#14263b;border:0;border-radius:10px;padding:.7em;width:100%;font:inherit;font-weight:bold;cursor:pointer}
+.bounce-stage button:hover{background:#ffe5ad}

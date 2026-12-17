@@ -1,3 +1,4 @@
+import {BounceScreen} from './bounce';
 import {gameTitle} from '../gameIdentity';
 import {PuzzleStudioScreen} from './PuzzleStudioScreen';
 import {NonogramScreen} from './NonogramScreen';
@@ -52,9 +53,10 @@ import {galleryPage, galleryFormat, GALLERY_CAPACITY} from './livingGallery';
 type Language = 'de' | 'en';
 type Filter = 'all' | 'puzzles' | 'cards' | 'stories' | 'strategy' | 'development';
 type Localized = { en: string; de: string };
-type GalleryId = LoungeId | 'singularity' | 'billiards' | 'pinball';
+type GalleryId = LoungeId | 'singularity' | 'billiards' | 'pinball' | 'bounce';
 type GameInfo = { id: GalleryId; category: Exclude<Filter,'all'>; title: Localized; subtitle: Localized;
   description: Localized; icon: string; decoration: string; };
+const bounceGame:GameInfo={id:'bounce',category:'development',title:{en:'Bounce',de:'Bounce'},subtitle:{en:'Chase the perfect rebound',de:'Finde den perfekten Winkel'},description:{en:'Clear the golden targets and catch the ball for another shot.',de:'Triff alle goldenen Ziele und fange die Kugel für einen weiteren Schuss.'},icon:'●',decoration:'DEV · BOUNCE'};
 const singularityGame: GameInfo = {id:'singularity',category:'development',title:gameTitle('singularity'),subtitle:{en:'Consume an entire galaxy',de:'Verschlinge eine ganze Galaxie'},description:{en:'Grow a black hole by absorbing a finite galaxy of 10⁶⁰ mass units. Developer prototype.',de:'Lass ein Schwarzes Loch wachsen, indem du eine endliche Galaxie mit 10⁶⁰ Masseneinheiten absorbierst. Entwickler-Prototyp.'},icon:'◉',decoration:'DEV · GRAVITY · GROWTH'};
 const pinballGame:GameInfo={id:'pinball',category:'strategy',title:gameTitle('pinball'),subtitle:{en:'Keep the ball alive',de:'Halte die Kugel im Spiel'},description:{en:'Three unique machines with mechanical flippers, boosters, portals and stellar novas. Earn challenges and Lounge Mastery.',de:'Drei eigenständige Flipper mit Boostern, Portalen und Sternen-Novas. Sammle Challenges und Lounge Mastery.'},icon:'◉',decoration:'FLIP · REBOUND · MASTER'};
 const billiardsGame:GameInfo={id:'billiards',category:'strategy',title:gameTitle('billiards'),subtitle:{en:'The perfect angle',de:'Der perfekte Winkel'},description:{en:'Play 8-ball, 9-ball, free practice and 50 precision trickshots. Collect exclusive cues, tables and ball sets.',de:'Spiele 8-Ball, 9-Ball, freies Training und 50 präzise Trickshots. Sammle exklusive Queues, Tische und Kugelsets.'},icon:'⑧',decoration:'AIM · STRIKE · MASTER'};
@@ -280,6 +282,9 @@ function App() {
  const chessCommands=useChessCommands(snapshot?.chess??null,language);
  const jewelCommands=useJewelCommands(snapshot?.jewels??null,language,snapshot?.animationsEnabled??true,snapshot?.soundEnabled??true);
  const singularityKey=snapshot?.singularityProfileKey;
+ const [bounceProfile,setBounceProfile]=useState<string|null>(null);
+ const showingBounce=!!singularityKey&&bounceProfile===singularityKey&&!snapshot?.boardOnly;
+ useEffect(()=>{if(!singularityKey||snapshot?.boardOnly||bounceProfile!==singularityKey)setBounceProfile(null);},[singularityKey,snapshot?.boardOnly,bounceProfile]);
  const showingSingularity=singularityOpen&&!!singularityKey&&!snapshot?.boardOnly;
  const pinballKey=snapshot?.pinballProfileKey;
  const showingPinball=pinballOpen&&!!pinballKey&&!snapshot?.boardOnly;
@@ -287,10 +292,10 @@ function App() {
  const billiardsKey=snapshot?.billiardsProfileKey;
  const showingBilliards=billiardsOpen&&!!billiardsKey&&!snapshot?.boardOnly;
  useEffect(()=>{if(!billiardsKey||snapshot?.boardOnly)setBilliardsOpen(false);},[billiardsKey,snapshot?.boardOnly]);
- const showingOverview=!!snapshot&&!showingSingularity&&!showingBilliards&&!showingPinball&&!snapshot.jewels&&!snapshot.chess&&!snapshot.sudoku&&!snapshot.solitaire
+ const showingOverview=!!snapshot&&!showingBounce&&!showingSingularity&&!showingBilliards&&!showingPinball&&!snapshot.jewels&&!snapshot.chess&&!snapshot.sudoku&&!snapshot.solitaire
    &&!snapshot.wordSearch&&!snapshot.memory&&!snapshot.jigsaw&&!snapshot.adventure
    &&!snapshot.towerDefense&&!snapshot.minesweeper&&!snapshot.studio;
- const availableCatalog=useMemo(()=>{const regular=catalog.filter(game=>(game.id!=='billiards'||!!billiardsKey)&&(game.id!=='pinball'||!!pinballKey));return singularityKey&&!snapshot?.boardOnly?[...regular,singularityGame]:regular;},[billiardsKey,pinballKey,singularityKey,snapshot?.boardOnly]);
+ const availableCatalog=useMemo(()=>{const regular=catalog.filter(game=>(game.id!=='billiards'||!!billiardsKey)&&(game.id!=='pinball'||!!pinballKey));return singularityKey&&!snapshot?.boardOnly?[...regular,singularityGame,bounceGame]:regular;},[billiardsKey,pinballKey,singularityKey,snapshot?.boardOnly]);
  const effectiveFeatured=catalog.some(game=>game.id===featured)?featured:'chess';
  const effectiveFilter=filter==='development'&&!singularityKey?'all':filter;
  const filtered=useMemo(()=>availableCatalog.filter(game=>effectiveFilter==='all'||game.category===effectiveFilter),[effectiveFilter,availableCatalog]);
@@ -302,7 +307,12 @@ function App() {
    {id:'cards',name:t.cards},{id:'stories',name:t.stories},{id:'strategy',name:t.strategy},
    ...(singularityKey?[{id:'development' as const,name:language==='de'?'Entwicklung · DEV':'Development · DEV'}]:[]),
  ];
- function open(id:GalleryId) { if(id==='pinball'){if(showingOverview&&pinballKey&&!snapshot?.boardOnly&&!masteryOpen)setPinballOpen(true);return;} if(id==='billiards'){if(showingOverview&&billiardsKey&&!snapshot?.boardOnly&&!masteryOpen)setBilliardsOpen(true);return;} if(id==='singularity'){if(showingOverview&&singularityKey)setSingularityOpen(true);return;} if(snapshot && isLoungeId(id))sendLoungeCommand('lounge.open',id); }
+ function open(id:GalleryId) {
+   if(id==='bounce'){
+     if(showingOverview&&singularityKey&&!snapshot?.boardOnly&&!masteryOpen)setBounceProfile(singularityKey);
+     return;
+   }
+   if(id==='pinball'){if(showingOverview&&pinballKey&&!snapshot?.boardOnly&&!masteryOpen)setPinballOpen(true);return;} if(id==='billiards'){if(showingOverview&&billiardsKey&&!snapshot?.boardOnly&&!masteryOpen)setBilliardsOpen(true);return;} if(id==='singularity'){if(showingOverview&&singularityKey)setSingularityOpen(true);return;} if(snapshot && isLoungeId(id))sendLoungeCommand('lounge.open',id); }
  function studioCommand(intent:StudioIntent):boolean{
    // Use the last received native revision, not the last rendered revision.
    const latest=studioSnapshotRef.current;
@@ -360,7 +370,8 @@ function App() {
      <span className="chill-local">{t.version}</span>
      {masteryOpen&&showingOverview&&snapshot?.mastery&&<div className="mastery-header-balances"><span>{language==='de'?'Lifetime':'Lifetime'} <b>{snapshot.mastery.total.toLocaleString(language)} MP</b></span><span>{language==='de'?'Verfügbar':'Available'} <b>{snapshot.mastery.available.toLocaleString(language)} MP</b></span></div>}
      {masteryGain>0&&!showingOverview&&<span className="mastery-gain" role="status">✦ +{masteryGain.toLocaleString(language)} MP</span>}
-     {showingPinball ? <button className="chill-exit" onClick={()=>setPinballOpen(false)}>← Chill Lounge</button>
+     {showingBounce ? <button className="chill-exit" onClick={()=>setBounceProfile(null)}>← Chill Lounge</button>
+       : showingPinball ? <button className="chill-exit" onClick={()=>setPinballOpen(false)}>← Chill Lounge</button>
        : showingBilliards ? <button className="chill-exit" onClick={()=>setBilliardsOpen(false)}>← Chill Lounge</button>
        : showingSingularity ? <button className="chill-exit" onClick={()=>setSingularityOpen(false)}>← Chill Lounge</button>
        : snapshot?.jewels ? <button className="chill-exit" disabled={jewelCommands.pending} onClick={()=>jewelCommands.send(snapshot.jewels?.screen==='game'?'jewels.menu':'jewels.exit')}>{snapshot.jewels.screen==='game'?(language==='de'?'← Raumauswahl':'← Room selection'):'← Chill Lounge'}</button>
@@ -417,7 +428,8 @@ function App() {
        : <button className="chill-exit" onClick={()=>sendLoungeCommand('lounge.close')}>{t.back}</button>}
    </header>
    <div className="chill-content">
-    {showingPinball&&pinballKey ? <PinballScreen key={pinballKey} profileKey={pinballKey} nativeFacts={snapshot?.pinballFacts} masteryPoints={snapshot?.mastery?.games.find(g=>g.id==='pinball')?.points??0} language={language} soundEnabled={snapshot?.soundEnabled??true} animations={snapshot?.animationsEnabled??true} onExit={()=>setPinballOpen(false)}/>
+    {showingBounce ? <BounceScreen de={language==='de'} motion={snapshot?.animationsEnabled??true}/>
+      : showingPinball&&pinballKey ? <PinballScreen key={pinballKey} profileKey={pinballKey} nativeFacts={snapshot?.pinballFacts} masteryPoints={snapshot?.mastery?.games.find(g=>g.id==='pinball')?.points??0} language={language} soundEnabled={snapshot?.soundEnabled??true} animations={snapshot?.animationsEnabled??true} onExit={()=>setPinballOpen(false)}/>
       : showingBilliards&&billiardsKey ? <BilliardsScreen key={billiardsKey} profileKey={billiardsKey} nativeFacts={snapshot?.billiardsFacts} masteryPoints={snapshot?.mastery?.games.find(g=>g.id==='billiards')?.points??0} language={language} animations={snapshot?.animationsEnabled??true} soundEnabled={snapshot?.soundEnabled??true} onExit={()=>setBilliardsOpen(false)}/>
       : showingSingularity&&singularityKey ? <SingularityScreen key={singularityKey} profileKey={singularityKey} language={language} animations={snapshot?.animationsEnabled??true}/>
       : snapshot?.jewels ? <JewelsScreen key={snapshot.jewels.session} state={snapshot.jewels} language={language} commands={jewelCommands} animations={snapshot.animationsEnabled}/>
@@ -454,7 +466,7 @@ function App() {
        <div className="chill-hero-copy">
          <p className="chill-kicker">{t.kicker}</p>
          <h1 id="chill-title">{t.title}</h1>
-         <p className="chill-intro">{singularityKey?(language==='de'?'Fünfzehn Aktivitäten inklusive zweier Entwickler-Prototypen.':'Fifteen activities including two developer prototypes.'):t.intro}</p>
+         <p className="chill-intro">{singularityKey?availableCatalog.length+(language==='de'?' Aktivitäten inklusive zweier Entwickler-Prototypen.':' activities including two developer prototypes.'):t.intro}</p>
        </div>
        <button className="mastery-entry" type="button" disabled={!snapshot?.mastery} onClick={()=>setMasteryOpen(true)}>
          <span aria-hidden="true">✦</span><span><strong>Lounge Mastery</strong><small>{(snapshot?.mastery?.available??0).toLocaleString(language)} MP · {language==='de'?'Karriere & Umtausch':'Career & Exchange'}</small></span><span aria-hidden="true">→</span>
@@ -485,7 +497,7 @@ function App() {
            <em>{game.subtitle[language]}</em>
            <span className="chill-description">{game.description[language]}</span>
            <span className="chill-card-bottom">
-             <span>{game.id==='singularity'?(language==='de'?'DEV · Prototyp':'DEV · Prototype'):statusMap.get(game.id) || t.continued}</span>
+             <span>{game.category==='development'?(language==='de'?'DEV · Prototyp':'DEV · Prototype'):statusMap.get(game.id) || t.continued}</span>
              <b>{t.play} <span aria-hidden="true">→</span></b>
            </span>
          </span>
