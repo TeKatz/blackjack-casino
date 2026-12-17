@@ -31,3 +31,10 @@
 .legion-select strong{display:block;font:700 1.75em Georgia;margin:.72em 1em .33em}
 .legion-select strong span{float:right}
 .legion-select button small{margin-left:2.1em;color:#e3def1}
+.legion-select>div{grid-template-columns:repeat(4,minmax(0,1fr));width:94vw;gap:1.3vw;margin:7vh auto}
+.legion-select>div button:nth-child(2){background:#381c23;border-color:#c8794c}
+.legion-select>div button:nth-child(3){background:#11352d;border-color:#6ab572}
+.legion-select>div button:last-child{background:#24174b;border-color:#cf6be1}
+.legion-select strong{font-size:clamp(20px,1.56vw,40px)}
+.legion-select button small{display:block;margin-left:1.6vw}
+@media(max-width:1350px){.legion-select>div{grid-template-columns:1fr 1fr;width:min(86vw,98vh);margin:2vh auto}.legion-select{padding-top:4vh}}

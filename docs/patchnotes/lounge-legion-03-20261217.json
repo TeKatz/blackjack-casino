@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Legion adds two routes",
+      "titleDe": "Zwei neue Strecken für Midnight Legion",
+      "description": "Dev profiles can flank shield guards in Thornwood and dodge lasers and drones in Neon Heights. Ember Canyon has wider blade gaps, smaller enemy forces and more forgiving gates.",
+      "descriptionDe": "Dev-Profile können im Dornenhain Schildträger umgehen und im Neonhimmel Lasern und Drohnen ausweichen. Die Glutschlucht hat breitere Durchlässe, kleinere Gegnergruppen und mildere Tore."
+    }
+  ]
+}

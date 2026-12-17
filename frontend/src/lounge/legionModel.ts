@@ -1,4 +1,4 @@
-export type Stage={z:number;gates?:string[];enemy?:number;saw?:number;twin?:boolean;boss?:boolean};
+export type Stage={z:number;gates?:string[];enemy?:number;saw?:number;twin?:boolean;safe?:number;flank?:boolean;drone?:number;boss?:boolean};
 export const course:Stage[]=[
  {z:23,gates:['+32','×2','+16']},{z:51,gates:['×3','+75','×2']},
  {z:82,saw:1},{z:112,enemy:42},
@@ -11,24 +11,49 @@ export const course:Stage[]=[
 ];
 const canyon:Stage[]=[
  {z:26,gates:['×3','+18','+42']},{z:51,saw:2},
- {z:80,gates:['+90','×4','×2']},{z:112,enemy:85},
- {z:140,gates:['×3','+185','+120']},{z:172,saw:3,twin:true},
- {z:200,gates:['−60','÷2','−100']},{z:228,gates:['+245','×2','×3']},
- {z:258,enemy:315},{z:289,saw:4},
+ {z:80,gates:['+90','×4','×2']},{z:112,enemy:65},
+ {z:140,gates:['×3','+210','+120']},{z:172,saw:3,twin:true},
+ {z:200,gates:['−35','÷2','−100']},{z:228,gates:['+275','×2','×3']},
+ {z:258,enemy:215},{z:289,saw:4},
  {z:320,gates:['×4','+510','×2']},{z:347,saw:1,twin:true},
- {z:380,gates:['÷3','−140','÷2']},{z:415,enemy:460},
+ {z:380,gates:['÷3','−95','÷2']},{z:415,enemy:350},
  {z:446,gates:['+750','×3','×2']},{z:477,saw:5},
  {z:510,gates:['×2','+850','×3']},{z:542,saw:2,twin:true},
- {z:575,gates:['×2','−350','+600']},{z:615,enemy:2050,boss:true}
+ {z:575,gates:['×2','−350','+600']},{z:615,enemy:1825,boss:true}
+];
+const grove:Stage[]=[
+ {z:28,gates:['+44','×3','+25']},{z:58,safe:-10},{z:90,gates:['×2','+80','×4']},
+ {z:126,enemy:82,flank:true},{z:160,gates:['×3','+260','×2']},{z:192,safe:10},
+ {z:225,gates:['−60','÷2','−100']},{z:257,gates:['+200','×3','×2']},
+ {z:292,enemy:380,flank:true},{z:326,safe:0},{z:357,gates:['×2','+620','×3']},
+ {z:392,safe:-10},{z:424,gates:['÷2','−150','−260']},{z:460,enemy:425,flank:true},
+ {z:493,gates:['+850','×3','×2']},{z:526,safe:10},{z:558,gates:['×2','+440','×3']},
+ {z:594,safe:0},{z:627,gates:['+750','×2','−150']},{z:664,enemy:1900,boss:true,flank:true}
+];
+const grid:Stage[]=[
+ {z:26,gates:['+36','+60','×4']},{z:57,safe:10},{z:90,gates:['×4','×2','+125']},
+ {z:126,enemy:105,drone:-10},{z:158,gates:['+210','×4','×2']},{z:189,safe:-10},
+ {z:220,gates:['−50','÷2','−110']},{z:252,gates:['×3','+330','×2']},
+ {z:288,enemy:390,drone:0},{z:320,safe:10},{z:352,gates:['+520','×2','×3']},
+ {z:387,safe:0},{z:419,gates:['÷3','−175','−240']},{z:455,enemy:440,drone:10},
+ {z:487,gates:['×3','+950','×2']},{z:518,safe:-10},{z:552,gates:['+480','×3','×2']},
+ {z:585,safe:10},{z:620,enemy:850,drone:0},{z:652,gates:['×2','−300','+820']},
+ {z:685,safe:0},{z:719,gates:['+400','×2','×3']},{z:758,enemy:2450,drone:10,boss:true}
 ];
 export const levels=[
  {name:['Frostpass','Frost Pass'],stages:course,speed:9.5},
- {name:['Glutschlucht','Ember Canyon'],stages:canyon,speed:11},
+ {name:['Glutschlucht','Ember Canyon'],stages:canyon,speed:10.5},
+ {name:['Dornenhain','Thornwood'],stages:grove,speed:10.5},
+ {name:['Neonhimmel','Neon Heights'],stages:grid,speed:11.5},
 ];
+export function opening(stage:Stage,level:number,time:number){
+  const base=stage.safe??0;
+  return level===3?base+3*Math.sin(time*2.4+stage.z):base;
+}
 export function blades(s:Stage,t:number){
   if(!s.saw)return [];
   if(!s.twin)return [sawX(s.saw,t)];
-  const x=9+5*Math.sin(1.9*t+s.saw);
+  const x=9.6+3.6*Math.sin(1.9*t+s.saw);
   return [-x,x];
 }
 export const cap=5000;
@@ -90,11 +115,26 @@ function tick(g:Legion,dt:number){
   g.z=Math.min(stage.z,g.z+dt*route.speed);
   if(g.z<stage.z)return;
   if(stage.enemy){
-    g.foe=stage.enemy;g.attrition=0;g.phase='fight';return;
+    if(stage.drone!==undefined&&Math.abs(g.x-stage.drone)<6){
+      change(g,Math.floor(g.n*.7),'⚡');
+      if(!g.n)return;
+    }
+    const shield=stage.flank&&Math.abs(g.x)<=6;
+    g.foe=shield?stage.enemy*2:stage.enemy;g.attrition=0;g.phase='fight';return;
   }
   if(stage.gates){
     const gate=stage.gates[g.x<-6?0:g.x<6?1:2];
     change(g,applyGate(g.n,gate),gate);
+  }
+  if(stage.safe!==undefined){
+    const gapCenter=opening(stage,g.level,g.time);
+    const {cols,gap}=formation(g.n);
+    let loss=0;
+    for(let i=0;i<g.n;i++){
+      const x=g.x+(i%cols-(cols-1)/2)*gap;
+      if(Math.abs(x-gapCenter)>8.5)loss++;
+    }
+    change(g,g.n-loss,g.level===2?'♠':'ϟ',gapCenter);
   }
   if(stage.saw){
     const cutters=blades(stage,g.time);

@@ -3,24 +3,30 @@ import {advance,levels,fresh} from './legionModel';
 import {view} from './legionView';
 import './legion.css';
 
-function Landscape({hot}:{hot:boolean}){
- const id=hot?'ember':'frost';
+function Landscape({idNumber}:{idNumber:number}){
+ const hot=idNumber===1;
+ const forest=idNumber===2,neon=idNumber===3;
+ const id='route-'+idNumber;
  return <svg viewBox="0 0 640 290" aria-hidden="true">
    <defs><linearGradient id={id} x2="0" y2="1">
-     <stop stopColor={hot?'#53204b':'#103968'}/><stop offset="1" stopColor={hot?'#ff963b':'#80ebf3'}/>
+     <stop stopColor={forest?'#12384a':neon?'#151147':hot?'#53204b':'#103968'}/><stop offset="1" stopColor={forest?'#bbe578':neon?'#fc49ac':hot?'#ff963b':'#80ebf3'}/>
    </linearGradient></defs>
    <rect width="640" height="290" fill={'url(#'+id+')'}/>
    <circle cx="414" cy="111" r="67" fill={hot?'#ffd27c':'#d7ffff'}/>
    {[0,1].map(side=><g key={side} transform={side?'translate(640 0) scale(-1 1)':''}>
-     {hot?<path fill="#8f3640" d="M0 50H100V114H144V90H220V155H265V203H320V290H0Z"/>:
+     {forest?<path fill="#317653" d="M0 0H120L142 92L180 50L266 144L320 190V290H0Z"/>:
+      neon?<path fill="#23134e" d="M0 28H80V132H115V64H160V123H193V92H229V154H260V127H280V180H320V290H0Z"/>:
+      hot?<path fill="#8f3640" d="M0 50H100V114H144V90H220V155H265V203H320V290H0Z"/>:
        <><path fill="#567fba" d="M0 100L80 50L120 119L192 26L300 185H320V290H0Z"/>
        <path fill="#e1fcff" d="M140 93L192 26L245 104L199 77L184 94L169 77Z"/></>}
-     <path fill={hot?'#421f39':'#0d3654'} d="M0 135L174 163L320 181V290H0Z"/>
+     <path fill={forest?'#123f31':neon?'#301467':hot?'#421f39':'#0d3654'} d="M0 135L174 163L320 181V290H0Z"/>
      {Array.from({length:10},(_,i)=><g key={i} transform={'translate('+i*24+' '+(185+i*6)+') scale('+(1-i*.065)+')'}>
-       {hot?<path fill="#ff6827" d="M0 0L42 11L17 14L110 70L56 61Z"/>:
+       {forest?<><rect x="-7" y="-90" width="14" height="120" fill="#61372a"/><circle cy="-88" r="44" fill={i%2?'#438b39':'#77b741'}/></>:
+        neon?<rect x="2" y="-109" width="6" height="127" fill={i%2?'#ff3293':'#41fff2'}/>:
+        hot?<path fill="#ff6827" d="M0 0L42 11L17 14L110 70L56 61Z"/>:
        <path fill="#135268" d="M0 -128L-26 -80H-14L-41 -25H-28L-50 13H50L28 -25H41L14 -80H26Z"/>}
      </g>)}
-     <path fill={hot?'#c16b4c':'#89bad1'} d="M291 177H321V290H92Z"/>
+     <path fill={forest?'#b8a162':neon?'#411d7a':hot?'#c16b4c':'#89bad1'} d="M291 177H321V290H92Z"/>
      <path fill="#ffdfa1" d="M288 177H294L115 290H85Z"/>
    </g>)}
    {Array.from({length:35},(_,i)=><circle key={i} cx={320+(i%7-3)*(8+Math.floor(i/7)*5)}
@@ -88,13 +94,13 @@ export function LegionScreen({de,motion,exit}:{de:boolean;motion:boolean;exit:()
    <canvas ref={surface}/><canvas ref={labels}/>
    {ready&&!error?<div className="legion-select">
      <button onClick={exit}>← Chill Lounge</button>
-     <small>CHILL LOUNGE　 /　 DEV　 /　 0.2</small>
+     <small>CHILL LOUNGE　 /　 DEV　 /　 0.3</small>
      <h1>Midnight <span>Legion</span></h1>
      <h2>{de?'Wähle deine Route':'Choose your route'}</h2>
      <div>{levels.map((level,i)=><button key={i} onClick={()=>start(i)}>
-       <Landscape hot={i===1}/>
+       <Landscape idNumber={i}/>
        <strong>0{i+1}　{level.name[de?0:1]} <span>→</span></strong>
-       <small>{level.stages[level.stages.length-1].z} m　·　{i?(de?'Schwer · Doppelsägen':'Hard · Twin blades'):(de?'Normal · Einzelsägen':'Normal · Single blades')}</small>
+       <small>{level.stages[level.stages.length-1].z} m　·　{(de?['Einzelsägen','Doppelsägen','Dornen & Schildträger','Laser & Drohnen']:['Blades','Twin blades','Thorns & guards','Lasers & drones'])[i]}</small>
      </button>)}</div>
      <p>{de?'Maus oder A / D zum Steuern · Die Mitte deiner Truppe bestimmt das Tor · Esc für Pause':'Mouse or A / D to steer · The center of your army selects the gate · Esc to pause'}</p>
    </div>:<>
@@ -110,7 +116,10 @@ export function LegionScreen({de,motion,exit}:{de:boolean;motion:boolean;exit:()
    {playing&&!hud.paused&&<footer>
      {hud.phase==='fight'?(de?'Gegner':'Enemies')+' · '+hud.foe:stage?.gates?
        stage.gates.map((gate,i)=><b key={i} data-active={i===(hud.x<-6?0:hud.x<6?1:2)}>{gate}</b>):
-       stage?.twin?(de?'Doppelsäge':'Twin blades'):stage?.saw?(de?'Säge ausweichen':'Dodge the blade'):(de?'Gegner':'Enemies')+' · '+stage?.enemy}
+       stage?.safe!==undefined?(de?'Durch die grüne Lücke':'Aim for the green gap'):
+       stage?.flank?(de?'Schildwall · Außen angreifen!':'Shield wall · Attack from the sides!'):
+       stage?.drone!==undefined?(de?'Drohnen · Rot meiden (−30 %)':'Drones · Avoid red (−30%)'):
+       stage?.twin?(de?'Doppelsäge · Mitte ansteuern':'Twin blades · Aim for the center'):stage?.saw?(de?'Säge ausweichen':'Dodge the blade'):(de?'Gegner':'Enemies')+' · '+stage?.enemy}
    </footer>}
    {(!playing||hud.paused||error)&&<div className="legion-overlay"><article>
      <small>0{hud.level+1}　/　{route.name[de?0:1]}　·　DEV</small>
