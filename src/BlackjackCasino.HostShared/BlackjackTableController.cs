@@ -65,6 +65,20 @@ internal sealed class BlackjackTableController
         NormalizeBet();
     }
 
+    internal AppPreferences CapturePreferences(AppPreferences preferences) =>
+        preferences with
+        {
+            Bankroll = Session.Bankroll,
+            SelectedBet = this.SelectedBet,
+            PlayMode = this.PlayMode,
+            AiSeatCount = this.AiSeatCount,
+            TablePreset = this.CurrentPreset,
+            CustomRules = this.CustomRules with { },
+            Theme = this.Theme,
+            SoundEnabled = this.SoundEnabled,
+            AnimationsEnabled = this.AnimationsEnabled,
+        };
+
     internal void NormalizeBet()
     {
         decimal ceiling = Math.Min(Session.Bankroll, CurrentRules.MaximumBet);

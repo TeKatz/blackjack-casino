@@ -7,6 +7,7 @@ public sealed class AudioOverhaulTests
     [Theory]
     [InlineData("Manor", "midnight-manor.mp3")]
     [InlineData("ChillLounge", "chill-lounge.mp3")]
+    [InlineData("ChillLoungeActivity", "chill-lounge.mp3")]
     [InlineData("Lobby", "lobby.mp3")]
     [InlineData("DiceLounge", "midnight-dice.mp3")]
     public void UserSelectedMusicMapsToItsRequestedArea(string trackName, string fileName)
@@ -20,7 +21,6 @@ public sealed class AudioOverhaulTests
     {
         Assert.Null(LicensedSoundtracks.FileName(Soundtrack.Blackjack));
         Assert.Null(LicensedSoundtracks.FileName(Soundtrack.Reels));
-        Assert.Null(LicensedSoundtracks.FileName(Soundtrack.ChillLoungeActivity));
         Assert.Null(LicensedSoundtracks.FileName(Soundtrack.Adventure));
         Assert.Equal(CasinoMusicSynthesis.Build(Soundtrack.Blackjack).Frames,
             CasinoMusicSynthesis.Build(Soundtrack.Lobby).Frames);

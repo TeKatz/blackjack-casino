@@ -15,11 +15,15 @@ public sealed class CasinoHostPreferencesTests
             MusicVolume = 0.17,
             Language = UiLanguagePreference.German,
             ShowEmpireBalance = false,
+            UpdateChannel = UpdateChannel.Development,
+            WindowWidth = 1440,
+            WindowHeight = 900,
+            WindowMaximized = true,
         };
         var blackjack = new BlackjackTableController(original) { SelectedBet = 900m };
 
-        AppPreferences saved = CasinoHostPreferences.Capture(
-            original, blackjack, null, UpdateChannel.Development, 1440, 900, true);
+        blackjack.NormalizeBet();
+        AppPreferences saved = blackjack.CapturePreferences(original);
 
         Assert.Equal(500m, saved.Bankroll);
         Assert.Equal(500m, saved.SelectedBet);
@@ -34,6 +38,7 @@ public sealed class CasinoHostPreferencesTests
 
         // Snapshotting must not mutate the original configuration or game state.
         Assert.Equal(250m, original.SelectedBet);
-        Assert.Equal(900m, blackjack.SelectedBet);
+        Assert.Equal(500m, blackjack.SelectedBet);
+        Assert.NotSame(blackjack.CustomRules, saved.CustomRules);
     }
 }

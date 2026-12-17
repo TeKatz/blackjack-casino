@@ -1,3 +1,4 @@
+import {symbols} from './bridge';
 import type {NeonSpin} from './bridge';
 
 /** Presentation is derived from the host receipt. It never invents a bonus or payout. */
@@ -46,4 +47,24 @@ export function impactColor(kind:NeonImpactKind):number{
     case 'wild': return 0xf77cf0;
     default: return 0x42eaff;
   }
+}
+
+export function winCells(result:NeonSpin|null,finished:boolean):Set<number>{
+ const out=new Set<number>();
+ if(!finished||!result)return out;
+ const s=result.finalGrid;
+ for(const symbol of symbols.slice(0,5)){
+   let count=0;
+   for(let reel=0;reel<5;reel++){
+     const matches=[0,1,2,3].map(row=>row*5+reel).filter(index=>s[index]===symbol||s[index]==='Wild');
+     if(matches.length===0)break;
+     count++;
+   }
+   if(count>=3)for(let reel=0;reel<count;reel++)
+     for(let row=0;row<4;row++){
+       const index=row*5+reel;
+       if(s[index]===symbol||s[index]==='Wild')out.add(index);
+     }
+ }
+ return out;
 }

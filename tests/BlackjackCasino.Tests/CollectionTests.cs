@@ -385,23 +385,6 @@ public sealed class CollectionTests
         Assert.Null(profile.Collection.PendingOpening);
     }
 
-    [Fact]
-    public void AudioCuesAreFiniteBoundedAndScaleWithRarity()
-    {
-        foreach (bool opening in new[] { false, true })
-        {
-            int previous = 0;
-            foreach (CollectionRarity rarity in Enum.GetValues<CollectionRarity>())
-            {
-                AudioClip clip = CollectionSoundSynthesis.Build(rarity, opening);
-                Assert.True(clip.Frames > previous);
-                Assert.Contains(clip.Samples, s => Math.Abs(s) > .001f);
-                Assert.All(clip.Samples, s => Assert.True(float.IsFinite(s) && Math.Abs(s) <= .5f));
-                previous = clip.Frames;
-            }
-        }
-    }
-
     private static PlayerProfileState Reload(PlayerProfileState profile)
     {
         var reloaded = JsonSerializer.Deserialize<PlayerProfileState>(JsonSerializer.Serialize(profile))!;

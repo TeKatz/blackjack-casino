@@ -99,17 +99,8 @@ internal sealed class NativeHostAudio : IDisposable
 
     private bool TryPlayLicensed(Soundtrack track, double gain)
     {
-        string? file = track switch
-        {
-            Soundtrack.Manor => "midnight-manor.mp3",
-            Soundtrack.Lobby => "lobby.mp3",
-            Soundtrack.DiceLounge => "midnight-dice.mp3",
-            Soundtrack.ChillLounge or Soundtrack.ChillLoungeActivity => "chill-lounge.mp3",
-            _ => null,
-        };
-        if (file is null) return false;
-        string path = Path.Combine(AppContext.BaseDirectory, "Music", "Licensed", file);
-        if (!File.Exists(path) || path.Contains('"')) return false;
+        string? path = LicensedSoundtracks.ExistingPath(track);
+        if (path is null || path.Contains('"')) return false;
         string alias = "blackjack_native_music";
         if (MciSendString("open \"" + path + "\" type mpegvideo alias " + alias,
                 IntPtr.Zero, 0, IntPtr.Zero) != 0) return false;

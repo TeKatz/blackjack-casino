@@ -19,17 +19,8 @@ internal sealed partial class NativeCasinoRuntime
         // not overwrite either mirror with stale in-memory state before restart.
         if (disposed || ManorRequiresRestart || rouletteRequiresRestart || loungeRequiresRestart || scratchcardRequiresRestart) return;
         table.NormalizeBet();
-        Preferences = Preferences with
+        Preferences = table.CapturePreferences(Preferences) with
         {
-            Bankroll = Bankroll,
-            SelectedBet = table.SelectedBet,
-            PlayMode = table.PlayMode,
-            AiSeatCount = table.AiSeatCount,
-            TablePreset = table.CurrentPreset,
-            CustomRules = table.CustomRules with { },
-            Theme = table.Theme,
-            SoundEnabled = table.SoundEnabled,
-            AnimationsEnabled = table.AnimationsEnabled,
             SlotBet = reelsBet,
             NeonVaultBet = neonBet,
             NineLivesBet = nineBet,

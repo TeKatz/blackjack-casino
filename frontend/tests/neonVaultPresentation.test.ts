@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import type {NeonSpin} from '../src/neonVault/bridge';
-import {neonImpact,isImpactful,impactColor} from '../src/neonVault/presentation';
+import {winCells,neonImpact,isImpactful,impactColor} from '../src/neonVault/presentation';
 
 const plain:NeonSpin={
  id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',bet:'100',stake:'100',
@@ -16,6 +16,16 @@ const plain:NeonSpin={
  playerXp:20,seasonXp:15,levelUp:false,
 };
 describe('Neon Vault cabinet reactions',()=>{
+ it('highlights all matching cells only after settlement and stops at a broken way',()=>{
+  const finalGrid:NeonSpin['finalGrid']=Array(20).fill('Scatter');
+  finalGrid[0]='Pulse';finalGrid[5]='Pulse';finalGrid[6]='Wild';finalGrid[12]='Pulse';finalGrid[14]='Pulse';
+  const spin={...plain,finalGrid};
+  const before=finalGrid.slice();
+  expect(winCells(spin,false).size).toBe(0);
+  expect(winCells(spin,true)).toEqual(new Set([0,5,6,12]));
+  expect(finalGrid).toEqual(before);
+  expect(winCells({...plain,finalGrid:Array(20).fill('VaultKey')},true).size).toBe(0);
+ });
  it('does not invent wins, jackpot or warnings for a normal result',()=>{
   expect(neonImpact(plain)).toMatchObject({kind:'idle',winTier:'none',alarm:false});
   expect(isImpactful(neonImpact(plain))).toBe(false);

@@ -12,6 +12,13 @@ describe('editorial home',()=>{
   expect(selected.resume.map(m=>m.id)).toEqual(['blackjack','roulette','midnight-reels']);
   expect(selected.featured.every(m=>m.enabled)).toBe(true);
   expect(selected.relaxed.map(m=>m.id)).toEqual(['chill-lounge']);
+  const campaign={...districtLobbyMode('en'),id:'midnight-gambit',enabled:true};
+  const pool=[...modes.filter(m=>m.id!==campaign.id),campaign];
+  const saved=selectEditorialModes(pool,['blackjack','unknown',campaign.id],true);
+  expect(saved.resume.map(m=>m.id)).toEqual([campaign.id,'blackjack']);
+  const disabled=selectEditorialModes(pool.map(m=>m.id===campaign.id?{...m,enabled:false}:m),[],true);
+  expect(disabled.resume).toEqual([]);
+  expect(disabled.featured.some(m=>m.id===campaign.id)).toBe(false);
   const worlds={...districtLobbyMode('en'),id:'little-worlds' as const};
   const picks=selectEditorialModes([...modes,worlds],[],false);
   expect(picks.featured.map(m=>m.id)).toEqual(expect.arrayContaining(['midnight-district','little-worlds']));

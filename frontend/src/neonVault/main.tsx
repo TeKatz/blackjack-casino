@@ -1,14 +1,14 @@
 import {finishModeBoot} from '../boot/finishModeBoot';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {listenNeon,sendNeonIntent,symbols} from './bridge';
-import type {NeonIntent,NeonSnapshot,NeonSpin,NeonSymbol} from './bridge';
+import {listenNeon,sendNeonIntent} from './bridge';
+import type {NeonIntent,NeonSnapshot,NeonSymbol} from './bridge';
 import {SymbolArt} from './Symbols';
 import {ReelStage} from './ReelStage';
 import {featureRevealDuration,reelAfterglowDuration} from './reelMotion';
 import type {ReelSpeed} from './reelMotion';
 import {VaultAmbient} from './Ambient';
-import {neonImpact,isImpactful} from './presentation';
+import {winCells,neonImpact,isImpactful} from './presentation';
 import type {NeonImpact} from './presentation';
 import './neonVault.css';
 import './neonVaultEnhancements.css';
@@ -74,25 +74,6 @@ const words={
    scatter:'SCATTER-AUSZAHLUNG',waysWin:'WEGE-AUSZAHLUNG',extra:'BONUS & JACKPOT',loading:'Sichere Verbindung zum Vault wird hergestellt…'},
 };
 type Banner={key:string;label:string};
-function winCells(result:NeonSpin|null):Set<number>{
- const out=new Set<number>();
- if(!result)return out;
- const s=result.finalGrid;
- for(const symbol of symbols.slice(0,5)){
-   let count=0;
-   for(let reel=0;reel<5;reel++){
-     const matches=[0,1,2,3].map(row=>row*5+reel).filter(index=>s[index]===symbol||s[index]==='Wild');
-     if(matches.length===0)break;
-     count++;
-   }
-   if(count>=3)for(let reel=0;reel<count;reel++)
-     for(let row=0;row<4;row++){
-       const index=row*5+reel;
-       if(s[index]===symbol||s[index]==='Wild')out.add(index);
-     }
- }
- return out;
-}
 function VaultApp(){
  const [snapshot,setSnapshot]=useState<NeonSnapshot|null>(null);
  const [pending,setPending]=useState<string|null>(null);
@@ -258,7 +239,7 @@ function VaultApp(){
    const t=setTimeout(()=>{setAuto(n=>n===-1?-1:Math.max(0,n-1));intent({action:'spin'});},speed==='turbo'?110:speed==='fast'?240:480);
    return()=>clearTimeout(t);
  },[auto,pending,animating,uncertain,snapshot?.state.canSpin,result?.id,intent,speed]);
- const winning=useMemo(()=>finished?winCells(result):new Set<number>(),[finished,result?.id]);
+ const winning=useMemo(()=>winCells(result,finished),[finished,result?.id]);
  if(!snapshot)return <div className="vault-loading"><div className="vault-loading-diamond">◇</div>
    <h1>NEON VAULT</h1><p>{words.en.loading}</p></div>;
  const s=snapshot.state,t=words[s.language];

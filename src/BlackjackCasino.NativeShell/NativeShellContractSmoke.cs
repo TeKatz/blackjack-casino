@@ -57,6 +57,7 @@ internal static class NativeShellContractSmoke
             if (NativeHostAudio.TrackFor(null) != Soundtrack.Lobby
                 || NativeHostAudio.TrackFor("midnight-dice") != Soundtrack.DiceLounge
                 || NativeHostAudio.TrackFor("chill-lounge") != Soundtrack.ChillLounge
+                || NativeHostAudio.TrackFor("midnight-merge") != Soundtrack.ChillLoungeActivity
                 || NativeHostAudio.TrackFor("midnight-manor") != Soundtrack.Manor)
                 throw new InvalidOperationException("WPF-free native music routes are incomplete.");
 

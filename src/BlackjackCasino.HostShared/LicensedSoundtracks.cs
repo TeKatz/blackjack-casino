@@ -8,7 +8,7 @@ internal static class LicensedSoundtracks
     internal static string? FileName(Soundtrack soundtrack) => soundtrack switch
     {
         Soundtrack.Manor => "midnight-manor.mp3",
-        Soundtrack.ChillLounge => "chill-lounge.mp3",
+        Soundtrack.ChillLounge or Soundtrack.ChillLoungeActivity => "chill-lounge.mp3",
         Soundtrack.Lobby => "lobby.mp3",
         Soundtrack.DiceLounge => "midnight-dice.mp3",
         _ => null,

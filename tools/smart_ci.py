@@ -76,10 +76,10 @@ FRONT_TEST_OWNERS = {
     "frontend/src/lobby/district/districtEconomy.test.ts": "district",
     # Lobby-only presentation; production lobby changes still fail open to full.
     **{"frontend/src/lobby/" + name: "lobby-ui" for name in (
-        "GamePreviewPresentation.test.tsx", "LobbyHero.test.tsx",
+        "LobbyHero.test.tsx",
         "LobbyModeArt.test.tsx", "ModeScenes.test.ts", "NavIcon.test.tsx",
         "PremiumTileLayers.test.tsx", "heroResolution.test.tsx",
-        "LobbyDashboard.test.tsx", "EditorialHome.test.tsx",
+        "EditorialHome.test.tsx",
     )},
 }
 # These games implement their simulation entirely in the browser. Their native

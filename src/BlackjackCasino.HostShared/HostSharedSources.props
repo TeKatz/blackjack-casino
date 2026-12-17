@@ -38,6 +38,10 @@
     </Compile>
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell' Or '$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">
+    <Compile Include="$(MSBuildThisFileDirectory)LicensedSoundtracks.cs">
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/LicensedSoundtracks.cs</Link>
+      <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Audio/LicensedSoundtracks.cs</Link>
+    </Compile>
     <Compile Include="$(MSBuildThisFileDirectory)AppPreferences.cs">
       <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.NativeShell'">Shared/AppPreferences.cs</Link>
       <Link Condition="'$(MSBuildProjectName)' == 'BlackjackCasino.Tests'">Persistence/AppPreferences.cs</Link>
