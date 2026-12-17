@@ -1,14 +1,43 @@
 import {useEffect,useRef,useState} from 'react';
-import {advance,course,finish,fresh} from './legionModel';
+import {advance,levels,fresh} from './legionModel';
 import {view} from './legionView';
 import './legion.css';
+
+function Landscape({hot}:{hot:boolean}){
+ const id=hot?'ember':'frost';
+ return <svg viewBox="0 0 640 290" aria-hidden="true">
+   <defs><linearGradient id={id} x2="0" y2="1">
+     <stop stopColor={hot?'#53204b':'#103968'}/><stop offset="1" stopColor={hot?'#ff963b':'#80ebf3'}/>
+   </linearGradient></defs>
+   <rect width="640" height="290" fill={'url(#'+id+')'}/>
+   <circle cx="414" cy="111" r="67" fill={hot?'#ffd27c':'#d7ffff'}/>
+   {[0,1].map(side=><g key={side} transform={side?'translate(640 0) scale(-1 1)':''}>
+     {hot?<path fill="#8f3640" d="M0 50H100V114H144V90H220V155H265V203H320V290H0Z"/>:
+       <><path fill="#567fba" d="M0 100L80 50L120 119L192 26L300 185H320V290H0Z"/>
+       <path fill="#e1fcff" d="M140 93L192 26L245 104L199 77L184 94L169 77Z"/></>}
+     <path fill={hot?'#421f39':'#0d3654'} d="M0 135L174 163L320 181V290H0Z"/>
+     {Array.from({length:10},(_,i)=><g key={i} transform={'translate('+i*24+' '+(185+i*6)+') scale('+(1-i*.065)+')'}>
+       {hot?<path fill="#ff6827" d="M0 0L42 11L17 14L110 70L56 61Z"/>:
+       <path fill="#135268" d="M0 -128L-26 -80H-14L-41 -25H-28L-50 13H50L28 -25H41L14 -80H26Z"/>}
+     </g>)}
+     <path fill={hot?'#c16b4c':'#89bad1'} d="M291 177H321V290H92Z"/>
+     <path fill="#ffdfa1" d="M288 177H294L115 290H85Z"/>
+   </g>)}
+   {Array.from({length:35},(_,i)=><circle key={i} cx={320+(i%7-3)*(8+Math.floor(i/7)*5)}
+     cy={188+Math.floor(i/7)*16} r={3+Math.floor(i/7)*1.6} fill={i<14?'#df243d':'#144fe5'} stroke="#eafaff"/>)}
+ </svg>;
+}
 
 export function LegionScreen({de,motion,exit}:{de:boolean;motion:boolean;exit:()=>void}){
  const surface=useRef<HTMLCanvasElement>(null),labels=useRef<HTMLCanvasElement>(null);
  const ref=useRef(fresh());
  const [hud,update]=useState({...ref.current,fps:0});
  const [error,setError]=useState(false);
- const start=()=>{ref.current={...fresh(),phase:'run'};};
+ function start(level=hud.level){
+   ref.current={...fresh(level),phase:'run'};
+   update({...ref.current,fps:0});
+ }
+ const menu=()=>{ref.current=fresh();update({...ref.current,fps:0});};
  useEffect(()=>{
    const canvas=surface.current!;
    let scene:ReturnType<typeof view>;
@@ -21,7 +50,7 @@ export function LegionScreen({de,motion,exit}:{de:boolean;motion:boolean;exit:()
    }
    function key(e:KeyboardEvent){
      if(e.type==='keyup'){keys.delete(e.code);return;}
-     if(e.code==='Escape'&&!e.repeat)ref.current.paused=!ref.current.paused;
+     if(e.code==='Escape'&&!e.repeat&&['run','fight'].includes(ref.current.phase))ref.current.paused=!ref.current.paused;
      if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code)){
        keys.add(e.code);e.preventDefault();
      }
@@ -40,8 +69,8 @@ export function LegionScreen({de,motion,exit}:{de:boolean;motion:boolean;exit:()
      if(now-tick>=500){fps=Math.round(frames*1000/(now-tick));tick=now;frames=0;}
      const direction=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
      advance(g,dt,direction);
-     if(!g.paused||!paint)scene.render(g,motion);
-     if(now-paint>60){update({...g,fps});paint=now;}
+     if(g.phase!=='ready'&&(!g.paused||!paint))scene.render(g,motion);
+     if(g.phase!=='ready'&&now-paint>60){update({...g,fps});paint=now;}
      id=requestAnimationFrame(frame);
    }
    id=requestAnimationFrame(frame);
@@ -52,14 +81,27 @@ export function LegionScreen({de,motion,exit}:{de:boolean;motion:boolean;exit:()
    };
  },[motion]);
  const playing=hud.phase==='run'||hud.phase==='fight';
+ const route=levels[hud.level],course=route.stages,finish=course[course.length-1].z;
  const stage=course[hud.index];
  const ready=hud.phase==='ready';
  return <section className="legion">
    <canvas ref={surface}/><canvas ref={labels}/>
+   {ready&&!error?<div className="legion-select">
+     <button onClick={exit}>← Chill Lounge</button>
+     <small>CHILL LOUNGE　 /　 DEV　 /　 0.2</small>
+     <h1>Midnight <span>Legion</span></h1>
+     <h2>{de?'Wähle deine Route':'Choose your route'}</h2>
+     <div>{levels.map((level,i)=><button key={i} onClick={()=>start(i)}>
+       <Landscape hot={i===1}/>
+       <strong>0{i+1}　{level.name[de?0:1]} <span>→</span></strong>
+       <small>{level.stages[level.stages.length-1].z} m　·　{i?(de?'Schwer · Doppelsägen':'Hard · Twin blades'):(de?'Normal · Einzelsägen':'Normal · Single blades')}</small>
+     </button>)}</div>
+     <p>{de?'Maus oder A / D zum Steuern · Die Mitte deiner Truppe bestimmt das Tor · Esc für Pause':'Mouse or A / D to steer · The center of your army selects the gate · Esc to pause'}</p>
+   </div>:<>
    <header>
      <button onClick={exit}>← Chill Lounge</button>
      <strong>MIDNIGHT <span>LEGION</span></strong>
-     <div><small>{de?'Frostpass':'Frost Pass'} · {Math.floor(hud.z)} / {finish} m</small>
+     <div><small>{route.name[de?0:1]} · {Math.floor(hud.z)} / {finish} m</small>
        <progress max={finish} value={hud.z}/></div>
      <b>{hud.n} ⚑</b>
      <small>DEV · {hud.fps} FPS</small>
@@ -68,16 +110,18 @@ export function LegionScreen({de,motion,exit}:{de:boolean;motion:boolean;exit:()
    {playing&&!hud.paused&&<footer>
      {hud.phase==='fight'?(de?'Gegner':'Enemies')+' · '+hud.foe:stage?.gates?
        stage.gates.map((gate,i)=><b key={i} data-active={i===(hud.x<-6?0:hud.x<6?1:2)}>{gate}</b>):
-       stage?.saw?(de?'Säge ausweichen':'Dodge the blade'):(de?'Gegner':'Enemies')+' · '+stage?.enemy}
+       stage?.twin?(de?'Doppelsäge':'Twin blades'):stage?.saw?(de?'Säge ausweichen':'Dodge the blade'):(de?'Gegner':'Enemies')+' · '+stage?.enemy}
    </footer>}
    {(!playing||hud.paused||error)&&<div className="legion-overlay"><article>
-     <small>01　/　{de?'FROSTPASS':'FROST PASS'}　·　DEV</small>
-     <h1>{error?'WebGL 2':ready?'Midnight Legion':hud.paused?'Pause':hud.phase==='won'?(de?'Sieg!':'Victory!'):(de?'Niederlage':'Defeat')}</h1>
-     <p>{error?(de?'3D-Grafik konnte nicht starten.':'Could not start 3D graphics.'):ready?
-       (de?'Steuere mit der Maus oder A und D. Die Mitte deiner Truppe bestimmt das Tor. Weiche den Sägen aus und besiege die rote Legion.':'Steer with the mouse or A and D. Your formation’s center chooses the gate. Dodge the blades and defeat the red legion.'):
+     <small>0{hud.level+1}　/　{route.name[de?0:1]}　·　DEV</small>
+     <h1>{error?'WebGL 2':hud.paused?'Pause':hud.phase==='won'?(de?'Sieg!':'Victory!'):(de?'Niederlage':'Defeat')}</h1>
+     <p>{error?(de?'3D-Grafik konnte nicht starten.':'Could not start 3D graphics.'):
        (de?'Größte Armee':'Largest army')+' · '+hud.peak+'　/　'+Math.floor(hud.z)+' m'}</p>
-     {!error&&<button onClick={()=>{if(playing)ref.current.paused=false;else start();}}>{playing?(de?'Weiter':'Resume'):ready?(de?'Marsch starten':'Start march'):(de?'Erneut versuchen':'Retry')}</button>}
-     {playing&&<button onClick={start}>{de?'Neustart':'Restart'}</button>}
+     {!error&&<button onClick={()=>{if(playing)ref.current.paused=false;else start();}}>{playing?(de?'Weiter':'Resume'):(de?'Erneut versuchen':'Retry')}</button>}
+     {playing&&<button onClick={()=>start()}>{de?'Neustart':'Restart'}</button>}
+     {hud.phase==='won'&&hud.level+1<levels.length&&<button onClick={()=>start(hud.level+1)}>{de?'Nächstes Level':'Next level'}</button>}
+     {!error&&<button onClick={menu}>{de?'Levelauswahl':'Level select'}</button>}
    </article></div>}
+   </>}
  </section>;
 }

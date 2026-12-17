@@ -18,3 +18,16 @@
 .legion h1{font:italic 900 2.9em Georgia;margin:.4em 0}
 .legion p{line-height:1.6;color:#d4e5ff}
 .legion article button{background:#ffcf77;color:#0b1c34;margin:.6em}
+.legion-select{position:absolute;inset:0;text-align:center;overflow:auto;background:radial-gradient(ellipse at 15% 65%,#1d5777,transparent 58%),radial-gradient(ellipse at 95% 55%,#612e47,transparent 58%),#08132a;padding:8vh 4vw 2vh}
+.legion-select>button{position:absolute;left:2vw;top:3vh}
+.legion-select>small{color:#ffd27c;letter-spacing:.2em}
+.legion-select h1{font-size:clamp(54px,8vh,140px);margin:.12em 0}
+.legion-select h2{font-size:1.13em;font-weight:400;letter-spacing:.08em}
+.legion-select>div{display:grid;grid-template-columns:1fr 1fr;gap:2vw;width:min(81vw,151vh);margin:4vh auto}
+.legion-select>div button{padding:0 0 1.4em;background:#0a1a33;border:1px solid #6b95b6;border-radius:20px;overflow:hidden;text-align:left;box-shadow:0 18px 45px #04091288;transition:transform .2s}
+.legion-select>div button:last-child{background:#281628;border-color:#ad705f}
+.legion-select>div button:is(:hover,:focus-visible){transform:translateY(-5px);outline:2px solid #ffd27c}
+.legion-select svg{display:block;width:100%}
+.legion-select strong{display:block;font:700 1.75em Georgia;margin:.72em 1em .33em}
+.legion-select strong span{float:right}
+.legion-select button small{margin-left:2.1em;color:#e3def1}

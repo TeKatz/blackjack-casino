@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Midnight Legion opens Ember Canyon",
+      "titleDe": "Midnight Legion öffnet die Glutschlucht",
+      "description": "Dev profiles can choose Frost Pass or race through Ember Canyon with twin blades. Both routes have new scenery and effects. Formations keep their spacing at the edges.",
+      "descriptionDe": "Dev-Profile können den Frostpass oder die Glutschlucht mit Doppelsägen wählen. Beide Strecken haben neue Landschaftsdetails und Effekte. Formationen behalten am Rand ihre Abstände."
+    }
+  ]
+}
