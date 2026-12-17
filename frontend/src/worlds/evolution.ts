@@ -1,7 +1,7 @@
 import {clamp} from './terrain';
 import type {World} from './terrain';
 
-type Traits={size:number;speed:number;warmth:number};
+type Traits={size:number;speed:number;warmth:number;fertility?:number;resistance?:number;diet?:number};
 type Species=Traits & {parent:number;born:number;hunter:boolean;name:string};
 type Animal=Traits & {at:number;to:number;progress:number;heading:number;age:number;
  hunger:number;feeding:boolean;species:number;generation:number;cooldown:number};
@@ -32,7 +32,7 @@ export function evolution(points:Float32Array,links:number[][],climate:Float32Ar
  function founder(at:number,id:number):Animal{
   return {at,to:at,age:12+random()*26,generation:0,species:id,heading:random()*6.28,progress:0,
    cooldown:4+random()*22,hunger:random()*.45,feeding:false,
-   size:.32+random()*.36,speed:.32+random()*.36,warmth:.29+random()*.42};
+   size:.32+random()*.36,speed:.32+random()*.36,warmth:.29+random()*.42,fertility:random(),resistance:random(),diet:species[id].hunter?.8:.2};
  }
  function introduce(w:World,hunter:boolean){
   if(herds.flat().length>capacity-6||herds.length>=64)return false;
@@ -80,7 +80,8 @@ export function evolution(points:Float32Array,links:number[][],climate:Float32Ar
   child.age=0;child.hunger=.18;child.generation=Math.max(parent.generation,mate.generation)+1;
   for(const trait of ['size','speed','warmth'] as const)child[trait]=inherit(parent[trait],mate[trait]);
   herd.push(child);births++;
-  parent.cooldown=25+random()*18;mate.cooldown=14;
+  for(const trait of ['fertility','resistance','diet'] as const)child[trait]=inherit(parent[trait]??.5,mate[trait]??.5);
+  parent.cooldown=(25+random()*18)*(1.3-(parent.fertility??.5)*.6);mate.cooldown=14;
   parent.hunger+=.12;
  }
  // Population divergence is measured against its founding lineage. A split
@@ -88,11 +89,11 @@ export function evolution(points:Float32Array,links:number[][],climate:Float32Ar
  function branch(group:Animal[]){
   const id=group[0].species,base=species[id];
   if(species.length>=160||group.length<4||time-base.born<75||group.filter(a=>a.generation>=2).length<3)return;
-  const mean=(key:keyof Traits)=>group.reduce((sum,a)=>sum+a[key],0)/group.length;
+  const mean=(key:keyof Traits)=>group.reduce((sum,a)=>sum+(a[key]??.5),0)/group.length;
   const size=mean('size'),speed=mean('speed'),warmth=mean('warmth');
   if(Math.hypot(size-base.size,speed-base.speed,warmth-base.warmth)<.135)return;
   const name=(warmth>.58?'Borealis':speed>.55?'Velox':size>.55?'Magna':'Silva')+' '+(species.length+1);
-  const next=species.push({parent:id,born:Math.floor(time),hunter:base.hunter,name,size,speed,warmth})-1;
+  const next=species.push({parent:id,born:Math.floor(time),hunter:base.hunter,name,size,speed,warmth,fertility:mean('fertility'),resistance:mean('resistance'),diet:mean('diet')})-1;
   for(const a of group)a.species=next;
  }
  function target(w:World,herd:Animal[]){
@@ -130,6 +131,8 @@ export function evolution(points:Float32Array,links:number[][],climate:Float32Ar
    for(const a of herd){
     if(a.hunger>=1)continue;
     a.age+=dt;a.cooldown-=dt;
+    const crowding=herd.length/15;
+    a.hunger+=dt*.008*crowding*(1-(a.resistance??.5));
     const stress=Math.abs(climate[3*a.at]-(35-36*a.warmth))/30;
     a.hunger+=dt*(hunter ? .007 : .027)*(.68+a.size*.4+a.speed*.16+stress**2);
     if(a.at!==a.to){
@@ -155,6 +158,7 @@ export function evolution(points:Float32Array,links:number[][],climate:Float32Ar
       }
      }
      if(a.feeding)continue;
+     if((a.diet??.8)<.65&&a.hunger>.45&&climate[food]>.1){const bite=Math.min(dt*.06,climate[food]);climate[food]-=bite;a.hunger=Math.max(0,a.hunger-bite);continue;}
     }else{
      a.feeding=climate[food]>.065&&a.hunger>(a.feeding ? .04 : .36);
      if(a.feeding){

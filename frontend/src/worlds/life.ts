@@ -94,7 +94,8 @@ export function biosphere(points:Float32Array,indices:Uint32Array){
    for(let i=0;i<n;i++){
     climate[3*i]+=(base[i]+season*points[3*i+1]*12-climate[3*i])*delta*.034;
     climate[3*i+1]+=(unit(rain[i]+(cover-.52)*.38+season*points[3*i+1]*.15)-climate[3*i+1])*delta*.095;
-    classify(world,i,delta*.075*growth);
+    classify(world,i,0);
+    if(growth>1&&zones[i]>1)climate[3*i+2]=Math.min(1,climate[3*i+2]+delta*.004*(growth-1));
    }
    grow(world);
   }

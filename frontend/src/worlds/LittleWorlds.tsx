@@ -169,6 +169,7 @@ function Planet({language,start,motionEnabled,onBack}:Props & {start:Selection})
       <dt>{t('Herden','Herds')}</dt><dd>{life.groups}</dd>
       <dt>{t('Weidetiere','Grazers')}</dt><dd>{life.count-life.hunters}</dd>
       <dt>{t('Räuber','Predators')}</dt><dd>{life.hunters}</dd>
+      <dt>{t('Ausgestorbene Arten','Extinct species')}</dt><dd>{life.nodes.filter(n=>!n.count).length}</dd>
       <dt>{t('Beim Fressen','Grazing')}</dt><dd>{life.eating}</dd>
      </dl>
      <button className="lw-primary" onClick={()=>{message('');tree.current?.showModal();}}>{t('Stammbaum','Family tree')} · {life.nodes.length}</button>
@@ -177,7 +178,7 @@ function Planet({language,start,motionEnabled,onBack}:Props & {start:Selection})
      {!life.groups&&<p>{t('Weidetiere brauchen zusammenhängendes, fruchtbares Land.','Grazers need connected fertile land.')}</p>}
      {(!speed||!motionEnabled)&&<button onClick={()=>engine.current?.advance()}>{t('Einzelschritt','Step simulation')}</button>}
      <hr/><small>{t('Ökosystem','Ecosystem')}</small>
-     <dl>{[[t('Bodenfruchtbarkeit','Soil fertility'),life.ecology.soil+'%'],[t('Gräser','Grasses'),life.ecology.grass+'%'],[t('Gehölze','Woody plants'),life.ecology.forest+'%'],['Plankton',life.ecology.plankton],[t('Fische','Fish'),life.ecology.fish],[t('Meeresräuber','Marine predators'),life.ecology.marinePredators],[t('Pflanzenkrankheiten','Plant disease'),life.ecology.disease+'%'],[t('Erdzeitalter','Geological era'),life.ecology.era+1],[t('Fossilindex','Fossil index'),life.ecology.fossils]].map(([label,value])=><div key={label} style={{display:'contents'}}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+     <dl>{[[t('Bodenfruchtbarkeit','Soil fertility'),life.ecology.soil+'%'],[t('Gräser','Grasses'),life.ecology.grass+'%'],[t('Gehölze','Woody plants'),life.ecology.forest+'%'],['Plankton',life.ecology.plankton],[t('Fische','Fish'),life.ecology.fish],[t('Meeresräuber','Marine predators'),life.ecology.marinePredators],[t('Pflanzenkrankheiten','Plant disease'),life.ecology.disease+'%'],[t('Erdzeitalter','Geological era'),life.ecology.era+1],[t('Fossilindex','Fossil index'),life.ecology.fossils],[t('Massenaussterben','Mass extinctions'),life.ecology.extinctions]].map(([label,value])=><div key={label} style={{display:'contents'}}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
      <small>{t('Populationsgeschichte','Population history')}</small>
      <svg viewBox="0 0 240 65" width="100%" aria-label={t('Marine Population','Marine population')}><polyline fill="none" stroke="#65c9e8" strokeWidth="2" points={life.ecology.history.map((h,i)=>i*240/Math.max(1,life.ecology.history.length-1)+','+(65-60*h.marine/Math.max(1,...life.ecology.history.map(v=>v.marine)))).join(' ')}/></svg>
      <hr/><small>{t('Karten','Maps')}</small>
@@ -267,6 +268,7 @@ function Planet({language,start,motionEnabled,onBack}:Props & {start:Selection})
        <button>{t('Benennen','Rename')}</button>
       </form>
       <p>{t('Größe','Size')} {Math.round(node.size*100)} · Tempo {Math.round(node.speed*100)} · {t('Fell','Coat')} {Math.round(node.warmth*100)}</p>
+      <p>{t('Fruchtbarkeit','Fertility')} {Math.round((node.fertility??.5)*100)} · {t('Resistenz','Resistance')} {Math.round((node.resistance??.5)*100)} · {t('Ernährung','Diet')} {Math.round((node.diet??(node.hunter?.8:.2))*100)}</p>
       <button disabled={!node.count} onClick={()=>{tree.current?.close();arm(undefined);choose('orbit');setLayer(0);engine.current?.visit(node.id);}}>
        {node.count?node.count+' · Gen '+node.generation+'　'+t('Besuchen','Visit'):t('Kein Bestand','No population')}
       </button>
