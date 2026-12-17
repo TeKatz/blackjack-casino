@@ -80,3 +80,13 @@
 .lw-key[data-layer="1"]{background-image:linear-gradient(90deg,#2e8fff,#ff5e21)}
 .lw-key[data-layer="2"]{background-image:linear-gradient(90deg,#eba342,#0a75f0)}
 .lw-reading{min-height:4em;margin:.75em 0;padding:.65em;border-radius:.65em;background:#071727;color:var(--sub);font-size:.85em}.lw-reading strong{color:var(--mint)}
+.lw dialog.lw-tree{width:min(65em,93vw);max-height:88vh;overflow:auto}
+.lw-tree .lw-close{float:right}
+.lw-tree .lw-tabs{margin:1em 0;max-width:27em}
+.lw-branches{display:grid;grid-template-columns:1fr;gap:.8em;margin-top:1em}
+.lw-branches article{background:#071527ad;border:1px solid var(--line);border-left:3px solid var(--mint);border-radius:.7em;padding:1em}
+.lw-branches article[data-hunter=true]{border-left-color:#c5abfc}
+.lw-branches form{display:flex;gap:.45em;margin:.55em 0}
+.lw-branches input{margin:0;min-width:0}
+.lw-branches p{color:var(--sub);font-size:.87em;margin:.4em 0}
+.lw-branches article>button{margin-top:.7em;width:100%}

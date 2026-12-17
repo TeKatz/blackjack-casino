@@ -88,8 +88,11 @@ export function renderer(canvas:HTMLCanvasElement,points:Float32Array,indices:Ui
   for(let i=0;i<4;i++){
    if(i===2)stream=bind(gl.ARRAY_BUFFER);
    gl.enableVertexAttribArray(i);
-   gl.vertexAttribPointer(i,i%2?2:3,gl.FLOAT,false,20,i%2?12:0);
+   gl.vertexAttribPointer(i,i%2?2:3,gl.FLOAT,false,animal&&i>=2?36:20,i%2?12:0);
    gl.vertexAttribDivisor(i,i>=2?1:0);
+  }
+  if(animal){
+   gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,4,gl.FLOAT,false,36,20);gl.vertexAttribDivisor(4,1);
   }
   gl.bindVertexArray(null);
   return {vao,stream,count:vertices.length/5,animal};
@@ -154,7 +157,7 @@ export function renderer(canvas:HTMLCanvasElement,points:Float32Array,indices:Ui
      gl.bindVertexArray(batch.vao);
      if(batch.animal||changed){
       gl.bindBuffer(gl.ARRAY_BUFFER,batch.stream);
-      gl.bufferData(gl.ARRAY_BUFFER,(batch.animal?life.animals:life.forests).subarray(0,count*5),gl.DYNAMIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER,(batch.animal?life.animals:life.forests).subarray(0,count*(batch.animal?9:5)),gl.DYNAMIC_DRAW);
      }
      gl.uniform1i(living.uniform('animal'),Number(batch.animal));
      gl.drawArraysInstanced(gl.TRIANGLES,0,batch.count,count);

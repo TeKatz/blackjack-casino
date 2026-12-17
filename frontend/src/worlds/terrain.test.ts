@@ -1,3 +1,4 @@
+import {biosphere} from './life';
 import {expect,it} from 'vitest';
 import {decode,encode,genesis,globe,sculpt} from './terrain';
 
@@ -25,4 +26,21 @@ it('welds the globe across all face boundaries with opposite edge orientations',
   }
  }
  expect(edges.size).toBe(0);
+});
+
+it('restores populations and lineage names and rejects out-of-range animals',()=>{
+ const {points,indices}=globe(32),world=genesis(points,273);
+ const life=biosphere(points,indices);
+ life.update(world);
+ life.fauna.rename(0,'Orion');
+ for(let i=0;i<60;i++)life.tick(world,.1,.6);
+ const saved=life.snapshot(),before=life.stats();
+ expect(before.count).toBeGreaterThan(0);
+ life.update(world,true);
+ expect(life.restore(world,saved)).toBe(true);
+ expect(life.stats().nodes).toEqual(before.nodes);
+ const invalid=JSON.parse(saved);
+ invalid.fauna.herds[0][0].at=-1;
+ expect(life.restore(world,JSON.stringify(invalid))).toBe(false);
+ expect(life.stats().count).toBe(before.count);
 });

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "areas": ["little-worlds","lobby"],
+  "entries": [{
+    "category": "feature",
+    "title": "Little Worlds · Ecosystems & Evolution",
+    "titleDe": "Little Worlds · Ökosysteme und Evolution",
+    "description": "On developer profiles, watch herds migrate, predators hunt and offspring inherit traits. Name and visit new species in the family tree. Life and terrain now save together.",
+    "descriptionDe": "Beobachte im Dev-Profil wandernde Herden, jagende Räuber und die Vererbung von Merkmalen. Im Stammbaum kannst du neue Arten benennen und besuchen. Die Welt speichert jetzt auch Tiere und Pflanzen."
+  }]
+}

@@ -34,6 +34,7 @@ layout(location=0) in vec3 shape;
 layout(location=1) in vec2 detail;
 layout(location=2) in vec3 anchor;
 layout(location=3) in vec2 state;
+layout(location=4) in vec4 genes;
 uniform mat3 spin;
 uniform float focal,aspect,distanceZ;
 uniform bool animal;
@@ -44,9 +45,15 @@ void main(){
  if(animal){
   if(abs(detail.y)==1.)v.x+=.145*detail.y*sin(12.566*max(state.y,0.))*(1.-v.y*2.);
   if(detail.y==2.&&state.y<0.)v.xy+=vec2(.13,-.42);
+  v.y*=.8+genes.y*.4;
+  if(genes.w>.5){v.y*=.78;v.x*=1.24;v.z*=.84;}
   v.xz=mat2(cos(state.x),sin(state.x),-sin(state.x),cos(state.x))*v.xz;
-  v*=.013;
+  v*=.014*genes.x;
   tint=detail.x<.5?vec3(.21,.105,.07):detail.x<1.5?vec3(.95,.48,.14):vec3(1.,.84,.54);
+  if(detail.x>.5){
+   tint=mix(tint,vec3(.99,.96,.89),smoothstep(.42,.82,genes.z));
+   if(genes.w>.5)tint=mix(vec3(.21,.17,.31),vec3(.57,.72,.95),genes.z);
+  }
  }else{
   if(state.y>6.5){v.xz*=1.24;v.y*=.82;}
   v*=state.x;

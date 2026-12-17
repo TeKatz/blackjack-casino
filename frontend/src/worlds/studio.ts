@@ -14,8 +14,8 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
  const {points,indices}=globe();
  const pick=makePicker(points,indices);
  let gpu=renderer(canvas,points,indices);
- let world:World|null=null;
- try{if(key)world=decode(localStorage.getItem(key),points.length/3);}catch{/* Session only. */}
+ let world:World|null=null,raw:string|null=null;
+ try{if(key){raw=localStorage.getItem(key);world=decode(raw,points.length/3);}}catch{/* Session only. */}
  let current=world??genesis(points,273);
  const life=biosphere(points,indices);
  life.update(current);
@@ -23,10 +23,19 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
  const identity=new Float32Array([1,0,0,0,1,0,0,0,1]);
  let saved=!!world,failed=false,land=landPercent(points,current);
  let camera=initialCamera(),spinning=false;
- const past:World[]=[],future:World[]=[];
+ type Snapshot={world:World;bio:string;days:number;clock:number};
+ const past:Snapshot[]=[],future:Snapshot[]=[];
  let days=16/24;
  const minute=()=>Math.floor((days%1)*1440);
  let frame=0,last=0,clock=0,dirty=true;
+ if(world&&raw){
+  const stored=JSON.parse(raw);
+  if(typeof stored.bio==='string'&&life.restore(world,stored.bio)){
+   if(Number.isFinite(stored.days)&&stored.days>=0)days=stored.days;
+   if(Number.isFinite(stored.clock)&&stored.clock>=0)clock=stored.clock;
+  }
+ }
+ let autosave=0;
  let cursor:Point|null=null,previous:Point|null=null;
  let drag:{id:number;x:number;y:number;orbit:boolean;level:number}|null=null;
  let changingSea=false;
@@ -52,6 +61,8 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
      const steps=Math.ceil(dt*settings.speed/.1);
      for(let step=0;step<steps;step++)life.tick(current,dt*settings.speed/steps,cover);
     }
+    autosave+=dt;
+    if(autosave>=20&&!changingSea&&!drag)persist();
     if(minute()!==old)status();
    }
    gpu.draw(camera,current.sea,cursor,settings.radius,clock,days,settings.weather,current,life,settings.layer,changingSea);
@@ -65,14 +76,19 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
   canvas.height=Math.max(1,Math.round(canvas.clientHeight*scale));refresh();
  }
  function checkpoint(){
-  past.push({...current,heights:current.heights.slice()});
+  past.push({world:{...current,heights:current.heights.slice()},bio:life.snapshot(),days,clock});
   if(past.length>24)past.shift();
   future.length=0;
  }
- function commit(reset=false){
-  life.update(current,reset);
+ function persist(){
+  autosave=0;
   saved=false;
-  try{if(key){localStorage.setItem(key,encode(current));saved=true;}}catch{/* Keep editing after a quota failure. */}
+  try{if(key){localStorage.setItem(key,JSON.stringify({...JSON.parse(encode(current)),bio:life.snapshot(),days,clock}));saved=true;}}catch{/* Keep editing after a quota failure. */}
+ }
+ function commit(reset=false,restore?:string){
+  life.update(current,reset);
+  if(restore)life.restore(current,restore);
+  persist();
   land=landPercent(points,current);
   status();refresh();
  }
@@ -86,8 +102,8 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
   finish();
   const next=(redo?future:past).pop();
   if(!next)return;
-  (redo?past:future).push(current);
-  current=next;cursor=null;gpu.upload(current);commit();
+  (redo?past:future).push({world:current,bio:life.snapshot(),days,clock});
+  current=next.world;days=next.days;clock=next.clock;cursor=null;gpu.upload(current);commit(true,next.bio);
  }
  function resetCamera(){
   camera=initialCamera();cursor=null;spinning=false;status();refresh();
@@ -168,6 +184,7 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
  canvas.addEventListener('webglcontextlost',lose,opts);
  canvas.addEventListener('webglcontextrestored',restore,opts);
  window.addEventListener('blur',finish,opts);
+ window.addEventListener('pagehide',()=>{finish();persist();},opts);
  document.addEventListener('visibilitychange',refresh,opts);
  const observer=new ResizeObserver(resize);
  observer.observe(canvas);
@@ -175,9 +192,16 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
  status();
  return {
   history,resetCamera,zoom,finish,
-  visit(){
-   if(!life.herds.length)return;
-   const i=life.herds[nextGroup++%life.herds.length][0].at*3;
+  introduce(hunter:boolean){
+   const ok=life.fauna.introduce(current,hunter);
+   if(ok){persist();status();refresh();}
+   return ok;
+  },
+  rename(id:number,name:string){life.fauna.rename(id,name);persist();status();},
+  visit(id?:number){
+   const groups=life.herds.filter(h=>id===undefined||h[0].species===id);
+   if(!groups.length)return;
+   const i=groups[nextGroup++%groups.length][0].at*3;
    camera={yaw:-Math.atan2(points[i],points[i+2]),pitch:Math.asin(points[i+1]),zoom:9};
    spinning=false;cursor=null;status();refresh();
   },
@@ -202,11 +226,11 @@ export function studio(canvas:HTMLCanvasElement,key:string|undefined,settings:Se
    land=landPercent(points,current);status();refresh();
   },
   generate(seed:number){
-   finish();checkpoint();current=genesis(points,seed);
+   finish();checkpoint();current=genesis(points,seed);days=16/24;clock=0;
    resetCamera();gpu.upload(current);commit(true);
   },
   dispose(){
-   events.abort();observer.disconnect();finish();
+   events.abort();observer.disconnect();finish();persist();
    cancelAnimationFrame(frame);gpu.dispose();
   }
  };

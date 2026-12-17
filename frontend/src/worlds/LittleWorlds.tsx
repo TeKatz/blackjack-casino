@@ -23,14 +23,23 @@ type Props={language:'en'|'de';profileKey?:string;motionEnabled:boolean;onBack:(
 export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:Props){
  const de=language==='de',t=(a:string,b:string)=>de?a:b;
  const canvas=useRef<HTMLCanvasElement>(null),engine=useRef<ReturnType<typeof studio>|null>(null);
- const [status,setStatus]=useState<Status>({life:{sample:null,trees:0,groups:0,cover:0,count:0,eating:0},minute:960,seed:273,land:42,sea:0,zoom:1,saved:false,undo:false,redo:false,spinning:false,failed:false});
+ const [status,setStatus]=useState<Status>({life:{nodes:[],hunters:0,births:0,deaths:0,hunts:0,sample:null,trees:0,groups:0,cover:0,count:0,eating:0},minute:960,seed:273,land:42,sea:0,zoom:1,saved:false,undo:false,redo:false,spinning:false,failed:false});
  const [tool,choose]=useState<Tool>('orbit'),[radius,size]=useState(.145),[power,strength]=useState(.58);
  const [hidden,hide]=useState(false),[seed,setSeed]=useState('');
  const dialog=useRef<HTMLDialogElement>(null);
  const valid=/^[1-9]\d{0,5}$/.test(seed);
  const [weather,setWeather]=useState<Weather>('auto'),[speed,setSpeed]=useState(1);
  const [panel,setPanel]=useState('world'),[layer,setLayer]=useState(0);
+ const tree=useRef<HTMLDialogElement>(null);
+ const [notice,message]=useState('');
  const life=status.life;
+ function add(hunter:boolean){
+  const ok=engine.current?.introduce(hunter);
+  message(ok?t('Gruppe angesiedelt.','Group introduced.'):t('Kein geeigneter Platz oder Bestandsgrenze erreicht.','No suitable habitat or population limit reached.'));
+ }
+ function descendants(id:number,depth=0):{node:typeof life.nodes[number];depth:number}[]{
+  return life.nodes.filter(n=>n.parent===id).flatMap(node=>[{node,depth},...descendants(node.id,depth+1)]);
+ }
  const pad=(v:number)=>String(v).padStart(2,'0');
  const config={inspect:panel==='life'&&!hidden,layer,weather,speed,tool: hidden?'orbit' as const:tool,radius,power,motion:motionEnabled};
  useEffect(()=>{
@@ -42,7 +51,7 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
  useEffect(()=>{engine.current?.configure(config);},[tool,radius,power,motionEnabled,hidden,profileKey,weather,speed,layer,panel]);
  useEffect(()=>{
   function key(e:KeyboardEvent){
-   if(dialog.current?.open||e.altKey)return;
+   if(tree.current?.open||dialog.current?.open||e.altKey)return;
    if(e.key==='Escape'){
     if(hidden)hide(false);else onBack();
    }else if(e.ctrlKey||e.metaKey){
@@ -69,7 +78,7 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
    <button className="lw-show" onClick={()=>hide(false)}>{t('Menü','Menu')} · H</button>:<>
    <header>
     <button onClick={onBack}><Icon path="M20 12H4m7-7-7 7 7 7"/> Lobby</button>
-    <div><small>FIRST LIFE　/　DEV 0.4</small><h1>Little Worlds</h1></div>
+    <div><small>EVOLUTION　/　DEV 0.6</small><h1>Little Worlds</h1></div>
     <div className="lw-history">
      <button disabled={!status.undo} onClick={()=>engine.current?.history()} title="Ctrl + Z"><Icon path="M9 5 3 11l6 6M4 11h10q7 0 7 8"/>{t('Zurück','Undo')}</button>
      <button disabled={!status.redo} onClick={()=>engine.current?.history(true)} title="Ctrl + Y"><Icon path="m15 5 6 6-6 6m5-6H10q-7 0-7 8"/>{t('Vor','Redo')}</button>
@@ -101,9 +110,11 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
       <dt>{t('Grünflächen','Green cover')}</dt><dd>{life.cover}%</dd>
       <dt>{t('Bäume','Trees')}</dt><dd>{life.trees}</dd>
       <dt>{t('Herden','Herds')}</dt><dd>{life.groups}</dd>
-      <dt>{t('Weidetiere','Grazers')}</dt><dd>{life.count}</dd>
+      <dt>{t('Weidetiere','Grazers')}</dt><dd>{life.count-life.hunters}</dd>
+      <dt>{t('Räuber','Predators')}</dt><dd>{life.hunters}</dd>
       <dt>{t('Beim Fressen','Grazing')}</dt><dd>{life.eating}</dd>
      </dl>
+     <button className="lw-primary" onClick={()=>{message('');tree.current?.showModal();}}>{t('Stammbaum','Family tree')} · {life.nodes.length}</button>
      <button disabled={!life.groups} onClick={()=>{choose('orbit');setLayer(0);engine.current?.visit();}}>
       {t('Zur nächsten Herde','Next herd')}</button>
      {!life.groups&&<p>{t('Weidetiere brauchen zusammenhängendes, fruchtbares Land.','Grazers need connected fertile land.')}</p>}
@@ -119,7 +130,7 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
        {life.sample.zone>0&&<div>{t('Feuchte','Moisture')} {life.sample.wet}% · {t('Grün','Growth')} {life.sample.plants}%</div>}</>:
        t('Zeige auf die Oberfläche, um das Biom zu prüfen.','Point at the surface to inspect a biome.')}
      </div>
-     <p>{t('Leben wird beim Start aus dem Gelände neu erzeugt.','Life regenerates from the terrain on launch.')}</p>
+
     </div>:panel==='sky'?<div className="lw-sky">
      <small>{t('Weltzeit','World time')}</small>
      <h2>{pad(Math.floor(status.minute/60))}:{pad(status.minute%60)}</h2>
@@ -164,6 +175,32 @@ export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:
      <button aria-pressed={status.spinning} onClick={()=>engine.current?.spin()}><Icon path={tools[0][3]}/>{t('Rotation','Rotate')}</button>
     </div>
    </footer>
+   <dialog className="lw-panel lw-tree" ref={tree}>
+    <button className="lw-close" onClick={()=>tree.current?.close()}>{t('Schließen','Close')}</button>
+    <small>EVOLUTION</small><h2>{t('Stammbaum','Family tree')}</h2>
+    <p>{life.births} {t('Geburten','births')} · {life.deaths} {t('Todesfälle','deaths')} · {life.hunts} {t('Jagderfolge','kills')}</p>
+    <div className="lw-tabs">
+     <button onClick={()=>add(false)}>+ {t('Weidetiere','Grazers')}</button>
+     <button onClick={()=>add(true)}>+ {t('Räuber','Predators')}</button>
+    </div>
+    <p role="status">{notice}</p>
+    <div className="lw-branches">{descendants(-1).map(({node,depth})=>{
+     const parent=life.nodes[node.parent];
+     return <article key={node.id} style={{marginLeft:Math.min(depth,6)*1.3+"em"}} data-hunter={node.hunter}>
+      <small>{node.hunter?t('Räuber','Predator'):t('Weidetier','Grazer')} · #{node.id+1} · {Math.floor(node.born/60)} min {Math.floor(node.born%60)} s</small>
+      {parent&&<p>↳ {parent.name} / #{parent.id+1}</p>}
+      <form onSubmit={e=>{e.preventDefault();const field=e.currentTarget.elements.namedItem('species') as HTMLInputElement;
+       engine.current?.rename(node.id,field.value);}}>
+       <input key={node.name} name="species" maxLength={28} required defaultValue={node.name} aria-label={t('Artname','Species name')}/>
+       <button>{t('Benennen','Rename')}</button>
+      </form>
+      <p>{t('Größe','Size')} {Math.round(node.size*100)} · Tempo {Math.round(node.speed*100)} · {t('Fell','Coat')} {Math.round(node.warmth*100)}</p>
+      <button disabled={!node.count} onClick={()=>{tree.current?.close();choose('orbit');setLayer(0);engine.current?.visit(node.id);}}>
+       {node.count?node.count+' · Gen '+node.generation+'　'+t('Besuchen','Visit'):t('Kein Bestand','No population')}
+      </button>
+     </article>;
+    })}</div>
+   </dialog>
    <dialog className="lw-panel" ref={dialog}>
     <form onSubmit={e=>{e.preventDefault();if(valid){engine.current?.generate(Number(seed));dialog.current?.close();choose('orbit');}}}>
      <small>GENESIS</small><h2>{t('Neue Welt','New world')}</h2>
