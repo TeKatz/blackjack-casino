@@ -1,4 +1,10 @@
 {
+  "little-worlds": {
+    "tile": "/lobby/keyart-formats/little-worlds-tile.svg",
+    "wide": "/lobby/keyart-formats/little-worlds-wide.svg",
+    "tileViewBox": "0 0 640 480",
+    "wideViewBox": "0 0 1440 440"
+  },
   "frankenstein": {
     "tile": "/lobby/keyart-formats/frankenstein-tile.svg",
     "wide": "/lobby/keyart-formats/frankenstein-wide.svg",

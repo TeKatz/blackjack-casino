@@ -144,6 +144,16 @@
     "routeAliases": []
   },
   {
+    "id": "little-worlds",
+    "displayName": {
+      "en": "Little Worlds",
+      "de": "Little Worlds"
+    },
+    "category": "development",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
     "id": "midnight-valley",
     "displayName": {
       "en": "Willowbrook Valley",

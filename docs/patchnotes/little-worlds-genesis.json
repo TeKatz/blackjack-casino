@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "areas": ["little-worlds", "lobby"],
+  "entries": [{
+    "category": "feature",
+    "title": "Little Worlds · Genesis 0.1",
+    "titleDe": "Little Worlds · Genesis 0.1",
+    "description": "Developer profiles can try Little Worlds in Relaxed. Rotate a seeded 3D planet, sculpt continents, carve craters and raise the sea level. The latest world is saved locally.",
+    "descriptionDe": "Dev-Profile können Little Worlds unter Entspannt ausprobieren. Drehe deinen 3D-Planeten, forme Kontinente, erzeuge Krater und verändere den Meeresspiegel. Die letzte Welt wird lokal gespeichert."
+  }]
+}

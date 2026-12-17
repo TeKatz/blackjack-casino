@@ -1,0 +1,124 @@
+import {useEffect,useRef,useState} from 'react';
+import {studio} from './studio';
+import type {Status} from './studio';
+import type {Tool} from './terrain';
+import './worlds.css';
+
+const tools:[Tool,string,string,string][]=[
+ ['orbit','Orbit','Orbit','M12 3a9 9 0 1 0 .01 0M3 9C-5 24 29 9 21 5M8 4l3 3-2 4 5 1 1 5'],
+ ['raise','Anheben','Raise','M2 19h20M12 15V3m-5 5 5-5 5 5M3 16l4-4m10 0 4 4'],
+ ['lower','Absenken','Lower','M2 5h4m12 0h4M12 4v15m-5-5 5 5 5-5M2 9l4 4m12 0 4-4'],
+ ['range','Gebirge','Mountains','M2 19 10 4l8 15H2Zm12-7 3-4 6 11h-5M7 10l3 2 3-2'],
+ ['smooth','Glätten','Smooth','M2 9q5-6 10 0t10 0M2 14q5-3 10 0t10 0M2 19h20'],
+ ['level','Plateau','Plateau','M2 19l5-10h10l5 10M5 5h14M3 19h18'],
+ ['crater','Krater','Crater','M2 14l4-4q6 9 12 0l4 4M2 14q10 10 20 0M12 9V3M7 6l1 2m9-2-1 2']
+];
+function Icon({path}:{path:string}){
+ return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>;
+}
+
+type Props={language:'en'|'de';profileKey?:string;motionEnabled:boolean;onBack:()=>void};
+export default function LittleWorlds({language,profileKey,motionEnabled,onBack}:Props){
+ const de=language==='de',t=(a:string,b:string)=>de?a:b;
+ const canvas=useRef<HTMLCanvasElement>(null),engine=useRef<ReturnType<typeof studio>|null>(null);
+ const [status,setStatus]=useState<Status>({seed:273,land:42,sea:0,zoom:1,saved:false,undo:false,redo:false,spinning:false,failed:false});
+ const [tool,choose]=useState<Tool>('orbit'),[radius,size]=useState(.145),[power,strength]=useState(.58);
+ const [hidden,hide]=useState(false),[seed,setSeed]=useState('');
+ const dialog=useRef<HTMLDialogElement>(null);
+ const valid=/^[1-9]\d{0,5}$/.test(seed);
+ const config={tool: hidden?'orbit' as const:tool,radius,power,motion:motionEnabled};
+ useEffect(()=>{
+  try{
+   engine.current=studio(canvas.current!,profileKey?'little-worlds.v1.'+profileKey:undefined,config,setStatus);
+  }catch(error){console.error('Little Worlds',error);setStatus(s=>({...s,failed:true}));}
+  return ()=>{engine.current?.dispose();engine.current=null;};
+ },[profileKey]);
+ useEffect(()=>{engine.current?.configure(config);},[tool,radius,power,motionEnabled,hidden,profileKey]);
+ useEffect(()=>{
+  function key(e:KeyboardEvent){
+   if(dialog.current?.open||e.altKey)return;
+   if(e.key==='Escape'){
+    if(hidden)hide(false);else onBack();
+   }else if(e.ctrlKey||e.metaKey){
+    const k=e.key.toLowerCase();
+    if(k!=='z'&&k!=='y')return;
+    engine.current?.history(k==='y'||e.shiftKey);
+   }else if(e.key.toLowerCase()==='h')hide(v=>!v);
+   else if(e.target instanceof HTMLInputElement||hidden)return;
+   else if(tools[Number(e.key)-1])choose(tools[Number(e.key)-1][0]);
+   else if(e.key==='+'||e.key==='-')engine.current?.zoom(e.key==='+'?1.2:1/1.2);
+   else return;
+   e.preventDefault();e.stopPropagation();
+  }
+  window.addEventListener('keydown',key,true);
+  return ()=>window.removeEventListener('keydown',key,true);
+ },[hidden,onBack]);
+ const randomSeed=()=>setSeed(String(1+Math.floor(Math.random()*999999)));
+ const finish=()=>engine.current?.finish();
+ return <main className="lw" aria-label="Little Worlds">
+  <canvas tabIndex={0} ref={canvas} aria-label={t('Planet bearbeiten','Edit planet')} data-paint={!hidden&&tool!=='orbit'}/>
+  {status.failed?<div className="lw-panel lw-error" role="alert">
+   <h2>Little Worlds</h2><p>{t('Der Planet benötigt eine aktive WebGL-2-Verbindung.','The planet requires an active WebGL 2 context.')}</p>
+   <button onClick={onBack}>‹ Lobby</button></div>:hidden?
+   <button className="lw-show" onClick={()=>hide(false)}>{t('Menü','Menu')} · H</button>:<>
+   <header>
+    <button onClick={onBack}><Icon path="M20 12H4m7-7-7 7 7 7"/> Lobby</button>
+    <div><small>GENESIS　/　DEV 0.1</small><h1>Little Worlds</h1></div>
+    <div className="lw-history">
+     <button disabled={!status.undo} onClick={()=>engine.current?.history()} title="Ctrl + Z"><Icon path="M9 5 3 11l6 6M4 11h10q7 0 7 8"/>{t('Zurück','Undo')}</button>
+     <button disabled={!status.redo} onClick={()=>engine.current?.history(true)} title="Ctrl + Y"><Icon path="m15 5 6 6-6 6m5-6H10q-7 0-7 8"/>{t('Vor','Redo')}</button>
+    </div>
+    <button onClick={()=>hide(true)} title="H"><Icon path="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/>{t('Freie Sicht','Hide UI')}</button>
+   </header>
+   <aside className="lw-panel lw-tools">
+    <small>Terraforming</small>
+    {tools.map(([id,german,english,path],i)=><button key={id} aria-pressed={tool===id} onClick={()=>choose(id)}>
+     <Icon path={path}/>{t(german,english)}<kbd>{i+1}</kbd>
+    </button>)}
+    <hr/>
+    <label>{t('Pinselgröße','Brush size')} <b>{Math.round(radius*1000)}</b>
+     <input type="range" min="35" max="350" step="5" value={Math.round(radius*1000)} onChange={e=>size(+e.target.value/1000)}/>
+    </label>
+    <label>{t('Stärke','Strength')} <b>{Math.round(power*100)}%</b>
+     <input type="range" min="5" max="100" value={Math.round(power*100)} onChange={e=>strength(+e.target.value/100)}/>
+    </label>
+   </aside>
+   <aside className="lw-panel lw-data">
+    <small>{t('Deine Welt','Your world')}</small>
+    <h2>Gaia <span>· {status.seed}</span></h2>
+    <div className="lw-fractions"><span>Land <b>{status.land}%</b></span><span>{t('Meer','Sea')} <b>{100-status.land}%</b></span></div>
+    <div className="lw-bar"><div style={{width:status.land+'%'}}/></div>
+    <label>{t('Meeresspiegel','Sea level')} <b>{Math.round(status.sea*1000)}</b>
+     <input type="range" min="-100" max="100" value={Math.round(status.sea*1000)}
+      onChange={e=>engine.current?.sea(+e.target.value/1000)}
+      onPointerUp={finish} onPointerCancel={finish} onKeyUp={finish} onBlur={finish}/>
+    </label>
+    <button onClick={()=>{randomSeed();dialog.current?.showModal();}}>
+     <Icon path="M4 9a9 9 0 0 1 16-2l1 2m0-6v6h-6m5 6a9 9 0 0 1-16 2l-1-2m0 6v-6h6"/>{t('Neue Welt','New world')}
+    </button>
+    <p>{status.saved?t('Lokal gespeichert','Saved locally'):t('Nur in dieser Sitzung','Session only')}</p>
+   </aside>
+   <footer>
+    <p>{tool==='orbit'?t('Ziehen zum Drehen','Drag to orbit'):
+     t('Links malen · Rechts drehen','Left drag to sculpt · Right drag to orbit')}　·　{t('Mausrad zum Zoomen','Scroll to zoom')}
+     {tool==='level'&&t(' · Höhe vom Startpunkt',' · Uses starting height')}</p>
+    <div className="lw-panel">
+     <button aria-label={t('Verkleinern','Zoom out')} onClick={()=>engine.current?.zoom(.8)}>−</button>
+     <button onClick={()=>engine.current?.resetCamera()} title={t('Kamera zurücksetzen','Reset view')}>{status.zoom.toFixed(2)}×</button>
+     <button aria-label={t('Vergrößern','Zoom in')} onClick={()=>engine.current?.zoom(1.25)}>+</button>
+     <button aria-pressed={status.spinning} onClick={()=>engine.current?.spin()}><Icon path={tools[0][3]}/>{t('Rotation','Rotate')}</button>
+    </div>
+   </footer>
+   <dialog className="lw-panel" ref={dialog}>
+    <form onSubmit={e=>{e.preventDefault();if(valid){engine.current?.generate(Number(seed));dialog.current?.close();choose('orbit');}}}>
+     <small>GENESIS</small><h2>{t('Neue Welt','New world')}</h2>
+     <p>{t('Die neue Welt ersetzt deinen Planeten. Mit demselben Seed erhältst du wieder dieselbe Ausgangslandschaft.','This replaces your planet. The same seed recreates the original landscape.')}</p>
+     <label>Seed · 1 – 999999<input value={seed} inputMode="numeric" maxLength={6} onChange={e=>setSeed(e.target.value)}/></label>
+     <div><button type="button" onClick={()=>dialog.current?.close()}>{t('Abbrechen','Cancel')}</button>
+      <button type="button" onClick={randomSeed}>{t('Zufall','Random')}</button>
+      <button className="lw-primary" disabled={!valid}>{t('Erschaffen','Create')}</button></div>
+    </form>
+   </dialog>
+  </>}
+ </main>;
+}

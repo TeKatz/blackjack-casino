@@ -2,6 +2,7 @@ import {HotlineGame} from '../hotline/HotlineGame';
 import {HotlineTileArt,hotlineLobbyMode,HOTLINE_MODE_ID} from '../hotline/HotlineDesktop';
 import './poker.css';
 import {GambitScreen} from './GambitScreen';
+import LittleWorlds from '../worlds/LittleWorlds';
 import {ValleyScreen,ValleyTileArt,valleyLobbyMode} from './ValleyScreen';
 import {DistrictScreen,DistrictTileArt,districtLobbyMode} from './district/DistrictScreen';
 import {DISTRICT_MODE_ID} from './district/districtModel';
@@ -60,13 +61,14 @@ import './editorialHome.css';
 import '../layout/qhd.css';
 
 type Filter = 'all'|'tables'|'slots'|'adventure'|'relax'|'empire'|'collections'|'scratchcards'|'shop'|'stats'|'season'|'challenges'|'vault'|'daily'|'profile';
-const artOrder = ['blackjack','roulette','texas-holdem','kniffel','chill-lounge',DISTRICT_MODE_ID,'casino-empire','midnight-reels',
+const artOrder = ['blackjack','roulette','texas-holdem','kniffel','chill-lounge',DISTRICT_MODE_ID,'little-worlds','casino-empire','midnight-reels',
   'neon-vault','nine-lives','midnight-manor','indian-ruby','frankenstein','midnight-merge','midnight-valley',ARCADE_MODE_ID,'midnight-gambit',HOTLINE_MODE_ID];
 const categoryById: Record<string, string> = {
   'texas-holdem':'TABLE GAMES',blackjack:'TABLE GAMES',roulette:'TABLE GAMES · HIGH LIMIT',kniffel:'TABLE GAMES','chill-lounge':'RELAXED',
   'casino-empire':'EMPIRE','midnight-reels':'SLOTS','neon-vault':'SLOTS',
   'nine-lives':'SLOTS','midnight-manor':'SLOTS','indian-ruby':'SLOTS','frankenstein':'SLOTS','midnight-merge':'CASINO RESTORATION',
   'arcade-games':'ARCADE CHALLENGES',
+  'little-worlds':'GENESIS · DEV 0.1',
   'midnight-valley':'COZY FARMING · PROTOTYPE',
    [DISTRICT_MODE_ID]:'CITY BUILDER · SANDBOX',
   'midnight-gambit':'DECKBUILDING ROGUELITE',
@@ -125,7 +127,7 @@ function GameTile({ mode, hidden, language, motionEnabled, onOpen, onSecondary }
       {mode.id==='midnight-valley'&&<ValleyTileArt/>}
        {mode.id===DISTRICT_MODE_ID&&<DistrictTileArt/>}
       {mode.id===HOTLINE_MODE_ID&&<HotlineTileArt/>}
-      {mode.id==='frankenstein'&&<LobbyModeArt id={mode.id} format="tile"/>}
+      {(mode.id==='frankenstein'||mode.id==='little-worlds')&&<LobbyModeArt id={mode.id} format="tile"/>}
       {mode.id==='indian-ruby'&&<SunsetLobbyArt/>}
       {mode.id==='texas-holdem'&&<div className="poker-tile-art"><span className="poker-card"><b>A</b>♠</span><span className="poker-card red"><b>K</b>♥</span><span className="poker-card"><b>Q</b>♣</span></div>}
       {mode.id==='roulette'&&<LobbyModeArt id={mode.id} format="tile"/>}
@@ -196,6 +198,9 @@ function LobbyApp() {
   const navMarker=useRef<HTMLDivElement>(null);
   const [arcadeOpen,setArcadeOpen] = useState(false);
   const [gambitOpen,setGambitOpen]=useState(false);
+  const [worldsRequested,setWorldsOpen]=useState(false);
+  const worldsOpen=worldsRequested&&data.developerProfile===true;
+  useEffect(()=>{if(!data.developerProfile)setWorldsOpen(false);},[data.developerProfile]);
   const [valleyOpen,setValleyOpen]=useState(false);
    const [districtOpen,setDistrictOpen]=useState(false);
   const [hotlineOpen,setHotlineOpen]=useState(false);
@@ -404,16 +409,18 @@ function LobbyApp() {
     lobbyCommand('lobby.shop.close');
   };
   const launchMode = (id:string,resume=false)=>{
-    if(id==='midnight-valley'&&data.developerProfile!==true)return;
+    if((id==='midnight-valley'||id==='little-worlds')&&data.developerProfile!==true)return;
     cancelFilterMotion();
     if(scratchcardsVisible)closeScratchcards();
-    if(nativePreview&&id!==ARCADE_MODE_ID&&id!==HOTLINE_MODE_ID&&id!==DISTRICT_MODE_ID&&id!=='midnight-valley'&&!data.modes.some(mode=>mode.id===id&&mode.enabled)){
+    if(nativePreview&&id!==ARCADE_MODE_ID&&id!==HOTLINE_MODE_ID&&id!==DISTRICT_MODE_ID&&id!=='midnight-valley'&&id!=='little-worlds'&&!data.modes.some(mode=>mode.id===id&&mode.enabled)){
       previewUnavailable();return;
     }
     if(shopVisible)closeShop();
     if(recordsVisible)closeRecords();
-    if(id===ARCADE_MODE_ID||id===HOTLINE_MODE_ID||id===DISTRICT_MODE_ID||id==='midnight-valley'||data.modes.some(mode=>mode.id===id&&mode.enabled))rememberSelection(id);
+    if(id===ARCADE_MODE_ID||id===HOTLINE_MODE_ID||id===DISTRICT_MODE_ID||id==='midnight-valley'||id==='little-worlds'||data.modes.some(mode=>mode.id===id&&mode.enabled))rememberSelection(id);
+    setWorldsOpen(id==='little-worlds');
     setValleyOpen(false);setHotlineOpen(false);setDistrictOpen(false);
+    if(id==='little-worlds'){setDailyOpen(false);setGambitOpen(false);setArcadeOpen(false);return;}
      if(id===DISTRICT_MODE_ID){setDailyOpen(false);setGambitOpen(false);setArcadeOpen(false);setDistrictOpen(true);return;}
     if(id===HOTLINE_MODE_ID){setDailyOpen(false);setGambitOpen(false);setArcadeOpen(false);setHotlineOpen(true);return;}
     if(id==='midnight-valley'){setDailyOpen(false);setGambitOpen(false);setArcadeOpen(false);setValleyOpen(true);return;}
@@ -487,7 +494,7 @@ function LobbyApp() {
   // Arcade is a local selection screen; it does not issue an unknown native game route.
   // Preserve the artwork DOM and its Pixi scene objects while a subpage is
   // open. Hiding instead of unmounting prevents delayed icon reconstruction.
-  const lobbyContentVisible=recordsVisible===null&&!shopVisible&&!scratchcardsVisible&&!arcadeOpen&&!gambitOpen&&!valleyOpen&&!hotlineOpen&&!districtOpen;
+  const lobbyContentVisible=recordsVisible===null&&!shopVisible&&!scratchcardsVisible&&!arcadeOpen&&!gambitOpen&&!valleyOpen&&!hotlineOpen&&!districtOpen&&!worldsOpen;
   useEffect(()=>{
     if(!lobbyContentVisible)cancelFilterMotion();
   },[lobbyContentVisible]);
@@ -504,7 +511,10 @@ function LobbyApp() {
   };
   // Keep the same keyed tile elements across category changes; their PixiJS
   // sprites and first-frame readiness must not reset when returning to Lobby.
-  const allModes=[...data.modes.filter(x=>x.id!==ARCADE_MODE_ID&&x.id!=='midnight-valley'&&x.id!==HOTLINE_MODE_ID&&x.id!==DISTRICT_MODE_ID),districtLobbyMode(data.language),arcadeLobbyMode(data.language),...(data.developerProfile===true?[valleyLobbyMode(data.language)]:[]),hotlineLobbyMode(data.language)];
+  const allModes=[...data.modes.filter(x=>x.id!==ARCADE_MODE_ID&&x.id!=='midnight-valley'&&x.id!==HOTLINE_MODE_ID&&x.id!==DISTRICT_MODE_ID&&x.id!=='little-worlds'),districtLobbyMode(data.language),arcadeLobbyMode(data.language),...(data.developerProfile===true?[valleyLobbyMode(data.language),{
+    id:'little-worlds',title:'Little Worlds',category:de?'Entspannt':'Relaxed',enabled:true,secondary:false,
+    description:de?'Forme Inseln und Gebirge auf deinem eigenen Planeten.':'Sculpt islands and mountain ranges on your own planet.'
+  }]:[]),hotlineLobbyMode(data.language)];
   const modes = stableLobbyTiles(
     allModes,
     filter,artOrder);
@@ -520,14 +530,14 @@ function LobbyApp() {
       <div className="native-lobby-loading">THE MIDNIGHT CLUB · {data.language==='de'?'Lade Spielerdaten…':'Loading player data…'}</div>
     </div>;
   }
-  return <><div className="casino-lobby-shell" data-reduced={lowMotion || !data.animationsEnabled} style={gambitOpen||valleyOpen||hotlineOpen||districtOpen?{display:"none"}:undefined}>
+  return <><div className="casino-lobby-shell" data-reduced={lowMotion || !data.animationsEnabled} style={gambitOpen||valleyOpen||hotlineOpen||districtOpen||worldsOpen?{display:"none"}:undefined}>
     {nativePreviewNotice&&<div className="native-preview-notice" role="status">
       <strong>{de?'NativeShell-Vorschau':'NativeShell Preview'}</strong>
       <span>{nativePreviewNotice}</span>
       <button type="button" onClick={()=>setNativePreviewNotice(null)}
         aria-label={de?'Hinweis schließen':'Dismiss notice'}>×</button>
     </div>}
-    <LobbyAmbient motionEnabled={!lowMotion && data.animationsEnabled} active={!shopVisible}/>
+    <LobbyAmbient motionEnabled={!lowMotion && data.animationsEnabled} active={!shopVisible&&!worldsOpen}/>
     <DailyClaimFlight receipt={claimReceipt} enabled={!lowMotion && data.animationsEnabled}/>
     <header className="lobby-topbar">
       <button className="lobby-brand" type="button"
@@ -740,7 +750,10 @@ function LobbyApp() {
       <span>{shopNotice.message}</span>
       <button type="button" onClick={()=>setShopNotice(null)} aria-label="Dismiss message">×</button>
     </div>}
-  </div>{districtOpen&&<DistrictScreen key={data.districtProfileKey??"preview"} profileKey={data.districtProfileKey} language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>{setDistrictOpen(false);lobbyCommand("lobby.refresh");}}/>}{hotlineOpen&&<HotlineGame language={data.language} onBack={()=>setHotlineOpen(false)}/>}{valleyOpen&&<ValleyScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>setValleyOpen(false)}/>}{gambitOpen&&<div className="gambit-fullscreen"><GambitScreen resumeOnOpen={gambitResume} language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} masterMusic={data.musicEnabled} masterVolume={data.musicVolume} onBack={()=>{setGambitOpen(false);lobbyCommand('lobby.refresh');}}/></div>}</>;
+  </div>
+  {worldsOpen&&<LittleWorlds key={data.districtProfileKey} profileKey={data.districtProfileKey}
+   language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>setWorldsOpen(false)}/>}
+  {districtOpen&&<DistrictScreen key={data.districtProfileKey??"preview"} profileKey={data.districtProfileKey} language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>{setDistrictOpen(false);lobbyCommand("lobby.refresh");}}/>}{hotlineOpen&&<HotlineGame language={data.language} onBack={()=>setHotlineOpen(false)}/>}{valleyOpen&&<ValleyScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>setValleyOpen(false)}/>}{gambitOpen&&<div className="gambit-fullscreen"><GambitScreen resumeOnOpen={gambitResume} language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} masterMusic={data.musicEnabled} masterVolume={data.musicVolume} onBack={()=>{setGambitOpen(false);lobbyCommand('lobby.refresh');}}/></div>}</>;
 }
 
 createRoot(document.getElementById('root')!).render(<LobbyApp/>);

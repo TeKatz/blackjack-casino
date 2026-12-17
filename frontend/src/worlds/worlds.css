@@ -1,0 +1,68 @@
+.lw{
+ --mint:#95f0d7;--line:#b6dfef2b;--sub:#adc0d3;--edge:clamp(16px,2.4vw,70px);
+ position:fixed;inset:0;isolation:isolate;overflow:hidden;
+ background:#04091a;color:#ecf6ff;font:500 clamp(14px,1.56vh,23px)/1.35 "Segoe UI",sans-serif;
+ user-select:none;font-variant-numeric:tabular-nums;color-scheme:dark;
+}
+.lw *{box-sizing:border-box}
+.lw canvas{position:absolute;inset:0;width:100%;height:100%;outline:0;touch-action:none;cursor:grab}
+.lw canvas:active{cursor:grabbing}
+.lw canvas[data-paint=true]{cursor:crosshair}
+.lw header,.lw footer,.lw-history,.lw button,.lw-fractions,.lw form>div{display:flex;align-items:center;gap:.55em}
+.lw header{position:absolute;inset:3.2vh var(--edge) auto;gap:1.2em;pointer-events:none}
+.lw button,.lw input{pointer-events:auto}
+.lw h1,.lw h2,.lw p{margin:0;color:inherit}
+.lw h1,.lw h2{font:500 2em/1.12 Georgia,serif;letter-spacing:-.03em}
+.lw h2{margin:.25em 0 .76em;font-size:1.8em}
+.lw h2 span{color:var(--sub)}
+.lw small{display:block;color:var(--mint);letter-spacing:.2em;text-transform:uppercase;font-size:.72em;font-weight:700}
+.lw-history{margin-left:auto}
+.lw button{
+ justify-content:center;min-height:2.55em;padding:.6em 1em;border:1px solid var(--line);border-radius:.8em;
+ background:#0a192beb;color:#d9e8f7;cursor:pointer;font:inherit;white-space:nowrap;
+}
+.lw button:hover:not(:disabled){background:#173853;color:white;border-color:#94d1f6}
+.lw button:disabled{opacity:.42;cursor:default}
+.lw :focus-visible{outline:2px solid #fff3ae;outline-offset:3px}
+.lw button svg{width:1.35em;height:1.35em;flex:none}
+.lw .lw-primary,.lw button[aria-pressed=true]{color:#052e33;background:var(--mint);border-color:#b4ffed}
+.lw-panel{
+ border-radius:1.25em;border:1px solid var(--line);padding:1.25em;color:#e4f2ff;
+ background:linear-gradient(145deg,#132b42f5,#061022f5);box-shadow:0 1em 4em #01061270,inset 0 1px #ffffff10;
+}
+.lw aside{position:absolute;width:clamp(214px,16vw,400px);max-height:76vh;overflow:auto;scrollbar-width:thin}
+.lw-tools{left:var(--edge);top:50%;transform:translateY(-50%)}
+.lw-tools small{margin-bottom:1em}
+.lw-tools button{justify-content:flex-start;background:none;padding:.55em .7em;gap:.85em;border-color:transparent;width:100%;margin:.15em 0}
+.lw kbd{font:inherit;font-size:.78em;opacity:.72;margin-left:auto}
+.lw hr{border:0;border-top:1px solid var(--line);margin:1em 0}
+.lw label{display:block;color:var(--sub);font-size:.92em;margin-top:.85em}
+.lw label b{float:right;color:#e7f9ff}
+.lw input{display:block;width:100%;margin:.45em 0 0;accent-color:var(--mint);cursor:pointer}
+.lw-data{right:var(--edge);top:15vh}
+.lw-fractions{justify-content:space-between;font-size:.88em;color:var(--sub)}
+.lw-fractions b{color:#8cd3ff}.lw-fractions span:first-child b{color:var(--mint)}
+.lw-bar{height:.46em;border-radius:1em;background:#438aca;overflow:hidden;margin:.6em 0 1.65em}
+.lw-bar div{background:var(--mint);height:100%}
+.lw-data button{width:100%;margin:1.65em 0 .8em}
+.lw-data p{font-size:.81em;color:var(--sub);text-align:center}
+.lw footer{position:absolute;bottom:2.4vh;left:50%;transform:translateX(-50%);flex-direction:column;pointer-events:none}
+.lw footer p{font-size:.88em;color:#d9e7f3;text-shadow:0 1px 5px #000;background:#030d1a96;padding:.26em .9em;border-radius:1em;white-space:nowrap}
+.lw footer div{display:flex;gap:.35em;padding:.36em}
+.lw footer button{background:transparent;border:0;min-width:2.5em}
+.lw dialog,.lw-error{width:min(28em,90vw);padding:2em}
+.lw-error{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+.lw-error button{margin-top:1em}
+.lw dialog::backdrop{background:#010916b8;backdrop-filter:blur(6px)}
+.lw form>div{justify-content:flex-end;margin-top:1.8em}
+.lw form input{border:1px solid var(--line);border-radius:.6em;color:white;background:#060f20;padding:.75em;font:inherit;cursor:text}
+.lw .lw-show{position:absolute;right:var(--edge);top:3vh;opacity:.35}
+.lw .lw-show:hover{opacity:1}
+@media(max-height:780px),(max-width:1100px){
+ .lw aside{padding:.8em;width:190px}
+ .lw-tools button{min-height:2.05em;padding:.3em}
+ .lw header{gap:.65em}
+ .lw footer p{font-size:12px}
+ .lw footer button{min-height:2.1em;padding:.25em .6em}
+ .lw button{padding:.45em .7em}
+}
