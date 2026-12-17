@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "lounge"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Bounce gets a wider board",
+      "titleDe": "Mehr Platz für Bounce",
+      "description": "The dev prototype now has 105 pegs, a luminous ball trail, impact sparks and a chain meter.",
+      "descriptionDe": "Der Dev-Prototyp hat jetzt 105 Hindernisse, eine leuchtende Kugelspur, Trefferfunken und eine Anzeige für Trefferketten."
+    }
+  ]
+}
