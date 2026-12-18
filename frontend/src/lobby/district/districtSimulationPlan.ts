@@ -12,9 +12,8 @@ import {busPlan} from './districtBus';
 import {hasExternalFreight} from './districtFreight';
 import {chapterCareer,chapterProgress} from './districtChapters';
 import {chapterProgramProgress} from './districtPrograms';
-import {accessCity,cellKey,visualModel,isRailStation,isAirport} from './districtModel';
+import {accessCity,cellKey} from './districtModel';
 import type {Lot} from './districtModel';
-import {analyzeCity,frontage} from './districtNeighborhood';
 
 export type SimulationPlan={
  metrics:Metrics;aviationPlan:ReturnType<typeof airportPlan>;
@@ -40,21 +39,21 @@ export function computeSimulationPlan(w:World,roadBudget:number):SimulationPlan{
  const diagnostics=performance.now()-t;t=performance.now();const chapterGoals=chapterCareer(w)?chapterProgress(w,m):[],program=chapterProgramProgress(w,m),goals=performance.now()-t;
  return {metrics:m,freight,railGeometry,railDispatch,waterDispatch,aviationPlan,railway,railStatus,waterways,harborStatus,buses,externalConnected,chapterGoals,program,metricsMs,planMs:performance.now()-start,transportMs:{air,rail,water,bus,diagnostics,goals}};
 }
-export type SimulationChange={lot:Lot;model:string;rotation:number;developed:boolean};
+export type SimulationChange={lot:Lot;developed:boolean};
 export type SimulationResult={world:World;plan:SimulationPlan;changes:SimulationChange[];tickMs:number;economy:EconomyProfile};
 export function simulate(w:World,seconds:number,roadBudget:number):SimulationResult{
- beginEconomyProfile();
+ const economy=beginEconomyProfile();
  try{
  const start=performance.now(),next=tick(w,seconds,roadBudget),tickMs=performance.now()-start,plan=computeSimulationPlan(next,roadBudget);
  const changes:SimulationChange[]=[];
  if(next.city!==w.city){
-  const old=new Map(w.city.map(l=>[cellKey(l),l.kind])),layout=analyzeCity(accessCity(next.city,next.zones));
+  const old=new Map(w.city.map(l=>[cellKey(l),l.kind]));
   for(const lot of next.city){const key=cellKey(lot);if(old.get(key)===lot.kind||lot.kind==='farm-field'||lot.platform)continue;
-   const n=layout.lots.get(key);changes.push({lot,model:visualModel(lot),rotation:!n||n.zone==='nature'||isRailStation(lot.kind)||isAirport(lot.kind)?lot.rotation:frontage(n),developed:old.has(key)});
+   changes.push({lot,developed:old.has(key)});
    if(changes.length>=24)break;
   }
  }
- return {world:next,plan,changes,tickMs,economy:endEconomyProfile()};
+ return {world:next,plan,changes,tickMs,economy};
  }finally{endEconomyProfile();}
 }
 // Immutable top-level fields are sent only when their identity changes.

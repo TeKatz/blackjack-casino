@@ -60,8 +60,8 @@ const metricCache=new WeakMap<World,Metrics>();
 export type EconomyProfile={metrics:number;population:number;utilities:number;services:number;market:number;urban:number;production:number;growth:number;goals:number};
 export const emptyEconomyProfile=():EconomyProfile=>({metrics:0,population:0,utilities:0,services:0,market:0,urban:0,production:0,growth:0,goals:0});
 let economyProfile:EconomyProfile|null=null;
-export function beginEconomyProfile(){economyProfile=emptyEconomyProfile();}
-export function endEconomyProfile(){const result=economyProfile??emptyEconomyProfile();economyProfile=null;return result;}
+export function beginEconomyProfile(){economyProfile=emptyEconomyProfile();return economyProfile;}
+export function endEconomyProfile(){economyProfile=null;}
 function timed<T>(key:keyof EconomyProfile,fn:()=>T):T{if(!economyProfile)return fn();const start=performance.now();try{return fn();}finally{if(economyProfile)economyProfile[key]+=performance.now()-start;}}
 // Only install a report calculated for this exact immutable snapshot.
 export function rememberMetrics(w:World,report:Metrics){metricCache.set(w,report);}

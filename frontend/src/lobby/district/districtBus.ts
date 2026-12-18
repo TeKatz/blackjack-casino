@@ -73,20 +73,40 @@ export function automaticBusDefinitions(lines:readonly BusLine[]):BusDefinition[
  return lines.slice(0,MAX_BUS_LINES).map((l,i)=>({id:'b'+(i+1),name:'Bus '+(i+1),color:BUS_COLORS[i%BUS_COLORS.length],enabled:true,stops:(l.stops??[l.from,l.to]).map(cellKey)}));
 }
 export function nextBusId(lines:readonly BusDefinition[]){let i=1;while(lines.some(l=>l.id==='b'+i))i++;return 'b'+i;}
-const cache=new WeakMap<ReturnType<typeof trafficGraph>,{population:PopulationReport;budget:number;network:BusNetwork|undefined;result:{lines:BusLine[];roadPopulation:PopulationReport}}>();
-export function busPlan(w:World,population:PopulationReport,roadAgentBudget=250):{lines:BusLine[];roadPopulation:PopulationReport}{
+type BusPlan={lines:BusLine[];roadPopulation:PopulationReport;assignedRiders:number};
+function finishPlan(lines:BusLine[],population:PopulationReport,served:ReadonlyMap<CommutePair,number>):BusPlan{
+ const roadPopulation=remainingRoadPopulation(population,served);
+ // A transfer occupies two seats but removes one commuter from road traffic.
+ return {lines,roadPopulation,assignedRiders:population.commutingWorkers-roadPopulation.commutingWorkers};
+}
+
+function nearbyStops(stop:Stop,index:ReadonlyMap<string,Stop>,graph:TrafficGraph):Stop[]{
+ const components=new Set(stop.roads.map(k=>graph.roads.get(k)?.component).filter(v=>v!==undefined));
+ const result:Stop[]=[];
+ for(let dx=-3;dx<=3;dx++){
+  const radius=3-Math.abs(dx);
+  for(let dz=-radius;dz<=radius;dz++){
+   const candidate=index.get(cellKey({x:stop.lot.x+dx,z:stop.lot.z+dz}));
+   if(candidate?.roads.some(k=>{const c=graph.roads.get(k)?.component;return c!==undefined&&components.has(c);}))result.push(candidate);
+  }
+ }
+ return result;
+}
+
+const cache=new WeakMap<ReturnType<typeof trafficGraph>,{population:PopulationReport;budget:number;network:BusNetwork|undefined;result:BusPlan}>();
+export function busPlan(w:World,population:PopulationReport,roadAgentBudget=250):BusPlan{
  
  const city=accessCity(w.city,w.zones),graph=trafficGraph(networkCity(city,w.size));
  const old=cache.get(graph);if(old?.population===population&&old.budget===roadAgentBudget&&old.network===w.busNetwork)return old.result;
- const stops=city.filter(l=>l.kind==='bus-stop'||l.kind==='landmark-bus-exchange').map(l=>({lot:l,roads:accessRoadKeys(city,l).filter(k=>graph.roads.has(k))})).filter(s=>s.roads.length);
+ const stops=city.filter(isBusStop).map(l=>({lot:l,roads:accessRoadKeys(city,l).filter(k=>graph.roads.has(k))})).filter(s=>s.roads.length);
  const budget=busAgentBudget(population.residents,graph.roads.size,stops.length,roadAgentBudget);
  if(w.busNetwork?.mode==='manual'){const result=manualBusPlan(w,population,budget);cache.set(graph,{population,budget:roadAgentBudget,network:w.busNetwork,result});return result;}
- const empty={lines:[],roadPopulation:population};if(stops.length<2||!population.commutes.length){cache.set(graph,{population,budget:roadAgentBudget,network:w.busNetwork,result:empty});return empty;}
+ const empty:BusPlan={lines:[],roadPopulation:population,assignedRiders:0};if(stops.length<2||!population.commutes.length){cache.set(graph,{population,budget:roadAgentBudget,network:w.busNetwork,result:empty});return empty;}
+ const stopIndex=new Map(stops.map(s=>[cellKey(s.lot),s]));
  const nearbyCache=new Map<string,Stop[]>();
  const nearby=(stop:Stop):Stop[]=>{
   const key=cellKey(stop.lot),old=nearbyCache.get(key);if(old)return old;
-  const groups=new Set(stop.roads.flatMap(k=>{const road=graph.roads.get(k);return road?[road.component]:[];}));
-  const result=stops.filter(s=>distance(s.lot,stop.lot)<=3&&s.roads.some(k=>groups.has(graph.roads.get(k)!.component))).sort((a,b)=>distance(a.lot,stop.lot)-distance(b.lot,stop.lot)||cellKey(a.lot).localeCompare(cellKey(b.lot))).slice(0,2);
+  const result=nearbyStops(stop,stopIndex,graph).sort((a,b)=>distance(a.lot,stop.lot)-distance(b.lot,stop.lot)||cellKey(a.lot).localeCompare(cellKey(b.lot))).slice(0,2);
   nearbyCache.set(key,result);return result;
  };
  const routes=new Map<string,{route:readonly string[];reverse:readonly string[]}|null>();
@@ -131,42 +151,55 @@ export function busPlan(w:World,population:PopulationReport,roadAgentBudget=250)
    }
   }
  }
- const roadPopulation=remainingRoadPopulation(population,served);
- const result={lines,roadPopulation};cache.set(graph,{population,budget:roadAgentBudget,network:w.busNetwork,result});return result;
+ const result=finishPlan(lines,population,served);cache.set(graph,{population,budget:roadAgentBudget,network:w.busNetwork,result});return result;
 }
 
-function manualBusPlan(w:World,population:PopulationReport,budget:number):{lines:BusLine[];roadPopulation:PopulationReport}{
+function manualBusPlan(w:World,population:PopulationReport,budget:number):BusPlan{
  const topology=busTopology(w),{graph}=topology;
  const statuses=manualBusStatus(w).filter(s=>s.def.enabled&&s.resolved.valid).slice(0,budget);
  const lines:BusLine[]=statuses.map(({def,resolved:r})=>({key:def.id,name:def.name,color:def.color,from:r.lots[0],to:r.lots[r.lots.length-1],stops:r.lots,route:r.route,reverse:[...r.route].reverse(),stopIndices:r.stopIndices,signature:def.stops.join('>')+'|'+r.route.join(','),riders:0}));
- if(!lines.length||!population.commutes.length)return {lines,roadPopulation:population};
+ if(!lines.length||!population.commutes.length)return {lines,roadPopulation:population,assignedRiders:0};
  const capacity=lines.map(l=>l.stops!.some(s=>s.kind==='landmark-bus-exchange')?16:8);
  const memberships=new Map<string,number[]>(),served=new Map<CommutePair,number>();
  lines.forEach((l,i)=>l.stops!.forEach(s=>{const k=cellKey(s),list=memberships.get(k)??[];list.push(i);memberships.set(k,list);}));
- const servedStops=new Map<string,Stop>();for(const k of memberships.keys()){const s=topology.stops.get(k);if(s)servedStops.set(k,s);}
- const nearbyCache=new Map<string,number[]>();
- function accessibleLines(stop:Stop){
+ // Keep the actual stops for each line so every leg covers a nonzero trip.
+ type Access=Map<number,string[]>;
+ const nearbyCache=new Map<string,Access>();
+ function accessibleLines(stop:Stop):Access{
   const key=cellKey(stop.lot),cached=nearbyCache.get(key);if(cached)return cached;
-  const components=new Set(stop.roads.map(k=>graph.roads.get(k)?.component).filter(v=>v!==undefined)),out=new Set<number>();
-  // Radius-three lookup is bounded independently of city size.
-  for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++){if(Math.abs(dx)+Math.abs(dz)>3)continue;
-   const k=cellKey({x:stop.lot.x+dx,z:stop.lot.z+dz}),s=servedStops.get(k);if(!s||!s.roads.some(k=>{const c=graph.roads.get(k)?.component;return c!==undefined&&components.has(c);}))continue;
-   for(const i of memberships.get(k)??[])out.add(i);
+  const out:Access=new Map();
+  for(const candidate of nearbyStops(stop,topology.stops,graph)){
+   const k=cellKey(candidate.lot);
+   for(const i of memberships.get(k)??[]){
+    const keys=out.get(i)??[];keys.push(k);out.set(i,keys);
+   }
   }
-  const result=[...out];nearbyCache.set(key,result);return result;
+  nearbyCache.set(key,out);return out;
  }
- const links=lines.map(()=>new Set<number>());
- for(const ids of memberships.values())for(const i of ids)for(const j of ids)if(i!==j)links[i].add(j);
  const free=(i:number)=>capacity[i]-lines[i].riders;
+ function connection(a:Access,b:Access):number[]|undefined{
+  for(const [i,starts] of a){
+   const ends=b.get(i);
+   if(ends&&free(i)>0&&starts.some(start=>ends.some(end=>start!==end)))return [i];
+  }
+  for(const [i,starts] of a){
+   if(free(i)<=0)continue;
+   for(const [j,ends] of b){
+    if(i===j||free(j)<=0)continue;
+    for(const hub of statuses[i].def.stops){
+     if(!statuses[j].def.stops.includes(hub))continue;
+     if(starts.some(start=>start!==hub&&ends.some(end=>end!==hub&&end!==start)))return [i,j];
+    }
+   }
+  }
+ }
  for(const pair of population.commutes){
   if(distance(pair.home.lot,pair.work.lot)<4)continue;
-  const a=accessibleLines(pair.home),b=accessibleLines(pair.work);if(!a.length||!b.length)continue;
-  let direct=a.find(i=>b.includes(i)&&free(i)>0),transfer:number[]|undefined;
-  if(direct===undefined){outer:for(const i of a)if(free(i)>0)for(const j of b)if(free(j)>0&&links[i].has(j)){transfer=[i,j];break outer;}}
-  const chosen=direct!==undefined?[direct]:transfer;if(!chosen)continue;
+  const a=accessibleLines(pair.home),b=accessibleLines(pair.work);if(!a.size||!b.size)continue;
+  const chosen=connection(a,b);if(!chosen)continue;
   const n=Math.min(pair.workers,Math.max(1,Math.floor(pair.workers*.5)),...chosen.map(free));if(n<=0)continue;
   chosen.forEach(i=>lines[i].riders+=n);served.set(pair,n);
   if(lines.every((_,i)=>free(i)<=0))break;
  }
- return {lines,roadPopulation:remainingRoadPopulation(population,served)};
+ return finishPlan(lines,population,served);
 }

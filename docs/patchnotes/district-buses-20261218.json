@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "areas": ["district"],
+  "entries": [
+    {
+      "category": "fix",
+      "title": "Civic Horizon bus connections",
+      "titleDe": "Busverbindungen in Civic Horizon",
+      "description": "Manual routes now require distinct boarding and exit stops for each leg. The network overview counts each commuter once, even when they change buses.",
+      "descriptionDe": "Auf manuellen Linien müssen Fahrgäste für jede Teilstrecke an unterschiedlichen Haltestellen ein- und aussteigen. Die Netzübersicht zählt jeden Pendler auch beim Umsteigen nur einmal."
+    }
+  ]
+}

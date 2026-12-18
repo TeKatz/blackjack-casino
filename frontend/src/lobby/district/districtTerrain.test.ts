@@ -19,6 +19,26 @@ import {WORLD_SIZE,DENSE_WORLD_SIZE,OPEN_WORLD_SIZE,WATER_DEPTH,parcelSize,parce
 import {cameraBasis,at,ROAD_LEVEL_HEIGHT,roadNeighbor,cellKey} from './districtModel';
 import {waterSite} from './districtWaterNetwork';
 describe('Beyond the Horizon',()=>{
+ it('requires distinct bus stops per leg and counts transferring commuters once',()=>{
+  const base=newWorld('sandbox',8721);
+  const plan=(work:number,routes:number[][])=>{
+   const city:Lot[]=[...Array.from({length:18},(_,i):Lot=>({x:76+i,z:80,kind:'road',rotation:0})),
+    {x:78,z:81,kind:'house-g',rotation:0},{x:work,z:81,kind:'shop',rotation:0},
+    ...[...new Set(routes.flat())].map((x):Lot=>({x,z:81,kind:'bus-stop',rotation:0}))];
+   const w=updateBusNetwork({...base,city,population:4},{mode:'manual',lines:routes.map((xs,i)=>({
+    id:'b'+i,name:'Line '+i,color:'#4fd6c7',enabled:true,stops:xs.map(x=>x+':81')
+   }))});
+   return busPlan(w,metrics(w).population);
+  };
+  const same=plan(82,[[80,89]]);
+  expect(same.lines[0].riders).toBe(0);
+  expect(same.roadPopulation.commutingWorkers).toBe(2);
+  expect(plan(82,[[80,83]]).assignedRiders).toBe(2);
+  const transfer=plan(90,[[77,84],[84,91]]);
+  expect(transfer.lines.map(line=>line.riders)).toEqual([2,2]);
+  expect(transfer.assignedRiders).toBe(2);
+  expect(transfer.roadPopulation.commutingWorkers).toBe(0);
+ });
  it('persists ordered multi-stop lines, counts distant city routes and suspends broken routes',()=>{
   const base=newWorld('sandbox',8721),city:Lot[]=[...Array.from({length:18},(_,i):Lot=>({x:76+i,z:80,kind:'road',rotation:0})),...[77,83,91].map((x):Lot=>({x,z:81,kind:'bus-stop',rotation:0}))];
   const w:World={...base,city},network={mode:'manual' as const,lines:[{id:'b1',name:'Central',color:'#4fd6c7',enabled:true,stops:['77:81','83:81','91:81']},{id:'b2',name:'Local',color:'#60a5fa',enabled:true,stops:['77:81','83:81']}]};
