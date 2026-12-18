@@ -7,6 +7,27 @@ namespace BlackjackCasino.NativeShell;
 
 internal sealed partial class NativeShellForm
 {
+    private string? seatDestination;
+
+    private void RestoreSeatPage()
+    {
+        string? page = seatDestination;
+        seatDestination = null;
+        if (!IsCooperative || AwaitingTeam || page is null) return;
+        if (page == "shop")
+        {
+            shopOpen = true;
+            Post("lobby.shop.show", null);
+            RefreshLobbyShop();
+        }
+        else
+        {
+            recordsPage = page;
+            Post("lobby.records.show", new { Page = page });
+            RefreshLobbyRecords();
+        }
+    }
+
     private bool IsCooperative => profileManager?.Active.Cooperative == true;
 
     private Partnership? partnership;
@@ -29,18 +50,27 @@ internal sealed partial class NativeShellForm
         RequestProfileSwitch(new(manager.Active.Id, CapturePresentation(), Second: target.GetBoolean()));
     }
 
-    private void PostPartnership(string? request = null, bool saved = false)
+    private Partnership? CurrentTeam(NativeProfileManager manager)
     {
-        if (profileManager is not { Active.Cooperative: true } manager) return;
-        var prefs = runtime.Preferences;
         var team = partnership;
         if (team is not null)
         {
             var active = manager.Active.SecondActive ? team.Second : team.First;
             active = active with { Bankroll = runtime.Bankroll, Level = runtime.Profile.Level,
-                Prestige = runtime.Profile.Prestige, Experience = runtime.Profile.LevelExperience, Coins = runtime.Profile.Coins };
+                Prestige = runtime.Profile.Prestige, Experience = runtime.Profile.LevelExperience, Coins = runtime.Profile.Coins,
+                LifetimeXp = runtime.Profile.LifetimeExperience, Mastery = runtime.Profile.LoungeMastery.Total,
+                Owned = PartnershipStore.Collection(active.Owned, runtime.Profile.OwnedCosmeticIds) };
             team = manager.Active.SecondActive ? team with { Second = active } : team with { First = active };
         }
+        return team is null ? null : PartnershipStore.Progress(team);
+    }
+
+    private void PostPartnership(string? request = null, bool saved = false)
+    {
+        if (profileManager is not { Active.Cooperative: true } manager) return;
+        var prefs = runtime.Preferences;
+        var team = CurrentTeam(manager);
+        var titles = team is null ? Array.Empty<string>() : team.First.Owned.Titles.Union(team.Second.Owned.Titles).ToArray();
         static long Goal(int level) => level >= ProgressionCurve.MaximumLevel ? 0 : ProgressionCurve.ExperienceForNextLevel(level);
         Post("coop.snapshot", new
         {
@@ -48,7 +78,9 @@ internal sealed partial class NativeShellForm
             FirstGoal = Goal(team?.First.Level ?? 1), SecondGoal = Goal(team?.Second.Level ?? 1),
             Language = prefs.Language == UiLanguagePreference.German ? "de" : "en",
             prefs.MusicEnabled, prefs.AnimationsEnabled,
-            PartnershipStore.Emblems, PartnershipStore.Colors, PartnershipStore.Inputs,
+            TitleNames = titles.Where(id => CosmeticCatalog.TryGet(id) is not null)
+                .ToDictionary(id => id, id => CosmeticCatalog.DisplayName(id, prefs.Language == UiLanguagePreference.German)),
+            PartnershipStore.Rewards, PartnershipStore.Emblems, PartnershipStore.Colors, PartnershipStore.Inputs,
             Request = request, Saved = saved
         });
     }
@@ -62,7 +94,7 @@ internal sealed partial class NativeShellForm
         try
         {
             var edit = body.Deserialize<PartnershipEdit>(MessageJson) ?? throw new JsonException();
-            PartnershipStore.Save(manager.TeamDirectory, manager.Active.Id, edit);
+            PartnershipStore.Save(manager.TeamDirectory, manager.Active.Id, edit, CurrentTeam(manager) ?? throw new InvalidDataException());
             LoadPartnership();
         }
         catch (Exception ex) when (ex is JsonException or InvalidDataException or IOException

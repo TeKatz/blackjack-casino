@@ -513,6 +513,33 @@ internal static class NativeShellContractSmoke
                     || loadedTeam.First.Id != team.First.Id || loadedTeam.Second.Id != team.Second.Id
                     || loadedTeam.Revision != team.Revision + 1)
                     throw new InvalidOperationException("Partnership changes were not isolated.");
+                var earned = PartnershipStore.Progress(loadedTeam with
+                {
+                    First = loadedTeam.First with { LifetimeXp = 500,
+                        Owned = PartnershipStore.Collection(loadedTeam.First.Owned, ["banner-obsidian"]) },
+                    Second = loadedTeam.Second with { LifetimeXp = 100 }
+                });
+                if (earned.Level != 2 || earned.Experience != 100 || PartnershipStore.Progress(earned) != earned
+                    || !earned.First.Owned.Banners.Contains("obsidian") || earned.Second.Owned.Banners.Contains("obsidian"))
+                    throw new InvalidOperationException("Shared XP or career ownership was mixed.");
+                var rewardEdit = edit with { Revision = earned.Revision, Emblem = "✧",
+                    First = edit.First with { Banner = "obsidian" } };
+                try
+                {
+                    PartnershipStore.Save(manager.TeamDirectory, duo.Id, rewardEdit with { Emblem = "♚" }, earned);
+                    throw new InvalidOperationException("Locked team emblem accepted.");
+                }
+                catch (InvalidDataException) { }
+                try
+                {
+                    PartnershipStore.Save(manager.TeamDirectory, duo.Id, rewardEdit with
+                        { Second = edit.Second with { Banner = "obsidian" } }, earned);
+                    throw new InvalidOperationException("Borrowed another career's cosmetic.");
+                }
+                catch (InvalidDataException) { }
+                PartnershipStore.Save(manager.TeamDirectory, duo.Id, rewardEdit, earned);
+                if (PartnershipStore.Read(manager.TeamDirectory, duo.Id) is not { Emblem: "✧", First.Look.Banner: "obsidian" })
+                    throw new InvalidOperationException("Career cosmetic or emblem failed to persist.");
                 using (var teamRuntime = new NativeCasinoRuntime(manager.ActiveDirectory, manager.PendingPresentation, strictProfile: true))
                 {
                     teamRuntime.Profile.Coins = 317;

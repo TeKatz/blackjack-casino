@@ -165,12 +165,13 @@ internal sealed class NativeProfileManager : IDisposable
                 var info = live is not null && entry.Id == Active.Id && entry.SecondActive == second
                     ? NativeProfileOverview.FromLive(live)
                     : NativeProfileOverview.ReadSaved(CareerDirectory(entry, second),
-                        second ? entry.SecondInitialized : entry.Initialized);
+                        second ? entry.SecondInitialized : entry.Initialized, includeCosmetics: true);
                 if (info is null) throw new InvalidDataException("Player overview unavailable.");
                 return seat with { Bankroll = info.Bankroll, Level = info.Level, Prestige = info.Prestige,
-                    Coins = info.Coins, Experience = info.Experience };
+                    Coins = info.Coins, Experience = info.Experience, LifetimeXp = info.LifetimeXp, Mastery = info.Mastery,
+                    Owned = PartnershipStore.Collection(seat.Owned, info.CosmeticIds ?? []) };
             }
-            return team with { First = Project(team.First, false), Second = Project(team.Second, true) };
+            return PartnershipStore.Progress(team with { First = Project(team.First, false), Second = Project(team.Second, true) });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
             or ArgumentException or JsonException or InvalidOperationException) { return null; }

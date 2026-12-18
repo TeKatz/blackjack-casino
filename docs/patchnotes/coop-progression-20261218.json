@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "areas": ["lobby"],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Local co-op · Team goals and boutique",
+      "titleDe": "Lokaler Koop · Teamziele und Boutique",
+      "description": "Switch shoppers with separate wallets and customize each player with their own unlocks. Earn six team emblems as both careers gain lifetime XP.",
+      "descriptionDe": "Wechselt in der Boutique zwischen beiden Spielern mit eigenen Konten und Freischaltungen. Mit den Karriere-XP beider Spieler schaltet ihr sechs Teamembleme frei."
+    },
+    {
+      "category": "feature",
+      "title": "Local co-op · Ready check",
+      "titleDe": "Lokaler Koop · Bereitschaft",
+      "description": "Use Play Together to test shared or split keyboard controls and up to two controllers. Both players can confirm and pick the first single-player career.",
+      "descriptionDe": "Testet unter Zusammen spielen die abwechselnde oder geteilte Tastatur und bis zu zwei Controller. Bestätigt beide eure Bereitschaft und wählt, wer zuerst im Einzelspielermodus spielt."
+    }
+  ]
+}

@@ -114,3 +114,21 @@
 .duo-seal{box-shadow:inset 0 0 70px #0007;border-color:color-mix(in srgb,var(--duo-accent) 35%,transparent)}
 @media(max-width:1550px){.coop-seat em{display:none}}
 @media(max-width:1250px){.coop-strip .coop-team{display:none}.coop-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.coop-wallet{display:flex;align-items:center;gap:1em;padding:.7em 1em;margin-bottom:.6em;border:1px solid #b79c5c55;border-radius:12px;background:#09201b;color:#f8e4ae}
+.coop-wallet small{flex:1;font-weight:600;letter-spacing:.06em}
+.coop-wallet button{max-width:35%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:.52em 1em;background:#061915;color:#f7ecd5;border:1px solid #a68d614d;border-radius:8px}
+.coop-wallet button:disabled,.coop-wallet button:hover{border-color:var(--duo-accent);color:var(--duo-accent);cursor:default}
+.coop-wallet button:enabled:hover{cursor:pointer}
+.duo-milestones{display:grid;grid-template-columns:repeat(6,1fr);gap:.6em;margin-top:var(--pad)}
+.duo-milestones b,.duo-check output{font:2.3em Georgia;color:var(--duo-accent)}
+.duo-milestones small{margin-top:.7em;letter-spacing:.03em}
+.duo-check,.duo-shortcuts{margin-top:1.2em}
+.duo-check .duo-form{justify-items:center;border-top:2px solid var(--duo-accent);gap:.55em}
+.duo-check output{display:grid;place-items:center;background:#051915;border-radius:50%;width:1.55em;height:1.55em}
+.duo-check strong{font-size:1.35em}
+.duo-check .duo-form button{width:90%}
+.duo-row progress{margin:.65em 0;height:.5em}
+.duo-avatars{max-height:12em;overflow:auto;padding:4px}
+.duo-avatars button{flex-shrink:0}
+.duo-selects label{min-width:0}
+@media(max-width:1400px){.duo-milestones{grid-template-columns:repeat(3,1fr)}}

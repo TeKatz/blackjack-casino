@@ -1,3 +1,4 @@
+import type {ReactNode} from 'react';
 import {ShopShowcase} from './ShopShowcase';
 import {memo,useCallback,useMemo,useRef,useState} from 'react';
 import {filterShop,shopPage} from './shopBridge';
@@ -7,6 +8,7 @@ import './shopCatalog.css';
 import {localizedSudokuTitle} from './sudokuTitleLocalization';
 
 type Props={
+  players?:ReactNode;
   shop:ShopSnapshot;language:'en'|'de';loaded:boolean;pending:string|null;motionEnabled?:boolean;
   onBack:()=>void;onCosmetic:(id:string)=>void;onPack:(rarity:string)=>void;onAlbum:()=>void;
 };
@@ -63,7 +65,7 @@ const CosmeticCard=memo(function CosmeticCard({item,de,pending,onPick,onInspect}
     </div>
   </article>;
 });
-export function ModernShop({shop,language,loaded,pending,motionEnabled=false,onBack,onCosmetic,onPack,onAlbum}:Props){
+export function ModernShop({players,shop,language,loaded,pending,motionEnabled=false,onBack,onCosmetic,onPack,onAlbum}:Props){
   const de=language==='de';
   const [kind,setKind]=useState<ShopFilter>('All');
   const [status,setStatus]=useState<ShopStatus>('all');
@@ -107,6 +109,7 @@ export function ModernShop({shop,language,loaded,pending,motionEnabled=false,onB
   };
   return <main className="modern-shop shop-catalog" data-shop-motion="off" aria-label={de?'Kosmetik-Shop':'Cosmetic Shop'} onKeyDown={e=>{if(e.key==='Escape'){if(confirm)setConfirm(null);else if(inspect)setInspect(null);}}}>
     <div className="shop-scroll" ref={scroll}>
+      {players}
       <div className="shop-hero">
         <div className="shop-hero-copy">
           <button className="shop-back" type="button" onClick={onBack}>‹ {de?'Zurück zur Lobby':'Back to lobby'}</button>

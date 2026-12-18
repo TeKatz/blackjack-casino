@@ -6,7 +6,7 @@ public sealed record PlayerLook(string Name, string Color, string Portrait, stri
     string Banner, string Card, string Title, string Input);
 public sealed record Wardrobe(string[] Portraits, string[] Frames, string[] Banners, string[] Cards, string[] Titles);
 public sealed record Partner(Guid Id, PlayerLook Look, Wardrobe Owned, int Level, int Prestige,
-    long Experience, decimal Bankroll, long Coins);
+    long Experience, decimal Bankroll, long Coins, long LifetimeXp = 0, long Mastery = 0);
 public sealed record Partnership(int Version, Guid Id, long Revision, bool Configured,
     string Emblem, string Accent, int Level, long Experience, Partner First, Partner Second);
 
@@ -20,6 +20,32 @@ public static class PartnershipStore
         { "#70dfbd", "#ebac85", "#99bfff", "#cea7ff", "#ff96b0", "#f0d47a" });
     public static readonly IReadOnlyList<string> Emblems = Array.AsReadOnly(new[] { "♠", "♣", "♦", "♥", "☾", "✦" });
     public static readonly IReadOnlyList<string> Inputs = Array.AsReadOnly(new[] { "shared", "keyboard", "split", "pad1", "pad2" });
+
+    public static readonly IReadOnlyDictionary<string, long> Rewards = new Dictionary<string, long>
+    {
+        ["✧"] = 100, ["⚜"] = 500, ["♞"] = 1500, ["♜"] = 5000, ["♛"] = 15000, ["♚"] = 50000
+    };
+
+    // Each lifetime XP point counts once when both careers have reached it.
+    // Reopening, switching seats or ascending prestige cannot pay it twice.
+    public static Partnership Progress(Partnership team)
+    {
+        long xp = Math.Min(team.First.LifetimeXp, team.Second.LifetimeXp);
+        return team with { Experience = xp, Level = 1 + Rewards.Values.Count(goal => xp >= goal) };
+    }
+
+    public static Wardrobe Collection(Wardrobe starter, IEnumerable<string> ids)
+    {
+        var owned = ids.ToHashSet(StringComparer.Ordinal);
+        var items = CosmeticCatalog.All.Where(item => owned.Contains(item.Id)).ToArray();
+        string[] Add(string[] defaults, CosmeticKind kind, string prefix = "") =>
+            defaults.Union(items.Where(item => item.Kind == kind).Select(item =>
+                kind == CosmeticKind.Title ? item.Id : prefix.Length > 0 && item.VisualVariant.StartsWith(prefix, StringComparison.Ordinal)
+                    ? item.VisualVariant[prefix.Length..] : item.VisualVariant), StringComparer.Ordinal).ToArray();
+        return new(Add(starter.Portraits, CosmeticKind.Portrait, "portrait-"), Add(starter.Frames, CosmeticKind.Frame),
+            Add(starter.Banners, CosmeticKind.ProfileBanner, "banner-"), Add(starter.Cards, CosmeticKind.MemberCard, "member-card-"),
+            Add(starter.Titles, CosmeticKind.Title));
+    }
 
     private static Partner NewSeat(string name, bool first)
     {
@@ -54,7 +80,7 @@ public static class PartnershipStore
             || team.First.Id == team.Second.Id || team.First.Look.Color == team.Second.Look.Color
             || team.First.Look.Name.Equals(team.Second.Look.Name, StringComparison.OrdinalIgnoreCase)
             || (team.First.Look.Input is "pad1" or "pad2" && team.First.Look.Input == team.Second.Look.Input)
-            || !Colors.Contains(team.Accent) || !Emblems.Contains(team.Emblem))
+            || !Colors.Contains(team.Accent) || (!Emblems.Contains(team.Emblem) && !Rewards.ContainsKey(team.Emblem)))
             throw new InvalidDataException("Invalid partnership data.");
     }
 
@@ -84,16 +110,24 @@ public static class PartnershipStore
     }
 
     // The NativeProfileManager holds the exclusive registry lease for the whole session.
-    public static Partnership Save(string directory, Guid id, PartnershipEdit edit)
+    public static Partnership Save(string directory, Guid id, PartnershipEdit edit, Partnership? careers = null)
     {
         var current = Read(directory, id);
         if (edit.Revision != current.Revision) throw new InvalidOperationException("Stale partnership revision.");
+        // Careers is a host projection only. The client can submit appearance IDs,
+        // never ownership, contribution totals or an account balance.
+        if (careers is not null && (careers.Id != id || careers.Revision != current.Revision
+            || careers.First.Id != current.First.Id || careers.Second.Id != current.Second.Id))
+            throw new InvalidOperationException("Stale career projection.");
+        long earned = careers is null ? current.Experience : Progress(careers).Experience;
+        if (Rewards.TryGetValue(edit.Emblem, out long goal) && earned < goal)
+            throw new InvalidDataException("Locked partnership emblem.");
         var next = current with
         {
             Revision = checked(current.Revision + 1), Configured = true,
             Emblem = edit.Emblem, Accent = edit.Accent,
-            First = current.First with { Look = edit.First },
-            Second = current.Second with { Look = edit.Second }
+            First = current.First with { Look = edit.First, Owned = careers?.First.Owned ?? current.First.Owned },
+            Second = current.Second with { Look = edit.Second, Owned = careers?.Second.Owned ?? current.Second.Owned }
         };
         Check(next, id);
         Write(directory, next, true);

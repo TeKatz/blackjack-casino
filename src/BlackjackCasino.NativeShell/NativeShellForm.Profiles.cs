@@ -68,6 +68,7 @@ internal sealed partial class NativeShellForm
         resolutionAppliedBrowser = null;
         empireLastPersist = DateTimeOffset.UtcNow;
         lobbyBrowserDisabled = false;
+        seatDestination = change.Second.HasValue ? (shopOpen ? "shop" : recordsPage) : null;
         StartLobby();
         if (!ReferenceEquals(previous, runtime))
         {

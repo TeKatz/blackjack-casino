@@ -78,6 +78,7 @@ internal sealed partial class NativeShellForm
                     initializationWatchdog.Stop();
                     watchdog.Stop();
                     status.Text = IsCooperative ? "Local Co-op" : "Native React lobby · native profile · $" + runtime.Bankroll.ToString("N2");
+                    RestoreSeatPage();
                     RevealRouteWhenReady();
                     break;
                 case "lobby.refresh" when activeMode is null && listening:

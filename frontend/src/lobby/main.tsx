@@ -653,7 +653,7 @@ function LobbyApp({coop}:{coop?:CoopControls}) {
       recordsVisible==='season'?<ModernSeasons data={seasons} loaded={seasonsLoaded}
         language={data.language} pending={recordsPending} onBack={()=>{closeRecords();setFilter('all');}}
         onActivate={id=>{setRecordsPending(id);lobbyCommand('lobby.records.season.activate',id);}}/>:
-      shopVisible?<ModernShop shop={shop} loaded={shopLoaded} language={data.language} pending={shopPending}
+      shopVisible?<ModernShop players={coop?.shop} shop={shop} loaded={shopLoaded} language={data.language} pending={shopPending}
         motionEnabled={!lowMotion && data.animationsEnabled}
         onBack={()=>{closeShop();setFilter('all');}}
         onCosmetic={id=>{setShopPending(id);lobbyCommand('lobby.shop.action',id);}}
