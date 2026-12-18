@@ -86,7 +86,7 @@ export function PinballTable({teamInputs,language,soundEnabled,animations,onExit
     if(!pad?.connected)continue;
     const side=i===0?'left':'right';
     next[side]=!!(pad.buttons[0]?.pressed||pad.buttons[4+i]?.pressed);
-    if(next[side]&&!pads.current[side]){audio.current?.arm();audio.current?.play('coil',i===0?90:510);}
+    if(next[side]&&!pads.current[side]){audio.current?.arm();audio.current?.play('coil',350,machine.current.flippers[i].x/table.width*600);}
     if(pad.buttons[1]?.pressed)next.launch=true;
    }
    pads.current=next;reconcile();
