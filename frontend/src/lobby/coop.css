@@ -23,11 +23,11 @@
 .duo-crest>b{font:2em/1 Georgia;color:var(--duo-accent);text-shadow:0 0 24px currentColor}
 .duo-crest strong,.duo-person strong{max-width:100%;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.38em}
 .duo-crest span,.duo-person span:not(.cosmetic-frame){color:#e1e6da;font-size:.81em}
-.duo-id,.duo-form,.duo-seal,.duo-row,.duo-welcome{position:relative;isolation:isolate;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:linear-gradient(140deg,#16332fcc,#0a1a1bee)}
+.duo-id,.duo-form,.duo-seal,.duo-row{position:relative;isolation:isolate;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:linear-gradient(140deg,#16332fcc,#0a1a1bee)}
 .duo-id{display:grid;align-content:start;min-width:0;border-color:color-mix(in srgb,var(--duo-accent) 48%,transparent);padding-bottom:1.35em}
 .duo-cover{position:absolute;inset:0 0 auto;height:clamp(130px,10.5vw,245px);z-index:-1;overflow:hidden}
 .duo-cover:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#102524,transparent 90%)}
-.duo .duo-cover .boutique-banner,.duo .duo-welcome .boutique-banner{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border:none;border-radius:0}
+.duo .duo-cover .boutique-banner{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border:none;border-radius:0}
 .duo-person{display:flex;align-items:center;gap:1em;padding:1.35em;min-width:0;text-shadow:0 1px 5px #000}
 .duo-id:not(.duo-mini) .duo-person{padding-top:clamp(68px,5.5vw,132px)}
 .duo-person>div{flex:1;min-width:0}
@@ -57,13 +57,6 @@
 @keyframes duo-in{from{opacity:0;transform:translateY(7px)}}
 .duo-pair,.duo-selects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pad)}
 .duo-pair>div>button.duo-main{width:100%;margin-top:.7em}
-.duo-welcome{min-height:clamp(270px,37vh,560px);display:grid;place-items:center;text-align:center}
-.duo-welcome .boutique-banner{z-index:-2;opacity:.65}
-.duo-welcome .boutique-banner:nth-child(2){transform:scaleX(-1);clip-path:inset(0 50% 0 0)}
-.duo-welcome:after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse,#061313fa,#061313b0 55%,#07101055)}
-.duo-welcome>div:last-child{padding:1.5em;max-width:92%}
-.duo-welcome h2{font-size:clamp(34px,3.8vw,82px);line-height:1.1;margin:.2em 0;text-wrap:balance}
-.duo-welcome p{margin:0 auto 1.3em;color:white}
 .duo-row,.duo footer{display:flex;justify-content:space-between;align-items:center;gap:1em;margin:1.12em 0;flex-wrap:wrap}
 .duo-row,.duo-form,.duo-seal{padding:var(--pad)}
 .duo-row>div{flex:1;min-width:0}
@@ -99,3 +92,25 @@
  .duo-pair{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){.duo *{animation:none!important;transition:none!important}}
+
+.coop-editor{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#061714}
+.coop-warning{background:#0b241e;color:#ffe9b8;border:1px solid #bc9e62;border-radius:16px;padding:2em;max-width:32em}
+.coop-warning button{padding:.5em 2em;background:#f2d594;border:none;border-radius:8px;color:#0a2017}
+.coop-strip,.coop-members{display:grid;align-items:stretch;min-width:0;gap:clamp(6px,.65vw,18px)}
+.coop-strip{flex:1;grid-template-columns:minmax(0,1fr) minmax(100px,.52fr) minmax(0,1fr)}
+.coop-strip button,.coop-members button{min-width:0;display:flex;align-items:center;text-align:left;gap:.7em;color:#fff4d9;
+ background:linear-gradient(115deg,#11342a,#071a18);border:1px solid #c1a97755;border-radius:10px;padding:4px .7em;font-size:clamp(13px,.86vw,21px)}
+.coop-strip button:hover,.coop-members button:hover,.coop-strip button[aria-pressed=true]{border-color:var(--duo-accent);box-shadow:inset 0 -2px var(--duo-accent),0 0 16px color-mix(in srgb,var(--duo-accent) 15%,transparent)}
+.coop-strip .coop-team{display:grid;align-content:center;justify-items:center;gap:1px;color:var(--duo-accent);font-family:Georgia,serif;background:radial-gradient(ellipse,#44372166,transparent);border-color:#d6b66844}
+.coop-strip :is(b,span:not(.cosmetic-frame),small),.coop-members :is(b,span:not(.cosmetic-frame),small){min-width:0;max-width:100%;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coop-strip small,.coop-members small{color:#d6daca;font: .82em "Segoe UI",sans-serif}
+.coop-seat em{margin-left:auto;font:600 .75em "Segoe UI",sans-serif;color:var(--duo-accent);text-transform:uppercase;letter-spacing:.06em}
+.coop-members{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 1em}
+.coop-members button{position:relative;isolation:isolate;overflow:hidden;padding:.85em;border-left:3px solid var(--duo-accent)}
+.coop-members button>span:last-child{margin-left:auto;text-align:right}
+.coop-members .boutique-banner{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:.5}
+.lobby-nav .coop-nav{color:#edce8f}
+.duo-frame>nav button[aria-current=true]{background:linear-gradient(90deg,color-mix(in srgb,var(--duo-accent) 17%,transparent),transparent)}
+.duo-seal{box-shadow:inset 0 0 70px #0007;border-color:color-mix(in srgb,var(--duo-accent) 35%,transparent)}
+@media(max-width:1550px){.coop-seat em{display:none}}
+@media(max-width:1250px){.coop-strip .coop-team{display:none}.coop-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}

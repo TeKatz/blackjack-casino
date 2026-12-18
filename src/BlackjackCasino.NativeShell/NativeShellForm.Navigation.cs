@@ -171,7 +171,7 @@ internal sealed partial class NativeShellForm
 
     private void OpenDetachedEmpire()
     {
-        if (IsCooperative) return;
+        if (AwaitingTeam) return;
         if (closing || runtime.ManorRequiresRestart || runtime.RouletteRequiresRestart
             || runtime.LoungeRequiresRestart) return;
         if (detachedEmpire is { IsDisposed: false })
@@ -300,8 +300,8 @@ internal sealed partial class NativeShellForm
     {
         if (IsCooperative)
         {
-            if (listening && activeMode is null) PostPartnership();
-            return;
+            if (listening && activeMode is null && !closing && !browserFailed) PostPartnership();
+            if (AwaitingTeam) return;
         }
         if (!closing && !browserFailed && activeMode is null
             && listening && browser?.CoreWebView2 is not null)
@@ -311,7 +311,7 @@ internal sealed partial class NativeShellForm
 
     private async Task OpenModeAsync(string mode)
     {
-        if (closing || IsCooperative || !NativeRouteCatalog.IsWebRoute(mode)) return;
+        if (closing || AwaitingTeam || !NativeRouteCatalog.IsWebRoute(mode)) return;
         if (mode == "casino-empire" && detachedEmpire is { IsDisposed: false })
         {
             detachedEmpire.Activate();

@@ -1,3 +1,4 @@
+import type {ReactNode} from 'react';
 import {useEffect,useState} from 'react';
 import {PlayerPortrait,CosmeticTitle,portraitPath} from './Cosmetics';
 import {Modal} from './Modal';
@@ -7,6 +8,7 @@ import {BannerArt,MemberCardArt,boutiqueDesignName} from './BoutiqueCosmetics';
 import './account.css';
 
 type Props={
+ team?:ReactNode;
  data:AccountSnapshot;loaded:boolean;language:'en'|'de';pending:string|null;
  notice:{success:boolean;message:string}|null;prestigeOutcome:PrestigeOutcome|null;
  motionEnabled:boolean;
@@ -46,7 +48,7 @@ const routeItems=[
 ];
 
 export function ModernAccount({data,loaded,language,pending,notice,prestigeOutcome,motionEnabled,
- onBack,onRoute,onRename,onEquip,onPrestige,onExport,onFolder}:Props){
+ team,onBack,onRoute,onRename,onEquip,onPrestige,onExport,onFolder}:Props){
  const de=language==='de';
  const [editorOpen,setEditorOpen]=useState(false);
  const [detailsOpen,setDetailsOpen]=useState(false);
@@ -89,6 +91,7 @@ export function ModernAccount({data,loaded,language,pending,notice,prestigeOutco
    <span className="account-header-monogram" aria-hidden="true">♠</span>
  </header>
  {!loaded?<p className="record-empty" role="status">{de?'Profil wird geladen…':'Loading profile…'}</p>:<>
+ {team}
  <section className="account-identity-stage" aria-label={de?'Spieleridentität und Prestige':'Player identity and prestige'}>
    <div className="account-identity-core boutique-profile-stage">
      <BannerArt variant={data.bannerVariant} motion={motionEnabled} backdrop/>
@@ -203,7 +206,7 @@ export function ModernAccount({data,loaded,language,pending,notice,prestigeOutco
  </section>}
  {editorOpen&&<section id="account-identity-editor" className="account-panel identity-editor" aria-label={de?'Profil bearbeiten':'Edit identity'}>
    <h2>{de?'Identität gestalten':'Customize identity'}</h2>
-   <form className="identity-rename" onSubmit={event=>{event.preventDefault();if(!pending)onRename(name);}}>
+   {!team&&<form className="identity-rename" onSubmit={event=>{event.preventDefault();if(!pending)onRename(name);}}>
      <label htmlFor="identity-name">{de?'Anzeigename':'Display name'}</label>
      <div><input id="identity-name" type="text" maxLength={80} value={name}
        onChange={e=>setName(e.target.value)} autoComplete="off"/>
@@ -211,7 +214,7 @@ export function ModernAccount({data,loaded,language,pending,notice,prestigeOutco
          type="submit">{pending==='rename'?'…':(de?'Namen speichern':'Save name')}</button></div>
      <small>{de?'Maximal 24 sichtbare Zeichen. Wird im lokalen Profil gespeichert.':
        'Maximum 24 visible characters. Saved to your local profile.'}</small>
-   </form>
+   </form>}
    <div className="identity-controls"><div className="record-category-list">
      <button type="button" className={'record-category '+(group==='portraits'?'active':'')}
        onClick={()=>setGroup('portraits')}>{de?'Porträts':'Portraits'} · {data.portraits.length}</button>

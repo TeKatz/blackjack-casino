@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "areas": ["lobby"],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Two players in the regular casino",
+      "titleDe": "Zwei Spieler in der normalen Casino-Lobby",
+      "description": "Local teams enter the regular casino after setup. Click the other player in the header to save and restart with their separate single-player career. Play Together opens team settings.",
+      "descriptionDe": "Lokale Teams betreten nach der Einrichtung das normale Casino. Ein Klick auf den anderen Spieler im Header speichert und startet das Casino mit dessen eigener Karriere neu. Unter Zusammen spielen findet ihr die Teameinstellungen."
+    }
+  ]
+}

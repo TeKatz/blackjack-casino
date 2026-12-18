@@ -1,5 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import type {CSSProperties} from 'react';
+import {Modal} from './Modal';
+import type {CSSProperties,ReactNode} from 'react';
 import {finishModeBoot} from '../boot/finishModeBoot';
 import {lobbyCommand} from './lobbyBridge';
 import {BannerArt,MemberCardArt,boutiqueDesignName} from './BoutiqueCosmetics';
@@ -9,14 +10,14 @@ import {ExitPrompt} from './ExitPrompt';
 import './coop.css';
 
 type Seat='first'|'second';
-type Page='home'|'profiles'|'team'|'settings';
+type Page='profiles'|'team';
 type Step=Seat|'team'|'controls'|'review';
 type Language='en'|'de';
 type Look={name:string;color:string;portrait:string;frame:string;banner:string;card:string;title:string;input:string};
 type Player={id:string;look:Look;owned:Record<'portraits'|'frames'|'banners'|'cards'|'titles',string[]>;
  level:number;prestige:number;experience:number;bankroll:number;coins:number};
 type Team={id:string;revision:number;configured:boolean;level:number;experience:number;accent:string;emblem:string;first:Player;second:Player};
-type Snapshot={team:Team|null;name:string;language:Language;musicEnabled:boolean;animationsEnabled:boolean;
+type Snapshot={secondActive:boolean;team:Team|null;name:string;language:Language;musicEnabled:boolean;animationsEnabled:boolean;
  colors:string[];emblems:string[];inputs:string[];request:string|null;saved:boolean;firstGoal:number;secondGoal:number};
 const seats:Seat[]=['first','second'];
 const steps:Step[]=['team','first','second','controls','review'];
@@ -58,16 +59,19 @@ function Swatches({s,value,onChange}:{s:Snapshot;value:string;onChange:(color:st
    style={{background:c}} aria-pressed={value===c} onClick={()=>onChange(c)}>{value===c?'✓':''}</button>)}</div>;
 }
 
-export function CoopLobby(){
+export type CoopControls={header:ReactNode;profiles:ReactNode;active:string;open:()=>void};
+export function CoopLobby({renderCasino}:{renderCasino:(controls:CoopControls)=>ReactNode}){
+ const [panel,setPanel]=useState(false),[blocked,setBlocked]=useState(false);
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[draft,setDraft]=useState<Team|null>(null);
- const [page,setPage]=useState<Page>('home'),[step,setStep]=useState<Step|null>(null);
+ const [page,setPage]=useState<Page>('profiles'),[step,setStep]=useState<Step|null>(null);
  const [exit,setExit]=useState(false),[saving,setSaving]=useState(false),[notice,setNotice]=useState<'error'|'saved'|null>(null);
- const pending=useRef<string|null>(null),initialized=useRef(false);
+ const pending=useRef<string|null>(null),initialized=useRef(false),configured=useRef(false);
  useEffect(()=>{
   const host=window.chrome?.webview;
   function receive(event:MessageEvent){
    const msg=event.data;
-   if(msg?.type==='lobby.exit.show'){setExit(true);return;}
+   if(msg?.type==='coop.switch-blocked'){setBlocked(true);return;}
+   if(msg?.type==='lobby.exit.show'){if(!configured.current)setExit(true);return;}
    if(msg?.type!=='coop.snapshot'||!msg.data)return;
    const data:Snapshot=msg.data;
    if(data.request&&data.request!==pending.current)return;
@@ -80,11 +84,12 @@ export function CoopLobby(){
     setDraft(data.team);setStep('team');
    }
    initialized.current=!!data.team;
+   configured.current=data.team?.configured===true;
   }
-  host?.addEventListener('message',receive);lobbyCommand('lobby.ready');
+  host?.addEventListener('message',receive);host?.postMessage({type:'coop.ready'});
   return ()=>host?.removeEventListener('message',receive);
  },[]);
- const loaded=!!snapshot;
+ const loaded=!!snapshot&&!snapshot.team?.configured;
  useLayoutEffect(()=>{if(loaded){finishModeBoot();lobbyCommand('lobby.ui-ready');}},[loaded]);
  useEffect(()=>{
   if(!saving)return;
@@ -99,7 +104,7 @@ export function CoopLobby(){
    <button onClick={()=>lobbyCommand('lobby.refresh')}>{t('Retry','Erneut versuchen')}</button></main>;
  const team=draft??s.team,setup=!s.team.configured;
  const names:Record<Step,string>={team:t('Partnership','Partnerschaft'),first:t('Player 1','Spieler 1'),second:t('Player 2','Spieler 2'),controls:t('Controls','Steuerung'),review:t('Your team','Euer Team')};
- const pages:Record<Page,string>={home:'Club Lounge',profiles:t('Player profiles','Spielerprofile'),team:names.team,settings:t('Settings','Einstellungen')};
+ const pages:Record<Page,string>={profiles:t('Player profiles','Spielerprofile'),team:names.team};
  function edit(next:Step){setNotice(null);setDraft(team);setStep(next);}
  function change(seat:Seat,patch:Partial<Look>){
   setDraft({...team,[seat]:{...team[seat],look:{...team[seat].look,...patch}}});
@@ -149,8 +154,40 @@ export function CoopLobby(){
   <small>{t('Club color','Teamfarbe')}</small><Swatches s={s} value={team.accent} onChange={accent=>setDraft({...team,accent})}/>
   <p>{t('Your profile name is your team name. Rename it in Manage profiles.','Der Profilname ist euer Teamname. Ihr könnt ihn in der Profilverwaltung ändern.')}</p>
  </div></div>;
+ const active:Seat=s.secondActive?'second':'first';
+ const open=(tab:Page)=>{setNotice(null);setPage(tab);setPanel(true);};
+ function close(){
+  if(saving)return;
+  setDraft(null);setStep(null);setPanel(false);setNotice(null);
+ }
+ const saved=s.team;
+ function choose(k:Seat){
+  if(k===active){open('profiles');return;}
+  setBlocked(false);
+  window.chrome?.webview?.postMessage({type:'coop.switch',second:k==='second'});
+ }
+ function seatButton(k:Seat){
+  const p=saved[k],selected=k===active;
+  const action=selected?t('Active','Aktiv'):t('Switch','Wechseln');
+  return <button key={k} type="button" style={accent(p.look.color)} className="coop-seat" aria-pressed={selected}
+    title={p.look.name+' · '+(selected?pages.profiles:t('Save & restart as this player','Speichern und als dieser Spieler neu starten'))} onClick={()=>choose(k)}>
+   <Badge look={p.look}/><span><b>{p.look.name}</b>
+    <small>LV {p.level} · P{p.prestige} · $ {p.bankroll.toLocaleString(de?'de-DE':'en-US')}</small></span>
+   <em>{action}</em>
+  </button>;
+ }
+ const header=<div className="coop-strip">{seatButton('first')}
+  <button className="coop-team" type="button" style={accent(saved.accent)} onClick={()=>open('team')}>
+   <b>{saved.emblem} {s.name}</b><small>LV {saved.level} · {saved.experience} XP</small>
+  </button>{seatButton('second')}</div>;
+ const profiles=<div className="coop-members">{seats.map(k=><button type="button" key={k} style={accent(saved[k].look.color)}
+  onClick={()=>{open('profiles');edit(k);}}>
+  <BannerArt variant={saved[k].look.banner} motion={s.animationsEnabled}/><Badge look={saved[k].look}/>
+  <span><b>{saved[k].look.name}</b><small>{names[k]} · {k===active?t('Active','Aktiv'):t('Customize','Anpassen')}</small></span>
+  <span>LV {saved[k].level} · P{saved[k].prestige}<small>$ {saved[k].bankroll.toLocaleString(de?'de-DE':'en-US')}</small></span>
+ </button>)}</div>;
  const stage=step?steps.indexOf(step):0;
- return <main className="duo" style={accent(team.accent)} data-motion={s.animationsEnabled}>
+ const editor=<main className="duo" style={accent(team.accent)} data-motion={s.animationsEnabled}>
   <header><Identity player={team.first} seat="first" s={s} compact/>{emblem}<Identity player={team.second} seat="second" s={s} compact/></header>
   <div className="duo-frame">
    <nav><small>The Midnight Club</small>
@@ -158,7 +195,8 @@ export function CoopLobby(){
     (Object.keys(pages) as Page[]).map(k=><button key={k} disabled={!!step} aria-current={page===k} onClick={()=>{setPage(k);setNotice(null);}}>{pages[k]}</button>)}
     <div className="duo-spacer"/>
     <button disabled={saving||!!step&&!setup} onClick={manage}>{t('Manage profiles','Profile verwalten')}</button>
-    <button disabled={saving} onClick={()=>setExit(true)}>{t('Exit','Beenden')}</button>
+    {setup?<button disabled={saving} onClick={()=>setExit(true)}>{t('Exit','Beenden')}</button>:
+     <button className="duo-main" disabled={saving} onClick={close}>{t('Back to casino','Zurück ins Casino')}</button>}
    </nav>
    <section key={step??page}>
     <small>{step&&setup?t('Create your team','Team einrichten')+'  ·  0'+(stage+1)+' / 05':'The Midnight Club  ·  Local Co-op'}</small>
@@ -173,26 +211,26 @@ export function CoopLobby(){
       {setup&&stage<4?<button className="duo-main" disabled={!!invalid&&step!=='team'&&step!=='first'} onClick={()=>setStep(steps[stage+1])}>{t('Continue','Weiter')}</button>:
        <button className="duo-main" disabled={!!invalid} onClick={save}>{saving?'…':setup?t('Enter the club','Club betreten'):t('Save','Speichern')}</button>}
      </footer>
-    </fieldset>:page==='profiles'?pair:page==='home'?<>
-     <div className="duo-welcome"><BannerArt variant={first.banner} motion={s.animationsEnabled}/><BannerArt variant={second.banner} motion={s.animationsEnabled}/>
-      <div><small>{t('Private table','Privattisch')}</small><h2>{s.name}</h2><p>{first.name}　✦　{second.name}</p>
-       <button className="duo-main" onClick={()=>setPage('profiles')}>{pages.profiles}</button></div></div>
-     <div className="duo-row"><div><small>{t('Local games','Lokale Spiele')}</small><h3>{t('Co-op & versus','Koop & Duelle')}</h3>
-      <p>{t('No games support this team profile yet. Your solo saves are separate.','Für Teamprofile sind noch keine Spiele freigeschaltet. Eure Einzelspielstände bleiben getrennt.')}</p></div>
-      <button onClick={()=>setPage('team')}>{names.team} →</button></div>
-    </>:page==='team'?<>
+    </fieldset>:page==='profiles'?pair:<>
+     <p>{t('Play any single-player game with the active player. Select the other player in the header to save and restart with their career. Shared games are coming later.',
+      'Ihr könnt alle verfügbaren Einzelspielerspiele mit dem aktiven Spieler spielen. Ein Klick auf den anderen Spieler im Header speichert und startet dessen Karriere. Gemeinsame Spiele folgen später.')}</p>
      <div className="duo-row">{emblem}<button onClick={()=>edit('team')}>{t('Edit emblem & color','Emblem & Farbe ändern')}</button></div>
      <div className="duo-row"><div>{seats.map(k=><p key={k}>{team[k].look.name} · {label(team[k].look.input,de)}</p>)}</div>
       <button onClick={()=>edit('controls')}>{names.controls}</button></div>
      <button onClick={manage}>{t('Rename team or switch profile','Team umbenennen oder Profil wechseln')}</button>
-    </>:<div className="duo-form">
-     <label>{t('Language','Sprache')}<select value={s.language} onChange={e=>lobbyCommand('lobby.language.set',e.target.value)}><option value="de">Deutsch</option><option value="en">English</option></select></label>
-     <button aria-pressed={s.musicEnabled} onClick={()=>lobbyCommand('lobby.settings.music',String(!s.musicEnabled))}>{t('Music','Musik')} · {s.musicEnabled?t('On','An'):t('Off','Aus')}</button>
-     <button onClick={()=>lobbyCommand('lobby.settings.fullscreen')}>{t('Fullscreen','Vollbild')} · F11</button>
-     <button onClick={manage}>{t('Switch profile','Profil wechseln')}</button>
-    </div>}
+    </>}
    </section>
   </div>
   {exit&&<ExitPrompt language={s.language} onStay={()=>{setExit(false);lobbyCommand('lobby.exit.cancel');}} onExit={()=>lobbyCommand('lobby.exit')}/>}
  </main>;
+ if(setup)return editor;
+ return <>
+  {renderCasino({header,profiles,active:s.secondActive?'P2':'P1',open:()=>open('team')})}
+  {panel&&<Modal className="coop-editor" label={pages[page]} onClose={close}>{editor}</Modal>}
+  {blocked&&<Modal className="coop-warning" label={pages.profiles} onClose={()=>setBlocked(false)}>
+   <p>{t('Could not switch. Finish the current action and close separate game windows first.',
+    'Wechsel fehlgeschlagen. Schließt laufende Aktionen und separate Spielfenster zuerst ab.')}</p>
+   <button onClick={()=>setBlocked(false)}>OK</button>
+  </Modal>}
+ </>;
 }

@@ -137,7 +137,8 @@ internal sealed partial class NativeShellForm : Form
         profileDirectory ??= HostPreviewStorage.DefaultDirectory(localAppData);
         profileDirectory = HostPreviewStorage.RequireIsolatedDirectory(profileDirectory, localAppData);
         runtime = new NativeCasinoRuntime(profileDirectory, profileManager?.PendingPresentation, strictProfile: profileManager is not null,
-            requireExistingProfile: profileManager?.Active.Initialized == true);
+            requireExistingProfile: profileManager?.NeedsInitialization == false);
+        if (IsCooperative) LoadPartnership();
         runtime.DeveloperProfile = unattendedSmoke || profileManager?.Active.Developer == true;
         if (profileManager is not null && (profileManager.PendingPresentation is not null || profileManager.NeedsInitialization)) runtime.Persist();
         lobbyController = new NativeLobbyController(runtime);

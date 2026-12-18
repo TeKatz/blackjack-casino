@@ -44,10 +44,20 @@ internal sealed partial class NativeShellForm
                 || !root.TryGetProperty("type", out JsonElement type)
                 || type.ValueKind != JsonValueKind.String) return;
             string? message = type.GetString();
-            if (IsCooperative)
+            if (IsCooperative && activeMode is null)
             {
+                if (PendingProfileSwitch is not null) return;
+                if (message == "coop.ready")
+                {
+                    listening = true;
+                    PostPartnership();
+                    return;
+                }
+                if (message == "lobby.refresh") LoadPartnership();
+                if (message == "coop.switch" && listening && ready) { SwitchSeat(root); return; }
+                if (message == "lobby.profile.rename") return;
                 if (message == "coop.save" && listening && ready) { SavePartnership(root); return; }
-                if (message is not ("lobby.ready" or "lobby.ui-ready" or "lobby.refresh" or "lobby.profiles.manage"
+                if (AwaitingTeam && message is not ("lobby.ready" or "lobby.ui-ready" or "lobby.refresh" or "lobby.profiles.manage"
                     or "lobby.exit" or "lobby.exit.cancel" or "host.fullscreen.toggle" or "lobby.settings.fullscreen"
                     or "lobby.settings.music" or "lobby.settings.volume" or "lobby.language.set")) return;
             }
@@ -64,7 +74,7 @@ internal sealed partial class NativeShellForm
                     // snapshot. Later lobby visits stay silent until News is clicked.
                     startupNewsAcknowledged = true;
                     lastLobbyEmpireCredits = null;
-                    if (!IsCooperative) lobbyEmpireRefresh.Start();
+                    if (!AwaitingTeam) lobbyEmpireRefresh.Start();
                     browserStartupPhase = "ready: lobby";
                     initializationWatchdog.Stop();
                     watchdog.Stop();

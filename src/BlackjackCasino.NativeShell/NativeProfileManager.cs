@@ -20,7 +20,9 @@ internal static class DeveloperProfileAccess
 }
 
 internal sealed record CasinoProfileEntry(Guid Id, string Name, bool Developer, bool Initialized = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Cooperative = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Cooperative = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SecondActive = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SecondInitialized = false);
 internal sealed record ProfilePresentation(
     UiLanguagePreference Language, bool Sound, bool Animations, bool Music, double Volume,
     bool ShowEmpire, UpdateChannel? Channel, Dictionary<string, AreaPresentationSettings> Areas,
@@ -37,8 +39,9 @@ internal sealed record ProfilePresentation(
     };
 }
 internal sealed record CasinoProfileRegistry(int Version, Guid Active, string MainDirectory,
-    CasinoProfileEntry[] Profiles, ProfilePresentation? PendingPresentation = null, Guid? Previous = null, bool? PreviousDeveloper = null);
-internal sealed record CasinoProfileSwitch(Guid Id, ProfilePresentation Presentation, bool? Developer = null);
+    CasinoProfileEntry[] Profiles, ProfilePresentation? PendingPresentation = null, Guid? Previous = null, bool? PreviousDeveloper = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? PreviousSeat = null);
+internal sealed record CasinoProfileSwitch(Guid Id, ProfilePresentation Presentation, bool? Developer = null, bool? Second = null);
 
 /// <summary>One registry writer per managed casino process. The original save stays at
 /// its existing path; new IDs are independent directories, never copied from the original.
@@ -52,8 +55,23 @@ internal sealed class NativeProfileManager : IDisposable
     internal IReadOnlyList<CasinoProfileEntry> Profiles => state.Profiles;
     internal CasinoProfileEntry Active => state.Profiles.Single(p => p.Id == state.Active);
     internal ProfilePresentation? PendingPresentation => state.PendingPresentation;
-    internal string ActiveDirectory => DirectoryFor(Active.Id);
-    internal bool NeedsInitialization => !Active.Initialized;
+    internal string TeamDirectory => DirectoryFor(Active.Id);
+    internal string ActiveDirectory => CareerDirectory(Active, Active.SecondActive);
+    internal bool NeedsInitialization => !(Active.SecondActive ? Active.SecondInitialized : Active.Initialized);
+
+    // Seat one keeps the original 0.2 runtime and browser storage. The team
+    // file always stays at the root, regardless of which seat is playing.
+    private string CareerDirectory(CasinoProfileEntry entry, bool second)
+    {
+        string directory = DirectoryFor(entry.Id);
+        if (!second) return directory;
+        if (!entry.Cooperative) throw new InvalidOperationException("No second player.");
+        string path = Path.Combine(directory, "player-two");
+        RejectLink(path);
+        if (entry.SecondInitialized && !Directory.Exists(path))
+            throw new DirectoryNotFoundException("Missing second player's career.");
+        return path;
+    }
 
     internal NativeProfileManager(string root, string mainDirectory)
     {
@@ -94,6 +112,7 @@ internal sealed class NativeProfileManager : IDisposable
     {
         if (s.Version != 1 || !string.Equals(Path.GetFullPath(s.MainDirectory), mainDirectory, StringComparison.OrdinalIgnoreCase)
             || s.Profiles is not { Length: >= 1 and <= 100 } || s.Profiles.Any(p => p is null || !ValidName(p.Name)
+                || !p.Cooperative && (p.SecondActive || p.SecondInitialized)
                 || p.Cooperative && (p.Id == MainId || p.Developer))
             || s.Profiles.Select(p => p.Id).Distinct().Count() != s.Profiles.Length
             || s.Profiles.Count(p => p.Id == MainId) != 1 || !s.Profiles.Any(p => p.Id == s.Active)
@@ -135,10 +154,24 @@ internal sealed class NativeProfileManager : IDisposable
         File.Move(temp, registryPath, overwrite: true);
         state = candidate;
     }
-    internal Partnership? ReadPartnership(CasinoProfileEntry entry)
+    internal Partnership? ReadPartnership(CasinoProfileEntry entry, NativeCasinoRuntime? live = null)
     {
         if (!entry.Cooperative) return null;
-        try { return PartnershipStore.Read(DirectoryFor(entry.Id), entry.Id); }
+        try
+        {
+            var team = PartnershipStore.Read(DirectoryFor(entry.Id), entry.Id);
+            Partner Project(Partner seat, bool second)
+            {
+                var info = live is not null && entry.Id == Active.Id && entry.SecondActive == second
+                    ? NativeProfileOverview.FromLive(live)
+                    : NativeProfileOverview.ReadSaved(CareerDirectory(entry, second),
+                        second ? entry.SecondInitialized : entry.Initialized);
+                if (info is null) throw new InvalidDataException("Player overview unavailable.");
+                return seat with { Bankroll = info.Bankroll, Level = info.Level, Prestige = info.Prestige,
+                    Coins = info.Coins, Experience = info.Experience };
+            }
+            return team with { First = Project(team.First, false), Second = Project(team.Second, true) };
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
             or ArgumentException or JsonException or InvalidOperationException) { return null; }
     }
@@ -172,20 +205,29 @@ internal sealed class NativeProfileManager : IDisposable
         _ = DirectoryFor(change.Id);
         if (change.Developer is not null && (change.Id != state.Active || Active.Cooperative))
             throw new InvalidOperationException("Only the active profile may change development mode.");
+        if (change.Second is bool second)
+        {
+            if (change.Id != state.Active || !Active.Cooperative || ReadPartnership(Active) is not { Configured: true })
+                throw new InvalidOperationException("Cannot switch player.");
+            _ = CareerDirectory(Active, second);
+        }
         Write(state with
         {
+            PreviousSeat = change.Second.HasValue ? Active.SecondActive : null,
             Active = change.Id, Previous = state.Active, PreviousDeveloper = Active.Developer, PendingPresentation = change.Presentation,
             Profiles = state.Profiles.Select(p => p.Id == change.Id && change.Developer is bool enabled
-                ? p with { Developer = enabled } : p).ToArray()
+                ? p with { Developer = enabled }
+                : p.Id == change.Id && change.Second is bool seat ? p with { SecondActive = seat } : p).ToArray()
         });
     }
     internal void ConfirmLoaded()
     {
-        if (state.PendingPresentation is not null || state.Previous is not null || !Active.Initialized)
+        if (state.PendingPresentation is not null || state.Previous is not null || NeedsInitialization)
             Write(state with
             {
-                PendingPresentation = null, Previous = null, PreviousDeveloper = null,
-                Profiles = state.Profiles.Select(p => p.Id == state.Active ? p with { Initialized = true } : p).ToArray()
+                PendingPresentation = null, Previous = null, PreviousDeveloper = null, PreviousSeat = null,
+                Profiles = state.Profiles.Select(p => p.Id != state.Active ? p
+                    : p.SecondActive ? p with { SecondInitialized = true } : p with { Initialized = true }).ToArray()
             });
     }
     internal void RevertSelection()
@@ -193,9 +235,9 @@ internal sealed class NativeProfileManager : IDisposable
         if (state.Previous is Guid previous)
             Write(state with
             {
-                Active = previous, Previous = null, PendingPresentation = null, PreviousDeveloper = null,
+                Active = previous, Previous = null, PendingPresentation = null, PreviousDeveloper = null, PreviousSeat = null,
                 Profiles = state.Profiles.Select(p => p.Id == previous && state.PreviousDeveloper is bool enabled
-                    ? p with { Developer = enabled } : p).ToArray()
+                    ? p with { Developer = enabled, SecondActive = state.PreviousSeat ?? p.SecondActive } : p).ToArray()
             });
     }
     public void Dispose() => lease.Dispose();

@@ -514,7 +514,37 @@ internal static class NativeShellContractSmoke
                     || loadedTeam.Revision != team.Revision + 1)
                     throw new InvalidOperationException("Partnership changes were not isolated.");
                 using (var teamRuntime = new NativeCasinoRuntime(manager.ActiveDirectory, manager.PendingPresentation, strictProfile: true))
+                {
+                    teamRuntime.Profile.Coins = 317;
                     teamRuntime.Persist();
+                }
+                manager.ConfirmLoaded();
+                string firstCareer = manager.ActiveDirectory;
+                manager.Select(new(duo.Id, presentation, Second: true));
+                if (!manager.NeedsInitialization || manager.TeamDirectory != firstCareer || manager.ActiveDirectory == firstCareer)
+                    throw new InvalidOperationException("Seat two reused the first career.");
+                manager.RevertSelection();
+                if (manager.ActiveDirectory != firstCareer || manager.NeedsInitialization)
+                    throw new InvalidOperationException("Failed seat change did not restore the initialized career.");
+                manager.Select(new(duo.Id, presentation, Second: true));
+                using (var secondRuntime = new NativeCasinoRuntime(manager.ActiveDirectory, manager.PendingPresentation, strictProfile: true))
+                {
+                    if (secondRuntime.Profile.Coins != 0 || secondRuntime.Bankroll != 1000m)
+                        throw new InvalidOperationException("Second career inherited the first player's balance.");
+                    secondRuntime.Profile.Coins = 88;
+                    secondRuntime.Persist();
+                }
+                manager.ConfirmLoaded();
+                if (manager.NeedsInitialization || manager.ReadPartnership(manager.Active) is not
+                    { First.Coins: 317, Second.Coins: 88, Second.Look.Name: "Sam" })
+                    throw new InvalidOperationException("Career projection mixed player data.");
+                manager.Select(new(duo.Id, presentation, Second: false));
+                using (var resumedFirst = new NativeCasinoRuntime(manager.ActiveDirectory, manager.PendingPresentation,
+                    strictProfile: true, requireExistingProfile: true))
+                {
+                    if (resumedFirst.Profile.Coins != 317 || manager.ActiveDirectory != firstCareer)
+                        throw new InvalidOperationException("First career was not restored.");
+                }
                 manager.ConfirmLoaded();
                 manager.Select(new(fresh.Id, presentation));
                 manager.ConfirmLoaded();

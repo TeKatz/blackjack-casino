@@ -10,6 +10,14 @@ internal sealed partial class NativeShellForm
 {
     private bool profileManagerOpen;
 
+    private ProfilePresentation CapturePresentation()
+    {
+        var bounds = RestoreBounds;
+        return ProfilePresentation.Capture(runtime.Preferences,
+            bounds.Width > 0 ? bounds.Width : ClientSize.Width, bounds.Height > 0 ? bounds.Height : ClientSize.Height,
+            WindowState == FormWindowState.Maximized, FormBorderStyle == FormBorderStyle.None);
+    }
+
     private void OpenPlayerProfiles()
     {
         var manager = profileManager;
@@ -217,7 +225,7 @@ internal sealed partial class NativeShellForm
                 list.Items.Clear();
                 foreach (var p in manager.Profiles)
                 {
-                    var team = manager.ReadPartnership(p);
+                    var team = manager.ReadPartnership(p, runtime);
                     var overview = p.Cooperative ? null : p.Id == manager.Active.Id ? NativeProfileOverview.FromLive(runtime) : manager.ReadOverview(p);
                     list.Items.Add(new ProfileRow(p, overview, team, p.Name + " · " + Status(p) +
                         (overview is { } stat ? " · Level " + stat.Level + " · " + Cash(stat.Bankroll) : "")));
@@ -278,10 +286,7 @@ internal sealed partial class NativeShellForm
                 throw new InvalidOperationException(T("Finish the current operation first.", "Schließe zuerst den laufenden Vorgang ab."));
             // A failed save must leave the current runtime and registry selection intact.
             runtime.Persist();
-            Rectangle bounds = RestoreBounds;
-            PendingProfileSwitch = new(id, ProfilePresentation.Capture(runtime.Preferences,
-                bounds.Width > 0 ? bounds.Width : ClientSize.Width, bounds.Height > 0 ? bounds.Height : ClientSize.Height,
-                WindowState == FormWindowState.Maximized, FormBorderStyle == FormBorderStyle.None), developer);
+            PendingProfileSwitch = new(id, CapturePresentation(), developer);
             dialog.DialogResult = DialogResult.OK;
         }
         void Run(Action operation)

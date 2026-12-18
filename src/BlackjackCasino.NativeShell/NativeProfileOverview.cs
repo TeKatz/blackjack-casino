@@ -7,7 +7,7 @@ namespace BlackjackCasino.NativeShell;
 /// <summary>A display-only summary. Inactive saves are never opened as a runtime,
 /// normalized, journal-recovered or written by the profile picker.</summary>
 internal sealed record NativeProfileOverview(int Level, int Prestige, decimal Bankroll, long Coins,
-    long Mastery, long PlaytimeSeconds, DateTimeOffset? LastPlayed)
+    long Mastery, long PlaytimeSeconds, DateTimeOffset? LastPlayed, long Experience = 0)
 {
     internal static NativeProfileOverview FromLive(NativeCasinoRuntime runtime) =>
         FromProfile(runtime.Profile, runtime.Bankroll) with
@@ -15,7 +15,7 @@ internal sealed record NativeProfileOverview(int Level, int Prestige, decimal Ba
 
     private static NativeProfileOverview FromProfile(PlayerProfileState profile, decimal bankroll) =>
         new(profile.Level, profile.Prestige, bankroll, profile.Coins, profile.LoungeMastery.Total,
-            profile.TotalPlaytimeSeconds, profile.TotalPlaytimeSeconds > 0 ? profile.LastPlayedAt : null);
+            profile.TotalPlaytimeSeconds, profile.TotalPlaytimeSeconds > 0 ? profile.LastPlayedAt : null, profile.LevelExperience);
 
     internal static NativeProfileOverview? ReadSaved(string directory, bool initialized)
     {
@@ -56,7 +56,7 @@ internal sealed record NativeProfileOverview(int Level, int Prestige, decimal Ba
             DateTimeOffset? last = time > 0 && p.TryGetProperty("LastPlayedAt", out var date)
                 && date.ValueKind == JsonValueKind.String && date.TryGetDateTimeOffset(out var stamp) ? stamp : null;
             if (lv < 0 || prestige > int.MaxValue || bankroll < 0) return null;
-            return new(lv, (int)prestige, bankroll, coins, mastery, time, last);
+            return new(lv, (int)prestige, bankroll, coins, mastery, time, last, Counter(p, "LevelExperience"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException
             or InvalidDataException or InvalidOperationException or OverflowException or ArgumentException)

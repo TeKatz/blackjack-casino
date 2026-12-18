@@ -1,3 +1,4 @@
+import type {CoopControls} from './CoopLobby';
 import {HotlineGame} from '../hotline/HotlineGame';
 import {HotlineTileArt,hotlineLobbyMode,HOTLINE_MODE_ID} from '../hotline/HotlineDesktop';
 import './poker.css';
@@ -151,7 +152,7 @@ function GameTile({ mode, hidden, language, motionEnabled, onOpen, onSecondary }
     </div>
   </article>;
 }
-function LobbyApp() {
+function LobbyApp({coop}:{coop?:CoopControls}) {
   const [data,setData] = useState<LobbySnapshot>(fallbackLobby);
   const [shop,setShop] = useState<ShopSnapshot>(previewShop);
   const [scratchcards,setScratchcards] = useState<ScratchcardSnapshot>(previewScratchcards);
@@ -546,7 +547,7 @@ function LobbyApp() {
         <span className="brand-spade" aria-hidden="true">♠</span>
         <span><b>THE MIDNIGHT CLUB</b><i>CASINO &amp; GAMES</i></span>
       </button>
-      <div className="lobby-top-status">
+      {coop?coop.header:<div className="lobby-top-status">
         <button className="header-widget header-compact" onClick={()=>openProgression('Challenges')}>
           <span className="header-emoji">♛</span><span><small>{de?'AUFGABEN':'CHALLENGES'}</small>
           <b>{data.challengeCompleted} / {data.challengeTotal} · {percent(data.challengeOverallFraction)}</b><Progress value={data.challengeOverallFraction}/></span>
@@ -564,9 +565,9 @@ function LobbyApp() {
             <small>VAULT · {data.vaultTier}</small><b>{data.vaultAmount} / {data.vaultCapacity}</b>
             <Progress value={data.vaultFraction} tone="gold"/></span>
         </button>
-      </div>
+      </div>}
       <div className="lobby-finances">
-        <span><small>BANKROLL</small><BankrollCounter value={data.bankroll}
+        <span><small>BANKROLL{coop&&' · '+coop.active}</small><BankrollCounter value={data.bankroll}
           numeric={data.bankrollValue} receipt={claimReceipt}
           enabled={!lowMotion && data.animationsEnabled}/></span>
         {data.showEmpireBalance&&<span className="empire-wallet"><small>EMPIRE CREDITS</small><EmpireCreditsCounter value={data.empireCredits}/></span>}
@@ -579,6 +580,9 @@ function LobbyApp() {
       <nav className="lobby-nav editorial-nav" aria-label={de?'Casino-Navigation':'Casino navigation'}>
         <div className="lobby-nav-scroll" ref={navScroll}>
         <div ref={navMarker} className="lobby-nav-selection-track" aria-hidden="true"/>
+        {coop&&<button type="button" className="lobby-nav-item coop-nav" onClick={coop.open}>
+          <NavIcon name="profile"/><span className="lobby-nav-label">{de?'Zusammen spielen':'Play Together'}</span>
+        </button>}
         {navigation.map(n=><button type="button" key={n.id}
           aria-current={(scratchcardsVisible?n.id==='scratchcards':shopVisible?n.id==='shop':recordsVisible?n.id===(recordsVisible==='challenges'?'challenges':recordsVisible==='statistics'?'stats':recordsVisible==='history'?'profile':recordsVisible==='vault'?'vault':recordsVisible==='album'?'collections':recordsVisible==='season'?'season':'profile'):n.id===filter)?'page':undefined}
           className={'lobby-nav-item '+((scratchcardsVisible?n.id==='scratchcards':shopVisible?n.id==='shop':recordsVisible?n.id===(recordsVisible==='challenges'?'challenges':recordsVisible==='statistics'?'stats':recordsVisible==='vault'?'vault':recordsVisible==='album'?'collections':recordsVisible==='season'?'season':'profile'):n.id===filter)?'selected':'')+(n.id==='daily'?' daily-nav':'')+(n.id==='collections'?' nav-section-start':'')}
@@ -620,7 +624,7 @@ function LobbyApp() {
       recordsVisible==='statistics'?<ModernStatistics data={statistics} worldProfile={data.developerProfile?data.districtProfileKey:undefined}
         language={data.language} loaded={statisticsLoaded}
         onBack={()=>{closeRecords();setFilter('all');}}/>:
-      recordsVisible==='profile'?<ModernAccount data={account} loaded={accountLoaded} pending={recordsPending}
+      recordsVisible==='profile'?<ModernAccount team={coop?.profiles} data={account} loaded={accountLoaded} pending={recordsPending}
         notice={shopNotice} prestigeOutcome={profilePrestigeResult}
         motionEnabled={!lowMotion&&data.animationsEnabled}
         language={data.language} onBack={()=>{closeRecords();setFilter('all');}}
@@ -758,5 +762,5 @@ function LobbyApp() {
 
 const lobbyRoot=createRoot(document.getElementById('root')!);
 if ('__midnightCoop' in window) {
-  void import('./CoopLobby').then(({CoopLobby})=>lobbyRoot.render(<CoopLobby/>));
+  void import('./CoopLobby').then(({CoopLobby})=>lobbyRoot.render(<CoopLobby renderCasino={coop=><LobbyApp coop={coop}/>}/>));
 } else lobbyRoot.render(<LobbyApp/>);
