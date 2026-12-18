@@ -1,3 +1,4 @@
+using BlackjackCasino.Core.Coop;
 using BlackjackCasino.HostShared;
 using BlackjackCasino.Core;
 using BlackjackCasino.Core.Hosting;
@@ -451,6 +452,10 @@ internal static class NativeShellContractSmoke
                 if (savedOverview is not { Level: 55, Prestige: 2, Coins: 1234, Mastery: 9334, PlaytimeSeconds: >= 720000 }
                     || savedOverview.Bankroll != PlayerStateStore.Load(original).Bankroll)
                     throw new InvalidOperationException("Profile overview did not read the actual saved career.");
+                bool rejectedTeam = false;
+                try { manager.Create("Not enabled", cooperative: true); }
+                catch (InvalidOperationException) { rejectedTeam = true; }
+                if (!rejectedTeam) throw new InvalidOperationException("Solo profile created a development partnership.");
                 var fresh = manager.Create("Fresh career");
                 freshId = fresh.Id;
                 var freshOverview = manager.ReadOverview(fresh);
@@ -481,6 +486,40 @@ internal static class NativeShellContractSmoke
                 manager.ConfirmLoaded();
                 if (!manager.Active.Developer || manager.Profiles.Single(p => p.Id == NativeProfileManager.MainId).Developer)
                     throw new InvalidOperationException("Developer state leaked between profiles.");
+                var duo = manager.Create("Night Owls", cooperative: true);
+                manager.Select(new(duo.Id, presentation));
+                var team = manager.ReadPartnership(duo) ?? throw new InvalidOperationException("Missing partnership.");
+                if (team.Configured || team.First.Id == team.Second.Id || team.First.Bankroll != 1000m
+                    || team.Second.Bankroll != 1000m || manager.Active.Developer || !manager.Active.Cooperative)
+                    throw new InvalidOperationException("Invalid partnership defaults.");
+                var edit = new PartnershipEdit(team.Revision, team.Emblem, team.Accent,
+                    team.First.Look with { Name = "Alex", Banner = "walnut" }, team.Second.Look with { Name = "Sam" });
+                var savedTeam = PartnershipStore.Save(manager.ActiveDirectory, duo.Id, edit);
+                bool staleRejected = false;
+                try { PartnershipStore.Save(manager.ActiveDirectory, duo.Id, edit); }
+                catch (InvalidOperationException) { staleRejected = true; }
+                bool lockedRejected = false;
+                try
+                {
+                    PartnershipStore.Save(manager.ActiveDirectory, duo.Id, edit with
+                    {
+                        Revision = savedTeam.Revision, Second = edit.Second with { Card = "not-owned" }
+                    });
+                }
+                catch (InvalidDataException) { lockedRejected = true; }
+                var loadedTeam = manager.ReadPartnership(duo);
+                if (!staleRejected || !lockedRejected || loadedTeam is not { Configured: true }
+                    || loadedTeam.First.Look != edit.First || loadedTeam.Second.Look != edit.Second
+                    || loadedTeam.First.Id != team.First.Id || loadedTeam.Second.Id != team.Second.Id
+                    || loadedTeam.Revision != team.Revision + 1)
+                    throw new InvalidOperationException("Partnership changes were not isolated.");
+                using (var teamRuntime = new NativeCasinoRuntime(manager.ActiveDirectory, manager.PendingPresentation, strictProfile: true))
+                    teamRuntime.Persist();
+                manager.ConfirmLoaded();
+                manager.Select(new(fresh.Id, presentation));
+                manager.ConfirmLoaded();
+                if (manager.ReadPartnership(duo)?.Second.Look.Name != "Sam" || !manager.Active.Developer)
+                    throw new InvalidOperationException("Partnership was lost across profile switching.");
                 manager.Select(new(fresh.Id, presentation, false));
                 manager.RevertSelection();
                 if (!manager.Active.Developer) throw new InvalidOperationException("Failed switch did not restore developer state.");

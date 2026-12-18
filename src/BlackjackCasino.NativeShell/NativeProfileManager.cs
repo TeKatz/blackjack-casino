@@ -1,3 +1,5 @@
+using BlackjackCasino.Core.Coop;
+using System.Text.Json.Serialization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -17,7 +19,8 @@ internal static class DeveloperProfileAccess
     }
 }
 
-internal sealed record CasinoProfileEntry(Guid Id, string Name, bool Developer, bool Initialized = false);
+internal sealed record CasinoProfileEntry(Guid Id, string Name, bool Developer, bool Initialized = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Cooperative = false);
 internal sealed record ProfilePresentation(
     UiLanguagePreference Language, bool Sound, bool Animations, bool Music, double Volume,
     bool ShowEmpire, UpdateChannel? Channel, Dictionary<string, AreaPresentationSettings> Areas,
@@ -90,7 +93,8 @@ internal sealed class NativeProfileManager : IDisposable
     private static void Validate(CasinoProfileRegistry s, string mainDirectory)
     {
         if (s.Version != 1 || !string.Equals(Path.GetFullPath(s.MainDirectory), mainDirectory, StringComparison.OrdinalIgnoreCase)
-            || s.Profiles is not { Length: >= 1 and <= 100 } || s.Profiles.Any(p => p is null || !ValidName(p.Name))
+            || s.Profiles is not { Length: >= 1 and <= 100 } || s.Profiles.Any(p => p is null || !ValidName(p.Name)
+                || p.Cooperative && (p.Id == MainId || p.Developer))
             || s.Profiles.Select(p => p.Id).Distinct().Count() != s.Profiles.Length
             || s.Profiles.Count(p => p.Id == MainId) != 1 || !s.Profiles.Any(p => p.Id == s.Active)
             || (s.Previous is Guid previous && !s.Profiles.Any(p => p.Id == previous))
@@ -131,17 +135,27 @@ internal sealed class NativeProfileManager : IDisposable
         File.Move(temp, registryPath, overwrite: true);
         state = candidate;
     }
-    internal CasinoProfileEntry Create(string name)
+    internal Partnership? ReadPartnership(CasinoProfileEntry entry)
     {
+        if (!entry.Cooperative) return null;
+        try { return PartnershipStore.Read(DirectoryFor(entry.Id), entry.Id); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
+            or ArgumentException or JsonException or InvalidOperationException) { return null; }
+    }
+
+    internal CasinoProfileEntry Create(string name, bool cooperative = false)
+    {
+        if (cooperative && !Active.Developer) throw new InvalidOperationException("Developer profile required.");
         name = name.Trim();
         if (!ValidName(name) || state.Profiles.Length >= 100) throw new ArgumentException("Invalid profile name or profile limit reached.");
-        var entry = new CasinoProfileEntry(Guid.NewGuid(), name, false);
+        var entry = new CasinoProfileEntry(Guid.NewGuid(), name, false, Cooperative: cooperative);
         string parent = Path.Combine(root, "saves");
         RejectLink(parent);
         Directory.CreateDirectory(parent);
         string directory = Path.Combine(parent, entry.Id.ToString("N"));
         if (Directory.Exists(directory) || File.Exists(directory)) throw new IOException("Profile path already exists.");
         Directory.CreateDirectory(directory);
+        if (cooperative) PartnershipStore.Create(directory, entry.Id);
         // Keep even an unregistered directory on a failure; never delete player data.
         Write(state with { Profiles = [.. state.Profiles, entry] });
         return entry;
@@ -156,7 +170,7 @@ internal sealed class NativeProfileManager : IDisposable
     internal void Select(CasinoProfileSwitch change)
     {
         _ = DirectoryFor(change.Id);
-        if (change.Developer is not null && change.Id != state.Active)
+        if (change.Developer is not null && (change.Id != state.Active || Active.Cooperative))
             throw new InvalidOperationException("Only the active profile may change development mode.");
         Write(state with
         {

@@ -756,4 +756,7 @@ function LobbyApp() {
   {districtOpen&&<DistrictScreen key={data.districtProfileKey??"preview"} profileKey={data.districtProfileKey} language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>{setDistrictOpen(false);lobbyCommand("lobby.refresh");}}/>}{hotlineOpen&&<HotlineGame language={data.language} onBack={()=>setHotlineOpen(false)}/>}{valleyOpen&&<ValleyScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>setValleyOpen(false)}/>}{gambitOpen&&<div className="gambit-fullscreen"><GambitScreen resumeOnOpen={gambitResume} language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} masterMusic={data.musicEnabled} masterVolume={data.musicVolume} onBack={()=>{setGambitOpen(false);lobbyCommand('lobby.refresh');}}/></div>}</>;
 }
 
-createRoot(document.getElementById('root')!).render(<LobbyApp/>);
+const lobbyRoot=createRoot(document.getElementById('root')!);
+if ('__midnightCoop' in window) {
+  void import('./CoopLobby').then(({CoopLobby})=>lobbyRoot.render(<CoopLobby/>));
+} else lobbyRoot.render(<LobbyApp/>);

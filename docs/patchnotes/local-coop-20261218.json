@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "areas": ["lobby"],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Local co-op profiles and private lounge",
+      "titleDe": "Lokale Koop-Profile und eigene Lounge",
+      "description": "From a developer profile, create a local team with two identities, separate balances and individual portraits, banners and club cards. This preview covers profile setup and the lounge. Playable co-op games will follow.",
+      "descriptionDe": "Im Entwicklerprofil könnt ihr ein lokales Team mit zwei Identitäten, eigenen Kontoständen, Porträts, Bannern und Club Cards anlegen. Diese Vorschau umfasst die Einrichtung und die Lounge. Spielbare Koop-Modi folgen später."
+    }
+  ]
+}

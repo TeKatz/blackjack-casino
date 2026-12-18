@@ -1,0 +1,198 @@
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import type {CSSProperties} from 'react';
+import {finishModeBoot} from '../boot/finishModeBoot';
+import {lobbyCommand} from './lobbyBridge';
+import {BannerArt,MemberCardArt,boutiqueDesignName} from './BoutiqueCosmetics';
+import {PlayerPortrait,portraitPath} from './Cosmetics';
+import {PrestigeMark} from './ModernAccount';
+import {ExitPrompt} from './ExitPrompt';
+import './coop.css';
+
+type Seat='first'|'second';
+type Page='home'|'profiles'|'team'|'settings';
+type Step=Seat|'team'|'controls'|'review';
+type Language='en'|'de';
+type Look={name:string;color:string;portrait:string;frame:string;banner:string;card:string;title:string;input:string};
+type Player={id:string;look:Look;owned:Record<'portraits'|'frames'|'banners'|'cards'|'titles',string[]>;
+ level:number;prestige:number;experience:number;bankroll:number;coins:number};
+type Team={id:string;revision:number;configured:boolean;level:number;experience:number;accent:string;emblem:string;first:Player;second:Player};
+type Snapshot={team:Team|null;name:string;language:Language;musicEnabled:boolean;animationsEnabled:boolean;
+ colors:string[];emblems:string[];inputs:string[];request:string|null;saved:boolean;firstGoal:number;secondGoal:number};
+const seats:Seat[]=['first','second'];
+const steps:Step[]=['team','first','second','controls','review'];
+const accent=(value:string)=>({'--duo-accent':value} as CSSProperties);
+const label=(key:string,de:boolean)=>{
+ const labels:Record<string,[string,string]>={
+  member:['Club member','Clubmitglied'],ace:['Ace','Ass'],owl:['Night owl','Nachteule'],royal:['Royal','Hoheit'],
+  split:['Split keyboard','Geteilte Tastatur'],shared:['Hot seat','Abwechselnd'],keyboard:['Keyboard & mouse','Tastatur & Maus'],pad1:['Controller 1','Controller 1'],pad2:['Controller 2','Controller 2'],
+  classic:['Classic','Klassisch'],'static-sage':['Sage','Salbei'],'static-pearl':['Pearl','Perle'],'static-copper':['Copper','Kupfer'],'static-slate':['Slate','Schiefer']
+ };
+ return labels[key]?.[de?1:0]??key;
+};
+function Badge({look,large=false}:{look:Look;large?:boolean}){
+ return <PlayerPortrait portrait={look.portrait} frame={look.frame} large={large}/>;
+}
+function Identity({player,seat,s,compact=false}:{player:Player;seat:Seat;s:Snapshot;compact?:boolean}){
+ const {look,level,bankroll,prestige,experience,coins}=player,de=s.language==='de';
+ const goal=seat==='first'?s.firstGoal:s.secondGoal;
+ const num=(n:number)=>n.toLocaleString(de?'de-DE':'en-US');
+ return <article className={'duo-id'+(compact?' duo-mini':'')} style={accent(look.color)}>
+  <div className="duo-cover"><BannerArt variant={look.banner} motion={s.animationsEnabled}/></div>
+  <div className="duo-person"><Badge look={look} large={!compact}/>
+   <div><small>P{seat==='first'?1:2} · {label(look.title,de)}</small>
+    <strong title={look.name}>{look.name||'—'}</strong>
+    <span>Level {level} · P{prestige} · {num(experience)} XP</span>
+    <progress aria-label={look.name+' XP'} max={goal||1} value={goal?experience:1}/>
+   </div>
+   {compact?<b>$ {num(bankroll)}</b>:<PrestigeMark prestige={prestige} size="compact"/>}
+  </div>
+  {!compact&&<><div className="duo-values">
+   <div><small>Bankroll</small><b>$ {num(bankroll)}</b></div>
+   <div><small>{de?'Shop-Punkte':'Shop coins'}</small><b>{num(coins)}</b></div>
+   <div><small>Prestige</small><b>{prestige}</b></div>
+  </div><MemberCardArt variant={look.card} name={look.name} level={level} prestige={prestige}/></>}
+ </article>;
+}
+function Swatches({s,value,onChange}:{s:Snapshot;value:string;onChange:(color:string)=>void}){
+ return <div className="duo-swatches">{s.colors.map((c,i)=><button key={c} type="button" aria-label={(s.language==='de'?'Farbe ':'Color ')+(i+1)}
+   style={{background:c}} aria-pressed={value===c} onClick={()=>onChange(c)}>{value===c?'✓':''}</button>)}</div>;
+}
+
+export function CoopLobby(){
+ const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[draft,setDraft]=useState<Team|null>(null);
+ const [page,setPage]=useState<Page>('home'),[step,setStep]=useState<Step|null>(null);
+ const [exit,setExit]=useState(false),[saving,setSaving]=useState(false),[notice,setNotice]=useState<'error'|'saved'|null>(null);
+ const pending=useRef<string|null>(null),initialized=useRef(false);
+ useEffect(()=>{
+  const host=window.chrome?.webview;
+  function receive(event:MessageEvent){
+   const msg=event.data;
+   if(msg?.type==='lobby.exit.show'){setExit(true);return;}
+   if(msg?.type!=='coop.snapshot'||!msg.data)return;
+   const data:Snapshot=msg.data;
+   if(data.request&&data.request!==pending.current)return;
+   setSnapshot(data);
+   if(data.request){
+    pending.current=null;setSaving(false);
+    if(!data.saved){setNotice('error');return;}
+    setDraft(null);setStep(null);setNotice('saved');
+   }else if(!initialized.current&&data.team&&!data.team.configured){
+    setDraft(data.team);setStep('team');
+   }
+   initialized.current=!!data.team;
+  }
+  host?.addEventListener('message',receive);lobbyCommand('lobby.ready');
+  return ()=>host?.removeEventListener('message',receive);
+ },[]);
+ const loaded=!!snapshot;
+ useLayoutEffect(()=>{if(loaded){finishModeBoot();lobbyCommand('lobby.ui-ready');}},[loaded]);
+ useEffect(()=>{
+  if(!saving)return;
+  const timer=window.setTimeout(()=>{pending.current=null;setSaving(false);setNotice('error');lobbyCommand('lobby.refresh');},8000);
+  return ()=>window.clearTimeout(timer);
+ },[saving]);
+ if(!snapshot)return null;
+ const s=snapshot,de=s.language==='de',t=(en:string,german:string)=>de?german:en;
+ const manage=()=>lobbyCommand('lobby.profiles.manage');
+ if(!s.team)return <main className="duo"><h1>{t('Partnership unavailable','Partnerschaft nicht verfügbar')}</h1>
+   <p>{t('No data was replaced.','Es wurden keine Daten ersetzt.')}</p><button onClick={manage}>{t('Switch profile','Profil wechseln')}</button>
+   <button onClick={()=>lobbyCommand('lobby.refresh')}>{t('Retry','Erneut versuchen')}</button></main>;
+ const team=draft??s.team,setup=!s.team.configured;
+ const names:Record<Step,string>={team:t('Partnership','Partnerschaft'),first:t('Player 1','Spieler 1'),second:t('Player 2','Spieler 2'),controls:t('Controls','Steuerung'),review:t('Your team','Euer Team')};
+ const pages:Record<Page,string>={home:'Club Lounge',profiles:t('Player profiles','Spielerprofile'),team:names.team,settings:t('Settings','Einstellungen')};
+ function edit(next:Step){setNotice(null);setDraft(team);setStep(next);}
+ function change(seat:Seat,patch:Partial<Look>){
+  setDraft({...team,[seat]:{...team[seat],look:{...team[seat].look,...patch}}});
+ }
+ const first=team.first.look,second=team.second.look;
+ const invalid=seats.some(k=>!team[k].look.name.trim())?t('Enter both names.','Gebt beide Namen ein.'):
+  first.name.trim().toLowerCase()===second.name.trim().toLowerCase()?t('Choose different names.','Wählt unterschiedliche Namen.'):
+  first.color===second.color?t('Choose different player colors.','Wählt unterschiedliche Spielerfarben.'):
+  first.input.startsWith('pad')&&first.input===second.input?t('Choose separate controllers.','Wählt unterschiedliche Controller.'):'';
+ function save(){
+  if(invalid||pending.current)return;
+  pending.current=crypto.randomUUID();setSaving(true);setNotice(null);
+  window.chrome?.webview?.postMessage({type:'coop.save',request:pending.current,edit:{
+   revision:team.revision,accent:team.accent,emblem:team.emblem,
+   first:{...first,name:first.name.trim()},second:{...second,name:second.name.trim()}
+  }});
+ }
+ const emblem=<div className="duo-crest"><b>{team.emblem}</b><small>Local Co-op</small><strong title={s.name}>{s.name}</strong><span>Level {team.level} · {team.experience} XP</span></div>;
+ const pair=<div className="duo-pair">{seats.map(k=><div key={k}>
+   <Identity player={team[k]} seat={k} s={s}/>
+   {!step&&<button className="duo-main" onClick={()=>edit(k)}>{names[k]} · {t('Customize','Anpassen')}</button>}
+ </div>)}</div>;
+ function playerEditor(k:Seat){
+  const player=team[k],look=player.look,w=player.owned;
+  const select=(key:'title'|'frame'|'banner'|'card',title:string,values:string[])=><label>{title}
+    <select value={look[key]} onChange={e=>change(k,{[key]:e.target.value})}>
+    {values.map(id=><option key={id} value={id}>{key==='banner'||key==='card'?boutiqueDesignName(id):label(id,de)}</option>)}</select></label>;
+  return <div className="duo-pair"><Identity player={player} seat={k} s={s}/>
+   <div className="duo-form" style={accent(look.color)}>
+    <label>{t('Display name','Anzeigename')}<input maxLength={24} value={look.name} onChange={e=>change(k,{name:e.target.value})}/></label>
+    <small>{t('Player color','Spielerfarbe')}</small><Swatches s={s} value={look.color} onChange={color=>change(k,{color})}/>
+    <small>Avatar</small><div className="duo-avatars">{w.portraits.map(id=><button key={id} title={id} aria-pressed={look.portrait===id}
+     onClick={()=>change(k,{portrait:id})}><img alt={id} src={portraitPath(id)}/></button>)}</div>
+    <div className="duo-selects">{select('frame',t('Frame','Rahmen'),w.frames)}{select('title',t('Title','Titel'),w.titles)}
+    {select('banner','Banner',w.banners)}{select('card','Club Card',w.cards)}</div>
+   </div></div>;
+ }
+ const controls=<div className="duo-form">
+  <small>{t('Input preferences','Eingabepräferenzen')}</small>
+  {seats.map(k=><label key={k}>{names[k]} · {team[k].look.name}
+   <select value={team[k].look.input} onChange={e=>change(k,{input:e.target.value})}>
+    {s.inputs.map(id=><option key={id} value={id}>{label(id,de)}</option>)}</select></label>)}
+  <p>{t('These preferences are saved for future co-op games. Device assignment is not active yet.','Diese Auswahl wird für künftige Koop-Spiele gespeichert. Die Gerätezuweisung ist noch nicht aktiv.')}</p>
+ </div>;
+ const teamEditor=<div className="duo-pair"><div className="duo-seal">{emblem}</div><div className="duo-form">
+  <small>{t('Team emblem','Teamemblem')}</small><div className="duo-symbols">{s.emblems.map(v=><button key={v} aria-pressed={team.emblem===v} onClick={()=>setDraft({...team,emblem:v})}>{v}</button>)}</div>
+  <small>{t('Club color','Teamfarbe')}</small><Swatches s={s} value={team.accent} onChange={accent=>setDraft({...team,accent})}/>
+  <p>{t('Your profile name is your team name. Rename it in Manage profiles.','Der Profilname ist euer Teamname. Ihr könnt ihn in der Profilverwaltung ändern.')}</p>
+ </div></div>;
+ const stage=step?steps.indexOf(step):0;
+ return <main className="duo" style={accent(team.accent)} data-motion={s.animationsEnabled}>
+  <header><Identity player={team.first} seat="first" s={s} compact/>{emblem}<Identity player={team.second} seat="second" s={s} compact/></header>
+  <div className="duo-frame">
+   <nav><small>The Midnight Club</small>
+    {step&&setup?steps.map((k,i)=><button key={k} disabled={saving||i>stage} aria-current={k===step} onClick={()=>setStep(k)}>0{i+1}　{names[k]}</button>):
+    (Object.keys(pages) as Page[]).map(k=><button key={k} disabled={!!step} aria-current={page===k} onClick={()=>{setPage(k);setNotice(null);}}>{pages[k]}</button>)}
+    <div className="duo-spacer"/>
+    <button disabled={saving||!!step&&!setup} onClick={manage}>{t('Manage profiles','Profile verwalten')}</button>
+    <button disabled={saving} onClick={()=>setExit(true)}>{t('Exit','Beenden')}</button>
+   </nav>
+   <section key={step??page}>
+    <small>{step&&setup?t('Create your team','Team einrichten')+'  ·  0'+(stage+1)+' / 05':'The Midnight Club  ·  Local Co-op'}</small>
+    <h1>{step?names[step]:pages[page]}</h1>
+    {notice&&<p role="status">{notice==='saved'?t('Team saved.','Team gespeichert.'):t('Save failed. Reload the latest team before retrying.','Speichern fehlgeschlagen. Ladet die aktuellen Teamdaten erneut.')}
+    {notice==='error'&&<button onClick={()=>{setNotice(null);initialized.current=false;setDraft(null);setStep(null);lobbyCommand('lobby.refresh');}}>{t('Reload','Neu laden')}</button>}</p>}
+    {step?<fieldset disabled={saving}>
+     {step==='review'?pair:step==='controls'?controls:step==='team'?teamEditor:playerEditor(step)}
+     <footer>{setup&&stage>0&&<button onClick={()=>setStep(steps[stage-1])}>{t('Back','Zurück')}</button>}
+      {!setup&&<button onClick={()=>{setStep(null);setDraft(null);setNotice(null);}}>{t('Cancel','Abbrechen')}</button>}
+      {invalid&&<span role="alert">{invalid}</span>}
+      {setup&&stage<4?<button className="duo-main" disabled={!!invalid&&step!=='team'&&step!=='first'} onClick={()=>setStep(steps[stage+1])}>{t('Continue','Weiter')}</button>:
+       <button className="duo-main" disabled={!!invalid} onClick={save}>{saving?'…':setup?t('Enter the club','Club betreten'):t('Save','Speichern')}</button>}
+     </footer>
+    </fieldset>:page==='profiles'?pair:page==='home'?<>
+     <div className="duo-welcome"><BannerArt variant={first.banner} motion={s.animationsEnabled}/><BannerArt variant={second.banner} motion={s.animationsEnabled}/>
+      <div><small>{t('Private table','Privattisch')}</small><h2>{s.name}</h2><p>{first.name}　✦　{second.name}</p>
+       <button className="duo-main" onClick={()=>setPage('profiles')}>{pages.profiles}</button></div></div>
+     <div className="duo-row"><div><small>{t('Local games','Lokale Spiele')}</small><h3>{t('Co-op & versus','Koop & Duelle')}</h3>
+      <p>{t('No games support this team profile yet. Your solo saves are separate.','Für Teamprofile sind noch keine Spiele freigeschaltet. Eure Einzelspielstände bleiben getrennt.')}</p></div>
+      <button onClick={()=>setPage('team')}>{names.team} →</button></div>
+    </>:page==='team'?<>
+     <div className="duo-row">{emblem}<button onClick={()=>edit('team')}>{t('Edit emblem & color','Emblem & Farbe ändern')}</button></div>
+     <div className="duo-row"><div>{seats.map(k=><p key={k}>{team[k].look.name} · {label(team[k].look.input,de)}</p>)}</div>
+      <button onClick={()=>edit('controls')}>{names.controls}</button></div>
+     <button onClick={manage}>{t('Rename team or switch profile','Team umbenennen oder Profil wechseln')}</button>
+    </>:<div className="duo-form">
+     <label>{t('Language','Sprache')}<select value={s.language} onChange={e=>lobbyCommand('lobby.language.set',e.target.value)}><option value="de">Deutsch</option><option value="en">English</option></select></label>
+     <button aria-pressed={s.musicEnabled} onClick={()=>lobbyCommand('lobby.settings.music',String(!s.musicEnabled))}>{t('Music','Musik')} · {s.musicEnabled?t('On','An'):t('Off','Aus')}</button>
+     <button onClick={()=>lobbyCommand('lobby.settings.fullscreen')}>{t('Fullscreen','Vollbild')} · F11</button>
+     <button onClick={manage}>{t('Switch profile','Profil wechseln')}</button>
+    </div>}
+   </section>
+  </div>
+  {exit&&<ExitPrompt language={s.language} onStay={()=>{setExit(false);lobbyCommand('lobby.exit.cancel');}} onExit={()=>lobbyCommand('lobby.exit')}/>}
+ </main>;
+}

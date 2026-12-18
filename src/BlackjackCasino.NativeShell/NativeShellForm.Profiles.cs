@@ -1,3 +1,4 @@
+using BlackjackCasino.Core.Coop;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
@@ -44,7 +45,7 @@ internal sealed partial class NativeShellForm
         string Cash(decimal v) => "$" + v.ToString("N2", culture);
         string Duration(long seconds) => (seconds / 3600).ToString("N0", culture) + "h " + (seconds % 3600 / 60).ToString("00") + "m";
         string Status(CasinoProfileEntry p) => (p.Id == manager.Active.Id ? T("ACTIVE", "AKTIV") + "  ·  " : "")
-            + (p.Developer ? "DEV" : "STANDARD");
+            + (p.Cooperative ? T("LOCAL CO-OP", "LOKALER KOOP") : p.Developer ? "DEV" : "STANDARD");
 
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20), ColumnCount = 1, RowCount = 4 };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
@@ -81,6 +82,23 @@ internal sealed partial class NativeShellForm
             DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 91, AccessibleName = T("Player profiles", "Spielerprofile") };
         left.Controls.Add(list);
         body.Controls.Add(left, 0, 0);
+        var portraits = new Dictionary<string, Bitmap>();
+        void DrawPortrait(Graphics g, string id, Rectangle target)
+        {
+            if (!portraits.TryGetValue(id, out var portrait))
+            {
+                if (id.Length > 40 || !id.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')) return;
+                string path = Path.Combine(frontendFolder, "shop", "portraits", id + (id == "house-guest" ? ".jpg" : ".png"));
+                try
+                {
+                    using var original = Image.FromFile(path);
+                    portrait = new Bitmap(original, 80, 80);
+                    portraits.Add(id, portrait);
+                }
+                catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or OutOfMemoryException) { return; }
+            }
+            g.DrawImage(portrait, target);
+        }
         list.DrawItem += (_, e) =>
         {
             if (e.Index < 0 || e.Index >= list.Items.Count) return;
@@ -100,15 +118,20 @@ internal sealed partial class NativeShellForm
             var icon = new Rectangle(rect.X + U(10), rect.Y + U(15), U(46), U(46));
             e.Graphics.FillEllipse(emblem, icon);
             e.Graphics.DrawEllipse(line, icon);
-            TextRenderer.DrawText(e.Graphics, "◆", nameFont, icon, colors.Gold,
+            TextRenderer.DrawText(e.Graphics, row.Team?.Emblem ?? "◆", nameFont, icon, colors.Gold,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            if (row.Team is { } team)
+            {
+                DrawPortrait(e.Graphics, team.First.Look.Portrait, new Rectangle(icon.X, icon.Y, U(31), U(31)));
+                DrawPortrait(e.Graphics, team.Second.Look.Portrait, new Rectangle(icon.X + U(16), icon.Y + U(16), U(31), U(31)));
+            }
             int x = rect.X + U(66), width = Math.Max(1, rect.Right - x - U(10));
             void Draw(string value, Font font, Color color, int y, int h) =>
                 TextRenderer.DrawText(e.Graphics, value, font, new Rectangle(x, rect.Y + U(y), width, U(h)),
                     color, TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter);
             Draw(row.Entry.Name, cardFont, colors.Text, 6, 24);
             Draw(Status(row.Entry), smallFont, row.Entry.Developer ? Color.FromArgb(139, 195, 220) : colors.Gold, 30, 18);
-            Draw(row.Overview is { } stat ? T("Level ", "Level ") + stat.Level + "  ·  " + Cash(stat.Bankroll)
+            Draw(row.Team is { } duo ? duo.First.Look.Name + " + " + duo.Second.Look.Name : row.Overview is { } stat ? T("Level ", "Level ") + stat.Level + "  ·  " + Cash(stat.Bankroll)
                 : T("Saved data unavailable", "Speicherdaten nicht verfügbar"), smallFont, colors.Muted, 50, 20);
             if ((e.State & DrawItemState.Focus) != 0)
                 ControlPaint.DrawFocusRectangle(e.Graphics, Rectangle.Inflate(rect, -2, -2), colors.Gold, colors.Panel);
@@ -134,13 +157,16 @@ internal sealed partial class NativeShellForm
         stats.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         for (int i = 0; i < 3; i++) stats.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / 3));
         detailLayout.Controls.Add(stats);
+        var captions = new List<Label>();
         Label Metric(string title, int col, int row)
         {
             var tile = new ProfileSurface { Dock = DockStyle.Fill, Margin = new Padding(3), Padding = new Padding(9, 3, 9, 3) };
             var metric = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Color.Transparent };
             metric.RowStyles.Add(new RowStyle(SizeType.Absolute, 21));
             metric.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            metric.Controls.Add(LabelFor(title, smallFont, colors.Muted));
+            var caption = LabelFor(title, smallFont, colors.Muted);
+            captions.Add(caption);
+            metric.Controls.Add(caption);
             var value = LabelFor("—", valueFont, colors.Gold);
             metric.Controls.Add(value);
             tile.Controls.Add(metric);
@@ -153,6 +179,7 @@ internal sealed partial class NativeShellForm
         var coinsValue = Metric(T("SHOP COINS", "SHOP-PUNKTE"), 1, 1);
         var masteryValue = Metric("LIFETIME MASTERY", 0, 2);
         var timeValue = Metric(T("PLAYTIME", "SPIELZEIT"), 1, 2);
+        string[] soloTitles = captions.Select(c => c.Text).ToArray();
         var note = LabelFor("", smallFont, colors.Muted);
         detailLayout.Controls.Add(note);
         body.Controls.Add(detail, 1, 0);
@@ -166,8 +193,11 @@ internal sealed partial class NativeShellForm
             PlaceholderText = T("Name for a new career or rename", "Name für eine neue Karriere oder Umbenennung"),
             Margin = new Padding(0), AccessibleName = T("Profile name", "Profilname") };
         inputPanel.Controls.Add(name);
-        inputPanel.Controls.Add(LabelFor(T("Create a fresh career or rename the selected profile. No existing save is replaced.",
-            "Erstelle eine frische Karriere oder benenne das gewählte Profil um. Kein Spielstand wird ersetzt."), smallFont, colors.Muted));
+        inputPanel.Controls.Add(LabelFor(manager.Active.Developer
+            ? T("Enter a team name and choose + Co-op to set up two local players.",
+                "Teamnamen eingeben und mit + Koop zwei lokale Spieler einrichten.")
+            : T("Create a fresh career or rename the selected profile. No existing save is replaced.",
+                "Erstelle eine frische Karriere oder benenne das gewählte Profil um. Kein Spielstand wird ersetzt."), smallFont, colors.Muted));
         layout.Controls.Add(inputPanel);
         var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Margin = new Padding(0, 8, 0, 0) };
         layout.Controls.Add(actions);
@@ -187,8 +217,9 @@ internal sealed partial class NativeShellForm
                 list.Items.Clear();
                 foreach (var p in manager.Profiles)
                 {
-                    var overview = p.Id == manager.Active.Id ? NativeProfileOverview.FromLive(runtime) : manager.ReadOverview(p);
-                    list.Items.Add(new ProfileRow(p, overview, p.Name + " · " + Status(p) +
+                    var team = manager.ReadPartnership(p);
+                    var overview = p.Cooperative ? null : p.Id == manager.Active.Id ? NativeProfileOverview.FromLive(runtime) : manager.ReadOverview(p);
+                    list.Items.Add(new ProfileRow(p, overview, team, p.Name + " · " + Status(p) +
                         (overview is { } stat ? " · Level " + stat.Level + " · " + Cash(stat.Bankroll) : "")));
                 }
                 for (int i = 0; i < list.Items.Count; i++)
@@ -203,6 +234,27 @@ internal sealed partial class NativeShellForm
             selectedName.Text = row?.Entry.Name ?? "—";
             selectedStatus.Text = row is null ? "" : Status(row.Entry);
             selectedStatus.ForeColor = row?.Entry.Developer == true ? Color.FromArgb(139, 195, 220) : colors.Gold;
+            for (int i = 0; i < captions.Count; i++) captions[i].Text = soloTitles[i];
+            if (row?.Entry.Cooperative == true)
+            {
+                captions[0].Text = T("PLAYER 1", "SPIELER 1");
+                captions[1].Text = T("PLAYER 2", "SPIELER 2");
+                captions[2].Text = captions[3].Text = "LEVEL  /  PRESTIGE";
+                captions[4].Text = captions[5].Text = "BANKROLL";
+                var team = row.Team;
+                string Rank(Partner seat) => Num(seat.Level) + "  /  " + Num(seat.Prestige);
+                string NameOf(Partner seat) => seat.Look.Name.Length > 13 ? seat.Look.Name[..12] + "…" : seat.Look.Name;
+                levelValue.Text = team is null ? "—" : NameOf(team.First);
+                bankrollValue.Text = team is null ? "—" : NameOf(team.Second);
+                prestigeValue.Text = team is null ? "—" : Rank(team.First);
+                coinsValue.Text = team is null ? "—" : Rank(team.Second);
+                masteryValue.Text = team is null ? "—" : Cash(team.First.Bankroll);
+                timeValue.Text = team is null ? "—" : Cash(team.Second.Bankroll);
+                note.Text = team is null ? T("Team data unavailable.", "Teamdaten nicht verfügbar.") :
+                    team.Configured ? T("Local partnership · separate careers", "Lokale Partnerschaft · getrennte Karrieren") :
+                    T("Load to finish setup.", "Zum Einrichten laden.");
+                return;
+            }
             levelValue.Text = stat is null ? "—" : Num(stat.Level);
             bankrollValue.Text = stat is null ? "—" : Cash(stat.Bankroll);
             prestigeValue.Text = stat is null ? "—" : Num(stat.Prestige);
@@ -235,7 +287,7 @@ internal sealed partial class NativeShellForm
         void Run(Action operation)
         {
             try { operation(); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Text.Json.JsonException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or ArgumentException or System.Text.Json.JsonException)
             { Report(ex); }
         }
         var load = Button(T("Load", "Laden"), (_, _) => Run(() =>
@@ -250,6 +302,13 @@ internal sealed partial class NativeShellForm
             Populate(created.Id);
             Request(created.Id);
         }), 1);
+        Button? coop = manager.Active.Developer ? Button(T("+ Co-op", "+ Koop"), (_, _) => Run(() =>
+        {
+            string value = name.Text.Trim();
+            var created = manager.Create(value.Length == 0 ? "Team " + manager.Profiles.Count : value, cooperative: true);
+            Populate(created.Id);
+            Request(created.Id);
+        }), 1) : null;
         var rename = Button(T("Rename", "Umbenennen"), (_, _) => Run(() =>
         {
             if (Selected() is { } p && !string.IsNullOrWhiteSpace(name.Text))
@@ -273,7 +332,9 @@ internal sealed partial class NativeShellForm
             load.Enabled = selected is not null && selected.Id != manager.Active.Id;
             rename.Enabled = selected is not null && !string.IsNullOrWhiteSpace(name.Text);
             create.Enabled = manager.Profiles.Count < 100;
-            developerButton.Enabled = selected?.Id == manager.Active.Id;
+            if (coop is not null) coop.Enabled = create.Enabled;
+            developerButton.Visible = !manager.Active.Cooperative;
+            developerButton.Enabled = !manager.Active.Cooperative && selected?.Id == manager.Active.Id;
             developerButton.Text = manager.Active.Developer ? T("Disable DEV", "DEV deaktivieren") : T("Enable DEV", "DEV aktivieren");
             RefreshDetails();
         }
@@ -287,10 +348,15 @@ internal sealed partial class NativeShellForm
             if (dialog.ShowDialog(this) == DialogResult.OK && PendingProfileSwitch is not null)
                 BeginInvoke(new Action(Close));
         }
-        finally { profileManagerOpen = false; }
+        finally
+        {
+            foreach (var image in portraits.Values) image.Dispose();
+            profileManagerOpen = false;
+            if (IsCooperative && PendingProfileSwitch is null) RefreshLobbySnapshot();
+        }
     }
 
-    private sealed record ProfileRow(CasinoProfileEntry Entry, NativeProfileOverview? Overview, string Label);
+    private sealed record ProfileRow(CasinoProfileEntry Entry, NativeProfileOverview? Overview, Partnership? Team, string Label);
 
     private sealed class ProfileSurface : Panel
     {

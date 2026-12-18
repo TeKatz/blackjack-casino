@@ -57,7 +57,7 @@ internal sealed partial class NativeShellForm
             Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter,
             ForeColor = Color.FromArgb(190, 218, 201),
             Font = new Font("Segoe UI", 13),
-            Text = managedRelease
+            Text = IsCooperative ? "Local Co-op · Spielerprofile / Player profiles" : managedRelease
                 ? "Die Casino-Lobby konnte nicht geladen werden.\n"
                     + "Du kannst die Spiele über diese Notfallnavigation öffnen.\n"
                     + "Dein NativeShell-Spielstand bleibt erhalten."
@@ -70,24 +70,29 @@ internal sealed partial class NativeShellForm
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false, AutoSize = false,
         };
-        actions.Controls.Add(MakeButton("BLACKJACK SPIELEN", () => _ = OpenModeAsync("blackjack")));
-        actions.Controls.Add(MakeButton("ROULETTE", () => _ = OpenModeAsync("roulette")));
-        actions.Controls.Add(MakeButton("TEXAS HOLD'EM", () => _ = OpenModeAsync("texas-holdem")));
-        actions.Controls.Add(MakeButton("MIDNIGHT REELS", () => _ = OpenModeAsync("reels")));
-        actions.Controls.Add(MakeButton("NEON VAULT", () => _ = OpenModeAsync("neon-vault")));
-        actions.Controls.Add(MakeButton("NINE LIVES", () => _ = OpenModeAsync("nine-lives")));
-        actions.Controls.Add(MakeButton("MIDNIGHT MERGE", () => _ = OpenModeAsync("midnight-merge")));
-        actions.Controls.Add(MakeButton("FIVEFOLD DICE", () => _ = OpenModeAsync("midnight-dice")));
-        actions.Controls.Add(MakeButton("THE HOLLOW MANOR", () => _ = OpenModeAsync("midnight-manor")));
-        actions.Controls.Add(MakeButton("CASINO EMPIRE", () => _ = OpenModeAsync("casino-empire")));
-        actions.Controls.Add(MakeButton("EMPIRE · SEPARATES FENSTER", OpenDetachedEmpire));
-        actions.Controls.Add(MakeButton("CHILL LOUNGE", () => _ = OpenModeAsync("chill-lounge")));
+        if (IsCooperative)
+            actions.Controls.Add(MakeButton("PLAYER PROFILES", OpenPlayerProfiles));
+        else
+        {
+            actions.Controls.Add(MakeButton("BLACKJACK SPIELEN", () => _ = OpenModeAsync("blackjack")));
+            actions.Controls.Add(MakeButton("ROULETTE", () => _ = OpenModeAsync("roulette")));
+            actions.Controls.Add(MakeButton("TEXAS HOLD'EM", () => _ = OpenModeAsync("texas-holdem")));
+            actions.Controls.Add(MakeButton("MIDNIGHT REELS", () => _ = OpenModeAsync("reels")));
+            actions.Controls.Add(MakeButton("NEON VAULT", () => _ = OpenModeAsync("neon-vault")));
+            actions.Controls.Add(MakeButton("NINE LIVES", () => _ = OpenModeAsync("nine-lives")));
+            actions.Controls.Add(MakeButton("MIDNIGHT MERGE", () => _ = OpenModeAsync("midnight-merge")));
+            actions.Controls.Add(MakeButton("FIVEFOLD DICE", () => _ = OpenModeAsync("midnight-dice")));
+            actions.Controls.Add(MakeButton("THE HOLLOW MANOR", () => _ = OpenModeAsync("midnight-manor")));
+            actions.Controls.Add(MakeButton("CASINO EMPIRE", () => _ = OpenModeAsync("casino-empire")));
+            actions.Controls.Add(MakeButton("EMPIRE · SEPARATES FENSTER", OpenDetachedEmpire));
+            actions.Controls.Add(MakeButton("CHILL LOUNGE", () => _ = OpenModeAsync("chill-lounge")));
+        }
 
         page.Controls.Add(actions, 0, 2);
         page.Controls.Add(new Label
         {
             Dock = DockStyle.Fill, ForeColor = Color.FromArgb(150, 172, 166),
-            Text = managedRelease
+            Text = IsCooperative ? "" : managedRelease
                 ? "Notfallansicht: Spiele und Guthaben werden weiterhin im "
                     + "NativeShell-Profil gespeichert. Du kannst das Fenster schließen "
                     + "und über den normalen Programmstart neu öffnen."
@@ -97,7 +102,7 @@ internal sealed partial class NativeShellForm
             Font = new Font("Segoe UI", 10),
         }, 0, 3);
         content.Controls.Add(page);
-        status.Text = "Lobby · Spielgeld: " + runtime.Bankroll.ToString("N2");
+        status.Text = IsCooperative ? "Local Co-op" : "Lobby · Spielgeld: " + runtime.Bankroll.ToString("N2");
         hostAudio.Update(null, runtime.Preferences);
         recordsPage = null;
         shopOpen = false;
@@ -166,6 +171,7 @@ internal sealed partial class NativeShellForm
 
     private void OpenDetachedEmpire()
     {
+        if (IsCooperative) return;
         if (closing || runtime.ManorRequiresRestart || runtime.RouletteRequiresRestart
             || runtime.LoungeRequiresRestart) return;
         if (detachedEmpire is { IsDisposed: false })
@@ -257,6 +263,8 @@ internal sealed partial class NativeShellForm
             browserStartupPhase = "configuring lobby WebView2";
             CoreWebView2 core = web.CoreWebView2
                 ?? throw new InvalidOperationException("Lobby WebView2 initialization failed.");
+            if (IsCooperative)
+                await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__midnightCoop = true;");
             await ConfigureWebViewAsync(core);
             if (closing || browser != web || activeMode is not null) return;
             core.SetVirtualHostNameToFolderMapping(
@@ -290,6 +298,11 @@ internal sealed partial class NativeShellForm
 
     private void RefreshLobbySnapshot()
     {
+        if (IsCooperative)
+        {
+            if (listening && activeMode is null) PostPartnership();
+            return;
+        }
         if (!closing && !browserFailed && activeMode is null
             && listening && browser?.CoreWebView2 is not null)
             Post("lobby.snapshot", runtime.LobbySnapshot(
@@ -298,7 +311,7 @@ internal sealed partial class NativeShellForm
 
     private async Task OpenModeAsync(string mode)
     {
-        if (closing || !NativeRouteCatalog.IsWebRoute(mode)) return;
+        if (closing || IsCooperative || !NativeRouteCatalog.IsWebRoute(mode)) return;
         if (mode == "casino-empire" && detachedEmpire is { IsDisposed: false })
         {
             detachedEmpire.Activate();
