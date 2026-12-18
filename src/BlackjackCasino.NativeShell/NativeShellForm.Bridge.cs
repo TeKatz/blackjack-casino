@@ -46,6 +46,7 @@ internal sealed partial class NativeShellForm
             string? message = type.GetString();
             if (IsCooperative && activeMode is null)
             {
+                if (message == "coop.table") { HandleTable(root); return; }
                 if (message == "coop.ready")
                 {
                     listening = true;

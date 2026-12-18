@@ -436,6 +436,10 @@ function LobbyApp({coop}:{coop?:CoopControls}) {
     lobbyCommand('lobby.open',id);
   };
   const openMode=(id:string,resume=false)=>{
+    if(coop&&(id==='blackjack'||id==='midnight-dice'||id==='chill-lounge')){
+      coop.offer(id==='midnight-dice'?'dice':id,()=>launchMode(id,resume));
+      return;
+    }
     launchMode(id,resume);
   };
   const openSecondary = (id:string)=>{

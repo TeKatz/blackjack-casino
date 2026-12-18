@@ -57,6 +57,6 @@ export function CoopReady({first,second,de,configure,play,active}:{
    {t('Enter casino as','Ins Casino als')} {k==='first'?first.name:second.name}{k===active?' ✓':''}</button>)}</div>}
   {both&&<p>{shared?t('Choose with ← / → and confirm with Enter.','Wählt mit ← / → und bestätigt mit Enter.'):
    t('Confirm again on your device to play first.','Bestätige erneut an deinem Gerät, um zuerst zu spielen.')}</p>}
-  <p>{t('This sets the active single-player career. Shared rounds will follow.','Die Auswahl aktiviert die Einzelspielerkarriere. Gemeinsame Runden folgen später.')}</p>
+  <p>{t('This sets the active single-player career. For local tables, select Play Together.','Die Auswahl aktiviert die Einzelspielerkarriere. Lokale Tische findet ihr unter Zusammen spielen.')}</p>
  </>;
 }

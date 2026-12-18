@@ -7,6 +7,43 @@ namespace BlackjackCasino.NativeShell;
 
 internal sealed partial class NativeShellForm
 {
+    private LocalTable? localTable;
+    private Guid tableRequest;
+
+    private void HandleTable(JsonElement root)
+    {
+        static int Number(JsonElement json, string key) =>
+            json.TryGetProperty(key, out var item) && item.ValueKind == JsonValueKind.Number &&
+            item.TryGetInt32(out int value) ? value : int.MinValue;
+        if (AwaitingTeam || !ready || !listening || Number(root, "version") != 1
+            || !root.TryGetProperty("request", out var key) || key.ValueKind != JsonValueKind.String
+            || !key.TryGetGuid(out var request) || request == Guid.Empty
+            || !root.TryGetProperty("action", out var op) || op.ValueKind != JsonValueKind.String) return;
+        switch (op.GetString())
+        {
+            case "start":
+                if (tableRequest != request)
+                {
+                    if (!root.TryGetProperty("mode", out var mode) || mode.ValueKind != JsonValueKind.String
+                        || LocalTable.Create(mode.GetString() ?? "") is not { } game) return;
+                    localTable = game;
+                    tableRequest = request;
+                }
+                break;
+            case "play" when request == tableRequest && localTable is { } table:
+                if (!root.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String
+                    || !id.TryGetGuid(out var target) || target != table.Id) return;
+                table.Play(Number(root, "revision"), Number(root, "seat"), Number(root, "choice"));
+                break;
+            case "leave" when request == tableRequest:
+                localTable = null;
+                return;
+            default: return;
+        }
+        if (localTable is not null)
+            Post("coop.table.state", new { Version = 1, Request = request, State = localTable.Snapshot() });
+    }
+
     private string? seatDestination;
 
     private void RestoreSeatPage()
@@ -77,7 +114,7 @@ internal sealed partial class NativeShellForm
             manager.Active.Name, manager.Active.SecondActive, Team = team,
             FirstGoal = Goal(team?.First.Level ?? 1), SecondGoal = Goal(team?.Second.Level ?? 1),
             Language = prefs.Language == UiLanguagePreference.German ? "de" : "en",
-            prefs.MusicEnabled, prefs.AnimationsEnabled,
+            prefs.MusicEnabled, prefs.SoundEnabled, prefs.AnimationsEnabled,
             TitleNames = titles.Where(id => CosmeticCatalog.TryGet(id) is not null)
                 .ToDictionary(id => id, id => CosmeticCatalog.DisplayName(id, prefs.Language == UiLanguagePreference.German)),
             PartnershipStore.Rewards, PartnershipStore.Emblems, PartnershipStore.Colors, PartnershipStore.Inputs,

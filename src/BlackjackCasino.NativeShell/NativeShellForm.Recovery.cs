@@ -106,6 +106,8 @@ internal sealed partial class NativeShellForm
 
     private void DisposeBrowser()
     {
+        localTable = null;
+        tableRequest = Guid.Empty;
         valleySession = null;
         CloseValleyAssetWindow();
         lobbyEmpireRefresh.Stop();

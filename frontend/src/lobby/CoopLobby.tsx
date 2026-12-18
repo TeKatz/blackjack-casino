@@ -1,3 +1,4 @@
+import {LocalGames} from './LocalGames';
 import {CoopReady} from './CoopReady';
 import type {Seat} from './coopInput';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -11,14 +12,14 @@ import {PrestigeMark} from './ModernAccount';
 import {ExitPrompt} from './ExitPrompt';
 import './coop.css';
 
-type Page='profiles'|'team'|'progress'|'ready';
+type Page='games'|'profiles'|'team'|'progress'|'ready';
 type Step=Seat|'team'|'controls'|'review';
 type Language='en'|'de';
 type Look={name:string;color:string;portrait:string;frame:string;banner:string;card:string;title:string;input:string};
 type Player={id:string;look:Look;owned:Record<'portraits'|'frames'|'banners'|'cards'|'titles',string[]>;
  level:number;prestige:number;experience:number;bankroll:number;coins:number;lifetimeXp:number;mastery:number};
 type Team={id:string;revision:number;configured:boolean;level:number;experience:number;accent:string;emblem:string;first:Player;second:Player};
-type Snapshot={rewards:Record<string,number>;titleNames:Record<string,string>;secondActive:boolean;team:Team|null;name:string;language:Language;musicEnabled:boolean;animationsEnabled:boolean;
+type Snapshot={rewards:Record<string,number>;titleNames:Record<string,string>;secondActive:boolean;team:Team|null;name:string;language:Language;soundEnabled:boolean;musicEnabled:boolean;animationsEnabled:boolean;
  colors:string[];emblems:string[];inputs:string[];request:string|null;saved:boolean;firstGoal:number;secondGoal:number};
 const seats:Seat[]=['first','second'];
 const steps:Step[]=['team','first','second','controls','review'];
@@ -60,8 +61,9 @@ function Swatches({s,value,onChange}:{s:Snapshot;value:string;onChange:(color:st
    style={{background:c}} aria-pressed={value===c} onClick={()=>onChange(c)}>{value===c?'✓':''}</button>)}</div>;
 }
 
-export type CoopControls={header:ReactNode;shop:ReactNode;profiles:ReactNode;active:string;open:()=>void};
+export type CoopControls={header:ReactNode;shop:ReactNode;profiles:ReactNode;active:string;open:()=>void;offer:(category:string,solo:()=>void)=>void};
 export function CoopLobby({renderCasino}:{renderCasino:(controls:CoopControls)=>ReactNode}){
+ const [choice,setChoice]=useState<{category:string;solo:()=>void}|null>(null);
  const [panel,setPanel]=useState(false),[blocked,setBlocked]=useState(false);
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[draft,setDraft]=useState<Team|null>(null);
  const [page,setPage]=useState<Page>('profiles'),[step,setStep]=useState<Step|null>(null);
@@ -105,7 +107,7 @@ export function CoopLobby({renderCasino}:{renderCasino:(controls:CoopControls)=>
    <button onClick={()=>lobbyCommand('lobby.refresh')}>{t('Retry','Erneut versuchen')}</button></main>;
  const team=draft??s.team,setup=!s.team.configured;
  const names:Record<Step,string>={team:t('Partnership','Partnerschaft'),first:t('Player 1','Spieler 1'),second:t('Player 2','Spieler 2'),controls:t('Controls','Steuerung'),review:t('Your team','Euer Team')};
- const pages:Record<Page,string>={profiles:t('Player profiles','Spielerprofile'),team:names.team,progress:t('Team goals','Teamziele'),ready:t('Ready check','Bereitschaft')};
+ const pages:Record<Page,string>={games:t('Play together','Zusammen spielen'),profiles:t('Player profiles','Spielerprofile'),team:names.team,progress:t('Team goals','Teamziele'),ready:t('Ready check','Bereitschaft')};
  function edit(next:Step){setNotice(null);setDraft(team);setStep(next);}
  function change(seat:Seat,patch:Partial<Look>){
   setDraft({...team,[seat]:{...team[seat],look:{...team[seat].look,...patch}}});
@@ -238,11 +240,11 @@ export function CoopLobby({renderCasino}:{renderCasino:(controls:CoopControls)=>
       {setup&&stage<4?<button className="duo-main" disabled={!!invalid&&step!=='team'&&step!=='first'} onClick={()=>setStep(steps[stage+1])}>{t('Continue','Weiter')}</button>:
        <button className="duo-main" disabled={!!invalid} onClick={save}>{saving?'…':setup?t('Enter the club','Club betreten'):t('Save','Speichern')}</button>}
      </footer>
-    </fieldset>:page==='profiles'?pair:page==='progress'?progress:page==='ready'?
+    </fieldset>:page==='games'?<LocalGames players={[first,second]} de={de} sound={s.soundEnabled} motion={s.animationsEnabled}/>:page==='profiles'?pair:page==='progress'?progress:page==='ready'?
      <CoopReady first={first} second={second} de={de} active={active} configure={()=>edit('controls')}
       play={k=>{close();if(k!==active)choose(k);}}/>:<>
-     <p>{t('Play any single-player game with the active player. Select the other player in the header to save and switch careers. Shared games are coming later.',
-      'Ihr könnt alle verfügbaren Einzelspielerspiele mit dem aktiven Spieler spielen. Ein Klick auf den anderen Spieler im Header speichert euren Fortschritt und wechselt die Karriere. Gemeinsame Spiele folgen später.')}</p>
+     <p>{t('Play any single-player game with the active player. Select the other player in the header to save and switch careers. Find local tables in Play Together.',
+      'Ihr könnt alle verfügbaren Einzelspielerspiele mit dem aktiven Spieler spielen. Ein Klick auf den anderen Spieler im Header speichert euren Fortschritt und wechselt die Karriere. Lokale Tische findet ihr unter Zusammen spielen.')}</p>
      <div className="duo-pair duo-shortcuts">
       <button className="duo-main" onClick={()=>setPage('ready')}>{pages.ready} →</button>
       <button onClick={()=>setPage('progress')}>{pages.progress} · LV {team.level}</button>
@@ -258,7 +260,16 @@ export function CoopLobby({renderCasino}:{renderCasino:(controls:CoopControls)=>
  </main>;
  if(setup)return editor;
  return <>
-  {renderCasino({header,profiles,shop,active:s.secondActive?'P2':'P1',open:()=>open('team')})}
+  {renderCasino({header,profiles,shop,active:s.secondActive?'P2':'P1',open:()=>open('games'),offer:(category,solo)=>setChoice({category,solo})})}
+  {choice&&<Modal className="coop-editor" label={pages.games} onClose={()=>setChoice(null)}>
+   <main className="duo" style={accent(team.accent)}><div className="pair-select">
+    <button onClick={()=>setChoice(null)}>‹ {t('Back','Zurück')}</button>
+    <h1>{t('How do you want to play?','Wie möchtet ihr spielen?')}</h1>
+    <button className="duo-main" onClick={()=>{setChoice(null);choice.solo();}}>{t('Single player','Einzelspieler')} · {saved[active].look.name}</button>
+    <h3>{pages.games}</h3>
+    <LocalGames category={choice.category} players={[first,second]} de={de} sound={s.soundEnabled} motion={s.animationsEnabled}/>
+   </div></main>
+  </Modal>}
   {panel&&<Modal className="coop-editor" label={pages[page]} onClose={close}>{editor}</Modal>}
   {blocked&&<Modal className="coop-warning" label={pages.profiles} onClose={()=>setBlocked(false)}>
    <p>{t('Could not switch. Finish the current action and close separate game windows first.',

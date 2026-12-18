@@ -14,12 +14,64 @@ namespace BlackjackCasino.NativeShell;
 /// </summary>
 internal static class NativeShellContractSmoke
 {
+    private static void CheckLocalTables()
+    {
+        static JsonElement Board(LocalTable game) =>
+            JsonSerializer.SerializeToElement(game.Snapshot()).GetProperty("Board");
+        static void Play(LocalTable game, int choice)
+        {
+            if (!game.Play(game.Revision, game.Turn, choice))
+                throw new InvalidOperationException("Legal table action rejected.");
+        }
+
+        var memory = LocalTable.Create("memory")!;
+        if (Board(memory).GetProperty("Cards").EnumerateArray().Any(card => card.GetProperty("Face").GetString() != "")
+            || memory.Play(0, 1, 0) || !memory.Play(0, 0, 0) || memory.Play(0, 1, 1) || memory.Turn != 1)
+            throw new InvalidOperationException("Memory revealed a card or accepted a stale or wrong-seat command.");
+
+        var dice = LocalTable.Create("dice-vs")!;
+        for (int turn = 0; turn < 26; turn++)
+        {
+            if (dice.Turn != turn % 2) throw new InvalidOperationException("Incorrect dice seat.");
+            Play(dice, 0);
+            Play(dice, 6 + turn / 2);
+        }
+        if (dice.Result.Length == 0 || dice.Play(dice.Revision, 0, 0))
+            throw new InvalidOperationException("Dice scoring did not terminate.");
+
+        var chess = LocalTable.Create("chess-vs")!;
+        foreach (var uci in new[] { "f2f3", "e7e5", "g2g4", "d8h4" })
+        {
+            int move = Board(chess).GetProperty("Legal").EnumerateArray().Select(x => x.GetString()).ToList().IndexOf(uci);
+            Play(chess, move);
+        }
+        if (chess.Result != "second") throw new InvalidOperationException("Mate did not award black.");
+
+        var cards = LocalTable.Create("blackjack")!;
+        Play(cards, 0);
+        Play(cards, 1);
+        for (int i = 0; i < 2 && !Board(cards).GetProperty("Settled").GetBoolean(); i++)
+        {
+            var view = Board(cards);
+            if (view.GetProperty("Dealer").GetArrayLength() != 1)
+                throw new InvalidOperationException("Dealer hole card exposed.");
+            Play(cards, view.GetProperty("Actions").EnumerateArray().Select(x => x.GetString()).ToList().IndexOf("Stand"));
+        }
+        var end = Board(cards);
+        if (!end.GetProperty("Settled").GetBoolean() || end.GetProperty("Hands").GetArrayLength() != 2)
+            throw new InvalidOperationException("The shared dealer failed to settle both seats.");
+        foreach (var hand in end.GetProperty("Hands").EnumerateArray())
+            if (end.GetProperty("Chips")[hand.GetProperty("Seat").GetInt32()].GetDecimal() != 1000m + hand.GetProperty("Net").GetDecimal())
+                throw new InvalidOperationException("Seat payout mismatch.");
+    }
+
     internal static int Run()
     {
         string directory = Path.Combine(Path.GetTempPath(),
             "blackjack-native-shell-smoke-" + Guid.NewGuid().ToString("N"));
         try
         {
+            CheckLocalTables();
             var assembly = typeof(NativeShellForm).Assembly;
             if (assembly.GetReferencedAssemblies().Any(name =>
                     name.Name is "PresentationFramework" or "PresentationCore" or "WindowsBase"))

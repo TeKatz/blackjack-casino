@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "areas": ["lobby"],
+  "entries": [{
+    "category": "feature",
+    "title": "Play together · Five local games",
+    "titleDe": "Zusammen spielen · Fünf lokale Spiele",
+    "description": "Play two seats against one Blackjack dealer, share or compete on Fivefold Dice sheets, flip Memory cards, play chess and share the flippers in Pinball Works. Local free play uses separate table chips and leaves career balances and rewards unchanged.",
+    "descriptionDe": "Spielt zu zweit gegen einen Blackjack-Dealer, teilt euch einen Würfelbogen oder tretet gegeneinander an. Memory, Schach und Pinball Works sind ebenfalls zu zweit spielbar. Lokale Partien laufen im freien Spiel mit separaten Tischchips und ohne Karrierebelohnungen."
+  }]
+}

@@ -12,7 +12,7 @@ type Props={language:'de'|'en';soundEnabled:boolean;animations:boolean;profileKe
 type Readout={score:number;best:number;drains:number;hits:number;ready:boolean;charge:number;fps:number;speed:number;left:boolean;right:boolean;signal:Signal;chain:number;gain:number;targetMask:number;boostEnergy:number};
 const read=(m:Machine,input:Input,f:Feedback,fps=0):Readout=>({score:m.score,best:m.best,drains:m.drains,hits:m.hits,ready:m.ready,charge:m.charge,fps,speed:Math.round(Math.hypot(m.ball.vx,m.ball.vy)),left:input.left,right:input.right,signal:f.signal,chain:f.chain,gain:f.gain,targetMask:f.targetMask,boostEnergy:m.boostEnergy});
 const keyAction=(code:string):keyof Input|null=>['ShiftLeft','ArrowLeft','KeyA'].includes(code)?'left':['ShiftRight','ArrowRight','KeyD'].includes(code)?'right':code==='Space'?'launch':null;
-type TableProps=Props&{tableId:TableId;best:number;onBest:(best:number)=>void;onHit:(hit:Hit,points:number,ballScore:number,chain:number)=>void;onFlush:()=>void};
+type TableProps=Props&{teamInputs?:[string,string];tableId:TableId;best:number;onBest:(best:number)=>void;onHit:(hit:Hit,points:number,ballScore:number,chain:number)=>void;onFlush:()=>void};
 const tableNames:Record<TableId,string>={foundry:'The Foundry',overdrive:'Overdrive',orrery:'The Orrery'};
 function TablePreview({id}:{id:TableId}){
  const ref=useRef<HTMLCanvasElement>(null);
@@ -40,15 +40,17 @@ export function PinballScreen(props:Props){
   </button>)}</div>
  </section>;
 }
-function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBest,onHit,onFlush}:TableProps){
+export function PinballTable({teamInputs,language,soundEnabled,animations,onExit,tableId,best,onBest,onHit,onFlush}:TableProps){
  const table=TABLES[tableId],orrery=tableId==='orrery',wide=tableId!=='foundry',targets=table.objects.filter(o=>o.kind==='target'),accent=orrery?0xd9b572:wide?0x7ed9f4:0xffc478;
  const de=language==='de',tr=(en:string,ger:string)=>de?ger:en;
  const hostRef=useRef<HTMLDivElement>(null),machine=useRef(createMachine(best,tableId)),input=useRef<Input>({...IDLE}),keys=useRef(new Set<string>()),touch=useRef<Input>({...IDLE}),audio=useRef<PinballAudio|null>(null),motion=useRef(animations);
  const feedback=useRef(newFeedback()),lastScore=useRef(0),ballStartScore=useRef(0);
  const [info,setInfo]=useState(()=>read(machine.current,input.current,feedback.current)),[status,setStatus]=useState<'loading'|'ready'|'error'>('loading'),[generation,setGeneration]=useState(0);
  const [paused,setPaused]=useState(false),pause=useRef(false);
- const reconcile=()=>{const next={...touch.current};for(const code of keys.current){const action=keyAction(code);if(action)next[action]=true;}input.current=next;};
- const clear=()=>{keys.current.clear();touch.current={...IDLE};input.current={...IDLE};machine.current.charge=0;};
+ const pads=useRef<Input>({...IDLE});
+ const reconcile=()=>{const next={...touch.current};
+  for(const action of ['left','right','launch'] as const)if(pads.current[action])next[action]=true;for(const code of keys.current){const action=keyAction(code);if(action)next[action]=true;}input.current=next;};
+ const clear=()=>{keys.current.clear();pads.current={...IDLE};touch.current={...IDLE};input.current={...IDLE};machine.current.charge=0;};
  const reset=()=>{onFlush();clear();lastScore.current=0;ballStartScore.current=0;machine.current=createMachine(machine.current.best,tableId);feedback.current=newFeedback();setInfo(read(machine.current,input.current,feedback.current,info.fps));};
  const togglePause=()=>{clear();pause.current=!pause.current;setPaused(pause.current);};
  useEffect(()=>{motion.current=animations;},[animations]);
@@ -61,6 +63,7 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
    if(e.code==='KeyR'&&!e.repeat){e.preventDefault();reset();return;}
    if(e.code==='KeyP'&&!e.repeat){e.preventDefault();togglePause();return;}
    const action=keyAction(e.code);if(!action||pause.current||status!=='ready')return;
+   if(teamInputs&&action!=='launch'&&teamInputs[action==='left'?0:1].startsWith('pad'))return;
    e.preventDefault();if(!keys.current.has(e.code)){keys.current.add(e.code);reconcile();audio.current?.arm();if(action!=='launch')audio.current?.play('coil',350,machine.current.flippers[action==='left'?0:1].x/table.width*600);}
   };
   const up=(e:KeyboardEvent)=>{if(keyAction(e.code)){e.preventDefault();keys.current.delete(e.code);reconcile();}};
@@ -68,7 +71,28 @@ function PinballTable({language,soundEnabled,animations,onExit,tableId,best,onBe
   const visibility=()=>{if(document.hidden)blur();};
   window.addEventListener('keydown',down,true);window.addEventListener('keyup',up,true);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',visibility);
   return()=>{window.removeEventListener('keydown',down,true);window.removeEventListener('keyup',up,true);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);};
- },[onExit,status]);
+ },[onExit,status,teamInputs]);
+ useEffect(()=>{
+  if(!teamInputs||status!=='ready'||!teamInputs.some(id=>id.startsWith('pad')))return;
+  const timer=window.setInterval(()=>{
+   if(pause.current||document.hidden||!document.hasFocus())return;
+   let devices:readonly (Gamepad|null)[]=[];
+   try{devices=navigator.getGamepads?.()??[];}catch{return;}
+   const next={...IDLE};
+   for(const i of [0,1]){
+    const id=teamInputs[i];
+    if(!id.startsWith('pad'))continue;
+    const pad=devices[id==='pad1'?0:1];
+    if(!pad?.connected)continue;
+    const side=i===0?'left':'right';
+    next[side]=!!(pad.buttons[0]?.pressed||pad.buttons[4+i]?.pressed);
+    if(next[side]&&!pads.current[side]){audio.current?.arm();audio.current?.play('coil',i===0?90:510);}
+    if(pad.buttons[1]?.pressed)next.launch=true;
+   }
+   pads.current=next;reconcile();
+  },8);
+  return ()=>window.clearInterval(timer);
+ },[teamInputs,status]);
  useEffect(()=>{
   const host=hostRef.current;if(!host)return;
   let cancelled=false,app:Application|undefined,observer:ResizeObserver|undefined;const textures:Texture[]=[];

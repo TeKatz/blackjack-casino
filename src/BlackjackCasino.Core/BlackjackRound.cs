@@ -79,6 +79,22 @@ public sealed class BlackjackRound
         }
     }
 
+    // A second human shares the shoe, dealer and settlement. Split hands
+    // stay adjacent to their owner and each seat has its own split limit.
+    internal static BlackjackRound Pair(ICardShoe shoe, decimal first, decimal second)
+    {
+        var round = new BlackjackRound(new GameRules { AllowInsurance = false }, shoe, first);
+        round.playerHands.Add(new BlackjackHand(second));
+        round.SecondSeatStart = 1;
+        round.Start();
+        return round;
+    }
+
+    internal int SecondSeatStart { get; private set; } = -1;
+    private int SeatCount(List<BlackjackHand> hands, int index) =>
+        SecondSeatStart < 0 || hands != playerHands ? hands.Count :
+        index < SecondSeatStart ? SecondSeatStart : hands.Count - SecondSeatStart;
+
     public decimal InitialBet { get; }
 
     public RoundPhase Phase { get; private set; } = RoundPhase.NotStarted;
@@ -170,7 +186,7 @@ public sealed class BlackjackRound
 
     private void DealOneCardToOccupiedSeats()
     {
-        playerHands[0].Add(shoe.Draw());
+        foreach (var hand in playerHands) hand.Add(shoe.Draw());
         foreach (AiSeatState seat in aiSeats)
         {
             seat.MutableHands[0].Add(shoe.Draw());
@@ -190,15 +206,17 @@ public sealed class BlackjackRound
             return;
         }
 
-        if (playerHands[0].IsNaturalBlackjack)
+        foreach (var hand in playerHands)
+            if (hand.IsNaturalBlackjack) hand.IsComplete = true;
+        int first = playerHands.FindIndex(hand => !hand.IsComplete);
+        if (first < 0)
         {
-            playerHands[0].IsComplete = true;
             FinishTableAndSettle();
             return;
         }
 
         Phase = RoundPhase.PlayerTurn;
-        activeHandIndex = 0;
+        activeHandIndex = first;
     }
 
     private IReadOnlySet<PlayerAction> GetAvailableActionsForHands(List<BlackjackHand> hands, int handIndex)
@@ -219,7 +237,7 @@ public sealed class BlackjackRound
             actions.Add(PlayerAction.DoubleDown);
         }
 
-        if (CanSplit(hand, hands.Count))
+        if (CanSplit(hand, SeatCount(hands, handIndex)))
         {
             actions.Add(PlayerAction.Split);
         }
@@ -318,11 +336,12 @@ public sealed class BlackjackRound
 
         hands[handIndex] = left;
         hands.Insert(handIndex + 1, right);
+        if (hands == playerHands && handIndex < SecondSeatStart) SecondSeatStart++;
 
         if (splitAces && !rules.HitSplitAces)
         {
-            left.IsComplete = !CanSplit(left, hands.Count);
-            right.IsComplete = !CanSplit(right, hands.Count);
+            left.IsComplete = !CanSplit(left, SeatCount(hands, handIndex));
+            right.IsComplete = !CanSplit(right, SeatCount(hands, handIndex));
         }
     }
 
