@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "areas": ["lobby"],
+  "entries": [{
+    "category": "feature",
+    "title": "Local co-op · Four new table modes",
+    "titleDe": "Lokaler Koop · Vier neue Tischmodi",
+    "description": "Take turns playing one Blackjack hand or face five opponents together in a Texas Hold’em Sit & Go. In Roulette, aim for 3,000 chips together or compete over ten spins. All four modes use free-play chips.",
+    "descriptionDe": "Spielt abwechselnd eine gemeinsame Blackjack-Hand oder tretet bei Texas Hold’em im Sit & Go gegen fünf KI-Gegner an. Erreicht beim Roulette zusammen 3.000 Chips oder spielt ein Duell über zehn Runden. Alle vier Modi nutzen separate Tischchips."
+  }]
+}

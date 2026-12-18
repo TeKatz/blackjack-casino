@@ -50,3 +50,19 @@
 .pair-select h3{margin-top:1.45em}
 .pair-select article h3{margin-top:0}
 .pair-select .pair-catalog article:only-child{grid-column:1/-1}
+.pair-hands>section:only-child{grid-column:1/-1}
+.pair-layout,.pair-rivals{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.32em;margin:1em auto}
+.pair-layout button,.pair-wheel button.zero{padding:.55em .1em;font-size:.95em;min-width:0}
+.pair-wheel .red{background:#942739}
+.pair-wheel .black{background:#10141b}
+.pair-wheel .zero{background:#126648;min-width:6em}
+.pair-wheel small{display:flex;justify-content:space-around;min-height:1.35em;background:#071819de;border-radius:1em;margin:.4em .15em 0}
+.pair-wheel button:disabled{opacity:.85}
+.pair-spins{display:flex;align-items:center;justify-content:center;gap:.55em;height:3.2em;margin-top:.5em}
+.pair-spins b{display:grid;place-items:center;width:2em;aspect-ratio:1;border-radius:50%}
+.pair-spins b:last-child{outline:2px solid #efce85;font-size:1.3em}
+.pair-rivals{grid-template-columns:repeat(5,1fr);gap:1em}
+.pair-rivals section{padding:1em .2em;background:#071b19aa;border:1px solid #efd49a55;border-radius:1em}
+.pair-rivals .pair-cards{font-size:.77em;min-height:6em}
+.pair-rivals [data-folded=true]{opacity:.55}
+.pair-poker>.pair-cards{min-height:6em;background:#03171955}

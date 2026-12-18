@@ -24,6 +24,44 @@ internal static class NativeShellContractSmoke
                 throw new InvalidOperationException("Legal table action rejected.");
         }
 
+        var team = LocalTable.Create("blackjack-team")!;
+        Play(team, 0);
+        if (team.Turn != 1 || Board(team).GetProperty("Hands").GetArrayLength() != 1
+            || Board(team).GetProperty("Chips").GetArrayLength() != 1)
+            throw new InvalidOperationException("Shared hand failed to pass to the partner.");
+
+        foreach (string mode in new[] { "roulette", "roulette-vs" })
+        {
+            var wheel = LocalTable.Create(mode)!;
+            if (wheel.Play(0, 0, -1)) throw new InvalidOperationException("Empty bet accepted.");
+            Play(wheel, 0);
+            Play(wheel, -1);
+            Play(wheel, 1);
+            Play(wheel, -1);
+            var spin = Board(wheel);
+            int number = spin.GetProperty("History")[0].GetInt32();
+            var chips = spin.GetProperty("Chips");
+            if (chips[0].GetDecimal() != (Roulette.IsRed(number) ? 1100 : 900)
+                || chips[1].GetDecimal() != (number != 0 && !Roulette.IsRed(number) ? 1100 : 900))
+                throw new InvalidOperationException("Roulette seats did not share one spin.");
+            Play(wheel, -1);
+            if (wheel.Turn != 1 || Board(wheel).GetProperty("Stakes").EnumerateArray().Any(v => v.GetDecimal() != 0))
+                throw new InvalidOperationException("Roulette failed to reset for the next opener.");
+        }
+
+        var poker = LocalTable.Create("texas-holdem")!;
+        for (int i = 0; i < 100 && !Board(poker).GetProperty("Settled").GetBoolean(); i++)
+        {
+            if (poker.Turn != i % 2 || Board(poker).GetProperty("Seats").EnumerateArray().Skip(1)
+                .Any(s => s.GetProperty("Cards").GetArrayLength() != 0))
+                throw new InvalidOperationException("Poker exposed private cards or skipped a partner.");
+            Play(poker, 0);
+        }
+        var finish = Board(poker);
+        if (!finish.GetProperty("Settled").GetBoolean()
+            || finish.GetProperty("Seats").EnumerateArray().Sum(s => s.GetProperty("Stack").GetInt32()) != 6000)
+            throw new InvalidOperationException("Poker hand failed to settle all chips.");
+
         var memory = LocalTable.Create("memory")!;
         if (Board(memory).GetProperty("Cards").EnumerateArray().Any(card => card.GetProperty("Face").GetString() != "")
             || memory.Play(0, 1, 0) || !memory.Play(0, 0, 0) || memory.Play(0, 1, 1) || memory.Turn != 1)

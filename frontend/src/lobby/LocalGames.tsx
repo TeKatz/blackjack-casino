@@ -10,7 +10,9 @@ const Pinball=lazy(async()=>{
  return {default:(await import('../lounge/pinball')).PinballTable};
 });
 const catalog=[
- ['♠','Blackjack','blackjack','Two seats · One dealer','Zwei Plätze · Ein Dealer'],
+ ['♠','Blackjack','blackjack','Two seats · One dealer','Zwei Plätze · Ein Dealer','blackjack-team','Shared hand','Gemeinsame Hand'],
+ ['◎','Roulette','roulette','Team target','Teamziel','roulette-vs','Duel','Duell'],
+ ['♦','Texas Hold’em','texas-holdem','Tag team · Sit & Go','Team · Sit & Go'],
  ['⚄','Fivefold Dice','dice','Shared sheet','Gemeinsamer Bogen','dice-vs','Duel','Duell','dice-team','Team vs AI','Team gegen KI'],
  ['✤','Memory','memory','Relay','Staffel','memory-vs','Duel','Duell'],
  ['♞','Midnight Chess','chess','Team vs AI','Team gegen KI','chess-vs','Duel','Duell'],
@@ -23,6 +25,9 @@ type Board={
  scores:number[];dice:number[];held:boolean[];rollsUsed:number;canRoll:boolean;
  boxes:{first:number|null;second:number|null;preview:number|null}[];
  squares:string;legal:string[];last:string[];check:boolean;claim:boolean;
+ maximum:number;minimum:number;fields:string[];red:number[];history:number[];slips:Record<string,number>[];net:number[]|null;
+ dealerSeat:number;hand:number;bigBlind:number;placement:number;pot:number;call:number;raises:number[];community:string[];
+ seats:{stack:number;streetBet:number;folded:boolean;award:number;action:string;cards:string[]}[];
  chips:number[];bets:number[];stakes:number[];dealer:string[]|null;settled:boolean;actions:string[];
  hands:{seat:number;cards:string[];total:number;active:boolean;bet:number;net:number|null}[]|null
 };
@@ -79,7 +84,8 @@ function Table({players,de,mode,replay}:Props&{mode:string;replay:()=>void}){
    const msg=event.data,d=msg?.data;
    if(msg?.type!=='coop.table.state'||d?.version!==1||d.request!==request.current||!d.state)return;
    window.clearTimeout(timer.current);pending.current=false;setError(false);
-   setState(d.state);setSource('');setPromotion('');setCursor(0);
+   setState(d.state);setSource('');setPromotion('');
+   if(!d.state.board.slips||d.state.board.settled||d.state.turn!==(turn.current==='first'?0:1))setCursor(0);
   }
   host?.addEventListener('message',receive);wait();post('start',{mode});
   return ()=>{post('leave');host?.removeEventListener('message',receive);window.clearTimeout(timer.current);};
@@ -121,18 +127,66 @@ function Table({players,de,mode,replay}:Props&{mode:string;replay:()=>void}){
  };
  const money=(n:number)=>n.toLocaleString(de?'de-DE':'en-US');
  const cards=(list:string[])=>list.map((c,i)=><i key={i} className={/[♦♥]/.test(c)?'red':''}>{c}</i>);
- if(mode==='blackjack'){
-  hint=t('1,000 table chips each · Insurance off · No career payouts','Je 1.000 Tischchips · Ohne Versicherung · Keine Karriereauszahlung');
+ if(mode==='blackjack'||mode==='blackjack-team'){
+  const shared=mode==='blackjack-team';
+  hint=shared?t('2,000 team chips · Take turns betting and playing the hand','2.000 Teamchips · Wechselt euch bei Einsatz und Spielzügen ab'):t('1,000 table chips each · Insurance off · No career payouts','Je 1.000 Tischchips · Ohne Versicherung · Keine Karriereauszahlung');
   const labels:Record<string,string>={Hit:'Ziehen',Stand:'Halten',DoubleDown:'Verdoppeln',Split:'Teilen',Surrender:'Aufgeben'};
   body=<div className="pair-blackjack">
    <div className="pair-cards">Dealer {b.dealer&&cards(b.settled?b.dealer:[...b.dealer,'◆'])}</div>
-   <div className="pair-hands">{players.map((p,k)=><section key={k}><strong>{p.name} · {money(b.chips[k])} ◈</strong>
+   <div className="pair-hands">{players.slice(0,shared?1:2).map((p,k)=><section key={k}><strong>{shared?'Team':p.name} · {money(b.chips[k])} ◈</strong>
     {!b.hands&&<p>{b.bets[k]||'—'}</p>}
     {b.hands?.filter(h=>h.seat===k).map((h,i)=><div key={i} className="pair-cards" data-active={h.active}>
      {cards(h.cards)}<b>{h.total} · {h.bet} ◈ {h.net!==null&&' → '+(h.net>0?'+':'')+money(h.net)}</b></div>)}
    </section>)}</div>
-   <div className="pair-options">{!b.hands?b.stakes.map((v,i)=>option(i,v+' ◈',v<=b.chips[index])):
+   <div className="pair-options">{!b.hands?b.stakes.map((v,i)=>option(i,v+' ◈',v<=b.chips[shared?0:index])):
     b.settled?option(-1,t('Next hand','Nächste Runde')):b.actions.map((a,i)=>option(i,de?labels[a]:a))}</div>
+  </div>;
+ }else if(mode==='roulette'||mode==='roulette-vs'){
+  columns=12;
+  const team=mode==='roulette',total=b.chips[0]+b.chips[1];
+  hint=(team?t('Team target','Teamziel')+' '+money(total)+' / '+money(3000):t('Highest stack wins','Der höhere Chipstand gewinnt'))+
+   ' · '+t('Up to 10 spins · 100 per bet · Ends if either player runs out','Bis zu 10 Runden · 100 pro Einsatz · Ende bei leerem Chipkonto');
+  const labels:Record<string,string>={red:t('Red','Rot'),black:t('Black','Schwarz'),even:t('Even','Gerade'),odd:t('Odd','Ungerade'),
+   low:'1–18',high:'19–36',d1:'1–12',d2:'13–24',d3:'25–36',c1:'1,4…34',c2:'2,5…35',c3:'3,6…36'};
+  const color=(n:number)=>n===0?'zero':b.red.includes(n)?'red':'black';
+  function field(key:string){
+   const n=Number(key.slice(1)),single=key.startsWith('n');
+   return option(b.fields.indexOf(key),<><b>{single?n:labels[key]}</b>
+    <small>{players.map((p,i)=><span key={i} style={{color:p.color}}>{b.slips[i][key]||'·'}</span>)}</small></>,
+    !b.settled&&Math.min(b.maximum,b.chips[index])-b.stakes[index]>=b.minimum,undefined,single?color(n):key);
+  }
+  body=<div className="pair-wheel">
+   <div className="pair-options">{players.map((p,i)=><strong key={i} style={{color:p.color}}>
+    {p.name} · {money(b.chips[i]-(b.settled?0:b.stakes[i]))} ◈
+    {b.net?' ('+(b.net[i]>0?'+':'')+money(b.net[i])+')':' · '+t('Bet ','Einsatz ')+money(b.stakes[i])+(b.chips[i]>b.maximum?' / '+money(b.maximum):'')}</strong>)}</div>
+   <div className="pair-spins">{t('Spin','Runde')} {b.history.length+(b.settled?0:1)} / 10
+    {b.history.map((n,i)=><b key={i} className={color(n)}>{n}</b>)}</div>
+   <div className="pair-layout">{b.fields.slice(0,12).map(field)}
+    {Array.from({length:36},(_,i)=>field('n'+(3*(i%12)+3-Math.floor(i/12))))}</div>
+   <div className="pair-options">{field('n0')}
+    {b.settled?option(-1,t('Next spin','Nächste Runde')):<>
+     {option(-2,t('Clear bets','Einsätze löschen'),b.stakes[index]>0)}
+     {option(-1,t('Lock bets','Einsätze bestätigen'),b.stakes[index]>0)}</>}</div>
+  </div>;
+ }else if(mode==='texas-holdem'){
+  const hero=b.seats[0],ai=t('AI','KI');
+  hint=t('One team against five opponents · Alternate decisions','Ein Team gegen fünf Gegner · Entscheidet abwechselnd')+
+   ' · Hand '+b.hand+' · BB '+b.bigBlind;
+  const verbs:Record<string,string>={'small-blind':'Small Blind','big-blind':'Big Blind',raise:'Erhöht',fold:'Gepasst',check:'Check',call:'Mitgegangen',bet:'Gesetzt'};
+  body=<div className="pair-poker">
+   <div className="pair-rivals">{b.seats.slice(1).map((s,i)=><section key={i} data-folded={s.folded}>
+    <strong>{b.dealerSeat===i+1?'Ⓓ ':''}{ai} {i+1} · {money(s.stack)}</strong>
+    <div className="pair-cards">{cards(s.cards.length?s.cards:s.folded||(!s.stack&&b.settled)?[]:['◆','◆'])}</div>
+    {s.award?'+'+money(s.award):<>{de?verbs[s.action]??s.action:s.action} {s.streetBet||''}</>}
+   </section>)}</div>
+   <div className="pair-cards">Pot · {money(b.pot)} {cards([...b.community,...Array(5-b.community.length).fill('·')])}</div>
+   <div className="pair-cards">{b.dealerSeat===0?'Ⓓ ':''}Team · {money(hero.stack)} ◈ {cards(hero.cards)}
+    {b.settled?(b.placement?t('Place ','Platz ')+b.placement:hero.folded?t('Folded','Gepasst'):t('Payout ','Auszahlung ')+money(hero.award)):
+     t('Bet ','Einsatz ')+money(hero.streetBet)}</div>
+   <div className="pair-options">{b.settled?option(-1,t('Next hand','Nächste Hand')):<>
+    {option(0,b.call?t('Call ','Mitgehen ')+money(b.call):'Check')}
+    {option(1,t('Fold','Passen'))}
+    {b.raises.map((v,i)=>option(i+2,(v===hero.stack+hero.streetBet?'All-in ':t('Raise to ','Erhöhen auf '))+money(v)))}</>}</div>
   </div>;
  }else if(mode.startsWith('memory')){
   columns=4;

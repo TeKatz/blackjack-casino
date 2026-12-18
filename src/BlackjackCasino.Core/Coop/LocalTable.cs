@@ -14,7 +14,9 @@ public abstract class LocalTable
     public string Result { get; protected set; } = "";
     public static LocalTable? Create(string mode) => mode switch
     {
-        "blackjack" => new PairBlackjack(),
+        "blackjack" or "blackjack-team" => new PairBlackjack(mode == "blackjack-team"),
+        "roulette" or "roulette-vs" => new PairRoulette(mode == "roulette"),
+        "texas-holdem" => new TagPoker(),
         "memory" or "memory-vs" => new PairMemory(mode == "memory"),
         "chess" or "chess-vs" => new PairChess(mode == "chess"),
         "dice" or "dice-vs" or "dice-team" => new PairDice(mode),
@@ -146,16 +148,18 @@ internal sealed class PairChess : LocalTable
     };
 }
 
-internal sealed class PairBlackjack : LocalTable
+internal sealed class PairBlackjack(bool shared) : LocalTable
 {
     private static readonly decimal[] Stakes = [10, 25, 50, 100, 250, 500];
-    private readonly decimal[] chips = [1000, 1000], bets = [0, 0];
+    private readonly decimal[] chips = shared ? [2000] : [1000, 1000], bets = [0, 0];
+    private int opener;
     private BlackjackRound? round;
-    private int Owner(int index) => index < round!.SecondSeatStart ? 0 : 1;
+    private int Owner(int index) => shared || index < round!.SecondSeatStart ? 0 : 1;
     private PlayerAction[] Actions()
     {
         if (round?.ActiveHand is not { } hand) return [];
-        decimal available = chips[Turn] - round.PlayerHands.Where((_,i) => Owner(i) == Turn).Sum(h => h.Bet);
+        int wallet = shared ? 0 : Turn;
+        decimal available = chips[wallet] - round.PlayerHands.Where((_,i) => Owner(i) == wallet).Sum(h => h.Bet);
         return round.GetAvailableActions().Where(a => a is not (PlayerAction.Split or PlayerAction.DoubleDown)
             || available >= hand.Bet).OrderBy(a => a).ToArray();
     }
@@ -163,17 +167,27 @@ internal sealed class PairBlackjack : LocalTable
     {
         if (round is null)
         {
-            if (choice < 0 || choice >= Stakes.Length || Stakes[choice] > chips[Turn]) return false;
-            bets[Turn] = Stakes[choice];
-            if (Turn == 0) { Turn = 1; return true; }
-            round = BlackjackRound.Pair(new Shoe(new GameRules()), bets[0], bets[1]);
+            if (choice < 0 || choice >= Stakes.Length || Stakes[choice] > chips[shared ? 0 : Turn]) return false;
+            if (shared)
+            {
+                bets[0] = Stakes[choice];
+                var rules = new GameRules { AllowInsurance = false };
+                round = new BlackjackRound(rules, new Shoe(rules), bets[0]);
+                round.Start();
+            }
+            else
+            {
+                bets[Turn] = Stakes[choice];
+                if (Turn == 0) { Turn = 1; return true; }
+                round = BlackjackRound.Pair(new Shoe(new GameRules()), bets[0], bets[1]);
+            }
         }
         else if (round.Result != null)
         {
             if (choice != -1) return false;
             round = null;
             Array.Clear(bets);
-            Turn = 0;
+            Turn = opener;
             return true;
         }
         else
@@ -185,10 +199,11 @@ internal sealed class PairBlackjack : LocalTable
         if (round.Result is { } outcome)
         {
             foreach (var hand in outcome.Hands) chips[Owner(hand.HandIndex)] += hand.Net;
-            Turn = 0;
+            if (shared) opener = 1 - opener;
+            Turn = opener;
             if (chips.Min() < Stakes[0]) Result = "complete";
         }
-        else Turn = Owner(round.ActiveHandIndex);
+        else Turn = shared ? 1 - Turn : Owner(round.ActiveHandIndex);
         return true;
     }
     private static string Face(Card card) =>
