@@ -8,7 +8,77 @@ namespace BlackjackCasino.NativeShell;
 
 internal sealed partial class NativeShellForm
 {
-    private bool profileManagerOpen;
+    private bool profileManagerOpen, switchingProfile;
+
+    private bool CanChangeCareer => !checkingUpdates && detachedEmpire is not { IsDisposed: false }
+        && valleySession is null && runtime.CanSwitchProfile && activeMode is null;
+
+    private void RequestProfileSwitch(CasinoProfileSwitch change)
+    {
+        if (closing || switchingProfile || routeSwitchPending || profileManager is null) return;
+        switchingProfile = true;
+        // Never dispose WebView2 inside its own message callback.
+        BeginInvoke(new Action(() => _ = ChangeCareerAsync(change)));
+    }
+
+    private async Task ChangeCareerAsync(CasinoProfileSwitch change)
+    {
+        if (closing || profileManager is not { } manager) return;
+        var previous = runtime;
+        try
+        {
+            if (!CanChangeCareer || routeSwitchPending || !File.Exists(Path.Combine(frontendFolder, "lobby.html")))
+                throw new InvalidOperationException();
+            routeSwitchPending = true;
+            var target = manager.TargetDirectory(change);
+            var nextEnvironment = target == previous.ProfileDirectory ? environment : BrowserEnvironment(target);
+            // Start the isolated browser while fading over the still-live lobby.
+            var cover = routeTransition.CoverAsync(null, !previous.Preferences.AnimationsEnabled);
+            await Task.WhenAll(cover, nextEnvironment.Value).WaitAsync(TimeSpan.FromMilliseconds(BrowserInitializationTimeoutMs));
+            if (closing) return;
+            if (!CanChangeCareer) throw new InvalidOperationException();
+            runtime = manager.SwitchCareer(previous, change, out var team);
+            environment = nextEnvironment;
+            lobbyController = new NativeLobbyController(runtime);
+            partnership = team;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
+            or InvalidOperationException or ArgumentException or System.Text.Json.JsonException or TimeoutException
+            or OperationCanceledException or System.Runtime.InteropServices.COMException or System.ComponentModel.Win32Exception or OverflowException)
+        {
+            if (closing) return;
+            switchingProfile = routeSwitchPending = false;
+            routeTransition.Dismiss();
+            if (change.Second.HasValue) Post("coop.switch-blocked", new { Success = false });
+            else MessageBox.Show(this, runtime.Preferences.Language == UiLanguagePreference.German
+                ? "Profilwechsel fehlgeschlagen. Bitte prüfe den Spielstand und versuche es erneut."
+                : "Profile switch failed. Check the save and try again.",
+                "The Midnight Club", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        // The window, audio and message loop survive. Drop all career-specific
+        // views and let the normal lobby UI-ready handshake reveal the new one.
+        switchingProfile = false;
+        valleyState = null;
+        valleyProfile = 1;
+        valleyClock = 0;
+        resolutionResize.Stop();
+        resolutionTarget = null;
+        resolutionAppliedBrowser = null;
+        empireLastPersist = DateTimeOffset.UtcNow;
+        lobbyBrowserDisabled = false;
+        StartLobby();
+        if (!ReferenceEquals(previous, runtime))
+        {
+            try { previous.Dispose(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
+                or InvalidOperationException or ArgumentException or System.Text.Json.JsonException)
+            {
+                MessageBox.Show(this, ex.Message, "The Midnight Club", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+    }
 
     private ProfilePresentation CapturePresentation()
     {
@@ -21,10 +91,10 @@ internal sealed partial class NativeShellForm
     private void OpenPlayerProfiles()
     {
         var manager = profileManager;
-        if (manager is null || profileManagerOpen || closing || activeMode is not null) return;
+        if (manager is null || profileManagerOpen || switchingProfile || routeSwitchPending || closing || activeMode is not null) return;
         bool de = runtime.Preferences.Language == UiLanguagePreference.German;
         string T(string en, string german) => de ? german : en;
-        if (checkingUpdates || detachedEmpire is { IsDisposed: false } || valleySession is not null || !runtime.CanSwitchProfile)
+        if (!CanChangeCareer)
         {
             MessageBox.Show(this, T("Finish the current operation and close detached game windows before switching profiles.",
                 "Schließe laufende Vorgänge und separate Spielfenster ab, bevor du das Profil wechselst."),
@@ -280,13 +350,12 @@ internal sealed partial class NativeShellForm
         void Report(Exception error) => MessageBox.Show(dialog,
             T("Profile operation failed. Existing saves were not reset.", "Profilvorgang fehlgeschlagen. Bestehende Spielstände wurden nicht zurückgesetzt.")
                 + "\n\n" + error.Message, "The Midnight Club", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        CasinoProfileSwitch? requested = null;
         void Request(Guid id, bool? developer = null)
         {
             if (!runtime.CanSwitchProfile || checkingUpdates)
                 throw new InvalidOperationException(T("Finish the current operation first.", "Schließe zuerst den laufenden Vorgang ab."));
-            // A failed save must leave the current runtime and registry selection intact.
-            runtime.Persist();
-            PendingProfileSwitch = new(id, CapturePresentation(), developer);
+            requested = new(id, CapturePresentation(), developer);
             dialog.DialogResult = DialogResult.OK;
         }
         void Run(Action operation)
@@ -350,14 +419,14 @@ internal sealed partial class NativeShellForm
         RefreshActions();
         try
         {
-            if (dialog.ShowDialog(this) == DialogResult.OK && PendingProfileSwitch is not null)
-                BeginInvoke(new Action(Close));
+            if (dialog.ShowDialog(this) == DialogResult.OK && requested is not null)
+                RequestProfileSwitch(requested);
         }
         finally
         {
             foreach (var image in portraits.Values) image.Dispose();
             profileManagerOpen = false;
-            if (IsCooperative && PendingProfileSwitch is null) RefreshLobbySnapshot();
+            if (IsCooperative && !switchingProfile) RefreshLobbySnapshot();
         }
     }
 

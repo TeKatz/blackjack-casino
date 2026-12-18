@@ -103,6 +103,11 @@ internal sealed partial class NativeShellForm
         }, 0, 3);
         content.Controls.Add(page);
         status.Text = IsCooperative ? "Local Co-op" : "Lobby · Spielgeld: " + runtime.Bankroll.ToString("N2");
+        StartLobby();
+    }
+
+    private void StartLobby()
+    {
         hostAudio.Update(null, runtime.Preferences);
         recordsPage = null;
         shopOpen = false;
@@ -171,7 +176,7 @@ internal sealed partial class NativeShellForm
 
     private void OpenDetachedEmpire()
     {
-        if (AwaitingTeam) return;
+        if (switchingProfile || AwaitingTeam) return;
         if (closing || runtime.ManorRequiresRestart || runtime.RouletteRequiresRestart
             || runtime.LoungeRequiresRestart) return;
         if (detachedEmpire is { IsDisposed: false })
@@ -277,10 +282,10 @@ internal sealed partial class NativeShellForm
             core.PermissionRequested += (_, args) => args.State = CoreWebView2PermissionState.Deny;
             core.NavigationCompleted += (_, args) =>
             {
-                if (!args.IsSuccess) ScheduleFailure("React lobby navigation failed.");
+                if (browser == web && !args.IsSuccess) ScheduleFailure("React lobby navigation failed.");
             };
-            core.ProcessFailed += (_, _) => ScheduleFailure("React lobby browser failed.");
-            core.WebMessageReceived += OnMessage;
+            core.ProcessFailed += (_, _) => { if (browser == web) ScheduleFailure("React lobby browser failed."); };
+            core.WebMessageReceived += (sender, args) => { if (browser == web) OnMessage(sender, args); };
             initializationWatchdog.Stop();
             browserStartupPhase = "awaiting lobby React UI-ready";
             watchdog.Start();
@@ -311,7 +316,7 @@ internal sealed partial class NativeShellForm
 
     private async Task OpenModeAsync(string mode)
     {
-        if (closing || AwaitingTeam || !NativeRouteCatalog.IsWebRoute(mode)) return;
+        if (closing || switchingProfile || AwaitingTeam || !NativeRouteCatalog.IsWebRoute(mode)) return;
         if (mode == "casino-empire" && detachedEmpire is { IsDisposed: false })
         {
             detachedEmpire.Activate();
@@ -443,10 +448,10 @@ internal sealed partial class NativeShellForm
             core.PermissionRequested += (_, args) => args.State = CoreWebView2PermissionState.Deny;
             core.NavigationCompleted += (_, args) =>
             {
-                if (!args.IsSuccess) ScheduleFailure("Browser navigation failed.");
+                if (browser == web && !args.IsSuccess) ScheduleFailure("Browser navigation failed.");
             };
-            core.ProcessFailed += (_, _) => ScheduleFailure("WebView2 process exited unexpectedly.");
-            core.WebMessageReceived += OnMessage;
+            core.ProcessFailed += (_, _) => { if (browser == web) ScheduleFailure("WebView2 process exited unexpectedly."); };
+            core.WebMessageReceived += (sender, args) => { if (browser == web) OnMessage(sender, args); };
             initializationWatchdog.Stop();
             browserStartupPhase = "awaiting " + mode + " React UI-ready";
             watchdog.Start();

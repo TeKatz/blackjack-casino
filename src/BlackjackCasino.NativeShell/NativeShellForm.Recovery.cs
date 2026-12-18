@@ -14,7 +14,8 @@ internal sealed partial class NativeShellForm
     private void ScheduleFailure(string message)
     {
         if (closing || browserFailed || IsDisposed || !IsHandleCreated) return;
-        BeginInvoke(new Action(() => FailBrowser(message)));
+        var source = browser;
+        BeginInvoke(new Action(() => { if (browser == source) FailBrowser(message); }));
     }
 
     private void FailBrowser(string message)

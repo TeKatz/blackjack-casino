@@ -200,17 +200,61 @@ internal sealed class NativeProfileManager : IDisposable
         _ = DirectoryFor(id);
         Write(state with { Profiles = state.Profiles.Select(p => p.Id == id ? p with { Name = name } : p).ToArray() });
     }
+    internal string TargetDirectory(CasinoProfileSwitch change)
+    {
+        var entry = state.Profiles.Single(p => p.Id == change.Id);
+        if (change.Second is not null && (entry.Id != state.Active || !entry.Cooperative))
+            throw new InvalidOperationException("Invalid seat change.");
+        return CareerDirectory(entry, change.Second ?? entry.SecondActive);
+    }
+
+    // The old writer stays alive until the target has recovered its own journals,
+    // passed strict loading and completed its first checkpoint.
+    internal NativeCasinoRuntime SwitchCareer(NativeCasinoRuntime current, CasinoProfileSwitch change, out Partnership? team)
+    {
+        team = null;
+        if (!current.CanSwitchProfile || current.ProfileDirectory != ActiveDirectory)
+            throw new InvalidOperationException("Cannot switch this career.");
+        current.Persist();
+        Select(change);
+        NativeCasinoRuntime? next = null;
+        try
+        {
+            if (change.Developer is bool enabled)
+            {
+                ConfirmLoaded();
+                current.DeveloperProfile = enabled;
+                return current;
+            }
+            if (Active.Cooperative)
+                _ = PartnershipStore.Read(TeamDirectory, Active.Id);
+            next = new NativeCasinoRuntime(ActiveDirectory, PendingPresentation, strictProfile: true,
+                requireExistingProfile: !NeedsInitialization) { DeveloperProfile = Active.Developer };
+            if (Active.Cooperative)
+            {
+                team = ReadPartnership(Active, next) ?? throw new InvalidDataException("Team data unavailable.");
+                if (team.Configured)
+                    next.Profile.DisplayName = (Active.SecondActive ? team.Second : team.First).Look.Name;
+            }
+            next.Persist();
+            ConfirmLoaded();
+            return next;
+        }
+        catch
+        {
+            try { next?.Dispose(); }
+            finally { RevertSelection(); }
+            throw;
+        }
+    }
+
     internal void Select(CasinoProfileSwitch change)
     {
-        _ = DirectoryFor(change.Id);
+        _ = TargetDirectory(change);
         if (change.Developer is not null && (change.Id != state.Active || Active.Cooperative))
             throw new InvalidOperationException("Only the active profile may change development mode.");
-        if (change.Second is bool second)
-        {
-            if (change.Id != state.Active || !Active.Cooperative || ReadPartnership(Active) is not { Configured: true })
-                throw new InvalidOperationException("Cannot switch player.");
-            _ = CareerDirectory(Active, second);
-        }
+        if (change.Second.HasValue && ReadPartnership(Active) is not { Configured: true })
+            throw new InvalidOperationException("Cannot switch player.");
         Write(state with
         {
             PreviousSeat = change.Second.HasValue ? Active.SecondActive : null,

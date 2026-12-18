@@ -14,7 +14,7 @@ internal sealed partial class NativeShellForm
 {
     private void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
-        if (closing || browserFailed || browser is null
+        if (closing || switchingProfile || browserFailed || browser is null
             || !IsTrusted(activeMode, args.Source)
             || args.WebMessageAsJson.Length > (activeMode is "roulette" or "casino-empire" ? 8192 :
                 activeMode == "chill-lounge" ? 2048 : 4096)) return;
@@ -46,7 +46,6 @@ internal sealed partial class NativeShellForm
             string? message = type.GetString();
             if (IsCooperative && activeMode is null)
             {
-                if (PendingProfileSwitch is not null) return;
                 if (message == "coop.ready")
                 {
                     listening = true;

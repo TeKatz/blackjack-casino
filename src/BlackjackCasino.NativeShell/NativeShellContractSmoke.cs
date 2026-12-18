@@ -526,28 +526,37 @@ internal static class NativeShellContractSmoke
                 manager.RevertSelection();
                 if (manager.ActiveDirectory != firstCareer || manager.NeedsInitialization)
                     throw new InvalidOperationException("Failed seat change did not restore the initialized career.");
-                manager.Select(new(duo.Id, presentation, Second: true));
-                using (var secondRuntime = new NativeCasinoRuntime(manager.ActiveDirectory, manager.PendingPresentation, strictProfile: true))
+                using (var firstRuntime = new NativeCasinoRuntime(firstCareer, strictProfile: true, requireExistingProfile: true))
+                using (var secondRuntime = manager.SwitchCareer(firstRuntime, new(duo.Id, presentation, Second: true), out var secondTeam))
                 {
-                    if (secondRuntime.Profile.Coins != 0 || secondRuntime.Bankroll != 1000m)
+                    if (secondRuntime.Profile.Coins != 0 || secondRuntime.Bankroll != 1000m
+                        || secondRuntime.Profile.DisplayName != "Sam" || secondTeam?.First.Coins != 317)
                         throw new InvalidOperationException("Second career inherited the first player's balance.");
+                    firstRuntime.Dispose(); // The shell releases the old writer after committing the change.
                     secondRuntime.Profile.Coins = 88;
-                    secondRuntime.Persist();
+                    using var resumedFirst = manager.SwitchCareer(secondRuntime, new(duo.Id, presentation, Second: false), out var projected);
+                    if (manager.NeedsInitialization || projected is not
+                        { First.Coins: 317, Second.Coins: 88, Second.Look.Name: "Sam" }
+                        || resumedFirst.Profile.Coins != 317 || manager.ActiveDirectory != firstCareer)
+                        throw new InvalidOperationException("Switching careers mixed player data.");
+                    using var solo = manager.SwitchCareer(resumedFirst, new(fresh.Id, presentation), out var soloTeam);
+                    if (soloTeam is not null || !solo.DeveloperProfile || solo.Profile.Coins != 0)
+                        throw new InvalidOperationException("Team state leaked into the solo career.");
+                    var invalid = manager.Create("Unavailable");
+                    string badPath = Path.Combine(manager.TargetDirectory(new(invalid.Id, presentation)), "profile.json");
+                    File.WriteAllText(badPath, "{invalid");
+                    if (manager.ReadOverview(invalid) is not null || File.ReadAllText(badPath) != "{invalid")
+                        throw new InvalidOperationException("Invalid overview fabricated stats or changed a damaged save.");
+                    try
+                    {
+                        using var unexpected = manager.SwitchCareer(solo, new(invalid.Id, presentation), out _);
+                        throw new InvalidOperationException("Damaged target was accepted.");
+                    }
+                    catch (JsonException) { }
+                    if (manager.Active.Id != fresh.Id || !solo.CanSwitchProfile || File.ReadAllText(badPath) != "{invalid")
+                        throw new InvalidOperationException("Failed switch did not preserve the active career.");
+                    solo.Persist();
                 }
-                manager.ConfirmLoaded();
-                if (manager.NeedsInitialization || manager.ReadPartnership(manager.Active) is not
-                    { First.Coins: 317, Second.Coins: 88, Second.Look.Name: "Sam" })
-                    throw new InvalidOperationException("Career projection mixed player data.");
-                manager.Select(new(duo.Id, presentation, Second: false));
-                using (var resumedFirst = new NativeCasinoRuntime(manager.ActiveDirectory, manager.PendingPresentation,
-                    strictProfile: true, requireExistingProfile: true))
-                {
-                    if (resumedFirst.Profile.Coins != 317 || manager.ActiveDirectory != firstCareer)
-                        throw new InvalidOperationException("First career was not restored.");
-                }
-                manager.ConfirmLoaded();
-                manager.Select(new(fresh.Id, presentation));
-                manager.ConfirmLoaded();
                 if (manager.ReadPartnership(duo)?.Second.Look.Name != "Sam" || !manager.Active.Developer)
                     throw new InvalidOperationException("Partnership was lost across profile switching.");
                 manager.Select(new(fresh.Id, presentation, false));
@@ -559,22 +568,6 @@ internal static class NativeShellContractSmoke
                     || !File.ReadAllBytes(Path.Combine(original, "profile.json")).SequenceEqual(originalProfile)
                     || !File.ReadAllBytes(Path.Combine(original, "player-state.json")).SequenceEqual(originalPreferences))
                     throw new InvalidOperationException("Profile switching changed the original files.");
-                // A failed load of an existing profile must never recreate its state.
-                var broken = manager.Create("Broken test");
-                manager.Select(new(broken.Id, presentation));
-                string brokenPath = Path.Combine(manager.ActiveDirectory, "profile.json");
-                File.WriteAllText(brokenPath, "{invalid");
-                if (manager.ReadOverview(broken) is not null || File.ReadAllText(brokenPath) != "{invalid")
-                    throw new InvalidOperationException("Invalid overview fabricated stats or changed a damaged save.");
-                try
-                {
-                    using var unused = new NativeCasinoRuntime(manager.ActiveDirectory, strictProfile: true);
-                    throw new InvalidOperationException("Corrupted profile silently opened.");
-                }
-                catch (JsonException) { }
-                if (File.ReadAllText(brokenPath) != "{invalid")
-                    throw new InvalidOperationException("Corrupted save was overwritten.");
-                manager.RevertSelection();
                 // Both initialized files must exist; missing mirrors are not fresh defaults.
                 var missing = manager.Create("Missing save");
                 manager.Select(new(missing.Id, presentation));

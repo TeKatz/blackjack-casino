@@ -170,7 +170,7 @@ export function CoopLobby({renderCasino}:{renderCasino:(controls:CoopControls)=>
   const p=saved[k],selected=k===active;
   const action=selected?t('Active','Aktiv'):t('Switch','Wechseln');
   return <button key={k} type="button" style={accent(p.look.color)} className="coop-seat" aria-pressed={selected}
-    title={p.look.name+' · '+(selected?pages.profiles:t('Save & restart as this player','Speichern und als dieser Spieler neu starten'))} onClick={()=>choose(k)}>
+    title={p.look.name+' · '+(selected?pages.profiles:t('Save and switch to this player','Speichern und zu diesem Spieler wechseln'))} onClick={()=>choose(k)}>
    <Badge look={p.look}/><span><b>{p.look.name}</b>
     <small>LV {p.level} · P{p.prestige} · $ {p.bankroll.toLocaleString(de?'de-DE':'en-US')}</small></span>
    <em>{action}</em>
@@ -212,8 +212,8 @@ export function CoopLobby({renderCasino}:{renderCasino:(controls:CoopControls)=>
        <button className="duo-main" disabled={!!invalid} onClick={save}>{saving?'…':setup?t('Enter the club','Club betreten'):t('Save','Speichern')}</button>}
      </footer>
     </fieldset>:page==='profiles'?pair:<>
-     <p>{t('Play any single-player game with the active player. Select the other player in the header to save and restart with their career. Shared games are coming later.',
-      'Ihr könnt alle verfügbaren Einzelspielerspiele mit dem aktiven Spieler spielen. Ein Klick auf den anderen Spieler im Header speichert und startet dessen Karriere. Gemeinsame Spiele folgen später.')}</p>
+     <p>{t('Play any single-player game with the active player. Select the other player in the header to save and switch careers. Shared games are coming later.',
+      'Ihr könnt alle verfügbaren Einzelspielerspiele mit dem aktiven Spieler spielen. Ein Klick auf den anderen Spieler im Header speichert euren Fortschritt und wechselt die Karriere. Gemeinsame Spiele folgen später.')}</p>
      <div className="duo-row">{emblem}<button onClick={()=>edit('team')}>{t('Edit emblem & color','Emblem & Farbe ändern')}</button></div>
      <div className="duo-row"><div>{seats.map(k=><p key={k}>{team[k].look.name} · {label(team[k].look.input,de)}</p>)}</div>
       <button onClick={()=>edit('controls')}>{names.controls}</button></div>

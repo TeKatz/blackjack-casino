@@ -78,25 +78,6 @@ internal static class Program
                 }
                 using (form)
                     System.Windows.Forms.Application.Run(form);
-                if (form.PendingProfileSwitch is { } change)
-                {
-                    profiles.Select(change);
-                    try
-                    {
-                        var start = new System.Diagnostics.ProcessStartInfo(System.Windows.Forms.Application.ExecutablePath)
-                        { UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory };
-                        start.ArgumentList.Add("--development");
-                        start.ArgumentList.Add("--wait-pid");
-                        start.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                        using var next = System.Diagnostics.Process.Start(start)
-                            ?? throw new IOException("Could not start the selected profile.");
-                    }
-                    catch
-                    {
-                        profiles.RevertSelection();
-                        throw;
-                    }
-                }
                 return 0;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException

@@ -23,24 +23,10 @@ internal sealed partial class NativeShellForm
     private void SwitchSeat(JsonElement root)
     {
         if (profileManager is not { Active.Cooperative: true } manager || AwaitingTeam
-            || closing || PendingProfileSwitch is not null || profileManagerOpen
+            || closing || switchingProfile || profileManagerOpen
             || !root.TryGetProperty("second", out var target) || target.ValueKind is not (JsonValueKind.True or JsonValueKind.False)
             || target.GetBoolean() == manager.Active.SecondActive) return;
-        try
-        {
-            if (checkingUpdates || detachedEmpire is { IsDisposed: false } || valleySession is not null || !runtime.CanSwitchProfile)
-                throw new InvalidOperationException();
-            runtime.Persist();
-            if (manager.ReadPartnership(manager.Active) is not { Configured: true })
-                throw new InvalidDataException();
-            PendingProfileSwitch = new(manager.Active.Id, CapturePresentation(), Second: target.GetBoolean());
-            BeginInvoke(new Action(Close));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or ArgumentException)
-        {
-            PendingProfileSwitch = null;
-            Post("coop.switch-blocked", new { Success = false });
-        }
+        RequestProfileSwitch(new(manager.Active.Id, CapturePresentation(), Second: target.GetBoolean()));
     }
 
     private void PostPartnership(string? request = null, bool saved = false)

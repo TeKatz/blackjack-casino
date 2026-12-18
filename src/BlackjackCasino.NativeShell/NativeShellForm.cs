@@ -22,7 +22,7 @@ internal sealed partial class NativeShellForm : Form
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
-    private readonly NativeCasinoRuntime runtime;
+    private NativeCasinoRuntime runtime;
     private readonly FullscreenKeyFilter fullscreenKeyFilter;
     private sealed class FullscreenKeyFilter : IMessageFilter
     {
@@ -44,7 +44,7 @@ internal sealed partial class NativeShellForm : Form
         }
     }
     private readonly bool managedRelease;
-    private readonly NativeLobbyController lobbyController;
+    private NativeLobbyController lobbyController;
     private readonly NativeHostAudio hostAudio = new();
     private string? recordsPage;
     private bool shopOpen, scratchcardsOpen, updatesOpen;
@@ -88,7 +88,7 @@ internal sealed partial class NativeShellForm : Form
         $"phase={browserStartupPhase}; ready={ready}; listening={listening}; " +
         $"browserCore={browser?.CoreWebView2 is not null}; disabled={lobbyBrowserDisabled}; " +
         $"failed={browserFailed}; mode={activeMode ?? "lobby"}";
-    private readonly Lazy<Task<CoreWebView2Environment>> environment;
+    private Lazy<Task<CoreWebView2Environment>> environment;
     private WebView2? browser;
     private BlackjackModernSession? blackjackEpoch;
     private ModernReelsSession? reelsEpoch;
@@ -124,7 +124,9 @@ internal sealed partial class NativeShellForm : Form
 
     private readonly bool unattendedSmoke;
     private readonly NativeProfileManager? profileManager;
-    internal CasinoProfileSwitch? PendingProfileSwitch { get; private set; }
+    private static Lazy<Task<CoreWebView2Environment>> BrowserEnvironment(string directory) =>
+        new(() => CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(directory, "WebView2")));
+
     internal NativeShellForm(string? profileDirectory = null, bool migrationCandidate = false,
         bool managedRelease = false, bool unattendedSmoke = false, NativeProfileManager? profileManager = null)
     {
@@ -142,9 +144,7 @@ internal sealed partial class NativeShellForm : Form
         runtime.DeveloperProfile = unattendedSmoke || profileManager?.Active.Developer == true;
         if (profileManager is not null && (profileManager.PendingPresentation is not null || profileManager.NeedsInitialization)) runtime.Persist();
         lobbyController = new NativeLobbyController(runtime);
-        environment = new Lazy<Task<CoreWebView2Environment>>(() =>
-            CoreWebView2Environment.CreateAsync(
-                userDataFolder: Path.Combine(profileDirectory, "WebView2")));
+        environment = BrowserEnvironment(profileDirectory);
 
         Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Text = managedRelease
@@ -200,7 +200,7 @@ internal sealed partial class NativeShellForm : Form
         // Accrue on the authoritative runtime and send only changed display text.
         lobbyEmpireRefresh.Tick += (_, _) =>
         {
-            if (closing || activeMode is not null || !ready || !runtime.EmpireStarted) return;
+            if (closing || activeMode is not null || switchingProfile || !ready || !runtime.EmpireStarted) return;
             runtime.TickEmpire();
             if (runtime.Preferences.ShowEmpireBalance)
             {

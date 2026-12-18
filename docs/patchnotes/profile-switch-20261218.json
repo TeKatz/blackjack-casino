@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "areas": ["lobby"],
+  "entries": [{
+    "category": "improvement",
+    "title": "Switch players without restarting",
+    "titleDe": "Spielerwechsel ohne Neustart",
+    "description": "Switch profiles or select the other local player in the header without closing the casino window. Each career keeps its own saves and browser storage.",
+    "descriptionDe": "Beim Profilwechsel und beim Wechsel zwischen beiden Koop-Spielern bleibt das Casino-Fenster geöffnet. Spielstände und Browserdaten bleiben je Karriere getrennt."
+  }]
+}
