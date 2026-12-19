@@ -66,3 +66,20 @@
 .pair-rivals .pair-cards{font-size:.77em;min-height:6em}
 .pair-rivals [data-folded=true]{opacity:.55}
 .pair-poker>.pair-cards{min-height:6em;background:#03171955}
+.pair-catalog article:last-child:nth-child(even){grid-column:auto}
+.pair-puzzle{display:flex;align-items:center;justify-content:center;gap:2em}
+.pair-grid{display:grid;grid-template-columns:repeat(var(--size),1fr);grid-template-rows:repeat(var(--size),1fr);width:min(62vh,62%);aspect-ratio:1;gap:2px;background:#bca16c4a;border:3px solid #c9ab72;border-radius:8px;overflow:hidden}
+.pair-grid button,.pair-grid span{display:grid;place-items:center;min-width:0;padding:0;border:0;border-radius:0;font:600 3vh/1 Georgia;color:#ffefcd;background:#19453c}
+.pair-grid button:disabled,.pair-grid span{opacity:1;background:#102e28}
+.pair-grid .open{background:#071d1c;color:#bce4d9}
+.pair-grid .flag{color:#ffd36b}
+.pair-grid .block-right{border-right:3px solid #cdaf7c}
+.pair-grid .block-bottom{border-bottom:3px solid #cdaf7c}
+.pair-grid .danger{background:#873849}
+.pair-grid .picked{box-shadow:inset 0 0 0 4px var(--turn);background:#305d51}
+.pair-puzzle aside{display:grid;gap:.55em;width:16em;padding:1.35em;background:#071e1cce;border:1px solid #deb27066;border-radius:1em}
+.pair-puzzle aside b{font:1.5em Georgia;color:#ffda90}
+.pair-puzzle aside span{padding:.35em;letter-spacing:.1em;background:#ffffff09;border-radius:.4em}
+.pair-puzzle .p1{color:var(--p1)}
+.pair-puzzle .p2{color:var(--p2)}
+.pair-digits{display:grid;grid-template-columns:repeat(3,1fr);gap:.4em}

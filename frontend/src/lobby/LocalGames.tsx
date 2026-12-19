@@ -16,11 +16,18 @@ const catalog=[
  ['⚄','Fivefold Dice','dice','Shared sheet','Gemeinsamer Bogen','dice-vs','Duel','Duell','dice-team','Team vs AI','Team gegen KI'],
  ['✤','Memory','memory','Relay','Staffel','memory-vs','Duel','Duell'],
  ['♞','Midnight Chess','chess','Team vs AI','Team gegen KI','chess-vs','Duel','Duell'],
+ ['▦','Sudoku','sudoku','Three lives','Drei Leben'],
+ ['⚑','Midnight Sweep','minesweeper','Shared field','Gemeinsames Feld'],
+ ['Aa','Word Search','words','Relay','Staffel','words-vs','Duel','Duell'],
  ['◉','Pinball Works','foundry','Foundry','Foundry','overdrive','Overdrive','Overdrive','orrery','Orrery','Orrery']
 ];
 type Look={name:string;color:string;input:string};
 type Props={category?:string;players:[Look,Look];de:boolean;sound:boolean;motion:boolean};
 type Board={
+ grid:string;owners:number[];lives:number;mistake:number;
+ size:number;theme:string;missed:boolean;words:{word:string;owner:number;cells:number[]}[];
+ width:number;flagged:number;mines:number;safeRevealed:number;phase:string;scansUsed:number;
+ cells:{flagged:boolean;mine:boolean;adjacent:number;revealed:boolean;scanned:boolean;scanCount:number}[];
  cards:{matched:boolean;face:string}[];moves:number;waiting:boolean;pairsFound:number;
  scores:number[];dice:number[];held:boolean[];rollsUsed:number;canRoll:boolean;
  boxes:{first:number|null;second:number|null;preview:number|null}[];
@@ -44,14 +51,14 @@ export function LocalGames(props:Props){
  return <>
   <p>{de?'Lokale Tischrunden ohne Karriereeinsatz. Beim Verlassen endet die Partie.':'Local tables use no career funds. Leaving ends the match.'}</p>
   <div className="pair-catalog">{catalog.filter(row=>!props.category||row[2]===props.category||
-   (props.category==='chill-lounge'&&['memory','chess','foundry'].includes(row[2]))).map(([icon,name,...modes])=><article key={name}>
-   <i aria-hidden="true">{icon}</i><h3>{name}</h3>
+   (props.category==='chill-lounge'&&['memory','chess','foundry','sudoku','minesweeper','words'].includes(row[2]))).map(([icon,name,...modes])=><article key={name}>
+   <i aria-hidden="true">{icon}</i><h3>{de&&name==='Word Search'?'Wortsuche':name}</h3>
    <div>{modes.map((id,i)=>i%3===0?<button key={id} onClick={()=>setMode(id)}>{modes[i+(de?2:1)]}</button>:null)}</div>
   </article>)}</div>
   {entry&&<Modal className="pair-stage" onClose={leave} label={entry[1]}>
    <div className="pair-room">
     <header><button onClick={leave}>‹ {de?'Tisch verlassen':'Leave table'}</button>
-     <b>{entry[1]} · {entry[entry.indexOf(mode)+(de?2:1)]}</b>
+     <b>{de&&entry[1]==='Word Search'?'Wortsuche':entry[1]} · {entry[entry.indexOf(mode)+(de?2:1)]}</b>
      <span>{de?'Freies Spiel':'Free play'}</span></header>
     {pin?<><div className="pair-pin">{players.map((p,i)=><b key={i} style={{color:p.color}}>{p.name} · {i===0?(de?'Links':'Left'):(de?'Rechts':'Right')} · {p.input.startsWith('pad')?p.input+' A':i===0?'A / ⇧ L':'D / ⇧ R'}</b>)}
     <span>{de?'Abschuss':'Launch'} · Space / B</span></div>
@@ -70,6 +77,7 @@ function Table({players,de,mode,replay}:Props&{mode:string;replay:()=>void}){
  const [cursor,setCursor]=useState(0),[error,setError]=useState(false);
  const request=useRef(''),pending=useRef(false),timer=useRef(0);
  const current=useRef<(seat:Seat,action:Action)=>void>(()=>{}),turn=useRef<Seat>('first');
+ const hostMode=de&&mode.startsWith('words')?mode+'-de':mode;
  const host=window.chrome?.webview;
  function post(action:string,data:object={}){
   host?.postMessage({type:'coop.table',version:1,request:request.current,action,...data});
@@ -87,9 +95,9 @@ function Table({players,de,mode,replay}:Props&{mode:string;replay:()=>void}){
    setState(d.state);setSource('');setPromotion('');
    if(!d.state.board.slips||d.state.board.settled||d.state.turn!==(turn.current==='first'?0:1))setCursor(0);
   }
-  host?.addEventListener('message',receive);wait();post('start',{mode});
+  host?.addEventListener('message',receive);wait();post('start',{mode:hostMode});
   return ()=>{post('leave');host?.removeEventListener('message',receive);window.clearTimeout(timer.current);};
- },[mode]);
+ },[hostMode]);
  useEffect(()=>listenCoop({first:players[0].input,second:players[1].input},()=>turn.current,
   (k,a)=>current.current(k,a),noSave,noSave),[players[0].input,players[1].input]);
  function play(choice:number){
@@ -102,7 +110,7 @@ function Table({players,de,mode,replay}:Props&{mode:string;replay:()=>void}){
   const handle=window.setTimeout(()=>play(-1),1100);
   return ()=>window.clearTimeout(handle);
  },[state]);
- if(error)return <button onClick={()=>{wait();post('start',{mode});}}>{t('Reconnect','Erneut verbinden')}</button>;
+ if(error)return <button onClick={()=>{wait();post('start',{mode:hostMode});}}>{t('Reconnect','Erneut verbinden')}</button>;
  if(!state)return <p>{t('Setting up the table…','Tisch wird vorbereitet…')}</p>;
  const {result,board:b,turn:index}=state;
  turn.current=index===0?'first':'second';
@@ -187,6 +195,51 @@ function Table({players,de,mode,replay}:Props&{mode:string;replay:()=>void}){
     {option(0,b.call?t('Call ','Mitgehen ')+money(b.call):'Check')}
     {option(1,t('Fold','Passen'))}
     {b.raises.map((v,i)=>option(i+2,(v===hero.stack+hero.streetBet?'All-in ':t('Raise to ','Erhöhen auf '))+money(v)))}</>}</div>
+  </div>;
+ }else if(mode==='sudoku'||mode==='minesweeper'||mode.startsWith('words')){
+  const sudoku=mode==='sudoku',sweep=mode==='minesweeper',words=!sudoku&&!sweep;
+  const size=sudoku?9:sweep?b.width:b.size;
+  const selected=source===''?-1:Number(source),choosing=!words&&selected>=0;
+  columns=choosing?(sudoku?3:1):size;
+  const clear=()=>{setSource('');setCursor(Math.max(0,selected));};
+  const pick=(i:number)=>{
+   if(i===selected){clear();return;}
+   if(words&&selected>=0){play(selected*size*size+i);return;}
+   setSource(String(i));setCursor(words?i:0);
+  };
+  hint=sudoku?t('Choose an empty square, then a digit. You share three lives.','Wählt ein leeres Feld und dann eine Ziffer. Ihr teilt euch drei Leben.'):
+   sweep?t('Choose a tile and a tool. Each action passes the turn.','Wählt ein Feld und ein Werkzeug. Nach jeder Aktion wechselt ihr euch ab.'):
+   t('Select the first and last letter. ','Wählt den ersten und letzten Buchstaben. ')+(mode==='words-vs'?
+    t('Each letter scores one point.','Jeder Buchstabe zählt einen Punkt.'):t('Find every word together.','Findet zusammen alle Wörter.'));
+  const tile=b.cells?.[selected];
+  const grid=Array.from({length:size*size},(_,i)=>{
+   const cell=b.cells?.[i],value=b.grid?.[i];
+   const owner=sudoku?b.owners[i]:words?b.words.find(w=>w.cells.includes(i))?.owner:0;
+   const face=sweep?cell.mine?'✹':cell.flagged?'⚑':cell.revealed?cell.adjacent||'':cell.scanned?'◎'+cell.scanCount:'':value==='0'?'':value;
+   const cls=[i===selected?'picked':'',owner?'p'+owner:'',cell?.revealed?'open':'',cell?.flagged?'flag':'',
+    cell?.mine||b.mistake===i?'danger':'',sudoku&&i%3===2&&i%9!==8?'block-right':'',
+    sudoku&&Math.floor(i/9)%3===2&&i<72?'block-bottom':''].join(' ');
+   if(choosing)return <span key={i} className={cls}>{face}</span>;
+   const aligned=selected<0||i%size===selected%size||Math.floor(i/size)===Math.floor(selected/size);
+   return option(i,face,sudoku?value==='0':sweep?!cell.revealed:aligned,()=>pick(i),cls,
+    String.fromCharCode(65+i%size)+(1+Math.floor(i/size)));
+  });
+  body=<div className="pair-puzzle" style={{'--size':size,'--p1':players[0].color,'--p2':players[1].color} as CSSProperties}>
+   <div className="pair-grid">{grid}</div>
+   <aside>
+    {sudoku?<><b>{'♥ '.repeat(b.lives)}{'♡ '.repeat(3-b.lives)}</b>
+     <p>{b.grid.replaceAll('0','').length} / 81</p>
+     {b.mistake>=0&&<p>{t('Incorrect digit','Falsche Ziffer')}</p>}
+     {choosing&&<div className="pair-digits">{Array.from({length:9},(_,i)=>option(i,i+1,true,()=>play(selected*9+i)))}</div>}</>:
+     sweep?<><b>⚑ {b.flagged} / {b.mines}</b><p>{b.safeRevealed} / {b.cells.length-b.mines} {t('safe','sicher')}</p>
+      <p>{t('Echo shows mines in the 3×3 area including the chosen tile.','Das Echo zählt Minen im 3×3-Bereich inklusive des gewählten Feldes.')}</p>
+      {choosing&&<>{option(0,t('Reveal','Aufdecken'),!tile.flagged,()=>play(selected))}
+       {option(1,tile.flagged?t('Remove flag','Fahne entfernen'):t('Flag','Markieren'),true,()=>play(b.cells.length+selected))}
+       {option(2,'◎ Echo',b.phase==='active'&&!tile.flagged&&!b.scansUsed,()=>play(2*b.cells.length+selected))}</>}</>:
+     <><b>{b.theme}</b>{b.words.map(w=><span key={w.word} className={'p'+w.owner}>{w.owner?'✓ ':''}{w.word}</span>)}
+      {b.missed&&<p>{t('No new word','Kein neues Wort')}</p>}</>}
+    {choosing&&option(-1,t('Back','Zurück'),true,clear)}
+   </aside>
   </div>;
  }else if(mode.startsWith('memory')){
   columns=4;

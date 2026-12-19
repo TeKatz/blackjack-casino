@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "areas": ["lobby"],
+  "entries": [{
+    "category": "feature",
+    "title": "Local co-op · Puzzle nights",
+    "titleDe": "Lokaler Koop · Rätselabend",
+    "description": "Share three lives in Sudoku, take turns revealing tiles, placing flags and using one shared echo scan in Midnight Sweep, or find words together. In Word Search duels, each letter you find scores one point. These free-play rounds leave solo progress untouched.",
+    "descriptionDe": "Teilt euch drei Leben im Sudoku oder wechselt euch in Midnight Sweep beim Aufdecken, Markieren und beim einmaligen Echo-Scan ab. In der Wortsuche könnt ihr gemeinsam rätseln oder im Duell pro gefundenem Buchstaben einen Punkt sammeln. Euer Solo-Fortschritt bleibt erhalten."
+  }]
+}

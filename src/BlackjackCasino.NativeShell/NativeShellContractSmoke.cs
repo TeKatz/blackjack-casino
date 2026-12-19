@@ -24,6 +24,35 @@ internal static class NativeShellContractSmoke
                 throw new InvalidOperationException("Legal table action rejected.");
         }
 
+        var sudoku = LocalTable.Create("sudoku")!;
+        string grid = Board(sudoku).GetProperty("Grid").GetString()!;
+        int empty = grid.IndexOf('0');
+        if (!BlackjackCasino.Core.Sudoku.SudokuSolver.TrySolve(grid, out string solution))
+            throw new InvalidOperationException("Unsolvable shared board.");
+        int answer = solution[empty] - '1';
+        Play(sudoku, empty * 9 + (answer + 1) % 9);
+        if (sudoku.Turn != 1 || Board(sudoku).GetProperty("Lives").GetInt32() != 2
+            || Board(sudoku).GetProperty("Grid").GetString() != grid)
+            throw new InvalidOperationException("Partner cannot retry the missed square.");
+        Play(sudoku, empty * 9 + answer);
+        if (Board(sudoku).GetProperty("Owners")[empty].GetInt32() != 2
+            || sudoku.Play(sudoku.Revision, sudoku.Turn, empty * 9 + answer))
+            throw new InvalidOperationException("Incorrect shared square ownership.");
+
+        var sweep = LocalTable.Create("minesweeper")!;
+        Play(sweep, 0);
+        var field = Board(sweep).GetProperty("Cells");
+        if (!field[0].GetProperty("Revealed").GetBoolean() ||
+            (sweep.Result == "" && field.EnumerateArray().Any(c => c.GetProperty("Mine").GetBoolean())))
+            throw new InvalidOperationException("Invalid first reveal or leaked mine.");
+
+        var words = LocalTable.Create("words-vs-de")!;
+        if (Board(words).GetProperty("Words").EnumerateArray().Any(w => w.GetProperty("Cells").GetArrayLength() > 0))
+            throw new InvalidOperationException("Unsolved word locations leaked.");
+        Play(words, 1);
+        if (words.Turn != 1 || !Board(words).GetProperty("Missed").GetBoolean())
+            throw new InvalidOperationException("Miss did not pass the word search turn.");
+
         var team = LocalTable.Create("blackjack-team")!;
         Play(team, 0);
         if (team.Turn != 1 || Board(team).GetProperty("Hands").GetArrayLength() != 1
