@@ -7,41 +7,50 @@ namespace BlackjackCasino.NativeShell;
 
 internal sealed partial class NativeShellForm
 {
-    private LocalTable? localTable;
-    private Guid tableRequest;
+    // The career runtime and its writer lease stay open. Only game routes use the
+    // short-lived free-play runtime, with its own preferences, journals and locks.
+    private NativeCasinoRuntime? practice;
+    private NativeCasinoRuntime GameRuntime => practice ?? runtime;
 
-    private void HandleTable(JsonElement root)
+    private async Task OpenPairGameAsync(JsonElement root)
     {
-        static int Number(JsonElement json, string key) =>
-            json.TryGetProperty(key, out var item) && item.ValueKind == JsonValueKind.Number &&
-            item.TryGetInt32(out int value) ? value : int.MinValue;
-        if (AwaitingTeam || !ready || !listening || Number(root, "version") != 1
-            || !root.TryGetProperty("request", out var key) || key.ValueKind != JsonValueKind.String
-            || !key.TryGetGuid(out var request) || request == Guid.Empty
-            || !root.TryGetProperty("action", out var op) || op.ValueKind != JsonValueKind.String) return;
-        switch (op.GetString())
+        if (!ready || !listening || closing || routeSwitchPending || switchingProfile || practice != null
+            || !runtime.CanSwitchProfile || partnership is not { Configured: true } team
+            || !root.TryGetProperty("version", out var version) || version.ValueKind != JsonValueKind.Number
+            || !version.TryGetInt32(out int v) || v != 1
+            || !root.TryGetProperty("mode", out var value) || value.ValueKind != JsonValueKind.String
+            || value.GetString() is not { } mode || LocalPlay.Route(mode) is not { } route) return;
+        try
         {
-            case "start":
-                if (tableRequest != request)
-                {
-                    if (!root.TryGetProperty("mode", out var mode) || mode.ValueKind != JsonValueKind.String
-                        || LocalTable.Create(mode.GetString() ?? "") is not { } game) return;
-                    localTable = game;
-                    tableRequest = request;
-                }
-                break;
-            case "play" when request == tableRequest && localTable is { } table:
-                if (!root.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String
-                    || !id.TryGetGuid(out var target) || target != table.Id) return;
-                table.Play(Number(root, "revision"), Number(root, "seat"), Number(root, "choice"));
-                break;
-            case "leave" when request == tableRequest:
-                localTable = null;
-                return;
-            default: return;
+            var folder = Directory.CreateTempSubdirectory("MidnightClub-Play-");
+            practice = NativeCasinoRuntime.CreateFreePlay(folder.FullName, runtime, new LocalPlay(mode, team.First.Look, team.Second.Look));
+            await OpenModeAsync(route);
         }
-        if (localTable is not null)
-            Post("coop.table.state", new { Version = 1, Request = request, State = localTable.Snapshot() });
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
+            or InvalidDataException or JsonException or ArgumentException)
+        {
+            if (closing) return;
+            EndFreePlay();
+            routeSwitchPending = false;
+            routeTransition.Dismiss();
+            status.Text = ex.Message;
+            ShowHome();
+        }
+    }
+
+    private void EndFreePlay()
+    {
+        if (practice is not { } game) return;
+        practice = null;
+        try
+        {
+            game.Dispose();
+            Directory.Delete(game.ProfileDirectory, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Trace.WriteLine(ex.Message);
+        }
     }
 
     private string? seatDestination;

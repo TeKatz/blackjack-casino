@@ -1,3 +1,4 @@
+import {PairBar,usePair} from '../lobby/PairBar';
 import {finishModeBoot} from '../boot/finishModeBoot';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -22,6 +23,7 @@ import '../layout/qhd.css';
 const money=(s:string)=>s.replace(/\B(?=(\d{3})+(?!\d))/g,',');
 const showMoney=(s:string)=>'$'+money(s);
 function BlackjackApp(){
+  const pair=usePair();
   const [snapshot,setSnapshot]=useState<TableSnapshot|null>(null);
   const [pending,setPending]=useState<string|null>(null);
   const [message,setMessage]=useState<string|null>(null);
@@ -140,7 +142,7 @@ function BlackjackApp(){
           </div>}
           <section className="bj-player"><small>{t.seat}</small><div className="bj-hands">
             {round?round.playerHands.map(hand=><article key={hand.index} className={'bj-hand'+(hand.active?' active':'')}>
-              <div className="bj-hand-heading"><span>{round.playerHands.length>1?t.hand+' '+(hand.index+1):t.yourHand}</span>
+              <div className="bj-hand-heading"><span>{pair?.mode==='blackjack'?pair.players[hand.index<pair.boundary?0:1].name:round.playerHands.length>1?t.hand+' '+(hand.index+1):t.yourHand}</span>
                 <strong>{showMoney(hand.bet)}</strong></div>
               <div className="bj-cards">{hand.cards.map((card,j)=><PlayingCard key={'player-'+dealEpoch+'-'+hand.index+'-'+j} card={card}
                   skin={skin} variant={s.cardVariant} dealIndex={j}/>)}</div>
@@ -164,7 +166,7 @@ function BlackjackApp(){
             </>}
             <button type="button" className="bj-action-deal" data-testid="blackjack-action-deal" data-native-action={s.canDeal}
               disabled={!s.canDeal} aria-disabled={locked||!s.canDeal} onClick={()=>act({action:'deal'})}>
-              {t.deal} <kbd>↵</kbd>
+              {pair?.mode==='blackjack'&&pair.firstBet==null?(de?'Einsatz bestätigen':'Lock bet'):t.deal} <kbd>↵</kbd>
             </button>
           </div>
         </div>
@@ -178,7 +180,7 @@ function BlackjackApp(){
             onChange={e=>{if(!locked)setBet(e.target.value);}} onBlur={commitBet}
             onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();commitBet();e.currentTarget.blur();}}}/></label>
           <button disabled={inHand} aria-disabled={locked||inHand} onClick={()=>act({action:'bet.clear'})}>{t.clear}</button>
-          <button className="bj-deal" data-testid="blackjack-deal" data-native-action={s.canDeal} disabled={!s.canDeal} aria-disabled={locked||!s.canDeal} onClick={()=>act({action:'deal'})}>{t.deal} <kbd>ENTER</kbd></button>
+          <button className="bj-deal" data-testid="blackjack-deal" data-native-action={s.canDeal} disabled={!s.canDeal} aria-disabled={locked||!s.canDeal} onClick={()=>act({action:'deal'})}>{pair?.mode==='blackjack'&&pair.firstBet==null?(de?'Einsatz bestätigen':'Lock bet'):t.deal} <kbd>ENTER</kbd></button>
           <small>{t.limits} {showMoney(s.rules.minimumBet)} – {showMoney(s.rules.maximumBet)}</small>
         </section>
         <section><small>{t.table}</small>
@@ -225,4 +227,4 @@ function BlackjackApp(){
         setResetOpen(false);act({action:'bankroll.reset'});}}>{t.resetConfirm}</button></div></div></div>}
   </div>;
 }
-createRoot(document.getElementById('root')!).render(<BlackjackApp/>);
+createRoot(document.getElementById('root')!).render(<><PairBar/><BlackjackApp/></>);

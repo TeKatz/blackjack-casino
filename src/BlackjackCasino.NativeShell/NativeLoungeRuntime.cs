@@ -186,7 +186,8 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
                         owner.UpdateLoungePreferences(p => p with { Memory = value });
                     },
                     () => Profile.Memory,
-                    record => Reward(Progress.ProcessMemory(record)));
+                    record => Reward(Progress.ProcessMemory(record)),
+                    owner.Pair is { } pair ? pair.MemoryFlip : null);
                 break;
             case "jigsaw":
                 jigsaw ??= new ModernJigsawService(Prefs.Jigsaw,
@@ -340,7 +341,16 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
                 case "lounge.sudoku.command" when sudoku is not null:
                     if (ModernSudokuProtocol.Parse(payload) is { } sc)
                         {
-                            ModernSudokuReply reply = sudokuSession.Execute(sc, sudoku.Execute);
+                            ModernSudokuReply reply = sudokuSession.Execute(sc, action =>
+                            {
+                                var applied = sudoku.Execute(action);
+                                if (applied.Item1 && owner.Pair is { } pair)
+                                {
+                                    if (action.Action is "sudoku.new" or "sudoku.variant.new" or "sudoku.daily") pair.Reset();
+                                    else if (action.Action is "sudoku.value" or "sudoku.hint" or "sudoku.variant.value" or "sudoku.variant.hint") pair.Pass();
+                                }
+                                return applied;
+                            });
                             if (reply.Success && sc.Action == "sudoku.exit")
                             {
                                 sudoku.Stop(); sudoku = null; sudokuSession = new();
@@ -362,7 +372,22 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
                 case "lounge.word-search.command" when wordSearch is not null:
                     if (ModernWordSearchProtocol.Parse(payload) is { } ws)
                         {
-                            ModernWordSearchReply reply = wordSearchSession.Execute(ws, wordSearch.Execute);
+                            ModernWordSearchReply reply = wordSearchSession.Execute(ws, action =>
+                            {
+                                var applied = wordSearch.Execute(action);
+                                if (applied.Item1 && owner.Pair is { } pair)
+                                {
+                                    if (action.Action == "word-search.start") pair.Reset();
+                                    else if (action.Action == "word-search.select" && wordSearch.CurrentGame is { } current)
+                                    {
+                                        pair.Scores[pair.Turn] += current.FoundWords.Sum(w => w.Length) - pair.Scores.Sum();
+                                        if (!current.Completed) pair.Pass();
+                                        else if (pair.Mode == "words-vs") pair.Finish();
+                                        else pair.Result = "won";
+                                    }
+                                }
+                                return applied;
+                            });
                             if (reply.Success && ws.Action == "word-search.exit")
                             {
                                 wordSearch.Stop(); wordSearch = null; wordSearchSession = new();
@@ -373,7 +398,15 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
                 case "lounge.memory.command" when memory is not null:
                     if (ModernMemoryProtocol.Parse(payload) is { } me)
                         {
-                            ModernMemoryReply reply = memorySession.Execute(me, memory.Execute);
+                            ModernMemoryReply reply = memorySession.Execute(me, action =>
+                            {
+                                var applied = memory.Execute(action);
+                                if (applied.Item1 && owner.Pair is { } pair)
+                                {
+                                    if (action.Action is "memory.start" or "memory.again") pair.Reset();
+                                }
+                                return applied;
+                            });
                             if (reply.Success && me.Action == "memory.exit")
                             {
                                 memory.Stop(); memory = null; memorySession = new();
@@ -422,7 +455,16 @@ internal sealed class NativeLoungeRuntime(NativeCasinoRuntime owner) : IDisposab
                 case "lounge.minesweeper.command" when mine is not null:
                     if (ModernMinesweeperProtocol.Parse(payload) is { } sw)
                         {
-                            ModernMinesweeperReply reply = mineSession.Execute(sw, mine.Execute);
+                            ModernMinesweeperReply reply = mineSession.Execute(sw, action =>
+                            {
+                                var applied = mine.Execute(action);
+                                if (applied.Item1 && owner.Pair is { } pair)
+                                {
+                                    if (action.Action == "mine.new") pair.Reset();
+                                    else if (action.Action is "mine.reveal" or "mine.flag" or "mine.chord" or "mine.scan") pair.Pass();
+                                }
+                                return applied;
+                            });
                             if (reply.Success && sw.Action == "mine.exit")
                             {
                                 mine.Checkpoint(); mine = null; mineSession = new();

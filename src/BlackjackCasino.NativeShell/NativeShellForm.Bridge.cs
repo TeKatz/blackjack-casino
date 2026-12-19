@@ -46,7 +46,8 @@ internal sealed partial class NativeShellForm
             string? message = type.GetString();
             if (IsCooperative && activeMode is null)
             {
-                if (message == "coop.table") { HandleTable(root); return; }
+                if (message == "coop.open") { _ = OpenPairGameAsync(root); return; }
+                if (practice != null) return;
                 if (message == "coop.ready")
                 {
                     listening = true;
@@ -158,7 +159,7 @@ internal sealed partial class NativeShellForm
                     break;
                 case "poker.ready" when activeMode == "texas-holdem":
                     listening = true;
-                    Post("poker.snapshot",runtime.PokerSnapshot());
+                    Post("poker.snapshot",GameRuntime.PokerSnapshot());
                     break;
                 case "poker.ui-ready" when activeMode == "texas-holdem" && listening:
                     ready = true;
@@ -168,9 +169,9 @@ internal sealed partial class NativeShellForm
                     break;
                 case "poker.command" when activeMode == "texas-holdem" && listening && ready:
                 {
-                    var before = runtime.Preferences.Poker;
-                    Post("poker.snapshot",runtime.ApplyPoker(root));
-                    var after = runtime.Preferences.Poker;
+                    var before = GameRuntime.Preferences.Poker;
+                    Post("poker.snapshot",GameRuntime.ApplyPoker(root));
+                    var after = GameRuntime.Preferences.Poker;
                     if(after.Revision > before.Revision)
                         hostAudio.PlayPokerFeedback(before,after,SoundEnabledForCurrentMode());
                     break;
@@ -242,6 +243,7 @@ internal sealed partial class NativeShellForm
                         || loungeId.ValueKind != JsonValueKind.String) break;
                     string? gameId = loungeId.GetString();
                     if (!ModernLoungeCatalog.Contains(gameId)) break;
+                    if (practice != null) break;
                     runtime.OpenLoungeGame(gameId!);
                     RefreshGameSnapshot();
                     break;
@@ -252,13 +254,13 @@ internal sealed partial class NativeShellForm
                     break;
                 case "lounge.bounce.observe" or "lounge.pinball.observe" or "lounge.billiards.observe" when activeMode == "chill-lounge" && listening && ready:
                 {
-                    NativeLoungeReply? billiardsReply = runtime.ApplyLounge(message!, args.WebMessageAsJson);
+                    NativeLoungeReply? billiardsReply = GameRuntime.ApplyLounge(message!, args.WebMessageAsJson);
                     if (billiardsReply is not null) { Post(billiardsReply.Type, billiardsReply.Data); RefreshGameSnapshot(); }
                     break;
                 }
                 case "lounge.mastery.exchange" when activeMode == "chill-lounge" && listening && ready:
                 {
-                    NativeLoungeReply? masteryReply = runtime.ApplyLounge(message!, args.WebMessageAsJson);
+                    NativeLoungeReply? masteryReply = GameRuntime.ApplyLounge(message!, args.WebMessageAsJson);
                     if (masteryReply is not null) Post(masteryReply.Type, masteryReply.Data);
                     RefreshGameSnapshot();
                     break;
@@ -269,11 +271,19 @@ internal sealed partial class NativeShellForm
                     "lounge.tower-defense.command" or "lounge.minesweeper.command" or "lounge.puzzle-studio.command" or "lounge.chess.command" or "lounge.jewels.command"
                     when activeMode == "chill-lounge" && listening && ready:
                 {
-                    NativeLoungeReply? reply = runtime.ApplyLounge(
+                    NativeLoungeReply? reply = GameRuntime.ApplyLounge(
                         message!, args.WebMessageAsJson);
                     // Studio input stays locked until the authoritative board
                     // arrives; send it before acknowledging the command.
                     bool studioAction = message is "lounge.puzzle-studio.command" or "lounge.chess.command" or "lounge.jewels.command";
+                    if (practice != null && reply != null && SuccessfulLoungeAction(reply.Data)
+                        && root.TryGetProperty("action", out var exitAction) && exitAction.ValueKind == JsonValueKind.String
+                        && exitAction.GetString()?.EndsWith(".exit", StringComparison.Ordinal) == true)
+                    {
+                        Post(reply.Type, reply.Data);
+                        BeginInvoke(new Action(ReturnToHome));
+                        break;
+                    }
                     if (studioAction) RefreshGameSnapshot();
                     if (reply is not null)
                     {
@@ -328,7 +338,7 @@ internal sealed partial class NativeShellForm
                 }
                 case "roulette.ready" when activeMode == "roulette":
                     listening = true;
-                    Post("roulette.snapshot", runtime.RouletteSnapshot());
+                    Post("roulette.snapshot", GameRuntime.RouletteSnapshot());
                     break;
                 case "roulette.ui-ready" when activeMode == "roulette" && listening:
                     ready = true;
@@ -339,6 +349,13 @@ internal sealed partial class NativeShellForm
                 case "roulette.close" when activeMode == "roulette" && ready:
                     BeginInvoke(new Action(ReturnToHome));
                     break;
+                case "roulette.restart" when activeMode == "roulette" && listening && ready
+                    && practice?.Pair is { Result.Length: > 0 } wheel && LoungeMessageVersion(root):
+                    wheel.Reset();
+                    wheel.Chips[0] = wheel.Chips[1] = 1000m;
+                    wheel.Spins = 0;
+                    Post("roulette.snapshot", GameRuntime.RouletteSnapshot());
+                    break;
                 case "roulette.spin" when activeMode == "roulette" && listening && ready:
                 {
                     if (!root.TryGetProperty("roundId", out JsonElement rouletteId)
@@ -346,8 +363,8 @@ internal sealed partial class NativeShellForm
                         || !Guid.TryParse(rouletteId.GetString(), out Guid roundId)
                         || roundId == Guid.Empty
                         || !root.TryGetProperty("bets", out JsonElement bets)) break;
-                    Post("roulette.result", runtime.ApplyRoulette(roundId, bets));
-                    Post("roulette.snapshot", runtime.RouletteSnapshot());
+                    Post("roulette.result", GameRuntime.ApplyRoulette(roundId, bets));
+                    Post("roulette.snapshot", GameRuntime.RouletteSnapshot());
                     status.Text = runtime.Status;
                     break;
                 }
@@ -402,7 +419,7 @@ internal sealed partial class NativeShellForm
                 {
                     BlackjackModernCommand? command = BlackjackModernProtocol.Parse(args.WebMessageAsJson);
                     if (command is null || blackjackEpoch is null) break;
-                    BlackjackModernReply reply = blackjackEpoch.Execute(command, runtime.ApplyBlackjack);
+                    BlackjackModernReply reply = blackjackEpoch.Execute(command, GameRuntime.ApplyBlackjack);
                     Post("blackjack.result", reply);
                     status.Text = reply.Message;
                     RefreshGameSnapshot();
@@ -482,7 +499,7 @@ internal sealed partial class NativeShellForm
                     ModernDiceCommand? command = ModernDiceProtocol.Parse(args.WebMessageAsJson);
                     if (command is null || diceEpoch is null) break;
                     long previousRevision = diceEpoch.Revision;
-                    ModernDiceReply reply = diceEpoch.Execute(command, runtime.ApplyDice);
+                    ModernDiceReply reply = diceEpoch.Execute(command, GameRuntime.ApplyDice);
                     // Queue the original PCM cue immediately before posting the
                     // committed snapshot. The buffered device and WebView start
                     // from the same commit; replayed receipts must stay silent.
@@ -492,7 +509,7 @@ internal sealed partial class NativeShellForm
                     Post("midnight-dice.result", reply);
                     status.Text = reply.Message;
                     RefreshGameSnapshot();
-                    if (runtime.DiceWaiting) _ = AdvanceDiceAiIfNeededAsync();
+                    if (GameRuntime.DiceWaiting) _ = AdvanceDiceAiIfNeededAsync();
                     break;
                 }
                 case "neon-vault.recover" when activeMode == "neon-vault" && listening && ready:
@@ -531,12 +548,12 @@ internal sealed partial class NativeShellForm
                 or "lounge.word-search.command" or "lounge.memory.command"
                 or "lounge.jigsaw.command" or "lounge.adventure.command"
                 or "lounge.tower-defense.command" or "lounge.minesweeper.command" or "lounge.puzzle-studio.command" or "lounge.chess.command" or "lounge.jewels.command")
-                hostAudio.Update(activeMode, runtime.Preferences);
+                hostAudio.Update(activeMode, GameRuntime.Preferences);
             else if (ready && activeMode == "midnight-dice" && message == "midnight-dice.command"
                 && root.TryGetProperty("action", out JsonElement diceAction)
                 && diceAction.ValueKind == JsonValueKind.String
                 && diceAction.GetString() is "music.set" or "sound.set" or "animations.set")
-                hostAudio.Update(activeMode, runtime.Preferences);
+                hostAudio.Update(activeMode, GameRuntime.Preferences);
         }
         catch (JsonException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException

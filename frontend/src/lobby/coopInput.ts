@@ -32,7 +32,7 @@ export function padActions(pad:Gamepad):Action[]{
 // Create one listener per active two-player surface. A held button never
 // confirms on mount, focus return or reconnection.
 export function listenCoop(devices:Devices,turn:()=>Seat,send:(seat:Seat,action:Action)=>void,
- connection:(seat:Seat,online:boolean)=>void,reset:()=>void){
+ connection:(seat:Seat,online:boolean)=>void,reset:()=>void,capture=false){
  const previous=new Map<Seat,Action[]>();
  const connected=new Map<Seat,boolean>();
  const key=(e:KeyboardEvent)=>{
@@ -40,6 +40,7 @@ export function listenCoop(devices:Devices,turn:()=>Seat,send:(seat:Seat,action:
   if(e.target instanceof HTMLElement&&e.target.closest('input,select,textarea,[contenteditable=true]'))return;
   const event=keyboardAction(devices,turn(),e.code);
   if(!event)return;
+  if(capture)e.stopPropagation();
   e.preventDefault();
   if(!e.repeat)send(...event);
  };
@@ -60,13 +61,13 @@ export function listenCoop(devices:Devices,turn:()=>Seat,send:(seat:Seat,action:
    if(prior)for(const action of now)if(!prior.includes(action))send(seat,action);
   }
  };
- window.addEventListener('keydown',key);
+ window.addEventListener('keydown',key,capture);
  window.addEventListener('blur',clear);
  document.addEventListener('visibilitychange',clear);
  const timer=seats.some(k=>devices[k].startsWith('pad'))?window.setInterval(poll,32):undefined;
  return ()=>{
   window.clearInterval(timer);
-  window.removeEventListener('keydown',key);
+  window.removeEventListener('keydown',key,capture);
   window.removeEventListener('blur',clear);
   document.removeEventListener('visibilitychange',clear);
  };

@@ -1,3 +1,4 @@
+import {PairBar,usePair} from '../lobby/PairBar';
 import {finishModeBoot} from '../boot/finishModeBoot';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -100,6 +101,7 @@ function CategoryRows({game,language,compact=false}:{game:DiceGame;language:'en'
  </div>;
 }
 function App(){
+ const pair=usePair();
  const [snapshot,setSnapshot]=useState<DiceSnapshot|null>(null);
  const current=useRef<DiceSnapshot|null>(null);
  const [pending,setPending]=useState<string|null>(null);
@@ -449,7 +451,11 @@ function App(){
           <button onClick={()=>setConfirmCasual(false)}>{t.cancel}</button>
         </div>}
        </section>
-       <section className="md-choice casino">
+       {pair?.mode==='dice-vs'||pair?.mode==='dice-team'?<section className="md-choice casino">
+         <h3>{pair.mode==='dice-team'?(lang==='de'?'Team gegen KI':'Team vs AI'):(lang==='de'?'Duell':'Duel')}</h3>
+         {pair.players.map((p,i)=><p key={i}>{p.name} · {pair.scores[i]}</p>)}
+         {pair.mode==='dice-team'&&<p>{lang==='de'?'KI':'AI'} · {pair.ai}</p>}
+       </section>:<section className="md-choice casino">
         <span className="md-choice-tag">{t.casino}</span><h3>{t.casinoTitle}</h3>
         <p>{t.casinoDesc}</p>
         <label className="md-stake-label">{t.stake}
@@ -475,7 +481,7 @@ function App(){
              {confirmForfeit&&<p>{t.forfeitWarning}</p>}
            </div>}
         </>}
-       </section>
+       </section>}
       </div>
       {error&&<div className="md-error">{error}</div>}
       <button className="md-modal-back" data-testid="dice-setup-close" onClick={()=>setShowSetup(false)}>{t.backGame}</button>
@@ -541,4 +547,4 @@ function App(){
    </div>}
   </div>;
 }
-createRoot(document.getElementById('root')!).render(<App/>);
+createRoot(document.getElementById('root')!).render(<><PairBar/><App/></>);

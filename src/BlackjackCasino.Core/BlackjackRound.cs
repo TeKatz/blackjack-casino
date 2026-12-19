@@ -81,16 +81,15 @@ public sealed class BlackjackRound
 
     // A second human shares the shoe, dealer and settlement. Split hands
     // stay adjacent to their owner and each seat has its own split limit.
-    internal static BlackjackRound Pair(ICardShoe shoe, decimal first, decimal second)
+    internal void AddSecondSeat(decimal bet)
     {
-        var round = new BlackjackRound(new GameRules { AllowInsurance = false }, shoe, first);
-        round.playerHands.Add(new BlackjackHand(second));
-        round.SecondSeatStart = 1;
-        round.Start();
-        return round;
+        if (Phase != RoundPhase.NotStarted || SecondSeatStart >= 0)
+            throw new InvalidOperationException("The table is already seated.");
+        playerHands.Add(new BlackjackHand(bet));
+        SecondSeatStart = 1;
     }
 
-    internal int SecondSeatStart { get; private set; } = -1;
+    public int SecondSeatStart { get; private set; } = -1;
     private int SeatCount(List<BlackjackHand> hands, int index) =>
         SecondSeatStart < 0 || hands != playerHands ? hands.Count :
         index < SecondSeatStart ? SecondSeatStart : hands.Count - SecondSeatStart;

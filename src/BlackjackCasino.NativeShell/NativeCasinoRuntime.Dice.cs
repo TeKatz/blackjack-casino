@@ -98,6 +98,8 @@ internal sealed partial class NativeCasinoRuntime
             return (false, "Midnight Dice is not active.");
         try
         {
+            if ((Pair?.Mode is "dice-team" or "dice-vs") && command.Action.StartsWith("casino.", StringComparison.Ordinal))
+                return (false, "Use the casual sheets for a two-seat match.");
             switch (command.Action)
             {
                 case "sound.set":
@@ -120,6 +122,7 @@ internal sealed partial class NativeCasinoRuntime
                 case "casual.start":
                 case "casual.resume":
                 {
+                    if (command.Action == "casual.start") Pair?.Reset();
                     KniffelState casual = command.Action == "casual.start"
                         ? new KniffelGame().Snapshot : KniffelGame.Normalize(Preferences.Kniffel);
                     SaveDicePreferences(Preferences with
@@ -187,7 +190,19 @@ internal sealed partial class NativeCasinoRuntime
                 case "hold":
                 case "score":
                 case "scratch":
-                    return ApplyDiceTurn(command);
+                    var result = ApplyDiceTurn(command);
+                    if (result.Success && Pair is { } pair && (command.Action is "score" or "scratch"))
+                    {
+                        pair.EnterScore(diceGame!);
+                        if (pair.Mode != "dice" && pair.Result == "")
+                        {
+                            diceGame = pair.Sheets[pair.Turn];
+                            Preferences = Preferences with { Kniffel = diceGame.Snapshot };
+                            diceReward = "";
+                            diceRollingIndices = [];
+                        }
+                    }
+                    return result;
                 default:
                     return (false, "Unsupported dice action.");
             }

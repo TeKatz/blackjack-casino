@@ -177,13 +177,13 @@ internal sealed partial class NativeShellForm : Form
         loungeRefresh.Tick += (_, _) =>
         {
             if (closing || activeMode != "chill-lounge" || !ready) return;
-            runtime.TickLounge();
+            GameRuntime.TickLounge();
             RefreshGameSnapshot();
         };
         loungeTowerRefresh.Tick += (_, _) =>
         {
             if (closing || activeMode != "chill-lounge" || !ready) return;
-            if (runtime.TickLoungeTower()) RefreshGameSnapshot();
+            if (GameRuntime.TickLoungeTower()) RefreshGameSnapshot();
         };
         empireRefresh.Tick += (_, _) =>
         {
@@ -289,7 +289,7 @@ internal sealed partial class NativeShellForm : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        if (runtime.HandInProgress && e.CloseReason == CloseReason.UserClosing)
+        if (GameRuntime.HandInProgress && e.CloseReason == CloseReason.UserClosing)
         {
             DialogResult answer = System.Windows.Forms.MessageBox.Show(
                 this, "A Blackjack hand is still in progress. Exit the casino anyway?",
@@ -312,6 +312,7 @@ internal sealed partial class NativeShellForm : Form
         updateCancellation.Cancel();
         updateService.Dispose();
         updateCancellation.Dispose();
+        EndFreePlay();
         runtime.Dispose();
         hostAudio.Dispose();
         CasinoAudio.Shutdown();

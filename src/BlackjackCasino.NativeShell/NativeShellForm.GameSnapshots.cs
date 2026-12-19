@@ -66,7 +66,7 @@ internal sealed partial class NativeShellForm
                 Version = BlackjackModernProtocol.Version,
                 Session = blackjackEpoch.Id,
                 blackjackEpoch.Revision,
-                State = runtime.BlackjackSnapshot(),
+                State = GameRuntime.BlackjackSnapshot(),
             });
         else if (activeMode == "reels" && reelsEpoch is not null)
             Post("reels.snapshot", new
@@ -117,7 +117,7 @@ internal sealed partial class NativeShellForm
                 State = runtime.MergeSnapshot(),
             });
         else if (activeMode == "chill-lounge")
-            Post("lounge.snapshot", runtime.LoungeSnapshot());
+            Post("lounge.snapshot", GameRuntime.LoungeSnapshot());
         else if (activeMode == "casino-empire" && empireEpoch is not null)
             Post("empire.snapshot", new
             {
@@ -136,7 +136,7 @@ internal sealed partial class NativeShellForm
                 Version = ModernDiceProtocol.Version,
                 Session = diceEpoch.Id,
                 diceEpoch.Revision,
-                State = runtime.DiceSnapshot(),
+                State = GameRuntime.DiceSnapshot(),
             });
     }
 
@@ -195,11 +195,11 @@ internal sealed partial class NativeShellForm
     private async Task AdvanceDiceAiIfNeededAsync()
     {
         if (closing || diceAiScheduling || activeMode != "midnight-dice"
-            || !runtime.DiceWaiting) return;
+            || !GameRuntime.DiceWaiting) return;
         diceAiScheduling = true;
         try
         {
-            bool changed = await runtime.AdvanceDiceOpponentsAsync();
+            bool changed = await GameRuntime.AdvanceDiceOpponentsAsync();
             if (activeMode == "midnight-dice" && !closing)
             {
                 if (changed) diceEpoch?.Bump();
@@ -220,7 +220,9 @@ internal sealed partial class NativeShellForm
     private void Post(string type, object? data)
     {
         if (!closing && !browserFailed && browser?.CoreWebView2 is { } core)
-            core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type, data }, MessageJson));
+            core.PostWebMessageAsJson(practice?.Pair is { } pair
+                ? JsonSerializer.Serialize(new { type, data, pair = pair.Snapshot(GameRuntime.Preferences.Language == UiLanguagePreference.German) }, MessageJson)
+                : JsonSerializer.Serialize(new { type, data }, MessageJson));
     }
 
 }

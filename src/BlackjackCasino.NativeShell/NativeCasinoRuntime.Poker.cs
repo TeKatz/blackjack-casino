@@ -70,6 +70,11 @@ internal sealed partial class NativeCasinoRuntime
         try {CommitLobbyAggregate(Preferences with {Poker=candidate,Bankroll=balance},Profile);}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
         {return Reject("Poker save interrupted. Restart before continuing.");}
+        if (Pair != null)
+        {
+            if (action.GetString() is "start" or "cashout") Pair.Reset();
+            if (action.GetString() is "fold" or "call" or "raise") Pair.Pass();
+        }
         return PokerSnapshot();
     }
 }

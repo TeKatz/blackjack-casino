@@ -14,122 +14,79 @@ namespace BlackjackCasino.NativeShell;
 /// </summary>
 internal static class NativeShellContractSmoke
 {
-    private static void CheckLocalTables()
+    private static void CheckLocalGames(NativeCasinoRuntime career, string root)
     {
-        static JsonElement Board(LocalTable game) =>
-            JsonSerializer.SerializeToElement(game.Snapshot()).GetProperty("Board");
-        static void Play(LocalTable game, int choice)
+        var before = career.Bankroll;
+        var previousGame = career.Preferences.Memory.ActiveGame;
+        PlayerLook seat = new("One", "#ffffff", "", "", "", "", "", "shared");
+        LocalPlay Pair(string mode) => new(mode, seat, seat with { Name = "Two" });
+        var relay = Pair("memory");
+        using (var game = NativeCasinoRuntime.CreateFreePlay(Path.Combine(root,"relay"), career, relay))
         {
-            if (!game.Play(game.Revision, game.Turn, choice))
-                throw new InvalidOperationException("Legal table action rejected.");
+            game.OpenLounge();
+            game.OpenLoungeGame("memory");
+            var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+            JsonElement Read() => JsonSerializer.SerializeToElement(game.LoungeSnapshot(), options);
+            var menu = Read();
+            var cabinet = menu.GetProperty("memory");
+            if (cabinet.GetProperty("decks").GetArrayLength() != BlackjackCasino.Core.Memory.MemoryCatalog.Decks.Count
+                || cabinet.GetProperty("difficulties").GetArrayLength() != Enum.GetValues<BlackjackCasino.Core.Memory.MemoryDifficulty>().Length)
+                throw new InvalidOperationException("Local Memory is missing original decks or difficulty levels.");
+            const string type = "lounge.memory.command";
+            string Command(string action, string? deckId = null, string? difficulty = null, int? index = null)
+            {
+                var state = Read();
+                var args = new Dictionary<string,object>
+                {
+                    ["type"] = type, ["version"] = 1, ["action"] = action, ["requestId"] = Guid.NewGuid(),
+                    ["session"] = state.GetProperty("memorySession").GetString()!,
+                    ["expectedRevision"] = state.GetProperty("memoryRevision").GetInt64()
+                };
+                if (deckId != null) args["deckId"] = deckId;
+                if (difficulty != null) args["difficulty"] = difficulty;
+                if (index.HasValue) args["index"] = index.Value;
+                string payload = JsonSerializer.Serialize(args);
+                if (game.ApplyLounge(type, payload)?.Data is not ModernMemoryReply { Success: true })
+                    throw new InvalidOperationException("Original Memory command failed: " + action);
+                return payload;
+            }
+            Command("memory.deck", deckId: "animals");
+            Command("memory.start", difficulty: "Master");
+            var cards = Read().GetProperty("memory").GetProperty("game").GetProperty("cards");
+            if (cards.GetArrayLength() != 64 || cards.EnumerateArray().Any(c => c.GetProperty("name").ValueKind != JsonValueKind.Null))
+                throw new InvalidOperationException("Master table size or face masking changed.");
+            string flip = Command("memory.flip", index: 63);
+            game.ApplyLounge(type, flip);
+            if (relay.Turn != 1 || string.IsNullOrEmpty(Read().GetProperty("memory").GetProperty("game")
+                .GetProperty("cards")[63].GetProperty("name").GetString()))
+                throw new InvalidOperationException("Flip did not reveal the original illustration or passed twice.");
+            Command("memory.back");
+            Command("memory.resume");
+            if (relay.Turn != 1) throw new InvalidOperationException("Memory resume changed seat.");
         }
 
-        var sudoku = LocalTable.Create("sudoku")!;
-        string grid = Board(sudoku).GetProperty("Grid").GetString()!;
-        int empty = grid.IndexOf('0');
-        if (!BlackjackCasino.Core.Sudoku.SudokuSolver.TrySolve(grid, out string solution))
-            throw new InvalidOperationException("Unsolvable shared board.");
-        int answer = solution[empty] - '1';
-        Play(sudoku, empty * 9 + (answer + 1) % 9);
-        if (sudoku.Turn != 1 || Board(sudoku).GetProperty("Lives").GetInt32() != 2
-            || Board(sudoku).GetProperty("Grid").GetString() != grid)
-            throw new InvalidOperationException("Partner cannot retry the missed square.");
-        Play(sudoku, empty * 9 + answer);
-        if (Board(sudoku).GetProperty("Owners")[empty].GetInt32() != 2
-            || sudoku.Play(sudoku.Revision, sudoku.Turn, empty * 9 + answer))
-            throw new InvalidOperationException("Incorrect shared square ownership.");
-
-        var sweep = LocalTable.Create("minesweeper")!;
-        Play(sweep, 0);
-        var field = Board(sweep).GetProperty("Cells");
-        if (!field[0].GetProperty("Revealed").GetBoolean() ||
-            (sweep.Result == "" && field.EnumerateArray().Any(c => c.GetProperty("Mine").GetBoolean())))
-            throw new InvalidOperationException("Invalid first reveal or leaked mine.");
-
-        var words = LocalTable.Create("words-vs-de")!;
-        if (Board(words).GetProperty("Words").EnumerateArray().Any(w => w.GetProperty("Cells").GetArrayLength() > 0))
-            throw new InvalidOperationException("Unsolved word locations leaked.");
-        Play(words, 1);
-        if (words.Turn != 1 || !Board(words).GetProperty("Missed").GetBoolean())
-            throw new InvalidOperationException("Miss did not pass the word search turn.");
-
-        var team = LocalTable.Create("blackjack-team")!;
-        Play(team, 0);
-        if (team.Turn != 1 || Board(team).GetProperty("Hands").GetArrayLength() != 1
-            || Board(team).GetProperty("Chips").GetArrayLength() != 1)
-            throw new InvalidOperationException("Shared hand failed to pass to the partner.");
-
-        foreach (string mode in new[] { "roulette", "roulette-vs" })
+        var wheel = Pair("roulette-vs");
+        using (var game = NativeCasinoRuntime.CreateFreePlay(Path.Combine(root,"wheel"), career, wheel))
         {
-            var wheel = LocalTable.Create(mode)!;
-            if (wheel.Play(0, 0, -1)) throw new InvalidOperationException("Empty bet accepted.");
-            Play(wheel, 0);
-            Play(wheel, -1);
-            Play(wheel, 1);
-            Play(wheel, -1);
-            var spin = Board(wheel);
-            int number = spin.GetProperty("History")[0].GetInt32();
-            var chips = spin.GetProperty("Chips");
-            if (chips[0].GetDecimal() != (Roulette.IsRed(number) ? 1100 : 900)
-                || chips[1].GetDecimal() != (number != 0 && !Roulette.IsRed(number) ? 1100 : 900))
-                throw new InvalidOperationException("Roulette seats did not share one spin.");
-            Play(wheel, -1);
-            if (wheel.Turn != 1 || Board(wheel).GetProperty("Stakes").EnumerateArray().Any(v => v.GetDecimal() != 0))
-                throw new InvalidOperationException("Roulette failed to reset for the next opener.");
+            var id = Guid.NewGuid();
+            var red = JsonSerializer.SerializeToElement(new[] { new { key = "red", amount = 100 } });
+            var black = JsonSerializer.SerializeToElement(new[] { new { key = "black", amount = 100 } });
+            game.ApplyRoulette(id, red);
+            game.ApplyRoulette(id, red);
+            if (wheel.Turn != 1 || wheel.Spins != 0) throw new InvalidOperationException("Replayed bet triggered a spin.");
+            var spin = JsonSerializer.SerializeToElement(game.ApplyRoulette(Guid.NewGuid(), black));
+            int number = spin.GetProperty("Number").GetInt32();
+            if (wheel.Spins != 1 || wheel.Chips[0] != (Roulette.IsRed(number) ? 1100 : 900)
+                || wheel.Chips[1] != (number != 0 && !Roulette.IsRed(number) ? 1100 : 900))
+                throw new InvalidOperationException("The two bets did not share one wheel.");
         }
-
-        var poker = LocalTable.Create("texas-holdem")!;
-        for (int i = 0; i < 100 && !Board(poker).GetProperty("Settled").GetBoolean(); i++)
-        {
-            if (poker.Turn != i % 2 || Board(poker).GetProperty("Seats").EnumerateArray().Skip(1)
-                .Any(s => s.GetProperty("Cards").GetArrayLength() != 0))
-                throw new InvalidOperationException("Poker exposed private cards or skipped a partner.");
-            Play(poker, 0);
-        }
-        var finish = Board(poker);
-        if (!finish.GetProperty("Settled").GetBoolean()
-            || finish.GetProperty("Seats").EnumerateArray().Sum(s => s.GetProperty("Stack").GetInt32()) != 6000)
-            throw new InvalidOperationException("Poker hand failed to settle all chips.");
-
-        var memory = LocalTable.Create("memory")!;
-        if (Board(memory).GetProperty("Cards").EnumerateArray().Any(card => card.GetProperty("Face").GetString() != "")
-            || memory.Play(0, 1, 0) || !memory.Play(0, 0, 0) || memory.Play(0, 1, 1) || memory.Turn != 1)
-            throw new InvalidOperationException("Memory revealed a card or accepted a stale or wrong-seat command.");
-
-        var dice = LocalTable.Create("dice-vs")!;
-        for (int turn = 0; turn < 26; turn++)
-        {
-            if (dice.Turn != turn % 2) throw new InvalidOperationException("Incorrect dice seat.");
-            Play(dice, 0);
-            Play(dice, 6 + turn / 2);
-        }
-        if (dice.Result.Length == 0 || dice.Play(dice.Revision, 0, 0))
-            throw new InvalidOperationException("Dice scoring did not terminate.");
-
-        var chess = LocalTable.Create("chess-vs")!;
-        foreach (var uci in new[] { "f2f3", "e7e5", "g2g4", "d8h4" })
-        {
-            int move = Board(chess).GetProperty("Legal").EnumerateArray().Select(x => x.GetString()).ToList().IndexOf(uci);
-            Play(chess, move);
-        }
-        if (chess.Result != "second") throw new InvalidOperationException("Mate did not award black.");
-
-        var cards = LocalTable.Create("blackjack")!;
-        Play(cards, 0);
-        Play(cards, 1);
-        for (int i = 0; i < 2 && !Board(cards).GetProperty("Settled").GetBoolean(); i++)
-        {
-            var view = Board(cards);
-            if (view.GetProperty("Dealer").GetArrayLength() != 1)
-                throw new InvalidOperationException("Dealer hole card exposed.");
-            Play(cards, view.GetProperty("Actions").EnumerateArray().Select(x => x.GetString()).ToList().IndexOf("Stand"));
-        }
-        var end = Board(cards);
-        if (!end.GetProperty("Settled").GetBoolean() || end.GetProperty("Hands").GetArrayLength() != 2)
-            throw new InvalidOperationException("The shared dealer failed to settle both seats.");
-        foreach (var hand in end.GetProperty("Hands").EnumerateArray())
-            if (end.GetProperty("Chips")[hand.GetProperty("Seat").GetInt32()].GetDecimal() != 1000m + hand.GetProperty("Net").GetDecimal())
-                throw new InvalidOperationException("Seat payout mismatch.");
+        var table = new CasinoSession(new GameRules(), 2000m);
+        table.StartRound(10m, 25m);
+        while (table.RoundInProgress) table.Act(PlayerAction.Stand);
+        if (table.CurrentRound!.PlayerHands.Count != 2 || table.Bankroll != 2000m + table.CurrentRound.Result!.TotalNet)
+            throw new InvalidOperationException("Two-seat settlement failed.");
+        if (career.Bankroll != before || career.Preferences.Memory.ActiveGame != previousGame)
+            throw new InvalidOperationException("Free play modified the career.");
     }
 
     internal static int Run()
@@ -138,7 +95,6 @@ internal static class NativeShellContractSmoke
             "blackjack-native-shell-smoke-" + Guid.NewGuid().ToString("N"));
         try
         {
-            CheckLocalTables();
             var assembly = typeof(NativeShellForm).Assembly;
             if (assembly.GetReferencedAssemblies().Any(name =>
                     name.Name is "PresentationFramework" or "PresentationCore" or "WindowsBase"))
@@ -289,6 +245,7 @@ internal static class NativeShellContractSmoke
                         throw new InvalidOperationException("Daily claim remained available after a commit.");
                 }
 
+                CheckLocalGames(session, directory);
                 decimal initial = session.Bankroll;
                 string id = Guid.NewGuid().ToString("D");
                 var epoch = new BlackjackModernSession();

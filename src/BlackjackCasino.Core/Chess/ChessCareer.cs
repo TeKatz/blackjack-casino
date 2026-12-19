@@ -18,9 +18,9 @@ public sealed class ChessGame
         Keys.Add(ChessRules.Key(Position));Result=ChessRules.Status(Position,Keys);
         return true;
     }
-    public bool ClaimDraw(string? intended=null)
+    public bool ClaimDraw(string? intended=null, bool allowBlack=false)
     {
-        if(Result.Finished||!Position.White)return false;
+        if(Result.Finished||(!allowBlack&&!Position.White))return false;
         var reason=ChessRules.Claim(Position,Keys);
         if(reason==""&&intended is not null){
             var move=ChessRules.Legal(Position).FirstOrDefault(m=>m.Uci==intended);

@@ -1,0 +1,7 @@
+.pair-bar{position:fixed;bottom:.4vh;left:50%;transform:translateX(-50%);z-index:10000;display:flex;align-items:center;gap:.7em;max-width:96vw;padding:.32em .6em;border:1px solid #c3a26588;border-radius:1em;background:linear-gradient(#14362f,#071916);color:#ffe2a3;box-shadow:0 3px 14px #0006;font:600 clamp(12px,.85vw,21px)/1.2 "Segoe UI",sans-serif;white-space:nowrap;pointer-events:none}
+.pair-bar[data-top=true]{bottom:auto;top:.4vh}
+.pair-bar b{padding:.32em .65em;overflow:hidden;text-overflow:ellipsis;max-width:21vw;border:1px solid transparent;border-radius:1em;opacity:.76}
+.pair-bar b[data-active=true]{border-color:currentColor;background:#ffffff0b;opacity:1}
+.pair-bar small{color:#bfd1c8}
+.pair-bar button{pointer-events:auto;background:none;border:0;color:inherit;padding:.25em .6em;cursor:pointer}
+#root:has(.pair-bar) button:focus-visible{outline:2px solid #ffdc8c;outline-offset:-2px}

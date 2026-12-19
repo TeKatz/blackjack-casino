@@ -80,7 +80,9 @@ public sealed class CasinoSession
         return actions;
     }
 
-    public void StartRound(decimal bet)
+    public void StartRound(decimal bet) => StartRound(bet, null);
+
+    public void StartRound(decimal bet, decimal? secondBet)
     {
         if (RoundInProgress)
         {
@@ -92,15 +94,19 @@ public sealed class CasinoSession
             throw new ArgumentOutOfRangeException(nameof(bet), $"Bet must be between {rules.MinimumBet:0.##} and {rules.MaximumBet:0.##}.");
         }
 
-        EnsureFunds(bet);
+        if (secondBet is decimal other && (other < rules.MinimumBet || other > rules.MaximumBet))
+            throw new ArgumentOutOfRangeException(nameof(secondBet));
+        decimal stake = bet + (secondBet ?? 0m);
+        EnsureFunds(stake);
         EnsurePlayableShoe();
 
         roundStartingBankroll = Bankroll;
         roundStartedAt = DateTimeOffset.UtcNow;
         roundId = Guid.NewGuid();
-        Bankroll -= bet;
+        Bankroll -= stake;
         settlementApplied = false;
-        CurrentRound = new BlackjackRound(rules, shoe, bet, aiPlayers);
+        CurrentRound = new BlackjackRound(secondBet.HasValue ? rules with { AllowInsurance = false } : rules, shoe, bet, aiPlayers);
+        if (secondBet.HasValue) CurrentRound.AddSecondSeat(secondBet.Value);
 
         try
         {
@@ -110,7 +116,7 @@ public sealed class CasinoSession
         catch
         {
             CurrentRound = null;
-            Bankroll += bet;
+            Bankroll += stake;
             throw;
         }
     }

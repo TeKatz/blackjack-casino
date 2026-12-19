@@ -32,7 +32,7 @@ export function useChessCommands(state:ChessState|null,language:Language){
   window.chrome.webview.postMessage({type:'lounge.chess.command',version:1,session:s.session,expectedRevision:s.revision,requestId,action,...fields});
   return true;
  }
- const ai=state?.screen==='game'&&state.result==='playing'&&!state.white;
+ const ai=state?.screen==='game'&&!state.duel&&state.result==='playing'&&!state.white;
  useEffect(()=>{if(!ai||pending)return;const timer=window.setTimeout(()=>send('chess.ai'),420);return()=>window.clearTimeout(timer);},[ai,pending,state?.revision,state?.session]);
  return {send,pending,error};
 }
@@ -48,7 +48,7 @@ export function ChessScreen({state:s,language,commands:c,animations}:{state:Ches
  const moveList=useRef<HTMLDivElement>(null);
  useEffect(()=>{setSelected('');setPromotion([]);setClaimNext(false);setConfirm(null);},[s.revision,s.screen]);
  useEffect(()=>{if(moveList.current)moveList.current.scrollTop=moveList.current.scrollHeight;},[s.moves.length,s.screen]);
- const last=s.moves.at(-1),finished=s.result!=='playing',locked=c.pending||!s.white||finished;
+ const last=s.moves.at(-1),finished=s.result!=='playing',locked=c.pending||(!s.duel&&!s.white)||finished;
  const legal=claimNext?s.claimMoves:s.legal;
  const choose=(uci:string)=>{if(c.send(claimNext?'chess.claim':'chess.move',{uci})){setSelected('');setPromotion([]);setClaimNext(false);}};
  function click(sq:string){
@@ -56,9 +56,9 @@ export function ChessScreen({state:s,language,commands:c,animations}:{state:Ches
   const matches=legal.filter(m=>m.slice(0,2)===selected&&m.slice(2,4)===sq);
   if(matches.length>1){setPromotion(matches);return;}if(matches.length===1){choose(matches[0]);return;}
   const piece=s.board[index(sq)];
-  setSelected(piece&&piece!=='.'&&piece===piece.toUpperCase()&&legal.some(m=>m.startsWith(sq))?(selected===sq?'':sq):'');
+  setSelected(piece&&piece!=='.'&&legal.some(m=>m.startsWith(sq))?(selected===sq?'':sq):'');
  }
- const title=s.result==='win'?l('Victory','Sieg'):s.result==='loss'?l('Defeat','Niederlage'):l('Draw','Remis');
+ const title=s.duel&&s.result!=='draw'?(s.result==='win'?l('White wins','Weiß gewinnt'):l('Black wins','Schwarz gewinnt')):s.result==='win'?l('Victory','Sieg'):s.result==='loss'?l('Defeat','Niederlage'):l('Draw','Remis');
  const reason=reasons[s.reason]?.[de?1:0]??'';
  const start=()=>{if(s.hasSaved)setConfirm('new');else c.send('chess.new',{difficulty});};
  const metrics=<div className="chess-metrics"><span><small>{l('Played','Partien')}</small><b>{s.games}</b></span><span><small>{l('Wins','Siege')}</small><b>{s.wins}</b></span><span><small>{l('Draws','Remis')}</small><b>{s.draws}</b></span><span><small>Mastery</small><b>{s.mastery} MP</b></span></div>;
@@ -68,16 +68,16 @@ export function ChessScreen({state:s,language,commands:c,animations}:{state:Ches
    <div className="chess-menu-art"><LoungePreview id="chess" format="featured"/><div><small>THE STRATEGY CHAMBER</small><h2>{l('Think ahead.','Denke voraus.')}</h2><p>{l('Classic chess. Offline. No stakes.','Klassisches Schach. Offline. Ohne Einsatz.')}</p></div></div>
    <div className="chess-panel chess-menu-actions">{metrics}
     <button className="chess-primary" disabled={!s.hasSaved||c.pending} onClick={()=>c.send('chess.resume')}>{l('Continue game','Spiel fortsetzen')} <span>→</span></button>
-    <h2>{l('New game','Neues Spiel')}</h2><p>{l('Choose your opponent. You play White.','Wähle deinen Gegner. Du spielst Weiß.')}</p>
-    <div className="chess-difficulties">{chessDifficulties.map((d,i)=><button key={d} disabled={c.pending} aria-pressed={difficulty===d} onClick={()=>setDifficulty(d)}><small>{String(i+1).padStart(2,'0')}</small><strong>{names[d][de?1:0]}</strong><span>{detail[d][de?1:0]}</span></button>)}</div>
+    <h2>{l('New game','Neues Spiel')}</h2><p>{s.duel?l('Player 1 is White. Player 2 is Black.','Spieler 1 spielt Weiß. Spieler 2 spielt Schwarz.'):l('Choose your opponent. You play White.','Wähle deinen Gegner. Du spielst Weiß.')}</p>
+    {!s.duel&&<div className="chess-difficulties">{chessDifficulties.map((d,i)=><button key={d} disabled={c.pending} aria-pressed={difficulty===d} onClick={()=>setDifficulty(d)}><small>{String(i+1).padStart(2,'0')}</small><strong>{names[d][de?1:0]}</strong><span>{detail[d][de?1:0]}</span></button>)}</div>}
     <button className="chess-primary" disabled={c.pending} onClick={start}>{l('Start match','Partie starten')} <span>→</span></button>
     <p role="status" className="chess-error">{c.error}</p>
    </div>
   </div>:<div className="chess-play-layout">
-   <div className="chess-panel chess-side"><div className="chess-player"><ChessPiece variant={s.pieceVariant} piece="k"/><div><small>BLACK · AI</small><h2>{l('The Club','Der Club')}</h2><p>{names[s.difficulty][de?1:0]}</p></div></div>
+   <div className="chess-panel chess-side"><div className="chess-player"><ChessPiece variant={s.pieceVariant} piece="k"/><div><small>{s.duel?'BLACK · P2':'BLACK · AI'}</small><h2>{s.duel?l('Player 2','Spieler 2'):l('The Club','Der Club')}</h2>{!s.duel&&<p>{names[s.difficulty][de?1:0]}</p>}</div></div>
     <div className="chess-captured">{s.moves.filter((m,i)=>i%2===1&&m.captured!=='.').map((m,i)=><ChessPiece variant={s.pieceVariant} key={i} piece={m.captured}/>)}</div>
-    <div className="chess-turn" data-check={s.check} data-result={s.result} role="status"><small>{finished?l('MATCH COMPLETE','PARTIE BEENDET'):l('CURRENT TURN','AM ZUG')}</small><strong>{finished?title:s.check?(s.white?l('Check!','Schach!'):l('AI in check','KI im Schach')):s.white?l('Your move','Dein Zug'):l('AI thinking…','KI denkt…')}</strong><span>{finished?reason:s.white?l('White to move','Weiß am Zug'):l('Black to move','Schwarz am Zug')}</span></div>
-    <div className="chess-player"><ChessPiece variant={s.pieceVariant} piece="K"/><div><small>WHITE · YOU</small><h2>{l('You','Du')}</h2><p>{l('Your side','Deine Seite')}</p></div></div>
+    <div className="chess-turn" data-check={s.check} data-result={s.result} role="status"><small>{finished?l('MATCH COMPLETE','PARTIE BEENDET'):l('CURRENT TURN','AM ZUG')}</small><strong>{finished?title:s.duel?(s.check?l('Check!','Schach!'):l('Your move','Dein Zug')):s.check?(s.white?l('Check!','Schach!'):l('AI in check','KI im Schach')):s.white?l('Your move','Dein Zug'):l('AI thinking…','KI denkt…')}</strong><span>{finished?reason:s.white?l('White to move','Weiß am Zug'):l('Black to move','Schwarz am Zug')}</span></div>
+    <div className="chess-player"><ChessPiece variant={s.pieceVariant} piece="K"/><div><small>{s.duel?'WHITE · P1':'WHITE · YOU'}</small><h2>{s.duel?l('Player 1','Spieler 1'):l('You','Du')}</h2><p>{l('Your side','Deine Seite')}</p></div></div>
     <div className="chess-captured">{s.moves.filter((m,i)=>i%2===0&&m.captured!=='.').map((m,i)=><ChessPiece variant={s.pieceVariant} key={i} piece={m.captured}/>)}</div>
     {!finished&&<><button disabled={c.pending} onClick={()=>setConfirm('resign')}>{l('Resign','Aufgeben')}</button>{s.claim&&<button disabled={locked} onClick={()=>c.send('chess.claim')}>{l('Claim draw','Remis beanspruchen')}</button>}{!s.claim&&s.claimMoves.length>0&&<button disabled={locked} aria-pressed={claimNext} onClick={()=>{setClaimNext(v=>!v);setSelected('');}}>{claimNext?l('Cancel draw claim','Remisanspruch abbrechen'):l('Claim with next move','Remis mit nächstem Zug')}</button>}</>}
    </div>

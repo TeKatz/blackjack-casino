@@ -240,7 +240,7 @@ export function CoopLobby({renderCasino}:{renderCasino:(controls:CoopControls)=>
       {setup&&stage<4?<button className="duo-main" disabled={!!invalid&&step!=='team'&&step!=='first'} onClick={()=>setStep(steps[stage+1])}>{t('Continue','Weiter')}</button>:
        <button className="duo-main" disabled={!!invalid} onClick={save}>{saving?'…':setup?t('Enter the club','Club betreten'):t('Save','Speichern')}</button>}
      </footer>
-    </fieldset>:page==='games'?<LocalGames players={[first,second]} de={de} sound={s.soundEnabled} motion={s.animationsEnabled}/>:page==='profiles'?pair:page==='progress'?progress:page==='ready'?
+    </fieldset>:page==='games'?<LocalGames de={de}/>:page==='profiles'?pair:page==='progress'?progress:page==='ready'?
      <CoopReady first={first} second={second} de={de} active={active} configure={()=>edit('controls')}
       play={k=>{close();if(k!==active)choose(k);}}/>:<>
      <p>{t('Play any single-player game with the active player. Select the other player in the header to save and switch careers. Find local tables in Play Together.',
@@ -267,7 +267,7 @@ export function CoopLobby({renderCasino}:{renderCasino:(controls:CoopControls)=>
     <h1>{t('How do you want to play?','Wie möchtet ihr spielen?')}</h1>
     <button className="duo-main" onClick={()=>{setChoice(null);choice.solo();}}>{t('Single player','Einzelspieler')} · {saved[active].look.name}</button>
     <h3>{pages.games}</h3>
-    <LocalGames category={choice.category} players={[first,second]} de={de} sound={s.soundEnabled} motion={s.animationsEnabled}/>
+    <LocalGames category={choice.category} de={de}/>
    </div></main>
   </Modal>}
   {panel&&<Modal className="coop-editor" label={pages[page]} onClose={close}>{editor}</Modal>}

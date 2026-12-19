@@ -8,11 +8,11 @@ import {newFeedback,observeHit,advanceFeedback,signalTitle} from './pinballFeedb
 import type {Feedback,Signal} from './pinballFeedback';
 import {loadPinballFacts,mergePinballFacts,samePinballFacts,persistPinballFacts,reportPinballFacts,recordPinballHit} from './pinballProgress';
 
-type Props={language:'de'|'en';soundEnabled:boolean;animations:boolean;profileKey:string;nativeFacts?:Record<string,number>|null;masteryPoints:number;onExit:()=>void};
+type Props={teamInputs?:[string,string];language:'de'|'en';soundEnabled:boolean;animations:boolean;profileKey:string;nativeFacts?:Record<string,number>|null;masteryPoints:number;onExit:()=>void};
 type Readout={score:number;best:number;drains:number;hits:number;ready:boolean;charge:number;fps:number;speed:number;left:boolean;right:boolean;signal:Signal;chain:number;gain:number;targetMask:number;boostEnergy:number};
 const read=(m:Machine,input:Input,f:Feedback,fps=0):Readout=>({score:m.score,best:m.best,drains:m.drains,hits:m.hits,ready:m.ready,charge:m.charge,fps,speed:Math.round(Math.hypot(m.ball.vx,m.ball.vy)),left:input.left,right:input.right,signal:f.signal,chain:f.chain,gain:f.gain,targetMask:f.targetMask,boostEnergy:m.boostEnergy});
 const keyAction=(code:string):keyof Input|null=>['ShiftLeft','ArrowLeft','KeyA'].includes(code)?'left':['ShiftRight','ArrowRight','KeyD'].includes(code)?'right':code==='Space'?'launch':null;
-type TableProps=Props&{teamInputs?:[string,string];tableId:TableId;best:number;onBest:(best:number)=>void;onHit:(hit:Hit,points:number,ballScore:number,chain:number)=>void;onFlush:()=>void};
+type TableProps=Props&{tableId:TableId;best:number;onBest:(best:number)=>void;onHit:(hit:Hit,points:number,ballScore:number,chain:number)=>void;onFlush:()=>void};
 const tableNames:Record<TableId,string>={foundry:'The Foundry',overdrive:'Overdrive',orrery:'The Orrery'};
 function TablePreview({id}:{id:TableId}){
  const ref=useRef<HTMLCanvasElement>(null);
@@ -28,7 +28,7 @@ export function PinballScreen(props:Props){
  const de=props.language==='de',tr=(en:string,ger:string)=>de?ger:en;
  const facts=useRef(loadPinballFacts(props.profileKey,props.nativeFacts)),native=useRef(props.nativeFacts),lastSaved=useRef({...facts.current});
  native.current=props.nativeFacts;
- const flush=()=>{if(!samePinballFacts(facts.current,lastSaved.current)){persistPinballFacts(props.profileKey,facts.current);lastSaved.current={...facts.current};}if(!samePinballFacts(facts.current,native.current))reportPinballFacts(props.profileKey,facts.current);};
+ const flush=()=>{if(props.teamInputs)return;if(!samePinballFacts(facts.current,lastSaved.current)){persistPinballFacts(props.profileKey,facts.current);lastSaved.current={...facts.current};}if(!samePinballFacts(facts.current,native.current))reportPinballFacts(props.profileKey,facts.current);};
  useEffect(()=>{facts.current=mergePinballFacts(facts.current,props.nativeFacts);},[props.nativeFacts]);
  useEffect(()=>{flush();const timer=window.setInterval(flush,2500);window.addEventListener('pagehide',flush);return()=>{window.clearInterval(timer);window.removeEventListener('pagehide',flush);flush();};},[props.profileKey]);
  if(selected)return <PinballTable key={selected} {...props} tableId={selected} best={records.current[selected]} onBest={value=>{records.current[selected]=Math.max(records.current[selected],value);}} onHit={(hit,points,ballScore,chain)=>recordPinballHit(facts.current,selected,hit,points,ballScore,chain)} onFlush={flush} onExit={()=>{flush();setSelected(null);}}/>;

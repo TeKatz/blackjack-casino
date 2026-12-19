@@ -20,18 +20,19 @@ internal sealed class NativeChessSession
         if(owner.Profile.Chess.Active is { } saved&&!saved.Valid())
             throw new InvalidDataException("Saved chess match is invalid; refusing to overwrite it.");
     }
+    private bool Duel => owner.Pair?.Mode == "chess-vs";
     internal object Snapshot()
     {
         var career=owner.Profile.Chess;var g=career.Active;
         var p=g?.Position;
-        List<ChessMove> legal=playing&&g is {Result.Finished:false}&&p is {White:true}?ChessRules.Legal(p):[];
-        string claim=playing&&g is {Result.Finished:false}&&p is {White:true}?ChessRules.Claim(p,g.Keys):"";
+        List<ChessMove> legal=playing&&g is {Result.Finished:false}&&p is not null&&(Duel||p.White)?ChessRules.Legal(p):[];
+        string claim=playing&&g is {Result.Finished:false}&&p is not null&&(Duel||p.White)?ChessRules.Claim(p,g.Keys):"";
         var claimMoves=g is not null&&p is not null&&claim==""?legal.Where(m=>{
             var next=ChessRules.Apply(p,m);
             return ChessRules.Claim(next,[..g.Keys,ChessRules.Key(next)])!="";
         }).Select(m=>m.Uci).ToArray():[];
         return new {
-            Session=session,Revision=revision,Screen=playing?"game":"menu",
+            Duel,Session=session,Revision=revision,Screen=playing?"game":"menu",
             HasSaved=g is {Result.Finished:false},Difficulty=g?.Difficulty??"normal",
             PieceVariant=owner.Profile.EquippedChessPieceSetId,BoardVariant=owner.Profile.EquippedChessBoardId,
             Board=p is null?"":string.Concat(Enumerable.Range(0,64).Select(i=>p.Board[(i/8)*16+i%8])),
@@ -80,16 +81,16 @@ internal sealed class NativeChessSession
                 if(!playing||g is null||g.Result.Finished)return Reply(false,"no-game");
                 bool ok=false;
                 switch(action){
-                    case "chess.move":ok=g.Position.White&&uci is {Length:4 or 5}&&g.Play(uci);break;
+                    case "chess.move":ok=(Duel||g.Position.White)&&uci is {Length:4 or 5}&&g.Play(uci);break;
                     case "chess.ai":
-                        if(!g.Position.White){
+                        if(!Duel&&!g.Position.White){
                             var claim=ChessRules.Claim(g.Position,g.Keys);
                             if(claim!=""){g.Result=new("draw",claim);ok=true;}
                             else if(ChessAi.Choose(g.Position,g.Difficulty,g.Id.GetHashCode()^g.Moves.Count) is { } m)ok=g.Play(m.Uci);
                         }
                         break;
-                    case "chess.claim":ok=g.ClaimDraw(uci);break;
-                    case "chess.resign":ok=g.Resign();break;
+                    case "chess.claim":ok=g.ClaimDraw(uci, Duel);break;
+                    case "chess.resign":ok=g.Resign();if(ok&&Duel&&!g.Position.White)g.Result=new("win","resigned");break;
                 }
                 if(!ok)return Reply(false,"illegal");
                 career.Record();
@@ -99,6 +100,12 @@ internal sealed class NativeChessSession
             candidate.LoungeMastery=LoungeMastery.Reconcile(candidate.LoungeMastery,
                 new MasterySources(candidate,owner.Preferences.Memory.CompletedGames,owner.Preferences.WordSearch.CompletedGames,owner.Preferences.LoungePuzzles));
             owner.CommitLobbyAggregate(owner.Preferences with {Bankroll=owner.Bankroll},candidate);
+            if(owner.Pair is { } pair){
+                if(action=="chess.new")pair.Reset();
+                if(action=="chess.move")pair.Pass();
+                if(career.Active is {Result.Finished:true} ended)
+                    pair.Result=ended.Result.Kind switch {"win"=>Duel?"first":"won","loss"=>Duel?"second":"lost",_=>"draw"};
+            }
             playing=true;return Reply(true,"");
         }catch(JsonException){return null;}
     }

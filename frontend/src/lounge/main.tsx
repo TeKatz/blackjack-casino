@@ -1,3 +1,4 @@
+import {PairBar,usePair} from '../lobby/PairBar';
 import {LegionScreen} from './legion';
 import {BounceScreen} from './bounce';
 import {gameTitle} from '../gameIdentity';
@@ -126,6 +127,10 @@ const words = {
  version:'LOKAL · OFFLINE'},
 };
 function App() {
+ const pair=usePair();
+ const flippers=useMemo<[string,string]|undefined>(()=>pair?.mode==='pinball'?[pair.players[0].input,pair.players[1].input]:undefined,
+  [pair?.mode,pair?.players[0].input,pair?.players[1].input]);
+ const exitPinball=()=>flippers?sendLoungeCommand('lounge.close'):setPinballOpen(false);
  const [snapshot,setSnapshot]=useState<LoungeSnapshot|null>(null);
  const [singularityOpen,setSingularityOpen]=useState(false);
  const [billiardsOpen,setBilliardsOpen]=useState(false);
@@ -294,7 +299,7 @@ function App() {
  useEffect(()=>{if(!showingLegion)setLegionOwner(null);},[showingLegion]);
  const showingSingularity=singularityOpen&&!!singularityKey&&!snapshot?.boardOnly;
  const pinballKey=snapshot?.pinballProfileKey;
- const showingPinball=pinballOpen&&!!pinballKey&&!snapshot?.boardOnly;
+ const showingPinball=(pinballOpen||!!flippers)&&!!pinballKey&&!snapshot?.boardOnly;
  useEffect(()=>{if(!pinballKey||snapshot?.boardOnly)setPinballOpen(false);},[pinballKey,snapshot?.boardOnly]);
  const billiardsKey=snapshot?.billiardsProfileKey;
  const showingBilliards=billiardsOpen&&!!billiardsKey&&!snapshot?.boardOnly;
@@ -383,7 +388,7 @@ function App() {
      {masteryOpen&&showingOverview&&snapshot?.mastery&&<div className="mastery-header-balances"><span>{language==='de'?'Lifetime':'Lifetime'} <b>{snapshot.mastery.total.toLocaleString(language)} MP</b></span><span>{language==='de'?'Verfügbar':'Available'} <b>{snapshot.mastery.available.toLocaleString(language)} MP</b></span></div>}
      {masteryGain>0&&!showingOverview&&<span className="mastery-gain" role="status">✦ +{masteryGain.toLocaleString(language)} MP</span>}
      {showingBounce ? <button className="chill-exit" onClick={()=>setBounceProfile(null)}>← Chill Lounge</button>
-       : showingPinball ? <button className="chill-exit" onClick={()=>setPinballOpen(false)}>← Chill Lounge</button>
+       : showingPinball ? <button className="chill-exit" onClick={exitPinball}>← Chill Lounge</button>
        : showingBilliards ? <button className="chill-exit" onClick={()=>setBilliardsOpen(false)}>← Chill Lounge</button>
        : showingSingularity ? <button className="chill-exit" onClick={()=>setSingularityOpen(false)}>← Chill Lounge</button>
        : snapshot?.jewels ? <button className="chill-exit" disabled={jewelCommands.pending} onClick={()=>jewelCommands.send(snapshot.jewels?.screen==='game'?'jewels.menu':'jewels.exit')}>{snapshot.jewels.screen==='game'?(language==='de'?'← Raumauswahl':'← Room selection'):'← Chill Lounge'}</button>
@@ -441,7 +446,7 @@ function App() {
    </header>
    <div className="chill-content">
     {showingBounce&&bounceKey ? <BounceScreen key={bounceKey} owner={bounceKey} native={snapshot?.bounceFacts} points={snapshot?.mastery?.games.find(g=>g.id==='bounce')?.points??0} de={language==='de'} motion={snapshot?.animationsEnabled??true}/>
-      : showingPinball&&pinballKey ? <PinballScreen key={pinballKey} profileKey={pinballKey} nativeFacts={snapshot?.pinballFacts} masteryPoints={snapshot?.mastery?.games.find(g=>g.id==='pinball')?.points??0} language={language} soundEnabled={snapshot?.soundEnabled??true} animations={snapshot?.animationsEnabled??true} onExit={()=>setPinballOpen(false)}/>
+      : showingPinball&&pinballKey ? <PinballScreen key={pinballKey} profileKey={pinballKey} nativeFacts={snapshot?.pinballFacts} masteryPoints={snapshot?.mastery?.games.find(g=>g.id==='pinball')?.points??0} language={language} soundEnabled={snapshot?.soundEnabled??true} animations={snapshot?.animationsEnabled??true} teamInputs={flippers} onExit={exitPinball}/>
       : showingBilliards&&billiardsKey ? <BilliardsScreen key={billiardsKey} profileKey={billiardsKey} nativeFacts={snapshot?.billiardsFacts} masteryPoints={snapshot?.mastery?.games.find(g=>g.id==='billiards')?.points??0} language={language} animations={snapshot?.animationsEnabled??true} soundEnabled={snapshot?.soundEnabled??true} onExit={()=>setBilliardsOpen(false)}/>
       : showingSingularity&&singularityKey ? <SingularityScreen key={singularityKey} profileKey={singularityKey} language={language} animations={snapshot?.animationsEnabled??true}/>
       : snapshot?.jewels ? <JewelsScreen key={snapshot.jewels.session} state={snapshot.jewels} language={language} commands={jewelCommands} animations={snapshot.animationsEnabled}/>
@@ -521,4 +526,4 @@ function App() {
    {!snapshot && <div className="chill-loading" role="status">{t.loading}</div>}
  </main>;
 }
-createRoot(document.getElementById('root')!).render(<App/>);
+createRoot(document.getElementById('root')!).render(<><PairBar/><App/></>);

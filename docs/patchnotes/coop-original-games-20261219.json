@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "areas": ["lobby"],
+  "entries": [{
+    "category": "feature",
+    "title": "Local co-op in the original games",
+    "titleDe": "Lokaler Koop in den Originalspielen",
+    "description": "Play together with the original game menus, graphics and controls. Memory includes all illustrated decks and all five difficulty levels. The player bar shows whose turn it is. Free play keeps its own temporary progress until you return to the casino.",
+    "descriptionDe": "Spielt zu zweit mit den gewohnten Menüs und Grafiken. Memory bietet alle vier Decks und fünf Schwierigkeitsgrade. Die Spielerleiste zeigt, wer am Zug ist. Der separate Spielstand gilt bis zur Rückkehr ins Casino."
+  }]
+}

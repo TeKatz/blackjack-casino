@@ -29,6 +29,7 @@ internal sealed partial class NativeShellForm
 
     private void ShowHome()
     {
+        EndFreePlay();
         activeMode = null;
         DisposeBrowser();
         content.Controls.Clear();
@@ -119,7 +120,7 @@ internal sealed partial class NativeShellForm
     private void ReturnToHome()
     {
         if (closing || routeSwitchPending) return;
-        if (activeMode == "blackjack" && runtime.HandInProgress)
+        if (activeMode == "blackjack" && GameRuntime.HandInProgress)
         {
             status.Text = "Finish the Blackjack hand before returning to the lobby.";
             return;
@@ -136,7 +137,7 @@ internal sealed partial class NativeShellForm
 
     private void ReturnToHomeNow()
     {
-        if (activeMode == "blackjack" && runtime.HandInProgress)
+        if (activeMode == "blackjack" && GameRuntime.HandInProgress)
         {
             status.Text = "Finish the Blackjack hand before returning to the lobby.";
             return;
@@ -152,7 +153,7 @@ internal sealed partial class NativeShellForm
         }
         if (activeMode == "midnight-dice")
         {
-            runtime.CloseDice();
+            GameRuntime.CloseDice();
             diceEpoch = null;
         }
         if (activeMode == "midnight-manor")
@@ -163,7 +164,7 @@ internal sealed partial class NativeShellForm
             loungeTowerRefresh.Stop();
             loungeBoard?.Close();
             loungeBoard = null;
-            runtime.CloseLounge();
+            GameRuntime.CloseLounge();
         }
         if (activeMode == "casino-empire")
         {
@@ -184,7 +185,7 @@ internal sealed partial class NativeShellForm
             detachedEmpire.Activate();
             return;
         }
-        if (runtime.HandInProgress)
+        if (GameRuntime.HandInProgress)
         {
             status.Text = "Finish the current Blackjack hand first.";
             return;
@@ -327,7 +328,7 @@ internal sealed partial class NativeShellForm
             status.Text = "Manor journal recovery requires an application restart.";
             return;
         }
-        if (mode != "blackjack" && runtime.HandInProgress)
+        if (mode != "blackjack" && GameRuntime.HandInProgress)
         {
             status.Text = "Finish the Blackjack hand first.";
             return;
@@ -347,7 +348,7 @@ internal sealed partial class NativeShellForm
         }
         if (activeMode == "midnight-dice" && mode != "midnight-dice")
         {
-            runtime.CloseDice();
+            GameRuntime.CloseDice();
             diceEpoch = null;
         }
         if (activeMode == "midnight-manor" && mode != "midnight-manor")
@@ -358,7 +359,7 @@ internal sealed partial class NativeShellForm
             loungeTowerRefresh.Stop();
             loungeBoard?.Close();
             loungeBoard = null;
-            runtime.CloseLounge();
+            GameRuntime.CloseLounge();
         }
         if (activeMode == "casino-empire" && mode != "casino-empire")
         {
@@ -375,10 +376,14 @@ internal sealed partial class NativeShellForm
         if (mode == "midnight-dice")
         {
             NativeHostAudio.PrewarmDiceCues();
-            runtime.OpenDice();
+            GameRuntime.OpenDice();
         }
         if (mode == "casino-empire") runtime.OpenEmpire();
-        if (mode == "chill-lounge") runtime.OpenLounge();
+        if (mode == "chill-lounge")
+        {
+            GameRuntime.OpenLounge();
+            if (practice?.Pair?.LoungeGame is { } gameId) GameRuntime.OpenLoungeGame(gameId);
+        }
         if (mode == "midnight-manor")
         {
             try
@@ -395,7 +400,7 @@ internal sealed partial class NativeShellForm
         }
         DisposeBrowser();
         activeMode = mode;
-        hostAudio.Update(activeMode, runtime.Preferences);
+        hostAudio.Update(activeMode, GameRuntime.Preferences);
         listening = ready = browserFailed = false;
         browserStartupPhase = "initializing " + mode + " WebView2";
         blackjackEpoch = mode == "blackjack" ? new BlackjackModernSession() : null;
