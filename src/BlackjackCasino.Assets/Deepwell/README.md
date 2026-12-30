@@ -38,3 +38,7 @@ The six additional sheets come from the project’s original `Deepwell_Art_Pack_
 ## Industrial Expansion
 
 The seven original PNGs in [Industrial](Industrial/README.md) come from the verified user-supplied `Deepwell_Industrial_Art_Pack.zip` (16,478,080 bytes; SHA-256 `00616c3a2870d4187510c2fff55a9ef4136de82d54e434b62f0850ac8ae5dc51`). The supplied [atlas manifest](Industrial/atlas-manifest.json) is the source of runtime crops and base anchors. [Prompts](Industrial/PROMPTS.md) record the ImageGen provenance. The canonical PNGs retain their source bytes. The renderer softens low-alpha vegetation residue in memory and uses each grass pose at the same instance scale, anchored at its roots. The new title and lobby use dedicated paintings. The original bird and mountain silhouette remain the surface backdrop.
+
+## The Depths & UX Overhaul
+
+The five original PNGs in [Depths](Depths/README.md) come from the verified user-supplied `Deepwell_The_Depths_Art_Pack.zip` (12,280,613 bytes, SHA-256 `4701e2d5322325a0961eecdabdc1a0b526643813519bc62622324f98be68c11a`). The [atlas manifest](Depths/atlas-manifest.json) supplies the nonuniform regions and anchors for the laboratory, pylon, paired core states, modules and new strata. The menu runtime crops the supplied wordmark and three plaque regions. Nine-slice scaling preserves plaque corners and the labels remain accessible text. The [prompts](Depths/PROMPTS.md) document the original artwork. The previous scene paintings and atlases retain their source bytes.

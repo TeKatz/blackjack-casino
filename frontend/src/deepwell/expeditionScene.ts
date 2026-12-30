@@ -1,6 +1,7 @@
 import {Container, Graphics, ImageSource, Rectangle, Sprite, Texture} from 'pixi.js';
 import type {Frame} from './art';
 import {birdFrames, climbFrames, drillEffects, drillFrames, stationFrames, vegetationFrames} from './expeditionArt';
+import {depthRegion} from './depthArt';
 import {industrialBuildings,industrialRegion} from './industrialArt';
 import type {Catalog, Run} from './protocol';
 
@@ -39,7 +40,7 @@ export class ExpeditionScene {
   private sparks = new Graphics();
 
   constructor(private catalog: Catalog, sources: ImageSource[]) {
-    const [bird, climb, drill, plant, station, buildings, newPlants] = sources;
+    const [bird, climb, drill, plant, station, buildings, newPlants, depthStructures] = sources;
     this.birds = birdFrames.map(frame => cropTexture(bird, frame));
     this.bird = new Sprite(this.birds[0]);
     this.bird.anchor.set(.63,.62);
@@ -96,9 +97,10 @@ export class ExpeditionScene {
     this.workshop.anchor.set(...studio.anchor);
     this.pylon = this.sprite(charger,17.1*MINE_CELL,0,67,this.stations);
     for (const [slot,depot] of catalog.depots.entries()) {
-      const base = industrialRegion('buildings.png',industrialBuildings[`depot${slot}`]);
-      const fixed = industrialRegion('buildings.png',industrialBuildings[`depot${slot}ready`]);
-      const ruined = cropTexture(buildings,base.frame), restored = cropTexture(buildings,fixed.frame);
+      const base = slot === 3 ? depthRegion('depths-structures.png','lab_ruined') : industrialRegion('buildings.png',industrialBuildings[`depot${slot}`]);
+      const fixed = slot === 3 ? depthRegion('depths-structures.png','lab_repaired') : industrialRegion('buildings.png',industrialBuildings[`depot${slot}ready`]);
+      const source = slot === 3 ? depthStructures : buildings;
+      const ruined = cropTexture(source,base.frame), restored = cropTexture(source,fixed.frame);
       this.depotArt.push([ruined,restored]);
       this.depotAnchors.push([base.anchor,fixed.anchor]);
       const x = (depot.x-1)*MINE_CELL, y = (depot.y+1)*MINE_CELL;
@@ -108,7 +110,10 @@ export class ExpeditionScene {
       const stationBody = this.sprite(ruined,(depot.x+.5)*MINE_CELL,y,96,this.stations);
       stationBody.anchor.set(...base.anchor);
       this.depotSprites.push(stationBody);
-      this.depotPylons.push(this.sprite(charger,(depot.x+1.65)*MINE_CELL,y,62,this.stations));
+      const thermal = depthRegion('depths-structures.png','thermal_charger');
+      const pylon = this.sprite(slot === 3 ? cropTexture(depthStructures,thermal.frame) : charger,(depot.x+1.65)*MINE_CELL,y,62,this.stations);
+      if (slot === 3) pylon.anchor.set(...thermal.anchor);
+      this.depotPylons.push(pylon);
     }
 
     this.beam = new Sprite(this.effects[1]);
@@ -236,7 +241,9 @@ export class ExpeditionScene {
     this.beam.position.set(emitter.x,emitter.y);
     this.beam.rotation = Math.atan2(dy,dx);
     this.beam.width = distance;
-    this.beam.height = motion ? 8 + Math.sin(now / 40) * 2.3 : 8;
+    this.beam.tint = run.depths.focus ? 0x92fff3 : 0xffffff;
+    this.impact.tint = run.depths.focus ? 0xaaffdf : 0xffffff;
+    this.beam.height = (run.depths.focus ? 11 : 8) + (motion ? Math.sin(now/40)*2.3 : 0);
     this.impact.position.set(tx,ty);
     this.impact.scale.set(motion ? .105 + Math.sin(now / 57) * .02 : .105);
     this.impact.alpha = .84;

@@ -28,6 +28,7 @@ public sealed partial class DeepwellMine
     {
         "nickel" => Industry.FoundNickel,
         "quartz" => Industry.FoundQuartz,
+        "crystal" => Depths.FoundCrystal,
         "fuel" => Expedition.HasRestored(2),
         _ => id is "copper" or "iron"
     };
@@ -197,7 +198,7 @@ public sealed partial class DeepwellMine
     {
         Load = GeneratedPower = BufferFlow = 0;
         missingPower.Clear();
-        unusedSolar = Power;
+        unusedSolar = Power + GeothermalPower;
         unusedFuelPower = Industry.Has("generator") && Industry.GeneratorOn
             && FuelAvailable ? DeepwellIndustrial.GeneratorPower : 0;
     }
@@ -257,6 +258,7 @@ public sealed partial class DeepwellMine
             }
         }
 
+        RunCore();
         if (GeneratedPower > 0)
         {
             State.Industry = Industry with { FuelTicks = Industry.FuelTicks - 1, Generated = true };
@@ -307,6 +309,8 @@ public sealed partial class DeepwellMine
     private void Produce(DeepwellRecipe recipe)
     {
         Add(State.Warehouse,recipe.Output,1);
+        State.Depths = Depths with { Production = Depths.Production < long.MaxValue ? Depths.Production + 1 : long.MaxValue,
+            CrystalBatches = recipe.Id == "crystal" && Depths.CrystalBatches < int.MaxValue ? Depths.CrystalBatches + 1 : Depths.CrystalBatches };
         State.Progress = (State.Progress ?? new()) with { Produced = true };
         Commit("produced",recipe.Output,1);
     }

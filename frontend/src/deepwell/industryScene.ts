@@ -87,7 +87,7 @@ export class IndustryScene {
       }
     }
     for (const [id,terminal] of this.terminals) {
-      const stop = id === 'upper' ? 0 : id === 'lower' ? 1 : id === 'oil' ? 2 : -1;
+      const stop = id === 'upper' ? 0 : id === 'lower' ? 1 : id === 'oil' ? 2 : id === 'lab' ? 3 : -1;
       terminal.visible = industry.works && visible(terminal) && (stop < 0 || (run.expedition.restored & (1<<stop)) !== 0);
       terminal.tint = run.nearbyLift === id ? 0xffe9c1 : 0xceccc0;
     }

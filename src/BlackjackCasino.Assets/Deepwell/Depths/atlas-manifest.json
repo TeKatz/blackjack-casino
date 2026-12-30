@@ -1,0 +1,435 @@
+{
+  "depths-structures.png": {
+    "width": 1536,
+    "height": 1024,
+    "regions": {
+      "lab_ruined": {
+        "rect": [
+          0,
+          0,
+          550,
+          499
+        ],
+        "opaque_bounds": [
+          15,
+          99,
+          533,
+          346
+        ],
+        "base_anchor_px": [
+          274,
+          444
+        ]
+      },
+      "lab_repaired": {
+        "rect": [
+          550,
+          0,
+          567,
+          499
+        ],
+        "opaque_bounds": [
+          564,
+          101,
+          551,
+          345
+        ],
+        "base_anchor_px": [
+          829,
+          445
+        ]
+      },
+      "thermal_charger": {
+        "rect": [
+          1117,
+          0,
+          419,
+          499
+        ],
+        "opaque_bounds": [
+          1190,
+          17,
+          308,
+          431
+        ],
+        "base_anchor_px": [
+          1343,
+          447
+        ]
+      },
+      "core_inactive": {
+        "rect": [
+          0,
+          499,
+          518,
+          525
+        ],
+        "opaque_bounds": [
+          16,
+          502,
+          500,
+          429
+        ],
+        "base_anchor_px": [
+          264,
+          930
+        ]
+      },
+      "core_active": {
+        "rect": [
+          518,
+          499,
+          510,
+          525
+        ],
+        "opaque_bounds": [
+          532,
+          502,
+          494,
+          429
+        ],
+        "base_anchor_px": [
+          778,
+          930
+        ]
+      },
+      "geothermal_distributor": {
+        "rect": [
+          1028,
+          499,
+          508,
+          525
+        ],
+        "opaque_bounds": [
+          1058,
+          524,
+          462,
+          407
+        ],
+        "base_anchor_px": [
+          1286,
+          930
+        ]
+      }
+    },
+    "sha256": "652f6ea9e68764ca923c23c743e8e47da0f60eda44787221f853d104bd25dcaa"
+  },
+  "depths-items.png": {
+    "width": 1448,
+    "height": 1086,
+    "regions": {
+      "deep_crystal": {
+        "rect": [
+          0,
+          0,
+          482,
+          361
+        ],
+        "opaque_bounds": [
+          76,
+          7,
+          357,
+          345
+        ],
+        "base_anchor_px": [
+          216,
+          351
+        ]
+      },
+      "thermal_ore": {
+        "rect": [
+          482,
+          0,
+          483,
+          361
+        ],
+        "opaque_bounds": [
+          533,
+          22,
+          385,
+          320
+        ],
+        "base_anchor_px": [
+          690,
+          341
+        ]
+      },
+      "refined_crystal": {
+        "rect": [
+          965,
+          0,
+          483,
+          361
+        ],
+        "opaque_bounds": [
+          1024,
+          50,
+          377,
+          278
+        ],
+        "base_anchor_px": [
+          1123,
+          327
+        ]
+      },
+      "thermal_ceramic": {
+        "rect": [
+          0,
+          361,
+          482,
+          330
+        ],
+        "opaque_bounds": [
+          50,
+          387,
+          411,
+          279
+        ],
+        "base_anchor_px": [
+          159,
+          665
+        ]
+      },
+      "thermal_lens": {
+        "rect": [
+          482,
+          361,
+          483,
+          330
+        ],
+        "opaque_bounds": [
+          523,
+          369,
+          390,
+          287
+        ],
+        "base_anchor_px": [
+          695,
+          655
+        ]
+      },
+      "laser_focus_ii": {
+        "rect": [
+          965,
+          361,
+          483,
+          330
+        ],
+        "opaque_bounds": [
+          999,
+          371,
+          400,
+          302
+        ],
+        "base_anchor_px": [
+          1211,
+          672
+        ]
+      },
+      "energy_distributor_module": {
+        "rect": [
+          0,
+          691,
+          482,
+          395
+        ],
+        "opaque_bounds": [
+          46,
+          705,
+          389,
+          348
+        ],
+        "base_anchor_px": [
+          270,
+          1052
+        ]
+      },
+      "resonance_focus_module": {
+        "rect": [
+          482,
+          691,
+          483,
+          395
+        ],
+        "opaque_bounds": [
+          560,
+          694,
+          325,
+          356
+        ],
+        "base_anchor_px": [
+          723,
+          1049
+        ]
+      },
+      "cooling_module": {
+        "rect": [
+          965,
+          691,
+          483,
+          395
+        ],
+        "opaque_bounds": [
+          1018,
+          720,
+          381,
+          334
+        ],
+        "base_anchor_px": [
+          1262,
+          1053
+        ]
+      }
+    },
+    "sha256": "9724e1404c2e4c54c4df5bc14e46348f717cef2de2ac245cfa51621e47a7fb0e"
+  },
+  "depths-terrain.png": {
+    "width": 1536,
+    "height": 1024,
+    "regions": {
+      "deep_hard_rock": {
+        "rect": [
+          0,
+          0,
+          512,
+          512
+        ]
+      },
+      "deep_crystal_vein": {
+        "rect": [
+          512,
+          0,
+          512,
+          512
+        ]
+      },
+      "thermal_ore_vein": {
+        "rect": [
+          1024,
+          0,
+          512,
+          512
+        ]
+      },
+      "crystal_cave_backdrop": {
+        "rect": [
+          0,
+          512,
+          512,
+          512
+        ]
+      },
+      "thermal_cave_backdrop": {
+        "rect": [
+          512,
+          512,
+          512,
+          512
+        ]
+      },
+      "core_cave_backdrop": {
+        "rect": [
+          1024,
+          512,
+          512,
+          512
+        ]
+      }
+    },
+    "sha256": "b940b17b4849c859ce57cc10be4a42c7fb165a58c262b64af42b5ddc4fc7e692"
+  },
+  "depths-ui.png": {
+    "width": 2172,
+    "height": 724,
+    "regions": {
+      "title_wordmark": {
+        "rect": [
+          0,
+          0,
+          2172,
+          495
+        ],
+        "opaque_bounds": [
+          163,
+          6,
+          1836,
+          465
+        ],
+        "base_anchor_px": [
+          1079,
+          470
+        ]
+      },
+      "button_primary": {
+        "rect": [
+          0,
+          495,
+          723,
+          229
+        ],
+        "opaque_bounds": [
+          38,
+          521,
+          651,
+          178
+        ],
+        "base_anchor_px": [
+          363,
+          698
+        ]
+      },
+      "button_secondary": {
+        "rect": [
+          723,
+          495,
+          724,
+          229
+        ],
+        "opaque_bounds": [
+          755,
+          524,
+          661,
+          174
+        ],
+        "base_anchor_px": [
+          1086,
+          697
+        ]
+      },
+      "button_focus": {
+        "rect": [
+          1447,
+          495,
+          725,
+          229
+        ],
+        "opaque_bounds": [
+          1482,
+          520,
+          653,
+          179
+        ],
+        "base_anchor_px": [
+          1808,
+          698
+        ]
+      }
+    },
+    "sha256": "0da4225df712c962dc7b311cc05533abf7149ca57c81f8e65ee7b2a35775112b"
+  },
+  "depths-finale.png": {
+    "width": 1672,
+    "height": 941,
+    "regions": {
+      "art": {
+        "rect": [
+          0,
+          0,
+          1672,
+          941
+        ]
+      }
+    },
+    "sha256": "4fa3c76eebb1d6e270ffe9fe5ff4dd00f0e029783693ba5d9c2d4bc142579b98"
+  }
+}

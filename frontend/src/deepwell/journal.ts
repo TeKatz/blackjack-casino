@@ -66,8 +66,28 @@ const journal: Record<Goal, {en: Entry; de: Entry}> = {
     de:['Betreibe den Ölgenerator unter Last','Bring einen Eisenbarren, eine Wicklung und 45 dw zum Generator. Fülle den Tank und starte einen Verbraucher bei zu wenig Solarstrom.']},
   'ride-lift':{en:['Ride the shaft lift','Use a lift terminal and choose a previously connected destination. The active lift needs 3 kW.'],
     de:['Fahre mit dem Schachtlift','Wähle am Liftterminal ein erschlossenes Ziel. Der fahrende Lift benötigt 3 kW.']},
-  complete: {en: ['Industrial expedition complete', 'The works and oil depot are operational. Your mine stays open for exploration.'],
-    de: ['Industrieexpedition abgeschlossen', 'Förderwerk und Ölstation sind in Betrieb. Die Mine bleibt für weitere Erkundung offen.']},
+  'focus-ii':{en:['Craft Laser Focus II','Restore the works and oil depot and install a generator. At a workshop use two alloy plates, two insulated cables and one power cell.'],
+    de:['Baue Laserfokus II','Repariere Förderwerk und Ölstation und installiere einen Generator. An der Werkbank benötigst du zwei Legierungsplatten, zwei isolierte Kabel und eine Akkuzelle.']},
+  'deep-crystal':{en:['Enter the Crystal Ravine','Equip the drill and open the hard seam beneath the oil shaft at 196 m. The first turquoise veins are beside the shaft.'],
+    de:['Erschließe die Kristallschlucht','Rüste den Bohrer aus und öffne die Hartgesteinssperre unter dem Ölschacht bei 196 m. Die ersten türkisfarbenen Adern liegen am Schacht.']},
+  'refine-crystal':{en:['Refine two crystals','Use the separator at the haulage works. Each batch takes two Deep Crystal, 12 seconds and 4 kW.'],
+    de:['Veredle zwei Kristalle','Nutze den Aufbereiter im Förderwerk. Jede Charge benötigt zwei Tiefenkristalle, 12 Sekunden und 4 kW.']},
+  'repair-lab':{en:['Restore the Depths Laboratory','Take the west gallery at 232 m. Bring two plates, three insulators, a cell and two refined crystals.'],
+    de:['Repariere das Tiefenlabor','Biege bei 232 m nach Westen ab. Bring zwei Legierungsplatten, drei Isolatoren, eine Akkuzelle und zwei veredelte Kristalle.']},
+  'thermal-ore':{en:['Sample the Thermal Zone','Open the seam below the lab at 241 m. Collect warm ore beside the main shaft.'],
+    de:['Fördere Thermal­erz','Öffne die Sperre unter dem Labor bei 241 m. Sammle das warme Erz am Hauptschacht.']},
+  'thermal-lens':{en:['Recover the Thermal Lens','Enter the west chamber near 268 m. The lens is a unique find and needs no backpack slot.'],
+    de:['Birg die Thermallinse','Betritt die Westkammer bei etwa 268 m. Die Linse ist ein einmaliger Fund und braucht keinen Rucksackplatz.']},
+  'core-distributor':{en:['Install the energy distributor','Reach the core chamber east of the shaft at 285 m and fit the distributor at the core.'],
+    de:['Setze den Energieverteiler ein','Geh bei 285 m östlich des Schachts in die Kernkammer und setze den Verteiler am Kern ein.']},
+  'core-resonance':{en:['Install the resonance focus','Bring two refined crystals and the recovered Thermal Lens to the core.'],
+    de:['Setze den Resonanzfokus ein','Bring zwei veredelte Kristalle und die geborgene Thermallinse zum Kern.']},
+  'core-cooling':{en:['Install the cooling module','At a workshop make two ceramic from four thermal ore and two insulators. Fit them with one plate at the core.'],
+    de:['Setze das Kühlmodul ein','Fertige an der Werkbank aus vier Thermalerz und zwei Isolatoren zwei Keramikteile. Setze sie mit einer Platte am Kern ein.']},
+  'core-start':{en:['Bring the core online','At the core free up 6 kW for three seconds. Pause other machines if needed. Two solar panels are enough.'],
+    de:['Aktiviere den Kern','Halte am Kern drei Sekunden lang 6 kW frei. Pausiere bei Bedarf andere Maschinen. Zwei Solarmodule genügen.']},
+  complete: {en: ['Lantern Ridge expedition complete','The geothermal core supplies 24 kW. Continue exploring your mine.'],
+    de: ['Laternenkamm-Expedition abgeschlossen','Der Geothermiekern liefert 24 kW. Du kannst deine Mine weiter erkunden.']},
 };
 
 export function journalEntry(id: Goal, language: Language, bindings: Bindings = defaults) {
@@ -78,12 +98,13 @@ export function journalEntry(id: Goal, language: Language, bindings: Bindings = 
 export function currentGoal(run: Run, catalog: Catalog, language: Language, bindings: Bindings) {
   const [title, help] = journalEntry(run.goal, language, bindings);
   const count = goalIds.indexOf(run.goal);
-  const progress = run.goal === 'power' ? `${run.power} / 6 kW`
+  const progress = run.goal === 'core-start' && run.depths.starting ? `${(run.depths.activationTicks/catalog.ticksPerSecond).toFixed(1)} / ${catalog.coreDuration/catalog.ticksPerSecond} s`
+    : run.goal === 'power' ? `${run.power} / 6 kW`
     : run.goal === 'depth' ? `${run.maxDepth} / ${catalog.lowerCavernDepth} m`
     : run.goal === 'gear' ? `${run.credits} / ${catalog.pickPrices[0]} dw`
     : run.goal === 'solar' ? `${run.credits} / ${catalog.solarPrice} dw`
     : run.goal === 'furnace' ? `${run.credits} / ${catalog.furnacePrice} dw` : '';
-  const fraction = run.goal === 'power' ? run.power / 6
+  const fraction = run.goal === 'core-start' ? run.depths.activationTicks/catalog.coreDuration : run.goal === 'power' ? run.power / 6
     : run.goal === 'depth' ? run.maxDepth / catalog.lowerCavernDepth
     : run.goal === 'gear' ? run.credits / catalog.pickPrices[0]
     : run.goal === 'solar' ? run.credits / catalog.solarPrice

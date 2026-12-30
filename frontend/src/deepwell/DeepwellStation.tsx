@@ -1,6 +1,7 @@
-import {useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {DeepwellIcon, Parts, partsAvailable, Workshop} from './DeepwellWorkshop';
 import {IndustrialPanel,depotIcons} from './IndustrialPanel';
+import {CorePanel,GoalBadge,NewBadge} from './DepthsPanels';
 import {Equipment, Storage, Trade} from './DeepwellStock';
 import type {StationPageProps} from './DeepwellStock';
 import type {Site} from './renderMine';
@@ -16,14 +17,14 @@ export function DeepwellStation({catalog, run, language, send, close, site}: Sta
   const depot = typeof site === 'string' && site.startsWith('depot') ? Number(site.slice(5)) : -1;
   const plant = typeof site === 'string' && site.startsWith('plant:') ? site.slice(6) : site === 'lift' ? 'lift' : null;
   const restored = depot >= 0 && (run.expedition.restored & (1 << depot)) !== 0;
-  const name = plant ? itemName(plant,language) : site === 'shop' ? t('Trading post', 'Handelshaus') : site === 'furnace' ? itemName('furnace', language)
+  const name = site === 'core' ? itemName('core',language) : plant ? itemName(plant,language) : site === 'shop' ? t('Trading post', 'Handelshaus') : site === 'furnace' ? itemName('furnace', language)
     : site === 'workshop' ? t('Workshop', 'Werkbank')
-    : depot >= 0 ? depot === 0 ? t('Old supply station', 'Alte Versorgungsstation') : depot === 1 ? t('Lower station', 'Tiefenstation') : itemName('oilDepot',language)
+    : depot >= 0 ? depot === 0 ? t('Old supply station', 'Alte Versorgungsstation') : depot === 1 ? t('Lower station', 'Tiefenstation') : depot === 2 ? itemName('oilDepot',language) : itemName('lab',language)
     : `${t('Solar bay', 'Solarplatz')} ${Number(site) + 1}`;
   const art = plant ?? (typeof site === 'number' ? 'solar' : depot >= 0 ? depotIcons(depot,restored) : site);
   const status = site === 'shop' ? `${run.credits} dw` : depot >= 0
     ? restored ? t('Local charging active', 'Ladesäule vor Ort aktiv') : t('Repairs needed', 'Reparatur erforderlich')
-    : `${run.power} kW ${t('on grid', 'im Netz')}`;
+    :  `${run.power + run.geothermalPower} kW ${t('on grid', 'im Netz')}`;
   const [selection,setSelection] = useState<Tab>('trade');
   const services = site === 'shop' || restored;
   const gear = !['walk','dig','rope','trade'].includes(run.goal) || run.pick + run.winch + run.packLevel + run.storageLevel > 0;
@@ -38,6 +39,19 @@ export function DeepwellStation({catalog, run, language, send, close, site}: Sta
   if (run.workshopUnlocked) tabs.push({id:'supply',label:t('Material orders','Materialbestellungen'),icon:'copper'});
 
   const activeTab = tabs.some(tab => tab.id === selection) ? selection : 'trade';
+  const scroll = useRef<HTMLDivElement>(null);
+  const offsets = useRef<Record<string,number>>({});
+  const pageKey = services ? activeTab : String(site);
+  const tabNotices:Partial<Record<Tab,string[]>> = {equipment:['gear','works'],infrastructure:['infrastructure'],workshop:['workshop','focus']};
+  useLayoutEffect(()=>{
+    if (scroll.current) scroll.current.scrollTop = offsets.current[pageKey] ?? 0;
+  },[pageKey]);
+  useEffect(()=>{
+    const ids = services ? tabNotices[activeTab] ?? []
+      : site === 'furnace' ? ['furnace'] : site === 'workshop' ? ['workshop','focus']
+      : site === 'depot3' ? ['lab'] : site === 'plant:works' ? ['industry'] : [];
+    ids.filter(id=>run.unseenUnlocks.includes(id)).forEach(id=>send({command:'unlock-open',item:id}));
+  },[pageKey]);
   const props = {catalog,run,language,send};
   return <section className="dw-dialog dw-station" data-deepwell-site={site} role="dialog" aria-modal="true" aria-labelledby="dw-station-title">
     <header className="dw-station-head">
@@ -47,10 +61,12 @@ export function DeepwellStation({catalog, run, language, send, close, site}: Sta
     </header>
     <nav className="dw-tabs" aria-label={t('Station services','Stationsangebote')}>
       {services && tabs.map(tab => <button type="button" key={tab.id} aria-pressed={activeTab === tab.id}
-        data-station-tab={tab.id} onClick={() => setSelection(tab.id)}><MaterialIcon id={tab.icon}/>{tab.label}</button>)}
+        data-station-tab={tab.id} onClick={() => setSelection(tab.id)}><MaterialIcon id={tab.icon}/>{tab.label}<NewBadge run={run} ids={tabNotices[tab.id] ?? []} language={language}/></button>)}
     </nav>
-    <div className="dw-scroll" key={services ? activeTab : String(site)}><div className="dw-tab-page">
-      {plant ? <IndustrialPanel {...props} id={plant} close={close}/>
+    <div className="dw-scroll" tabIndex={0} ref={scroll} onScroll={event=>{offsets.current[pageKey] = event.currentTarget.scrollTop;}}>
+      <div className="dw-tab-page" key={pageKey}>
+      {site === 'core' ? <CorePanel {...props}/>
+        : plant ? <IndustrialPanel {...props} id={plant} close={close}/>
         : services ? activeTab === 'trade' ? <Trade {...props}/>
         : activeTab === 'storage' ? <Storage {...props}/>
         : activeTab === 'equipment' ? <Equipment {...props}/>
@@ -62,6 +78,8 @@ export function DeepwellStation({catalog, run, language, send, close, site}: Sta
       : <>
         <p>{t('Bring these materials to restore local charging, supplies, and the rescue point.','Bringe diese Materialien, um Laden, Versorgung und Rückkehr vor Ort wiederherzustellen.')}</p>
         <Parts run={run} cost={catalog.depots[depot].repair} language={language}/>
+        {depot === 3 && <p>{t('Restoring the lab opens the Thermal Zone and its workshop projects.',
+          'Die Laborreparatur öffnet die Thermalzone und ihre Werkstattprojekte.')}</p>}
         {depot === 2 && !run.industry.works && <p>{t('Repair the haulage works first.','Repariere zuerst das Förderwerk.')}</p>}
         <button type="button" className="dw-primary" disabled={depot === 2 && !run.industry.works || !partsAvailable(run,catalog.depots[depot].repair)}
           onClick={() => send({command:'repair',slot:depot})}>{t('Restore supply station','Versorgungsstation reparieren')}</button>
@@ -78,6 +96,7 @@ function OreOrders({run,language,send}: ServiceProps) {
   return <div className="dw-gear">{Object.entries(run.industry.insurance).map(([id,price]) => {
     return <article className="dw-upgrade" key={id}>
       <div className="dw-part-title"><MaterialIcon id={id}/><h3>{itemName(id,language)}</h3></div>
+      <GoalBadge run={run} id={id} language={language}/>
       <p>{t('Delivered to the backpack.','Wird in den Rucksack geliefert.')}</p>
       <button type="button" disabled={run.credits < price || free === 0}
         onClick={() => send({command:'supply',item:id})}>{t('Buy one','Ein Stück kaufen')} · {price} dw</button>
@@ -137,6 +156,7 @@ function Smelter({catalog, run, language, send}: ServiceProps) {
       return <article className="dw-recipe" key={recipe.id}>
         <div className="dw-recipe-flow"><MaterialIcon id={recipe.input} /><span>→</span><MaterialIcon id={recipe.output} /></div>
         <h3>{recipe.quantity} × {itemName(recipe.input, language)} → {itemName(recipe.output, language)}</h3>
+        <GoalBadge run={run} id={recipe.input} language={language}/>
         <small>{recipe.power} kW · {recipe.ticks / catalog.ticksPerSecond} s · {stock} {t('in stock', 'im Bestand')}</small>
         {short && <p>{t('Missing', 'Fehlt')} {recipe.quantity - stock} × {itemName(recipe.input, language)}</p>}
         {run.power < recipe.power && <p>{t('Needs more power to run.', 'Benötigt mehr Strom zum Schmelzen.')}</p>}

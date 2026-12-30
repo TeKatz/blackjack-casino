@@ -1,4 +1,5 @@
 import {DeepwellIcon} from './DeepwellWorkshop';
+import {GoalChecklist,goalIcon} from './DepthsPanels';
 import {currentGoal, journalEntry} from './journal';
 import {goalIds} from './protocol';
 import type {Catalog, Goal, Language, Run} from './protocol';
@@ -10,7 +11,9 @@ const phases = [
   {en:'The old galleries', de:'Die alten Stollen', icon:'heart', goals:goalIds.slice(12,16)},
   {en:'Into bedrock', de:'Bis ins Grundgestein', icon:'survey', goals:goalIds.slice(16,23)},
   {en:'The haulage works',de:'Das Förderwerk',icon:'works',goals:goalIds.slice(23,31)},
-  {en:'The oil field',de:'Das Ölfeld',icon:'depot2ready',goals:goalIds.slice(31,-1)},
+  {en:'The oil field',de:'Das Ölfeld',icon:'depot2ready',goals:goalIds.slice(31,36)},
+  {en:'The crystal ravine',de:'Die Kristallschlucht',icon:'deepCrystal',goals:goalIds.slice(36,40)},
+  {en:'The geothermal chamber',de:'Die Geothermiekammer',icon:'core',goals:goalIds.slice(40,-1)},
 ] as const;
 
 export function ExpeditionJournal({run,catalog,language,bindings}: {
@@ -25,10 +28,10 @@ export function ExpeditionJournal({run,catalog,language,bindings}: {
     <article className="dw-book-hero">
       <div>
         <small>{t('Current objective','Aktuelles Ziel')}</small>
-        <h3>{task.title}</h3><p>{task.help}</p>
+        <h3>{task.title}</h3><p>{task.help}</p><GoalChecklist run={run} language={language}/>
         {task.progress && <div className="dw-book-progress"><progress value={task.fraction} max={1} aria-label={task.title}/><strong>{task.progress}</strong></div>}
       </div>
-      <DeepwellIcon id={phases.find(phase => phase.goals.includes(run.goal))?.icon ?? 'survey'} />
+      <DeepwellIcon id={goalIcon(run.goal)} />
     </article>
     {remaining.length > 0 && <section className="dw-next">
       <h3>{t('Next on the route','Als Nächstes auf der Route')}</h3>

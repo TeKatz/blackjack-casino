@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "deepwell"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "The Depths",
+      "titleDe": "Die Tiefen",
+      "description": "Build Focus II to open the crystal gorge, restore the deep laboratory and explore the thermal zone. Install three modules to start the geothermal core and finish the expedition.",
+      "descriptionDe": "Baue Fokus II, öffne die Kristallschlucht und restauriere das Tiefenlabor. Erkunde die Thermalzone und installiere drei Module, um den Geothermiekern zu starten und die Expedition abzuschließen."
+    },
+    {
+      "category": "improvement",
+      "title": "Expedition interface",
+      "titleDe": "Expeditionsoberfläche",
+      "description": "Painted menu plaques, an illustrated title, a detailed Continue card and a live objective checklist show where to go next. Unlock cards mark new stations, recipes and equipment.",
+      "descriptionDe": "Gemalte Menüschilder, ein illustrierter Titel, eine detaillierte Fortsetzen-Karte und eine aktuelle Zielliste geben Orientierung. Freischaltkarten markieren neue Stationen, Rezepte und Ausrüstung."
+    },
+    {
+      "category": "feature",
+      "title": "Manual rope tool",
+      "titleDe": "Manueller Seilmodus",
+      "description": "Place or retract a reachable rope segment directly with the cursor. The preview shows a valid position or explains why it is blocked. The automatic winch remains available.",
+      "descriptionDe": "Lege erreichbare Seilsegmente mit dem Cursor aus oder ziehe sie ein. Die Vorschau zeigt, ob und warum eine Stelle blockiert ist. Die Windenautomatik bleibt verfügbar."
+    }
+  ]
+}

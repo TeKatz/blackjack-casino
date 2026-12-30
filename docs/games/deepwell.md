@@ -1,6 +1,6 @@
 # Deepwell
 
-Lobby → Relaxed → Deepwell opens Lantern Ridge, a persistent offline mine. The world is 32 columns wide and scrolls vertically through 195 rows. The opening seams, slate caverns and Lantern Heart keep their original coordinates. Below them, a basalt fault leads into granite galleries and then through obsidian and dense bedrock to the violet survey relic.
+Lobby → Relaxed → Deepwell opens Lantern Ridge, a persistent offline mine. The world is 32 columns wide and scrolls vertically through 288 rows. The opening seams, slate caverns and Lantern Heart keep their original coordinates. Below them, a basalt fault leads into granite galleries and then through obsidian and dense bedrock to the violet survey relic.
 
 ## First trip and the journal
 
@@ -50,8 +50,34 @@ Repair the oil depot with two alloy plates, two insulated cables, a power cell a
 
 Charging gets power before the lift, then production. Each solar panel supplies 3 kW. A buffer costing 48 dw, a cell and an insulated cable stores 120 kW·s of surplus and charges or discharges at up to 3 kW. It covers demand before fuel is burned. Grid activity, fuel, buffer, queue inputs and lift progress persist across saves. Production and travel stop when the game is paused or closed.
 
+## The Depths
+
+The original 195 rows keep their coordinate and material layout. The fixed crystal gorge occupies rows 195–239; the thermal zone occupies 240–287. The hard seam under the oil field requires Focus II. Craft Focus II in a workshop after repairing the works and oil depot and installing the generator. A fuel canister or a running generator is unnecessary. Bring two alloy plates, two insulated cables and one power cell. Focus II preserves the existing laser upgrades and Lantern Heart bonus, strengthens the drill against the new rock and adds 48 m of rope at the oil-depot anchor.
+
+The ore separator refines two Deep Crystal into one Refined Crystal in 12 seconds at 4 kW. The laboratory west of the shaft at row 231 needs two alloy plates, three insulators, one power cell and two Refined Crystal. Restoring it activates trade, crafting storage, a workshop, a charger and 40 m of rope. Its lift stop requires a continuous open route. Repair opens the thermal zone. The new optional backpack holds 48 units for 410 dw and the new crafting storage holds 120 for 440 dw.
+
+Thermal Ore and Deep Crystal sell raw for 28 and 35 dw. After finding each ore you can buy replacements for 45 and 55 dw, respectively. Refined Crystal sells for 94 dw. Thermal Ceramic uses two Thermal Ore and one insulator and sells for 106 dw. Recover the unique Thermal Lens from the side chamber at row 267. It is recorded directly in the expedition, including when the backpack is full.
+
+### The geothermal core
+
+Complete the three projects at the core near the bottom of the thermal zone.
+
+| Module | Ingredients |
+| --- | --- |
+| Energy distributor | 2 insulated cables, 1 power cell, 1 alloy plate |
+| Resonance focus | 2 Refined Crystal and the recovered Thermal Lens |
+| Cooling module | 2 Thermal Ceramic and 1 alloy plate |
+
+With all three installed, activate the core locally. Activation needs 6 kW available for three seconds. Two solar panels suffice when other loads are paused. If the grid falls short, the activation holds its progress. The finished core supplies 24 kW continuously. Solar and geothermal power cover demand before the buffer or generator. Watch the finale and choose Continue Playing to resume the same expedition. The report counts excavated cells, depth, restored stations and recovered relics. Game time and production counters begin when a profile first runs v6.
+
+### Manual rope and objectives
+
+Press **T** to switch to the rope tool. The automatic feed pauses while the tool is selected and resumes its prior setting when you leave. Hover to preview a supported, open target within a clear straight line of 2 m. Left-click places a segment. Right-click or **G** retracts a reachable segment and restores 1 m of capacity. The winch, fixed anchors and the segment carrying the miner stay protected. **Esc** leaves the rope tool before opening the pause menu. Both keys are rebindable; an older conflicting assignment stays in place and the new action gets the next free default.
+
+The HUD and journal show the current objective with actual available and required amounts. Trade, storage and recipe panels highlight its materials. Unlock cards appear once and mark the relevant tab until it is opened.
+
 ## Saves and rendering
 
-Version 5 migrates profile saves from versions 1–4 with their economy, tunnels, installed ropes, depot repairs, batch state and recovered Heart. Earlier side-room migrations normalize redundant excavated coordinates. Industrial rows and devices are appended with their own persisted state. Any previous raw warehouse stock can be sold or withdrawn and all over-capacity processed stock is preserved. Damaged surface tiles are restored and any miner occupying a filled surface tile is lifted onto the walking surface. Cargo and legitimate tunnels under the restored surface remain. Deepwell has its own fictional credit balance and stores transactions atomically in `deepwell.json`. Bindings are saved separately in the profile’s `deepwell-controls.json`.
+Version 6 migrates profile saves from versions 1–5 with their economy, tunnels, installed ropes, depot repairs, batch state and recovered Heart. Earlier side-room migrations normalize redundant excavated coordinates. Existing industrial jobs, lift travel, fuel and reserves retain their state. The new regions, core, unlock history and terrain revision are persisted alongside that data. The 192 KiB save limit accommodates a fully excavated map and a long connected lift route. Any previous raw warehouse stock can be sold or withdrawn and all over-capacity processed stock is preserved. Damaged surface tiles are restored and any miner occupying a filled surface tile is lifted onto the walking surface. Cargo and legitimate tunnels under the restored surface remain. Deepwell has its own fictional credit balance and stores transactions atomically in `deepwell.json`. Bindings are saved separately in the profile’s `deepwell-controls.json`.
 
 Native C# owns the mine simulation and save. React runs local station panels. PixiJS draws only bounded visible terrain strips and animates sprites independently from the native tick. Reduced Motion quiets ambient movement and cosmetic effects. [Art sources](../../src/BlackjackCasino.Assets/Deepwell/README.md)

@@ -264,7 +264,7 @@ public sealed class DeepwellTests
             var store = new DeepwellStore(directory);
             store.Write(old);
             var save = Assert.IsType<DeepwellSave>(store.Load().Save);
-            Assert.Equal(5, save.Version);
+            Assert.Equal(6, save.Version);
             Assert.Equal(old.Credits, save.Credits);
             Assert.Equal(old.Removed.Count(cell => DeepwellMap.Position(cell).Y > 0), save.Removed.Count);
             Assert.True(save.Furnace);
@@ -299,7 +299,7 @@ public sealed class DeepwellTests
             var store = new DeepwellStore(directory);
             store.Write(old);
             var save = Assert.IsType<DeepwellSave>(store.Load().Save);
-            Assert.Equal(5, save.Version);
+            Assert.Equal(6, save.Version);
             Assert.Equal(-1, save.Y);
             Assert.DoesNotContain(scar, save.Removed);
             Assert.DoesNotContain(scar, save.Ropes);
@@ -984,6 +984,262 @@ public sealed class DeepwellTests
         Repeat(mine,default,10);
         Assert.Equal(remaining,mine.Industry.FuelTicks);
         Assert.True(save.IsValid());
+    }
+
+[Fact]
+    public void V5EmptyTankCanReachFocusLabSolarFinaleAndPostgame()
+    {
+        string directory = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new DeepwellStore(directory);
+            var save = DeepwellSave.New() with { Version = 5, Depths = null };
+            save.X = 9; save.Y = 175; save.MaxDepth = 195;
+            save.Furnace = true; save.Discovery = true; save.Winch = 3; save.PackLevel = 5; save.StorageLevel = 5;
+            save.AutoRope = true; save.Solar[0] = save.Solar[1] = true;
+            save.Progress = new(true,true,true);
+            save.Expedition = new() { Walked=true, UsedWinch=true, Powered=true,WoundWire=true,BuiltCell=true,
+                Drill=true,Equipped=true,HeartBound=true,Energy=520,Battery=2,Efficiency=2,Speed=2,Range=2,
+                Relic=true,Calibrated=true,Visited=7,Restored=7 };
+            save.Industry = new() { FoundWorks=true,FoundQuartz=true,FoundNickel=true,WorkedAlloy=true,WorkedCable=true,
+                Installed=["works","generator","separator","industrialFurnace"],
+                Machines=new() { ["separator"]=DeepwellMachine.New(),["industrialFurnace"]=DeepwellMachine.New() }};
+            save.Warehouse["alloyPlate"] = 6; save.Warehouse["insulatedCable"] = 4;
+            save.Warehouse["insulator"] = 5; save.Warehouse["cell"] = 3;
+            save.Removed.UnionWith([DeepwellMap.Cell(16,52),DeepwellMap.Cell(21,111)]);
+            OldRoute(15,3,52); OldRoute(16,52,83); OldRoute(20,83,194);
+            Assert.True(save.IsValid());
+            store.Write(save);
+            save = Assert.IsType<DeepwellSave>(store.Load().Save);
+            var mine = new DeepwellMine(save);
+            Assert.True(mine.Depths.Migrated);
+            Assert.Equal("focus",mine.PendingUnlock);
+            Assert.DoesNotContain("furnace",mine.UnseenUnlocks);
+            Assert.Empty(save.Pack);
+            Assert.DoesNotContain("violet",save.Warehouse);
+            Assert.False(mine.Industry.Generated);
+            Assert.Equal(0,mine.Industry.Fuel);
+            Assert.Equal("focus-ii",mine.Goal);
+
+            Walk(mine,20); Climb(194);
+            Assert.Equal('#',mine.Tile(20,195));
+            mine.Tick(new(0,1,false,true,20,195));
+            Assert.Equal("focus-required",mine.Notice.Code);
+            Climb(175); Walk(mine,9);
+            var stats = (mine.Expedition.Reach,mine.Expedition.Capacity,mine.Expedition.Drain,mine.Expedition.Work);
+            int rope = mine.RopeCapacity;
+            mine.Apply("workshop","focusII");
+            Assert.True(mine.Depths.Focus);
+            Assert.Equal(rope+48,mine.RopeCapacity);
+            Assert.Equal(stats,(mine.Expedition.Reach,mine.Expedition.Capacity,mine.Expedition.Drain,mine.Expedition.Work));
+            Assert.Equal(4,save.Warehouse["alloyPlate"]);
+            mine.Apply("workshop","focusII");
+            Assert.Equal(4,save.Warehouse["alloyPlate"]);
+            store.Write(save);
+            save = Assert.IsType<DeepwellSave>(store.Load().Save);
+            mine = new DeepwellMine(save);
+            Assert.True(mine.Depths.Focus);
+
+            Walk(mine,20); Down(201);
+            foreach (int y in new[]{201,202})
+            {
+                Climb(y);
+                foreach (int x in new[]{19,18,21,22}) Dig(x,y);
+            }
+            Assert.Equal(8,save.Pack["deepCrystal"]);
+            Assert.True(mine.KnowsRecipe("crystal"));
+            Climb(130); Walk(mine,23);
+            mine.Apply("plant-load","separator",amount:8,part:"crystal");
+            for(int i=0;i<3;i++) mine.Apply("plant-queue","separator",part:"crystal");
+            Repeat(mine,default,820);
+            mine.Apply("plant-queue","separator",part:"crystal");
+            Repeat(mine,default,250);
+            Assert.Equal(4,save.Warehouse["refinedCrystal"]);
+            Assert.Equal(4,mine.Depths.CrystalBatches);
+
+            Walk(mine,20); Climb(231); Walk(mine,10);
+            Assert.Equal('#',mine.Tile(20,240));
+            mine.Apply("repair",slot:3);
+            Assert.True(mine.LabRestored);
+            Assert.Equal(rope+88,mine.RopeCapacity);
+            Assert.Equal(2,save.Warehouse["refinedCrystal"]);
+            Walk(mine,7);
+            Assert.Contains("oil",mine.ReachableLiftStops);
+            Walk(mine,20);
+            Down(252);
+            foreach (int x in new[]{19,18,21,22}) Dig(x,252);
+            Assert.True(mine.Depths.FoundThermal);
+            Assert.Equal(4,save.Pack["thermalOre"]);
+            Climb(267); Walk(mine,17);
+            save.Pack["stone"] = DeepwellMap.Capacity(save.PackLevel)-mine.PackCount;
+            Dig(16,267);
+            Assert.True(mine.Depths.Lens);
+            Assert.Equal(DeepwellMap.Capacity(save.PackLevel),mine.PackCount);
+            Assert.DoesNotContain("thermalLens",save.Pack);
+            Walk(mine,20); Climb(231); Walk(mine,10);
+            for(int i=0;i<2;i++) mine.Apply("workshop","thermalCeramic");
+            Assert.Equal(2,save.Warehouse["thermalCeramic"]);
+
+            Walk(mine,20); Climb(284); Walk(mine,27);
+            mine.Apply("core-start");
+            Assert.Equal("need-modules",mine.Notice.Code);
+            foreach(var module in DeepwellFinale.Modules) mine.Apply("core-module",module.Id);
+            Assert.Equal(7,mine.Depths.Modules);
+            Assert.True(mine.Depths.Lens);
+            Assert.DoesNotContain("refinedCrystal",save.Warehouse);
+            mine.Apply("core-start");
+            Repeat(mine,default,20);
+            Assert.Equal(20,mine.Depths.ActivationTicks);
+            save.Solar[1] = false;
+            Repeat(mine,default,40);
+            Assert.Equal(20,mine.Depths.ActivationTicks);
+            Assert.False(mine.Depths.Activated);
+            store.Write(save);
+            save = Assert.IsType<DeepwellSave>(store.Load().Save);
+            mine = new DeepwellMine(save);
+            Assert.Equal(20,mine.Depths.ActivationTicks);
+            save.Solar[1] = true;
+            Repeat(mine,default,40);
+            Assert.True(mine.Depths.Activated);
+            Assert.Equal(24,mine.GeothermalPower);
+            Assert.Equal("complete",mine.Goal);
+            mine.Apply("finale-seen");
+            mine.Apply("core-start");
+            Assert.True(mine.Depths.FinaleSeen);
+            Assert.Equal(DeepwellFinale.Duration,mine.Depths.ActivationTicks);
+            Assert.Equal(0,mine.Industry.FuelTicks);
+            save.Pack.Remove("stone");
+            Dig(27,285);
+            Assert.True(mine.Depths.Activated);
+            mine.Apply("rescue");
+            Assert.Equal(231,save.Y);
+            Assert.True(mine.Depths.Lens);
+            Assert.True(save.IsValid());
+
+            void OldRoute(int x,int first,int last)
+            {
+                for(int y=first;y<=last;y++)
+                {
+                    int cell = DeepwellMap.Cell(x,y);
+                    if (DeepwellMap.Tile(x,y)!='.') save.Removed.Add(cell);
+                    save.Ropes.Add(cell);
+                }
+            }
+            void Climb(int y)
+            {
+                for(int tick=0;tick<1200 && save.Y!=y;tick++) mine.Tick(new(0,Math.Sign(y-save.Y),false,false));
+                Assert.Equal(y,save.Y);
+            }
+            void Down(int y)
+            {
+                for(int tick=0;tick<600 && save.Y<y;tick++) mine.Tick(new(0,1,false,true));
+                Assert.Equal(y,save.Y);
+            }
+            void Dig(int x,int y)
+            {
+                for(int tick=0;tick<160 && mine.Tile(x,y)!='.';tick++) mine.Tick(new(0,0,false,true,x,y));
+                Assert.Equal('.',mine.Tile(x,y));
+            }
+        }
+        finally { if(Directory.Exists(directory)) Directory.Delete(directory,recursive:true); }
+    }
+
+    [Fact]
+    public void RopeModeUsesAuthoritativeAimAndPreservesAutoFeedAndOldKeyBindings()
+    {
+        string directory = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(directory);
+            var old = new Dictionary<string,string> {["left"]="a",["right"]="d",["up"]="w",["down"]="s",["jump"]="space",
+                ["dig"]="e",["winch"]="t",["interact"]="f",["tool"]="l",["journal"]="j",["pause"]="escape"};
+            File.WriteAllText(Path.Combine(directory,"deepwell-controls.json"),JsonSerializer.Serialize(old));
+            var menu = JsonSerializer.SerializeToElement(new DeepwellSession(directory).Handle(
+                JsonSerializer.SerializeToElement(new {version=1,command="open"})),new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            var bindings = menu.GetProperty("controls");
+            Assert.Equal("t",bindings.GetProperty("winch").GetString());
+            Assert.NotEqual("t",bindings.GetProperty("ropeMode").GetString());
+            Assert.Equal("a",bindings.GetProperty("left").GetString());
+
+            var save = DeepwellSave.New();
+            save.X = 15; save.Y = 2; save.MaxDepth = 3; save.AutoRope = true;
+            save.Removed.Add(DeepwellMap.Cell(15,3));
+            var mine = new DeepwellMine(save);
+            int rope = save.Ropes.Count;
+            mine.Apply("rope-mode");
+            Assert.True(mine.RopeMode);
+            mine.Tick(new(0,0,false,true,15,3));
+            Assert.Equal(rope,save.Ropes.Count);
+            Assert.Null(mine.RopeAim!.PlaceError);
+            mine.Apply("rope-place",targetX:15,targetY:3);
+            Assert.Equal(rope+1,save.Ropes.Count);
+            mine.Apply("rope-place",targetX:15,targetY:3);
+            Assert.Equal("rope-present",mine.Notice.Code);
+            Assert.Equal(rope+1,save.Ropes.Count);
+            mine.Apply("rope-remove",targetX:15,targetY:1);
+            Assert.Equal("rope-anchor",mine.Notice.Code);
+            mine.Apply("rope-remove",targetX:15,targetY:6);
+            Assert.Equal("rope-reach",mine.Notice.Code);
+            mine.Apply("rope-place",targetX:16,targetY:2);
+            Assert.Equal("rope-field",mine.Notice.Code);
+            mine.Tick(new(0,1,false,false));
+            for(int tick=0;tick<8 && save.Y!=3;tick++) mine.Tick(new(0,1,false,false));
+            Assert.Equal(3,save.Y);
+            mine.Apply("rope-remove",targetX:15,targetY:3);
+            Assert.Equal("rope-in-use",mine.Notice.Code);
+            for(int tick=0;tick<8 && save.Y!=2;tick++) mine.Tick(new(0,-1,false,false));
+            mine.Apply("rope-remove",targetX:15,targetY:3);
+            Assert.Equal(rope,save.Ropes.Count);
+            Assert.True(mine.RopeEffect!.Removed);
+            mine.Apply("rope-mode");
+            Assert.False(mine.RopeMode);
+            Assert.True(save.AutoRope);
+            var store = new DeepwellStore(directory);
+            store.Write(save);
+            Assert.Equal(rope,store.Load().Save!.Ropes.Count);
+            Assert.Equal(mine.TerrainRevision,store.Load().Save!.TerrainVersion);
+            for(int x=0;save.Ropes.Count<mine.RopeCapacity;x++) save.Ropes.Add(DeepwellMap.Cell(x,-1));
+            mine.Apply("rope-mode");
+            mine.Apply("rope-place",targetX:15,targetY:3);
+            Assert.Equal("rope-empty",mine.Notice.Code);
+            Assert.Equal(mine.RopeCapacity,save.Ropes.Count);
+        }
+        finally { if(Directory.Exists(directory)) Directory.Delete(directory,recursive:true); }
+    }
+
+    [Fact]
+    public void LargestExcavationAndLongConnectedLiftFitTheV6SaveBound()
+    {
+        string directory = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        try
+        {
+            var save = DeepwellSave.New();
+            save.X = 0; save.Y = 1; save.MaxDepth = 288; save.Winch = 3;
+            save.Furnace = true; save.Discovery = true;
+            save.Expedition = new() { Drill=true,Relic=true,Calibrated=true,Visited=15,Restored=15 };
+            save.Depths = new() { Focus=true,FoundCrystal=true,FoundThermal=true,Lens=true };
+            save.Industry = new() { Installed=["works","generator","separator"],Machines=new(){["separator"]=DeepwellMachine.New()} };
+            for(int y=1;y<DeepwellMap.Height;y++)
+                for(int x=0;x<DeepwellMap.Width;x++)
+                    if(DeepwellMap.Tile(x,y)!='.') save.Removed.Add(DeepwellMap.Cell(x,y));
+            var path = new List<int>();
+            for(int y=1;y<=285;y++)
+                for(int step=0;step<32;step++) path.Add(DeepwellMap.Cell(y%2 == 1 ? step : 31-step,y));
+            for(int y=284;y>=231;y--) path.Add(DeepwellMap.Cell(31,y));
+            for(int x=30;x>=7;x--) path.Add(DeepwellMap.Cell(x,231));
+            save.Industry = save.Industry with { Ride = new([..path],0) };
+            int ropes = new DeepwellMine(save).RopeCapacity;
+            save.Ropes.UnionWith(path.Where(cell=>!save.Ropes.Contains(cell)).Take(ropes-save.Ropes.Count).ToArray());
+            Assert.True(save.IsValid());
+            var store = new DeepwellStore(directory);
+            store.Write(save);
+            Assert.True(new FileInfo(Path.Combine(directory,"deepwell.json")).Length > 65536);
+            var continued = Assert.IsType<DeepwellSave>(store.Load().Save);
+            Assert.Equal(path.Count,continued.Industry!.Ride!.Path.Length);
+            Assert.Equal(ropes,continued.Ropes.Count);
+            Assert.Equal(save.Removed,continued.Removed);
+        }
+        finally { if(Directory.Exists(directory)) Directory.Delete(directory,recursive:true); }
     }
 
     private sealed class ManualClock : TimeProvider

@@ -85,6 +85,8 @@ public sealed record DeepwellIndustry
             int cell = ride.Path[i];
             if (cell < 0 || cell >= DeepwellMap.Width * (DeepwellMap.Height + 1)) return false;
             var (x,y) = DeepwellMap.Position(cell);
+            if (y >= DeepwellMap.Height || y >= DeepwellMap.IndustrialHeight && save.Depths?.Focus != true
+                || y >= DeepwellFinale.ThermalStart && save.Expedition?.HasRestored(3) != true) return false;
             if (DeepwellMap.Tile(x,y) != '.' && !save.Removed.Contains(cell)) return false;
             if (i > 0)
             {
@@ -111,7 +113,7 @@ public static class DeepwellIndustrial
     public static IReadOnlyList<string> ProcessorIds { get; } = ["industrialFurnace", "separator", "refinery"];
     public static IReadOnlyDictionary<string, int> Insurance { get; } = new Dictionary<string, int>
     {
-        ["copper"] = 18, ["iron"] = 24, ["quartz"] = 24, ["nickelOre"] = 30, ["crudeOil"] = 35, ["basalt"] = 10
+        ["copper"] = 18, ["iron"] = 24, ["quartz"] = 24, ["nickelOre"] = 30, ["crudeOil"] = 35, ["basalt"] = 10, ["deepCrystal"] = 55, ["thermalOre"] = 45
     };
     public static IReadOnlyList<DeepwellPlant> Plants { get; } =
     [
@@ -126,7 +128,7 @@ public static class DeepwellIndustrial
     public static IReadOnlyList<DeepwellLiftStop> LiftStops { get; } =
     [
         new("surface",13,-1),new("upper",8,53,0),new("lower",29,83,1),
-        new("works",25,130),new("oil",7,175,2)
+        new("works",25,130),new("oil",7,175,2),new("lab",7,231,3)
     ];
     public static DeepwellPlant? Plant(string? id) => Plants.FirstOrDefault(plant => plant.Id == id);
     public static DeepwellRecipe? RecipeFor(string device, string? id) =>

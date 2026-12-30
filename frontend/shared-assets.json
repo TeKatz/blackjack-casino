@@ -1,5 +1,25 @@
 [
   {
+    "source": "src/BlackjackCasino.Assets/Deepwell/Depths/depths-finale.png",
+    "target": "frontend/public/deepwell/art/depths-finale.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/Depths/depths-items.png",
+    "target": "frontend/public/deepwell/art/depths-items.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/Depths/depths-structures.png",
+    "target": "frontend/public/deepwell/art/depths-structures.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/Depths/depths-terrain.png",
+    "target": "frontend/public/deepwell/art/depths-terrain.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/Depths/depths-ui.png",
+    "target": "frontend/public/deepwell/art/depths-ui.png"
+  },
+  {
     "source": "src/BlackjackCasino.Assets/Deepwell/Industrial/lobby-industrial.png",
     "target": "frontend/public/lobby/art/lobby-industrial.png"
   },

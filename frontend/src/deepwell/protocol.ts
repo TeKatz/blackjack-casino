@@ -8,7 +8,8 @@ export type Language = 'de' | 'en';
 export const goalIds = ['walk','dig','rope','trade','gear','ore','solar','furnace','power','load','smelt','ingot',
   'depth','heart','find-depot','restore-depot','wire','cell','drill','bind','lower-depot','relic','survey',
   'find-works','find-quartz','find-nickel','build-separator','build-furnace','make-alloy','make-cable','repair-works',
-  'repair-oil-depot','find-oil','refine-fuel','run-generator','ride-lift','complete'] as const;
+  'repair-oil-depot','find-oil','refine-fuel','run-generator','ride-lift','focus-ii','deep-crystal','refine-crystal','repair-lab','thermal-ore',
+  'thermal-lens','core-distributor','core-resonance','core-cooling','core-start','complete'] as const;
 export type Goal = typeof goalIds[number];
 const goals = new Set<unknown>(goalIds);
 export type Cost = {item: string; count: number};
@@ -31,6 +32,15 @@ export type Industry = {
   riding:boolean; load:number; generatedPower:number; bufferFlow:number; plantStatus:Record<string,string>; missingPower:Record<string,number>;
   plants:string[]; recipes:string[]; insurance:Record<string,number>; works:boolean;
 };
+export type Depths = {
+  focus:boolean; foundCrystal:boolean; foundThermal:boolean; lens:boolean; crystalBatches:number; modules:number;
+  starting:boolean; activationTicks:number; activated:boolean; finaleSeen:boolean; migrated:boolean; activeTicks:number; production:number;
+};
+export type GoalMaterial = Cost & {have:number};
+export type Cell = {x:number;y:number};
+export type RopeAim = Cell & {placeError:string | null;removeError:string | null};
+export type RopeEffect = Cell & {revision:number;removed:boolean};
+export type CoreModule = {id:string;bit:number;cost:Cost[]};
 export type Catalog = {
   id: string; rows: string[]; width: number; height: number; surface: number;
   materials: Item[]; recipes: Recipe[]; pickPrices: number[]; packPrices: number[]; ropePrices: number[]; storagePrices: number[];
@@ -38,6 +48,7 @@ export type Catalog = {
   shopX: number; furnaceX: number; solarX: number[]; lowerCavernDepth: number; previousHeight:number; workshopX: number; depots: Depot[]; orders: Order[];
   plants:Plant[]; liftStops:LiftStop[]; queueLimit:number; inputLimit:number; pumpTray:number; pumpDuration:number;
   tankSize:number; fuelDuration:number; generatorPower:number; bufferLimit:number; bufferPower:number;
+  crystalStart:number; thermalStart:number; coreX:number; coreY:number; coreDuration:number; corePower:number; coreModules:CoreModule[];
 };
 export type Terrain = {removed: number[]; ropes: number[]};
 export type Notice = {revision: number; code: string; item: string | null; amount: number};
@@ -54,11 +65,15 @@ export type Run = {
   expedition: Expedition; nearbyDepot: number; nearWorkshop: boolean; workshopUnlocked: boolean;
   upgradeStats: Record<'pick' | 'pack' | 'winch' | 'storage' | 'range' | 'battery' | 'efficiency' | 'speed', [number, number]>;
   industry: Industry; goalNeeds:Cost[]; nearbyPlant:string | null; nearbyLift:string | null; reachableLiftStops:string[];
+  depths:Depths; nearCore:boolean; corePowered:boolean; estimatedSurplus:number; geothermalPower:number;
+  ropeMode:boolean; ropeAim:RopeAim | null; ropeEffect:RopeEffect | null;
+  goalLocation:Cell | null; goalMaterials:GoalMaterial[]; pendingUnlock:string | null; unseenUnlocks:string[];
+  excavated:number; restoredStations:number; relics:number;
   drilling: boolean; charging: boolean; canCharge: boolean; beamX: number | null; beamY: number | null; rescueDepot: number;
 };
 export type Snapshot = {
   version: 1; session: string; sequence: number; status: 'empty' | 'valid' | 'invalid' | 'unavailable';
-  controls: Bindings; controlsNotice: string | null; saveSummary: {maxDepth:number; credits:number; goal:Goal} | null; muted: boolean; saveFailed: boolean; run: Run | null; terrain: Terrain | null; catalog: Catalog | null;
+  controls: Bindings; controlsNotice: string | null; saveSummary: {maxDepth:number; credits:number; goal:Goal; milestones:number; activated:boolean} | null; muted: boolean; saveFailed: boolean; run: Run | null; terrain: Terrain | null; catalog: Catalog | null;
 };
 export type DeepwellCommand = {
   command: string; part?:string; amount?: number; key?: string; confirmed?: boolean; item?: string; slot?: number; horizontal?: number;
@@ -69,11 +84,11 @@ function validCatalog(value: unknown): value is Catalog {
   if (!isRecord(value)) return false;
   const {width, height, rows} = value;
   return Number.isInteger(width) && typeof width === 'number' && width > 0 && width <= 64 &&
-    Number.isInteger(height) && typeof height === 'number' && height > 0 && height <= 256 &&
+    Number.isInteger(height) && typeof height === 'number' && height > 0 && height <= 288 &&
     Array.isArray(rows) && rows.length === height && rows.every(row => typeof row === 'string' && row.length === width) &&
-    [value.shopX, value.furnaceX, value.lowerCavernDepth].every(Number.isInteger) &&
+    [value.shopX, value.furnaceX, value.lowerCavernDepth, value.crystalStart, value.thermalStart, value.coreDuration].every(Number.isInteger) &&
     Array.isArray(value.solarX) && value.solarX.every(Number.isInteger) &&
-    Array.isArray(value.plants) && Array.isArray(value.liftStops) && Array.isArray(value.depots) && Array.isArray(value.orders) && Array.isArray(value.materials) && Array.isArray(value.recipes) &&
+    Array.isArray(value.coreModules) && Array.isArray(value.plants) && Array.isArray(value.liftStops) && Array.isArray(value.depots) && Array.isArray(value.orders) && Array.isArray(value.materials) && Array.isArray(value.recipes) &&
     Array.isArray(value.pickPrices) && Array.isArray(value.packPrices) && Array.isArray(value.ropePrices) && Array.isArray(value.storagePrices);
 }
 
@@ -86,7 +101,8 @@ export function readReply(message: unknown): {snapshot: Snapshot; soundEnabled: 
       !readBindings(snapshot.controls) || typeof snapshot.saveFailed !== 'boolean' || typeof snapshot.muted !== 'boolean' || typeof soundEnabled !== 'boolean' ||
       (snapshot.run !== null && (!isRecord(snapshot.run) || !isRecord(snapshot.run.notice) || !goals.has(snapshot.run.goal) || !isRecord(snapshot.run.expedition) || !isRecord(snapshot.run.industry)
         || !Array.isArray(snapshot.run.industry.installed) || !Array.isArray(snapshot.run.industry.plants)
-        || !Array.isArray(snapshot.run.milestones))) ||
+        || !isRecord(snapshot.run.depths) || !Array.isArray(snapshot.run.goalMaterials)
+        || !Array.isArray(snapshot.run.unseenUnlocks) || !Array.isArray(snapshot.run.milestones))) ||
       (snapshot.terrain !== null && (!isRecord(snapshot.terrain) || !Array.isArray(snapshot.terrain.removed) ||
         !Array.isArray(snapshot.terrain.ropes))) ||
       (snapshot.catalog !== null && !validCatalog(snapshot.catalog))) return null;

@@ -15,7 +15,7 @@ public sealed partial class DeepwellMine(DeepwellSave save)
 
     public DeepwellSave State { get; private set; } = save;
     public DeepwellNotice Notice { get; private set; } = new(0, "", null, 0);
-    public int TerrainRevision { get; private set; }
+    public int TerrainRevision { get; private set; } = save.TerrainVersion;
     public int Facing { get; private set; } = 1;
     public int? DigX => work > 0 ? DeepwellMap.Position(digCell).X : null;
     public int? DigY => work > 0 ? DeepwellMap.Position(digCell).Y : null;
@@ -77,14 +77,25 @@ public sealed partial class DeepwellMine(DeepwellSave save)
         ("find-oil", mine => mine.Industry.FoundOil),
         ("refine-fuel", mine => mine.Industry.Refined),
         ("run-generator", mine => mine.Industry.Generated),
-        ("ride-lift", mine => mine.Industry.Rode)
+        ("ride-lift", mine => mine.Industry.Rode),
+        ("focus-ii", mine => mine.Depths.Focus),
+        ("deep-crystal", mine => mine.Depths.FoundCrystal),
+        ("refine-crystal", mine => mine.Depths.CrystalBatches >= 2),
+        ("repair-lab", mine => mine.LabRestored),
+        ("thermal-ore", mine => mine.Depths.FoundThermal),
+        ("thermal-lens", mine => mine.Depths.Lens),
+        ("core-distributor", mine => (mine.Depths.Modules & 1) != 0),
+        ("core-resonance", mine => (mine.Depths.Modules & 2) != 0),
+        ("core-cooling", mine => (mine.Depths.Modules & 4) != 0),
+        ("core-start", mine => mine.Depths.Activated)
     ];
 
-    public string Goal => Journal.FirstOrDefault(stage => !stage.Done(this)).Id ?? "complete";
+    public string Goal => Journal.FirstOrDefault(stage => !stage.Done(this) && !(FocusAvailable
+        && stage.Id is "find-oil" or "refine-fuel" or "run-generator" or "ride-lift")).Id ?? "complete";
     public string[] Milestones => Journal.Where(stage => stage.Done(this)).Select(stage => stage.Id).ToArray();
     public IReadOnlyList<DeepwellCost> GoalNeeds => Goal switch
     {
-        "load" or "smelt" when State.Job is null && !Industry.Has("industrialFurnace") => [new("copper",2)],
+        "power" or "load" or "smelt" when State.Job is null && !Industry.Has("industrialFurnace") => [new("copper",2)],
         "restore-depot" => DeepwellMap.Depots[0].Repair,
         "lower-depot" => DeepwellMap.Depots[1].Repair,
         "repair-works" => DeepwellIndustrial.Plant("works")!.Cost,
@@ -92,9 +103,17 @@ public sealed partial class DeepwellMine(DeepwellSave save)
         "refine-fuel" when !Industry.Refined && Industry.Machines.GetValueOrDefault("refinery")?.Job is null => [new("crudeOil",2)],
         "build-separator" => DeepwellIndustrial.Plant("separator")!.Cost,
         "build-furnace" => DeepwellIndustrial.Plant("industrialFurnace")!.Cost,
-        "make-alloy" => [new("nickelOre",2),new("nickelBar",1),new("ironBar",1)],
-        "make-cable" => [new("quartz",2),new("wire",1),new("insulator",1)],
+        "make-alloy" => DeepwellProgress.Stock(State,"nickelBar") == 0
+            ? [new("nickelOre",2)] : [new("nickelBar",1),new("ironBar",1)],
+        "make-cable" => DeepwellProgress.Stock(State,"insulator") == 0
+            ? [new("quartz",2)] : [new("wire",1),new("insulator",1)],
         "run-generator" => [new("fuelCanister",1)],
+        "focus-ii" when FocusAvailable => DeepwellFinale.FocusCost,
+        "refine-crystal" => CrystalNeeds(),
+        "repair-lab" => DeepwellMap.Depots[3].Repair,
+        "core-distributor" => DeepwellFinale.Modules[0].Cost,
+        "core-resonance" => DeepwellFinale.Modules[1].Cost,
+        "core-cooling" => DeepwellFinale.Modules[2].Cost,
         _ => []
     };
 
@@ -106,7 +125,7 @@ public sealed partial class DeepwellMine(DeepwellSave save)
 
     public void Report(string code, string? item = null, int amount = 0)
     {
-        if (code is "pack-full" or "no-target" or "rope-empty" or "hard-rock" or "surface-rock" or "empty-drill" or "out-of-reach" or "beacon-locked"
+        if (code is "pack-full" or "no-target" or "rope-empty" or "hard-rock" or "surface-rock" or "empty-drill" or "out-of-reach" or "beacon-locked" or "focus-required" or "lab-required"
             && Notice.Code == code && Notice.Item == item) return;
         Notice = new(Notice.Revision + 1, code, item, amount);
     }
@@ -114,7 +133,9 @@ public sealed partial class DeepwellMine(DeepwellSave save)
     public char Tile(int x, int y)
     {
         if (x < 0 || x >= DeepwellMap.Width || y < DeepwellMap.Surface || y >= DeepwellMap.Height
-            || y >= DeepwellMap.PreviousHeight && !Expedition.Calibrated) return '#';
+            || y >= DeepwellMap.PreviousHeight && !Expedition.Calibrated
+            || y >= DeepwellMap.IndustrialHeight && !Depths.Focus
+            || y >= DeepwellFinale.ThermalStart && !LabRestored) return '#';
         return !DeepwellMap.IsProtected(x, y) && State.Removed.Contains(DeepwellMap.Cell(x, y)) ? '.' : DeepwellMap.Tile(x, y);
     }
 
@@ -122,13 +143,19 @@ public sealed partial class DeepwellMine(DeepwellSave save)
     {
         Drilling = false;
         BeamX = BeamY = null;
+        if (Depths.ActiveTicks < long.MaxValue)
+        {
+            State.Depths = Depths with { ActiveTicks = Depths.ActiveTicks + 1 };
+            Changed = true;
+        }
         StartPowerTick();
-        if (Industry.Ride is not null || stationOpen && (AtStation || NearbyDepot >= 0 || NearbyPlant is not null || NearbyLift is not null))
+        if (Industry.Ride is not null || stationOpen && (AtStation || NearbyDepot >= 0 || NearbyPlant is not null || NearbyLift is not null || NearCore))
         {
             ClearDig();
             jumpHeld = false;
         }
-        else UpdatePlayer(input);
+        else UpdatePlayer(RopeMode ? input with { Dig = false } : input);
+        AimRope(input.TargetX,input.TargetY);
         UpdateExpedition();
 
         if (Industry.Ride is { } ride) TravelLift(ride);
@@ -161,7 +188,7 @@ public sealed partial class DeepwellMine(DeepwellSave save)
             Dig(input);
         }
         else ClearDig();
-        if (State.AutoRope && HasRope(State.X, State.Y))
+        if (!RopeMode && State.AutoRope && HasRope(State.X, State.Y))
         {
             int feed = input.Dig && input.TargetX == State.X && input.TargetY is int target && Math.Abs(target - State.Y) == 1
                 ? Math.Sign(target - State.Y) : Math.Sign(input.Vertical);
@@ -193,12 +220,18 @@ public sealed partial class DeepwellMine(DeepwellSave save)
 
         if (y >= DeepwellMap.PreviousHeight && !Expedition.Calibrated)
         { ClearDig(); Report("beacon-locked"); return; }
+        if (y >= DeepwellMap.IndustrialHeight && !Depths.Focus)
+        { ClearDig(); Report("focus-required"); return; }
+        if (y >= DeepwellFinale.ThermalStart && !LabRestored)
+        { ClearDig(); Report("lab-required"); return; }
         char tile = Tile(x, y);
         bool usingDrill = Expedition.Equipped;
         if (tile is '#' or '.') { ClearDig(); Report("no-target"); return; }
         if (!CanTarget(x, y, usingDrill ? Expedition.Reach : 1))
         { ClearDig(); Report("out-of-reach"); return; }
         if (DeepwellMap.IsProtected(x, y)) { ClearDig(); Report("surface-rock"); return; }
+        if (DeepwellMap.RequiresFocus(tile) && (!usingDrill || !Depths.Focus))
+        { ClearDig(); Report("focus-required"); return; }
         if (!usingDrill && DeepwellMap.IsHard(tile)) { ClearDig(); Report("hard-rock"); return; }
         if (usingDrill && Expedition.Energy < Expedition.Drain) { ClearDig(); Report("empty-drill"); return; }
 
@@ -225,11 +258,11 @@ public sealed partial class DeepwellMine(DeepwellSave save)
             BeamX = x;
             BeamY = y;
         }
-        work += usingDrill ? Expedition.Work : DeepwellMap.PickStrength(State.Pick);
+        work += usingDrill ? Expedition.Work + (DeepwellMap.RequiresFocus(tile) ? 9 : 0) : DeepwellMap.PickStrength(State.Pick);
         if (work < hardness) return;
 
         State.Removed.Add(cell);
-        TerrainRevision++;
+        ChangeTerrain();
         Changed = true;
         if (material is not null)
         {
@@ -241,6 +274,8 @@ public sealed partial class DeepwellMine(DeepwellSave save)
                 "crudeOil" when !Industry.FoundOil => Industry with { FoundOil = true },
                 _ => Industry
             };
+            if (material.Id == "deepCrystal" && !Depths.FoundCrystal) State.Depths = Depths with { FoundCrystal = true };
+            if (material.Id == "thermalOre" && !Depths.FoundThermal) State.Depths = Depths with { FoundThermal = true };
             Report("mined", material.Id, 1);
         }
         else if (tile == '*')
@@ -248,12 +283,23 @@ public sealed partial class DeepwellMine(DeepwellSave save)
             State.Discovery = true;
             Commit("discovered");
         }
+        else if (tile == 'L')
+        {
+            State.Depths = Depths with { Lens = true };
+            Commit("lens-found");
+        }
         else
         {
             State.Expedition = Expedition with { Relic = true };
             Commit("relic-found");
         }
         ClearDig();
+    }
+
+    private void ChangeTerrain()
+    {
+        TerrainRevision = TerrainRevision == int.MaxValue ? 0 : TerrainRevision+1;
+        State.TerrainVersion = TerrainRevision;
     }
 
     private void ClearDig() { digCell = -1; work = 0; }
@@ -305,21 +351,7 @@ public sealed partial class DeepwellMine(DeepwellSave save)
         }
     }
 
-    private bool LayRope(int x, int y)
-    {
-        if (y < -1 || Tile(x, y) != '.' || HasRope(x, y)) return false;
-        if (State.Ropes.Count >= RopeCapacity)
-        {
-            Report("rope-empty");
-            return false;
-        }
-        State.Ropes.Add(DeepwellMap.Cell(x, y));
-        TerrainRevision++;
-        Changed = true;
-        return true;
-    }
-
-    public void Apply(string action, string? item = null, int slot = -1, int amount = 1, string? part = null)
+    public void Apply(string action, string? item = null, int slot = -1, int amount = 1, string? part = null, int? targetX = null, int? targetY = null)
     {
         if (action is "rescue" or "rescue-surface")
         {
@@ -328,6 +360,8 @@ public sealed partial class DeepwellMine(DeepwellSave save)
             State.X = depot >= 0 ? DeepwellMap.Depots[depot].X : DeepwellMap.SpawnX;
             State.Y = depot >= 0 ? DeepwellMap.Depots[depot].Y : DeepwellMap.StartY;
             jumpSteps = 0;
+            RopeMode = false;
+            RopeAim = null;
             ClearDig();
             Changed = Checkpoint = true;
             Report(depot >= 0 ? "rescued-depot" : "rescued");
@@ -335,6 +369,7 @@ public sealed partial class DeepwellMine(DeepwellSave save)
         }
         if (action == "rope")
         {
+            if (RopeMode) { Report("rope-feed-paused"); return; }
             State.AutoRope = !State.AutoRope;
             State.Expedition = Expedition with { UsedWinch = true };
             if (State.AutoRope)
@@ -359,7 +394,7 @@ public sealed partial class DeepwellMine(DeepwellSave save)
             return;
         }
         if (Industry.Ride is not null) { Report("lift-moving"); return; }
-        if (HandleIndustry(action,item,slot,amount,part) || HandleExpedition(action, item, slot)) return;
+        if (HandleRope(action,targetX,targetY) || HandleDepths(action,item) || HandleIndustry(action,item,slot,amount,part) || HandleExpedition(action, item, slot)) return;
         bool inReach = action switch
         {
             "smelt" => NearFurnace,
@@ -402,6 +437,8 @@ public sealed partial class DeepwellMine(DeepwellSave save)
     {
         State = prior;
         TerrainRevision = terrainRevision;
+        RopeEffect = null;
+        RopeAim = null;
         Changed = changed;
         Checkpoint = checkpoint;
         ClearDig();
@@ -445,9 +482,9 @@ public sealed partial class DeepwellMine(DeepwellSave save)
         int price = item switch
         {
             "pick" when State.Pick < DeepwellMap.PickPrices.Count => DeepwellMap.PickPrices[State.Pick],
-            "pack" when State.PackLevel < (Industry.Has("works") ? DeepwellMap.PackPrices.Count : 3) => DeepwellMap.PackPrices[State.PackLevel],
+            "pack" when State.PackLevel < (LabRestored ? DeepwellMap.PackPrices.Count : Industry.Has("works") ? 5 : 3) => DeepwellMap.PackPrices[State.PackLevel],
             "winch" when State.Winch < DeepwellMap.RopePrices.Count => DeepwellMap.RopePrices[State.Winch],
-            "storage" when State.StorageLevel < (Industry.Has("works") ? DeepwellMap.StoragePrices.Count : 3) => DeepwellMap.StoragePrices[State.StorageLevel],
+            "storage" when State.StorageLevel < (LabRestored ? DeepwellMap.StoragePrices.Count : Industry.Has("works") ? 5 : 3) => DeepwellMap.StoragePrices[State.StorageLevel],
             "solar" when slot >= 0 && slot < State.Solar.Length && State.Solar[slot] is null => DeepwellMap.SolarPrice,
             "furnace" when !State.Furnace => DeepwellMap.FurnacePrice,
             _ => 0

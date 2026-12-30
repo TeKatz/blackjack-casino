@@ -1,3 +1,4 @@
+import {GoalBadge} from './DepthsPanels';
 import {DeepwellIcon, Parts, partsAvailable} from './DeepwellWorkshop';
 import type {StationPageProps} from './DeepwellStock';
 import type {Catalog, Language, Machine, Recipe, Run} from './protocol';
@@ -10,7 +11,7 @@ export function liftLabel(id:string, language:Language) {
   const t = copy(language);
   return ({
     surface:t('Surface','Oberfläche'), upper:t('Old supply station','Alte Versorgungsstation'),
-    lower:t('Lower station','Tiefenstation'), works:itemName('works',language), oil:itemName('oilDepot',language),
+    lower:t('Lower station','Tiefenstation'), works:itemName('works',language), oil:itemName('oilDepot',language), lab:itemName('lab',language),
   } as Record<string,string>)[id] ?? id;
 }
 
@@ -28,6 +29,7 @@ function Grid({catalog,run,language}: Pick<StationPageProps,'catalog'|'run'|'lan
   const t = copy(language), industry = run.industry;
   return <div className="dw-industrial-stats">
     <div><small>{t('Solar','Solar')}</small><strong>{run.power} kW</strong></div>
+    {run.geothermalPower > 0 && <div><small>{t('Geothermal','Geothermie')}</small><strong>{run.geothermalPower} kW</strong></div>}
     <div><small>{t('Generator','Generator')}</small><strong>{industry.generatedPower} kW</strong></div>
     <div><small>{t('Allocated','Verbrauch')}</small><strong>{industry.load} kW</strong></div>
     {industry.installed.includes('buffer') && <div><small>{t('Buffer','Puffer')}</small>
@@ -157,6 +159,7 @@ function RecipeCard({recipe,catalog,run,localCount,queuedCount,machine,language,
   const take = Math.min(buffered,run.packCapacity-run.packUsed);
   return <article className="dw-recipe">
     <div className="dw-recipe-flow"><DeepwellIcon id={recipe.input}/><span>→</span><DeepwellIcon id={recipe.output}/></div>
+    <GoalBadge run={run} id={recipe.input} language={language}/><GoalBadge run={run} id={recipe.output} language={language}/>
     <h3>{recipe.quantity} × {itemName(recipe.input,language)} → {itemName(recipe.output,language)}</h3>
     <small>{recipe.ticks/catalog.ticksPerSecond} s · {recipe.power} kW</small>
     <small>{t('Backpack','Rucksack')} {carried} · {t('Input buffer','Eingabepuffer')} {buffered}</small>

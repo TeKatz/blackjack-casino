@@ -30,7 +30,7 @@ public sealed record DeepwellExpedition
     public int Work => 9 + Speed * 3;
     public bool HasVisited(int slot) => (Visited & (1 << slot)) != 0;
     public bool HasRestored(int slot) => (Restored & (1 << slot)) != 0;
-    public int RopeBonus => Enumerable.Range(0, DeepwellMap.Depots.Count).Count(HasRestored) * 32;
+    public int RopeBonus => Enumerable.Range(0,3).Count(HasRestored) * 32 + (HasRestored(3) ? 40 : 0);
 
     public int Level(string item) => item switch
     {
@@ -55,8 +55,8 @@ public sealed record DeepwellExpedition
     };
 
     internal bool IsValid(DeepwellSave save) =>
-        Visited >= 0 && Visited <= (save.Version >= 5 && Calibrated ? 7 : 3)
-        && Restored >= 0 && Restored <= (save.Version >= 5 && Calibrated ? 7 : 3) && (Restored & Visited) == Restored
+        Visited >= 0 && Visited <= (Calibrated ? save.Version >= 6 ? 15 : save.Version == 5 ? 7 : 3 : 3)
+        && Restored >= 0 && Restored <= (Calibrated ? save.Version >= 6 ? 15 : save.Version == 5 ? 7 : 3 : 3) && (Restored & Visited) == Restored
         && Range is >= 0 and <= 2 && Battery is >= 0 and <= 2 && Efficiency is >= 0 and <= 2 && Speed is >= 0 and <= 2
         && Energy >= 0 && Energy <= Capacity
         && (Drill || !Equipped && Energy == 0 && Range + Battery + Efficiency + Speed == 0 && !HeartBound)

@@ -1,3 +1,4 @@
+import {GoalBadge} from './DepthsPanels';
 import {DeepwellIcon, UpgradeChange} from './DeepwellWorkshop';
 import {itemName, itemPurpose} from './strings';
 import type {Catalog, DeepwellCommand, Language, Run} from './protocol';
@@ -20,6 +21,7 @@ export function Trade({catalog, run, language, send}: StationPageProps) {
       {!cargo.length && <p>{t('Your backpack is empty.', 'Dein Rucksack ist leer.')}</p>}
       <div className="dw-cards">{cargo.map(item => <article className="dw-stock-card" key={item.id}>
         <DeepwellIcon id={item.id}/><div><h4>{itemName(item.id,language)}</h4><small>{run.pack[item.id]} · {item.price} dw / {t('unit','Stück')}</small></div>
+        <GoalBadge run={run} id={item.id} language={language}/>
         <small>{itemPurpose(item.id,language)}</small>
         <button type="button" aria-label={`${t('Sell backpack stock', 'Rucksackbestand verkaufen')} · ${itemName(item.id,language)}`}
           onClick={() => send({command:'sell',item:item.id,amount:run.pack[item.id]})}>{t('Sell','Verkaufen')} · {item.price * run.pack[item.id]} dw</button>
@@ -32,6 +34,7 @@ export function Trade({catalog, run, language, send}: StationPageProps) {
       <p>{t('Sell units individually to keep the rest for crafting.', 'Verkaufe einzelne Stücke. Der Rest bleibt für die Werkbank verfügbar.')}</p>
       <div className="dw-cards">{stock.map(item => <article className="dw-stock-card" key={item.id}>
         <DeepwellIcon id={item.id}/><div><h4>{itemName(item.id,language)}</h4><small>{run.warehouse[item.id]} {t('in storage','im Lager')}</small></div>
+        <GoalBadge run={run} id={item.id} language={language}/>
         <small>{itemPurpose(item.id,language)}</small>
         <button type="button" aria-label={`${t('Sell one from storage','Ein Stück aus dem Lager verkaufen')} · ${itemName(item.id,language)}`}
           onClick={() => send({command:'sell-stock',item:item.id})}>{t('Sell one','Ein Stück verkaufen')} · {item.price} dw</button>
@@ -63,6 +66,7 @@ export function Storage({catalog, run, language, send}: StationPageProps) {
       const withdraw = Math.min(stored,packFree);
       return <article className="dw-upgrade" key={item.id}>
         <div className="dw-part-title"><DeepwellIcon id={item.id}/><h3>{itemName(item.id,language)}</h3></div>
+        <GoalBadge run={run} id={item.id} language={language}/>
         <p>{itemPurpose(item.id,language)}</p>
         <small>{t('Backpack', 'Rucksack')} <strong>{carried}</strong> · {t('Storage','Lager')} <strong>{stored}</strong></small>
         {item.hardness > 0 ? <small>{t('Legacy stock · withdrawal only','Altbestand · nur Entnahme')}</small> :
@@ -87,9 +91,9 @@ export function Equipment({catalog, run, language, send}: StationPageProps) {
   const t = (en:string,de:string) => language === 'de' ? de : en;
   return <div className="dw-gear">{([
     ['pick',run.pick,catalog.pickPrices,t('Rock damage per tick','Abbaukraft pro Takt')],
-    ['pack',run.packLevel,run.industry.works ? catalog.packPrices : catalog.packPrices.slice(0,3),t('Backpack slots','Rucksackplätze')],
+    ['pack',run.packLevel,catalog.packPrices.slice(0,(run.expedition.restored & 8) !== 0 ? 6 : run.industry.works ? 5 : 3),t('Backpack slots','Rucksackplätze')],
     ['winch',run.winch,catalog.ropePrices,t('Total rope length','Gesamte Seillänge')],
-    ['storage',run.storageLevel,run.industry.works ? catalog.storagePrices : catalog.storagePrices.slice(0,3),t('Crafting storage slots','Werkstofflagerplätze')],
+    ['storage',run.storageLevel,catalog.storagePrices.slice(0,(run.expedition.restored & 8) !== 0 ? 6 : run.industry.works ? 5 : 3),t('Crafting storage slots','Werkstofflagerplätze')],
   ] as const).map(([id,level,prices,attribute]) => <article className="dw-upgrade" key={id}>
     <div className="dw-part-title"><DeepwellIcon id={id === 'pack' && run.industry.works ? 'industrialPack' : id}/><h3>{itemName(id,language)}</h3></div>
     <p>{itemPurpose(id,language)}</p>

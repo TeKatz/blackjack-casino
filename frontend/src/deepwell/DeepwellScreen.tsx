@@ -4,6 +4,8 @@ import {closeOptionalAudio, resumeOptionalAudio} from '../audio/contextLifecycle
 import {lobbyCommand} from '../lobby/lobbyBridge';
 import {DeepwellStation, MaterialIcon} from './DeepwellStation';
 import {currentGoal,journalEntry} from './journal';
+import {DeepwellWordmark,MenuPlaque,useMenuPlaques} from './DepthsMenuArt';
+import {Finale,GoalChecklist,NewBadge,UnlockCard,goalIcon} from './DepthsPanels';
 import {depotIcons} from './IndustrialPanel';
 import {ControlsEditor, defaults, keyAction, keyName, normalizeKey} from './controls';
 import type {Action} from './controls';
@@ -15,7 +17,7 @@ import type {Catalog, DeepwellCommand, Goal, Language, Notice, Snapshot, Terrain
 import {itemName, noticeText} from './strings';
 import './deepwell.css';
 
-type Panel = 'settings' | 'credits' | 'overwrite' | 'pause' | 'rescue' | 'station' | 'journal' | null;
+type Panel = 'settings' | 'credits' | 'overwrite' | 'pause' | 'rescue' | 'station' | 'journal' | 'finale' | null;
 type Point = {x: number; y: number};
 const emptyTerrain = {removed: [], ropes: []};
 
@@ -45,13 +47,15 @@ function cue(context: AudioContext, notice: Notice) {
 
 export function DeepwellScreen({language, motionEnabled, onBack}: {language: Language; motionEnabled: boolean; onBack: () => void}) {
   const t = (en: string, de: string) => language === 'de' ? de : en;
+  const plaques = useMenuPlaques();
+  const [unlock,setUnlock] = useState<string | null>(null);
+  const notified = useRef<string | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [site, setSite] = useState<Site>('shop');
   const [renderError, setRenderError] = useState(false);
   const [connectionLost, setConnectionLost] = useState(false);
-  const [goalVisible, setGoalVisible] = useState(true);
   const previousGoal = useRef<Goal | null>(null);
   const [completedGoal,setCompletedGoal] = useState<Goal | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -164,13 +168,14 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
       const point = pointer.current;
       const tile = point ? renderer.current?.point(point.x, point.y) ?? null : null;
       renderer.current?.target(blocked ? null : tile);
-      const target = pointerDown.current && tile && tile.y >= 0 ? tile : null;
+      const ropeMode = latest.current.run.ropeMode;
+      const target = !blocked && (ropeMode || pointerDown.current) && tile && tile.y >= (ropeMode ? -1 : 0) ? tile : null;
       post({
         command: 'tick', paused: blocked && !station, station,
         horizontal: blocked ? 0 : Number(down('right')) - Number(down('left')),
         vertical: blocked ? 0 : Number(down('down')) - Number(down('up')),
         jump: !blocked && (tap.current || down('jump')),
-        dig: !blocked && (down('dig') || target !== null),
+        dig: !blocked && !ropeMode && (down('dig') || target !== null),
         targetX: target?.x, targetY: target?.y,
       });
       tap.current = false;
@@ -196,6 +201,25 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
   }, [host]);
 
   const playing = Boolean(snapshot?.run);
+  const nextUnlock = snapshot?.run?.pendingUnlock;
+  useEffect(()=>{
+    if (!playing) {setUnlock(null);notified.current = null;return;}
+    if (nextUnlock && !unlock && notified.current !== nextUnlock) {
+      notified.current = nextUnlock;
+      setUnlock(nextUnlock);
+      send({command:'unlock-notified',item:nextUnlock});
+    }
+  },[nextUnlock,unlock,playing]);
+  useEffect(()=>{
+    if (!unlock) return;
+    const timer = window.setTimeout(()=>setUnlock(null),3400);
+    return ()=>clearTimeout(timer);
+  },[unlock]);
+  const finalePending = snapshot?.run?.depths.activated && !snapshot.run.depths.finaleSeen;
+  useEffect(()=>{
+    if (finalePending) setPanel('finale');
+    else setPanel(current=>current === 'finale' ? null : current);
+  },[finalePending]);
   const activeGoal = snapshot?.run?.goal;
   useEffect(()=>{
     const old = previousGoal.current;
@@ -208,12 +232,6 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
     const timer = window.setTimeout(()=>setCompletedGoal(null),3200);
     return ()=>clearTimeout(timer);
   },[completedGoal]);
-  useEffect(() => {
-    setGoalVisible(true);
-    if (activeGoal !== 'complete') return;
-    const timer = window.setTimeout(() => setGoalVisible(false), 5200);
-    return () => clearTimeout(timer);
-  }, [activeGoal]);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(current => current === notice ? null : current), 3600);
@@ -243,11 +261,18 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
     if (!playing) return;
     const keydown = (event: KeyboardEvent) => {
       const key = normalizeKey(event.key);
-      const action = keyAction(key, latest.current?.controls ?? defaults);
-      if (!action || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      const run = latest.current?.run;
+      const action = keyAction(key,latest.current?.controls ?? defaults);
+      if ((key === 'escape' || action === 'pause') && run?.ropeMode && activePanel.current === null) {
+        event.preventDefault();
+        if (!event.repeat) send({command:'rope-mode'});
+        return;
+      }
+      if (!action) return;
       if (action === 'pause') {
         event.preventDefault();
-        if (!event.repeat) setPanel(current => current === null ? 'pause' : null);
+        if (!event.repeat) setPanel(current => current === 'finale' ? current : current === null ? 'pause' : null);
         return;
       }
       if (activePanel.current !== null || event.target instanceof HTMLButtonElement) return;
@@ -255,10 +280,13 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
       soundUnlock();
       keys.current.add(key);
       if (!event.repeat && action === 'jump') tap.current = true;
+      if (!event.repeat && action === 'ropeMode') send({command:'rope-mode'});
+      if (!event.repeat && action === 'ropeRemove' && run?.ropeMode && pointer.current)
+        editRope('rope-remove',pointer.current.x,pointer.current.y);
       if (!event.repeat && action === 'winch') send({command: 'rope'});
       if (!event.repeat && action === 'tool' && latest.current?.run?.expedition.drill) send({command:'tool'});
       if (!event.repeat && action === 'journal') setPanel('journal');
-      if (!event.repeat && action === 'interact') {
+      if (!event.repeat && action === 'interact' && !run?.ropeMode) {
         const target = nearbySite(latest.current?.run);
         if (target !== null) openSite(target);
       }
@@ -274,6 +302,7 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
 
   function nearbySite(run: Snapshot['run'] | undefined): Site | null {
     if (!run || run.industry.riding) return null;
+    if (run.nearCore) return 'core';
     if (run.nearbyPlant) return `plant:${run.nearbyPlant}`;
     if (run.nearbyLift) return 'lift';
     if (run.nearShop) return 'shop';
@@ -309,11 +338,18 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
     if (target.startsWith('plant:')) return itemName(target.slice(6),language);
     if (target === 'lift') return itemName('lift',language);
     if (target === 'depot2') return itemName('oilDepot',language);
+    if (target === 'depot3') return itemName('lab',language);
+    if (target === 'core') return itemName('core',language);
     if (target === 'furnace') return itemName('furnace', language);
     if (target === 'workshop') return t('Workshop', 'Werkbank');
     return target === 'depot0' ? t('Old supply station','Alte Versorgungsstation') : t('Lower station','Tiefenstation');
   }
   const equipment = run?.expedition;
+  function editRope(command: 'rope-place' | 'rope-remove',x:number,y:number) {
+    const target = renderer.current?.point(x,y);
+    if (target) send({command,targetX:target.x,targetY:target.y});
+  }
+
   const point = (event: PointerEvent<HTMLCanvasElement>) => {
     pointer.current = {x: event.clientX, y: event.clientY};
     renderer.current?.target(renderer.current.point(event.clientX, event.clientY));
@@ -322,22 +358,27 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
   return <main className="deepwell" data-motion={motionEnabled}>
     {!run || !catalog ? <div className="dw-menu" inert={panel !== null} style={{backgroundImage: `linear-gradient(90deg, #211b12ad 1%, #171c1669 45%, #1418121c 82%), url(${DEEPWELL_ART})`}}>
       <div className="dw-menu-content">
-        <h1>Deepwell</h1>
+        <DeepwellWordmark/>
         <p>{t('Follow the veins beneath Lantern Ridge.', 'Folge den Erzadern unter dem Laternenkamm.')}</p>
-        <div className="dw-save-preview">
-          {snapshot?.saveSummary && <><strong>{journalEntry(snapshot.saveSummary.goal,language,bindings)[0]}</strong>
-            <span>{snapshot.saveSummary.maxDepth} m · {snapshot.saveSummary.credits} dw</span></>}
-        </div>
         <div className="dw-menu-actions">
-          <button type="button" data-deepwell-continue className="dw-primary" disabled={snapshot?.status !== 'valid'} onClick={() => { soundUnlock(); send({command: 'continue'}); }}>{t('Continue', 'Fortsetzen')}</button>
-          <button type="button" data-deepwell-new disabled={!snapshot || snapshot.status === 'unavailable'} onClick={() => {
+          <MenuPlaque art={plaques} primary data-deepwell-continue aria-label={t('Continue','Fortsetzen')}
+            disabled={snapshot?.status !== 'valid'} onClick={() => {soundUnlock();send({command:'continue'});}}>
+            <strong>{t('Continue','Fortsetzen')}</strong>
+            <span className="dw-continue-detail">{snapshot?.saveSummary && <>
+              <MaterialIcon id={goalIcon(snapshot.saveSummary.goal)}/>
+              <span>{journalEntry(snapshot.saveSummary.goal,language,bindings)[0]}</span>
+              <small>{snapshot.saveSummary.maxDepth} m · {snapshot.saveSummary.milestones}/{goalIds.length-1}</small>
+            </>}</span>
+          </MenuPlaque>
+          <MenuPlaque art={plaques} primary data-deepwell-new disabled={!snapshot || snapshot.status === 'unavailable'} onClick={()=>{
             soundUnlock();
-            if (snapshot?.status === 'empty') send({command: 'new'});
-            else setPanel('overwrite');
-          }}>{t('New Game', 'Neues Spiel')}</button>
-          <button type="button" onClick={() => setPanel('settings')}>{t('Settings', 'Einstellungen')}</button>
-          <button type="button" onClick={() => setPanel('credits')}>{t('Credits', 'Mitwirkende')}</button>
-          <button type="button" data-deepwell-menu-lobby onClick={lobby}>{t('Return to Lobby', 'Zurück zur Lobby')}</button>
+            if(snapshot?.status === 'empty') send({command:'new'});else setPanel('overwrite');
+          }}>{t('New Game','Neues Spiel')}</MenuPlaque>
+          <div className="dw-menu-secondary">
+            <MenuPlaque art={plaques} onClick={()=>setPanel('settings')}>{t('Settings','Einstellungen')}</MenuPlaque>
+            <MenuPlaque art={plaques} onClick={()=>setPanel('credits')}>{t('Credits','Mitwirkende')}</MenuPlaque>
+            <MenuPlaque art={plaques} data-deepwell-menu-lobby onClick={lobby}>{t('Return to Lobby','Zurück zur Lobby')}</MenuPlaque>
+          </div>
         </div>
         {!host && <p role="status">{t('Open Deepwell in The Midnight Club desktop app to play.', 'Öffne Deepwell in der Desktop-App von The Midnight Club, um zu spielen.')}</p>}
         {host && !snapshot && !connectionLost && <p role="status">{t('Reading profile…', 'Profil wird gelesen…')}</p>}
@@ -359,7 +400,7 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
               : run.smelterStorageBlocked ? t('Storage full','Lager voll')
               : batch ? run.power < batch.power ? t('Smelter paused','Ofen pausiert') : t('Smelting','Schmilzt')
               : t('Grid / load','Netz / Last')}</span>
-            <strong>{run.power + run.industry.generatedPower}{run.expedition.calibrated ? ` / ${run.industry.load}` : batch ? ` / ${batch.power}` : ''} kW</strong>
+            <strong>{run.power + run.geothermalPower + run.industry.generatedPower}{run.expedition.calibrated ? ` / ${run.industry.load}` : batch ? ` / ${batch.power}` : ''} kW</strong>
           </> : <><span>{t('Gear', 'Ausrüstung')}</span><strong>{t('Pickaxe', 'Spitzhacke')} {run.pick + 1}</strong></>}
         </div>
         <div className="dw-hud-tools">
@@ -367,21 +408,33 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
             aria-pressed={Boolean(equipment?.equipped)} data-charge={run.charging ? 'charging' : equipment?.energy === 0 ? 'empty' : 'ready'}
             title={equipment?.drill ? t(`Swap tools (${label('tool')})`,`Werkzeug wechseln (${label('tool')})`) : t('Build a laser drill at the workshop','Baue einen Laserbohrer an der Werkbank')}
             onClick={() => { send({command:'tool'}); canvas.current?.focus(); }}>
-            <MaterialIcon id={equipment?.drill && !equipment.equipped ? 'pick' : 'drill'}/>
-            <span>{equipment?.drill ? itemName(equipment.equipped ? 'drill' : 'pick',language) : itemName('drill',language)}
+            <MaterialIcon id={equipment?.drill && !equipment.equipped ? 'pick' : run.depths.focus ? 'focusII' : 'drill'}/>
+            <span>{equipment?.drill ? itemName(equipment.equipped ? run.depths.focus ? 'focusII' : 'drill' : 'pick',language) : itemName('drill',language)}
               <strong>{equipment?.drill ? `${equipment.energy} / ${equipment.capacity}` : t('Locked','Gesperrt')}</strong></span><kbd>{label('tool')}</kbd>
           </button>
           <button type="button" className="dw-hud-tool" data-tool="winch" aria-pressed={run.autoRope}
             title={t(`Toggle rope feed (${label('winch')})`,`Seilvorschub umschalten (${label('winch')})`)}
             onClick={() => { send({command:'rope'}); canvas.current?.focus(); }}>
-            <MaterialIcon id="winch"/><span>{t('Winch', 'Seilwinde')}<strong>{run.autoRope ? t('Feed on','Vorschub an') : t('Feed off','Vorschub aus')}</strong></span><kbd>{label('winch')}</kbd>
+            <MaterialIcon id="winch"/><span>{t('Winch', 'Seilwinde')}<strong>{run.ropeMode ? t('Paused','Pausiert') : run.autoRope ? t('Feed on','Vorschub an') : t('Feed off','Vorschub aus')}</strong></span><kbd>{label('winch')}</kbd>
+          </button>
+          <button type="button" className="dw-hud-tool" data-tool="rope" aria-pressed={run.ropeMode}
+            onClick={()=>{send({command:'rope-mode'});canvas.current?.focus();}}>
+            <MaterialIcon id="winch"/><span>{t('Rope mode','Seilmodus')}</span><kbd>{label('ropeMode')}</kbd>
           </button>
         </div>
         <button type="button" title={label('pause')} data-deepwell-pause onClick={() => setPanel('pause')}>{t('Pause', 'Pause')}</button>
       </header>
-      <div className="dw-world" inert={panel !== null}>
+      <div className="dw-world" data-rope-mode={run.ropeMode} inert={panel !== null}>
         <canvas ref={canvas} tabIndex={0} aria-label={t('Mine, use the movement and digging controls below', 'Mine, nutze die Bewegungs- und Grabtasten unten')}
+          onContextMenu={event=>{if(run.ropeMode)event.preventDefault();}}
           onPointerMove={point} onPointerDown={event => {
+            if (run.ropeMode && (event.button === 0 || event.button === 2)) {
+              event.preventDefault();
+              event.currentTarget.focus();
+              point(event);
+              editRope(event.button === 0 ? 'rope-place' : 'rope-remove',event.clientX,event.clientY);
+              return;
+            }
             if (event.button !== 0) return;
             soundUnlock();
             const target = renderer.current?.siteAt(event.clientX, event.clientY);
@@ -395,16 +448,23 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
           onPointerCancel={() => { pointerDown.current = false; }}
           onLostPointerCapture={() => { pointerDown.current = false; }}
           onPointerLeave={() => { if (!pointerDown.current) { pointer.current = null; renderer.current?.target(null); } }} />
-        {goal && goalVisible && <section key={run.goal} className="dw-objective" aria-label={t('Current journal objective', 'Aktuelles Journalziel')}>
-          <div className="dw-journal-steps" aria-hidden="true">{goalIds.slice(0,-1).map((id, i) =>
-            <i key={id} data-passed={run.milestones.includes(id)} data-current={i === goal.count} />)}</div>
-          <h2>{goal.title}</h2><p>{goal.help}</p>{goal.progress && <strong>{goal.progress}</strong>}
+        {goal && <section className="dw-objective" aria-label={t('Current journal objective','Aktuelles Journalziel')}>
+          <div className="dw-objective-head"><MaterialIcon id={goalIcon(run.goal)}/><div><h2>{goal.title}</h2><p>{goal.help}</p></div></div>
+          {goal.progress && <div className="dw-goal-numbers"><progress value={goal.fraction} max={1} aria-label={goal.title}/><strong>{goal.progress}</strong></div>}
+          <GoalChecklist run={run} language={language}/>
         </section>}
+        {run.ropeMode && <aside className="dw-rope-guide" role="status">
+          <strong>{t('Rope mode','Seilmodus')}</strong>
+          <span>{t('Left click places · right click retracts','Linksklick legt aus · Rechtsklick zieht ein')} <kbd>{label('ropeRemove')}</kbd></span>
+          {run.ropeAim && <small data-valid={!run.ropeAim.placeError || !run.ropeAim.removeError}>{run.ropeAim.placeError && run.ropeAim.removeError
+            ? noticeText({revision:0,code:run.ropeAim.placeError === 'rope-present' ? run.ropeAim.removeError : run.ropeAim.placeError,item:null,amount:0},language)
+            : run.ropeAim.placeError ? t('Can retract','Kann eingezogen werden') : t('Can place','Kann ausgelegt werden')}</small>}
+        </aside>}
         {renderError && <p className="dw-render-error" role="alert">{t('The painted mine could not load. Return to the menu and reopen it.', 'Die gemalte Mine konnte nicht geladen werden. Öffne sie erneut über das Hauptmenü.')}</p>}
-        {nearby !== null && panel === null && <button type="button" className="dw-hover-site" onClick={() => openSite(nearby)}>
+        {nearby !== null && panel === null && !run.ropeMode && <button type="button" className="dw-hover-site" onClick={() => openSite(nearby)}>
           <MaterialIcon id={typeof nearby === 'number' ? 'solar' : nearby.startsWith('plant:') ? nearby.slice(6)
             : nearby.startsWith('depot') ? depotIcons(Number(nearby.slice(5)),(run.expedition.restored & (1 << Number(nearby.slice(5)))) !== 0) : nearby}/>
-          {siteText(nearby)} <kbd>{label('interact')}</kbd>
+          {siteText(nearby)} <NewBadge run={run} ids={nearby === 'furnace' ? ['furnace'] : nearby === 'depot3' ? ['lab'] : nearby === 'workshop' ? ['workshop','focus'] : []} language={language}/> <kbd>{label('interact')}</kbd>
         </button>}
         {run.industry.riding && <aside className="dw-lift-ride" role="status">
           <MaterialIcon id="lift"/>{run.industry.plantStatus.lift === 'power'
@@ -417,18 +477,19 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
       </div>
     </>}
     {panel && <div className="dw-backdrop">
-      {panel === 'station' && run && catalog ? <DeepwellStation catalog={catalog} run={run} language={language} send={send} close={closePanel} site={site} /> :
+      {panel === 'finale' && run ? <Finale run={run} language={language} close={()=>send({command:'finale-seen'})}/> :
+        panel === 'station' && run && catalog ? <DeepwellStation key={site} catalog={catalog} run={run} language={language} send={send} close={closePanel} site={site} /> :
         <section className="dw-dialog dw-panel" data-panel={panel} role="dialog" aria-modal="true" aria-labelledby="dw-dialog-title">
           <header className="dw-panel-head"><h2 id="dw-dialog-title">{({
             pause:t('Paused','Pausiert'), journal:t('Expedition journal','Expeditionsjournal'), settings:t('Settings','Einstellungen'),
             credits:t('Credits','Mitwirkende'), overwrite:t('Replace this profile’s mine?', 'Mine dieses Profils ersetzen?'),
             rescue:t('Emergency return','Notfall-Rückkehr'),
-          })[panel === 'station' ? 'pause' : panel]}</h2>
+          })[panel === 'station' || panel === 'finale' ? 'pause' : panel]}</h2>
           <button type="button" onClick={() => {
             if (run && (panel === 'journal' || panel === 'settings' || panel === 'rescue')) setPanel('pause');
             else closePanel();
           }}>{panel === 'pause' ? t('Resume','Weiterspielen') : t('Back','Zurück')}</button></header>
-          <div className="dw-scroll"><div className="dw-tab-page" key={panel}>
+          <div className="dw-scroll" tabIndex={0}><div className="dw-tab-page" key={panel}>
           {panel === 'pause' && <>
             <div className="dw-pause-actions">
             <button type="button" onClick={() => setPanel('journal')}>{t('Expedition journal','Expeditionsjournal')} <kbd>{label('journal')}</kbd></button>
@@ -467,6 +528,7 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
           </div></div>
         </section>}
     </div>}
+    {unlock && panel !== 'finale' && <UnlockCard id={unlock} language={language}/>}
     <div className="dw-toasts" role="status">
       {connectionLost && <div className="dw-status">{t('Connection to the local game timed out.', 'Zeitüberschreitung beim lokalen Spiel.')} <button type="button" onClick={recover}>{t('Reconnect', 'Neu verbinden')}</button></div>}
       {snapshot?.saveFailed && <div className="dw-status">{t('Unable to save. Check the profile drive and retry.', 'Speichern fehlgeschlagen. Prüfe das Profil-Laufwerk und versuche es erneut.')}</div>}

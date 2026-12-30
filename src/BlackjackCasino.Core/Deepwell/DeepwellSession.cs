@@ -90,8 +90,10 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 break;
             case "rope" or "rescue" or "rescue-surface" or "mute" or "store" or "withdraw" or "sell" or "sell-stock" or "sell-all" or "buy" or "solar" or "smelt"
                 or "tool" or "repair" or "workshop" or "supply" or "ride" or "plant-build" or "plant-toggle"
-                or "plant-load" or "plant-unload" or "plant-queue" or "plant-cancel" or "pump-collect" or "fuel-load" or "fuel-feed":
-                if (mine is not null) Transaction(command, String(message, "item", 24), Number(message, "slot") ?? -1, Math.Clamp(Number(message, "amount") ?? 1, 0, 4096), String(message,"part",24));
+                or "plant-load" or "plant-unload" or "plant-queue" or "plant-cancel" or "pump-collect" or "fuel-load" or "fuel-feed"
+                or "core-module" or "core-start" or "finale-seen" or "unlock-open" or "unlock-notified"
+                or "rope-mode" or "rope-place" or "rope-remove":
+                if (mine is not null) Transaction(command, String(message, "item", 24), Number(message, "slot") ?? -1, Math.Clamp(Number(message, "amount") ?? 1, 0, 4096), String(message,"part",24), Number(message,"targetX"), Number(message,"targetY"));
                 break;
         }
         return Snapshot();
@@ -116,7 +118,8 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
         if (result.Save is not null) muted = result.Save.Muted;
         saveSummary = result.Save is { } stored ? new
         {
-            stored.MaxDepth, stored.Credits, Goal = new DeepwellMine(stored).Goal
+            stored.MaxDepth, stored.Credits, Goal = new DeepwellMine(stored).Goal,
+            Milestones = new DeepwellMine(stored).Milestones.Length, Activated = stored.Depths?.Activated == true
         } : null;
     }
 
@@ -141,8 +144,8 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
         int? x = Number(message, "targetX"), y = Number(message, "targetY");
         var input = new DeepwellInput(Math.Clamp(Number(message, "horizontal") ?? 0, -1, 1),
             Math.Clamp(Number(message, "vertical") ?? 0, -1, 1), jump, Flag(message, "dig"),
-            x is >= 0 and < DeepwellMap.Width && y is >= 0 and < DeepwellMap.Height ? x : null,
-            x is >= 0 and < DeepwellMap.Width && y is >= 0 and < DeepwellMap.Height ? y : null);
+            x is >= 0 and < DeepwellMap.Width && y is >= DeepwellMap.StartY and < DeepwellMap.Height ? x : null,
+            x is >= 0 and < DeepwellMap.Width && y is >= DeepwellMap.StartY and < DeepwellMap.Height ? y : null);
         bool station = Flag(message, "station");
         while (tickBudget >= TickMilliseconds)
         {
@@ -175,13 +178,13 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
         catch (UnauthorizedAccessException) { controlsNotice = "keys-write-failed"; }
     }
 
-    private void Transaction(string action, string? item, int slot, int amount, string? part)
+    private void Transaction(string action, string? item, int slot, int amount, string? part, int? targetX, int? targetY)
     {
         var active = mine!;
         if (!Flush()) return;
         var prior = active.State.Copy();
         int revision = active.TerrainRevision;
-        active.Apply(action, item, slot, amount, part);
+        active.Apply(action, item, slot, amount, part, targetX, targetY);
         if (active.Changed && !Flush())
         {
             active.Restore(prior, revision, changed: false, checkpoint: false);
@@ -234,7 +237,11 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 active.Expedition, active.NearbyDepot, active.NearWorkshop, active.WorkshopUnlocked,
                 active.Drilling, active.Charging, active.CanCharge, active.BeamX, active.BeamY, active.RescueDepot,
                 PackUsed = active.PackCount, PackCapacity = DeepwellMap.Capacity(state.PackLevel),
-                active.RopeCapacity, active.GoalNeeds, active.NearbyPlant, active.NearbyLift, active.ReachableLiftStops,
+                active.RopeCapacity, active.GoalNeeds, active.GoalLocation, active.GoalMaterials, active.PendingUnlock, active.UnseenUnlocks,
+                active.Depths, active.NearCore, active.CorePowered, active.EstimatedSurplus, active.GeothermalPower,
+                active.RopeMode, active.RopeAim, active.RopeEffect, Excavated = state.Removed.Count,
+                RestoredStations = Enumerable.Range(0,DeepwellMap.Depots.Count).Count(active.Expedition.HasRestored),
+                Relics = (state.Discovery ? 1 : 0) + (active.Expedition.Relic ? 1 : 0) + (active.Depths.Lens ? 1 : 0), active.NearbyPlant, active.NearbyLift, active.ReachableLiftStops,
                 Industry = new
                 {
                     active.Industry.Installed, active.Industry.Machines, active.Industry.PumpRunning, active.Industry.PumpTicks,
@@ -249,10 +256,10 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 UpgradeStats = new
                 {
                     Pick = Preview(state.Pick, DeepwellMap.PickPrices.Count, DeepwellMap.PickStrength),
-                    Pack = Preview(state.PackLevel, active.Industry.Has("works") ? DeepwellMap.PackPrices.Count : 3, DeepwellMap.Capacity),
+                    Pack = Preview(state.PackLevel, active.LabRestored ? DeepwellMap.PackPrices.Count : active.Industry.Has("works") ? 5 : 3, DeepwellMap.Capacity),
                     Winch = Preview(state.Winch, DeepwellMap.RopePrices.Count,
-                        level => DeepwellMap.RopeCapacity(level) + active.Expedition.RopeBonus + (active.Industry.Has("works") ? 48 : 0)),
-                    Storage = Preview(state.StorageLevel, active.Industry.Has("works") ? DeepwellMap.StoragePrices.Count : 3, DeepwellMap.StorageCapacity),
+                        level => DeepwellMap.RopeCapacity(level) + active.Expedition.RopeBonus + (active.Industry.Has("works") ? 48 : 0) + (active.Depths.Focus ? 48 : 0)),
+                    Storage = Preview(state.StorageLevel, active.LabRestored ? DeepwellMap.StoragePrices.Count : active.Industry.Has("works") ? 5 : 3, DeepwellMap.StorageCapacity),
                     Range = ToolPreview(active.Expedition, "range"),
                     Battery = ToolPreview(active.Expedition, "battery"),
                     Efficiency = ToolPreview(active.Expedition, "efficiency"),
@@ -274,7 +281,9 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 DeepwellIndustrial.Plants, DeepwellIndustrial.LiftStops, DeepwellIndustrial.QueueLimit,
                 DeepwellIndustrial.InputLimit, DeepwellIndustrial.PumpTray, DeepwellIndustrial.PumpDuration,
                 DeepwellIndustrial.GeneratorPower, DeepwellIndustrial.FuelDuration, DeepwellIndustrial.TankSize,
-                DeepwellIndustrial.BufferLimit, DeepwellIndustrial.BufferPower
+                DeepwellIndustrial.BufferLimit, DeepwellIndustrial.BufferPower,
+                CrystalStart = DeepwellMap.IndustrialHeight, DeepwellFinale.ThermalStart, DeepwellFinale.CoreX, DeepwellFinale.CoreY,
+                CoreModules = DeepwellFinale.Modules, CoreDuration = DeepwellFinale.Duration, CorePower = DeepwellFinale.Power
             } : null
         };
     }
