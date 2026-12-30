@@ -17,6 +17,7 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
     private bool muted;
     private bool saveFailed;
     private bool paused;
+    private bool jumpPending;
     private int sentTerrain = -1;
 
     public object? Handle(JsonElement message)
@@ -93,7 +94,7 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
         saveFailed = false;
         timestamp = clock.GetTimestamp();
         tickBudget = saveBudget = 0;
-        paused = false;
+        paused = jumpPending = false;
         sentTerrain = -1;
     }
 
@@ -112,6 +113,7 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
         if (Flag(message, "paused"))
         {
             tickBudget = 0;
+            jumpPending = false;
             if (!paused) Flush();
             paused = true;
             return;
@@ -119,15 +121,18 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
         paused = false;
         tickBudget += elapsed;
         saveBudget += elapsed;
+        bool jump = Flag(message, "jump");
+        jumpPending |= jump;
         int? x = Number(message, "targetX"), y = Number(message, "targetY");
         var input = new DeepwellInput(Math.Clamp(Number(message, "horizontal") ?? 0, -1, 1),
-            Math.Clamp(Number(message, "vertical") ?? 0, -1, 1), Flag(message, "jump"), Flag(message, "dig"),
+            Math.Clamp(Number(message, "vertical") ?? 0, -1, 1), jump, Flag(message, "dig"),
             x is >= 0 and < DeepwellMap.Width && y is >= 0 and < DeepwellMap.Height ? x : null,
             x is >= 0 and < DeepwellMap.Width && y is >= 0 and < DeepwellMap.Height ? y : null);
         bool station = Flag(message, "station");
         while (tickBudget >= TickMilliseconds)
         {
-            mine!.Tick(input, station);
+            mine!.Tick(input with { Jump = jump || jumpPending }, station);
+            jumpPending = false;
             tickBudget -= TickMilliseconds;
         }
         if (saveBudget >= 2500 || mine!.Checkpoint && !saveFailed) Flush();
@@ -186,7 +191,9 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 state.X, state.Y, state.MaxDepth, state.Credits, state.Pick, state.PackLevel,
                 state.Winch, state.Pack, state.Warehouse, state.Solar, state.Furnace, state.Job,
                 state.Discovery, state.AutoRope, active.AtStation, active.Power, active.Facing,
-                active.DigX, active.DigY, active.DigProgress, active.Notice, RopesUsed = state.Ropes.Count,
+                active.DigX, active.DigY, active.DigProgress, active.Notice,
+                active.Grounded, active.OnRope, active.NearShop, active.NearFurnace, active.NearbySolar,
+                active.SolarUnlocked, active.FurnaceUnlocked, active.Goal, RopesUsed = state.Ropes.Count,
                 PackUsed = active.PackCount, PackCapacity = DeepwellMap.Capacity(state.PackLevel),
                 RopeCapacity = DeepwellMap.RopeCapacity(state.Winch)
             };
@@ -200,7 +207,8 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 DeepwellMap.Id, DeepwellMap.Rows, DeepwellMap.Width, DeepwellMap.Height, DeepwellMap.Surface,
                 DeepwellMap.Materials, DeepwellMap.Recipes, DeepwellMap.PickPrices, DeepwellMap.PackPrices,
                 DeepwellMap.RopePrices, DeepwellMap.SolarPrice, DeepwellMap.FurnacePrice, DeepwellMap.PanelPower,
-                DeepwellMap.TicksPerSecond
+                DeepwellMap.TicksPerSecond, DeepwellMap.ShopX, DeepwellMap.FurnaceX, DeepwellMap.SolarX,
+                DeepwellMine.LowerCavernDepth
             } : null
         };
     }

@@ -24,15 +24,16 @@ public sealed record DeepwellSave
     public required bool Discovery { get; set; }
     public required bool AutoRope { get; set; }
     public required bool Muted { get; set; }
+    public DeepwellProgress? Progress { get; set; }
 
     public static DeepwellSave New() => new()
     {
-        Version = 1, Map = DeepwellMap.Id, X = DeepwellMap.SpawnX, Y = DeepwellMap.StartY,
+        Version = 2, Map = DeepwellMap.Id, X = DeepwellMap.SpawnX, Y = DeepwellMap.StartY,
         MaxDepth = 0, Credits = 0, Pick = 0, PackLevel = 0, Winch = 0,
         Removed = [], Ropes = [DeepwellMap.Cell(DeepwellMap.SpawnX, -1), DeepwellMap.Cell(DeepwellMap.SpawnX, 0),
             DeepwellMap.Cell(DeepwellMap.SpawnX, 1), DeepwellMap.Cell(DeepwellMap.SpawnX, 2)],
         Pack = [], Warehouse = [], Solar = new bool?[DeepwellMap.PanelSlots], Furnace = false,
-        Job = null, Discovery = false, AutoRope = false, Muted = false
+        Job = null, Discovery = false, AutoRope = false, Muted = false, Progress = new()
     };
 
     internal DeepwellSave Copy() => this with
@@ -43,7 +44,7 @@ public sealed record DeepwellSave
 
     public bool IsValid()
     {
-        if (Version != 1 || Map != DeepwellMap.Id || X is < 0 or >= DeepwellMap.Width
+        if (Version is not (1 or 2) || Version == 2 && Progress is null || Map != DeepwellMap.Id || X is < 0 or >= DeepwellMap.Width
             || Y is < DeepwellMap.Surface or >= DeepwellMap.Height || MaxDepth < Math.Max(0, Y + 1)
             || MaxDepth > DeepwellMap.Height || Credits is < 0 or > 100_000
             || Pick < 0 || Pick > DeepwellMap.PickPrices.Count || PackLevel < 0 || PackLevel > DeepwellMap.PackPrices.Count
@@ -96,7 +97,9 @@ public sealed class DeepwellStore(string directory)
             using var stream = File.OpenRead(path);
             if (stream.Length is 0 or > MaxBytes) return (DeepwellLoadStatus.Invalid, null);
             var save = JsonSerializer.Deserialize<DeepwellSave>(stream, Json);
-            return save?.IsValid() == true ? (DeepwellLoadStatus.Valid, save) : (DeepwellLoadStatus.Invalid, null);
+            if (save?.IsValid() != true) return (DeepwellLoadStatus.Invalid, null);
+            if (save.Version == 1) save = save with { Version = 2, Progress = DeepwellProgress.FromLegacy(save) };
+            return (DeepwellLoadStatus.Valid, save);
         }
         catch (FileNotFoundException) { return (DeepwellLoadStatus.Empty, null); }
         catch (DirectoryNotFoundException) { return (DeepwellLoadStatus.Empty, null); }

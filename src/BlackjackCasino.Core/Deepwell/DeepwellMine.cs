@@ -24,6 +24,40 @@ public sealed class DeepwellMine(DeepwellSave save)
     public int Power => State.Solar.Count(panel => panel == true) * DeepwellMap.PanelPower;
     public DeepwellRecipe? ActiveRecipe => State.Job is { } job ? Recipe(job.Recipe) : null;
     public bool AtStation => State.Y == -1;
+    public bool OnRope => HasRope(State.X, State.Y);
+    public bool Grounded => Tile(State.X, State.Y + 1) != '.';
+    public bool NearShop => Near(DeepwellMap.ShopX, DeepwellMap.ShopRange);
+    public bool NearFurnace => State.Furnace && Near(DeepwellMap.FurnaceX, DeepwellMap.MachineRange);
+    public int NearbySolar => Enumerable.Range(0, State.Solar.Length)
+        .FirstOrDefault(slot => State.Solar[slot].HasValue && Near(DeepwellMap.SolarX[slot], DeepwellMap.MachineRange), -1);
+    public bool HasGear => State.Pick + State.PackLevel + State.Winch > 0;
+    public bool HasOre => State.Furnace || State.Solar.Any(panel => panel.HasValue) || State.Removed.Any(cell => DeepwellProgress.ReadCell(cell) is 'u' or 'i')
+        || DeepwellProgress.Stock(State, "copper") > 0 || DeepwellProgress.Stock(State, "iron") > 0;
+    public bool SolarUnlocked => State.Solar.Any(panel => panel.HasValue) || State.Furnace ||
+        State.Progress?.SoldRaw == true && HasGear && HasOre;
+    public bool FurnaceUnlocked => State.Furnace || State.Solar.Any(panel => panel.HasValue);
+    public const int LowerCavernDepth = 34;
+
+    // A stage asks only for evidence that survives saving and earlier visits.
+    private static readonly (string Id, Func<DeepwellMine, bool> Done)[] Journal =
+    [
+        ("dig", mine => mine.State.Removed.Count > 0 || mine.PackCount > 0 || mine.State.Progress?.SoldRaw == true),
+        ("trade", mine => mine.State.Progress?.SoldRaw == true),
+        ("gear", mine => mine.HasGear || mine.SolarUnlocked),
+        ("ore", mine => mine.HasOre),
+        ("solar", mine => mine.State.Solar.Any(panel => panel.HasValue)),
+        ("furnace", mine => mine.State.Furnace),
+        ("power", mine => mine.Power >= 6 || mine.State.Job is not null || mine.State.Progress?.Produced == true),
+        ("load", mine => mine.State.Job is not null || mine.State.Progress?.Produced == true),
+        ("smelt", mine => mine.State.Progress?.Produced == true),
+        ("ingot", mine => mine.State.Progress?.SoldIngot == true),
+        ("depth", mine => mine.State.MaxDepth >= LowerCavernDepth),
+        ("heart", mine => mine.State.Discovery)
+    ];
+
+    public string Goal => Journal.FirstOrDefault(stage => !stage.Done(this)).Id ?? "complete";
+
+    private bool Near(int x, int range) => AtStation && Math.Abs(State.X - x) <= range;
     public bool Changed { get; private set; }
     public bool Checkpoint { get; private set; }
 
@@ -57,6 +91,7 @@ public sealed class DeepwellMine(DeepwellSave save)
             {
                 Add(State.Warehouse, recipe.Output, 1);
                 State.Job = null;
+                State.Progress = (State.Progress ?? new()) with { Produced = true };
                 Checkpoint = true;
                 Report("produced", recipe.Output, 1);
             }
@@ -77,11 +112,17 @@ public sealed class DeepwellMine(DeepwellSave save)
         else ClearDig();
         if (State.AutoRope && HasRope(State.X, State.Y))
         {
-            int feed = input.Dig && input.TargetY is int target ? Math.Sign(target - State.Y) : Math.Sign(input.Vertical);
+            int feed = input.Dig && input.TargetX == State.X && input.TargetY is int target && Math.Abs(target - State.Y) == 1
+                ? Math.Sign(target - State.Y) : Math.Sign(input.Vertical);
             if (feed != 0) LayRope(State.X, State.Y + feed);
         }
 
         Move(input, jumping);
+        if (work > 0)
+        {
+            var (x, y) = DeepwellMap.Position(digCell);
+            if (Math.Abs(State.X - x) + Math.Abs(State.Y - y) != 1) ClearDig();
+        }
     }
 
     private void Dig(DeepwellInput input)
@@ -102,6 +143,7 @@ public sealed class DeepwellMine(DeepwellSave save)
             return;
         }
 
+        if (input.Horizontal == 0 && x != State.X) Facing = Math.Sign(x - State.X);
         var material = DeepwellMap.Material(tile);
         if (material is not null && PackCount >= DeepwellMap.Capacity(State.PackLevel))
         {
@@ -151,7 +193,7 @@ public sealed class DeepwellMine(DeepwellSave save)
             verticalDelay = 0;
         }
 
-        if (--horizontalDelay <= 0 && !input.Dig && input.Horizontal != 0)
+        if (--horizontalDelay <= 0 && input.Horizontal != 0)
         {
             horizontalDelay = 4;
             int destination = x + Math.Sign(input.Horizontal);
@@ -167,7 +209,7 @@ public sealed class DeepwellMine(DeepwellSave save)
                 if (Tile(x, y - 1) == '.') y--;
                 jumpSteps--;
             }
-            else if (!input.Dig && climbing && input.Vertical != 0 && Tile(x, y + Math.Sign(input.Vertical)) == '.')
+            else if ((!input.Dig || input.TargetX.HasValue) && climbing && input.Vertical != 0 && Tile(x, y + Math.Sign(input.Vertical)) == '.')
             {
                 int next = y + Math.Sign(input.Vertical);
                 if (input.Vertical > 0 || HasRope(x, next) || next < 0) y = next;
@@ -229,12 +271,17 @@ public sealed class DeepwellMine(DeepwellSave save)
             Report("setting");
             return;
         }
-        if (!AtStation)
+        bool inReach = action switch
         {
-            Report("station-only");
+            "smelt" => NearFurnace,
+            "solar" => slot >= 0 && slot < State.Solar.Length && NearbySolar == slot,
+            _ => NearShop,
+        };
+        if (!inReach)
+        {
+            Report(action switch { "smelt" => "near-furnace", "solar" => "near-solar", _ => "near-shop" });
             return;
         }
-
         switch (action)
         {
             case "sell":
@@ -277,10 +324,14 @@ public sealed class DeepwellMine(DeepwellSave save)
     private void Sell(string? item)
     {
         int total = 0;
+        var progress = State.Progress ?? new();
         foreach (var material in DeepwellMap.Materials)
         {
             if (item is not null && item != material.Id) continue;
-            total += (State.Pack.GetValueOrDefault(material.Id) + State.Warehouse.GetValueOrDefault(material.Id)) * material.Price;
+            int quantity = DeepwellProgress.Stock(State, material.Id);
+            if (quantity == 0) continue;
+            total += quantity * material.Price;
+            progress = material.Hardness > 0 ? progress with { SoldRaw = true } : progress with { SoldIngot = true, Produced = true };
             State.Pack.Remove(material.Id);
             State.Warehouse.Remove(material.Id);
         }
@@ -290,11 +341,17 @@ public sealed class DeepwellMine(DeepwellSave save)
             return;
         }
         State.Credits += total;
+        State.Progress = progress;
         Commit("sold", item, total);
     }
 
     private void Buy(string? item, int slot)
     {
+        if (item is "solar" && !SolarUnlocked || item is "furnace" && !FurnaceUnlocked)
+        {
+            Report("locked", item);
+            return;
+        }
         int price = item switch
         {
             "pick" when State.Pick < DeepwellMap.PickPrices.Count => DeepwellMap.PickPrices[State.Pick],

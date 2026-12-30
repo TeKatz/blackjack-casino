@@ -1,477 +1,530 @@
+import {Application, CanvasSource, Container, Graphics, ImageSource, Rectangle, Sprite, Texture} from 'pixi.js';
+import {art, minerFrames, objectFrames} from './art';
+import type {Frame, MinerPose, ObjectArt} from './art';
 import type {Catalog, Run, Terrain} from './protocol';
 
-const TILE = 48;
+export type Site = 'shop' | 'furnace' | number;
+type Point = {x: number; y: number};
+const CELL = 48;
 const CHUNK = 5;
-const colors: Record<string, [string, string, string]> = {
-  d: ['#795644', '#443029', '#b58558'],
-  s: ['#43535c', '#232d36', '#82949a'],
-  h: ['#464354', '#252536', '#877a8c'],
-  c: ['#465052', '#272b30', '#141b20'],
-  u: ['#494e4b', '#302e32', '#e19a63'],
-  i: ['#454758', '#252b39', '#9fd1da'],
-  '*': ['#45414d', '#2c2738', '#ffdc82'],
-};
-const noise = (x: number, y: number, salt: number) => {
-  const value = Math.imul(x + 122, 1597334677) ^ Math.imul(y + 17, 3812015801) ^ Math.imul(salt, 1103515245);
-  return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
-};
+const ROCKS = ['d', 's', 'h', 'c', 'u', 'i', '*', 'm'];
+const rockDust: Record<string, number> = {d: 0xc59264, m: 0xa4a370, s: 0xaaa393, h: 0x9c92a8, c: 0x8c8078, u: 0xea9d68, i: 0xbec5c7, '*': 0xffd27d};
 
-function polygon(ctx: CanvasRenderingContext2D, points: readonly (readonly [number, number])[], color: string) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-  ctx.closePath();
-  ctx.fill();
+function noise(x: number, y: number, salt: number) {
+  let n = Math.imul(x + 17, 374761393) ^ Math.imul(y + 83, 668265263) ^ Math.imul(salt + 31, 2246822519);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+function bitmap(url: string) {
+  const img = new Image();
+  img.src = url;
+  return img.decode().then(() => img);
+}
+
+function texture(image: ImageSource, [x, y, width, height]: Frame) {
+  return new Texture({source: image, frame: new Rectangle(x, y, width, height)});
+}
+
+function surface(width: number, height: number) {
+  const bitmap = document.createElement('canvas');
+  bitmap.width = width;
+  bitmap.height = height;
+  const context = bitmap.getContext('2d');
+  if (!context) throw new Error('Deepwell texture canvas is unavailable');
+  return {bitmap, context};
+}
+
+function canvasTexture(bitmap: HTMLCanvasElement) {
+  return new Texture({source: new CanvasSource({resource: bitmap})});
+}
+
+function lightTexture() {
+  const {bitmap, context} = surface(256, 256);
+  const light = context.createRadialGradient(128, 128, 0, 128, 128, 128);
+  light.addColorStop(0, 'rgba(255,207,130,.67)');
+  light.addColorStop(.32, 'rgba(254,162,78,.26)');
+  light.addColorStop(1, 'rgba(239,115,42,0)');
+  context.fillStyle = light;
+  context.fillRect(0, 0, 256, 256);
+  return canvasTexture(bitmap);
 }
 
 export class MineRenderer {
-  private ctx: CanvasRenderingContext2D;
-  private observer: ResizeObserver;
-  private frame = 0;
-  private scale = 1;
-  private width = 0;
-  private height = 0;
-  private camera = 0;
-  private x = 0;
-  private y = 0;
+  private app = new Application();
+  private world = new Container();
+  private backdrop = new Container();
+  private ground = new Container();
+  private buildings = new Container();
+  private effects = new Graphics();
+  private cables = new Graphics();
+  private shadow = new Graphics();
+  private lightLayer = new Container();
+  private avatar = new Sprite();
+  private lights: Sprite[] = [];
+  private walls: Sprite[] = [];
+  private patterns: HTMLCanvasElement[] = [];
+  private objects: Partial<Record<ObjectArt, Texture>> = {};
+  private poses: Partial<Record<MinerPose, Texture>> = {};
+  private sites = new Map<Site, Sprite>();
+  private chunks = new Map<number, Sprite>();
+  private images: ImageSource[] = [];
+  private glow?: Texture;
+  private sizeObserver?: ResizeObserver;
+  private raf = 0;
+  private ready = false;
+  private disposed = false;
   private run: Run | null = null;
-  private lastTerrain: Terrain | null = null;
+  private terrain: Terrain | null = null;
   private removed = new Set<number>();
   private ropes = new Set<number>();
-  private chunks = new Map<number, HTMLCanvasElement>();
-  private ratio = 1;
+  private particles: {x: number; y: number; time: number; color: number}[] = [];
+  private viewportWidth = 1;
+  private viewportHeight = 1;
+  private scale = 1;
+  private camera = 0;
+  private from = {x: 0, y: 0};
+  private actor = {x: 0, y: 0};
+  private stepTime = 0;
+  private lastFrame = 0;
+  private lastStep = {x: 0, y: 0};
+  private cursor: Point | null = null;
   private dirty = true;
-  private particles: {x: number; y: number; start: number; color: string}[] = [];
-  private hover: {x: number; y: number} | null = null;
-  private lastTime = 0;
+  private cachedRopes = '';
 
-  constructor(private canvas: HTMLCanvasElement, private catalog: Catalog, private motion: boolean) {
-    this.ctx = canvas.getContext('2d', {alpha: false})!;
-    this.observer = new ResizeObserver(() => this.resize());
-    this.observer.observe(canvas);
+  constructor(private canvas: HTMLCanvasElement, private catalog: Catalog, private motion: boolean) {}
+
+  async start() {
+    const [objects, miner, scenery, rock] = await Promise.all([
+      bitmap(art.objects), bitmap(art.miner), bitmap(art.scenery), bitmap(art.terrain),
+    ]);
+    if (this.disposed) return;
+    await this.app.init({
+      canvas: this.canvas, preference: 'webgl', autoStart: false,
+      antialias: true, background: 0x111817, resolution: Math.min(1.75, devicePixelRatio), autoDensity: false,
+    });
+    if (this.disposed) { this.destroy(); return; }
+    this.ready = true;
+    const objectSource = new ImageSource({resource: objects});
+    const minerSource = new ImageSource({resource: miner});
+    const scenerySource = new ImageSource({resource: scenery});
+    this.images = [objectSource, minerSource, scenerySource];
+    for (const id of Object.keys(objectFrames) as ObjectArt[]) this.objects[id] = texture(objectSource, objectFrames[id]);
+    for (const id of Object.keys(minerFrames) as MinerPose[]) this.poses[id] = texture(minerSource, minerFrames[id][0]);
+    this.patterns = ROCKS.map((_, i) => this.rockPattern(rock, i));
+
+    const wall = texture(scenerySource, [0, 444, scenery.width, scenery.height - 444]);
+    for (let i = 0; i < 9; i++) {
+      const plane = new Sprite(wall);
+      plane.width = this.catalog.width * CELL;
+      plane.height = 383;
+      plane.tint = 0xb1c0b6;
+      this.walls.push(plane);
+      this.backdrop.addChild(plane);
+    }
+    const sky = new Sprite(texture(scenerySource, [0, 0, scenery.width, 443]));
+    sky.anchor.set(0, 1);
+    sky.width = this.catalog.width * CELL;
+    sky.height = 310;
+    this.backdrop.addChild(sky);
+    this.world.addChild(this.backdrop, this.ground, this.cables, this.buildings, this.shadow, this.lightLayer, this.avatar, this.effects);
+    this.app.stage.addChild(this.world);
+    this.glow = lightTexture();
+    this.lights = Array.from({length: 6}, () => {
+      const lamp = new Sprite(this.glow);
+      lamp.anchor.set(.5);
+      lamp.blendMode = 'add';
+      this.lightLayer.addChild(lamp);
+      return lamp;
+    });
+
+    this.building('shop', 'shop', this.catalog.shopX, 150);
+    this.building('winch', null, 15, 130);
+    this.building('furnace', 'furnace', this.catalog.furnaceX, 119);
+    this.catalog.solarX.forEach((x, slot) => this.building('solar', slot, x, 85));
+    this.sizeObserver = new ResizeObserver(this.resize);
+    this.sizeObserver.observe(this.canvas);
     this.resize();
-    this.frame = requestAnimationFrame(this.paint);
+    if (this.run) this.camera = this.cameraGoal(this.run.y);
+    this.raf = requestAnimationFrame(this.paint);
   }
 
+  private building(id: ObjectArt, site: Site | null, x: number, height: number) {
+    const sprite = new Sprite(this.objects[id]);
+    sprite.anchor.set(.5, 1);
+    sprite.position.set((x + .5) * CELL, 3);
+    const frame = objectFrames[id];
+    sprite.height = height;
+    sprite.width = height * frame[2] / frame[3];
+    sprite.label = id;
+    this.buildings.addChild(sprite);
+    if (site !== null) this.sites.set(site, sprite);
+  }
+
+  setMotion(motion: boolean) { this.motion = motion; this.dirty = true; }
+
   update(run: Run, terrain: Terrain) {
-    const first = this.run === null;
-    if (first) {
-      this.x = run.x;
-      this.y = run.y;
-      this.camera = this.cameraTarget(run.y);
+    const prior = this.run;
+    const now = performance.now();
+    if (!prior || Math.abs(prior.x - run.x) + Math.abs(prior.y - run.y) > 3) {
+      this.from = this.actor = {x: run.x, y: run.y};
+      this.camera = this.cameraGoal(run.y);
+      this.lastStep = {x: 0, y: 0};
+      this.dirty = true;
+    } else if (prior.x !== run.x || prior.y !== run.y) {
+      this.from = {...this.actor};
+      this.stepTime = now;
+      this.lastStep = {x: run.x - prior.x, y: run.y - prior.y};
+      this.dirty = true;
     }
-    if (!this.run || run.x !== this.run.x || run.y !== this.run.y || run.facing !== this.run.facing ||
-        run.digX !== this.run.digX || run.digY !== this.run.digY || run.digProgress !== this.run.digProgress ||
-        run.solar.some((panel, i) => panel !== this.run?.solar[i]) || run.furnace !== this.run.furnace) this.dirty = true;
-    if (terrain !== this.lastTerrain) {
+    if (terrain !== this.terrain) {
       const removed = new Set(terrain.removed);
       const invalidate = (cell: number) => {
         const y = Math.floor(cell / this.catalog.width) - 1;
-        for (const neighbor of [y - 1, y, y + 1]) this.chunks.delete(Math.floor(neighbor / CHUNK));
+        for (const row of [y - 1, y, y + 1]) this.dropChunk(Math.floor(row / CHUNK));
+        if (prior && this.motion && removed.has(cell)) {
+          const x = cell % this.catalog.width;
+          if (Math.abs(run.y - y) < 4)
+            this.particles.push({x, y, time: now, color: rockDust[this.catalog.rows[y]?.[x]] ?? 0xd1aa76});
+        }
       };
       for (const cell of this.removed) if (!removed.has(cell)) invalidate(cell);
-      for (const cell of removed) {
-        if (this.removed.has(cell)) continue;
-        invalidate(cell);
-        const x = cell % this.catalog.width;
-        const y = Math.floor(cell / this.catalog.width) - 1;
-        if (!first && this.motion && Math.abs(run.y - y) < 3)
-          this.particles.push({x, y, start: performance.now(), color: colors[this.catalog.rows[y]?.[x]]?.[2] ?? '#d6aa73'});
-      }
+      for (const cell of removed) if (!this.removed.has(cell)) invalidate(cell);
+      this.terrain = terrain;
       this.removed = removed;
       this.ropes = new Set(terrain.ropes);
-      this.lastTerrain = terrain;
       this.dirty = true;
     }
+    if (prior?.facing !== run.facing || prior?.digProgress !== run.digProgress ||
+        prior?.digX !== run.digX || prior?.digY !== run.digY || prior?.furnace !== run.furnace ||
+        prior?.power !== run.power || prior?.job?.recipe !== run.job?.recipe ||
+        run.solar.some((panel, i) => panel !== prior?.solar[i])) this.dirty = true;
     this.run = run;
   }
 
-  point(clientX: number, clientY: number) {
+  point(clientX: number, clientY: number): Point | null {
     const bounds = this.canvas.getBoundingClientRect();
-    const x = Math.floor((clientX - bounds.left) / this.scale / TILE);
-    const y = Math.floor(((clientY - bounds.top) / this.scale + this.camera) / TILE);
-    return x >= 0 && x < this.catalog.width && y >= 0 && y < this.catalog.height ? {x, y} : null;
+    const x = Math.floor((clientX - bounds.left) / this.scale / CELL);
+    const y = Math.floor(((clientY - bounds.top) / this.scale + this.camera) / CELL);
+    if (x < 0 || x >= this.catalog.width || y < this.catalog.surface || y >= this.catalog.height) return null;
+    return {x, y};
   }
 
-  target(point: {x: number; y: number} | null) {
-    if (this.hover?.x === point?.x && this.hover?.y === point?.y) return;
-    this.hover = point;
+  siteAt(clientX: number, clientY: number): Site | null {
+    if (!this.run?.atStation) return null;
+    const bounds = this.canvas.getBoundingClientRect();
+    const x = (clientX - bounds.left) / this.scale;
+    const y = (clientY - bounds.top) / this.scale + this.camera;
+    for (const [id, sprite] of this.sites) {
+      if (this.isNearby(id, this.run) && Math.abs(x - sprite.x) <= sprite.width / 2 &&
+          y <= 1 && y >= -sprite.height) return id;
+    }
+    return null;
+  }
+
+  target(point: Point | null) {
+    if (this.cursor?.x === point?.x && this.cursor?.y === point?.y) return;
+    this.cursor = point;
     this.dirty = true;
   }
 
   dispose() {
-    this.observer.disconnect();
-    cancelAnimationFrame(this.frame);
-    this.chunks.clear();
+    this.disposed = true;
+    this.sizeObserver?.disconnect();
+    cancelAnimationFrame(this.raf);
+    if (this.ready) this.destroy();
   }
 
-  private resize() {
+  private destroy() {
+    for (const index of this.chunks.keys()) this.dropChunk(index);
+    this.app.destroy(false, {children: true});
+    for (const entry of this.images) entry.destroy();
+    this.glow?.destroy(true);
+  }
+
+  private resize = () => {
     const bounds = this.canvas.getBoundingClientRect();
-    this.ratio = Math.min(1.75, window.devicePixelRatio || 1);
-    this.scale = Math.max(.001, bounds.width / (TILE * this.catalog.width));
-    this.width = TILE * this.catalog.width;
-    this.height = Math.max(1, bounds.height / this.scale);
-    this.canvas.width = Math.max(1, Math.round(bounds.width * this.ratio));
-    this.canvas.height = Math.max(1, Math.round(bounds.height * this.ratio));
+    this.viewportWidth = Math.max(1, Math.round(bounds.width));
+    this.viewportHeight = Math.max(1, Math.round(bounds.height));
+    this.scale = this.viewportWidth / (this.catalog.width * CELL);
+    this.app.renderer.resize(this.viewportWidth, this.viewportHeight, Math.min(1.75, devicePixelRatio));
     this.dirty = true;
+  };
+
+  private cameraGoal(y: number) {
+    const height = this.viewportHeight / this.scale;
+    const top = this.catalog.surface * CELL;
+    return Math.max(top, Math.min(Math.max(top, this.catalog.height * CELL - height), (y + .55) * CELL - height * .44));
+  }
+
+  private rockPattern(sheet: HTMLImageElement, index: number) {
+    const dimension = 304;
+    const {bitmap, context} = surface(dimension * 2, dimension * 2);
+    const x = Math.round(index % 4 * sheet.width / 4), y = index < 4 ? 0 : 444;
+    const width = Math.round((index % 4 + 1) * sheet.width / 4) - x;
+    const height = index < 4 ? 443 : sheet.height - 444;
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < 2; col++) {
+        context.setTransform(col ? -1 : 1, 0, 0, row ? -1 : 1, col ? dimension * 2 : 0, row ? dimension * 2 : 0);
+        context.drawImage(sheet, x + 2, y + 2, width - 4, height - 4, 0, 0, dimension, dimension);
+      }
+    }
+    return bitmap;
   }
 
   private tile(x: number, y: number) {
-    if (this.removed.has((y + 1) * this.catalog.width + x)) return '.';
-    return this.catalog.rows[y]?.[x] ?? '.';
+    if (x < 0 || x >= this.catalog.width || y < 0 || y >= this.catalog.height) return '.';
+    return this.removed.has((y + 1) * this.catalog.width + x) ? '.' : this.catalog.rows[y][x];
+  }
+
+  private material(x: number, y: number) {
+    const tile = this.tile(x, y);
+    return y === 0 && tile === 'd' ? 'm' : tile;
+  }
+
+  private dropChunk(index: number) {
+    const chunk = this.chunks.get(index);
+    if (!chunk) return;
+    this.ground.removeChild(chunk);
+    chunk.destroy({texture: true, textureSource: true});
+    this.chunks.delete(index);
   }
 
   private chunk(index: number) {
-    const cached = this.chunks.get(index);
-    if (cached) return cached;
-    const image = document.createElement('canvas');
-    image.width = this.width;
-    image.height = TILE * CHUNK;
-    const ctx = image.getContext('2d')!;
-    for (let row = 0; row < CHUNK; row++) {
+    if (this.chunks.has(index)) return;
+    const offset = index * CHUNK * CELL;
+    const {bitmap, context} = surface(this.catalog.width * CELL, CHUNK * CELL);
+    const base = new Path2D();
+    const paths = ROCKS.map(() => new Path2D());
+    const rims = new Path2D();
+    // Material seams can cross logical row edges. Draw the neighbouring rows into
+    // the clipped bitmap so the shared curve keeps its coverage at strip boundaries.
+    for (let row = -1; row <= CHUNK; row++) {
       const y = index * CHUNK + row;
-      for (let x = 0; x < this.catalog.width; x++) this.rock(ctx, x, y, row);
-    }
-    this.chunks.set(index, image);
-    return image;
-  }
-
-  private rock(ctx: CanvasRenderingContext2D, x: number, y: number, row: number) {
-    const tile = this.tile(x, y);
-    const palette = colors[tile];
-    if (!palette) return;
-    const px = x * TILE, py = row * TILE;
-    const top = this.tile(x, y - 1) === '.';
-    const bottom = this.tile(x, y + 1) === '.';
-    const left = this.tile(x - 1, y) === '.';
-    const right = this.tile(x + 1, y) === '.';
-    const shape = new Path2D();
-    const inset = (edge: boolean, salt: number) => edge ? 2 + noise(x, y, salt) * 6 : 0;
-    const a = inset(top, 1), b = inset(right, 2), c = inset(bottom, 3), d = inset(left, 4);
-    shape.moveTo(px + d, py + a);
-    shape.lineTo(px + 18, py + a * .38);
-    shape.lineTo(px + TILE - b, py + a * .72);
-    shape.lineTo(px + TILE - b * .38, py + 30);
-    shape.lineTo(px + TILE - b, py + TILE - c);
-    shape.lineTo(px + 21, py + TILE - c * .35);
-    shape.lineTo(px + d, py + TILE - c * .75);
-    shape.lineTo(px + d * .45, py + 22);
-    shape.closePath();
-    ctx.save();
-    ctx.clip(shape);
-    ctx.fillStyle = palette[0];
-    ctx.fillRect(px, py, TILE, TILE);
-    for (let i = 0; i < 10; i++) {
-      const sx = px + noise(x, y, i + 19) * 60 - 7;
-      const sy = py + noise(x, y, i + 43) * 54;
-      const size = 5 + noise(x, y, i + 61) * 20;
-      ctx.globalAlpha = .12 + noise(x, y, i + 85) * .28;
-      polygon(ctx, [[sx, sy], [sx + size, sy - 5], [sx + size * 1.4, sy + 3], [sx + 3, sy + 8]], i % 3 ? palette[1] : palette[2]);
-    }
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = palette[1];
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    const seam = (offset: number) => py + 22 + Math.sin((x + offset) * .63 + y * .31) * 9;
-    ctx.moveTo(px, seam(0));
-    ctx.lineTo(px + 17, seam(.35) + 4);
-    ctx.lineTo(px + 33, seam(.7) - 2);
-    ctx.lineTo(px + TILE, seam(1));
-    ctx.stroke();
-    if ('cui*'.includes(tile)) {
-      ctx.shadowColor = palette[2];
-      ctx.shadowBlur = tile === '*' ? 14 : tile === 'c' ? 0 : 5;
-      for (let i = 0; i < 4; i++) {
-        const cx = px + 9 + noise(x, y, i + 141) * 29;
-        const cy = py + 9 + noise(x, y, i + 157) * 29;
-        const radius = tile === '*' ? 9 : 3 + noise(x, y, i + 171) * 5;
-        polygon(ctx, [[cx - radius, cy + 2], [cx, cy - radius], [cx + radius, cy - 1], [cx + 4, cy + radius]], palette[2]);
-        polygon(ctx, [[cx - radius, cy + 2], [cx, cy - radius], [cx + 4, cy + radius]], tile === 'c' ? '#30363a' : '#f1ca94');
-      }
-    }
-    ctx.restore();
-    if (top) this.rim(ctx, palette[2], [[px + d, py + a], [px + 18, py + a * .38], [px + TILE - b, py + a * .72]]);
-    if (right) this.rim(ctx, palette[1], [[px + TILE - b, py + a * .72], [px + TILE - b * .38, py + 30], [px + TILE - b, py + TILE - c]]);
-    if (bottom) this.rim(ctx, palette[1], [[px + TILE - b, py + TILE - c], [px + 21, py + TILE - c * .35], [px + d, py + TILE - c * .75]]);
-    if (left) this.rim(ctx, palette[2], [[px + d, py + TILE - c * .75], [px + d * .45, py + 22], [px + d, py + a]]);
-  }
-
-  private rim(ctx: CanvasRenderingContext2D, color: string, points: [number, number][]) {
-    ctx.strokeStyle = color;
-    ctx.globalAlpha = .68;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-
-  private cameraTarget(y: number) {
-    const top = this.catalog.surface * TILE;
-    const bottom = Math.max(top, this.catalog.height * TILE - this.height);
-    return Math.min(bottom, Math.max(top, (y + .5) * TILE - this.height * .43));
-  }
-
-  private paint = (time: number) => {
-    this.frame = requestAnimationFrame(this.paint);
-    const delta = Math.min(50, time - (this.lastTime || time));
-    this.lastTime = time;
-    const run = this.run;
-    if (!run || !this.dirty && this.particles.length === 0) return;
-    const move = this.motion ? 1 - Math.exp(-delta / 55) : 1;
-    const slide = this.motion ? 1 - Math.exp(-delta / 155) : 1;
-    this.x = Math.abs(run.x - this.x) < .008 ? run.x : this.x + (run.x - this.x) * move;
-    this.y = Math.abs(run.y - this.y) < .008 ? run.y : this.y + (run.y - this.y) * move;
-    const target = this.cameraTarget(run.y);
-    this.camera = Math.abs(this.camera - target) < .5 ? target : this.camera + (target - this.camera) * slide;
-    const ctx = this.ctx;
-    ctx.setTransform(this.canvas.width / this.width, 0, 0, this.canvas.height / this.height, 0, 0);
-    this.backdrop(ctx);
-    ctx.save();
-    ctx.translate(0, -this.camera);
-    const first = Math.max(0, Math.floor(this.camera / TILE / CHUNK));
-    const last = Math.min(Math.ceil(this.catalog.height / CHUNK) - 1, Math.floor((this.camera + this.height) / TILE / CHUNK));
-    for (let n = first; n <= last; n++) ctx.drawImage(this.chunk(n), 0, n * TILE * CHUNK);
-    for (const n of this.chunks.keys()) if (n < first - 2 || n > last + 2) this.chunks.delete(n);
-    if (this.camera < 0) this.station(ctx, run);
-
-    const ropeTop = Math.max(-1, Math.floor(this.camera / TILE));
-    const ropeBottom = Math.min(this.catalog.height - 1, Math.ceil((this.camera + this.height) / TILE));
-    for (let y = ropeTop; y <= ropeBottom; y++) {
       for (let x = 0; x < this.catalog.width; x++) {
-        if (!this.ropes.has((y + 1) * this.catalog.width + x)) continue;
-        const center = (x + .5) * TILE;
-        ctx.fillStyle = '#211b19';
-        ctx.fillRect(center - 2, y * TILE, 6, TILE);
-        ctx.fillStyle = '#cd9b55';
-        ctx.fillRect(center - 1, y * TILE, 3, TILE);
-        for (let i = 6; i < TILE; i += 9) ctx.fillRect(center - 5, y * TILE + i, 11, 2);
+        const material = ROCKS.indexOf(this.material(x, y));
+        if (material < 0) continue;
+        const bounds = this.outline(x, y, row);
+        base.addPath(bounds.rock);
+        paths[material].addPath(bounds.rock);
+        rims.addPath(bounds.rim);
       }
     }
-    const px = (this.x + .5) * TILE, py = (this.y + .58) * TILE;
-    this.light(ctx, px, py);
-    this.miner(ctx, px, py, run);
-    if (this.hover && Math.abs(run.x - this.hover.x) + Math.abs(run.y - this.hover.y) === 1 && this.tile(this.hover.x, this.hover.y) !== '.') {
-      ctx.strokeStyle = '#f2d38b';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(this.hover.x * TILE + 3, this.hover.y * TILE + 3, TILE - 6, TILE - 6);
+    const shade = context.createLinearGradient(0, -offset, 0, this.catalog.height * CELL - offset);
+    shade.addColorStop(0, 'rgba(21,18,17,.10)');
+    shade.addColorStop(1, 'rgba(21,18,17,.24)');
+    const foundation = context.createPattern(this.patterns[1], 'repeat');
+    if (foundation) {
+      foundation.setTransform(new DOMMatrix().translate(113, -offset));
+      context.fillStyle = foundation;
+      context.fill(base);
     }
-    if (run.digX !== null && run.digY !== null) this.cracks(ctx, run.digX, run.digY, run.digProgress);
-    this.particles = this.particles.filter(p => time - p.start < 520);
-    for (const p of this.particles) {
-      const life = (time - p.start) / 520;
-      ctx.fillStyle = p.color;
-      ctx.globalAlpha = 1 - life;
-      for (let i = 0; i < 10; i++) {
-        const dx = (noise(p.x, p.y, i) - .5) * life * 92;
-        const dy = (noise(p.y, p.x, i + 4) - .69) * life * 76 + 34 * life * life;
-        ctx.fillRect((p.x + .5) * TILE + dx, (p.y + .46) * TILE + dy, 2 + i % 3, 3);
+    paths.forEach((shape, i) => {
+      const pattern = context.createPattern(this.patterns[i], 'repeat');
+      if (!pattern) return;
+      pattern.setTransform(new DOMMatrix().translate(i * 113, -offset + i * 83));
+      context.fillStyle = pattern;
+      context.fill(shape);
+    });
+    context.fillStyle = shade;
+    context.fill(base);
+    context.save();
+    context.clip(base);
+    context.strokeStyle = 'rgba(9,12,12,.68)';
+    context.lineWidth = 8;
+    context.stroke(rims);
+    context.strokeStyle = 'rgba(217,169,105,.46)';
+    context.lineWidth = 2;
+    context.stroke(rims);
+    context.restore();
+
+    const sprite = new Sprite(canvasTexture(bitmap));
+    sprite.y = offset;
+    this.ground.addChild(sprite);
+    this.chunks.set(index, sprite);
+  }
+
+  private outline(x: number, y: number, row: number) {
+    const rock = new Path2D(), rim = new Path2D();
+    const px = x * CELL, py = row * CELL;
+    const neighbors = [this.material(x, y - 1), this.material(x + 1, y), this.material(x, y + 1), this.material(x - 1, y)];
+    const center = this.material(x, y);
+    const vertices = [[0, 0], [CELL, 0], [CELL, CELL], [0, CELL], [0, 0]];
+    for (let edge = 0; edge < 4; edge++) {
+      const [x0, y0] = vertices[edge], [x1, y1] = vertices[edge + 1];
+      if (edge === 0) rock.moveTo(px + x0, py + y0);
+      const exposed = neighbors[edge] === '.';
+      if (exposed) rim.moveTo(px + x0, py + y0);
+      if (neighbors[edge] !== center) {
+        const vertical = edge % 2 === 1;
+        const seamX = edge === 1 ? x + 1 : x;
+        const seamY = edge === 2 ? y + 1 : y;
+        for (let i = 1; i < 5; i++) {
+          const u = i / 5;
+          const sample = edge >= 2 ? 5 - i : i;
+          const waviness = (noise(seamX, seamY, (vertical ? 19 : 3) + sample) - .5) * 29;
+          const inset = 2 + noise(x, y, edge * 7 + i) * (y === 0 && edge === 0 ? 5 : 12);
+          const offset = exposed ? (edge === 1 || edge === 2 ? -inset : inset) : waviness;
+          const bx = px + x0 + (x1 - x0) * u + (vertical ? offset : 0);
+          const by = py + y0 + (y1 - y0) * u + (vertical ? 0 : offset);
+          rock.lineTo(bx, by);
+          if (exposed) rim.lineTo(bx, by);
+        }
       }
+      if (exposed) rim.lineTo(px + x1, py + y1);
+      rock.lineTo(px + x1, py + y1);
     }
-    ctx.globalAlpha = 1;
-    ctx.restore();
-    this.dirty = this.x !== run.x || this.y !== run.y || this.camera !== target;
+    rock.closePath();
+    return {rock, rim};
+  }
+
+  private isNearby(id: Site, run: Run) {
+    return id === 'shop' ? run.nearShop : id === 'furnace' ? run.nearFurnace : run.nearbySolar === id;
+  }
+
+  private pose(run: Run, now: number, stepping: boolean): MinerPose {
+    const walking = stepping && this.lastStep.x !== 0;
+    if (run.onRope && run.y >= 0 && !walking && run.digProgress === 0)
+      return this.motion && stepping && Math.floor(now / 130) % 2 ? 'climb1' : 'climb0';
+    if (!run.grounded && !run.onRope) return this.lastStep.y < 0 ? 'jump' : 'fall';
+    if (run.digProgress > 0 && (!walking || run.digProgress > .72))
+      return !this.motion || run.digProgress < .47 ? 'windup' : run.digProgress < .81 ? 'impact' : 'recovery';
+    if (walking && this.motion) return (['walk0', 'walk1', 'walk2', 'walk3'] as const)[Math.floor(now / 94) % 4];
+    return 'idle';
+  }
+
+  private paint = (now: number) => {
+    this.raf = requestAnimationFrame(this.paint);
+    const run = this.run;
+    if (!run) return;
+    const surfaceVisible = this.camera < 1 || run.y < 0;
+    const ambient = this.motion && (surfaceVisible || run.digProgress > 0);
+    if (!this.dirty && !ambient && this.particles.length === 0) { this.lastFrame = now; return; }
+    const dt = Math.min(50, now - (this.lastFrame || now));
+    this.lastFrame = now;
+    const duration = this.lastStep.x ? 155 : 122;
+    const blend = this.motion ? Math.min(1, (now - this.stepTime) / duration) : 1;
+    this.actor = {x: this.from.x + (run.x - this.from.x) * blend, y: this.from.y + (run.y - this.from.y) * blend};
+    const target = this.cameraGoal(this.actor.y);
+    this.camera = !this.motion || Math.abs(this.camera - target) < .4 ? target : this.camera + (target - this.camera) * (1 - Math.exp(-dt / 122));
+    const height = this.viewportHeight / this.scale;
+    this.world.scale.set(this.scale);
+    this.world.y = -this.camera * this.scale;
+
+    const first = Math.max(0, Math.floor(this.camera / CELL / CHUNK));
+    const last = Math.min(Math.ceil(this.catalog.height / CHUNK) - 1, Math.floor((this.camera + height) / CELL / CHUNK));
+    for (let i = first; i <= last; i++) this.chunk(i);
+    for (const index of this.chunks.keys()) {
+      if (index < first - 1 || index > last + 1) this.dropChunk(index);
+      else this.chunks.get(index)!.visible = index >= first && index <= last;
+    }
+    const wallOrigin = Math.max(0, Math.floor(this.camera * .55 / 383) * 383 + this.camera * .45 - 383);
+    this.walls.forEach((wall, i) => {
+      wall.anchor.y = i % 2 ? 1 : 0;
+      wall.scale.y = (i % 2 ? -1 : 1) * 383 / wall.texture.height;
+      wall.y = wallOrigin + i * 383;
+    });
+
+    this.drawRopes(first, last);
+    this.buildings.visible = surfaceVisible;
+    this.drawLights(run, now, height);
+    const stepping = now - this.stepTime < duration + 45;
+    const pose = this.pose(run, now, stepping);
+    const [frame, ax, ay] = minerFrames[pose];
+    this.avatar.texture = this.poses[pose]!;
+    this.avatar.label = pose;
+    this.avatar.anchor.set((ax - frame[0]) / frame[2], (ay - frame[1]) / frame[3]);
+    this.avatar.scale.set(.135 * run.facing, .135);
+    this.avatar.position.set((this.actor.x + .5) * CELL, (this.actor.y + 1) * CELL - 1);
+    this.drawEffects(run, now);
+    this.app.render();
+    this.dirty = blend < 1 || this.camera !== target || stepping;
   };
 
-  private backdrop(ctx: CanvasRenderingContext2D) {
-    const sky = ctx.createLinearGradient(0, 0, 0, this.height);
-    sky.addColorStop(0, this.camera < 0 ? '#3d636f' : '#242e36');
-    sky.addColorStop(.58, this.camera < 0 ? '#a58a69' : '#1f2831');
-    sky.addColorStop(1, '#101720');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, this.width, this.height);
-    if (this.camera < 0) {
-      for (let layer = 0; layer < 3; layer++) {
-        const base = -this.camera - 72 + layer * 29;
-        const points: [number, number][] = [[0, -this.camera + 1]];
-        for (let x = 0; x <= this.width + 90; x += 68) {
-          points.push([x, base - noise(x, layer, 43) * (65 - layer * 12) - Math.sin(x / 175 + layer) * 32]);
-        }
-        points.push([this.width, -this.camera + 1]);
-        polygon(ctx, points, ['#647b7a', '#425d5c', '#233e42'][layer]);
+  private drawRopes(first: number, last: number) {
+    const key = `${first}:${last}:${this.ropes.size}`;
+    if (key === this.cachedRopes) return;
+    this.cachedRopes = key;
+    this.cables.clear();
+    for (const cell of this.ropes) {
+      const y = Math.floor(cell / this.catalog.width) - 1;
+      if (y < Math.max(-1, first * CHUNK - 1) || y > (last + 1) * CHUNK) continue;
+      const x = (cell % this.catalog.width + .5) * CELL;
+      this.cables.rect(x - 3, y * CELL, 7, CELL).fill(0x28231e);
+      this.cables.rect(x - 1.5, y * CELL, 3, CELL).fill(0xb79360);
+      for (let i = 4; i < CELL; i += 8)
+        this.cables.moveTo(x - 2, y * CELL + i).lineTo(x + 2, y * CELL + i + 2).stroke({color: 0xebe0b8, alpha: .55, width: 1.5});
+    }
+  }
+
+  private drawLights(run: Run, now: number, height: number) {
+    this.shadow.clear().rect(0, Math.max(0, this.camera), this.catalog.width * CELL, height)
+      .fill({color: 0x081117, alpha: .35 + Math.min(run.y / 190, .19)});
+    const lamp = this.lights[0];
+    lamp.position.set((this.actor.x + .5) * CELL + run.facing * 7, (this.actor.y + .22) * CELL);
+    lamp.width = 317;
+    lamp.height = 249;
+    lamp.alpha = this.motion ? .72 + Math.sin(now / 312) * .04 : .72;
+    const targets: Site[] = ['shop', 'furnace', 0, 1, 2];
+    targets.forEach((id, index) => {
+      const site = this.sites.get(id)!;
+      const installed = id === 'shop' || (id === 'furnace' ? run.furnace : run.solar[id] !== null);
+      const live = id === 'shop' || (id === 'furnace' ? run.furnace && run.job && run.job.remaining > 0
+        && run.power >= (this.catalog.recipes.find(recipe => recipe.id === run.job?.recipe)?.power ?? 0) : run.solar[id] === true);
+      site.visible = id === 'shop' || installed;
+      site.tint = this.isNearby(id, run) ? 0xffe6bb : live ? 0xffffff : 0x9c9b98;
+      const glow = this.lights[index + 1];
+      glow.visible = Boolean(live) && this.camera < 0;
+      glow.width = id === 'shop' ? 188 : 112;
+      glow.height = id === 'shop' ? 110 : 80;
+      glow.position.set(site.x, id === 'shop' ? -59 : -32);
+      glow.alpha = id === 'shop' || id === 'furnace' ? .6 : .22;
+    });
+  }
+
+  private drawEffects(run: Run, now: number) {
+    this.effects.clear();
+    const target = this.cursor;
+    if (target && target.y >= 0 && this.tile(target.x, target.y) !== '.') {
+      const inReach = Math.abs(target.x - run.x) + Math.abs(target.y - run.y) === 1;
+      const color = inReach ? 0xffd8a1 : 0x9a9ca3;
+      this.effects.roundRect(target.x * CELL + 2, target.y * CELL + 2, CELL - 4, CELL - 4, 7)
+        .fill({color, alpha: inReach ? .12 : .03}).stroke({color, alpha: inReach ? .95 : .4, width: inReach ? 2.5 : 1});
+    }
+    if (run.digX !== null && run.digY !== null && run.digProgress > 0) {
+      const cx = (run.digX + .5) * CELL, cy = (run.digY + .5) * CELL;
+      for (let i = 0; i < Math.ceil(run.digProgress * 7); i++) {
+        const angle = i * 2.34;
+        this.effects.moveTo(cx, cy).lineTo(cx + Math.cos(angle) * 10, cy + Math.sin(angle) * 12)
+          .lineTo(cx + Math.cos(angle + .21) * 22, cy + Math.sin(angle + .21) * 20)
+          .stroke({color: 0xffcf89, alpha: .67, width: 1.7});
       }
     }
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, Math.max(0, -this.camera), this.width, this.height);
-    ctx.clip();
-    ctx.fillStyle = '#252c32';
-    ctx.fillRect(0, 0, this.width, this.height);
-    for (let z = 0; z < 3; z++) {
-      const factor = [.36, .56, .86][z];
-      const origin = this.camera * factor;
-      const start = Math.floor(origin / 83) - 1;
-      const stop = start + Math.ceil(this.height / 83) + 3;
-      for (let band = start; band < stop; band++) {
-        const y = band * 83 - origin;
-        polygon(ctx, [[0, y + 7], [this.width * .35, y + noise(z, band, 16) * 34],
-          [this.width * .7, y + 14], [this.width, y + 38], [this.width, y + 65],
-          [this.width * .52, y + 48], [0, y + 25]], ['#2b3639', '#233136', '#20272f'][z]);
+    this.particles = this.particles.filter(p => now - p.time < 520);
+    for (const p of this.particles) {
+      const life = (now - p.time) / 520;
+      for (let i = 0; i < 12; i++) {
+        const dx = (noise(p.x, p.y, i) - .5) * life * 95;
+        const dy = (noise(p.y, p.x, i + 13) - .76) * life * 77 + 40 * life * life;
+        this.effects.circle((p.x + .5) * CELL + dx, (p.y + .5) * CELL + dy, 1.2 + i % 3)
+          .fill({color: p.color, alpha: (1 - life) * .8});
       }
     }
-    ctx.restore();
-  }
-
-  private station(ctx: CanvasRenderingContext2D, run: Run) {
-    const ground = -2;
-    for (let i = 0; i < 39; i++) {
-      const x = i * 41 - 8;
-      if (Math.abs(x - 15.5 * TILE) < 57 || noise(i, 2, 13) < .3) continue;
-      const height = 24 + noise(i, 3, 71) * 56;
-      ctx.fillStyle = '#283438';
-      ctx.fillRect(x - 2, ground - height / 2, 4, height / 2);
-      for (let layer = 0; layer < 3; layer++) {
-        const branch = ground - height + layer * height * .21;
-        const spread = height * (.13 + layer * .045);
-        polygon(ctx, [[x, branch], [x - spread, branch + height * .48],
-          [x - spread * .12, branch + height * .4], [x + spread, branch + height * .49]],
-          layer === 0 ? '#3d5752' : '#294442');
+    const furnace = this.sites.get('furnace')!;
+    const furnaceRunning = this.lights[2]?.visible;
+    if (this.motion && furnaceRunning) {
+      for (let i = 0; i < 6; i++) {
+        const phase = ((now / 1560 + i * .167) % 1);
+        this.effects.circle(furnace.x + 17 + Math.sin(i + phase * 3) * 10 + phase * 17, -119 - 55 * phase, 2 + phase * 9)
+          .fill({color: 0xafb5ac, alpha: .18 * (1 - phase)});
       }
     }
-    ctx.fillStyle = '#30292b';
-    ctx.fillRect(250, -114, 284, 114);
-    ctx.fillStyle = '#6e4b39';
-    ctx.fillRect(263, -108, 258, 104);
-    polygon(ctx, [[231, -105], [358, -164], [446, -164], [551, -105]], '#273439');
-    polygon(ctx, [[231, -105], [358, -168], [446, -168], [551, -105], [532, -101], [442, -153], [364, -153], [251, -101]], '#859395');
-    for (let y = -100; y < 0; y += 14) {
-      ctx.fillStyle = '#4c3933';
-      ctx.fillRect(263, y, 258, 2);
+    if (run.autoRope && this.camera < 0) {
+      const winchX = 15.5 * CELL;
+      const angle = this.motion ? now / 220 : 0;
+      this.effects.moveTo(winchX + 7, -112)
+        .lineTo(winchX + 7 + Math.cos(angle) * 9, -112 + Math.sin(angle) * 9)
+        .stroke({color: 0xffda9e, width: 1.6, alpha: .70});
     }
-    ctx.fillStyle = '#382c29';
-    ctx.fillRect(356, -80, 68, 80);
-    ctx.fillStyle = '#4d3832';
-    ctx.fillRect(362, -74, 56, 70);
-    ctx.strokeStyle = '#977257';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(362, -74, 56, 70);
-    ctx.fillStyle = '#dabc82';
-    ctx.fillRect(407, -36, 5, 5);
-    ctx.fillStyle = '#e5b868';
-    for (const x of [295, 449]) {
-      ctx.shadowColor = '#e5b868';
-      ctx.shadowBlur = 20;
-      ctx.fillRect(x, -69, 31, 31);
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = '#4e382f';
-      ctx.lineWidth = 3.5;
-      ctx.strokeRect(x, -69, 31, 31);
-      ctx.beginPath();
-      ctx.moveTo(x + 15, -69);
-      ctx.lineTo(x + 15, -38);
-      ctx.moveTo(x, -54);
-      ctx.lineTo(x + 31, -54);
-      ctx.stroke();
-    }
-    ctx.font = 'bold 15px system-ui';
-    ctx.fillStyle = '#e7cc9d';
-    ctx.fillText('DEEPWELL', 353, -88);
-    const shaft = 15.5 * TILE;
-    ctx.strokeStyle = '#442f29';
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.moveTo(shaft - 33, 0);
-    ctx.lineTo(shaft - 22, -86);
-    ctx.lineTo(shaft + 22, -86);
-    ctx.lineTo(shaft + 33, 0);
-    ctx.stroke();
-    ctx.fillStyle = '#d6a763';
-    ctx.beginPath();
-    ctx.arc(shaft, -64, 13, 0, Math.PI * 2);
-    ctx.fill();
-    for (let i = 0; i < run.solar.length; i++) {
-      const x = 920 + i * 85;
-      ctx.fillStyle = '#34363a';
-      ctx.fillRect(x + 27, -32, 5, 28);
-      ctx.fillRect(x, -5, 66, 4);
-      if (run.solar[i] === null) continue;
-      polygon(ctx, [[x, -24], [x + 11, -56], [x + 70, -56], [x + 60, -24]], run.solar[i] ? '#386c82' : '#4d5358');
-      ctx.strokeStyle = '#a0b7bc';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x + 13, -51, 41, 18);
-    }
-    if (run.furnace) {
-      ctx.fillStyle = '#4b4c4a';
-      ctx.fillRect(815, -57, 55, 53);
-      ctx.fillRect(852, -74, 12, 21);
-      ctx.fillStyle = '#242b2e';
-      ctx.fillRect(826, -43, 26, 22);
-      ctx.fillStyle = run.job ? '#e79e52' : '#7b6a51';
-      ctx.fillRect(832, -38, 15, 11);
-    }
-  }
-
-  private light(ctx: CanvasRenderingContext2D, x: number, y: number) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, this.width, this.catalog.height * TILE);
-    ctx.clip();
-    const shade = ctx.createRadialGradient(x, y, 18, x, y, 336);
-    shade.addColorStop(0, 'rgba(255,209,127,.13)');
-    shade.addColorStop(.33, 'rgba(15,18,26,.06)');
-    shade.addColorStop(1, 'rgba(9,13,23,.64)');
-    ctx.fillStyle = shade;
-    ctx.fillRect(0, Math.max(this.camera, 0), this.width, this.height);
-    ctx.restore();
-  }
-
-  private miner(ctx: CanvasRenderingContext2D, px: number, py: number, run: Run) {
-    ctx.save();
-    ctx.translate(px, py);
-    ctx.scale(run.facing, 1);
-    ctx.strokeStyle = '#17262c';
-    ctx.lineWidth = 7;
-    ctx.beginPath();
-    ctx.moveTo(-5, 6); ctx.lineTo(-8, 17); ctx.moveTo(5, 6); ctx.lineTo(8, 17);
-    ctx.stroke();
-    ctx.fillStyle = '#40302b';
-    ctx.fillRect(-15, -12, 10, 22);
-    ctx.fillStyle = '#578082';
-    ctx.fillRect(-9, -11, 19, 21);
-    ctx.fillStyle = '#e0b786';
-    ctx.fillRect(-5, -22, 14, 11);
-    ctx.fillStyle = '#e0aa55';
-    ctx.fillRect(-8, -27, 21, 7);
-    ctx.fillRect(-9, -21, 24, 3);
-    ctx.fillStyle = '#fff1bc';
-    ctx.shadowColor = '#ffcb79';
-    ctx.shadowBlur = 13;
-    ctx.fillRect(11, -24, 5, 6);
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = '#503e2e';
-    ctx.lineWidth = 3;
-    ctx.translate(13, 0);
-    ctx.rotate(run.digProgress > 0 ? Math.sin(run.digProgress * Math.PI * 5) * .55 : -.3);
-    ctx.beginPath();
-    ctx.moveTo(0, 10);
-    ctx.lineTo(4, -12);
-    ctx.stroke();
-    ctx.strokeStyle = '#b7c2bd';
-    ctx.beginPath();
-    ctx.moveTo(-5, -12);
-    ctx.quadraticCurveTo(6, -19, 13, -9);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  private cracks(ctx: CanvasRenderingContext2D, x: number, y: number, progress: number) {
-    ctx.save();
-    ctx.translate(x * TILE, y * TILE);
-    ctx.strokeStyle = '#f0d7a1';
-    ctx.globalAlpha = .4 + progress * .5;
-    for (let i = 0; i < Math.ceil(progress * 7); i++) {
-      const angle = i * 2.33;
-      ctx.beginPath();
-      ctx.moveTo(24, 24);
-      ctx.lineTo(24 + Math.cos(angle) * 9, 24 + Math.sin(angle) * 12);
-      ctx.lineTo(24 + Math.cos(angle + .15) * 19, 24 + Math.sin(angle + .15) * 20);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = '#211d21';
-    ctx.fillRect(7, 37, 34, 4);
-    ctx.fillStyle = '#f2c578';
-    ctx.fillRect(7, 37, 34 * progress, 4);
-    ctx.restore();
   }
 }

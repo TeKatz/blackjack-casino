@@ -11,13 +11,14 @@ public sealed class DeepwellTests
     {
         var mine = new DeepwellMine(DeepwellSave.New());
         int shaft = mine.State.X;
+        Assert.Equal("dig", mine.Goal);
         Repeat(mine, new(0, 1, false, false), 12);
         Assert.Equal(2, mine.State.Y);
         mine.Apply("rope");
         for (int i = 0; i < 10; i++)
         {
             var target = mine.State.Y + 1;
-            Repeat(mine, new(0, 1, false, true, shaft, target), 25);
+            Repeat(mine, new(0, 1, false, true), 25);
             Repeat(mine, new(0, 1, false, false), 3);
             Assert.Equal(target, mine.State.Y);
         }
@@ -31,10 +32,16 @@ public sealed class DeepwellTests
         int cargoValue = DeepwellMap.Materials.Sum(item => item.Price * mine.State.Pack.GetValueOrDefault(item.Id));
         Repeat(mine, new(0, -1, false, false), 65);
         Assert.True(mine.AtStation);
+        Assert.Equal("trade", mine.Goal);
         mine.Apply("sell-all");
+        Assert.Equal("near-shop", mine.Notice.Code);
+        Walk(mine, DeepwellMap.ShopX);
+        mine.Apply("sell-all");
+        Assert.Equal("gear", mine.Goal);
         Assert.Equal(cargoValue, mine.State.Credits);
         mine.Apply("buy", "pick");
         Assert.Equal(1, mine.State.Pick);
+        Assert.Equal("solar", mine.Goal);
         Assert.Equal(cargoValue - DeepwellMap.PickPrices[0], mine.State.Credits);
         Assert.Empty(mine.State.Pack);
         Assert.True(mine.State.IsValid());
@@ -51,30 +58,41 @@ public sealed class DeepwellTests
             var store = new DeepwellStore(directory);
             var save = DeepwellSave.New();
             save.Credits = 200;
+            save.Pick = 1;
+            save.Progress = new(SoldRaw: true);
+            save.X = DeepwellMap.ShopX;
             save.Pack[ore] = 3;
             var mine = new DeepwellMine(save);
             mine.Apply("unload");
             mine.Apply("buy", "solar", 0);
             mine.Apply("buy", "furnace");
             mine.Apply("smelt", ore);
+            Assert.Equal("near-furnace", mine.Notice.Code);
+            Assert.Null(save.Job);
+            Walk(mine, DeepwellMap.FurnaceX);
+            mine.Apply("smelt", ore);
             Assert.Equal(1, save.Warehouse[ore]);
             var recipe = DeepwellMap.Recipes.Single(recipe => recipe.Input == ore);
             Repeat(mine, default, recipe.Ticks * 2);
             Assert.Equal(recipe.Ticks, save.Job?.Remaining);
+            Walk(mine, DeepwellMap.ShopX);
             mine.Apply("buy", "solar", 1);
-            Repeat(mine, default, 12);
-            Assert.Equal(recipe.Ticks - 12, save.Job?.Remaining);
+            Walk(mine, DeepwellMap.SolarX[1]);
+            Assert.True(save.Job?.Remaining < recipe.Ticks);
             mine.Apply("solar", slot: 1);
+            int remaining = save.Job!.Remaining;
             store.Write(save);
             var loaded = Assert.IsType<DeepwellSave>(store.Load().Save);
             var resumed = new DeepwellMine(loaded);
             Repeat(resumed, default, recipe.Ticks * 2);
-            Assert.Equal(recipe.Ticks - 12, loaded.Job?.Remaining);
+            Assert.Equal(remaining, loaded.Job?.Remaining);
             resumed.Apply("solar", slot: 1);
             Repeat(resumed, default, recipe.Ticks * 2);
             Assert.Null(loaded.Job);
             Assert.Equal(1, loaded.Warehouse[ingot]);
+            Walk(resumed, DeepwellMap.ShopX);
             resumed.Apply("sell", ingot);
+            Assert.Equal("depth", resumed.Goal);
             int credits = 200 - DeepwellMap.SolarPrice * 2 - DeepwellMap.FurnacePrice + price;
             Assert.Equal(credits, loaded.Credits);
             resumed.Apply("sell", ingot);
@@ -199,6 +217,99 @@ public sealed class DeepwellTests
             Assert.Equal("invalid", Open(new DeepwellSession(first)).GetProperty("status").GetString());
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public void HeldPointerAllowsWalkingJumpingAndRetargetingWithoutRemoteOre()
+    {
+        var save = DeepwellSave.New();
+        save.X = 5;
+        var mine = new DeepwellMine(save);
+        mine.Tick(new(1, 0, false, true, 5, 0));
+        Assert.Equal(6, save.X);
+        Assert.Equal(0, mine.DigProgress);
+        Repeat(mine, new(0, 0, false, true, 5, 0), 30);
+        Assert.Equal(0, mine.PackCount);
+        mine.Tick(new(1, 0, true, true, 6, 0));
+        Assert.Equal(7, save.X);
+        Assert.True(save.Y < -1);
+        Repeat(mine, default, 20);
+        Assert.Equal(-1, save.Y);
+        Repeat(mine, new(0, 0, false, true, 7, 0), 7);
+        Assert.Equal(1, mine.PackCount);
+        Assert.Contains(DeepwellMap.Cell(7, 0), save.Removed);
+        Assert.DoesNotContain(DeepwellMap.Cell(5, 0), save.Removed);
+    }
+
+    [Fact]
+    public void V1MigrationRecognizesSoldIngotAndKeepsInstalledEquipment()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var old = DeepwellSave.New() with { Version = 1, Progress = null };
+            old.X = DeepwellMap.FurnaceX;
+            old.Pick = 1;
+            old.Solar[0] = old.Solar[1] = true;
+            old.Furnace = true;
+            for (int x = 0; x < DeepwellMap.Width; x++)
+                for (int y = 0; y < 6; y++)
+                    if (DeepwellMap.Tile(x, y) == 'd') old.Removed.Add(DeepwellMap.Cell(x, y));
+            old.Removed.Add(DeepwellMap.Cell(15, 4));
+            old.Removed.Add(DeepwellMap.Cell(15, 5));
+            old.Credits = old.Removed.Count * 2 - 4 + 27 - 24 - 60 - 54;
+            var store = new DeepwellStore(directory);
+            store.Write(old);
+            var save = Assert.IsType<DeepwellSave>(store.Load().Save);
+            Assert.Equal(2, save.Version);
+            Assert.Equal(old.Credits, save.Credits);
+            Assert.Equal(old.Removed.Count, save.Removed.Count);
+            Assert.True(save.Furnace);
+            Assert.Equal(old.Solar, save.Solar);
+            Assert.Equal(new DeepwellProgress(true, true, true), save.Progress);
+            Assert.Equal("depth", new DeepwellMine(save).Goal);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public void AJumpTapThatArrivesBetweenTicksSurvivesRelease()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var clock = new ManualClock();
+            var session = new DeepwellSession(directory, clock);
+            var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+            var menu = Reply(new { version = 1, command = "open" });
+            string token = menu.GetProperty("session").GetString()!;
+            var start = Reply(new { version = 1, session = token, sequence = 1, command = "new" });
+            Assert.Equal(-1, start.GetProperty("run").GetProperty("y").GetInt32());
+            clock.Now += TimeSpan.FromMilliseconds(25).Ticks;
+            var tapped = Reply(new { version = 1, session = token, sequence = 2, command = "tick", jump = true });
+            Assert.Equal(-1, tapped.GetProperty("run").GetProperty("y").GetInt32());
+            clock.Now += TimeSpan.FromMilliseconds(25).Ticks;
+            var released = Reply(new { version = 1, session = token, sequence = 3, command = "tick", jump = false });
+            Assert.Equal(-2, released.GetProperty("run").GetProperty("y").GetInt32());
+
+            JsonElement Reply(object request) => JsonSerializer.SerializeToElement(session.Handle(
+                JsonSerializer.SerializeToElement(request)), json);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    private sealed class ManualClock : TimeProvider
+    {
+        public long Now { get; set; }
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => Now;
+    }
+
+    private static void Walk(DeepwellMine mine, int x)
+    {
+        for (int tick = 0; mine.State.X != x && tick < 140; tick++)
+            mine.Tick(new(Math.Sign(x - mine.State.X), 0, false, false));
+        Assert.Equal(x, mine.State.X);
     }
 
     private static void Repeat(DeepwellMine mine, DeepwellInput input, int ticks)

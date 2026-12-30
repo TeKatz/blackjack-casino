@@ -17,6 +17,11 @@ public static class DeepwellMap
     public const int PanelPower = 3;
     public const int SolarPrice = 30;
     public const int FurnacePrice = 54;
+    public const int ShopX = 6;
+    public const int ShopRange = 2;
+    public const int FurnaceX = 19;
+    public const int MachineRange = 1;
+    public static IReadOnlyList<int> SolarX { get; } = Array.AsReadOnly(new[] { 23, 26, 29 });
 
     public static IReadOnlyList<DeepwellMaterial> Materials { get; } = Array.AsReadOnly(new DeepwellMaterial[]
     {

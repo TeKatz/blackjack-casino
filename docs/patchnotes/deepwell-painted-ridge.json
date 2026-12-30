@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "areas": ["deepwell"],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Deepwell’s painted Lantern Ridge",
+      "titleDe": "Deepwells gemalter Laternenkamm",
+      "description": "Explore painted landscapes, rock strata and a fully animated miner. Walk, jump and climb while digging with the mouse. Follow the mine journal, trade at the cabin and operate solar panels and the smelter where they stand.",
+      "descriptionDe": "Erkunde gemalte Landschaften und Felsschichten mit animiertem Bergarbeiter. Laufe, springe und klettere beim Graben per Maus. Folge dem Journal, handle im Handelshaus und bediene Solarmodule und Schmelzofen vor Ort."
+    }
+  ]
+}

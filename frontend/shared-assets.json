@@ -1,5 +1,21 @@
 [
   {
+    "source": "src/BlackjackCasino.Assets/Deepwell/objects.png",
+    "target": "frontend/public/deepwell/art/objects.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/miner.png",
+    "target": "frontend/public/deepwell/art/miner.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/scenery.png",
+    "target": "frontend/public/deepwell/art/scenery.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/terrain.png",
+    "target": "frontend/public/deepwell/art/terrain.png"
+  },
+  {
     "source": "src/BlackjackCasino.Assets/Deepwell/deepwell.png",
     "target": "frontend/public/lobby/art/deepwell.png"
   },
