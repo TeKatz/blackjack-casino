@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {DeepwellIcon, Parts, partsAvailable, Workshop} from './DeepwellWorkshop';
+import {IndustrialPanel,depotIcons} from './IndustrialPanel';
 import {Equipment, Storage, Trade} from './DeepwellStock';
 import type {StationPageProps} from './DeepwellStock';
 import type {Site} from './renderMine';
@@ -13,12 +14,13 @@ export const MaterialIcon = DeepwellIcon;
 export function DeepwellStation({catalog, run, language, send, close, site}: StationProps) {
   const t = (en: string, de: string) => language === 'de' ? de : en;
   const depot = typeof site === 'string' && site.startsWith('depot') ? Number(site.slice(5)) : -1;
+  const plant = typeof site === 'string' && site.startsWith('plant:') ? site.slice(6) : site === 'lift' ? 'lift' : null;
   const restored = depot >= 0 && (run.expedition.restored & (1 << depot)) !== 0;
-  const name = site === 'shop' ? t('Trading post', 'Handelshaus') : site === 'furnace' ? itemName('furnace', language)
+  const name = plant ? itemName(plant,language) : site === 'shop' ? t('Trading post', 'Handelshaus') : site === 'furnace' ? itemName('furnace', language)
     : site === 'workshop' ? t('Workshop', 'Werkbank')
-    : depot >= 0 ? depot === 0 ? t('Old supply station', 'Alte Versorgungsstation') : t('Lower station', 'Tiefenstation')
+    : depot >= 0 ? depot === 0 ? t('Old supply station', 'Alte Versorgungsstation') : depot === 1 ? t('Lower station', 'Tiefenstation') : itemName('oilDepot',language)
     : `${t('Solar bay', 'Solarplatz')} ${Number(site) + 1}`;
-  const art = typeof site === 'number' ? 'solar' : depot >= 0 ? restored ? 'depot' : 'ruin' : site === 'workshop' ? 'gear' : site;
+  const art = plant ?? (typeof site === 'number' ? 'solar' : depot >= 0 ? depotIcons(depot,restored) : site);
   const status = site === 'shop' ? `${run.credits} dw` : depot >= 0
     ? restored ? t('Local charging active', 'Ladesäule vor Ort aktiv') : t('Repairs needed', 'Reparatur erforderlich')
     : `${run.power} kW ${t('on grid', 'im Netz')}`;
@@ -33,7 +35,7 @@ export function DeepwellStation({catalog, run, language, send, close, site}: Sta
   if (restored && run.workshopUnlocked) tabs.push({id:'workshop',label:t('Workshop','Werkbank'),icon:'gear'});
   if (site === 'shop' && (run.solarUnlocked || run.furnaceUnlocked))
     tabs.push({id:'infrastructure',label:t('Infrastructure','Infrastruktur'),icon:'solar'});
-  if (run.workshopUnlocked) tabs.push({id:'supply',label:t('Ore orders','Erzbestellungen'),icon:'copper'});
+  if (run.workshopUnlocked) tabs.push({id:'supply',label:t('Material orders','Materialbestellungen'),icon:'copper'});
 
   const activeTab = tabs.some(tab => tab.id === selection) ? selection : 'trade';
   const props = {catalog,run,language,send};
@@ -48,7 +50,8 @@ export function DeepwellStation({catalog, run, language, send, close, site}: Sta
         data-station-tab={tab.id} onClick={() => setSelection(tab.id)}><MaterialIcon id={tab.icon}/>{tab.label}</button>)}
     </nav>
     <div className="dw-scroll" key={services ? activeTab : String(site)}><div className="dw-tab-page">
-      {services ? activeTab === 'trade' ? <Trade {...props}/>
+      {plant ? <IndustrialPanel {...props} id={plant} close={close}/>
+        : services ? activeTab === 'trade' ? <Trade {...props}/>
         : activeTab === 'storage' ? <Storage {...props}/>
         : activeTab === 'equipment' ? <Equipment {...props}/>
         : activeTab === 'workshop' ? <Workshop {...props}/>
@@ -59,7 +62,8 @@ export function DeepwellStation({catalog, run, language, send, close, site}: Sta
       : <>
         <p>{t('Bring these materials to restore local charging, supplies, and the rescue point.','Bringe diese Materialien, um Laden, Versorgung und Rückkehr vor Ort wiederherzustellen.')}</p>
         <Parts run={run} cost={catalog.depots[depot].repair} language={language}/>
-        <button type="button" className="dw-primary" disabled={!partsAvailable(run,catalog.depots[depot].repair)}
+        {depot === 2 && !run.industry.works && <p>{t('Repair the haulage works first.','Repariere zuerst das Förderwerk.')}</p>}
+        <button type="button" className="dw-primary" disabled={depot === 2 && !run.industry.works || !partsAvailable(run,catalog.depots[depot].repair)}
           onClick={() => send({command:'repair',slot:depot})}>{t('Restore supply station','Versorgungsstation reparieren')}</button>
       </>}
     </div></div>
@@ -68,11 +72,10 @@ export function DeepwellStation({catalog, run, language, send, close, site}: Sta
 
 type ServiceProps = StationPageProps;
 
-function OreOrders({catalog,run,language,send}: ServiceProps) {
+function OreOrders({run,language,send}: ServiceProps) {
   const t = (en:string,de:string) => language === 'de' ? de : en;
   const free = run.packCapacity - run.packUsed;
-  return <div className="dw-gear">{(['copper','iron'] as const).map(id => {
-    const price = catalog.materials.find(item => item.id === id)!.price + (id === 'copper' ? 5 : 8);
+  return <div className="dw-gear">{Object.entries(run.industry.insurance).map(([id,price]) => {
     return <article className="dw-upgrade" key={id}>
       <div className="dw-part-title"><MaterialIcon id={id}/><h3>{itemName(id,language)}</h3></div>
       <p>{t('Delivered to the backpack.','Wird in den Rucksack geliefert.')}</p>
@@ -124,7 +127,11 @@ function Smelter({catalog, run, language, send}: ServiceProps) {
         <small>{(run.job.remaining / catalog.ticksPerSecond).toFixed(1)} s · {noPower ? t('Connect another panel.', 'Schalte ein weiteres Modul zu.') : run.smelterStorageBlocked ? t('Free one storage slot to finish.', 'Mach einen Lagerplatz frei.') : t('Output goes to crafting storage.', 'Der Barren kommt ins Werkstofflager.')}</small>
       </div>
     </div> : <p className="dw-recipe-help">{t('Load ore from your backpack or warehouse. Ingots go to the warehouse.', 'Erz kommt aus Rucksack oder Lager. Fertige Barren gehen ins Lager.')}</p>}
-    <div className="dw-recipes">{catalog.recipes.map(recipe => {
+    {run.power < 6 && !run.job && !run.milestones.includes('power') &&
+      <p>{t('Connect two solar panels (6 kW) to unlock the first ingot recipes.',
+        'Schließe zwei Solarmodule mit zusammen 6 kW an, um die ersten Barrenrezepte freizuschalten.')}</p>}
+    <div className="dw-recipes">{(run.power >= 6 || run.job || run.milestones.includes('power') ? catalog.recipes : [])
+      .filter(recipe => recipe.id === 'copper' || recipe.id === 'iron').map(recipe => {
       const stock = inStock(recipe.input);
       const short = stock < recipe.quantity;
       return <article className="dw-recipe" key={recipe.id}>

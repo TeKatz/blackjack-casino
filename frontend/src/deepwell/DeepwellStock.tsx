@@ -8,10 +8,15 @@ export function Trade({catalog, run, language, send}: StationPageProps) {
   const t = (en:string,de:string) => language === 'de' ? de : en;
   const cargo = catalog.materials.filter(item => (run.pack[item.id] ?? 0) > 0);
   const stock = catalog.materials.filter(item => (run.warehouse[item.id] ?? 0) > 0);
-  const value = cargo.reduce((sum,item) => sum + item.price * run.pack[item.id],0);
+  const protectedCount = (id:string) => Math.max(0,(run.goalNeeds.find(cost => cost.item === id)?.count ?? 0) - (run.warehouse[id] ?? 0));
+  const value = cargo.reduce((sum,item) => sum + item.price * Math.max(0,run.pack[item.id] - (item.hardness ? protectedCount(item.id) : 0)),0);
   return <>
     <section className="dw-stock-section">
       <h3>{t('Backpack cargo', 'Rucksackfracht')}</h3>
+      {run.goalNeeds.length > 0 && <aside className="dw-goal-stock"><strong>{t('Pinned objective needs','Bedarf für das angeheftete Ziel')}</strong>
+        <span>{run.goalNeeds.map(part => `${part.count} × ${itemName(part.item,language)}`).join(' · ')}</span>
+        <small>{t('Bulk sale reserves these raw materials. Individual sales remain available.',
+          'Der Sammelverkauf hält diese Rohstoffe zurück. Einzelverkäufe bleiben möglich.')}</small></aside>}
       {!cargo.length && <p>{t('Your backpack is empty.', 'Dein Rucksack ist leer.')}</p>}
       <div className="dw-cards">{cargo.map(item => <article className="dw-stock-card" key={item.id}>
         <DeepwellIcon id={item.id}/><div><h4>{itemName(item.id,language)}</h4><small>{run.pack[item.id]} · {item.price} dw / {t('unit','Stück')}</small></div>
@@ -39,7 +44,7 @@ export function Storage({catalog, run, language, send}: StationPageProps) {
   const t = (en:string,de:string) => language === 'de' ? de : en;
   const free = Math.max(0,run.storageCapacity - run.storageUsed);
   const packFree = run.packCapacity - run.packUsed;
-  const allowed = catalog.materials.filter(item => item.hardness === 0);
+  const allowed = catalog.materials.filter(item => item.hardness === 0 && (['copperBar','ironBar','wire','cell'].includes(item.id) || run.expedition.calibrated && ((run.pack[item.id] ?? 0) + (run.warehouse[item.id] ?? 0) > 0)));
   const legacy = catalog.materials.filter(item => item.hardness > 0 && (run.warehouse[item.id] ?? 0) > 0);
   return <>
     <div className="dw-capacities">
@@ -82,11 +87,11 @@ export function Equipment({catalog, run, language, send}: StationPageProps) {
   const t = (en:string,de:string) => language === 'de' ? de : en;
   return <div className="dw-gear">{([
     ['pick',run.pick,catalog.pickPrices,t('Rock damage per tick','Abbaukraft pro Takt')],
-    ['pack',run.packLevel,catalog.packPrices,t('Backpack slots','Rucksackplätze')],
+    ['pack',run.packLevel,run.industry.works ? catalog.packPrices : catalog.packPrices.slice(0,3),t('Backpack slots','Rucksackplätze')],
     ['winch',run.winch,catalog.ropePrices,t('Total rope length','Gesamte Seillänge')],
-    ['storage',run.storageLevel,catalog.storagePrices,t('Crafting storage slots','Werkstofflagerplätze')],
+    ['storage',run.storageLevel,run.industry.works ? catalog.storagePrices : catalog.storagePrices.slice(0,3),t('Crafting storage slots','Werkstofflagerplätze')],
   ] as const).map(([id,level,prices,attribute]) => <article className="dw-upgrade" key={id}>
-    <div className="dw-part-title"><DeepwellIcon id={id}/><h3>{itemName(id,language)}</h3></div>
+    <div className="dw-part-title"><DeepwellIcon id={id === 'pack' && run.industry.works ? 'industrialPack' : id}/><h3>{itemName(id,language)}</h3></div>
     <p>{itemPurpose(id,language)}</p>
     <small>{t('Level','Stufe')} {level} / {prices.length}</small>
     <UpgradeChange label={attribute} values={run.upgradeStats[id]} unit={id === 'winch' ? 'm' : ''}/>

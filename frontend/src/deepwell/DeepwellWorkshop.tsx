@@ -1,5 +1,6 @@
 import {objectStyle, objectFrames} from './art';
 import {atlasStyle, batteryFrames, deepRock, expeditionArt, stationFrames} from './expeditionArt';
+import {industrialIcon} from './industrialArt';
 import {itemName, itemPurpose} from './strings';
 import type {Catalog, Cost, DeepwellCommand, Language, Run} from './protocol';
 
@@ -16,12 +17,12 @@ export function DeepwellIcon({id}: {id: string}) {
   const tile = rock[id as keyof typeof rock];
   const index = tile ? deepRock.indexOf(tile) : -1;
   const crafted = craftedIcons.indexOf(id);
-  const style = crafted >= 0 ? atlasStyle('/deepwell/art/equipment.png',704,528,
+  const style = industrialIcon(id) ?? (crafted >= 0 ? atlasStyle('/deepwell/art/equipment.png',704,528,
     [(crafted % 4) * 176,Math.floor(crafted / 4) * 176,176,176])
     : id in objectFrames ? objectStyle(id as keyof typeof objectFrames)
     : id in stationFrames ? atlasStyle(expeditionArt.station, 1448, 1086, stationFrames[id as keyof typeof stationFrames])
     : index >= 0 ? atlasStyle(expeditionArt.rock, 1774, 887, [index % 4 * 443 + 118, Math.floor(index / 4) * 443 + 118, 207, 207])
-    : objectStyle('stone');
+    : objectStyle('stone'));
   return <span className={`dw-material-icon ${index >= 0 ? 'dw-stone-icon' : ''}`} style={style} aria-hidden="true" />;
 }
 
@@ -46,7 +47,9 @@ export function Workshop({catalog, run, language, send}: Props) {
   const charge = ex.energy / ex.capacity;
   const status = run.charging ? t('Charging','Lädt') : run.canCharge ? t('Power available','Strom verfügbar') : t('Visit a powered charger','Aktive Ladestation aufsuchen');
   const options = catalog.orders.filter(order => {
-    if (order.id === 'drill') return !ex.drill;
+    if (order.id === 'drill') return !ex.drill && (run.discovery || run.expedition.visited > 0);
+    if (order.id === 'alloyPlate') return run.industry.recipes.includes('nickel');
+    if (order.id === 'insulatedCable') return run.industry.recipes.includes('quartz');
     if (order.id === 'heart') return ex.drill && run.discovery;
     if (order.id === 'survey') return ex.relic;
     return order.id === 'wire' || order.id === 'cell' || ex.drill;
@@ -66,7 +69,7 @@ export function Workshop({catalog, run, language, send}: Props) {
       const stat = order.id === 'range' || order.id === 'battery' || order.id === 'efficiency' || order.id === 'speed' ? order.id : null;
       const measure = stat === 'range' ? t('Reach','Reichweite') : stat === 'battery' ? t('Capacity','Kapazität')
         : stat === 'efficiency' ? t('Charge per tick','Ladung pro Takt') : t('Rock damage per tick','Abbaukraft pro Takt');
-      const toStorage = order.id === 'wire' || order.id === 'cell';
+      const toStorage = ['wire','cell','alloyPlate','insulatedCable'].includes(order.id);
       const releasesSlot = order.cost.some(part => (run.warehouse[part.item] ?? 0) > 0);
       const storageBlocked = toStorage && !releasesSlot && run.storageUsed >= run.storageCapacity;
       return <article className="dw-upgrade" key={order.id}>

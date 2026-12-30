@@ -3,13 +3,15 @@ import {art, minerFrames, objectFrames} from './art';
 import {ExpeditionScene, MINE_CELL} from './expeditionScene';
 import {deepRock, expeditionArt} from './expeditionArt';
 import type {Frame, MinerPose, ObjectArt} from './art';
+import {IndustryScene} from './industryScene';
+import {industrialBuildings,industrialFolder,industrialRegion,industrialTerrain} from './industrialArt';
 import type {Catalog, Run, Terrain} from './protocol';
 
-export type Site = 'shop' | 'furnace' | 'workshop' | `depot${number}` | number;
+export type Site = 'shop' | 'furnace' | 'workshop' | `depot${number}` | `plant:${string}` | 'lift' | number;
 type Point = {x: number; y: number};
 const CELL = MINE_CELL;
 const CHUNK = 5;
-const ROCKS = ['d', 's', 'h', 'c', 'u', 'i', '*', 'm', ...deepRock];
+const ROCKS = ['d', 's', 'h', 'c', 'u', 'i', '*', 'm', ...deepRock, ...Object.keys(industrialTerrain)];
 const rockDust: Record<string, number> = {d: 0xc59264, m: 0xa4a370, s: 0xaaa393, h: 0x9c92a8, c: 0x8c8078, u: 0xea9d68, i: 0xbec5c7, '*': 0xffd27d};
 
 function noise(x: number, y: number, salt: number) {
@@ -73,6 +75,8 @@ export class MineRenderer {
   private images: ImageSource[] = [];
   private glow?: Texture;
   private expansion?: ExpeditionScene;
+  private industry?: IndustryScene;
+  private wallArt:Texture[] = [];
   private sizeObserver?: ResizeObserver;
   private raf = 0;
   private ready = false;
@@ -93,33 +97,45 @@ export class MineRenderer {
   private lastStep = {x: 0, y: 0};
   private cursor: Point | null = null;
   private dirty = true;
+  private suspended = false;
   private cachedRopes = '';
 
   constructor(private canvas: HTMLCanvasElement, private catalog: Catalog, private motion: boolean) {}
 
   async start() {
-    const [objects, miner, scenery, rock, deep, bird, climb, drill, plants, stations] = await Promise.all([
+    const [objects, miner, scenery, rock, deep, bird, climb, drill, plants, stations, buildings, machines, strata, flora] = await Promise.all([
       bitmap(art.objects), bitmap(art.miner), bitmap(art.scenery), bitmap(art.terrain), bitmap(expeditionArt.rock),
       bitmap(expeditionArt.birds), bitmap(expeditionArt.climb), bitmap(expeditionArt.drill), bitmap(expeditionArt.plants), bitmap(expeditionArt.station),
+      ...['buildings.png','industrial-machines.png','industrial-terrain.png','vegetation-v3.png'].map(name=>bitmap(industrialFolder+name)),
     ]);
-    if (this.disposed) return;
+    const vegetation = await this.matteFlora(flora);
+    if (this.disposed) {vegetation.close();return;}
     await this.app.init({
       canvas: this.canvas, preference: 'webgl', autoStart: false,
       antialias: true, background: 0x111817, resolution: Math.min(1.75, devicePixelRatio), autoDensity: false,
     });
-    if (this.disposed) { this.destroy(); return; }
+    if (this.disposed) { vegetation.close(); this.destroy(); return; }
     this.ready = true;
     const objectSource = new ImageSource({resource: objects});
     const minerSource = new ImageSource({resource: miner});
     const scenerySource = new ImageSource({resource: scenery});
     const expansionSources = [bird,climb,drill,plants,stations].map(resource => new ImageSource({resource}));
-    this.images = [objectSource, minerSource, scenerySource, ...expansionSources];
-    this.expansion = new ExpeditionScene(this.catalog, expansionSources);
+    const [buildingSource,machineSource,strataSource,floraSource] = [
+      new ImageSource({resource:buildings}),new ImageSource({resource:machines}),new ImageSource({resource:strata}),
+      new ImageSource({resource:vegetation}),
+    ];
+    this.images = [objectSource,minerSource,scenerySource,...expansionSources,buildingSource,machineSource,strataSource,floraSource];
+    this.expansion = new ExpeditionScene(this.catalog,[...expansionSources,buildingSource,floraSource]);
+    this.industry = new IndustryScene(this.catalog,buildingSource,machineSource);
     for (const id of Object.keys(objectFrames) as ObjectArt[]) this.objects[id] = texture(objectSource, objectFrames[id]);
     for (const id of Object.keys(minerFrames) as MinerPose[]) this.poses[id] = texture(minerSource, minerFrames[id][0]);
-    this.patterns = ROCKS.map((_, i) => this.rockPattern(i < 8 ? rock : deep, i % 8));
+    this.patterns = ROCKS.map((id,i)=> Object.hasOwn(industrialTerrain,id)
+      ? this.rockPattern(strata,0,industrialRegion('industrial-terrain.png',industrialTerrain[id]).frame)
+      : this.rockPattern(i<8?rock:deep,i%8));
 
     const wall = texture(scenerySource, [0, 444, scenery.width, scenery.height - 444]);
+    this.wallArt = [wall,...['deep_cave_backdrop','oil_cave_backdrop']
+      .map(id=>texture(strataSource,industrialRegion('industrial-terrain.png',id).frame))];
     for (let i = 0; i < 9; i++) {
       const plane = new Sprite(wall);
       plane.width = this.catalog.width * CELL;
@@ -133,7 +149,7 @@ export class MineRenderer {
     sky.width = this.catalog.width * CELL;
     sky.height = 310;
     this.backdrop.addChild(sky, this.expansion.weather);
-    this.world.addChild(this.backdrop, this.ground, this.cables, this.buildings, this.expansion.stations,
+    this.world.addChild(this.backdrop, this.ground, this.cables, this.buildings, this.expansion.stations, this.industry.layer,
       this.shadow, this.lightLayer, this.avatar, this.effects, this.expansion.foreground, this.expansion.working);
     this.app.stage.addChild(this.world);
     this.glow = lightTexture();
@@ -145,7 +161,13 @@ export class MineRenderer {
       return lamp;
     });
 
-    this.building('shop', 'shop', this.catalog.shopX, 150);
+    const post = industrialRegion('buildings.png',industrialBuildings.shop);
+    const shop = new Sprite(texture(buildingSource,post.frame));
+    shop.anchor.set(...post.anchor);
+    shop.position.set((this.catalog.shopX+.5)*CELL,2);
+    shop.scale.set(151/post.frame[3]);
+    this.sites.set('shop',shop);
+    this.buildings.addChild(shop);
     this.building('winch', null, 15, 130);
     this.building('furnace', 'furnace', this.catalog.furnaceX, 119);
     this.catalog.solarX.forEach((x, slot) => this.building('solar', slot, x, 85));
@@ -168,7 +190,7 @@ export class MineRenderer {
     if (site !== null) this.sites.set(site, sprite);
   }
 
-  setMotion(motion: boolean) { this.motion = motion; this.dirty = true; }
+  setMotion(motion:boolean,suspended = false) { this.motion = motion; this.suspended = suspended; this.dirty = true; }
 
   update(run: Run, terrain: Terrain) {
     const prior = this.run;
@@ -210,6 +232,13 @@ export class MineRenderer {
           prior?.expedition.equipped !== run.expedition.equipped || prior?.expedition.restored !== run.expedition.restored)
         || prior?.charging !== run.charging || prior?.drilling !== run.drilling ||
         run.solar.some((panel, i) => panel !== prior?.solar[i])) this.dirty = true;
+    if (prior?.expedition.calibrated !== run.expedition.calibrated)
+      for (const index of this.chunks.keys()) if ((index+1)*CHUNK >= this.catalog.previousHeight) this.dropChunk(index);
+    if (JSON.stringify(prior?.industry.installed) !== JSON.stringify(run.industry.installed)
+      || JSON.stringify(prior?.industry.plants) !== JSON.stringify(run.industry.plants)
+      || JSON.stringify(prior?.industry.plantStatus) !== JSON.stringify(run.industry.plantStatus)
+      || prior?.industry.generatedPower !== run.industry.generatedPower || prior?.industry.riding !== run.industry.riding
+      || prior?.nearbyPlant !== run.nearbyPlant || prior?.nearbyLift !== run.nearbyLift) this.dirty = true;
     this.run = run;
   }
 
@@ -226,12 +255,14 @@ export class MineRenderer {
     const bounds = this.canvas.getBoundingClientRect();
     const x = (clientX - bounds.left) / this.scale;
     const y = (clientY - bounds.top) / this.scale + this.camera;
+    const industrySite = this.industry?.siteAt(this.run,x,y);
+    if (industrySite) return industrySite;
     const expansionSite = this.expansion?.siteAt(this.run,x,y);
     if (expansionSite) return expansionSite;
     if (!this.run.atStation) return null;
     for (const [id, sprite] of this.sites) {
       if (this.isNearby(id, this.run) && Math.abs(x - sprite.x) <= sprite.width / 2 &&
-          y <= 1 && y >= -sprite.height) return id;
+          y <= 1 && y >= -sprite.height) return id === 'furnace' && this.run.nearbyPlant === 'industrialFurnace' ? 'plant:industrialFurnace' : id;
     }
     return null;
   }
@@ -271,12 +302,24 @@ export class MineRenderer {
     return Math.max(top, Math.min(Math.max(top, this.catalog.height * CELL - height), (y + .55) * CELL - height * .44));
   }
 
-  private rockPattern(sheet: HTMLImageElement, index: number) {
+  private async matteFlora(source:HTMLImageElement) {
+    const {bitmap,context} = surface(source.width,source.height);
+    context.drawImage(source,0,0);
+    const image = context.getImageData(0,0,source.width,source.height);
+    for (let i=0;i<image.data.length;i+=4) {
+      const alpha = image.data[i+3];
+      if (alpha > 0 && alpha < 95) image.data[i+3] = Math.round(alpha*Math.max(0,(alpha-20)/75));
+    }
+    context.putImageData(image,0,0);
+    return createImageBitmap(bitmap);
+  }
+
+  private rockPattern(sheet: HTMLImageElement, index: number, region?:Frame) {
     const dimension = 304;
     const {bitmap, context} = surface(dimension * 2, dimension * 2);
-    const x = Math.round(index % 4 * sheet.width / 4), y = index < 4 ? 0 : 444;
-    const width = Math.round((index % 4 + 1) * sheet.width / 4) - x;
-    const height = index < 4 ? 443 : sheet.height - 444;
+    const startX = Math.round(index % 4 * sheet.width / 4);
+    const [x,y,width,height] = region ?? [startX,index<4?0:444,
+      Math.round((index%4+1)*sheet.width/4)-startX,index<4?443:sheet.height-444];
     for (let row = 0; row < 2; row++) {
       for (let col = 0; col < 2; col++) {
         context.setTransform(col ? -1 : 1, 0, 0, row ? -1 : 1, col ? dimension * 2 : 0, row ? dimension * 2 : 0);
@@ -288,6 +331,7 @@ export class MineRenderer {
 
   private tile(x: number, y: number) {
     if (x < 0 || x >= this.catalog.width || y < 0 || y >= this.catalog.height) return '.';
+    if (y >= this.catalog.previousHeight && !this.run?.expedition.calibrated) return 'n';
     return this.removed.has((y + 1) * this.catalog.width + x) ? '.' : this.catalog.rows[y][x];
   }
 
@@ -413,11 +457,14 @@ export class MineRenderer {
     if (!run) return;
     const surfaceVisible = this.camera < 1 || run.y < 0;
     const glimmer = !surfaceVisible && Math.floor(now / 100) % 49 < 3;
-    const ambient = this.motion && (surfaceVisible || run.digProgress > 0 || run.drilling || run.charging || glimmer);
+    const plantAnimation = this.catalog.plants.some(plant => (plant.y+1)*CELL >= this.camera
+      && (plant.y-2)*CELL <= this.camera+this.viewportHeight/this.scale
+      && (plant.id === 'generator' ? run.industry.generatedPower > 0 : run.industry.plantStatus[plant.id] === 'running'));
+    const ambient = this.motion && (surfaceVisible || run.digProgress > 0 || run.drilling || run.charging || glimmer || plantAnimation || run.industry.riding);
     if (!this.dirty && !ambient && this.particles.length === 0) { this.lastFrame = now; return; }
     const dt = Math.min(50, now - (this.lastFrame || now));
     this.lastFrame = now;
-    const duration = this.lastStep.x ? 155 : 122;
+    const duration = run.industry.riding ? 56 : this.lastStep.x ? 155 : 122;
     const blend = this.motion ? Math.min(1, (now - this.stepTime) / duration) : 1;
     this.actor = {x: this.from.x + (run.x - this.from.x) * blend, y: this.from.y + (run.y - this.from.y) * blend};
     const target = this.cameraGoal(this.actor.y);
@@ -435,6 +482,9 @@ export class MineRenderer {
     }
     const wallOrigin = Math.max(0, Math.floor(this.camera * .55 / 383) * 383 + this.camera * .45 - 383);
     this.walls.forEach((wall, i) => {
+      const row = (wallOrigin+i*383)/CELL;
+      wall.texture = this.wallArt[run.expedition.calibrated ? row>=155?2:row>=this.catalog.previousHeight?1:0 : 0];
+      wall.width = this.catalog.width*CELL;
       wall.anchor.y = i % 2 ? 1 : 0;
       wall.scale.y = (i % 2 ? -1 : 1) * 383 / wall.texture.height;
       wall.y = wallOrigin + i * 383;
@@ -443,6 +493,8 @@ export class MineRenderer {
     this.drawRopes(first, last);
     this.buildings.visible = surfaceVisible;
     this.drawLights(run, now, height);
+    this.industry?.update(run,this.actor,this.camera,height,now,this.motion,this.suspended);
+    this.avatar.visible = !run.industry.riding;
     const stepping = now - this.stepTime < duration + 45;
     this.expansion?.update(run,this.actor,this.camera,height,now,this.motion);
     this.expansion?.beginEffects(run,this.actor,now,this.motion);
@@ -506,7 +558,7 @@ export class MineRenderer {
       const installed = id === 'shop' || (id === 'furnace' ? run.furnace : run.solar[id] !== null);
       const live = id === 'shop' || (id === 'furnace' ? run.furnace && run.job && !run.smelterStorageBlocked
         && run.power >= (this.catalog.recipes.find(recipe => recipe.id === run.job?.recipe)?.power ?? 0) : run.solar[id] === true);
-      site.visible = id === 'shop' || installed;
+      site.visible = id === 'shop' || installed && !(id === 'furnace' && run.industry.installed.includes('industrialFurnace'));
       site.tint = this.isNearby(id, run) ? 0xffe6bb : live ? 0xffffff : 0x9c9b98;
       const glow = this.lights[index + 1];
       glow.visible = Boolean(live) && this.camera < 0;

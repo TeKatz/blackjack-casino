@@ -1,11 +1,12 @@
 import {Container, Graphics, ImageSource, Rectangle, Sprite, Texture} from 'pixi.js';
 import type {Frame} from './art';
 import {birdFrames, climbFrames, drillEffects, drillFrames, stationFrames, vegetationFrames} from './expeditionArt';
+import {industrialBuildings,industrialRegion} from './industrialArt';
 import type {Catalog, Run} from './protocol';
 
 export const MINE_CELL = 48;
 type Point = {x: number; y: number};
-type Plant = {sprite: Sprite; x: number; phase: number; height: number; species: number};
+type Plant = {sprite:Sprite; x:number; phase:number; species:number; bend:number};
 
 export function cropTexture(source: ImageSource, [x,y,width,height]: Frame) {
   return new Texture({source, frame: new Rectangle(x,y,width,height)});
@@ -20,9 +21,10 @@ export class ExpeditionScene {
   readonly workshop: Sprite;
   private depotSprites: Sprite[] = [];
   private depotPylons: Sprite[] = [];
-  private ruined: Texture;
-  private restored: Texture;
-  private grass: Texture[];
+  private depotArt: [Texture,Texture][] = [];
+  private depotAnchors: [readonly [number,number],readonly [number,number]][] = [];
+  private grass: {texture:Texture;anchor:readonly [number,number]}[];
+  private lastWeather = 0;
   private bird: Sprite;
   private birds: Texture[];
   private mist: Sprite[];
@@ -37,7 +39,7 @@ export class ExpeditionScene {
   private sparks = new Graphics();
 
   constructor(private catalog: Catalog, sources: ImageSource[]) {
-    const [bird, climb, drill, plant, station] = sources;
+    const [bird, climb, drill, plant, station, buildings, newPlants] = sources;
     this.birds = birdFrames.map(frame => cropTexture(bird, frame));
     this.bird = new Sprite(this.birds[0]);
     this.bird.anchor.set(.63,.62);
@@ -47,7 +49,11 @@ export class ExpeditionScene {
     this.miners = drillFrames.map(({frame}) => cropTexture(drill,frame));
     this.effects = drillEffects.map(frame => cropTexture(drill,frame));
     const vegetation = vegetationFrames.map(frame => cropTexture(plant,frame));
-    this.grass = vegetation.slice(0,4);
+    const flora = (id:string) => {
+      const {frame,anchor} = industrialRegion('vegetation-v3.png',id);
+      return {texture:cropTexture(newPlants,frame),anchor};
+    };
+    this.grass = ['grass_idle','grass_bend_right','grass_bend_right_max','grass_bend_left'].map(flora);
     this.mist = [-130,-177].map((y,index) => {
       const cloud = new Sprite(vegetation[11]);
       cloud.anchor.set(.5);
@@ -58,36 +64,51 @@ export class ExpeditionScene {
       this.weather.addChild(cloud);
       return cloud;
     });
-    for (const [index,x] of [65,265,525,1090,1435].entries()) {
-      const crown = this.sprite(vegetation[8], x, -1, 121 - index % 3 * 15, this.weather);
-      crown.alpha = .47;
-      crown.tint = 0xb0b8a4;
-      this.plants.push({sprite:crown,x,phase:index,height:crown.height,species:8});
+    const trunk = flora('spruce_trunk'), crown = flora('spruce_crown'), branch = flora('spruce_upper_branch');
+    const flowers = flora('wildflowers');
+    for (const [index,x] of [54,249,555,1120,1453].entries()) {
+      const scale = .24 + index % 3*.021;
+      const tree = this.sprite(trunk.texture,x,0,trunk.texture.height*scale,this.weather);
+      tree.anchor.set(...trunk.anchor);
+      const leaves = this.sprite(crown.texture,x,-26,crown.texture.height*scale,this.weather);
+      leaves.anchor.set(...crown.anchor);
+      const tip = this.sprite(branch.texture,x + 6,-51,branch.texture.height*scale*.74,this.weather);
+      tip.anchor.set(...branch.anchor);
+      for (const [offset,sprite] of [leaves,tip].entries()) {
+        sprite.tint = 0xc6c7af;
+        this.plants.push({sprite,x,phase:index+offset*1.96,species:8,bend:0});
+      }
     }
     for (let x = 18; x < catalog.width * MINE_CELL; x += 37 + Math.abs(Math.sin(x * 1.27)) * 18) {
       if (Math.abs(x - 15.5 * MINE_CELL) < 27) continue;
-      const species = Math.floor(x * .19) % 7 < 4 ? 0 : 4 + Math.floor(x) % 4;
+      const species = Math.floor(x * .19) % 7 < 5 ? 0 : 4;
       const height = 15 + Math.abs(Math.sin(x * .83)) * 18;
-      const sprite = this.sprite(vegetation[species], x, .5, height, this.foreground);
-      sprite.alpha = .87 + .08 * Math.sin(x);
-      sprite.tint = 0xd6caa2;
-      this.plants.push({sprite,x,phase:x * .04,height,species});
+      const asset = species === 0 ? this.grass[0] : flowers;
+      const sprite = this.sprite(asset.texture,x,.5,height,this.foreground);
+      sprite.anchor.set(...asset.anchor);
+      sprite.alpha = .93;
+      sprite.tint = 0xe2d6b0;
+      this.plants.push({sprite,x,phase:x*.04,species,bend:0});
     }
-    this.ruined = cropTexture(station,stationFrames.ruin);
-    this.restored = cropTexture(station,stationFrames.depot);
     const charger = cropTexture(station,stationFrames.pylon);
-    this.workshop = this.sprite(this.restored,(catalog.workshopX + .5) * MINE_CELL,0,86,this.stations);
-    this.pylon = this.sprite(charger,17.1 * MINE_CELL,0,67,this.stations);
-    for (const depot of catalog.depots) {
-      const x = (depot.x - 1) * MINE_CELL;
-      const y = (depot.y + 1) * MINE_CELL;
-      const deck = new Graphics().roundRect(x + 1,y - 2,3 * MINE_CELL - 2,7,2).fill(0x4d3b2b)
-        .moveTo(x + 3,y - 1).lineTo(x + 3 * MINE_CELL - 3,y - 1).stroke({color:0x8a6e4f,width:1});
-      for (const offset of [10,38,74,106,134])
-        deck.circle(x + offset,y + 1.5,1).fill(0x28211b);
+    const studio = industrialRegion('buildings.png','workshop');
+    this.workshop = this.sprite(cropTexture(buildings,studio.frame),(catalog.workshopX+.5)*MINE_CELL,0,101,this.stations);
+    this.workshop.anchor.set(...studio.anchor);
+    this.pylon = this.sprite(charger,17.1*MINE_CELL,0,67,this.stations);
+    for (const [slot,depot] of catalog.depots.entries()) {
+      const base = industrialRegion('buildings.png',industrialBuildings[`depot${slot}`]);
+      const fixed = industrialRegion('buildings.png',industrialBuildings[`depot${slot}ready`]);
+      const ruined = cropTexture(buildings,base.frame), restored = cropTexture(buildings,fixed.frame);
+      this.depotArt.push([ruined,restored]);
+      this.depotAnchors.push([base.anchor,fixed.anchor]);
+      const x = (depot.x-1)*MINE_CELL, y = (depot.y+1)*MINE_CELL;
+      const deck = new Graphics().roundRect(x+1,y-2,3*MINE_CELL-2,7,2).fill(0x4d3b2b)
+        .moveTo(x+3,y-1).lineTo(x+3*MINE_CELL-3,y-1).stroke({color:0x8a6e4f,width:1});
       this.stations.addChild(deck);
-      this.depotSprites.push(this.sprite(this.ruined,(depot.x + .5) * MINE_CELL,(depot.y + 1) * MINE_CELL,86,this.stations));
-      this.depotPylons.push(this.sprite(charger,(depot.x + 1.65) * MINE_CELL,(depot.y + 1) * MINE_CELL,62,this.stations));
+      const stationBody = this.sprite(ruined,(depot.x+.5)*MINE_CELL,y,96,this.stations);
+      stationBody.anchor.set(...base.anchor);
+      this.depotSprites.push(stationBody);
+      this.depotPylons.push(this.sprite(charger,(depot.x+1.65)*MINE_CELL,y,62,this.stations));
     }
 
     this.beam = new Sprite(this.effects[1]);
@@ -126,22 +147,30 @@ export class ExpeditionScene {
     for (const [slot,sprite] of this.depotSprites.entries()) {
       const repaired = (run.expedition.restored & (1 << slot)) !== 0;
       sprite.visible = sprite.y >= camera && sprite.y - sprite.height < camera + height;
-      sprite.texture = repaired ? this.restored : this.ruined;
+      const stage = Number(repaired);
+      sprite.texture = this.depotArt[slot][stage];
+      sprite.anchor.set(...this.depotAnchors[slot][stage]);
+      sprite.scale.set(96/sprite.texture.height);
       sprite.tint = run.nearbyDepot === slot ? 0xffe4b6 : repaired ? 0xe8d7b8 : 0x9c9990;
       this.depotPylons[slot].visible = sprite.visible && repaired;
       this.depotPylons[slot].tint = 0xffe1ab;
     }
     if (!onSurface) return;
-    const minerX = (actor.x + .5) * MINE_CELL;
+    const minerX = (actor.x+.5)*MINE_CELL;
+    const dt = Math.min(66,now-(this.lastWeather || now));
+    this.lastWeather = now;
     for (const plant of this.plants) {
-      const wind = motion ? Math.sin(now / 1150 + plant.phase) : 0;
-      const distance = Math.abs(plant.x - minerX);
-      const bend = motion && actor.y > -1.45 && actor.y < .1 ? Math.max(0,1 - distance / 64) : 0;
-      plant.sprite.rotation = wind * (plant.species === 8 ? .015 : .045) + bend * .12 * run.facing;
+      const wind = motion ? Math.sin(now/1150+plant.phase) : 0;
+      const distance = Math.abs(plant.x-minerX);
+      const bend = motion && actor.y > -1.45 && actor.y < .1 ? Math.max(0,1-distance/64)*run.facing : 0;
+      plant.bend = motion ? plant.bend+(bend-plant.bend)*(1-Math.exp(-dt/(bend ? 74 : 160))) : 0;
+      plant.sprite.rotation = plant.species === 8 ? wind*.015 : plant.species === 4 ? wind*.042+plant.bend*.16 : 0;
       if (plant.species === 0) {
-        const frame = bend > .55 ? 2 : bend > .22 ? 1 : wind > .72 ? 3 : 0;
-        plant.sprite.texture = this.grass[frame];
-        plant.sprite.scale.set(plant.height / plant.sprite.texture.height);
+        const index = plant.bend < -.22 ? 3 : plant.bend > .62 ? 2 : plant.bend > .22 ? 1 : 0;
+        const frame = this.grass[index];
+        plant.sprite.texture = frame.texture;
+        plant.sprite.anchor.set(...frame.anchor);
+        plant.sprite.skew.x = wind*.024 + plant.bend*.12;
       }
     }
     this.mist.forEach((cloud,i) => { cloud.x = (i ? 1140 : 465) + (motion ? Math.sin(now / 8800 + i * 2) * 150 : 0); });

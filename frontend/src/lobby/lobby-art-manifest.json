@@ -1,7 +1,7 @@
 {
   "deepwell": {
-    "tile": "/lobby/art/deepwell.png",
-    "wide": "/lobby/art/deepwell.png",
+    "tile": "/lobby/art/lobby-industrial.png",
+    "wide": "/lobby/art/lobby-industrial.png",
     "tileViewBox": "0 0 1536 1024",
     "wideViewBox": "0 0 1536 1024"
   },

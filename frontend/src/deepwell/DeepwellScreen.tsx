@@ -3,14 +3,15 @@ import type {PointerEvent} from 'react';
 import {closeOptionalAudio, resumeOptionalAudio} from '../audio/contextLifecycle';
 import {lobbyCommand} from '../lobby/lobbyBridge';
 import {DeepwellStation, MaterialIcon} from './DeepwellStation';
-import {currentGoal} from './journal';
+import {currentGoal,journalEntry} from './journal';
+import {depotIcons} from './IndustrialPanel';
 import {ControlsEditor, defaults, keyAction, keyName, normalizeKey} from './controls';
 import type {Action} from './controls';
 import {ExpeditionJournal} from './ExpeditionJournal';
 import type {Site} from './renderMine';
 import {MineRenderer} from './renderMine';
 import {DEEPWELL_ART, goalIds, readReply} from './protocol';
-import type {Catalog, DeepwellCommand, Language, Notice, Snapshot, Terrain} from './protocol';
+import type {Catalog, DeepwellCommand, Goal, Language, Notice, Snapshot, Terrain} from './protocol';
 import {itemName, noticeText} from './strings';
 import './deepwell.css';
 
@@ -51,6 +52,8 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
   const [renderError, setRenderError] = useState(false);
   const [connectionLost, setConnectionLost] = useState(false);
   const [goalVisible, setGoalVisible] = useState(true);
+  const previousGoal = useRef<Goal | null>(null);
+  const [completedGoal,setCompletedGoal] = useState<Goal | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [saved, setSaved] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -194,6 +197,17 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
 
   const playing = Boolean(snapshot?.run);
   const activeGoal = snapshot?.run?.goal;
+  useEffect(()=>{
+    const old = previousGoal.current;
+    previousGoal.current = activeGoal ?? null;
+    if (!activeGoal) {setCompletedGoal(null);return;}
+    if (old && old !== activeGoal && snapshot?.run?.milestones.includes(old)) setCompletedGoal(old);
+  },[activeGoal]);
+  useEffect(()=>{
+    if (!completedGoal) return;
+    const timer = window.setTimeout(()=>setCompletedGoal(null),3200);
+    return ()=>clearTimeout(timer);
+  },[completedGoal]);
   useEffect(() => {
     setGoalVisible(true);
     if (activeGoal !== 'complete') return;
@@ -214,7 +228,7 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
     void view.start().catch(() => { if (alive) setRenderError(true); });
     return () => { alive = false; view.dispose(); renderer.current = null; };
   }, [catalog, playing]);
-  useEffect(() => renderer.current?.setMotion(motionEnabled), [motionEnabled, catalog, playing]);
+  useEffect(() => renderer.current?.setMotion(motionEnabled && (panel === null || panel === 'station'), panel !== null && panel !== 'station'), [motionEnabled, catalog, playing, panel]);
   useEffect(() => {
     if (snapshot?.run) renderer.current?.update(snapshot.run, terrain);
   }, [snapshot, terrain, motionEnabled]);
@@ -259,7 +273,10 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
   }, [playing, soundEnabled, host]);
 
   function nearbySite(run: Snapshot['run'] | undefined): Site | null {
-    if (run?.nearShop) return 'shop';
+    if (!run || run.industry.riding) return null;
+    if (run.nearbyPlant) return `plant:${run.nearbyPlant}`;
+    if (run.nearbyLift) return 'lift';
+    if (run.nearShop) return 'shop';
     if (run?.nearFurnace) return 'furnace';
     if (run && run.nearbyDepot >= 0) return `depot${run.nearbyDepot}`;
     if (run?.nearWorkshop) return 'workshop';
@@ -289,6 +306,9 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
   function siteText(target: Site) {
     if (typeof target === 'number') return `${t('Solar bay','Solarplatz')} ${target + 1}`;
     if (target === 'shop') return t('Trading post', 'Handelshaus');
+    if (target.startsWith('plant:')) return itemName(target.slice(6),language);
+    if (target === 'lift') return itemName('lift',language);
+    if (target === 'depot2') return itemName('oilDepot',language);
     if (target === 'furnace') return itemName('furnace', language);
     if (target === 'workshop') return t('Workshop', 'Werkbank');
     return target === 'depot0' ? t('Old supply station','Alte Versorgungsstation') : t('Lower station','Tiefenstation');
@@ -304,6 +324,10 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
       <div className="dw-menu-content">
         <h1>Deepwell</h1>
         <p>{t('Follow the veins beneath Lantern Ridge.', 'Folge den Erzadern unter dem Laternenkamm.')}</p>
+        <div className="dw-save-preview">
+          {snapshot?.saveSummary && <><strong>{journalEntry(snapshot.saveSummary.goal,language,bindings)[0]}</strong>
+            <span>{snapshot.saveSummary.maxDepth} m · {snapshot.saveSummary.credits} dw</span></>}
+        </div>
         <div className="dw-menu-actions">
           <button type="button" data-deepwell-continue className="dw-primary" disabled={snapshot?.status !== 'valid'} onClick={() => { soundUnlock(); send({command: 'continue'}); }}>{t('Continue', 'Fortsetzen')}</button>
           <button type="button" data-deepwell-new disabled={!snapshot || snapshot.status === 'unavailable'} onClick={() => {
@@ -331,10 +355,11 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
         <div data-metric="credits"><span>{t('Credits', 'Guthaben')}</span><strong className="dw-balance-value" key={run.credits}>{run.credits} dw</strong></div>
         <div data-metric="power" data-low={Boolean(batch && run.power < batch.power) || run.smelterStorageBlocked}>
           {run.solar.some(value => value !== null) ? <>
-            <span>{run.smelterStorageBlocked ? t('Storage full','Lager voll')
+            <span>{run.industry.plantStatus.lift === 'running' && run.industry.riding ? t('Lift moving','Lift fährt')
+              : run.smelterStorageBlocked ? t('Storage full','Lager voll')
               : batch ? run.power < batch.power ? t('Smelter paused','Ofen pausiert') : t('Smelting','Schmilzt')
-              : t('Station power', 'Stationsstrom')}</span>
-            <strong>{run.power}{batch ? ` / ${batch.power}` : ''} kW</strong>
+              : t('Grid / load','Netz / Last')}</span>
+            <strong>{run.power + run.industry.generatedPower}{run.expedition.calibrated ? ` / ${run.industry.load}` : batch ? ` / ${batch.power}` : ''} kW</strong>
           </> : <><span>{t('Gear', 'Ausrüstung')}</span><strong>{t('Pickaxe', 'Spitzhacke')} {run.pick + 1}</strong></>}
         </div>
         <div className="dw-hud-tools">
@@ -377,10 +402,14 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
         </section>}
         {renderError && <p className="dw-render-error" role="alert">{t('The painted mine could not load. Return to the menu and reopen it.', 'Die gemalte Mine konnte nicht geladen werden. Öffne sie erneut über das Hauptmenü.')}</p>}
         {nearby !== null && panel === null && <button type="button" className="dw-hover-site" onClick={() => openSite(nearby)}>
-          <MaterialIcon id={typeof nearby === 'number' ? 'solar' : nearby === 'workshop' ? 'gear' :
-            nearby.startsWith('depot') ? nearby === 'depot0' && (run.expedition.restored & 1) || nearby === 'depot1' && (run.expedition.restored & 2) ? 'depot' : 'ruin' : nearby} />
+          <MaterialIcon id={typeof nearby === 'number' ? 'solar' : nearby.startsWith('plant:') ? nearby.slice(6)
+            : nearby.startsWith('depot') ? depotIcons(Number(nearby.slice(5)),(run.expedition.restored & (1 << Number(nearby.slice(5)))) !== 0) : nearby}/>
           {siteText(nearby)} <kbd>{label('interact')}</kbd>
         </button>}
+        {run.industry.riding && <aside className="dw-lift-ride" role="status">
+          <MaterialIcon id="lift"/>{run.industry.plantStatus.lift === 'power'
+            ? t('Lift waiting for 3 kW','Lift wartet auf 3 kW') : t('Shaft lift in transit','Schachtlift unterwegs')}
+        </aside>}
         {run.packUsed > 0 && <div className="dw-cargo" aria-label={t('Carried materials', 'Mitgeführte Materialien')}>
           {Object.entries(run.pack).map(([id, amount]) => <span key={id} title={itemName(id, language)} aria-label={`${amount} × ${itemName(id, language)}`}>
             <MaterialIcon id={id} /><b>{amount}</b></span>)}
@@ -442,6 +471,7 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
       {connectionLost && <div className="dw-status">{t('Connection to the local game timed out.', 'Zeitüberschreitung beim lokalen Spiel.')} <button type="button" onClick={recover}>{t('Reconnect', 'Neu verbinden')}</button></div>}
       {snapshot?.saveFailed && <div className="dw-status">{t('Unable to save. Check the profile drive and retry.', 'Speichern fehlgeschlagen. Prüfe das Profil-Laufwerk und versuche es erneut.')}</div>}
       {saved && <div className="dw-status">{t('Mine saved.', 'Mine gespeichert.')}</div>}
+      {completedGoal && <div className="dw-status" key={completedGoal}>{t('Objective complete','Ziel erreicht')} · {journalEntry(completedGoal,language,bindings)[0]}</div>}
       {notice && noticeText(notice, language) && <div className="dw-status" key={notice.revision}>{noticeText(notice, language)}</div>}
     </div>
   </main>;

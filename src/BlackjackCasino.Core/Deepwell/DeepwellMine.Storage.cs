@@ -29,7 +29,7 @@ public sealed partial class DeepwellMine
     // change before consuming a single part, including old over-capacity stock.
     private bool CanFabricateIntoStorage(DeepwellWorkshopOrder order)
     {
-        if (order.Id is not ("wire" or "cell")) return true;
+        if (!DeepwellMap.IsProcessed(order.Id)) return true;
         int released = order.Cost.Where(part => DeepwellMap.IsProcessed(part.Item))
             .Sum(part => Math.Min(part.Count, State.Warehouse.GetValueOrDefault(part.Item)));
         if (released >= 1 || StorageUsed < StorageCapacity) return true;

@@ -1,7 +1,7 @@
 namespace BlackjackCasino.Core.Deepwell;
 
 public sealed record DeepwellMaterial(string Id, char Tile, int Hardness, int Price);
-public sealed record DeepwellRecipe(string Id, string Input, int Quantity, string Output, int Ticks, int Power);
+public sealed record DeepwellRecipe(string Id, string Input, int Quantity, string Output, int Ticks, int Power, string Device = "industrialFurnace");
 
 public static class DeepwellMap
 {
@@ -9,7 +9,8 @@ public static class DeepwellMap
     public const string Id = "lantern-ridge-v1";
     public const int Width = 32;
     public const int OriginalHeight = 56;
-    public const int Height = 116;
+    public const int PreviousHeight = 116;
+    public const int Height = 195;
     public const int WorkshopX = 11;
     public const int RelicX = 21;
     public const int RelicY = 111;
@@ -34,19 +35,26 @@ public static class DeepwellMap
         new("copperBar", '\0', 0, 27), new("ironBar", '\0', 0, 39),
         new("basalt", 'b', 30, 6), new("granite", 'g', 38, 8), new("obsidian", 'o', 44, 11),
         new("bedrock", 'n', 50, 13), new("jade", 'j', 40, 25), new("violet", 'v', 46, 34),
-        new("wire", '\0', 0, 33), new("cell", '\0', 0, 76)
+        new("wire", '\0', 0, 33), new("cell", '\0', 0, 76),
+        new("quartz", 'q', 33, 12), new("nickelOre", 'k', 39, 18), new("crudeOil", 'p', 32, 20),
+        new("nickelBar", '\0', 0, 49), new("insulator", '\0', 0, 35), new("alloyPlate", '\0', 0, 106),
+        new("insulatedCable", '\0', 0, 77), new("fuelCanister", '\0', 0, 58)
     });
 
     public static IReadOnlyList<DeepwellRecipe> Recipes { get; } = Array.AsReadOnly(new DeepwellRecipe[]
     {
         new("copper", "copper", 2, "copperBar", 110, 4),
-        new("iron", "iron", 2, "ironBar", 160, 5)
+        new("iron", "iron", 2, "ironBar", 160, 5),
+        new("nickel", "nickelOre", 2, "nickelBar", 280, 7),
+        new("quartz", "quartz", 2, "insulator", 200, 4, "separator"),
+        new("fuel", "crudeOil", 2, "fuelCanister", 240, 6, "refinery")
     });
 
     public static IReadOnlyList<DeepwellDepot> Depots { get; } = Array.AsReadOnly<DeepwellDepot>(
     [
         new(10, 53, Cost(new("stone", 8), new("copperBar", 1), new("ironBar", 1))),
-        new(27, 83, Cost(new("basalt", 3), new("wire", 1), new("ironBar", 1)))
+        new(27, 83, Cost(new("basalt", 3), new("wire", 1), new("ironBar", 1))),
+        new(9, 175, Cost(new("alloyPlate",2),new("insulatedCable",2),new("cell",1),new("basalt",6)))
     ]);
 
     public static IReadOnlyList<DeepwellWorkshopOrder> Orders { get; } = Array.AsReadOnly<DeepwellWorkshopOrder>(
@@ -59,27 +67,30 @@ public static class DeepwellMap
         new("battery", Cost(new DeepwellCost("cell", 1)), 2),
         new("efficiency", Cost(new("wire", 1), new("jade", 1)), 2),
         new("speed", Cost(new("ironBar", 1), new("jade", 1)), 2),
-        new("survey", Cost(new("violet", 2), new("wire", 1)))
+        new("survey", Cost(new("violet", 2), new("wire", 1))),
+        new("alloyPlate", Cost(new("nickelBar",1),new("ironBar",1))),
+        new("insulatedCable", Cost(new("wire",1),new("insulator",1)))
     ]);
 
     private static IReadOnlyList<DeepwellCost> Cost(params DeepwellCost[] parts) => Array.AsReadOnly(parts);
-    public static bool IsHard(char tile) => tile is 'b' or 'g' or 'o' or 'n' or 'j' or 'v' or '!';
+    public static bool IsHard(char tile) => tile is 'b' or 'g' or 'o' or 'n' or 'j' or 'v' or '!' or 'r' or 'a' or 'q' or 'k' or 'p';
     public static bool IsProtected(int x, int y) => y == 0 && x != SpawnX;
 
     public static IReadOnlyList<int> PickPrices { get; } = Array.AsReadOnly(new[] { 24, 78, 162 });
-    public static IReadOnlyList<int> PackPrices { get; } = Array.AsReadOnly(new[] { 36, 105, 198 });
+    public static IReadOnlyList<int> PackPrices { get; } = Array.AsReadOnly(new[] { 36, 105, 198, 240, 360 });
     public static IReadOnlyList<int> RopePrices { get; } = Array.AsReadOnly(new[] { 32, 90, 175 });
-    public static IReadOnlyList<int> StoragePrices { get; } = Array.AsReadOnly(new[] { 45, 110, 210 });
-    public static int StorageCapacity(int level) => 12 + 12 * level;
-    public static bool IsProcessed(string item) => item is "copperBar" or "ironBar" or "wire" or "cell";
+    public static IReadOnlyList<int> StoragePrices { get; } = Array.AsReadOnly(new[] { 45, 110, 210, 260, 390 });
+    public static int StorageCapacity(int level) => level switch { 4 => 72, 5 => 96, _ => 12 + 12 * level };
+    public static bool IsProcessed(string item) => Materials.Any(material => material.Id == item && material.Hardness == 0);
 
     // Platforms are independent of rock. A miner can descend from them on a
     // rope if the existing tunnel below is open. They never cross either shaft.
     public static bool HasDepotPlatform(int x, int y) =>
-        Depots.Any(depot => y == depot.Y && Math.Abs(x - depot.X) <= 1);
+        Depots.Any(depot => y == depot.Y && Math.Abs(x - depot.X) <= 1)
+        || y == 130 && x is >= 21 and <= 30 || y == 175 && x is >= 4 and <= 19;
 
     public static int PickStrength(int level) => 4 + level * 2;
-    public static int Capacity(int level) => 10 + 5 * level;
+    public static int Capacity(int level) => level switch { 4 => 32, 5 => 40, _ => 10 + 5 * level };
     public static int RopeCapacity(int level) => 17 + 19 * level;
     private static IReadOnlyList<string> LegacyRows { get; } = Array.AsReadOnly(Build(alcoves: false));
     public static IReadOnlyList<string> Rows { get; } = Array.AsReadOnly(Build(alcoves: true));
@@ -88,7 +99,7 @@ public static class DeepwellMap
     public static int Cell(int x, int y) => (y - StartY) * Width + x;
     public static (int X, int Y) Position(int cell) => (cell % Width, cell / Width + StartY);
     public static char Tile(int x, int y) => y < 0 ? '.' : Rows[y][x];
-    public static DeepwellMaterial? Material(char tile) => Materials.FirstOrDefault(m => m.Tile == tile);
+    public static DeepwellMaterial? Material(char tile) => Materials.FirstOrDefault(m => m.Tile == (tile switch { 'r' => 'h', 'a' => 'n', _ => tile }));
 
     private static string[] Build(bool alcoves)
     {
@@ -139,6 +150,30 @@ public static class DeepwellMap
                 for (int x = 24; x <= 30; x++) rock[y][x] = '.';
         }
         rock[RelicY][RelicX] = '!';
+        for (int y = PreviousHeight; y < Height; y++)
+            Array.Fill(rock[y], y < 155 ? 'r' : 'a');
+        Lens(16,121,4,3,'q'); Lens(24,124,4,2,'k'); Lens(15,134,5,3,'k');
+        Lens(26,139,4,3,'q'); Lens(16,145,5,3,'q'); Lens(24,150,5,3,'k');
+        Lens(15,159,5,3,'p'); Lens(25,168,5,4,'p'); Lens(12,182,6,3,'p'); Lens(24,189,5,4,'p');
+        for (int y = PreviousHeight; y <= 191; y++) rock[y][20] = '.';
+        Chamber(16, 20, 118, 120);
+        Chamber(20, 30, 127, 130);
+        Chamber(14, 20, 133, 135);
+        Chamber(20, 28, 141, 143);
+        Chamber(14, 20, 156, 158);
+        Chamber(20, 28, 165, 167);
+        Chamber(4, 20, 172, 175);
+        Chamber(12, 20, 179, 181);
+        rock[121][19] = 'q'; rock[121][18] = 'q'; rock[123][19] = 'q';
+        rock[124][21] = 'k'; rock[125][21] = 'k';
+        for (int x = 15; x < 20; x++) rock[159][x] = 'p';
+        for (int x = 4; x <= 19; x++) { rock[176][x] = 'p'; rock[177][x] = 'p'; }
+        // Only the old mapped cells above 116 remain eligible for v4 saves.
+        void Chamber(int left, int right, int top, int bottom)
+        {
+            for (int y = top; y <= bottom; y++)
+                for (int x = left; x <= right; x++) rock[y][x] = '.';
+        }
         return rock.Select(row => new string(row)).ToArray();
 
         void Lens(int cx, int cy, int rx, int ry, char tile)

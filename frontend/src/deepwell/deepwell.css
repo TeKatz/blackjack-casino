@@ -264,3 +264,16 @@ button.dw-hud-tool {
   .dw-hud>div.dw-hud-tools { grid-column:1 / -1; grid-row:2; border-left:0; grid-template-columns:1fr 1fr }
   .dw-bindings,.dw-book,.dw-capacities { grid-template-columns:1fr }
 }
+
+.dw-save-preview { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.55em; min-height:2.1em; width:min(32em,100%); margin-top:.8em; align-items:center; color:#f1c987 }
+.dw-save-preview span { font-variant-numeric:tabular-nums; color:var(--muted); white-space:nowrap }
+.dw-industrial-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(7em,1fr)); gap:.45em; margin:.5em 0 .8em }
+.dw-industrial-stats div,.dw-goal-stock { padding:.55em .65em; display:grid; gap:.18em; background:#2a3025; border:1px solid #718065; border-radius:5px; color:#d5e7b9 }
+.dw-industrial-stats strong { font-variant-numeric:tabular-nums }
+.dw-industry-controls { display:flex; gap:.55em; align-items:center; flex-wrap:wrap; margin:.7em 0 }
+.dw-industry-controls p { flex-basis:100% }
+.dw-industry-controls progress,.dw-batch progress { accent-color:#dbab69 }
+.dw-machine-queue { display:grid; gap:.4em; margin:.65em 0; padding:0; list-style:none }
+.dw-machine-queue li { display:flex; gap:.5em; justify-content:space-between; align-items:center; padding:.35em .65em; border:1px solid #8b7558; border-radius:5px }
+.dw-lift-ride { position:absolute; left:1.2em; bottom:1.25em; display:flex; align-items:center; gap:.45em; padding:.5em .7em; background:#26241bed; border:1px solid #b4996a; border-radius:5px; pointer-events:none }
+.dw-lift-ride .dw-material-icon { width:1.8em }

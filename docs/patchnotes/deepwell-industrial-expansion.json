@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "areas": ["deepwell"],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Deepwell Industrial Expansion",
+      "titleDe": "Deepwell-Industrieausbau",
+      "description": "The survey beacon opens 79 more rows. Restore the haulage works, reconnect the shaft lift and push into an oil field with a third supply depot.",
+      "descriptionDe": "Die Vermessungsbake öffnet 79 weitere Reihen. Repariere das Förderwerk, verbinde die Haltestellen des Schachtlifts und erschließe ein Ölfeld mit dritter Versorgungsstation."
+    },
+    {
+      "category": "feature",
+      "title": "Local production and power",
+      "titleDe": "Lokale Produktion und Energie",
+      "description": "Queue batches in the industrial furnace, separator and refinery. Store solar surplus, pump a finite oil reserve and use refined fuel in the demand-driven generator.",
+      "descriptionDe": "Plane Chargen im Industrieofen, Aufbereiter und in der Raffinerie. Speichere Solarüberschuss, erschließe eine begrenzte Ölreserve und betreibe den Generator bei Bedarf mit Brennstoff."
+    },
+    {
+      "category": "improvement",
+      "title": "A clearer route into the mine",
+      "titleDe": "Klarere Ziele für den Einstieg",
+      "description": "The journal introduces systems as they become relevant, and bulk selling preserves raw materials needed for the pinned goal. New painted art distinguishes the lobby, menu, buildings and industrial strata.",
+      "descriptionDe": "Das Journal führt Systeme schrittweise ein. Der Sammelverkauf hält Rohstoffe für das angeheftete Ziel zurück. Neue gemalte Motive schmücken Lobby, Menü, Gebäude und Gesteinsschichten."
+    }
+  ]
+}

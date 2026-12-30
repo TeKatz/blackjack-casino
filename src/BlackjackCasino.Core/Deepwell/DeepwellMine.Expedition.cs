@@ -3,16 +3,18 @@ namespace BlackjackCasino.Core.Deepwell;
 public sealed partial class DeepwellMine
 {
     public DeepwellExpedition Expedition => State.Expedition ?? new();
-    public int RopeCapacity => DeepwellMap.RopeCapacity(State.Winch) + Expedition.RopeBonus;
+    public int RopeCapacity => DeepwellMap.RopeCapacity(State.Winch) + Expedition.RopeBonus + (Industry.Has("works") ? 48 : 0);
     public int NearbyDepot => Enumerable.Range(0, DeepwellMap.Depots.Count)
         .FirstOrDefault(slot => Distance(DeepwellMap.Depots[slot]) <= 2, -1);
     private bool HasDepotService => NearbyDepot is int slot && slot >= 0 && Expedition.HasRestored(slot);
     public bool WorkshopUnlocked => State.Progress?.SoldIngot == true || Expedition.Drill;
     public bool NearWorkshop => WorkshopUnlocked && (Near(DeepwellMap.WorkshopX, 1) || HasDepotService);
-    public bool CanCharge => (Near(DeepwellMap.SpawnX, 4) && Power - PowerDraw >= DeepwellMap.PanelPower)
-        || Enumerable.Range(0, DeepwellMap.Depots.Count).Any(slot =>
-            Expedition.HasRestored(slot) && Distance(DeepwellMap.Depots[slot]) <= 10);
-    private int PowerDraw => !SmelterStorageBlocked && ActiveRecipe is { } recipe && Power >= recipe.Power ? recipe.Power : 0;
+    private bool LocalChargeReserve => Enumerable.Range(0, DeepwellMap.Depots.Count).Any(slot =>
+        Expedition.HasRestored(slot) && Distance(DeepwellMap.Depots[slot]) <= 10);
+    private bool NearCharger => LocalChargeReserve || Near(DeepwellMap.SpawnX,4)
+        || Expedition.Calibrated && State.Y >= 125 && PlantDistance(DeepwellIndustrial.Plant("works")!) <= 12;
+    public bool CanCharge => NearCharger && (LocalChargeReserve || Power >= 3 || Industry.Buffer >= 3
+        || Industry.Has("generator") && Industry.GeneratorOn && FuelAvailable);
     public bool Drilling { get; private set; }
     public bool Charging { get; private set; }
     public int? BeamX { get; private set; }
@@ -34,9 +36,12 @@ public sealed partial class DeepwellMine
             State.Expedition = Expedition with { Visited = Expedition.Visited | (1 << slot) };
             Commit("depot-found", amount: slot);
         }
-        Charging = Expedition.Drill && !Drilling && Expedition.Energy < Expedition.Capacity && CanCharge;
-        if (!Charging) return;
-        State.Expedition = Expedition with { Energy = Math.Min(Expedition.Capacity, Expedition.Energy + 6) };
+        Charging = false;
+        if (!Expedition.Drill || Drilling || Expedition.Energy >= Expedition.Capacity || !NearCharger) return;
+        int charge = SupplyPower(3) ? 6 : LocalChargeReserve ? 6 : 0;
+        if (charge == 0) return;
+        Charging = true;
+        State.Expedition = Expedition with { Energy = Math.Min(Expedition.Capacity, Expedition.Energy + charge) };
         Changed = true;
     }
 
@@ -66,6 +71,7 @@ public sealed partial class DeepwellMine
             case "repair":
                 if (slot < 0 || slot != NearbyDepot || slot >= DeepwellMap.Depots.Count)
                     Report("near-depot");
+                else if (slot == 2 && !Industry.Has("works")) Report("locked");
                 else if (!Expedition.HasRestored(slot) && TrySpend(DeepwellMap.Depots[slot].Repair))
                 {
                     State.Expedition = Expedition with { Restored = Expedition.Restored | (1 << slot), Visited = Expedition.Visited | (1 << slot) };
@@ -85,10 +91,19 @@ public sealed partial class DeepwellMine
         }
     }
 
+    public bool InsuranceAvailable(string item) => WorkshopUnlocked && (item switch
+    {
+        "basalt" => Industry.Has("works"),
+        "quartz" => Industry.FoundQuartz,
+        "nickelOre" => Industry.FoundNickel,
+        "crudeOil" => Industry.FoundOil && Expedition.HasRestored(2),
+        _ => item is "copper" or "iron"
+    });
+
     private void PurchaseOre(string? item)
     {
-        if (!WorkshopUnlocked || item is not ("copper" or "iron")) { Report("locked"); return; }
-        int price = item == "copper" ? 13 : 20;
+        if (item is null || !InsuranceAvailable(item) || !DeepwellIndustrial.Insurance.TryGetValue(item,out int price))
+        { Report("locked"); return; }
         if (State.Credits < price) { Report("short-funds", item, price - State.Credits); return; }
         if (PackCount >= DeepwellMap.Capacity(State.PackLevel)) { Report("pack-full", item); return; }
         State.Credits -= price;
@@ -102,10 +117,12 @@ public sealed partial class DeepwellMine
         if (order is null) return;
         bool available = order.Id switch
         {
-            "drill" => !Expedition.Drill,
+            "drill" => !Expedition.Drill && (State.Discovery || Expedition.HasVisited(0)),
             "heart" => Expedition.Drill && State.Discovery && !Expedition.HeartBound,
             "survey" => Expedition.Relic && Expedition.HasRestored(1) && !Expedition.Calibrated,
             "wire" or "cell" => true,
+            "alloyPlate" => Industry.FoundNickel,
+            "insulatedCable" => Industry.FoundQuartz,
             _ => Expedition.Drill && Expedition.Level(order.Id) < order.Levels
         };
         if (!available) { Report("locked", item); return; }
@@ -120,7 +137,9 @@ public sealed partial class DeepwellMine
             "survey" => expedition with { Calibrated = true },
             _ => expedition.Upgrade(order.Id)
         };
-        if (order.Id is "wire" or "cell") Add(State.Warehouse, order.Id, 1);
+        if (DeepwellMap.IsProcessed(order.Id)) Add(State.Warehouse, order.Id, 1);
+        if (order.Id == "alloyPlate") State.Industry = Industry with { WorkedAlloy = true };
+        if (order.Id == "insulatedCable") State.Industry = Industry with { WorkedCable = true };
         Commit("fabricated", order.Id);
     }
 

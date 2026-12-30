@@ -1,5 +1,33 @@
 [
   {
+    "source": "src/BlackjackCasino.Assets/Deepwell/Industrial/lobby-industrial.png",
+    "target": "frontend/public/lobby/art/lobby-industrial.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/Industrial/buildings.png",
+    "target": "frontend/public/deepwell/art/buildings.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/Industrial/industrial-items.png",
+    "target": "frontend/public/deepwell/art/industrial-items.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/Industrial/industrial-machines.png",
+    "target": "frontend/public/deepwell/art/industrial-machines.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/Industrial/industrial-terrain.png",
+    "target": "frontend/public/deepwell/art/industrial-terrain.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/Industrial/menu-industrial.png",
+    "target": "frontend/public/deepwell/art/menu-industrial.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/Industrial/vegetation-v3.png",
+    "target": "frontend/public/deepwell/art/vegetation-v3.png"
+  },
+  {
     "source": "src/BlackjackCasino.Assets/Deepwell/equipment.png",
     "target": "frontend/public/deepwell/art/equipment.png"
   },

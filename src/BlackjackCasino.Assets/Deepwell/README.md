@@ -34,3 +34,7 @@ The six additional sheets come from the project’s original `Deepwell_Art_Pack_
 ## Equipment and component illustrations
 
 `equipment.png` contains twelve original transparent hand-painted item illustrations generated with the built-in OpenAI ImageGen tool for this update, then isolated on alpha and packed into a 704 × 528 atlas. The prompt requested rustic brass, wood and canvas with warm amber lighting, distinctly shaped power cell, battery rack, regulator, emitter, lens, drill, core, survey beacon, pickaxe, backpack, winch and chest. Existing material and scene illustrations continue to come from the supplied original art pack.
+
+## Industrial Expansion
+
+The seven original PNGs in [Industrial](Industrial/README.md) come from the verified user-supplied `Deepwell_Industrial_Art_Pack.zip` (16,478,080 bytes; SHA-256 `00616c3a2870d4187510c2fff55a9ef4136de82d54e434b62f0850ac8ae5dc51`). The supplied [atlas manifest](Industrial/atlas-manifest.json) is the source of runtime crops and base anchors. [Prompts](Industrial/PROMPTS.md) record the ImageGen provenance. The canonical PNGs retain their source bytes. The renderer softens low-alpha vegetation residue in memory and uses each grass pose at the same instance scale, anchored at its roots. The new title and lobby use dedicated paintings. The original bird and mountain silhouette remain the surface backdrop.

@@ -1,0 +1,745 @@
+{
+  "buildings.png": {
+    "width": 1448,
+    "height": 1086,
+    "regions": {
+      "trading_post": {
+        "rect": [
+          0,
+          0,
+          482,
+          361
+        ],
+        "opaque_bounds": [
+          18,
+          25,
+          435,
+          310
+        ],
+        "base_anchor_px": [
+          236,
+          334
+        ]
+      },
+      "workshop": {
+        "rect": [
+          482,
+          0,
+          482,
+          361
+        ],
+        "opaque_bounds": [
+          495,
+          21,
+          454,
+          310
+        ],
+        "base_anchor_px": [
+          711,
+          330
+        ]
+      },
+      "depot1_ruined": {
+        "rect": [
+          964,
+          0,
+          484,
+          361
+        ],
+        "opaque_bounds": [
+          993,
+          33,
+          434,
+          302
+        ],
+        "base_anchor_px": [
+          1210,
+          334
+        ]
+      },
+      "depot1_repaired": {
+        "rect": [
+          0,
+          361,
+          482,
+          362
+        ],
+        "opaque_bounds": [
+          33,
+          379,
+          416,
+          300
+        ],
+        "base_anchor_px": [
+          229,
+          678
+        ]
+      },
+      "depot2_ruined": {
+        "rect": [
+          482,
+          361,
+          482,
+          362
+        ],
+        "opaque_bounds": [
+          486,
+          393,
+          462,
+          279
+        ],
+        "base_anchor_px": [
+          699,
+          671
+        ]
+      },
+      "depot2_repaired": {
+        "rect": [
+          964,
+          361,
+          484,
+          362
+        ],
+        "opaque_bounds": [
+          972,
+          393,
+          458,
+          281
+        ],
+        "base_anchor_px": [
+          1187,
+          673
+        ]
+      },
+      "oil_depot_ruined": {
+        "rect": [
+          0,
+          723,
+          482,
+          363
+        ],
+        "opaque_bounds": [
+          15,
+          752,
+          443,
+          280
+        ],
+        "base_anchor_px": [
+          217,
+          1031
+        ]
+      },
+      "oil_depot_repaired": {
+        "rect": [
+          482,
+          723,
+          482,
+          363
+        ],
+        "opaque_bounds": [
+          495,
+          749,
+          445,
+          280
+        ],
+        "base_anchor_px": [
+          713,
+          1028
+        ]
+      },
+      "lift_terminal": {
+        "rect": [
+          964,
+          723,
+          484,
+          363
+        ],
+        "opaque_bounds": [
+          982,
+          726,
+          454,
+          308
+        ],
+        "base_anchor_px": [
+          1201,
+          1033
+        ]
+      }
+    },
+    "sha256": "718be591bddfc77f1f50a95fc7259ac0e822400a94806ee853a79c4e00b04517"
+  },
+  "industrial-machines.png": {
+    "width": 1312,
+    "height": 1199,
+    "regions": {
+      "industrial_furnace": {
+        "rect": [
+          0,
+          0,
+          437,
+          399
+        ],
+        "opaque_bounds": [
+          32,
+          11,
+          389,
+          359
+        ],
+        "base_anchor_px": [
+          225,
+          369
+        ]
+      },
+      "ore_separator": {
+        "rect": [
+          437,
+          0,
+          437,
+          399
+        ],
+        "opaque_bounds": [
+          466,
+          33,
+          371,
+          336
+        ],
+        "base_anchor_px": [
+          650,
+          368
+        ]
+      },
+      "refinery": {
+        "rect": [
+          874,
+          0,
+          438,
+          399
+        ],
+        "opaque_bounds": [
+          890,
+          8,
+          382,
+          360
+        ],
+        "base_anchor_px": [
+          1085,
+          367
+        ]
+      },
+      "oil_pump": {
+        "rect": [
+          0,
+          399,
+          437,
+          355
+        ],
+        "opaque_bounds": [
+          25,
+          405,
+          393,
+          332
+        ],
+        "base_anchor_px": [
+          221,
+          736
+        ]
+      },
+      "oil_generator": {
+        "rect": [
+          437,
+          399,
+          437,
+          355
+        ],
+        "opaque_bounds": [
+          460,
+          402,
+          390,
+          336
+        ],
+        "base_anchor_px": [
+          655,
+          737
+        ]
+      },
+      "fuel_tank": {
+        "rect": [
+          874,
+          399,
+          438,
+          355
+        ],
+        "opaque_bounds": [
+          895,
+          424,
+          393,
+          314
+        ],
+        "base_anchor_px": [
+          1080,
+          737
+        ]
+      },
+      "energy_buffer": {
+        "rect": [
+          0,
+          754,
+          437,
+          445
+        ],
+        "opaque_bounds": [
+          16,
+          824,
+          407,
+          326
+        ],
+        "base_anchor_px": [
+          217,
+          1149
+        ]
+      },
+      "lift_cage": {
+        "rect": [
+          437,
+          754,
+          437,
+          445
+        ],
+        "opaque_bounds": [
+          473,
+          757,
+          366,
+          393
+        ],
+        "base_anchor_px": [
+          655,
+          1149
+        ]
+      },
+      "power_distribution": {
+        "rect": [
+          874,
+          754,
+          438,
+          445
+        ],
+        "opaque_bounds": [
+          884,
+          806,
+          410,
+          343
+        ],
+        "base_anchor_px": [
+          1090,
+          1148
+        ]
+      }
+    },
+    "sha256": "51cd006ba27a40c5531cc68ee15385cdfb76929e98476b99f910de93b317876e"
+  },
+  "industrial-items.png": {
+    "width": 1448,
+    "height": 1086,
+    "regions": {
+      "quartz": {
+        "rect": [
+          0,
+          0,
+          482,
+          361
+        ],
+        "opaque_bounds": [
+          72,
+          14,
+          335,
+          326
+        ],
+        "base_anchor_px": [
+          215,
+          339
+        ]
+      },
+      "nickel_ore": {
+        "rect": [
+          482,
+          0,
+          482,
+          361
+        ],
+        "opaque_bounds": [
+          533,
+          23,
+          371,
+          308
+        ],
+        "base_anchor_px": [
+          695,
+          330
+        ]
+      },
+      "nickel_bar": {
+        "rect": [
+          964,
+          0,
+          484,
+          361
+        ],
+        "opaque_bounds": [
+          1009,
+          38,
+          405,
+          285
+        ],
+        "base_anchor_px": [
+          1137,
+          322
+        ]
+      },
+      "quartz_insulator": {
+        "rect": [
+          0,
+          361,
+          482,
+          329
+        ],
+        "opaque_bounds": [
+          123,
+          367,
+          234,
+          309
+        ],
+        "base_anchor_px": [
+          239,
+          675
+        ]
+      },
+      "alloy_plate": {
+        "rect": [
+          482,
+          361,
+          482,
+          329
+        ],
+        "opaque_bounds": [
+          506,
+          379,
+          425,
+          283
+        ],
+        "base_anchor_px": [
+          606,
+          661
+        ]
+      },
+      "insulated_cable": {
+        "rect": [
+          964,
+          361,
+          484,
+          329
+        ],
+        "opaque_bounds": [
+          1006,
+          372,
+          397,
+          298
+        ],
+        "base_anchor_px": [
+          1267,
+          669
+        ]
+      },
+      "raw_oil": {
+        "rect": [
+          0,
+          690,
+          482,
+          396
+        ],
+        "opaque_bounds": [
+          112,
+          712,
+          255,
+          343
+        ],
+        "base_anchor_px": [
+          239,
+          1054
+        ]
+      },
+      "fuel_canister": {
+        "rect": [
+          482,
+          690,
+          482,
+          396
+        ],
+        "opaque_bounds": [
+          555,
+          700,
+          317,
+          364
+        ],
+        "base_anchor_px": [
+          642,
+          1063
+        ]
+      },
+      "industrial_backpack": {
+        "rect": [
+          964,
+          690,
+          484,
+          396
+        ],
+        "opaque_bounds": [
+          991,
+          693,
+          411,
+          368
+        ],
+        "base_anchor_px": [
+          1191,
+          1060
+        ]
+      }
+    },
+    "sha256": "59e7ca1530a4b3cee21e507193b93a26514e70cc2c339306a0ec6aa651b79aff"
+  },
+  "vegetation-v3.png": {
+    "width": 1774,
+    "height": 887,
+    "regions": {
+      "grass_idle": {
+        "rect": [
+          0,
+          0,
+          443,
+          396
+        ],
+        "opaque_bounds": [
+          74,
+          21,
+          289,
+          348
+        ],
+        "base_anchor_px": [
+          218,
+          368
+        ]
+      },
+      "grass_bend_right": {
+        "rect": [
+          443,
+          0,
+          443,
+          396
+        ],
+        "opaque_bounds": [
+          488,
+          38,
+          370,
+          330
+        ],
+        "base_anchor_px": [
+          627,
+          367
+        ]
+      },
+      "grass_bend_right_max": {
+        "rect": [
+          886,
+          0,
+          445,
+          396
+        ],
+        "opaque_bounds": [
+          912,
+          113,
+          417,
+          256
+        ],
+        "base_anchor_px": [
+          1047,
+          368
+        ]
+      },
+      "grass_bend_left": {
+        "rect": [
+          1331,
+          0,
+          443,
+          396
+        ],
+        "opaque_bounds": [
+          1371,
+          29,
+          353,
+          340
+        ],
+        "base_anchor_px": [
+          1600,
+          368
+        ]
+      },
+      "spruce_trunk": {
+        "rect": [
+          0,
+          396,
+          443,
+          491
+        ],
+        "opaque_bounds": [
+          67,
+          401,
+          299,
+          463
+        ],
+        "base_anchor_px": [
+          221,
+          863
+        ]
+      },
+      "spruce_crown": {
+        "rect": [
+          443,
+          396,
+          443,
+          491
+        ],
+        "opaque_bounds": [
+          454,
+          399,
+          424,
+          461
+        ],
+        "base_anchor_px": [
+          653,
+          859
+        ]
+      },
+      "spruce_upper_branch": {
+        "rect": [
+          886,
+          396,
+          445,
+          491
+        ],
+        "opaque_bounds": [
+          954,
+          467,
+          341,
+          293
+        ],
+        "base_anchor_px": [
+          1044,
+          759
+        ]
+      },
+      "wildflowers": {
+        "rect": [
+          1331,
+          396,
+          443,
+          491
+        ],
+        "opaque_bounds": [
+          1404,
+          485,
+          287,
+          296
+        ],
+        "base_anchor_px": [
+          1542,
+          780
+        ]
+      }
+    },
+    "sha256": "607bca60d0d07c21036734ddf41d534e5274683c14e94b54e375f00e34898dcd"
+  },
+  "industrial-terrain.png": {
+    "width": 1536,
+    "height": 1024,
+    "regions": {
+      "deep_shale": {
+        "rect": [
+          0,
+          0,
+          512,
+          512
+        ]
+      },
+      "quartz_vein": {
+        "rect": [
+          512,
+          0,
+          512,
+          512
+        ]
+      },
+      "nickel_vein": {
+        "rect": [
+          1024,
+          0,
+          512,
+          512
+        ]
+      },
+      "oil_shale": {
+        "rect": [
+          0,
+          512,
+          512,
+          512
+        ]
+      },
+      "deep_cave_backdrop": {
+        "rect": [
+          512,
+          512,
+          512,
+          512
+        ]
+      },
+      "oil_cave_backdrop": {
+        "rect": [
+          1024,
+          512,
+          512,
+          512
+        ]
+      }
+    },
+    "sha256": "4464004ab7d8aa4160f142fa17cf9553cc73d55298bbea85935fb3b250c09dd4"
+  },
+  "lobby-industrial.png": {
+    "width": 1536,
+    "height": 1024,
+    "regions": {
+      "art": {
+        "rect": [
+          0,
+          0,
+          1536,
+          1024
+        ]
+      }
+    },
+    "sha256": "9a3a17d601f66ee9b8b1a63af981ef8a5c935f4f83a1bf8ed59a224862bfcb2a"
+  },
+  "menu-industrial.png": {
+    "width": 1672,
+    "height": 941,
+    "regions": {
+      "art": {
+        "rect": [
+          0,
+          0,
+          1672,
+          941
+        ]
+      }
+    },
+    "sha256": "13095baebbb0a16ebdce67045b5b8f307318de25db9026a0ce967cbefc1544de"
+  }
+}

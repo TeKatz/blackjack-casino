@@ -1,6 +1,13 @@
 import type {Language, Notice} from './protocol';
 
 const labels: Record<string, [string, string]> = {
+  quartz:['Quartz','Quarz'], nickelOre:['Nickel ore','Nickelerz'], crudeOil:['Crude oil','Rohöl'],
+  nickelBar:['Nickel ingot','Nickelbarren'], insulator:['Quartz insulator','Quarzisolator'],
+  alloyPlate:['Alloy plate','Legierungsplatte'], insulatedCable:['Insulated cable','Isoliertes Kabel'],
+  fuelCanister:['Fuel canister','Brennstoffkanister'], industrialFurnace:['Industrial furnace','Industrieofen'],
+  separator:['Ore separator','Aufbereiter'], refinery:['Refinery','Raffinerie'], pump:['Oil pump','Ölpumpe'],
+  generator:['Oil generator','Ölgenerator'], buffer:['Energy buffer','Energiepuffer'], works:['Haulage works','Förderwerk'],
+  lift:['Shaft lift','Schachtlift'], oilDepot:['Oil depot','Ölstation'], industrialPack:['Industrial backpack','Industrie-Rucksack'],
   basalt: ['Basalt','Basalt'], granite: ['Granite','Granit'], obsidian: ['Obsidian','Obsidian'], bedrock: ['Dense bedrock','Dichtes Grundgestein'],
   jade: ['Green crystal','Grünkristall'], violet: ['Violet crystal','Violettkristall'],
   wire: ['Copper winding','Kupferwicklung'], cell: ['Power cell','Akkuzelle'], drill: ['Laser drill','Laserbohrer'],
@@ -19,6 +26,14 @@ export function itemName(id: string | null, language: Language) {
 }
 
 const purposes: Record<string, [string,string]> = {
+  quartz:['Process two quartz into an insulator.','Zwei Quarz ergeben einen Isolator.'],
+  nickelOre:['Smelt two ore into a nickel ingot.','Zwei Nickelerz ergeben einen Nickelbarren.'],
+  crudeOil:['Refine two units into one canister.','Zwei Einheiten ergeben einen Brennstoffkanister.'],
+  nickelBar:['Combine with iron for an alloy plate.','Ergibt mit Eisen eine Legierungsplatte.'],
+  insulator:['Insulates a copper winding.','Isoliert eine Kupferwicklung.'],
+  alloyPlate:['Repairs the works and oil depot.','Repariert Förderwerk und Ölstation.'],
+  insulatedCable:['Repairs the works and oil depot.','Repariert Förderwerk und Ölstation.'],
+  fuelCanister:['Provides 180 active generator seconds.','Versorgt den Generator 180 aktive Sekunden.'],
   pick: ['Break surface and slate rock faster.','Bricht oberflächennahes Gestein und Schiefer schneller.'],
   pack: ['Carry more mined resources and components.','Trage mehr Rohstoffe und Bauteile.'],
   winch: ['Extend shafts with more deployable rope.','Erschließe tiefere Schächte mit mehr auslegbarem Seil.'],
@@ -55,6 +70,21 @@ export function noticeText(notice: Notice, language: Language) {
   const name = itemName(notice.item, language);
   const n = notice.amount;
   const messages: Record<string, [string, string]> = {
+    'beacon-locked':['Calibrate the survey beacon before entering the lower seam.','Kalibriere die Vermessungsbake, bevor du den tiefen Stollen betrittst.'],
+    'works-found':['Haulage works discovered.','Förderwerk entdeckt.'],
+    'near-plant':['Approach the machine on its marked pad.','Geh zur Maschine auf ihrem markierten Platz.'],
+    'plant-built':[`${name} is ready.`,`${name} ist einsatzbereit.`],
+    'plant-switched':['Switch position saved.','Schalterstellung gespeichert.'],
+    'queue-full':['The machine queue is full.','Die Auftragsliste ist voll.'],
+    queued:[`${name} queued.`,`${name} in die Auftragsliste aufgenommen.`],
+    'queue-returned':['Unstarted order removed. Input remains in the machine.','Offener Auftrag entfernt. Rohstoff bleibt in der Maschine.'],
+    'input-unavailable':['Check the machine input and backpack capacity.','Prüfe Maschineneingabe und Rucksackkapazität.'],
+    'plant-loaded':[`${n} × ${name} moved to machine input.`,`${n} × ${name} in die Maschine gelegt.`],
+    'fuel-loaded':[`${n} canister(s) added to the tank.`,`${n} Kanister in den Tank gefüllt.`],
+    'lift-start':['Lift departure.','Lift fährt ab.'],
+    'lift-arrived':['Lift arrived.','Lift angekommen.'],
+    'lift-moving':['Wait for the next lift stop.','Warte bis zur nächsten Haltestelle.'],
+    'lift-unlinked':['Excavate a continuous route to the destination first.','Erschließe zuerst einen durchgehenden Schacht zum Ziel.'],
     mined: [`+1 ${name}`, `+1 ${name}`],
     'pack-full': ['Backpack full. Sell or unload at the station.', 'Rucksack voll. Verkaufe oder entlade an der Station.'],
     'no-target': ['Aim at an adjacent rock face.', 'Visiere eine angrenzende Felswand an.'],

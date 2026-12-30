@@ -1,0 +1,12 @@
+# Deepwell Industrial Expansion Art Pack
+Original OpenAI ImageGen artwork generated for this project on 30 December 2026 using the existing Deepwell v2 reference sheets. No third-party art. Seven source PNGs; atlas-manifest.json gives the actual inspected, row-major crop rectangles [x,y,w,h], opaque silhouette bounds and estimated base anchors for every sprite. Source PNG bytes unchanged. Crop rects are intentionally not always a uniform grid. Use the existing game's atlas loader or export atlas rectangles with padding once. Preserve source files/credit and avoid re-rendering the entire sheet as one sprite.
+
+- buildings.png: trading post, workshop, individually designed ruined/restored depots 1, 2 and oil depot, lift terminal.
+- industrial-machines.png: industrial furnace, ore separator, refinery, pump, generator, fuel tank, battery/energy buffer, lift cage, distributor.
+- industrial-items.png: quartz, nickel ore, nickel bar, quartz insulator, alloy plate, insulated cable, oil jar, fuel canister, industrial backpack.
+- vegetation-v3.png: 4 grass poses, spruce trunk, foliage crown, upper branch and flowers. Align grass poses by base anchor in world space at common scale; do not normalize individual frame bounding boxes or animate whole tuft translation. Use left bend or mirrored right poses to respond to direction, interpolate deform via world-anchored local bend, soften opaque halo residue via existing atlas matte workflow. Trunk static; crown and upper branch overlay, rotate very slightly around trunk/branch pivots. Never sway a full tree in the baked landscape. Keep original approved bird-flight.png and original scenery background.
+- industrial-terrain.png: new bedrock/shale with quartz, nickel and oil veins plus two background swatches. Keep tile collision top planar; world-align texture fills and use actual crop bounds.
+- lobby-industrial.png: dedicated 3:2 lobby key art, text overlay implemented in UI.
+- menu-industrial.png: dedicated 16:9 horizontal main-menu background with calm left side for menu, no baked text or UI.
+
+All generated art has been visually inspected. Atlas rects and opaque anchors supplied as working placement data; review rendered scaling in game especially grass and trees. Use existing runtime state animation (moving gear/piston/indicator and light overlays) on these static industrial sprites. No need to regenerate the art. Existing assets for previously introduced objects remain in repo. PROMPTS.md captures exact generation prompts.

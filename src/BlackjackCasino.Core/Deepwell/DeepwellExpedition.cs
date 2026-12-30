@@ -55,7 +55,8 @@ public sealed record DeepwellExpedition
     };
 
     internal bool IsValid(DeepwellSave save) =>
-        Visited is >= 0 and <= 3 && Restored is >= 0 and <= 3 && (Restored & Visited) == Restored
+        Visited >= 0 && Visited <= (save.Version >= 5 && Calibrated ? 7 : 3)
+        && Restored >= 0 && Restored <= (save.Version >= 5 && Calibrated ? 7 : 3) && (Restored & Visited) == Restored
         && Range is >= 0 and <= 2 && Battery is >= 0 and <= 2 && Efficiency is >= 0 and <= 2 && Speed is >= 0 and <= 2
         && Energy >= 0 && Energy <= Capacity
         && (Drill || !Equipped && Energy == 0 && Range + Battery + Efficiency + Speed == 0 && !HeartBound)
