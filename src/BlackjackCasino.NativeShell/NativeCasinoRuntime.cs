@@ -160,6 +160,7 @@ internal sealed partial class NativeCasinoRuntime : IDisposable
         if (disposed) return;
         try
         {
+            deepwell?.Flush();
             if (reelsMachine is not null) CloseReels();
             if (neonMachine is not null) CloseNeonVault();
             if (rubyMachine is not null) CloseIndianRuby();

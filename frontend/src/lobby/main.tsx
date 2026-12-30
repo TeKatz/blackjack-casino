@@ -7,6 +7,8 @@ import LittleWorlds from '../worlds/LittleWorlds';
 import {ValleyScreen,ValleyTileArt,valleyLobbyMode} from './ValleyScreen';
 import {DistrictScreen,DistrictTileArt,districtLobbyMode} from './district/DistrictScreen';
 import {DISTRICT_MODE_ID} from './district/districtModel';
+import {DeepwellScreen} from '../deepwell/DeepwellScreen';
+import {DEEPWELL_ID,deepwellLobbyMode} from '../deepwell/protocol';
 import {finishModeBoot} from '../boot/finishModeBoot';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {PointerEvent as ReactPointerEvent} from 'react';
@@ -62,7 +64,7 @@ import './editorialHome.css';
 import '../layout/qhd.css';
 
 type Filter = 'all'|'tables'|'slots'|'adventure'|'relax'|'empire'|'collections'|'scratchcards'|'shop'|'stats'|'season'|'challenges'|'vault'|'daily'|'profile';
-const artOrder = ['blackjack','roulette','texas-holdem','kniffel','chill-lounge',DISTRICT_MODE_ID,'little-worlds','casino-empire','midnight-reels',
+const artOrder = ['blackjack','roulette','texas-holdem','kniffel','chill-lounge',DEEPWELL_ID,DISTRICT_MODE_ID,'little-worlds','casino-empire','midnight-reels',
   'neon-vault','nine-lives','midnight-manor','indian-ruby','frankenstein','midnight-merge','midnight-valley',ARCADE_MODE_ID,'midnight-gambit',HOTLINE_MODE_ID];
 const categoryById: Record<string, string> = {
   'texas-holdem':'TABLE GAMES',blackjack:'TABLE GAMES',roulette:'TABLE GAMES · HIGH LIMIT',kniffel:'TABLE GAMES','chill-lounge':'RELAXED',
@@ -128,7 +130,7 @@ function GameTile({ mode, hidden, language, motionEnabled, onOpen, onSecondary }
       {mode.id==='midnight-valley'&&<ValleyTileArt/>}
        {mode.id===DISTRICT_MODE_ID&&<DistrictTileArt/>}
       {mode.id===HOTLINE_MODE_ID&&<HotlineTileArt/>}
-      {(mode.id==='frankenstein'||mode.id==='little-worlds')&&<LobbyModeArt id={mode.id} format="tile"/>}
+      {(mode.id==='frankenstein'||mode.id==='little-worlds'||mode.id===DEEPWELL_ID)&&<LobbyModeArt id={mode.id} format="tile"/>}
       {mode.id==='indian-ruby'&&<SunsetLobbyArt/>}
       {mode.id==='texas-holdem'&&<div className="poker-tile-art"><span className="poker-card"><b>A</b>♠</span><span className="poker-card red"><b>K</b>♥</span><span className="poker-card"><b>Q</b>♣</span></div>}
       {mode.id==='roulette'&&<LobbyModeArt id={mode.id} format="tile"/>}
@@ -204,6 +206,7 @@ function LobbyApp({coop}:{coop?:CoopControls}) {
   useEffect(()=>{if(!data.developerProfile)setWorldsOpen(false);},[data.developerProfile]);
   const [valleyOpen,setValleyOpen]=useState(false);
    const [districtOpen,setDistrictOpen]=useState(false);
+  const [deepwellOpen,setDeepwellOpen]=useState(false);
   const [hotlineOpen,setHotlineOpen]=useState(false);
   const [gambitResume,setGambitResume]=useState(false);
   const [updates,setUpdates] = useState<LobbyUpdatesSnapshot>(fallbackUpdates);
@@ -413,13 +416,15 @@ function LobbyApp({coop}:{coop?:CoopControls}) {
     if((id==='midnight-valley'||id==='little-worlds')&&data.developerProfile!==true)return;
     cancelFilterMotion();
     if(scratchcardsVisible)closeScratchcards();
-    if(nativePreview&&id!==ARCADE_MODE_ID&&id!==HOTLINE_MODE_ID&&id!==DISTRICT_MODE_ID&&id!=='midnight-valley'&&id!=='little-worlds'&&!data.modes.some(mode=>mode.id===id&&mode.enabled)){
+    if(nativePreview&&id!==ARCADE_MODE_ID&&id!==HOTLINE_MODE_ID&&id!==DISTRICT_MODE_ID&&id!==DEEPWELL_ID&&id!=='midnight-valley'&&id!=='little-worlds'&&!data.modes.some(mode=>mode.id===id&&mode.enabled)){
       previewUnavailable();return;
     }
     if(shopVisible)closeShop();
     if(recordsVisible)closeRecords();
-    if(id===ARCADE_MODE_ID||id===HOTLINE_MODE_ID||id===DISTRICT_MODE_ID||id==='midnight-valley'||id==='little-worlds'||data.modes.some(mode=>mode.id===id&&mode.enabled))rememberSelection(id);
+    if(id===ARCADE_MODE_ID||id===HOTLINE_MODE_ID||id===DISTRICT_MODE_ID||id===DEEPWELL_ID||id==='midnight-valley'||id==='little-worlds'||data.modes.some(mode=>mode.id===id&&mode.enabled))rememberSelection(id);
     setWorldsOpen(id==='little-worlds');
+    setDeepwellOpen(id===DEEPWELL_ID);
+    if(id===DEEPWELL_ID){setDailyOpen(false);setGambitOpen(false);setArcadeOpen(false);return;}
     setValleyOpen(false);setHotlineOpen(false);setDistrictOpen(false);
     if(id==='little-worlds'){setDailyOpen(false);setGambitOpen(false);setArcadeOpen(false);return;}
      if(id===DISTRICT_MODE_ID){setDailyOpen(false);setGambitOpen(false);setArcadeOpen(false);setDistrictOpen(true);return;}
@@ -499,7 +504,7 @@ function LobbyApp({coop}:{coop?:CoopControls}) {
   // Arcade is a local selection screen; it does not issue an unknown native game route.
   // Preserve the artwork DOM and its Pixi scene objects while a subpage is
   // open. Hiding instead of unmounting prevents delayed icon reconstruction.
-  const lobbyContentVisible=recordsVisible===null&&!shopVisible&&!scratchcardsVisible&&!arcadeOpen&&!gambitOpen&&!valleyOpen&&!hotlineOpen&&!districtOpen&&!worldsOpen;
+  const lobbyContentVisible=recordsVisible===null&&!shopVisible&&!scratchcardsVisible&&!arcadeOpen&&!gambitOpen&&!valleyOpen&&!hotlineOpen&&!districtOpen&&!deepwellOpen&&!worldsOpen;
   useEffect(()=>{
     if(!lobbyContentVisible)cancelFilterMotion();
   },[lobbyContentVisible]);
@@ -516,7 +521,7 @@ function LobbyApp({coop}:{coop?:CoopControls}) {
   };
   // Keep the same keyed tile elements across category changes; their PixiJS
   // sprites and first-frame readiness must not reset when returning to Lobby.
-  const allModes=[...data.modes.filter(x=>x.id!==ARCADE_MODE_ID&&x.id!=='midnight-valley'&&x.id!==HOTLINE_MODE_ID&&x.id!==DISTRICT_MODE_ID&&x.id!=='little-worlds'),districtLobbyMode(data.language),arcadeLobbyMode(data.language),...(data.developerProfile===true?[valleyLobbyMode(data.language),{
+  const allModes=[...data.modes.filter(x=>x.id!==ARCADE_MODE_ID&&x.id!=='midnight-valley'&&x.id!==HOTLINE_MODE_ID&&x.id!==DISTRICT_MODE_ID&&x.id!==DEEPWELL_ID&&x.id!=='little-worlds'),deepwellLobbyMode(data.language),districtLobbyMode(data.language),arcadeLobbyMode(data.language),...(data.developerProfile===true?[valleyLobbyMode(data.language),{
     id:'little-worlds',title:'Little Worlds',category:de?'Entspannt':'Relaxed',enabled:true,secondary:false,
     description:de?'Forme Inseln und Gebirge auf deinem eigenen Planeten.':'Sculpt islands and mountain ranges on your own planet.'
   }]:[]),hotlineLobbyMode(data.language)];
@@ -535,7 +540,7 @@ function LobbyApp({coop}:{coop?:CoopControls}) {
       <div className="native-lobby-loading">THE MIDNIGHT CLUB · {data.language==='de'?'Lade Spielerdaten…':'Loading player data…'}</div>
     </div>;
   }
-  return <><div className="casino-lobby-shell" data-reduced={lowMotion || !data.animationsEnabled} style={gambitOpen||valleyOpen||hotlineOpen||districtOpen||worldsOpen?{display:"none"}:undefined}>
+  return <><div className="casino-lobby-shell" data-reduced={lowMotion || !data.animationsEnabled} style={gambitOpen||valleyOpen||hotlineOpen||districtOpen||deepwellOpen||worldsOpen?{display:"none"}:undefined}>
     {nativePreviewNotice&&<div className="native-preview-notice" role="status">
       <strong>{de?'NativeShell-Vorschau':'NativeShell Preview'}</strong>
       <span>{nativePreviewNotice}</span>
@@ -759,6 +764,8 @@ function LobbyApp({coop}:{coop?:CoopControls}) {
       <button type="button" onClick={()=>setShopNotice(null)} aria-label="Dismiss message">×</button>
     </div>}
   </div>
+  {deepwellOpen&&<DeepwellScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled}
+    onBack={()=>{setDeepwellOpen(false);lobbyCommand('lobby.refresh');}}/>}
   {worldsOpen&&<LittleWorlds key={data.districtProfileKey} profileKey={data.districtProfileKey}
    language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>setWorldsOpen(false)}/>}
   {districtOpen&&<DistrictScreen key={data.districtProfileKey??"preview"} profileKey={data.districtProfileKey} language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>{setDistrictOpen(false);lobbyCommand("lobby.refresh");}}/>}{hotlineOpen&&<HotlineGame language={data.language} onBack={()=>setHotlineOpen(false)}/>}{valleyOpen&&<ValleyScreen language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} onBack={()=>setValleyOpen(false)}/>}{gambitOpen&&<div className="gambit-fullscreen"><GambitScreen resumeOnOpen={gambitResume} language={data.language} motionEnabled={!lowMotion&&data.animationsEnabled} masterMusic={data.musicEnabled} masterVolume={data.musicVolume} onBack={()=>{setGambitOpen(false);lobbyCommand('lobby.refresh');}}/></div>}</>;

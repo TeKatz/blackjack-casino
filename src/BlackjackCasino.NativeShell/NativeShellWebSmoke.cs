@@ -579,6 +579,7 @@ internal static class NativeShellWebSmoke
                     throw new InvalidOperationException(
                         "NativeShell executable has no casino window icon.");
                 Console.WriteLine("PASS: WPF-free native startup lobby restored imported state.");
+                if (!scoped) await NativeDeepwellWebSmoke.RunAsync(form.BrowserCore!);
 
                 foreach (string mode in new[]
                     { "blackjack", "roulette", "texas-holdem", "reels", "indian-ruby", "neon-vault", "nine-lives", "casino-empire", "chill-lounge", "midnight-merge",

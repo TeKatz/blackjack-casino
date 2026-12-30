@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "areas": ["deepwell"],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Deepwell opens beneath Lantern Ridge",
+      "titleDe": "Deepwell öffnet den Laternenkamm",
+      "description": "Find Deepwell in Relaxed. Dig a mine that remembers your tunnels, climb with the winch, trade ore and run a solar-powered smelter. Look for the Lantern Heart in the lower caverns.",
+      "descriptionDe": "Deepwell findest du unter Entspannt. Grabe in einer Mine, die deine Stollen behält, klettere am Seil, handle mit Erz und betreibe einen Solar-Schmelzofen. Suche in den unteren Höhlen nach dem Laternenherz."
+    }
+  ]
+}

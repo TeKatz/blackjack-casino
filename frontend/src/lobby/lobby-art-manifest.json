@@ -1,4 +1,10 @@
 {
+  "deepwell": {
+    "tile": "/lobby/art/deepwell.png",
+    "wide": "/lobby/art/deepwell.png",
+    "tileViewBox": "0 0 1536 1024",
+    "wideViewBox": "0 0 1536 1024"
+  },
   "little-worlds": {
     "tile": "/lobby/keyart-formats/little-worlds-tile.svg",
     "wide": "/lobby/keyart-formats/little-worlds-wide.svg",

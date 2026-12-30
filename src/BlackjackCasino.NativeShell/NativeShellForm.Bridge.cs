@@ -92,6 +92,10 @@ internal sealed partial class NativeShellForm
                 case "lobby.profiles.manage" when activeMode is null && listening && ready:
                     BeginInvoke(new Action(OpenPlayerProfiles));
                     break;
+                case "lobby.deepwell" when activeMode is null && listening && ready:
+                    if (runtime.ApplyDeepwell(root) is { } deepwellSnapshot)
+                        Post("lobby.deepwell.snapshot", deepwellSnapshot);
+                    break;
                 case "lobby.district.ready" when activeMode is null && listening && ready:
                     Post("lobby.district.snapshot",runtime.DistrictSnapshot());
                     break;

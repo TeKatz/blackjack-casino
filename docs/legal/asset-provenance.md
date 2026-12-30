@@ -6,6 +6,7 @@ The repository remains publicly readable. The [proprietary project license](../.
 | --- | --- |
 | Album artwork and crop hashes | [CollectionArt](../../src/BlackjackCasino.Assets/CollectionArt/manifest.json) |
 | Lobby hero parallax plates | [Artwork source and composition notes](../../src/BlackjackCasino.Assets/LobbyHero/README.md) |
+| Deepwell artwork and effects | [ImageGen source and original synthesis](../../src/BlackjackCasino.Assets/Deepwell/README.md) |
 | Empire room illustrations | [Original art and prompt notes](../../src/BlackjackCasino.Assets/Empire/README.md) |
 | Shop portrait artwork | [Portrait sources](../../src/BlackjackCasino.Assets/Portraits/README.md) |
 | Midnight Jewels | [Original Royal Jewels vector art and synthesized audio](../../src/BlackjackCasino.Assets/Jewels/README.md) |

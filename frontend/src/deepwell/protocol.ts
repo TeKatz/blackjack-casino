@@ -1,0 +1,64 @@
+import {isRecord} from '../bridge/guards';
+
+export const DEEPWELL_ID = 'deepwell';
+export const DEEPWELL_ART = '/lobby/art/deepwell.png';
+export type Language = 'de' | 'en';
+export type Item = {id: string; tile: string; hardness: number; price: number};
+export type Recipe = {id: string; input: string; quantity: number; output: string; ticks: number; power: number};
+export type Catalog = {
+  id: string; rows: string[]; width: number; height: number; surface: number;
+  materials: Item[]; recipes: Recipe[]; pickPrices: number[]; packPrices: number[]; ropePrices: number[];
+  solarPrice: number; furnacePrice: number; panelPower: number; ticksPerSecond: number;
+};
+export type Terrain = {removed: number[]; ropes: number[]};
+export type Notice = {revision: number; code: string; item: string | null; amount: number};
+export type Run = {
+  x: number; y: number; maxDepth: number; credits: number; pick: number; packLevel: number; winch: number;
+  pack: Record<string, number>; warehouse: Record<string, number>; solar: (boolean | null)[];
+  furnace: boolean; job: {recipe: string; remaining: number} | null; discovery: boolean;
+  autoRope: boolean; atStation: boolean; power: number; facing: number;
+  digX: number | null; digY: number | null; digProgress: number; notice: Notice;
+  ropesUsed: number; packUsed: number; packCapacity: number; ropeCapacity: number;
+};
+export type Snapshot = {
+  version: 1; session: string; sequence: number; status: 'empty' | 'valid' | 'invalid' | 'unavailable';
+  muted: boolean; saveFailed: boolean; run: Run | null; terrain: Terrain | null; catalog: Catalog | null;
+};
+export type DeepwellCommand = {
+  command: string; confirmed?: boolean; item?: string; slot?: number; horizontal?: number;
+  vertical?: number; jump?: boolean; dig?: boolean; targetX?: number; targetY?: number; paused?: boolean;
+};
+
+function validCatalog(value: unknown): value is Catalog {
+  if (!isRecord(value)) return false;
+  const {width, height, rows} = value;
+  return Number.isInteger(width) && typeof width === 'number' && width > 0 && width <= 64 &&
+    Number.isInteger(height) && typeof height === 'number' && height > 0 && height <= 256 &&
+    Array.isArray(rows) && rows.length === height && rows.every(row => typeof row === 'string' && row.length === width) &&
+    Array.isArray(value.materials) && Array.isArray(value.recipes) &&
+    Array.isArray(value.pickPrices) && Array.isArray(value.packPrices) && Array.isArray(value.ropePrices);
+}
+
+export function readReply(message: unknown): {snapshot: Snapshot; soundEnabled: boolean} | null {
+  if (!isRecord(message) || message.type !== 'lobby.deepwell.snapshot' || !isRecord(message.data)) return null;
+  const {snapshot, soundEnabled} = message.data;
+  if (!isRecord(snapshot) || snapshot.version !== 1 || typeof snapshot.session !== 'string' ||
+      !/^[a-f0-9]{32}$/.test(snapshot.session) || !Number.isSafeInteger(snapshot.sequence) ||
+      !['valid', 'empty', 'invalid', 'unavailable'].includes(String(snapshot.status)) ||
+      typeof snapshot.saveFailed !== 'boolean' || typeof snapshot.muted !== 'boolean' || typeof soundEnabled !== 'boolean' ||
+      (snapshot.run !== null && (!isRecord(snapshot.run) || !isRecord(snapshot.run.notice))) ||
+      (snapshot.terrain !== null && (!isRecord(snapshot.terrain) || !Array.isArray(snapshot.terrain.removed) ||
+        !Array.isArray(snapshot.terrain.ropes))) ||
+      (snapshot.catalog !== null && !validCatalog(snapshot.catalog))) return null;
+  return {snapshot: snapshot as Snapshot, soundEnabled};
+}
+
+export function deepwellLobbyMode(language: Language) {
+  return {
+    id: DEEPWELL_ID, title: 'Deepwell', category: language === 'de' ? 'Entspannt' : 'Relaxed',
+    description: language === 'de'
+      ? 'Erkunde deine eigene Mine, folge Erzadern und baue eine kleine Bergbaustation auf.'
+      : 'Explore your own mine, follow ore veins and build up a small mining station.',
+    enabled: true, secondary: false,
+  };
+}
