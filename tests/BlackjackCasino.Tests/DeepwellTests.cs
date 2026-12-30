@@ -11,17 +11,15 @@ public sealed class DeepwellTests
     {
         var mine = new DeepwellMine(DeepwellSave.New());
         int shaft = mine.State.X;
+        Assert.Equal("walk", mine.Goal);
+        Walk(mine, shaft + 1);
+        Walk(mine, shaft);
         Assert.Equal("dig", mine.Goal);
         Repeat(mine, new(0, 1, false, false), 12);
         Assert.Equal(2, mine.State.Y);
         mine.Apply("rope");
-        for (int i = 0; i < 10; i++)
-        {
-            var target = mine.State.Y + 1;
-            Repeat(mine, new(0, 1, false, true), 25);
-            Repeat(mine, new(0, 1, false, false), 3);
-            Assert.Equal(target, mine.State.Y);
-        }
+        Repeat(mine, new(0, 1, false, true), 170);
+        Assert.Equal(12, mine.State.Y);
         Assert.Equal(10, mine.PackCount);
         Assert.Contains("copper", mine.State.Pack.Keys);
         int next = mine.State.Y + 1;
@@ -60,6 +58,7 @@ public sealed class DeepwellTests
             save.Credits = 200;
             save.Pick = 1;
             save.Progress = new(SoldRaw: true);
+            save.Expedition = new() { Walked = true, UsedWinch = true };
             save.X = DeepwellMap.ShopX;
             save.Pack[ore] = 3;
             var mine = new DeepwellMine(save);
@@ -123,7 +122,7 @@ public sealed class DeepwellTests
         save.MaxDepth = 54;
         save.Pack["slate"] = 1;
         int oldArrival = DeepwellMap.SpawnX - 2;
-        for (int y = 0; y < 3; y++) save.Removed.Add(DeepwellMap.Cell(oldArrival, y));
+        for (int y = 1; y < 3; y++) save.Removed.Add(DeepwellMap.Cell(oldArrival, y));
         mine.Apply("rescue");
         Repeat(mine, default, 30);
         Assert.True(mine.AtStation);
@@ -138,8 +137,7 @@ public sealed class DeepwellTests
     public void OpenStationKeepsMinerOnSurfaceAndProcessesOre()
     {
         var save = DeepwellSave.New();
-        save.X = 12;
-        save.Removed.Add(DeepwellMap.Cell(save.X, 0));
+        save.X = DeepwellMap.SpawnX;
         save.Solar[0] = save.Solar[1] = true;
         save.Furnace = true;
         save.Job = new DeepwellJob("iron", 1);
@@ -147,9 +145,9 @@ public sealed class DeepwellTests
 
         mine.Tick(new(1, 1, true, true), stationOpen: true);
         Assert.True(mine.AtStation);
-        Assert.Equal(12, save.X);
+        Assert.Equal(DeepwellMap.SpawnX, save.X);
         Assert.Equal(1, save.Warehouse["ironBar"]);
-        Repeat(mine, default, 4);
+        Repeat(mine, new(0, 1, false, false), 4);
         Assert.False(mine.AtStation);
     }
 
@@ -236,8 +234,13 @@ public sealed class DeepwellTests
         Repeat(mine, default, 20);
         Assert.Equal(-1, save.Y);
         Repeat(mine, new(0, 0, false, true, 7, 0), 7);
+        Assert.Equal("surface-rock", mine.Notice.Code);
+        Assert.Equal(0, mine.PackCount);
+        save.Y = 1;
+        save.Removed.Add(DeepwellMap.Cell(7, 1));
+        Repeat(mine, new(0, 0, false, true, 8, 1), 7);
         Assert.Equal(1, mine.PackCount);
-        Assert.Contains(DeepwellMap.Cell(7, 0), save.Removed);
+        Assert.Contains(DeepwellMap.Cell(8, 1), save.Removed);
         Assert.DoesNotContain(DeepwellMap.Cell(5, 0), save.Removed);
     }
 
@@ -261,15 +264,193 @@ public sealed class DeepwellTests
             var store = new DeepwellStore(directory);
             store.Write(old);
             var save = Assert.IsType<DeepwellSave>(store.Load().Save);
-            Assert.Equal(2, save.Version);
+            Assert.Equal(3, save.Version);
             Assert.Equal(old.Credits, save.Credits);
-            Assert.Equal(old.Removed.Count, save.Removed.Count);
+            Assert.Equal(old.Removed.Count(cell => DeepwellMap.Position(cell).Y > 0), save.Removed.Count);
             Assert.True(save.Furnace);
             Assert.Equal(old.Solar, save.Solar);
             Assert.Equal(new DeepwellProgress(true, true, true), save.Progress);
             Assert.Equal("depth", new DeepwellMine(save).Goal);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public void OldSurfaceScarIsRestoredWithoutLosingAnInFlightBatchOrTheHeart()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var old = DeepwellSave.New() with { Version = 2, Expedition = null };
+            old.X = 6;
+            old.Y = 0;
+            old.MaxDepth = 54;
+            old.Credits = 82;
+            old.Furnace = true;
+            old.Solar[0] = true;
+            old.Job = new("iron", 73);
+            old.Discovery = true;
+            old.Progress = new(true, true, true);
+            old.Warehouse["ironBar"] = 2;
+            int scar = DeepwellMap.Cell(6, 0);
+            int tunnel = DeepwellMap.Cell(6, 1);
+            old.Removed.UnionWith([scar, tunnel, DeepwellMap.Cell(16, 52)]);
+            old.Ropes.UnionWith([scar, tunnel]);
+            var store = new DeepwellStore(directory);
+            store.Write(old);
+            var save = Assert.IsType<DeepwellSave>(store.Load().Save);
+            Assert.Equal(3, save.Version);
+            Assert.Equal(-1, save.Y);
+            Assert.DoesNotContain(scar, save.Removed);
+            Assert.DoesNotContain(scar, save.Ropes);
+            Assert.Contains(tunnel, save.Removed);
+            Assert.Contains(tunnel, save.Ropes);
+            Assert.Equal(old.Job, save.Job);
+            Assert.Equal(old.Progress, save.Progress);
+            Assert.Equal(82, save.Credits);
+            Assert.Equal(2, save.Warehouse["ironBar"]);
+            Assert.True(save.Discovery);
+            Assert.False(save.Expedition!.HeartBound);
+            Assert.True(save.IsValid());
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public void DeepFaultConnectsRestoredDepotsAndAnExpeditionCanFundAndFinishTheBeacon()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var save = DeepwellSave.New();
+            save.X = 14;
+            save.Y = 53;
+            save.MaxDepth = 54;
+            save.Discovery = true;
+            save.Removed.UnionWith([DeepwellMap.Cell(16, 52), DeepwellMap.Cell(16, 55)]);
+            save.PackLevel = 2;
+            save.Winch = 3;
+            save.Progress = new(true, true, true);
+            save.Warehouse["stone"] = 8;
+            save.Warehouse["copperBar"] = 7;
+            save.Warehouse["ironBar"] = 6;
+            var mine = new DeepwellMine(save);
+            mine.Apply("repair", slot: 1);
+            Assert.Equal("near-depot", mine.Notice.Code);
+            mine.Apply("repair", slot: 0);
+            Assert.True(mine.Expedition.HasRestored(0));
+            Assert.DoesNotContain("stone", save.Warehouse);
+            Assert.Equal(106, mine.RopeCapacity);
+            foreach (var order in new[] { "wire", "cell", "wire", "drill", "heart", "wire", "range", "wire", "wire" })
+                mine.Apply("workshop", order);
+            Assert.True(mine.Expedition.Drill);
+            Assert.True(mine.Expedition.HeartBound);
+            Assert.Equal(3, mine.Expedition.Reach);
+            mine.Apply("workshop", "heart");
+            Assert.Equal("locked", mine.Notice.Code);
+            Assert.Contains("cell", mine.Milestones);
+            Repeat(mine, default, 80);
+            Assert.Equal(340, mine.Expedition.Energy);
+
+            Walk(mine, 16);
+            Repeat(mine, default, 12);
+            Assert.Equal(55, save.Y);
+            mine.Apply("tool");
+            Repeat(mine, new(0, 1, false, true, 16, 56), 80);
+            Assert.Equal("hard-rock", mine.Notice.Code);
+            Assert.Equal('b', mine.Tile(16, 56));
+            mine.Apply("tool");
+            int full = mine.Expedition.Energy;
+            Repeat(mine, new(0, 1, false, true, 16, 65), 4);
+            Assert.Equal(full, mine.Expedition.Energy);
+            var firstFault = new DeepwellInput(0, 1, false, true, 16, 56);
+            mine.Tick(firstFault);
+            Assert.Equal(full - mine.Expedition.Drain, mine.Expedition.Energy);
+            Assert.True(mine.Drilling);
+            Repeat(mine, firstFault, 15);
+            Assert.Equal(1, save.Pack["basalt"]);
+            for (int tick = 0; save.Y < 83 && tick < 300; tick++)
+                mine.Tick(new(0, 1, false, true));
+            Assert.Equal(83, save.Y);
+
+            // Two basalt baffles lie on the route. Mine one side block for the final repair part.
+            Repeat(mine, new(0, 0, false, true, 15, 79), 1);
+            Assert.Equal("out-of-reach", mine.Notice.Code);
+            Assert.Equal(2, save.Pack["basalt"]);
+            mine.Apply("rescue");
+            Assert.Equal(53, save.Y);
+            Assert.Equal(2, save.Pack["basalt"]);
+            Repeat(mine, default, 80);
+            Walk(mine, 16);
+            for (int tick = 0; save.Y < 64 && tick < 100; tick++) mine.Tick(default);
+            Assert.Equal(64, save.Y);
+            mine.Apply("rope");
+            char side = mine.Tile(17, 64);
+            Assert.Equal('b', side);
+            Repeat(mine, new(0, 0, false, true, 17, 64), 16);
+            Assert.Equal(3, save.Pack["basalt"]);
+            for (int tick = 0; save.Y < 83 && tick < 100; tick++) mine.Tick(new(0, 1, false, false));
+            Walk(mine, 22);
+            mine.Apply("repair", slot: 1);
+            Assert.True(mine.Expedition.HasRestored(1));
+            Assert.DoesNotContain("basalt", save.Pack);
+            Repeat(mine, default, 80);
+            Assert.Equal(mine.Expedition.Capacity, mine.Expedition.Energy);
+            Walk(mine, 20);
+            for (int tick = 0; save.Y < 111 && tick < 300; tick++)
+                mine.Tick(new(0, 1, false, true));
+            Assert.Equal(111, save.Y);
+            Repeat(mine, new(0, 0, false, true, 21, 111), 16);
+            Assert.True(mine.Expedition.Relic);
+            Repeat(mine, new(0, 0, false, true, 22, 111), 24);
+            Assert.Equal(1, save.Pack["violet"]);
+            Walk(mine, 21);
+            Repeat(mine, new(0, 0, false, true, 23, 111), 24);
+            Assert.Equal(2, save.Pack["violet"]);
+            mine.Apply("rescue");
+            Assert.Equal(83, save.Y);
+            mine.Apply("workshop", "survey");
+            Assert.True(mine.Expedition.Calibrated);
+            Assert.DoesNotContain("violet", save.Pack);
+            var store = new DeepwellStore(directory);
+            store.Write(save);
+            var restored = Assert.IsType<DeepwellSave>(store.Load().Save);
+            Assert.Equal(save.Expedition, restored.Expedition);
+            Assert.Equal(save.Removed, restored.Removed);
+            Assert.Equal("fabricated", mine.Notice.Code);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public void DrillUsesChargeOnlyOnLegalWorkAndResumesOnceCharged()
+    {
+        var save = DeepwellSave.New();
+        save.X = 16;
+        save.Y = 55;
+        save.MaxDepth = 56;
+        save.Removed.Add(DeepwellMap.Cell(16, 55));
+        save.Expedition = new() { Drill = true, Equipped = true, Energy = 4 };
+        var mine = new DeepwellMine(save);
+        var target = new DeepwellInput(0, 0, false, true, 16, 56);
+        mine.Tick(target);
+        Assert.True(mine.Drilling);
+        Assert.Equal(0, mine.Expedition.Energy);
+        mine.Tick(target);
+        Assert.False(mine.Drilling);
+        Assert.Equal("empty-drill", mine.Notice.Code);
+        Assert.Equal('b', mine.Tile(16, 56));
+        mine.Apply("rescue-surface");
+        Repeat(mine, default, 20);
+        Assert.Equal(0, mine.Expedition.Energy);
+        save.Solar[0] = true;
+        mine.Tick(default);
+        Assert.True(mine.Charging);
+        Assert.Equal(6, mine.Expedition.Energy);
+        save.Solar[0] = false;
+        Repeat(mine, default, 20);
+        Assert.False(mine.Charging);
+        Assert.Equal(6, mine.Expedition.Energy);
     }
 
     [Fact]

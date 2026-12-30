@@ -3,7 +3,7 @@ namespace BlackjackCasino.Core.Deepwell;
 public readonly record struct DeepwellInput(int Horizontal, int Vertical, bool Jump, bool Dig, int? TargetX = null, int? TargetY = null);
 public sealed record DeepwellNotice(int Revision, string Code, string? Item, int Amount);
 
-public sealed class DeepwellMine(DeepwellSave save)
+public sealed partial class DeepwellMine(DeepwellSave save)
 {
     private int horizontalDelay;
     private int verticalDelay;
@@ -41,21 +41,33 @@ public sealed class DeepwellMine(DeepwellSave save)
     // A stage asks only for evidence that survives saving and earlier visits.
     private static readonly (string Id, Func<DeepwellMine, bool> Done)[] Journal =
     [
+        ("walk", mine => mine.Expedition.Walked),
         ("dig", mine => mine.State.Removed.Count > 0 || mine.PackCount > 0 || mine.State.Progress?.SoldRaw == true),
+        ("rope", mine => mine.Expedition.UsedWinch),
         ("trade", mine => mine.State.Progress?.SoldRaw == true),
         ("gear", mine => mine.HasGear || mine.SolarUnlocked),
         ("ore", mine => mine.HasOre),
         ("solar", mine => mine.State.Solar.Any(panel => panel.HasValue)),
         ("furnace", mine => mine.State.Furnace),
-        ("power", mine => mine.Power >= 6 || mine.State.Job is not null || mine.State.Progress?.Produced == true),
+        ("power", mine => mine.Expedition.Powered || mine.Power >= 6 || mine.State.Job is not null || mine.State.Progress?.Produced == true),
         ("load", mine => mine.State.Job is not null || mine.State.Progress?.Produced == true),
         ("smelt", mine => mine.State.Progress?.Produced == true),
         ("ingot", mine => mine.State.Progress?.SoldIngot == true),
         ("depth", mine => mine.State.MaxDepth >= LowerCavernDepth),
-        ("heart", mine => mine.State.Discovery)
+        ("heart", mine => mine.State.Discovery),
+        ("find-depot", mine => mine.Expedition.HasVisited(0)),
+        ("restore-depot", mine => mine.Expedition.HasRestored(0)),
+        ("wire", mine => mine.Expedition.WoundWire || mine.Expedition.BuiltCell || mine.Expedition.Drill),
+        ("cell", mine => mine.Expedition.BuiltCell || mine.Expedition.Drill),
+        ("drill", mine => mine.Expedition.Drill),
+        ("bind", mine => mine.Expedition.HeartBound),
+        ("lower-depot", mine => mine.Expedition.HasRestored(1)),
+        ("relic", mine => mine.Expedition.Relic),
+        ("survey", mine => mine.Expedition.Calibrated)
     ];
 
     public string Goal => Journal.FirstOrDefault(stage => !stage.Done(this)).Id ?? "complete";
+    public string[] Milestones => Journal.Where(stage => stage.Done(this)).Select(stage => stage.Id).ToArray();
 
     private bool Near(int x, int range) => AtStation && Math.Abs(State.X - x) <= range;
     public bool Changed { get; private set; }
@@ -65,7 +77,7 @@ public sealed class DeepwellMine(DeepwellSave save)
 
     public void Report(string code, string? item = null, int amount = 0)
     {
-        if (code is "pack-full" or "no-target" or "rope-empty"
+        if (code is "pack-full" or "no-target" or "rope-empty" or "hard-rock" or "surface-rock" or "empty-drill" or "out-of-reach"
             && Notice.Code == code && Notice.Item == item) return;
         Notice = new(Notice.Revision + 1, code, item, amount);
     }
@@ -73,17 +85,20 @@ public sealed class DeepwellMine(DeepwellSave save)
     public char Tile(int x, int y)
     {
         if (x < 0 || x >= DeepwellMap.Width || y < DeepwellMap.Surface || y >= DeepwellMap.Height) return '#';
-        return State.Removed.Contains(DeepwellMap.Cell(x, y)) ? '.' : DeepwellMap.Tile(x, y);
+        return !DeepwellMap.IsProtected(x, y) && State.Removed.Contains(DeepwellMap.Cell(x, y)) ? '.' : DeepwellMap.Tile(x, y);
     }
 
     public void Tick(DeepwellInput input, bool stationOpen = false)
     {
-        if (stationOpen && AtStation)
+        Drilling = false;
+        BeamX = BeamY = null;
+        if (stationOpen && (AtStation || NearbyDepot >= 0))
         {
             ClearDig();
             jumpHeld = false;
         }
         else UpdatePlayer(input);
+        UpdateExpedition();
 
         if (State.Job is { } job && ActiveRecipe is { } recipe && Power >= recipe.Power)
         {
@@ -121,7 +136,12 @@ public sealed class DeepwellMine(DeepwellSave save)
         if (work > 0)
         {
             var (x, y) = DeepwellMap.Position(digCell);
-            if (Math.Abs(State.X - x) + Math.Abs(State.Y - y) != 1) ClearDig();
+            if (!CanTarget(x, y, Expedition.Equipped ? Expedition.Reach : 1))
+            {
+                ClearDig();
+                Drilling = false;
+                BeamX = BeamY = null;
+            }
         }
     }
 
@@ -136,12 +156,13 @@ public sealed class DeepwellMine(DeepwellSave save)
         }
 
         char tile = Tile(x, y);
-        if (tile is '#' or '.' || Math.Abs(x - State.X) + Math.Abs(y - State.Y) != 1)
-        {
-            ClearDig();
-            Report("no-target");
-            return;
-        }
+        bool usingDrill = Expedition.Equipped;
+        if (tile is '#' or '.') { ClearDig(); Report("no-target"); return; }
+        if (!CanTarget(x, y, usingDrill ? Expedition.Reach : 1))
+        { ClearDig(); Report("out-of-reach"); return; }
+        if (DeepwellMap.IsProtected(x, y)) { ClearDig(); Report("surface-rock"); return; }
+        if (!usingDrill && DeepwellMap.IsHard(tile)) { ClearDig(); Report("hard-rock"); return; }
+        if (usingDrill && Expedition.Energy < Expedition.Drain) { ClearDig(); Report("empty-drill"); return; }
 
         if (input.Horizontal == 0 && x != State.X) Facing = Math.Sign(x - State.X);
         var material = DeepwellMap.Material(tile);
@@ -159,7 +180,14 @@ public sealed class DeepwellMine(DeepwellSave save)
             work = 0;
             hardness = (material?.Hardness ?? 26) * 4;
         }
-        work += 4 + State.Pick * 2;
+        if (usingDrill)
+        {
+            State.Expedition = Expedition with { Energy = Expedition.Energy - Expedition.Drain };
+            Drilling = Changed = true;
+            BeamX = x;
+            BeamY = y;
+        }
+        work += usingDrill ? Expedition.Work : 4 + State.Pick * 2;
         if (work < hardness) return;
 
         State.Removed.Add(cell);
@@ -170,18 +198,24 @@ public sealed class DeepwellMine(DeepwellSave save)
             Add(State.Pack, material.Id, 1);
             Report("mined", material.Id, 1);
         }
-        else
+        else if (tile == '*')
         {
             State.Discovery = true;
-            Checkpoint = true;
-            Report("discovered");
+            Commit("discovered");
+        }
+        else
+        {
+            State.Expedition = Expedition with { Relic = true };
+            Commit("relic-found");
         }
         ClearDig();
     }
 
     private void ClearDig() { digCell = -1; work = 0; }
 
-    private bool HasRope(int x, int y) => y >= -1 && State.Ropes.Contains(DeepwellMap.Cell(x, y));
+    private bool HasRope(int x, int y) => y >= -1 && (State.Ropes.Contains(DeepwellMap.Cell(x, y))
+        || Enumerable.Range(0, DeepwellMap.Depots.Count).Any(slot =>
+            Expedition.HasRestored(slot) && DeepwellMap.Depots[slot].X == x && DeepwellMap.Depots[slot].Y == y));
 
     private void Move(DeepwellInput input, bool jumping)
     {
@@ -209,10 +243,11 @@ public sealed class DeepwellMine(DeepwellSave save)
                 if (Tile(x, y - 1) == '.') y--;
                 jumpSteps--;
             }
-            else if ((!input.Dig || input.TargetX.HasValue) && climbing && input.Vertical != 0 && Tile(x, y + Math.Sign(input.Vertical)) == '.')
+            else if (climbing && input.Vertical != 0 && (!input.Dig || input.TargetX.HasValue || State.AutoRope)
+                && Tile(x, y + Math.Sign(input.Vertical)) == '.')
             {
                 int next = y + Math.Sign(input.Vertical);
-                if (input.Vertical > 0 || HasRope(x, next) || next < 0) y = next;
+                if (next >= DeepwellMap.StartY && (input.Vertical > 0 || HasRope(x, next))) y = next;
             }
             else if (!climbing && Tile(x, y + 1) == '.') y++;
         }
@@ -220,6 +255,7 @@ public sealed class DeepwellMine(DeepwellSave save)
         if (x != State.X || y != State.Y)
         {
             Changed = true;
+            if (x != State.X && !Expedition.Walked) State.Expedition = Expedition with { Walked = true };
             State.X = x;
             State.Y = y;
             State.MaxDepth = Math.Max(State.MaxDepth, y + 1);
@@ -229,7 +265,7 @@ public sealed class DeepwellMine(DeepwellSave save)
     private bool LayRope(int x, int y)
     {
         if (y < -1 || Tile(x, y) != '.' || HasRope(x, y)) return false;
-        if (State.Ropes.Count >= DeepwellMap.RopeCapacity(State.Winch))
+        if (State.Ropes.Count >= RopeCapacity)
         {
             Report("rope-empty");
             return false;
@@ -242,19 +278,21 @@ public sealed class DeepwellMine(DeepwellSave save)
 
     public void Apply(string action, string? item = null, int slot = -1)
     {
-        if (action == "rescue")
+        if (action is "rescue" or "rescue-surface")
         {
-            State.X = DeepwellMap.SpawnX;
-            State.Y = DeepwellMap.StartY;
+            int depot = action == "rescue" ? RescueDepot : -1;
+            State.X = depot >= 0 ? DeepwellMap.Depots[depot].X : DeepwellMap.SpawnX;
+            State.Y = depot >= 0 ? DeepwellMap.Depots[depot].Y : DeepwellMap.StartY;
             jumpSteps = 0;
             ClearDig();
             Changed = Checkpoint = true;
-            Report("rescued");
+            Report(depot >= 0 ? "rescued-depot" : "rescued");
             return;
         }
         if (action == "rope")
         {
             State.AutoRope = !State.AutoRope;
+            State.Expedition = Expedition with { UsedWinch = true };
             if (State.AutoRope)
             {
                 LayRope(State.X, State.Y);
@@ -271,11 +309,13 @@ public sealed class DeepwellMine(DeepwellSave save)
             Report("setting");
             return;
         }
+        if (HandleExpedition(action, item, slot)) return;
         bool inReach = action switch
         {
             "smelt" => NearFurnace,
             "solar" => slot >= 0 && slot < State.Solar.Length && NearbySolar == slot,
-            _ => NearShop,
+            "buy" when item is "solar" or "furnace" => NearShop,
+            _ => NearShop || HasDepotService,
         };
         if (!inReach)
         {
@@ -331,7 +371,8 @@ public sealed class DeepwellMine(DeepwellSave save)
             int quantity = DeepwellProgress.Stock(State, material.Id);
             if (quantity == 0) continue;
             total += quantity * material.Price;
-            progress = material.Hardness > 0 ? progress with { SoldRaw = true } : progress with { SoldIngot = true, Produced = true };
+            if (material.Hardness > 0) progress = progress with { SoldRaw = true };
+            if (material.Id is "copperBar" or "ironBar") progress = progress with { SoldIngot = true, Produced = true };
             State.Pack.Remove(material.Id);
             State.Warehouse.Remove(material.Id);
         }

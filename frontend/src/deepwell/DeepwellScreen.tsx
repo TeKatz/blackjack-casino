@@ -3,16 +3,16 @@ import type {PointerEvent} from 'react';
 import {closeOptionalAudio, resumeOptionalAudio} from '../audio/contextLifecycle';
 import {lobbyCommand} from '../lobby/lobbyBridge';
 import {DeepwellStation, MaterialIcon} from './DeepwellStation';
-import {currentGoal} from './journal';
+import {currentGoal, journalEntry} from './journal';
 import type {Site} from './renderMine';
 import {MineRenderer} from './renderMine';
-import {DEEPWELL_ART, readReply} from './protocol';
+import {DEEPWELL_ART, goalIds, readReply} from './protocol';
 import type {Catalog, DeepwellCommand, Language, Notice, Snapshot, Terrain} from './protocol';
 import {itemName, noticeText} from './strings';
 import './deepwell.css';
 
-const controlKeys = new Set(['a', 'd', 'w', 's', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' ', 'e', 'r', 'f', 'b', 'escape']);
-type Panel = 'settings' | 'credits' | 'overwrite' | 'pause' | 'rescue' | 'station' | null;
+const controlKeys = new Set(['a', 'd', 'w', 's', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' ', 'e', 'r', 'f', 'b', 'l', 'j', 'escape']);
+type Panel = 'settings' | 'credits' | 'overwrite' | 'pause' | 'rescue' | 'station' | 'journal' | null;
 type Point = {x: number; y: number};
 const emptyTerrain = {removed: [], ropes: []};
 
@@ -20,6 +20,7 @@ function cue(context: AudioContext, notice: Notice) {
   if (context.state !== 'running') return;
   const melody: Record<string, number[]> = {
     mined: [notice.item === 'copper' || notice.item === 'iron' ? 310 : 138],
+    repaired: [294, 392, 587], fabricated: [320, 480], 'drill-on': [147, 218],
     sold: [392, 523], bought: [294, 440, 587], produced: [330, 494], discovered: [261, 392, 523, 659],
   };
   const notes = melody[notice.code] ?? [];
@@ -47,6 +48,7 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
   const [site, setSite] = useState<Site>('shop');
   const [renderError, setRenderError] = useState(false);
   const [connectionLost, setConnectionLost] = useState(false);
+  const [goalVisible, setGoalVisible] = useState(true);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [saved, setSaved] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -186,6 +188,18 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
   }, [host]);
 
   const playing = Boolean(snapshot?.run);
+  const activeGoal = snapshot?.run?.goal;
+  useEffect(() => {
+    setGoalVisible(true);
+    if (activeGoal !== 'complete') return;
+    const timer = window.setTimeout(() => setGoalVisible(false), 5200);
+    return () => clearTimeout(timer);
+  }, [activeGoal]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(current => current === notice ? null : current), 3600);
+    return () => clearTimeout(timer);
+  }, [notice]);
   useEffect(() => {
     if (!catalog || !playing || !canvas.current) return;
     const view = new MineRenderer(canvas.current, catalog, motionEnabled);
@@ -222,6 +236,8 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
       keys.current.add(key);
       if (!event.repeat && key === ' ') tap.current = true;
       if (!event.repeat && key === 'r') send({command: 'rope'});
+      if (!event.repeat && key === 'l' && latest.current?.run?.expedition.drill) send({command:'tool'});
+      if (!event.repeat && key === 'j') setPanel('journal');
       if (!event.repeat && (key === 'f' || key === 'b')) {
         const target = nearbySite(latest.current?.run);
         if (target !== null && (key === 'f' || target === 'shop')) openSite(target);
@@ -239,6 +255,8 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
   function nearbySite(run: Snapshot['run'] | undefined): Site | null {
     if (run?.nearShop) return 'shop';
     if (run?.nearFurnace) return 'furnace';
+    if (run && run.nearbyDepot >= 0) return `depot${run.nearbyDepot}`;
+    if (run?.nearWorkshop) return 'workshop';
     return run && run.nearbySolar >= 0 ? run.nearbySolar : null;
   }
 
@@ -262,6 +280,14 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
   const batch = catalog?.recipes.find(recipe => recipe.id === run?.job?.recipe);
   const nearby = nearbySite(run);
   const goal = run && catalog ? currentGoal(run, catalog, language) : null;
+  function siteText(target: Site) {
+    if (typeof target === 'number') return `${t('Solar bay','Solarplatz')} ${target + 1}`;
+    if (target === 'shop') return t('Trading post', 'Handelshaus');
+    if (target === 'furnace') return itemName('furnace', language);
+    if (target === 'workshop') return t('Workshop', 'Werkbank');
+    return target === 'depot0' ? t('Old supply station','Alte Versorgungsstation') : t('Lower station','Tiefenstation');
+  }
+  const equipment = run?.expedition;
   const point = (event: PointerEvent<HTMLCanvasElement>) => {
     pointer.current = {x: event.clientX, y: event.clientY};
     renderer.current?.target(renderer.current.point(event.clientX, event.clientY));
@@ -319,16 +345,16 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
           onPointerCancel={() => { pointerDown.current = false; }}
           onLostPointerCapture={() => { pointerDown.current = false; }}
           onPointerLeave={() => { if (!pointerDown.current) { pointer.current = null; renderer.current?.target(null); } }} />
-        {goal && <section key={run.goal} className="dw-objective" aria-label={t('Current journal objective', 'Aktuelles Journalziel')}>
-          <div className="dw-journal-steps" aria-hidden="true">{Array.from({length:12}, (_, i) =>
-            <i key={i} data-passed={i < goal.count} data-current={i === goal.count} />)}</div>
+        {goal && goalVisible && <section key={run.goal} className="dw-objective" aria-label={t('Current journal objective', 'Aktuelles Journalziel')}>
+          <div className="dw-journal-steps" aria-hidden="true">{goalIds.slice(0,-1).map((id, i) =>
+            <i key={id} data-passed={run.milestones.includes(id)} data-current={i === goal.count} />)}</div>
           <h2>{goal.title}</h2><p>{goal.help}</p>{goal.progress && <strong>{goal.progress}</strong>}
         </section>}
         {renderError && <p className="dw-render-error" role="alert">{t('The painted mine could not load. Return to the menu and reopen it.', 'Die gemalte Mine konnte nicht geladen werden. Öffne sie erneut über das Hauptmenü.')}</p>}
         {nearby !== null && panel === null && <button type="button" className="dw-hover-site" onClick={() => openSite(nearby)}>
-          <MaterialIcon id={typeof nearby === 'number' ? 'solar' : nearby} />
-          {nearby === 'shop' ? t('Trading post', 'Handelshaus') : nearby === 'furnace' ? itemName('furnace', language)
-            : `${t('Solar bay', 'Solarplatz')} ${nearby + 1}`} <kbd>F</kbd>
+          <MaterialIcon id={typeof nearby === 'number' ? 'solar' : nearby === 'workshop' ? 'gear' :
+            nearby.startsWith('depot') ? nearby === 'depot0' && (run.expedition.restored & 1) || nearby === 'depot1' && (run.expedition.restored & 2) ? 'depot' : 'ruin' : nearby} />
+          {siteText(nearby)} <kbd>F</kbd>
         </button>}
         {run.packUsed > 0 && <div className="dw-cargo" aria-label={t('Carried materials', 'Mitgeführte Materialien')}>
           {Object.entries(run.pack).map(([id, amount]) => <span key={id} title={itemName(id, language)} aria-label={`${amount} × ${itemName(id, language)}`}>
@@ -337,8 +363,14 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
       </div>
       <footer className="dw-controls" inert={panel !== null}>
         <div><kbd>A</kbd><kbd>D</kbd> {t('Move', 'Laufen')} <kbd>{t('Space', 'Leertaste')}</kbd> {t('Jump', 'Springen')} <kbd>W</kbd><kbd>S</kbd> {t('Climb', 'Klettern')}
-          <kbd>E</kbd> + <kbd>W</kbd>/<kbd>S</kbd> {t('Dig up/down', 'Hoch/runter graben')} · {t('Hold click to dig an adjacent tile', 'Klick auf Nachbarkachel halten')}</div>
+          <kbd>E</kbd> + <kbd>W</kbd>/<kbd>S</kbd> {t('Dig up/down', 'Hoch/runter graben')} · {equipment?.equipped
+            ? t(`Hold click to drill within ${equipment.reach} m`, `Klick zum Bohren in bis zu ${equipment.reach} m halten`)
+            : t('Hold click to dig an adjacent tile', 'Klick auf Nachbarkachel halten')}</div>
         <div className="dw-tools">
+          {equipment?.drill && <button type="button" aria-pressed={equipment.equipped} data-charge={run.charging ? 'charging' : equipment.energy === 0 ? 'empty' : 'ready'}
+            onClick={() => { send({command:'tool'}); canvas.current?.focus(); }}>
+            {equipment.equipped ? itemName('drill',language) : itemName('pick',language)} <kbd>L</kbd> · {equipment.energy}/{equipment.capacity}
+          </button>}
           <button type="button" aria-pressed={run.autoRope} onClick={() => { send({command: 'rope'}); canvas.current?.focus(); }}>{t('Winch', 'Seilwinde')} <kbd>R</kbd></button>
           <button type="button" onClick={() => setPanel('rescue')}>{t('Emergency return', 'Notfall-Rückkehr')}</button>
         </div>
@@ -346,13 +378,23 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
     </>}
     {panel && <div className="dw-backdrop">
       {panel === 'station' && run && catalog ? <DeepwellStation catalog={catalog} run={run} language={language} send={send} close={closePanel} site={site} /> :
-        <section className="dw-dialog dw-small" role="dialog" aria-modal="true" aria-labelledby="dw-dialog-title">
+        <section className={`dw-dialog dw-small ${panel === 'journal' ? 'dw-journal' : ''}`} role="dialog" aria-modal="true" aria-labelledby="dw-dialog-title">
           {panel === 'pause' && <>
             <h2 id="dw-dialog-title">{t('Paused', 'Pausiert')}</h2>
             <button type="button" onClick={closePanel}>{t('Resume', 'Weiterspielen')}</button>
+            <button type="button" onClick={() => setPanel('journal')}>{t('Expedition journal','Expeditionsjournal')}</button>
             <button type="button" onClick={() => send({command: 'save'})}>{t('Save now', 'Jetzt speichern')}</button>
             <button type="button" onClick={() => send({command: 'menu'})}>{t('Save & main menu', 'Speichern & Hauptmenü')}</button>
             <button type="button" data-deepwell-save-lobby onClick={lobby}>{t('Save & return to Lobby', 'Speichern & zur Lobby')}</button>
+          </>}
+          {panel === 'journal' && run && goal && <>
+            <h2 id="dw-dialog-title">{t('Expedition journal','Expeditionsjournal')}</h2>
+            <p>{run.maxDepth} m · {run.milestones.length} / {goalIds.length - 1} {t('milestones','Meilensteine')}</p>
+            <div className="dw-current-goal"><strong>{goal.title}</strong><p>{goal.help}</p></div>
+            <ol>{goalIds.slice(0,-1).map(id => <li key={id} data-done={run.milestones.includes(id)} data-current={id === run.goal}>
+              {id === run.goal || run.milestones.includes(id) ? journalEntry(id,language)[0] : t('Uncharted','Unerkundet')}
+            </li>)}</ol>
+            <button type="button" onClick={() => setPanel('pause')}>{t('Back','Zurück')}</button>
           </>}
           {panel === 'settings' && <>
             <h2 id="dw-dialog-title">{t('Settings', 'Einstellungen')}</h2>
@@ -380,7 +422,9 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
             <h2 id="dw-dialog-title">{t('Emergency return', 'Notfall-Rückkehr')}</h2>
             <p>{t('The station winch brings you up with your cargo. Use installed ropes for regular trips.', 'Die Stationswinde holt dich samt Fracht hoch. Nutze ausgelegte Seile für reguläre Fahrten.')}</p>
             <button type="button" onClick={closePanel}>{t('Keep exploring', 'Weiter erkunden')}</button>
-            <button type="button" onClick={() => { send({command: 'rescue'}); closePanel(); }}>{t('Return to surface', 'Zur Oberfläche')}</button>
+            {run && run.rescueDepot >= 0 && <button type="button" className="dw-primary" onClick={() => { send({command:'rescue'}); closePanel(); }}>
+              {t('Return to repaired station','Zur reparierten Station')}</button>}
+            <button type="button" onClick={() => { send({command: 'rescue-surface'}); closePanel(); }}>{t('Return to surface', 'Zur Oberfläche')}</button>
           </>}
         </section>}
     </div>}

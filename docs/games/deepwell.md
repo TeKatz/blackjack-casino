@@ -1,34 +1,31 @@
 # Deepwell
 
-Deepwell is an offline mining sandbox in Lobby → Relaxed. Lantern Ridge is a fixed 32-column mine with 56 underground rows, six mineable materials and an amber find in the lower caverns. It fills the width of the viewport and scrolls vertically. Progress carries over when you leave. The miner has no stamina or hunger meter.
+Lobby → Relaxed → Deepwell opens Lantern Ridge, a persistent offline mine. The world is 32 columns wide and scrolls vertically through 116 rows. The opening seams, slate caverns and Lantern Heart keep their original coordinates. Below them, a basalt fault leads into granite galleries and then through obsidian and dense bedrock to the violet survey relic.
 
 ## First trip and the journal
 
-The journal guides your first excavation, return, sale and equipment purchase. The starter shaft is under the timber winch, next to the spawn point. Use **A/D** or the arrow keys to walk, **Space** to jump and **W/S** to climb. Hold the pointer on adjacent rock or use **E** to mine in the direction you face, with **E + W/S** to dig vertically. Pointer digging can continue while you walk, jump or climb. The targeting outline and cracks show which nearby cell will break.
+Walk with **A/D** or the arrow keys, jump with **Space** and climb with **W/S**. Enter under the winch. The surrounding surface protects the buildings and acts as a continuous walking floor. Hold the pointer on a rock face, or use **E** with **W/S** to dig vertically. Pointer digging can continue while walking, jumping or climbing. The target marker and cracks show the active cell.
 
-The starter line has four segments. Use **R** to feed rope into cleared cells as you climb or dig. Ropes stay in the mine across visits. Emergency return takes the miner and cargo to the permanent starter rope. Use the other ropes for routine travel.
+Toggle the winch feed with **R**. It pays out rope into cleared cells as you dig or climb. The starter winch supports 17 m including four installed segments. Upgrade it for longer trips. The contextual journal introduces movement, mining, rope, first sale, equipment, ore and solar. Press **J**, or use the pause menu, to review current and completed goals.
 
-Climb out and travel west to the trading post. Open it with **F** nearby or click the painted building when within reach. Sell individual stocks or unload the backpack to keep ore for later. The first pick costs 24 dw. Gear comes into the journal after the first sale, and the first discovered ore opens the route to infrastructure. All rock is mineable with the starter pick.
+Return west to the trade cabin. **F** or a click opens buildings or machines within reach. Sell selected materials or unload the backpack to keep supplies. The first pick costs 24 dw and the first backpack and winch upgrades cost 36 and 32 dw. Copper and iron ore sell for 8 and 12 dw each. No stamina or hunger applies.
 
-## Solar and smelting
+## First power and production
 
-The trading post installs solar panels into three fixed bays and the smelter on its fixed pad. Your first panel unlocks the smelter offer. Walk east from the winch to operate the installed smelter, or continue east to inspect and switch individual panels. Each local panel opens with **F** or a click when nearby. Installations and panels remain in place across visits.
+The trade cabin installs solar panels and the smelter on fixed pads. One 30 dw panel provides 3 kW. The smelter costs 54 dw and uses 4 kW for copper or 5 kW for iron. Operate the smelter and each panel locally. A batch reserves two ore and pauses in place when power is insufficient. Copper takes 5.5 seconds and sells for 27 dw per ingot. Iron takes 8 seconds and sells for 39 dw per ingot.
 
-Load a batch at the smelter. The panel shows input stock, recipe time, power demand and output. One connected panel cannot run a batch. Production pauses at its current progress when power falls short and resumes when enough panels are connected. Completed ingots go to the warehouse, ready to sell at the trading post. The journal then leads to the slate caverns and the Lantern Heart.
+The first ingot sale opens the workshop, west of the winch. Keep a supply of stone, copper and iron for the expedition. The trade cabin and restored depots sell replacement raw ore at 13 dw per copper and 20 dw per iron. The premium separates insurance purchases from mining profit.
 
-| Equipment or material | Balance |
-| --- | --- |
-| Backpack | 10 items. Upgrades add 5 and cost 36, 105 and 198 dw |
-| Winch | 17 m including the 4 m starter line. Upgrades add 19 m and cost 32, 90 and 175 dw |
-| Pick | Base rock time 0.35–1.15 s. Upgrades add half the base work per tick and cost 24, 78 and 162 dw |
-| Earth, stone, slate, coal | 2, 3, 4, 5 dw each |
-| Copper and iron ore | 8 and 12 dw each |
-| Solar and smelter | 30 dw per solar bay with 3 kW when connected. The smelter costs 54 dw |
-| Copper ingot | 2 copper ore, 5.5 s, 4 kW. Sells for 27 dw |
-| Iron ingot | 2 iron ore, 8 s, 5 kW. Sells for 39 dw |
+## The lower expedition
 
-## Saves and renderer
+Recover the Lantern Heart in the slate cavern, then look for the damaged station nearby. Bring eight stone, one copper ingot and one iron ingot to restore it. Repairing a station unlocks local trade, warehouse and fabrication, enables its charging pylon and adds 32 m of rope. The emergency-return dialog can take you to the most recent restored station above you or directly to the surface while retaining cargo.
 
-The native profile has a separate `deepwell.json`. Version 2 adds journal facts. Loading a v1 file preserves the mine, player, ropes, currency, gear, panels, stock and active batch. The migration uses excavation, surviving stock, equipment costs and documented sale premiums to recognize existing progress. Atomic saves preserve batch inputs, progress and completed products together. A replacement still requires confirmation.
+Fabricate two copper windings from two copper ingots. One winding and one iron ingot make a power cell. The cell, the second winding and another iron ingot make the laser drill. Press **L** to swap tools. Only the laser cuts the hard basalt and later layers. Targets must lie in a straight line with clear space to the rock face. The drill begins with a 2 m reach and 240 charge. It draws four charge per productive tick and automatically gains six per tick when nearby a powered pylon, or near the surface winch with 3 kW of surplus solar. Holding a tool against blocked space or a full pack draws no charge.
 
-The C# Core resolves movement, reach, equipment, purchases, work and progress. React displays the panels and journal. PixiJS animates the painted miner independently of the native tick and uses a bounded cache of terrain strips. Strips use world-aligned material textures and irregular exposed edges over the cavern backdrop. [Art sources](../../src/BlackjackCasino.Assets/Deepwell/README.md)
+Bind the recovered Lantern Heart once at a workshop for +100 charge and −1 charge per productive tick. Reach, capacity, efficiency and drilling speed each have two upgrade levels. Restore the lower station with three basalt, one winding and one iron ingot. Find the unique survey relic below the obsidian galleries, then use two violet crystals and one winding to calibrate the beacon at a workshop. The journal records both unique discoveries.
+
+## Saves and rendering
+
+Version 3 migrates v1/v2 profile-local saves with their original coordinates, economy, excavations, batch state and recovered Heart. Damaged surface tiles are restored and any miner occupying a filled surface tile is lifted onto the walking surface. Cargo and legitimate tunnels under the restored surface remain. Deepwell has its own fictional credit balance and stores transactions atomically in `deepwell.json`.
+
+Native C# owns the mine simulation and save. React runs local station panels. PixiJS draws only bounded visible terrain strips and animates sprites independently from the native tick. Reduced Motion quiets ambient movement and cosmetic effects. [Art sources](../../src/BlackjackCasino.Assets/Deepwell/README.md)

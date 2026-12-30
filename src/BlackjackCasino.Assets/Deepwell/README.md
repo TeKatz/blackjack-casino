@@ -17,3 +17,16 @@ The user-supplied Deepwell_Art_Pack.zip (SHA-256 `452059feb79f51c3a95b55f9f75a22
 | `objects.png` | objects-and-materials.png | Buildings, equipment and trade icons |
 | `scenery.png` | environment-backgrounds.png | Alpine sky and underground backdrop |
 | `terrain.png` | terrain-textures.png | Eight material surfaces, including moss and the Lantern Heart |
+
+## Lower expedition
+
+The six additional sheets come from the project’s original `Deepwell_Art_Pack_v2.zip` (20,179,393 bytes, SHA-256 `e6dafd5781151c7876a84900164cacb99dfd87d90a78a9a5febeffa6c1cd1251`). The four previous illustrations and the shipped mountain background retain their existing bytes. `tools/prepare_deepwell_art.py` prepares the six additions. The climb sheet uses a connected silhouette matte, and vegetation uses separate foreground and mist treatment to preserve soft effects. Atlas bounds and hand, foot, emitter and prop anchors are in `frontend/src/deepwell/expeditionArt.ts`.
+
+| Shipped sheet | Use |
+| --- | --- |
+| `bird-flight.png` | Distant flight cycle |
+| `deep-terrain-textures.png` | World-aligned deep rock, ore and cave walls |
+| `miner-climb.png` | Hand-and-foot rope climbing cycle |
+| `miner-drill.png` | Drill poses, four battery frames, laser and impact textures |
+| `vegetation-atmosphere.png` | Reactive grass, flowers, tree crowns and mountain mist |
+| `deep-stations.png` | Ruined and restored depots, workshop, charging pylons and components |

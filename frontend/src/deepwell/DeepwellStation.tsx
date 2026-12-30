@@ -1,51 +1,82 @@
 import {useState} from 'react';
-import {objectStyle} from './art';
-import type {ObjectArt} from './art';
+import {DeepwellIcon, Parts, partsAvailable, Workshop} from './DeepwellWorkshop';
+import type {Site} from './renderMine';
 import {itemName} from './strings';
 import type {Catalog, DeepwellCommand, Language, Run} from './protocol';
 
 type Props = {catalog: Catalog; run: Run; language: Language; send: (action: DeepwellCommand) => void; close: () => void};
-type StationProps = Props & {site: 'shop' | 'furnace' | number};
+type StationProps = Props & {site: Site};
 
 export function MaterialIcon({id}: {id: string}) {
-  return <span className="dw-material-icon" style={objectStyle(id as ObjectArt)} aria-hidden="true" />;
+  return <DeepwellIcon id={id} />;
 }
 
 export function DeepwellStation({catalog, run, language, send, close, site}: StationProps) {
   const t = (en: string, de: string) => language === 'de' ? de : en;
-  const name = site === 'shop' ? t('Trading post', 'Handelshaus') : site === 'furnace'
-    ? itemName('furnace', language) : `${t('Solar bay', 'Solarplatz')} ${site + 1}`;
-  const art = typeof site === 'number' ? 'solar' : site;
+  const depot = typeof site === 'string' && site.startsWith('depot') ? Number(site.slice(5)) : -1;
+  const restored = depot >= 0 && (run.expedition.restored & (1 << depot)) !== 0;
+  const name = site === 'shop' ? t('Trading post', 'Handelshaus') : site === 'furnace' ? itemName('furnace', language)
+    : site === 'workshop' ? t('Workshop', 'Werkbank')
+    : depot >= 0 ? depot === 0 ? t('Old supply station', 'Alte Versorgungsstation') : t('Lower station', 'Tiefenstation')
+    : `${t('Solar bay', 'Solarplatz')} ${Number(site) + 1}`;
+  const art = typeof site === 'number' ? 'solar' : depot >= 0 ? restored ? 'depot' : 'ruin' : site === 'workshop' ? 'gear' : site;
+  const status = site === 'shop' ? `${run.credits} dw` : depot >= 0
+    ? restored ? t('Local charging active', 'Ladesäule vor Ort aktiv') : t('Repairs needed', 'Reparatur erforderlich')
+    : `${run.power} kW ${t('on grid', 'im Netz')}`;
 
   return <section className="dw-dialog dw-station" data-deepwell-site={site} role="dialog" aria-modal="true" aria-labelledby="dw-station-title">
     <header className="dw-station-head">
       <MaterialIcon id={art} />
-      <div><h2 id="dw-station-title">{name}</h2>
-        <p>{site === 'shop' ? `${run.credits} dw` : `${run.power} kW ${t('on grid', 'im Netz')}`}</p></div>
+      <div><h2 id="dw-station-title">{name}</h2><p>{status}</p></div>
       <button type="button" onClick={close}>{t('Back to mine', 'Zur Mine')}</button>
     </header>
     {site === 'shop' ? <Shop catalog={catalog} run={run} language={language} send={send} />
       : site === 'furnace' ? <Smelter catalog={catalog} run={run} language={language} send={send} />
-      : <Solar catalog={catalog} run={run} language={language} send={send} slot={site} />}
+      : site === 'workshop' ? <Workshop catalog={catalog} run={run} language={language} send={send} />
+      : typeof site === 'number' ? <Solar catalog={catalog} run={run} language={language} send={send} slot={site} />
+      : <SupplyDepot catalog={catalog} run={run} language={language} send={send} slot={depot} restored={restored} />}
   </section>;
 }
 
 type ServiceProps = Omit<Props, 'close'>;
 
-function Shop({catalog, run, language, send}: ServiceProps) {
+function SupplyDepot(props: ServiceProps & {slot: number; restored: boolean}) {
+  const {catalog, run, language, send, slot, restored} = props;
   const t = (en: string, de: string) => language === 'de' ? de : en;
-  const [tab, select] = useState<'trade' | 'gear' | 'build'>('trade');
+  const [bench, setBench] = useState(false);
+  if (!restored) return <div className="dw-station-body">
+    <p>{t('Bring the materials below to restore local charging, supply and rescue.', 'Mit diesen Materialien stellst du Laden, Versorgung und Rückkehr vor Ort wieder her.')}</p>
+    <Parts run={run} cost={catalog.depots[slot].repair} language={language} />
+    <button type="button" className="dw-primary" disabled={!partsAvailable(run, catalog.depots[slot].repair)}
+      onClick={() => send({command:'repair', slot})}>{t('Restore supply station','Versorgungsstation reparieren')}</button>
+  </div>;
+  return <>
+    <div className="dw-tabs">
+      <button type="button" aria-pressed={!bench} onClick={() => setBench(false)}>{t('Local supplies','Versorgung')}</button>
+      {run.workshopUnlocked && <button type="button" aria-pressed={bench} onClick={() => setBench(true)}>{t('Workshop','Werkbank')}</button>}
+    </div>
+    {bench ? <Workshop {...props} /> : <div className="dw-depot-services">
+      <p className="dw-depot-status">{t('Charger active · rescue point · +32 m of rope', 'Ladesäule aktiv · Rückkehrpunkt · +32 m Seil')}</p>
+      <Shop {...props} underground />
+    </div>}
+  </>;
+}
+
+function Shop({catalog, run, language, send, underground = false}: ServiceProps & {underground?: boolean}) {
+  const t = (en: string, de: string) => language === 'de' ? de : en;
+  const [tab, select] = useState<'trade' | 'gear' | 'build' | 'supply'>('trade');
   const inStock = (id: string) => (run.pack[id] ?? 0) + (run.warehouse[id] ?? 0);
   const total = catalog.materials.reduce((sum, item) => sum + inStock(item.id) * item.price, 0);
-  const gear = !['dig', 'trade'].includes(run.goal) || run.pick + run.winch + run.packLevel > 0;
-  const build = run.solarUnlocked || run.furnaceUnlocked;
-  const visible = catalog.materials.filter(item => item.hardness > 0 ? inStock(item.id) > 0 || run.goal !== 'dig' && run.goal !== 'trade'
-    : run.furnace || inStock(item.id) > 0);
+  const gear = !['walk', 'dig', 'rope', 'trade'].includes(run.goal) || run.pick + run.winch + run.packLevel > 0;
+  const build = !underground && (run.solarUnlocked || run.furnaceUnlocked);
+  const visible = catalog.materials.filter(item => inStock(item.id) > 0 || (gear && 'dshcui'.includes(item.tile))
+    || (run.furnace && (item.id === 'copperBar' || item.id === 'ironBar')));
   return <>
     <nav className="dw-tabs" aria-label={t('Trading post services', 'Angebote des Handelshauses')}>
       <button type="button" aria-pressed={tab === 'trade'} onClick={() => select('trade')}>{t('Cargo & trade', 'Fracht & Handel')}</button>
       {gear && <button type="button" aria-pressed={tab === 'gear'} onClick={() => select('gear')}>{t('Equipment', 'Ausrüstung')}</button>}
       {build && <button type="button" aria-pressed={tab === 'build'} onClick={() => select('build')}>{t('Infrastructure', 'Infrastruktur')}</button>}
+      {run.workshopUnlocked && <button type="button" aria-pressed={tab === 'supply'} onClick={() => select('supply')}>{t('Ore orders', 'Erzbestellungen')}</button>}
     </nav>
     <div className="dw-station-body">
       {tab === 'trade' && <>
@@ -74,6 +105,12 @@ function Shop({catalog, run, language, send}: ServiceProps) {
           <button type="button" aria-label={`${t('Upgrade', 'Verbessere')} ${itemName(id, language)}`}
             disabled={run.credits < prices[level]} onClick={() => send({command: 'buy', item: id})}>{prices[level]} dw</button>}
       </article>)}</div>}
+      {tab === 'supply' && <div className="dw-gear">{([['copper',13],['iron',20]] as const).map(([id,price]) =>
+        <article className="dw-upgrade" key={id}><MaterialIcon id={id} /><h3>{itemName(id,language)}</h3>
+          <p>{t('Delivered to the warehouse.', 'Wird ins Lager geliefert.')}</p>
+          <button type="button" disabled={run.credits < price} onClick={() => send({command:'supply', item:id})}>
+            {t('Order ore', 'Erz bestellen')} · {price} dw</button>
+        </article>)}</div>}
       {tab === 'build' && <>
         <div className="dw-build"><MaterialIcon id="solar" /><div>
           <h3>{itemName('solar', language)}</h3>

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "areas": ["deepwell"],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Deepwell opens the lower expedition",
+      "titleDe": "Deepwell öffnet die Tiefenexpedition",
+      "description": "Explore fixed basalt, granite and obsidian galleries. Restore two local supply stations, craft and charge a laser drill, fit the Lantern Heart to it and uncover the violet survey relic.",
+      "descriptionDe": "Erkunde feste Basalt-, Granit- und Obsidiangänge. Repariere zwei Versorgungsstationen, baue und lade einen Laserbohrer, setze das Laternenherz ein und finde das violette Vermessungsrelikt."
+    },
+    {
+      "category": "improvement",
+      "title": "A mining journal and a livelier Lantern Ridge",
+      "titleDe": "Ein Bergbaujournal und ein lebendiger Laternenkamm",
+      "description": "The journal guides the first trip and keeps completed goals. Wind moves the surface plants, birds cross the ridge, and a directional helmet lamp lights the way through the mine.",
+      "descriptionDe": "Das Journal begleitet die erste Tour und hält abgeschlossene Ziele fest. Wind bewegt die Pflanzen, Vögel überqueren den Bergkamm und die gerichtete Helmlampe leuchtet den Weg durch die Mine aus."
+    }
+  ]
+}

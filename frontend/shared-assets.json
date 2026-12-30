@@ -1,5 +1,29 @@
 [
   {
+    "source": "src/BlackjackCasino.Assets/Deepwell/bird-flight.png",
+    "target": "frontend/public/deepwell/art/bird-flight.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/deep-terrain-textures.png",
+    "target": "frontend/public/deepwell/art/deep-terrain-textures.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/miner-climb.png",
+    "target": "frontend/public/deepwell/art/miner-climb.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/miner-drill.png",
+    "target": "frontend/public/deepwell/art/miner-drill.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/vegetation-atmosphere.png",
+    "target": "frontend/public/deepwell/art/vegetation-atmosphere.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/deep-stations.png",
+    "target": "frontend/public/deepwell/art/deep-stations.png"
+  },
+  {
     "source": "src/BlackjackCasino.Assets/Deepwell/objects.png",
     "target": "frontend/public/deepwell/art/objects.png"
   },

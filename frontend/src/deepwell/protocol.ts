@@ -3,15 +3,25 @@ import {isRecord} from '../bridge/guards';
 export const DEEPWELL_ID = 'deepwell';
 export const DEEPWELL_ART = '/lobby/art/deepwell.png';
 export type Language = 'de' | 'en';
-export type Goal = 'dig' | 'trade' | 'gear' | 'ore' | 'solar' | 'furnace' | 'power' | 'load' | 'smelt' | 'ingot' | 'depth' | 'heart' | 'complete';
-const goals = new Set<unknown>(['dig', 'trade', 'gear', 'ore', 'solar', 'furnace', 'power', 'load', 'smelt', 'ingot', 'depth', 'heart', 'complete']);
+export const goalIds = ['walk','dig','rope','trade','gear','ore','solar','furnace','power','load','smelt','ingot',
+  'depth','heart','find-depot','restore-depot','wire','cell','drill','bind','lower-depot','relic','survey','complete'] as const;
+export type Goal = typeof goalIds[number];
+const goals = new Set<unknown>(goalIds);
+export type Cost = {item: string; count: number};
+export type Depot = {x: number; y: number; repair: Cost[]};
+export type Order = {id: string; cost: Cost[]; levels: number};
+export type Expedition = {
+  walked: boolean; usedWinch: boolean; visited: number; restored: number; drill: boolean; equipped: boolean;
+  energy: number; range: number; battery: number; efficiency: number; speed: number;
+  heartBound: boolean; relic: boolean; calibrated: boolean; reach: number; capacity: number; drain: number; work: number;
+};
 export type Item = {id: string; tile: string; hardness: number; price: number};
 export type Recipe = {id: string; input: string; quantity: number; output: string; ticks: number; power: number};
 export type Catalog = {
   id: string; rows: string[]; width: number; height: number; surface: number;
   materials: Item[]; recipes: Recipe[]; pickPrices: number[]; packPrices: number[]; ropePrices: number[];
   solarPrice: number; furnacePrice: number; panelPower: number; ticksPerSecond: number;
-  shopX: number; furnaceX: number; solarX: number[]; lowerCavernDepth: number;
+  shopX: number; furnaceX: number; solarX: number[]; lowerCavernDepth: number; workshopX: number; depots: Depot[]; orders: Order[];
 };
 export type Terrain = {removed: number[]; ropes: number[]};
 export type Notice = {revision: number; code: string; item: string | null; amount: number};
@@ -23,7 +33,9 @@ export type Run = {
   digX: number | null; digY: number | null; digProgress: number; notice: Notice;
   ropesUsed: number; packUsed: number; packCapacity: number; ropeCapacity: number;
   grounded: boolean; onRope: boolean; nearShop: boolean; nearFurnace: boolean; nearbySolar: number;
-  solarUnlocked: boolean; furnaceUnlocked: boolean; goal: Goal;
+  solarUnlocked: boolean; furnaceUnlocked: boolean; goal: Goal; milestones: Goal[];
+  expedition: Expedition; nearbyDepot: number; nearWorkshop: boolean; workshopUnlocked: boolean;
+  drilling: boolean; charging: boolean; canCharge: boolean; beamX: number | null; beamY: number | null; rescueDepot: number;
 };
 export type Snapshot = {
   version: 1; session: string; sequence: number; status: 'empty' | 'valid' | 'invalid' | 'unavailable';
@@ -42,7 +54,7 @@ function validCatalog(value: unknown): value is Catalog {
     Array.isArray(rows) && rows.length === height && rows.every(row => typeof row === 'string' && row.length === width) &&
     [value.shopX, value.furnaceX, value.lowerCavernDepth].every(Number.isInteger) &&
     Array.isArray(value.solarX) && value.solarX.every(Number.isInteger) &&
-    Array.isArray(value.materials) && Array.isArray(value.recipes) &&
+    Array.isArray(value.depots) && Array.isArray(value.orders) && Array.isArray(value.materials) && Array.isArray(value.recipes) &&
     Array.isArray(value.pickPrices) && Array.isArray(value.packPrices) && Array.isArray(value.ropePrices);
 }
 
@@ -53,7 +65,7 @@ export function readReply(message: unknown): {snapshot: Snapshot; soundEnabled: 
       !/^[a-f0-9]{32}$/.test(snapshot.session) || !Number.isSafeInteger(snapshot.sequence) ||
       !['valid', 'empty', 'invalid', 'unavailable'].includes(String(snapshot.status)) ||
       typeof snapshot.saveFailed !== 'boolean' || typeof snapshot.muted !== 'boolean' || typeof soundEnabled !== 'boolean' ||
-      (snapshot.run !== null && (!isRecord(snapshot.run) || !isRecord(snapshot.run.notice) || !goals.has(snapshot.run.goal))) ||
+      (snapshot.run !== null && (!isRecord(snapshot.run) || !isRecord(snapshot.run.notice) || !goals.has(snapshot.run.goal) || !isRecord(snapshot.run.expedition) || !Array.isArray(snapshot.run.milestones))) ||
       (snapshot.terrain !== null && (!isRecord(snapshot.terrain) || !Array.isArray(snapshot.terrain.removed) ||
         !Array.isArray(snapshot.terrain.ropes))) ||
       (snapshot.catalog !== null && !validCatalog(snapshot.catalog))) return null;

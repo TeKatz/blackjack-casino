@@ -79,7 +79,8 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
             case "tick":
                 if (mine is not null) Update(message);
                 break;
-            case "rope" or "rescue" or "mute" or "unload" or "sell" or "sell-all" or "buy" or "solar" or "smelt":
+            case "rope" or "rescue" or "rescue-surface" or "mute" or "unload" or "sell" or "sell-all" or "buy" or "solar" or "smelt"
+                or "tool" or "repair" or "workshop" or "supply":
                 if (mine is not null) Transaction(command, String(message, "item", 24), Number(message, "slot") ?? -1);
                 break;
         }
@@ -193,9 +194,11 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 state.Discovery, state.AutoRope, active.AtStation, active.Power, active.Facing,
                 active.DigX, active.DigY, active.DigProgress, active.Notice,
                 active.Grounded, active.OnRope, active.NearShop, active.NearFurnace, active.NearbySolar,
-                active.SolarUnlocked, active.FurnaceUnlocked, active.Goal, RopesUsed = state.Ropes.Count,
+                active.SolarUnlocked, active.FurnaceUnlocked, active.Goal, active.Milestones, RopesUsed = state.Ropes.Count,
+                active.Expedition, active.NearbyDepot, active.NearWorkshop, active.WorkshopUnlocked,
+                active.Drilling, active.Charging, active.CanCharge, active.BeamX, active.BeamY, active.RescueDepot,
                 PackUsed = active.PackCount, PackCapacity = DeepwellMap.Capacity(state.PackLevel),
-                RopeCapacity = DeepwellMap.RopeCapacity(state.Winch)
+                active.RopeCapacity
             };
         }
         return new
@@ -208,7 +211,7 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 DeepwellMap.Materials, DeepwellMap.Recipes, DeepwellMap.PickPrices, DeepwellMap.PackPrices,
                 DeepwellMap.RopePrices, DeepwellMap.SolarPrice, DeepwellMap.FurnacePrice, DeepwellMap.PanelPower,
                 DeepwellMap.TicksPerSecond, DeepwellMap.ShopX, DeepwellMap.FurnaceX, DeepwellMap.SolarX,
-                DeepwellMine.LowerCavernDepth
+                DeepwellMine.LowerCavernDepth, DeepwellMap.WorkshopX, DeepwellMap.Depots, DeepwellMap.Orders
             } : null
         };
     }
