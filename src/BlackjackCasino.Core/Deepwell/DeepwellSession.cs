@@ -124,9 +124,10 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
             Math.Clamp(Number(message, "vertical") ?? 0, -1, 1), Flag(message, "jump"), Flag(message, "dig"),
             x is >= 0 and < DeepwellMap.Width && y is >= 0 and < DeepwellMap.Height ? x : null,
             x is >= 0 and < DeepwellMap.Width && y is >= 0 and < DeepwellMap.Height ? y : null);
+        bool station = Flag(message, "station");
         while (tickBudget >= TickMilliseconds)
         {
-            mine!.Tick(input);
+            mine!.Tick(input, station);
             tickBudget -= TickMilliseconds;
         }
         if (saveBudget >= 2500 || mine!.Checkpoint && !saveFailed) Flush();

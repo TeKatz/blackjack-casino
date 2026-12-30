@@ -149,7 +149,7 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
       const station = activePanel.current === 'station' && !isHidden.current;
       const target = pointerDown.current ? pointer.current : null;
       post({
-        command: 'tick', paused: blocked && !station,
+        command: 'tick', paused: blocked && !station, station,
         horizontal: blocked ? 0 : Number(down('d', 'arrowright')) - Number(down('a', 'arrowleft')),
         vertical: blocked ? 0 : Number(down('s', 'arrowdown')) - Number(down('w', 'arrowup')),
         jump: !blocked && (tap.current || down(' ')),

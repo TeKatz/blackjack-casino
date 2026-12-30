@@ -104,12 +104,35 @@ public sealed class DeepwellTests
         save.Y = 53;
         save.MaxDepth = 54;
         save.Pack["slate"] = 1;
+        int oldArrival = DeepwellMap.SpawnX - 2;
+        for (int y = 0; y < 3; y++) save.Removed.Add(DeepwellMap.Cell(oldArrival, y));
         mine.Apply("rescue");
+        Repeat(mine, default, 30);
         Assert.True(mine.AtStation);
+        Assert.Equal(DeepwellMap.SpawnX, save.X);
         Assert.Equal(54, save.MaxDepth);
         Assert.Equal(1, save.Pack["slate"]);
         Assert.True(DeepwellSave.New().IsValid());
         Assert.True(save.IsValid());
+    }
+
+    [Fact]
+    public void OpenStationKeepsMinerOnSurfaceAndProcessesOre()
+    {
+        var save = DeepwellSave.New();
+        save.X = 12;
+        save.Removed.Add(DeepwellMap.Cell(save.X, 0));
+        save.Solar[0] = save.Solar[1] = true;
+        save.Furnace = true;
+        save.Job = new DeepwellJob("iron", 1);
+        var mine = new DeepwellMine(save);
+
+        mine.Tick(new(1, 1, true, true), stationOpen: true);
+        Assert.True(mine.AtStation);
+        Assert.Equal(12, save.X);
+        Assert.Equal(1, save.Warehouse["ironBar"]);
+        Repeat(mine, default, 4);
+        Assert.False(mine.AtStation);
     }
 
     [Fact]

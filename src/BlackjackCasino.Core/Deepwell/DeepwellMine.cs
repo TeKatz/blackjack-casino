@@ -42,7 +42,30 @@ public sealed class DeepwellMine(DeepwellSave save)
         return State.Removed.Contains(DeepwellMap.Cell(x, y)) ? '.' : DeepwellMap.Tile(x, y);
     }
 
-    public void Tick(DeepwellInput input)
+    public void Tick(DeepwellInput input, bool stationOpen = false)
+    {
+        if (stationOpen && AtStation)
+        {
+            ClearDig();
+            jumpHeld = false;
+        }
+        else UpdatePlayer(input);
+
+        if (State.Job is { } job && ActiveRecipe is { } recipe && Power >= recipe.Power)
+        {
+            if (job.Remaining == 1)
+            {
+                Add(State.Warehouse, recipe.Output, 1);
+                State.Job = null;
+                Checkpoint = true;
+                Report("produced", recipe.Output, 1);
+            }
+            else State.Job = job with { Remaining = job.Remaining - 1 };
+            Changed = true;
+        }
+    }
+
+    private void UpdatePlayer(DeepwellInput input)
     {
         bool jumping = input.Jump && !jumpHeld;
         jumpHeld = input.Jump;
@@ -59,18 +82,6 @@ public sealed class DeepwellMine(DeepwellSave save)
         }
 
         Move(input, jumping);
-        if (State.Job is { } job && ActiveRecipe is { } recipe && Power >= recipe.Power)
-        {
-            if (job.Remaining == 1)
-            {
-                Add(State.Warehouse, recipe.Output, 1);
-                State.Job = null;
-                Checkpoint = true;
-                Report("produced", recipe.Output, 1);
-            }
-            else State.Job = job with { Remaining = job.Remaining - 1 };
-            Changed = true;
-        }
     }
 
     private void Dig(DeepwellInput input)
@@ -191,7 +202,7 @@ public sealed class DeepwellMine(DeepwellSave save)
     {
         if (action == "rescue")
         {
-            State.X = DeepwellMap.SpawnX - 2;
+            State.X = DeepwellMap.SpawnX;
             State.Y = DeepwellMap.StartY;
             jumpSteps = 0;
             ClearDig();

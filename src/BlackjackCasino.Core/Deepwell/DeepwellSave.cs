@@ -55,6 +55,7 @@ public sealed record DeepwellSave
 
         if (Removed.Any(cell => !Inside(cell, 0) || Read(cell) == '.') ||
             Ropes.Any(cell => !Inside(cell, DeepwellMap.StartY) || !Air(cell)) ||
+            !Ropes.Contains(DeepwellMap.Cell(DeepwellMap.SpawnX, DeepwellMap.StartY)) ||
             Y >= 0 && !Air(DeepwellMap.Cell(X, Y)) ||
             Discovery != Removed.Contains(DeepwellMap.Cell(16, 52)))
             return false;

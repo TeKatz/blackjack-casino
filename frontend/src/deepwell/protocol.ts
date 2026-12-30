@@ -26,7 +26,7 @@ export type Snapshot = {
 };
 export type DeepwellCommand = {
   command: string; confirmed?: boolean; item?: string; slot?: number; horizontal?: number;
-  vertical?: number; jump?: boolean; dig?: boolean; targetX?: number; targetY?: number; paused?: boolean;
+  vertical?: number; jump?: boolean; dig?: boolean; targetX?: number; targetY?: number; paused?: boolean; station?: boolean;
 };
 
 function validCatalog(value: unknown): value is Catalog {
