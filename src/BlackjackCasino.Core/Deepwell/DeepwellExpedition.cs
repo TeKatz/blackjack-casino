@@ -38,6 +38,22 @@ public sealed record DeepwellExpedition
         _ => 0
     };
 
+    internal DeepwellExpedition Upgrade(string order) => order switch
+    {
+        "heart" => this with { HeartBound = true },
+        "range" => this with { Range = Range + 1 },
+        "battery" => this with { Battery = Battery + 1 },
+        "efficiency" => this with { Efficiency = Efficiency + 1 },
+        "speed" => this with { Speed = Speed + 1 },
+        _ => this
+    };
+
+    internal int Measure(string order) => order switch
+    {
+        "range" => Reach, "battery" => Capacity, "efficiency" => Drain, "speed" => Work,
+        _ => 0
+    };
+
     internal bool IsValid(DeepwellSave save) =>
         Visited is >= 0 and <= 3 && Restored is >= 0 and <= 3 && (Restored & Visited) == Restored
         && Range is >= 0 and <= 2 && Battery is >= 0 and <= 2 && Efficiency is >= 0 and <= 2 && Speed is >= 0 and <= 2

@@ -30,3 +30,7 @@ The six additional sheets come from the project’s original `Deepwell_Art_Pack_
 | `miner-drill.png` | Drill poses, four battery frames, laser and impact textures |
 | `vegetation-atmosphere.png` | Reactive grass, flowers, tree crowns and mountain mist |
 | `deep-stations.png` | Ruined and restored depots, workshop, charging pylons and components |
+
+## Equipment and component illustrations
+
+`equipment.png` contains twelve original transparent hand-painted item illustrations generated with the built-in OpenAI ImageGen tool for this update, then isolated on alpha and packed into a 704 × 528 atlas. The prompt requested rustic brass, wood and canvas with warm amber lighting, distinctly shaped power cell, battery rack, regulator, emitter, lens, drill, core, survey beacon, pickaxe, backpack, winch and chest. Existing material and scene illustrations continue to come from the supplied original art pack.

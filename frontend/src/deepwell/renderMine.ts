@@ -205,6 +205,7 @@ export class MineRenderer {
     if (prior?.facing !== run.facing || prior?.digProgress !== run.digProgress ||
         prior?.digX !== run.digX || prior?.digY !== run.digY || prior?.furnace !== run.furnace ||
         prior?.power !== run.power || prior?.job?.recipe !== run.job?.recipe ||
+        prior?.smelterStorageBlocked !== run.smelterStorageBlocked ||
         prior?.expedition !== run.expedition && (prior?.expedition.energy !== run.expedition.energy ||
           prior?.expedition.equipped !== run.expedition.equipped || prior?.expedition.restored !== run.expedition.restored)
         || prior?.charging !== run.charging || prior?.drilling !== run.drilling ||
@@ -503,7 +504,7 @@ export class MineRenderer {
     targets.forEach((id, index) => {
       const site = this.sites.get(id)!;
       const installed = id === 'shop' || (id === 'furnace' ? run.furnace : run.solar[id] !== null);
-      const live = id === 'shop' || (id === 'furnace' ? run.furnace && run.job && run.job.remaining > 0
+      const live = id === 'shop' || (id === 'furnace' ? run.furnace && run.job && !run.smelterStorageBlocked
         && run.power >= (this.catalog.recipes.find(recipe => recipe.id === run.job?.recipe)?.power ?? 0) : run.solar[id] === true);
       site.visible = id === 'shop' || installed;
       site.tint = this.isNearby(id, run) ? 0xffe6bb : live ? 0xffffff : 0x9c9b98;

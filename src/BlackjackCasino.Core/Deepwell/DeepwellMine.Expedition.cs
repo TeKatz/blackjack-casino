@@ -11,8 +11,8 @@ public sealed partial class DeepwellMine
     public bool NearWorkshop => WorkshopUnlocked && (Near(DeepwellMap.WorkshopX, 1) || HasDepotService);
     public bool CanCharge => (Near(DeepwellMap.SpawnX, 4) && Power - PowerDraw >= DeepwellMap.PanelPower)
         || Enumerable.Range(0, DeepwellMap.Depots.Count).Any(slot =>
-            Expedition.HasRestored(slot) && Distance(DeepwellMap.Depots[slot]) <= 7);
-    private int PowerDraw => ActiveRecipe is { } recipe && Power >= recipe.Power ? recipe.Power : 0;
+            Expedition.HasRestored(slot) && Distance(DeepwellMap.Depots[slot]) <= 10);
+    private int PowerDraw => !SmelterStorageBlocked && ActiveRecipe is { } recipe && Power >= recipe.Power ? recipe.Power : 0;
     public bool Drilling { get; private set; }
     public bool Charging { get; private set; }
     public int? BeamX { get; private set; }
@@ -90,10 +90,9 @@ public sealed partial class DeepwellMine
         if (!WorkshopUnlocked || item is not ("copper" or "iron")) { Report("locked"); return; }
         int price = item == "copper" ? 13 : 20;
         if (State.Credits < price) { Report("short-funds", item, price - State.Credits); return; }
-        if (State.Warehouse.GetValueOrDefault(item) >= DeepwellMap.Width * DeepwellMap.Height)
-        { Report("stock-full", item); return; }
+        if (PackCount >= DeepwellMap.Capacity(State.PackLevel)) { Report("pack-full", item); return; }
         State.Credits -= price;
-        Add(State.Warehouse, item, 1);
+        Add(State.Pack, item, 1);
         Commit("bought", item, price);
     }
 
@@ -106,11 +105,11 @@ public sealed partial class DeepwellMine
             "drill" => !Expedition.Drill,
             "heart" => Expedition.Drill && State.Discovery && !Expedition.HeartBound,
             "survey" => Expedition.Relic && Expedition.HasRestored(1) && !Expedition.Calibrated,
-            "wire" or "cell" => State.Warehouse.GetValueOrDefault(order.Id) < DeepwellMap.Width * DeepwellMap.Height,
+            "wire" or "cell" => true,
             _ => Expedition.Drill && Expedition.Level(order.Id) < order.Levels
         };
         if (!available) { Report("locked", item); return; }
-        if (!TrySpend(order.Cost)) return;
+        if (!CanFabricateIntoStorage(order) || !TrySpend(order.Cost)) return;
 
         var expedition = Expedition;
         State.Expedition = order.Id switch
@@ -118,13 +117,8 @@ public sealed partial class DeepwellMine
             "wire" => expedition with { WoundWire = true },
             "cell" => expedition with { BuiltCell = true },
             "drill" => expedition with { Drill = true, Equipped = true },
-            "heart" => expedition with { HeartBound = true },
             "survey" => expedition with { Calibrated = true },
-            "range" => expedition with { Range = expedition.Range + 1 },
-            "battery" => expedition with { Battery = expedition.Battery + 1 },
-            "efficiency" => expedition with { Efficiency = expedition.Efficiency + 1 },
-            "speed" => expedition with { Speed = expedition.Speed + 1 },
-            _ => expedition
+            _ => expedition.Upgrade(order.Id)
         };
         if (order.Id is "wire" or "cell") Add(State.Warehouse, order.Id, 1);
         Commit("fabricated", order.Id);

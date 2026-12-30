@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "areas": ["deepwell"],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Shared crafting storage in Deepwell",
+      "titleDe": "Gemeinsames Werkstofflager in Deepwell",
+      "description": "Store ingots and crafted parts at the trading post or repaired depots, buy more slots, and compare exact upgrade benefits before crafting.",
+      "descriptionDe": "Lagere Barren und gefertigte Teile im Handelshaus oder in reparierten Stationen ein, kaufe Lagerplätze dazu und vergleiche die genauen Upgrade-Werte vor dem Bau."
+    },
+    {
+      "category": "improvement",
+      "title": "A clearer expedition interface",
+      "titleDe": "Mehr Übersicht auf der Expedition",
+      "description": "Set your own keys, follow the illustrated expedition journal and control the winch and drill from the new HUD. Both depots sit in side chambers with open routes past them.",
+      "descriptionDe": "Belege die Steuerung selbst, folge dem bebilderten Expeditionsjournal und bediene Winde und Bohrer im HUD. Beide Stationen liegen jetzt in Seitenkammern neben dem freien Schacht."
+    }
+  ]
+}

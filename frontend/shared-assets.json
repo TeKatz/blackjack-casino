@@ -1,5 +1,9 @@
 [
   {
+    "source": "src/BlackjackCasino.Assets/Deepwell/equipment.png",
+    "target": "frontend/public/deepwell/art/equipment.png"
+  },
+  {
     "source": "src/BlackjackCasino.Assets/Deepwell/bird-flight.png",
     "target": "frontend/public/deepwell/art/bird-flight.png"
   },

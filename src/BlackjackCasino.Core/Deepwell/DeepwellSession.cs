@@ -19,6 +19,8 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
     private bool paused;
     private bool jumpPending;
     private int sentTerrain = -1;
+    private Dictionary<string, string> controls = DeepwellControls.Defaults();
+    private string? controlsNotice;
 
     public object? Handle(JsonElement message)
     {
@@ -31,6 +33,8 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 mine = null;
                 ReadMenu();
             }
+            controls = store.ReadControls();
+            controlsNotice = null;
             token = Guid.NewGuid().ToString("N");
             sequence = 0;
             sentTerrain = -1;
@@ -76,12 +80,16 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 }
                 else if (existing.Status == DeepwellLoadStatus.Empty) muted = !muted;
                 break;
+            case "bind":
+            case "reset-controls":
+                ChangeControls(command, String(message, "item", 24), String(message, "key", 12));
+                break;
             case "tick":
                 if (mine is not null) Update(message);
                 break;
-            case "rope" or "rescue" or "rescue-surface" or "mute" or "unload" or "sell" or "sell-all" or "buy" or "solar" or "smelt"
+            case "rope" or "rescue" or "rescue-surface" or "mute" or "store" or "withdraw" or "sell" or "sell-stock" or "sell-all" or "buy" or "solar" or "smelt"
                 or "tool" or "repair" or "workshop" or "supply":
-                if (mine is not null) Transaction(command, String(message, "item", 24), Number(message, "slot") ?? -1);
+                if (mine is not null) Transaction(command, String(message, "item", 24), Number(message, "slot") ?? -1, Math.Clamp(Number(message, "amount") ?? 1, 0, 4096));
                 break;
         }
         return Snapshot();
@@ -139,13 +147,35 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
         if (saveBudget >= 2500 || mine!.Checkpoint && !saveFailed) Flush();
     }
 
-    private void Transaction(string action, string? item, int slot)
+    private void ChangeControls(string command, string? action, string? key)
+    {
+        var updated = DeepwellControls.Defaults();
+        if (command == "bind")
+        {
+            if (action is null || !controls.ContainsKey(action) || key is null || !DeepwellControls.IsKey(key))
+            { controlsNotice = "invalid-key"; return; }
+            if (controls.Any(pair => pair.Key != action && pair.Value == key))
+            { controlsNotice = "key-conflict"; return; }
+            updated = new(controls) { [action] = key };
+        }
+
+        try
+        {
+            store.WriteControls(updated);
+            controls = updated;
+            controlsNotice = "keys-saved";
+        }
+        catch (IOException) { controlsNotice = "keys-write-failed"; }
+        catch (UnauthorizedAccessException) { controlsNotice = "keys-write-failed"; }
+    }
+
+    private void Transaction(string action, string? item, int slot, int amount)
     {
         var active = mine!;
         if (!Flush()) return;
         var prior = active.State.Copy();
         int revision = active.TerrainRevision;
-        active.Apply(action, item, slot);
+        active.Apply(action, item, slot, amount);
         if (active.Changed && !Flush())
         {
             active.Restore(prior, revision, changed: false, checkpoint: false);
@@ -190,7 +220,7 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
             run = new
             {
                 state.X, state.Y, state.MaxDepth, state.Credits, state.Pick, state.PackLevel,
-                state.Winch, state.Pack, state.Warehouse, state.Solar, state.Furnace, state.Job,
+                state.Winch, state.StorageLevel, active.StorageUsed, active.StorageCapacity, active.SmelterStorageBlocked, state.Pack, state.Warehouse, state.Solar, state.Furnace, state.Job,
                 state.Discovery, state.AutoRope, active.AtStation, active.Power, active.Facing,
                 active.DigX, active.DigY, active.DigProgress, active.Notice,
                 active.Grounded, active.OnRope, active.NearShop, active.NearFurnace, active.NearbySolar,
@@ -198,23 +228,41 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 active.Expedition, active.NearbyDepot, active.NearWorkshop, active.WorkshopUnlocked,
                 active.Drilling, active.Charging, active.CanCharge, active.BeamX, active.BeamY, active.RescueDepot,
                 PackUsed = active.PackCount, PackCapacity = DeepwellMap.Capacity(state.PackLevel),
-                active.RopeCapacity
+                active.RopeCapacity,
+                UpgradeStats = new
+                {
+                    Pick = Preview(state.Pick, DeepwellMap.PickPrices.Count, DeepwellMap.PickStrength),
+                    Pack = Preview(state.PackLevel, DeepwellMap.PackPrices.Count, DeepwellMap.Capacity),
+                    Winch = Preview(state.Winch, DeepwellMap.RopePrices.Count,
+                        level => DeepwellMap.RopeCapacity(level) + active.Expedition.RopeBonus),
+                    Storage = Preview(state.StorageLevel, DeepwellMap.StoragePrices.Count, DeepwellMap.StorageCapacity),
+                    Range = ToolPreview(active.Expedition, "range"),
+                    Battery = ToolPreview(active.Expedition, "battery"),
+                    Efficiency = ToolPreview(active.Expedition, "efficiency"),
+                    Speed = ToolPreview(active.Expedition, "speed")
+                }
             };
         }
         return new
         {
             Version = 1, Session = token, Sequence = sequence, Status = status.ToString().ToLowerInvariant(),
-            Muted = muted, SaveFailed = saveFailed, Run = run, Terrain = terrain,
+            Muted = muted, SaveFailed = saveFailed, Controls = controls, ControlsNotice = controlsNotice, Run = run, Terrain = terrain,
             Catalog = includeMap ? new
             {
                 DeepwellMap.Id, DeepwellMap.Rows, DeepwellMap.Width, DeepwellMap.Height, DeepwellMap.Surface,
                 DeepwellMap.Materials, DeepwellMap.Recipes, DeepwellMap.PickPrices, DeepwellMap.PackPrices,
-                DeepwellMap.RopePrices, DeepwellMap.SolarPrice, DeepwellMap.FurnacePrice, DeepwellMap.PanelPower,
+                DeepwellMap.RopePrices, DeepwellMap.StoragePrices, DeepwellMap.SolarPrice, DeepwellMap.FurnacePrice, DeepwellMap.PanelPower,
                 DeepwellMap.TicksPerSecond, DeepwellMap.ShopX, DeepwellMap.FurnaceX, DeepwellMap.SolarX,
                 DeepwellMine.LowerCavernDepth, DeepwellMap.WorkshopX, DeepwellMap.Depots, DeepwellMap.Orders
             } : null
         };
     }
+
+    private static int[] Preview(int level, int max, Func<int, int> measure) =>
+        [measure(level), measure(Math.Min(level + 1, max))];
+
+    private static int[] ToolPreview(DeepwellExpedition state, string order) =>
+        [state.Measure(order), (state.Level(order) < 2 ? state.Upgrade(order) : state).Measure(order)];
 
     private static int? Number(JsonElement source, string key) =>
         source.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number &&

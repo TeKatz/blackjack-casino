@@ -62,7 +62,6 @@ public sealed class DeepwellTests
             save.X = DeepwellMap.ShopX;
             save.Pack[ore] = 3;
             var mine = new DeepwellMine(save);
-            mine.Apply("unload");
             mine.Apply("buy", "solar", 0);
             mine.Apply("buy", "furnace");
             mine.Apply("smelt", ore);
@@ -70,7 +69,7 @@ public sealed class DeepwellTests
             Assert.Null(save.Job);
             Walk(mine, DeepwellMap.FurnaceX);
             mine.Apply("smelt", ore);
-            Assert.Equal(1, save.Warehouse[ore]);
+            Assert.Equal(1, save.Pack[ore]);
             var recipe = DeepwellMap.Recipes.Single(recipe => recipe.Input == ore);
             Repeat(mine, default, recipe.Ticks * 2);
             Assert.Equal(recipe.Ticks, save.Job?.Remaining);
@@ -90,13 +89,13 @@ public sealed class DeepwellTests
             Assert.Null(loaded.Job);
             Assert.Equal(1, loaded.Warehouse[ingot]);
             Walk(resumed, DeepwellMap.ShopX);
-            resumed.Apply("sell", ingot);
+            resumed.Apply("sell-stock", ingot);
             Assert.Equal("depth", resumed.Goal);
             int credits = 200 - DeepwellMap.SolarPrice * 2 - DeepwellMap.FurnacePrice + price;
             Assert.Equal(credits, loaded.Credits);
-            resumed.Apply("sell", ingot);
+            resumed.Apply("sell-stock", ingot);
             Assert.Equal(credits, loaded.Credits);
-            Assert.Equal(1, loaded.Warehouse[ore]);
+            Assert.Equal(1, loaded.Pack[ore]);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
     }
@@ -264,7 +263,7 @@ public sealed class DeepwellTests
             var store = new DeepwellStore(directory);
             store.Write(old);
             var save = Assert.IsType<DeepwellSave>(store.Load().Save);
-            Assert.Equal(3, save.Version);
+            Assert.Equal(4, save.Version);
             Assert.Equal(old.Credits, save.Credits);
             Assert.Equal(old.Removed.Count(cell => DeepwellMap.Position(cell).Y > 0), save.Removed.Count);
             Assert.True(save.Furnace);
@@ -299,7 +298,7 @@ public sealed class DeepwellTests
             var store = new DeepwellStore(directory);
             store.Write(old);
             var save = Assert.IsType<DeepwellSave>(store.Load().Save);
-            Assert.Equal(3, save.Version);
+            Assert.Equal(4, save.Version);
             Assert.Equal(-1, save.Y);
             Assert.DoesNotContain(scar, save.Removed);
             Assert.DoesNotContain(scar, save.Ropes);
@@ -323,8 +322,8 @@ public sealed class DeepwellTests
         try
         {
             var save = DeepwellSave.New();
-            save.X = 14;
-            save.Y = 53;
+            save.X = DeepwellMap.Depots[0].X;
+            save.Y = DeepwellMap.Depots[0].Y;
             save.MaxDepth = 54;
             save.Discovery = true;
             save.Removed.UnionWith([DeepwellMap.Cell(16, 52), DeepwellMap.Cell(16, 55)]);
@@ -390,7 +389,7 @@ public sealed class DeepwellTests
             Repeat(mine, new(0, 0, false, true, 17, 64), 16);
             Assert.Equal(3, save.Pack["basalt"]);
             for (int tick = 0; save.Y < 83 && tick < 100; tick++) mine.Tick(new(0, 1, false, false));
-            Walk(mine, 22);
+            Walk(mine, DeepwellMap.Depots[1].X);
             mine.Apply("repair", slot: 1);
             Assert.True(mine.Expedition.HasRestored(1));
             Assert.DoesNotContain("basalt", save.Pack);
@@ -451,6 +450,134 @@ public sealed class DeepwellTests
         Repeat(mine, default, 20);
         Assert.False(mine.Charging);
         Assert.Equal(6, mine.Expedition.Energy);
+    }
+
+    [Fact]
+    public void CraftingStoragePreservesRecipesAndCountsBackpackAndWarehouseExactlyOnce()
+    {
+        var save = DeepwellSave.New();
+        save.X = DeepwellMap.ShopX;
+        save.Pack["stone"] = 1;
+        save.Pack["ironBar"] = 2;
+        save.Warehouse["copperBar"] = 12;
+        save.Credits = 45;
+        save.Furnace = true;
+        save.Solar[0] = save.Solar[1] = true;
+        save.Job = new("iron", 1);
+        save.Progress = new(true, true, true);
+        var mine = new DeepwellMine(save);
+        mine.Apply("store", "stone");
+        Assert.Equal("processed-only", mine.Notice.Code);
+        mine.Apply("store", "ironBar", amount: 2);
+        Assert.Equal("storage-full", mine.Notice.Code);
+        Assert.Equal(2, save.Pack["ironBar"]);
+        mine.Tick(default);
+        Assert.True(mine.SmelterStorageBlocked);
+        Assert.Equal(1, save.Job?.Remaining);
+
+        Walk(mine, DeepwellMap.WorkshopX);
+        mine.Apply("workshop", "wire");
+        Assert.Equal(12, mine.StorageUsed);
+        mine.Apply("workshop", "cell");
+        Assert.Equal(1, save.Pack["ironBar"]);
+        Assert.Equal(1, save.Warehouse["cell"]);
+        Assert.DoesNotContain("wire", save.Warehouse);
+        Assert.Equal(12, mine.StorageUsed);
+        Walk(mine, DeepwellMap.ShopX);
+        mine.Apply("buy", "storage");
+        Assert.Equal(24, mine.StorageCapacity);
+        mine.Tick(default);
+        Assert.Null(save.Job);
+        Assert.Equal(1, save.Warehouse["ironBar"]);
+        mine.Apply("store", "ironBar", amount: 10);
+        Assert.DoesNotContain("ironBar", save.Pack);
+        mine.Apply("withdraw", "ironBar", amount: 2);
+        Assert.Equal(2, save.Pack["ironBar"]);
+        Assert.DoesNotContain("ironBar", save.Warehouse);
+        mine.Apply("sell-all");
+        Assert.Empty(save.Pack);
+        Assert.Equal(11, save.Warehouse["copperBar"]);
+        mine.Apply("sell-stock", "copperBar");
+        Assert.Equal(10, save.Warehouse["copperBar"]);
+        Assert.Equal(108, save.Credits);
+        Assert.True(save.IsValid());
+    }
+
+    [Fact]
+    public void V3SideRoomMigrationRetainsRepairsTunnelsAndOverCapacityStock()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var old = DeepwellSave.New() with {Version = 3};
+            old.X = 14;
+            old.Y = 53;
+            old.MaxDepth = 85;
+            old.Warehouse["stone"] = 9;
+            old.Warehouse["wire"] = 15;
+            old.Pack["copper"] = 2;
+            old.Expedition = new() {Visited = 3, Restored = 3, Walked = true, UsedWinch = true};
+            int alcove = DeepwellMap.Cell(8,53);
+            int shaft = DeepwellMap.Cell(16,55);
+            old.Removed.UnionWith([alcove,shaft]);
+            old.Ropes.UnionWith([alcove,shaft]);
+            var store = new DeepwellStore(directory);
+            store.Write(old);
+            var save = Assert.IsType<DeepwellSave>(store.Load().Save);
+            Assert.Equal(old.Expedition, save.Expedition);
+            Assert.Equal((14,53), (save.X,save.Y));
+            Assert.Equal(9, save.Warehouse["stone"]);
+            Assert.Equal(15, save.Warehouse["wire"]);
+            Assert.Equal(2, save.Pack["copper"]);
+            Assert.Equal(15, new DeepwellMine(save).StorageUsed);
+            Assert.DoesNotContain(alcove, save.Removed);
+            Assert.Contains(shaft, save.Removed);
+            Assert.Contains(alcove, save.Ropes);
+            Assert.Contains(shaft, save.Ropes);
+            Assert.True(save.IsValid());
+            var mine = new DeepwellMine(save);
+            Walk(mine, DeepwellMap.Depots[0].X);
+            int platform = mine.State.Y;
+            int beneath = DeepwellMap.Cell(mine.State.X, platform + 1);
+            mine.State.Removed.Add(beneath);
+            Repeat(mine, default, 10);
+            Assert.Equal(platform, mine.State.Y);
+            Assert.True(mine.Grounded);
+            Walk(mine, 16);
+            Assert.False(DeepwellMap.HasDepotPlatform(16, 53));
+            Assert.False(DeepwellMap.HasDepotPlatform(20, 83));
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public void KeyBindingsRejectConflictsSurviveNewGameAndStayProfileLocal()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+            var session = new DeepwellSession(Path.Combine(directory,"first"));
+            var opened = Reply(session,new {version = 1, command = "open"});
+            var token = opened.GetProperty("session").GetString();
+            JsonElement Bind(int sequence,string key) =>
+                Reply(session,new {version = 1, session = token, sequence, command = "bind", item = "winch", key});
+            Assert.Equal("key-conflict", Bind(1,"a").GetProperty("controlsNotice").GetString());
+            Assert.Equal("invalid-key", Bind(2,"tab").GetProperty("controlsNotice").GetString());
+            Assert.Equal("v", Bind(3,"v").GetProperty("controls").GetProperty("winch").GetString());
+            var fresh = Reply(session,new {version = 1, session = token, sequence = 4, command = "new"});
+            Assert.Equal("v", fresh.GetProperty("controls").GetProperty("winch").GetString());
+            var reopened = Reply(new DeepwellSession(Path.Combine(directory,"first")),new {version = 1,command = "open"});
+            Assert.Equal("v", reopened.GetProperty("controls").GetProperty("winch").GetString());
+            var other = Reply(new DeepwellSession(Path.Combine(directory,"second")),new {version = 1,command = "open"});
+            Assert.Equal("r", other.GetProperty("controls").GetProperty("winch").GetString());
+            var reset = Reply(session,new {version = 1, session = token, sequence = 5, command = "reset-controls"});
+            Assert.Equal("r", reset.GetProperty("controls").GetProperty("winch").GetString());
+
+            JsonElement Reply(DeepwellSession target, object request) =>
+                JsonSerializer.SerializeToElement(target.Handle(JsonSerializer.SerializeToElement(request)),options);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
     }
 
     [Fact]

@@ -10,11 +10,45 @@ const labels: Record<string, [string, string]> = {
   soil: ['Earth', 'Erde'], stone: ['Stone', 'Gestein'], slate: ['Slate', 'Schiefer'],
   coal: ['Coal', 'Kohle'], copper: ['Copper ore', 'Kupfererz'], iron: ['Iron ore', 'Eisenerz'],
   copperBar: ['Copper ingot', 'Kupferbarren'], ironBar: ['Iron ingot', 'Eisenbarren'],
+  storage: ['Crafting storage','Werkstofflager'],
   pick: ['Pickaxe', 'Spitzhacke'], pack: ['Backpack', 'Rucksack'], winch: ['Winch', 'Seilwinde'],
   solar: ['Solar panel', 'Solarmodul'], furnace: ['Smelter', 'Schmelzofen'],
 };
 export function itemName(id: string | null, language: Language) {
   return id === null ? '' : labels[id]?.[language === 'de' ? 1 : 0] ?? id;
+}
+
+const purposes: Record<string, [string,string]> = {
+  pick: ['Break surface and slate rock faster.','Bricht oberflächennahes Gestein und Schiefer schneller.'],
+  pack: ['Carry more mined resources and components.','Trage mehr Rohstoffe und Bauteile.'],
+  winch: ['Extend shafts with more deployable rope.','Erschließe tiefere Schächte mit mehr auslegbarem Seil.'],
+  storage: ['Hold more bars and components between trips.','Lagere mehr Barren und Teile zwischen Touren.'],
+  soil: ['Common spoil. Sell it to fund your first equipment.','Häufiger Abraum für den ersten Verkauf.'],
+  stone: ['Braces the first supply station.','Stützt die erste Versorgungsstation beim Wiederaufbau.'],
+  slate: ['Trade this rock from the old galleries.','Handelsgestein aus den alten Stollen.'],
+  coal: ['Trade this seam material for supplies.','Verkaufe Kohle für neue Vorräte.'],
+  copper: ['Smelt two ore into one copper ingot.','Schmilzt paarweise zu Kupferbarren.'],
+  iron: ['Smelt two ore into one iron ingot.','Schmilzt paarweise zu Eisenbarren.'],
+  copperBar: ['Build windings, focus lenses and the first station.','Für Wicklungen, Fokuslinsen und die erste Station.'],
+  ironBar: ['Build the laser drill, power cells and station repairs.','Für Laserbohrer, Akkuzellen und Stationsreparaturen.'],
+  wire: ['Connects the cell, drill, repairs and beacon.','Verbindet Akkuzelle, Bohrer, Stationen und Bake.'],
+  cell: ['Powers a new drill or expands its battery rack.','Versorgt einen neuen Bohrer oder erweitert sein Akkufach.'],
+  basalt: ['Rebuilds the lower supply station.','Für den Wiederaufbau der Tiefenstation.'],
+  granite: ['Deep rock with a higher raw trade value.','Tiefengestein mit höherem Rohstoffwert.'],
+  obsidian: ['Hard rock to trade from the violet galleries.','Hartes Handelsgestein aus den violetten Stollen.'],
+  bedrock: ['Dense, valuable rock from the deepest shafts.','Dichtes, wertvolles Gestein aus den tiefsten Schächten.'],
+  jade: ['Calibrates pulse regulators and faster emitters.','Für Pulsregler und schnellere Emitter.'],
+  violet: ['Calibrates the survey beacon.','Zur Kalibrierung der Vermessungsbake.'],
+  drill: ['Cuts hard rock and crystals on stored charge.','Schneidet Hartgestein und Kristalle mit Akkuladung.'],
+  heart: ['Binds the unique find to your drill.','Verbindet den einmaligen Fund mit deinem Bohrer.'],
+  range: ['Focuses the beam on more distant rock.','Bündelt den Strahl auf weiter entfernten Fels.'],
+  battery: ['Adds a bank of cells for longer trips.','Erweitert den Akku für längere Ausflüge.'],
+  efficiency: ['Reduces charge used per drilling tick.','Senkt den Verbrauch pro Bohrtakt.'],
+  speed: ['Removes more rock per drilling tick.','Trägt pro Bohrtakt mehr Gestein ab.'],
+  survey: ['Finishes the lower expedition using the violet relic.','Schließt die Tiefenexpedition mit dem violetten Relikt ab.'],
+};
+export function itemPurpose(id: string, language: Language) {
+  return purposes[id]?.[language === 'de' ? 1 : 0] ?? '';
 }
 
 export function noticeText(notice: Notice, language: Language) {
@@ -31,7 +65,6 @@ export function noticeText(notice: Notice, language: Language) {
     discovered: ['You found the Lantern Heart.', 'Du hast das Laternenherz gefunden.'],
     sold: [`Sale complete · +${n} dw`, `Verkauf abgeschlossen · +${n} dw`],
     bought: [`${name} installed · −${n} dw`, `${name} installiert · −${n} dw`],
-    unloaded: ['Backpack moved to warehouse.', 'Rucksack ins Lager entladen.'],
     started: [`Furnace loaded with ${n} × ${name}.`, `Ofen mit ${n} × ${name} beladen.`],
     produced: [`+1 ${name} in the warehouse.`, `+1 ${name} im Lager.`],
     'solar-on': ['Panel connected to the grid.', 'Modul ans Stromnetz angeschlossen.'],
@@ -52,6 +85,11 @@ export function noticeText(notice: Notice, language: Language) {
     fabricated: [`${name} built.`, `${name} gebaut.`],
     'relic-found': ['Violet survey relic recovered.', 'Violettes Vermessungsrelikt geborgen.'],
     'rescued-depot': ['Returned to the restored supply station with your cargo.', 'Mit deiner Fracht zur reparierten Versorgungsstation zurückgekehrt.'],
+    'storage-full': ['Crafting storage is full.', 'Das Werkstofflager ist voll.'],
+    'processed-only': ['Only ingots and crafted parts can be stored.', 'Nur Barren und gefertigte Teile können eingelagert werden.'],
+    'nothing-to-transfer': ['No units available to transfer.', 'Keine Stücke zum Umlagern verfügbar.'],
+    stored: [`${n} × ${name} deposited.`, `${n} × ${name} eingelagert.`],
+    withdrawn: [`${n} × ${name} moved to the backpack.`, `${n} × ${name} in den Rucksack entnommen.`],
     'stock-full': ['Warehouse space for this item is full.', 'Das Lager ist für dieses Material voll.'],
     'near-shop': ['Walk up to the trading post to trade or buy.', 'Geh zum Handelshaus, um zu verkaufen oder zu kaufen.'],
     'near-furnace': ['Walk up to the installed smelter.', 'Geh zum installierten Schmelzofen.'],
@@ -59,7 +97,6 @@ export function noticeText(notice: Notice, language: Language) {
     locked: ['Follow the current journal goal to unlock this installation.', 'Folge dem aktuellen Journalziel, um die Anlage freizuschalten.'],
     'station-only': ['Return to the surface to use the station.', 'Kehre für die Station an die Oberfläche zurück.'],
     'nothing-to-sell': ['There is no stock to sell.', 'Es gibt keinen Bestand zum Verkaufen.'],
-    'nothing-to-unload': ['Your backpack is empty.', 'Dein Rucksack ist leer.'],
     'invalid-slot': ['Choose a panel already installed in that bay.', 'Wähle ein installiertes Modul.'],
     unavailable: ['That upgrade or bay is already occupied.', 'Dieses Upgrade oder dieser Platz ist bereits belegt.'],
     busy: ['The smelter already has a batch.', 'Im Schmelzofen liegt bereits eine Charge.'],

@@ -45,8 +45,8 @@ public static class DeepwellMap
 
     public static IReadOnlyList<DeepwellDepot> Depots { get; } = Array.AsReadOnly<DeepwellDepot>(
     [
-        new(14, 53, Cost(new("stone", 8), new("copperBar", 1), new("ironBar", 1))),
-        new(22, 83, Cost(new("basalt", 3), new("wire", 1), new("ironBar", 1)))
+        new(10, 53, Cost(new("stone", 8), new("copperBar", 1), new("ironBar", 1))),
+        new(27, 83, Cost(new("basalt", 3), new("wire", 1), new("ironBar", 1)))
     ]);
 
     public static IReadOnlyList<DeepwellWorkshopOrder> Orders { get; } = Array.AsReadOnly<DeepwellWorkshopOrder>(
@@ -69,16 +69,28 @@ public static class DeepwellMap
     public static IReadOnlyList<int> PickPrices { get; } = Array.AsReadOnly(new[] { 24, 78, 162 });
     public static IReadOnlyList<int> PackPrices { get; } = Array.AsReadOnly(new[] { 36, 105, 198 });
     public static IReadOnlyList<int> RopePrices { get; } = Array.AsReadOnly(new[] { 32, 90, 175 });
+    public static IReadOnlyList<int> StoragePrices { get; } = Array.AsReadOnly(new[] { 45, 110, 210 });
+    public static int StorageCapacity(int level) => 12 + 12 * level;
+    public static bool IsProcessed(string item) => item is "copperBar" or "ironBar" or "wire" or "cell";
+
+    // Platforms are independent of rock. A miner can descend from them on a
+    // rope if the existing tunnel below is open. They never cross either shaft.
+    public static bool HasDepotPlatform(int x, int y) =>
+        Depots.Any(depot => y == depot.Y && Math.Abs(x - depot.X) <= 1);
+
+    public static int PickStrength(int level) => 4 + level * 2;
     public static int Capacity(int level) => 10 + 5 * level;
     public static int RopeCapacity(int level) => 17 + 19 * level;
-    public static IReadOnlyList<string> Rows { get; } = Array.AsReadOnly(Build());
+    private static IReadOnlyList<string> LegacyRows { get; } = Array.AsReadOnly(Build(alcoves: false));
+    public static IReadOnlyList<string> Rows { get; } = Array.AsReadOnly(Build(alcoves: true));
+    internal static char LegacyTile(int x, int y) => y < 0 ? '.' : LegacyRows[y][x];
 
     public static int Cell(int x, int y) => (y - StartY) * Width + x;
     public static (int X, int Y) Position(int cell) => (cell % Width, cell / Width + StartY);
     public static char Tile(int x, int y) => y < 0 ? '.' : Rows[y][x];
     public static DeepwellMaterial? Material(char tile) => Materials.FirstOrDefault(m => m.Tile == tile);
 
-    private static string[] Build()
+    private static string[] Build(bool alcoves)
     {
         var rock = new char[Height][];
         for (int y = 0; y < Height; y++)
@@ -105,8 +117,7 @@ public static class DeepwellMap
         for (int y = 0; y < 3; y++) rock[y][SpawnX] = '.';
         rock[52][16] = '*';
 
-        // The original 56 rows are byte-for-byte stable. The fault, galleries and baffles below
-        // are authored. The first drill can follow the fault on one charge.
+        // The deep fault, galleries and baffles use stable authored coordinates.
         Lens(10, 63, 4, 2, 'j'); Lens(22, 71, 4, 3, 'j'); Lens(25, 77, 4, 2, 'i');
         Lens(7, 91, 5, 3, 'j'); Lens(24, 92, 5, 4, 'v'); Lens(12, 103, 4, 3, 'v');
         Lens(24, 110, 4, 2, 'v'); Lens(11, 111, 4, 2, '.');
@@ -120,6 +131,13 @@ public static class DeepwellMap
         for (int y = 97; y <= 101; y++)
             for (int x = 19; x <= 23; x++) rock[y][x] = x == 23 && y == 101 ? 'v' : '.';
         for (int x = 19; x <= 23; x++) rock[110][x] = '.';
+        if (alcoves)
+        {
+            for (int y = 51; y <= 53; y++)
+                for (int x = 7; x <= 15; x++) rock[y][x] = '.';
+            for (int y = 80; y <= 83; y++)
+                for (int x = 24; x <= 30; x++) rock[y][x] = '.';
+        }
         rock[RelicY][RelicX] = '!';
         return rock.Select(row => new string(row)).ToArray();
 

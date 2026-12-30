@@ -79,6 +79,13 @@ export class ExpeditionScene {
     this.workshop = this.sprite(this.restored,(catalog.workshopX + .5) * MINE_CELL,0,86,this.stations);
     this.pylon = this.sprite(charger,17.1 * MINE_CELL,0,67,this.stations);
     for (const depot of catalog.depots) {
+      const x = (depot.x - 1) * MINE_CELL;
+      const y = (depot.y + 1) * MINE_CELL;
+      const deck = new Graphics().roundRect(x + 1,y - 2,3 * MINE_CELL - 2,7,2).fill(0x4d3b2b)
+        .moveTo(x + 3,y - 1).lineTo(x + 3 * MINE_CELL - 3,y - 1).stroke({color:0x8a6e4f,width:1});
+      for (const offset of [10,38,74,106,134])
+        deck.circle(x + offset,y + 1.5,1).fill(0x28211b);
+      this.stations.addChild(deck);
       this.depotSprites.push(this.sprite(this.ruined,(depot.x + .5) * MINE_CELL,(depot.y + 1) * MINE_CELL,86,this.stations));
       this.depotPylons.push(this.sprite(charger,(depot.x + 1.65) * MINE_CELL,(depot.y + 1) * MINE_CELL,62,this.stations));
     }

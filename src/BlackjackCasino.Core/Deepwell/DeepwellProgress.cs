@@ -24,7 +24,11 @@ public sealed record DeepwellProgress(bool SoldRaw = false, bool Produced = fals
         // The v1 economy has no grants or refunds. Balance plus installation and gear
         // costs preserves receipts in aggregate. An ingot sale adds 11 or 15 dw
         // to the raw equivalent of the excavated stock consumed by sales.
-        int excavatedValue = save.Removed.Sum(cell => DeepwellMap.Material(ReadCell(cell))?.Price ?? 0);
+        int excavatedValue = save.Removed.Sum(cell =>
+        {
+            var (x, y) = DeepwellMap.Position(cell);
+            return DeepwellMap.Material(DeepwellMap.LegacyTile(x, y))?.Price ?? 0;
+        });
         int rawEquivalent = excavatedValue - remainingRaw - reservedRaw;
         int premium = earnings - rawEquivalent;
         bool soldIngot = save.Furnace && rawEquivalent > 0 && premium >= 11 &&

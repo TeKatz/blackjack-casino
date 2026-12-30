@@ -1,16 +1,27 @@
 import {objectStyle, objectFrames} from './art';
 import {atlasStyle, batteryFrames, deepRock, expeditionArt, stationFrames} from './expeditionArt';
-import {itemName} from './strings';
+import {itemName, itemPurpose} from './strings';
 import type {Catalog, Cost, DeepwellCommand, Language, Run} from './protocol';
+
+const craftedIcons = ['cell','battery','efficiency','speed','range','drill','heart','survey','pick','pack','winch','storage'];
+
+export function UpgradeChange({label, values, unit}: {label:string; values:[number,number]; unit:string}) {
+  return <dl className="dw-upgrade-change"><dt>{label}</dt><dd>
+    <span>{values[0]} {unit}</span>{values[0] !== values[1] && <><span aria-hidden="true">→</span><strong>{values[1]} {unit}</strong></>}
+  </dd></dl>;
+}
 
 export function DeepwellIcon({id}: {id: string}) {
   const rock = {basalt:'b', granite:'g', obsidian:'o', bedrock:'n', jade:'j', violet:'v'} as const;
   const tile = rock[id as keyof typeof rock];
   const index = tile ? deepRock.indexOf(tile) : -1;
-  const style = id in objectFrames ? objectStyle(id as keyof typeof objectFrames)
+  const crafted = craftedIcons.indexOf(id);
+  const style = crafted >= 0 ? atlasStyle('/deepwell/art/equipment.png',704,528,
+    [(crafted % 4) * 176,Math.floor(crafted / 4) * 176,176,176])
+    : id in objectFrames ? objectStyle(id as keyof typeof objectFrames)
     : id in stationFrames ? atlasStyle(expeditionArt.station, 1448, 1086, stationFrames[id as keyof typeof stationFrames])
     : index >= 0 ? atlasStyle(expeditionArt.rock, 1774, 887, [index % 4 * 443 + 118, Math.floor(index / 4) * 443 + 118, 207, 207])
-    : atlasStyle(expeditionArt.drill, 1448, 1086, batteryFrames[3]);
+    : objectStyle('stone');
   return <span className={`dw-material-icon ${index >= 0 ? 'dw-stone-icon' : ''}`} style={style} aria-hidden="true" />;
 }
 
@@ -40,30 +51,42 @@ export function Workshop({catalog, run, language, send}: Props) {
     if (order.id === 'survey') return ex.relic;
     return order.id === 'wire' || order.id === 'cell' || ex.drill;
   });
-  return <div className="dw-station-body">
+  return <>
     {ex.drill && <div className="dw-drill-summary">
       <span className="dw-material-icon" aria-hidden="true" style={atlasStyle(expeditionArt.drill, 1448, 1086,
         batteryFrames[charge < .10 ? 0 : charge < .35 ? 1 : charge < .72 ? 2 : 3])} />
       <div><strong>{itemName('drill', language)} · {ex.energy} / {ex.capacity}</strong><p>{status}</p></div>
       <span>{ex.reach} m · {ex.drain} {t('charge / tick','Ladung / Takt')}</span>
     </div>}
-    <p className="dw-workshop-help">{t('The bench uses cargo and warehouse stock. Unused parts stay in your warehouse.', 'Die Werkbank nutzt Fracht und Lagerbestand. Fertige Teile bleiben im Lager.')}</p>
+    <p className="dw-workshop-help">{t('The bench counts your backpack and storage together. Finished parts go to crafting storage.', 'Die Werkbank zählt Rucksack und Lager zusammen. Fertige Teile kommen ins Werkstofflager.')}</p>
     <div className="dw-gear">{options.map(order => {
       const level = order.id === 'range' || order.id === 'battery' || order.id === 'efficiency' || order.id === 'speed' ? ex[order.id] : null;
       const complete = level !== null && level >= order.levels || order.id === 'heart' && ex.heartBound || order.id === 'survey' && ex.calibrated;
       const locked = order.id === 'survey' && (ex.restored & 2) === 0;
-      const art = order.id === 'range' || order.id === 'survey' ? 'lens' : order.id === 'battery' ? 'cell'
-        : order.id === 'efficiency' || order.id === 'speed' ? 'gear' : order.id;
+      const stat = order.id === 'range' || order.id === 'battery' || order.id === 'efficiency' || order.id === 'speed' ? order.id : null;
+      const measure = stat === 'range' ? t('Reach','Reichweite') : stat === 'battery' ? t('Capacity','Kapazität')
+        : stat === 'efficiency' ? t('Charge per tick','Ladung pro Takt') : t('Rock damage per tick','Abbaukraft pro Takt');
+      const toStorage = order.id === 'wire' || order.id === 'cell';
+      const releasesSlot = order.cost.some(part => (run.warehouse[part.item] ?? 0) > 0);
+      const storageBlocked = toStorage && !releasesSlot && run.storageUsed >= run.storageCapacity;
       return <article className="dw-upgrade" key={order.id}>
-        <div className="dw-part-title"><DeepwellIcon id={art} /><h3>{itemName(order.id, language)}{level !== null ? ` · ${level}/${order.levels}` : ''}</h3></div>
-        {order.id === 'heart' && <p>{t('A unique core that extends charge and reduces draw.', 'Ein einmaliger Kern für mehr Ladung und weniger Verbrauch.')}</p>}
+        <div className="dw-part-title"><DeepwellIcon id={order.id} /><h3>{itemName(order.id, language)}</h3></div>
+        <p>{itemPurpose(order.id,language)}</p>
+        {level !== null && <small>{t('Level','Stufe')} {level} / {order.levels}</small>}
+        {stat && <UpgradeChange label={measure} values={run.upgradeStats[stat]} unit={stat === 'range' ? 'm' : ''}/>}
+        {order.id === 'heart' && !complete && <>
+          <UpgradeChange label={t('Capacity','Kapazität')} values={[ex.capacity,ex.capacity + 100]} unit=""/>
+          <UpgradeChange label={t('Charge per tick','Ladung pro Takt')} values={[ex.drain,ex.drain - 1]} unit=""/>
+        </>}
+        {order.id === 'drill' && <small>{t('Starting loadout','Startausstattung')} · {ex.reach} m · {ex.capacity} {t('charge','Ladung')} · {ex.drain} {t('charge / tick','Ladung / Takt')}</small>}
+        {storageBlocked && <p>{t('Free a crafting storage slot first.','Mach zuerst einen Werkstofflagerplatz frei.')}</p>}
         {!complete && order.cost.length > 0 && <Parts run={run} cost={order.cost} language={language} />}
         {locked && <p>{t('Restore the lower station first.', 'Repariere zuerst die Tiefenstation.')}</p>}
         {complete ? <small>{t('Installed', 'Installiert')}</small> :
-          <button type="button" disabled={locked || !partsAvailable(run, order.cost)}
+          <button type="button" disabled={locked || storageBlocked || !partsAvailable(run, order.cost)}
             aria-label={`${t('Build', 'Baue')} ${itemName(order.id, language)}`}
             onClick={() => send({command:'workshop', item:order.id})}>{t('Build', 'Bauen')}</button>}
       </article>;
     })}</div>
-  </div>;
+  </>;
 }
