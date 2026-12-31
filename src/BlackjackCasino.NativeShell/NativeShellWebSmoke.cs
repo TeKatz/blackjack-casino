@@ -38,7 +38,7 @@ internal static class NativeShellWebSmoke
         };
         var knownAreas = routeAreas.Values.Concat(new[]
         {
-            "slots", "tables", "lounge-shared", "asset-compliance", "gambit", "district", "arcade", "valley", "hotline", "jewels",
+            "slots", "tables", "lounge-shared", "asset-compliance", "gambit", "district", "arcade", "valley", "hotline", "jewels", "deepwell",
             "chess", "sudoku", "solitaire", "wordsearch", "memory", "jigsaw", "minesweeper",
             "puzzles", "adventure", "towerdefense", "singularity", "billiards", "pinball", "scratchcards"
         }).ToHashSet(StringComparer.Ordinal);
@@ -579,7 +579,7 @@ internal static class NativeShellWebSmoke
                     throw new InvalidOperationException(
                         "NativeShell executable has no casino window icon.");
                 Console.WriteLine("PASS: WPF-free native startup lobby restored imported state.");
-                if (!scoped) await NativeDeepwellWebSmoke.RunAsync(form.BrowserCore!);
+                if (!scoped || areas.Contains("deepwell")) await NativeDeepwellWebSmoke.RunAsync(form.BrowserCore!);
 
                 foreach (string mode in new[]
                     { "blackjack", "roulette", "texas-holdem", "reels", "indian-ruby", "neon-vault", "nine-lives", "casino-empire", "chill-lounge", "midnight-merge",

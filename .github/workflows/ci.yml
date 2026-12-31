@@ -61,7 +61,8 @@ jobs:
           python3 - <<'PY'
           import os, re, subprocess, json, sys
           sys.path.insert(0, 'tools')
-          from smart_ci import documentation_only, plan, smoke_impact, validation_flags, native_unit_required
+          from smart_ci import (deepwell_asset_impact, documentation_only, plan, smoke_impact,
+                                validation_flags, native_unit_required)
           build = True
           balance = True
           regression = migration = manor_rebuild = True
@@ -95,12 +96,13 @@ jobs:
                   # Independent gates: full unit-test selection alone does not
                   # invalidate an exact Godot export or require migration/balance.
                   full = (os.environ['DEVELOPMENT'] != 'true' or os.environ['FULL_REGRESSION'] == 'true' or event == 'workflow_dispatch')
-                  balance, regression, migration, manor_rebuild = validation_flags(paths, full)
+                  reviewed = deepwell_asset_impact(paths, comparison_base, after)
+                  balance, regression, migration, manor_rebuild = validation_flags(paths, full, reviewed)
                   balance = build and balance
                   smoke_areas = smoke_impact(paths, comparison_base, after)
                   if smoke_areas:
                       print("Reviewed WebView2 smoke regions:", ", ".join(sorted(smoke_areas)))
-                  selection = plan(paths, full or regression or migration, smoke_areas)
+                  selection = plan(paths, full or regression or migration, smoke_areas, reviewed)
                   native_units = native_unit_required(paths, selection, smoke_areas)
                   if selection['mode'] == 'full' and build:
                       regression = True

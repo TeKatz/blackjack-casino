@@ -26,16 +26,22 @@ CORE = "src/BlackjackCasino.Core/"
 WEB_SMOKE = "src/BlackjackCasino.NativeShell/NativeShellWebSmoke.cs"
 SMOKE_AREAS = {"billiards", "pinball", "singularity"}
 SMOKE_MARKER = re.compile(r"\s*// SMART-CI (BEGIN|END) ([a-z]+)\s*")
+DEEPWELL_ART = "src/BlackjackCasino.Assets/Deepwell/"
+DEEPWELL_ALIASES = "frontend/public/deepwell/art/"
+ASSET_MAP = "frontend/shared-assets.json"
+IGNORE = ".gitignore"
+ART_FILE = re.compile(r"\.(?:png|jpe?g|webp|svg|gif|wav|ogg|mp3|obj|mtl|gltf|glb)$", re.I)
+SAFE_ASSET_PATH = re.compile(r"(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*")
 ASSET_COMPLIANCE = {"docs/legal/THIRD-PARTY-NOTICES.txt", "frontend/src/lobby/asset-licenses.json"}
 SLOTS = {"reels", "ruby", "neonvault", "ninelives", "manor"}
 LOUNGE = {"jewels", "chess", "sudoku", "solitaire", "wordsearch", "memory",
           "jigsaw", "minesweeper", "puzzles", "adventure", "towerdefense", "singularity",
           "billiards", "pinball"}
-FRONT_DIRS = {"blackjack": "blackjack", "dice": "dice", "empire": "empire",
+FRONT_DIRS = {"blackjack": "blackjack", "deepwell": "deepwell", "dice": "dice", "empire": "empire",
               "hotline": "hotline", "indianRuby": "ruby", "merge": "merge",
               "neonVault": "neonvault", "nineLives": "ninelives", "poker": "poker",
               "reels": "reels", "roulette": "roulette"}
-CORE_DIRS = {"Adventure": "adventure", "Chess": "chess", "Empire": "empire",
+CORE_DIRS = {"Adventure": "adventure", "Chess": "chess", "Deepwell": "deepwell", "Empire": "empire",
              "Gambit": "gambit", "Jewels": "jewels", "Jigsaw": "jigsaw",
              "Kniffel": "dice", "LoungePuzzles": "puzzles", "Manor": "slots",
              "Memory": "memory", "MidnightMerge": "merge", "Minesweeper": "minesweeper",
@@ -106,7 +112,7 @@ TEST_PREFIXES = {
     "adventure": ("adventure", "deadmanshand", "modernadventure"),
     "towerdefense": ("towerdefense",), "singularity": ("singularity",),
     "billiards": ("billiards",), "pinball": ("pinball",),
-    "scratchcards": ("scratchcard",),
+    "scratchcards": ("scratchcard",), "deepwell": ("deepwell",),
 }
 BASELINE_WORDS = ("challenge", "progression", "economy", "profile", "persistence",
                   "transaction", "audio", "bankroll", "recovery", "collection",
@@ -138,6 +144,8 @@ def source_group(path):
     if path.startswith("frontend/src/"):
         rest = path[len("frontend/src/"):]
         folder, _, name = rest.partition("/")
+        if folder == "deepwell" and not name.endswith((".ts", ".tsx", ".css")):
+            return None
         if folder in FRONT_DIRS and name:
             return FRONT_DIRS[folder]
         if folder == "lounge" and name:
@@ -174,11 +182,17 @@ def source_group(path):
         rest = path[len(CORE):]
         folder, sep, _ = rest.partition("/")
         if sep:
+            if folder == "Deepwell" and not rest.endswith(".cs"):
+                return None
             return CORE_DIRS.get(folder)
         return CORE_FILES.get(rest)
     if path.startswith("games/manor-bonus-3d/"):
         return "manor"
-    if (re.search(r"\.(?:png|jpe?g|webp|svg|gif|wav|ogg|mp3|obj|mtl|gltf|glb)$", path, re.I)
+    if path.startswith(DEEPWELL_ART):
+        name = PurePosixPath(path).name
+        if ART_FILE.search(path) or name in {"atlas-manifest.json", "README.md", "PROMPTS.md"}:
+            return "deepwell"
+    if (ART_FILE.search(path)
             or re.fullmatch(r"(?:licen[cs]e|copying|notice|copyright)(?:[._-][\w.-]+)?\.(?:txt|md)", PurePosixPath(path).name, re.I)):
         # Only known asset roots are eligible; unknown executable/config files stay full.
         for prefix, group in {
@@ -210,7 +224,9 @@ def metadata(path):
             or path.startswith("docs/patchnotes/") and path.endswith(".json"))
 
 
-def changed_group(path):
+def changed_group(path, reviewed=None):
+    if reviewed and path in reviewed:
+        return "deepwell"
     # A test can remain mandatory for every build while having clear ownership
     # when edited (e.g. districtEconomy.test.ts). Do not use its baseline status
     # as a reason to run every unrelated game. Cross-domain/unknown tests still
@@ -292,7 +308,106 @@ def smoke_impact(paths, before, after):
     return changed_smoke_regions(old, new)
 
 
-def validation_flags(paths, full):
+def additions_only(before, after):
+    """Find inserted entries without accepting edits, deletions or reordering."""
+    additions = []
+    index = 0
+    for entry in after:
+        if index < len(before) and before[index] == entry:
+            index += 1
+        else:
+            additions.append(entry)
+    return additions if index == len(before) else None
+
+
+def asset_entries(text):
+    def unique_keys(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("Duplicate asset field")
+        return result
+
+    value = json.loads(text, object_pairs_hook=unique_keys)
+    if (not isinstance(value, list) or any(
+            not isinstance(item, dict) or item.keys() != {"source", "target"}
+            or any(not isinstance(path, str) or not SAFE_ASSET_PATH.fullmatch(path)
+                   for path in item.values()) for item in value)
+            or len({item["target"].casefold() for item in value}) != len(value)):
+        raise ValueError("Invalid shared asset aliases")
+    return value
+
+
+def local_deepwell_alias(entry):
+    return (entry["source"].startswith(DEEPWELL_ART)
+            and entry["target"].startswith(DEEPWELL_ALIASES)
+            and ART_FILE.search(entry["source"]) and ART_FILE.search(entry["target"])
+            and PurePosixPath(entry["source"]).suffix.lower() == PurePosixPath(entry["target"]).suffix.lower())
+
+
+def deepwell_asset_impact(paths, before, after):
+    """Review global asset metadata only from the exact compared Git objects.
+
+    Returning no ownership sends questionable global changes through fallback.
+    Generated targets participate in the existing reverse-reference scan.
+    """
+    candidates = {ASSET_MAP, IGNORE} & set(paths)
+    if not candidates or not all(re.fullmatch(r"[0-9a-f]{40}", ref) for ref in (before, after)):
+        return {}
+    try:
+        def tree(ref, *prefixes):
+            entries = subprocess.check_output(
+                ["git", "ls-tree", "-r", "-z", ref, "--", *prefixes], cwd=ROOT, stderr=subprocess.DEVNULL)
+            return {entry.split("\t", 1)[1]: entry.split(" ", 1)[0]
+                    for entry in entries.decode("utf-8").split("\0") if entry}
+
+        def read(ref, path, entries):
+            if entries.get(path) != "100644":
+                raise ValueError("Expected a regular tracked asset metadata file")
+            return subprocess.check_output(
+                ["git", "show", f"{ref}:{path}"], cwd=ROOT).decode("utf-8")
+
+        old_tree = tree(before, ASSET_MAP, IGNORE)
+        new_tree = tree(after, ASSET_MAP, IGNORE, DEEPWELL_ART, DEEPWELL_ALIASES)
+        old_aliases = asset_entries(read(before, ASSET_MAP, old_tree))
+        new_aliases = asset_entries(read(after, ASSET_MAP, new_tree))
+        tracked_targets = {path.casefold() for path in new_tree}
+        verified = {entry["target"] for entry in new_aliases if local_deepwell_alias(entry)
+                    and new_tree.get(entry["source"]) == "100644" and entry["target"].casefold() not in tracked_targets}
+        if (ASSET_MAP not in candidates and old_aliases != new_aliases):
+            return {}
+        reviewed = {}
+        if ASSET_MAP in candidates:
+            added = additions_only(old_aliases, new_aliases)
+            if not added or any(item["target"] not in verified for item in added):
+                return {}
+            reviewed[ASSET_MAP] = {item["target"] for item in added}
+        if IGNORE in candidates:
+            # Compare original line endings too. A normal comment starts with
+            # '#' in column one; a glob, negation or directory rule is unsafe.
+            old = read(before, IGNORE, old_tree).splitlines(keepends=True)
+            new = read(after, IGNORE, new_tree).splitlines(keepends=True)
+            added = additions_only(old, new)
+            ignores = set()
+            if not added:
+                return {}
+            existing = {line.rstrip("\r\n") for line in old}
+            for line in added:
+                line = line.removesuffix("\n").removesuffix("\r")
+                if not line or re.fullmatch(r"#[ -~]*", line):
+                    continue
+                if (not line.startswith("/") or line[1:] not in verified or line[1:] in ignores
+                        or line in existing):
+                    return {}
+                ignores.add(line[1:])
+            if not ignores:
+                return {}
+            reviewed[IGNORE] = ignores
+        return reviewed
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        return {}
+
+
+def validation_flags(paths, full, reviewed=None):
     """Independent expensive gates. Full test selection alone is not a reason
     to run the balance lab, historical migration or regenerate Godot.
     Unknown non-frontend production/config changes retain the old safety net.
@@ -304,7 +419,7 @@ def validation_flags(paths, full):
 
     unknown_production = any(
         not metadata(p) and not test_only(p) and not p.startswith("frontend/")
-        and changed_group(p) is None for p in paths)
+        and changed_group(p, reviewed) is None for p in paths)
     broad = full or not paths or unknown_production
     balance = broad or any(
         p.startswith((CORE + "Gambit/", "tools/GambitBalanceLab/")) or
@@ -314,7 +429,9 @@ def validation_flags(paths, full):
     migration = broad or any(
         p.startswith(("tools/NativeMigrationDiagnostics/", "src/BlackjackCasino.Updater/",
                       "src/BlackjackCasino.CompatLauncher/")) or
-        (p.startswith("src/") and re.search(
+        # The historical WPF cutover rehearsal does not exercise DeepwellStore.
+        # Its isolated save migrations are covered by mandatory DeepwellTests.
+        (p != CORE + "Deepwell/DeepwellSave.cs" and p.startswith("src/") and re.search(
             r"Migration|Persistence|Profile|PlayerState|Store|Save|Updater|PackageInstaller|PackageDownloader", p, re.I)) or
         p in ("Directory.Build.props", "Directory.Packages.props", "global.json", "HostSharedSources.props")
         for p in paths)
@@ -335,7 +452,7 @@ def validation_flags(paths, full):
     return balance, regression, migration, manor
 
 
-def groups_for(paths, smoke_areas=None):
+def groups_for(paths, smoke_areas=None, reviewed=None):
     if not paths:
         return None, "empty or unavailable comparison"
     groups = set()
@@ -346,7 +463,7 @@ def groups_for(paths, smoke_areas=None):
         if path == WEB_SMOKE and smoke_areas and smoke_areas <= SMOKE_AREAS:
             groups.update(smoke_areas)
             continue
-        group = changed_group(path)
+        group = changed_group(path, reviewed)
         if group is None:
             unknown.append(path)
         else:
@@ -450,8 +567,8 @@ def core_impact(files, changed):
     return groups, names
 
 
-def plan(paths, force_full=False, smoke_areas=None):
-    groups, reason = groups_for(paths, smoke_areas)
+def plan(paths, force_full=False, smoke_areas=None, reviewed=None):
+    groups, reason = groups_for(paths, smoke_areas, reviewed)
     if force_full or groups is None:
         return {"mode": "full", "reason": "explicit/full safety gate" if force_full else reason,
                 "groups": [], "frontend": [], "dotnet_filter": "", "excluded_dotnet_classes": 0}
@@ -459,7 +576,10 @@ def plan(paths, force_full=False, smoke_areas=None):
     # Removed/renamed source may invalidate a dependency edge. Do not select.
     if any(p not in files and not metadata(p) for p in paths):
         return plan(paths, True)
-    affected = front_dependencies(files, paths)
+    if any(p.startswith(DEEPWELL_ART) and ((ROOT / p).is_symlink() or not (ROOT / p).is_file()) for p in paths):
+        return plan(paths, True)
+    alias_targets = set().union(*(reviewed or {}).values())
+    affected = front_dependencies(files, set(paths) | alias_targets)
     cs_groups, cs_names = core_impact(files, paths)
     if cs_groups is None:
         return plan(paths, True)
@@ -539,6 +659,71 @@ def restore_cache(cache, target, key):
         raise ValueError("Restored export failed checksum verification")
 
 
+def deepwell_asset_self_test(root):
+    """Exercise actual Git blobs, including rejected global or missing diffs."""
+    from unittest.mock import patch
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root).decode().strip()
+
+    def put(path, content):
+        file = root / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(content, encoding="utf-8")
+
+    def commit():
+        git("add", "-A")
+        git("-c", "user.name=Smart CI", "-c", "user.email=smart-ci@example.invalid",
+            "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Synthetic scope")
+        return git("rev-parse", "HEAD")
+
+    git("init", "--quiet")
+    source = DEEPWELL_ART + "QoL/panel.png"
+    target = DEEPWELL_ALIASES + "panel.png"
+    shared = {"source": "src/BlackjackCasino.Assets/Empire/button.png",
+              "target": "frontend/public/empire/button.png"}
+    alias = {"source": source, "target": target}
+    put(source, "synthetic tracked image")
+    put(IGNORE, "/other/generated.png\n")
+    put(ASSET_MAP, json.dumps([shared]))
+    base = commit()
+    put(IGNORE, "/other/generated.png\n\n# Painted panels\n/" + target + "\n")
+    put(ASSET_MAP, json.dumps([alias, shared]))
+    good = commit()
+
+    with patch(__name__ + ".ROOT", root):
+        both = [ASSET_MAP, IGNORE]
+        accepted = deepwell_asset_impact(both, base, good)
+        assert accepted == {ASSET_MAP: {target}, IGNORE: {target}}
+        assert groups_for(both, reviewed=accepted)[0] == {"deepwell"}
+        assert validation_flags(both, False, accepted) == (False, False, False, False)
+        assert not deepwell_asset_impact(both, "HEAD", good)
+        assert not deepwell_asset_impact(both, good, base)
+        assert not deepwell_asset_impact(both, good, "c" * 40)
+
+        put(ASSET_MAP, json.dumps([alias, {**shared, "target": "frontend/public/empire/new.png"}]))
+        assert not deepwell_asset_impact([ASSET_MAP], good, commit())
+        put(ASSET_MAP, json.dumps([alias, shared, {**alias, "target": target.upper()}]))
+        assert not deepwell_asset_impact([ASSET_MAP], good, commit())
+        put(ASSET_MAP, '{"source":"invalid"}')
+        assert not deepwell_asset_impact([ASSET_MAP], good, commit())
+        put(ASSET_MAP, json.dumps([alias, shared]))
+        put(IGNORE, "/other/generated.png\n/" + target + "\n/frontend/public/deepwell/art/*.png\n")
+        assert not deepwell_asset_impact(both, base, commit())
+        put(IGNORE, "/other/generated.png\n/" + target + "\n!" + target + "\n")
+        assert not deepwell_asset_impact(both, base, commit())
+        put(IGNORE, "/" + target + "\n")
+        assert not deepwell_asset_impact(both, base, commit())
+        (root / source).unlink()
+        assert not deepwell_asset_impact([ASSET_MAP], base, commit())
+
+        deepwell_source = CORE + "Deepwell/DeepwellSave.cs"
+        put(deepwell_source, "public class DeepwellSave { }")
+        put(CORE + "SharedProfile.cs", "public class SharedProfile { DeepwellSave save; }")
+        assert core_impact(tracked_files() | {deepwell_source, CORE + "SharedProfile.cs"},
+                           [deepwell_source])[0] is None
+
+
 def self_test():
     assert groups_for(["frontend/src/lobby/district/districtModel.ts"])[0] == {"district"}
     assert groups_for(["frontend/src/nineLives/reelMotion.ts"])[0] == {"ninelives"}
@@ -576,6 +761,22 @@ def self_test():
     assert test_group("frontend/tests/diceBridge.test.ts") == "dice"
     assert test_group(DOTNET_DIR + "ChessJewelsChallengeTests.cs") is None
     assert test_group(DOTNET_DIR + "GambitTests.cs") == "gambit"
+    deepwell_paths = [CORE + "Deepwell/DeepwellSave.cs", "frontend/src/deepwell/renderMine.ts",
+                      DEEPWELL_ART + "QoL/atlas-manifest.json", DOTNET_DIR + "DeepwellTests.cs"]
+    for path in deepwell_paths:
+        assert groups_for([path])[0] == {"deepwell"}, path
+    assert test_group("frontend/src/deepwell/lighting.test.ts") == "deepwell"
+    assert validation_flags(deepwell_paths, False) == (False, False, False, False)
+    assert validation_flags(deepwell_paths, True) == (True, True, True, True)
+    assert groups_for(deepwell_paths + [CORE + "Gambit/Simulation.cs"])[0] == {"deepwell", "gambit"}
+    assert validation_flags(deepwell_paths + [CORE + "Gambit/Simulation.cs"], False)[0]
+    for global_path in (ASSET_MAP, IGNORE, "frontend/src/bridge/protocol.ts", "HostSharedSources.props",
+                        CORE + "Hosting/ProfilePaths.cs", "src/BlackjackCasino.NativeShell/NativeCasinoRuntime.Deepwell.cs",
+                        DEEPWELL_ART + "QoL/unknown.config", CORE + "Deepwell/unknown.config"):
+        assert groups_for(deepwell_paths + [global_path])[0] is None, global_path
+    assert plan([CORE + "Deepwell/RemovedSource.cs"])["mode"] == "full"
+    with tempfile.TemporaryDirectory() as tmp:
+        deepwell_asset_self_test(Path(tmp))
     # Mixed real-world content changes must not turn a known leaf into full CI.
     district_content = [
         "docs/games/midnight-district.md",
@@ -602,6 +803,18 @@ def self_test():
     # Exercise the actual dependency graph and test selection on the current
     # checkout, without pinning test counts or requiring historical assets.
     files = tracked_files()
+    deepwell_present = [path for path in deepwell_paths if path in files]
+    if deepwell_present:
+        selection = plan(deepwell_present)
+        assert selection["mode"] == "selective", selection
+        assert "deepwell" in selection["groups"] and "gambit" not in selection["groups"]
+        assert native_unit_required(deepwell_present, selection)
+        assert "BlackjackCasino.Tests.DeepwellTests." not in selection["dotnet_filter"]
+        assert "BlackjackCasino.Tests.GambitTests." in selection["dotnet_filter"]
+        assert "tests/protocol.test.ts" in selection["frontend"]
+        print("Smart CI Deepwell replay:", selection["groups"],
+              "frontend files:", len(selection["frontend"]),
+              "excluded .NET classes:", selection["excluded_dotnet_classes"])
     if WEB_SMOKE in files and "frontend/src/lounge/pinballPhysics.ts" in files:
         replay = plan(["frontend/src/lounge/pinballPhysics.ts", WEB_SMOKE], smoke_areas={"pinball"})
         assert replay["mode"] == "selective", replay["reason"]
