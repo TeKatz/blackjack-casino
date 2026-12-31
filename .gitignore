@@ -751,3 +751,7 @@ frontend/.vite/
 /frontend/public/deepwell/art/depths-structures.png
 /frontend/public/deepwell/art/depths-terrain.png
 /frontend/public/deepwell/art/depths-ui.png
+
+# Deepwell Expedition QoL shared art aliases
+/frontend/public/deepwell/art/lift-structures.png
+/frontend/public/deepwell/art/relics-equipment.png

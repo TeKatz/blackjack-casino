@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace BlackjackCasino.Core.Deepwell;
 
-public sealed record DeepwellJob(string Recipe, int Remaining);
+public sealed record DeepwellJob(string Recipe, int Remaining, bool Fast = false);
 public sealed record DeepwellSave
 {
     public required int Version { get; init; }
@@ -30,39 +30,42 @@ public sealed record DeepwellSave
     public DeepwellExpedition? Expedition { get; set; }
     public DeepwellIndustry? Industry { get; set; }
     public DeepwellDepths? Depths { get; set; }
+    public DeepwellQol? Qol { get; set; }
 
     public static DeepwellSave New() => new()
     {
-        Version = 6, Map = DeepwellMap.Id, X = DeepwellMap.SpawnX, Y = DeepwellMap.StartY,
+        Version = 7, Map = DeepwellMap.Id, X = DeepwellMap.SpawnX, Y = DeepwellMap.StartY,
         MaxDepth = 0, Credits = 0, Pick = 0, PackLevel = 0, Winch = 0,
         Removed = [], Ropes = [DeepwellMap.Cell(DeepwellMap.SpawnX, -1), DeepwellMap.Cell(DeepwellMap.SpawnX, 0),
             DeepwellMap.Cell(DeepwellMap.SpawnX, 1), DeepwellMap.Cell(DeepwellMap.SpawnX, 2)],
         Pack = [], Warehouse = [], Solar = new bool?[DeepwellMap.PanelSlots], Furnace = false,
-        Job = null, Discovery = false, AutoRope = false, Muted = false, Progress = new(), Expedition = new(), Industry = new(), Depths = new()
+        Job = null, Discovery = false, AutoRope = false, Muted = false, Progress = new(), Expedition = new(), Industry = new(), Depths = new(), Qol = new()
     };
 
     internal DeepwellSave Copy() => this with
     {
         Removed = [.. Removed], Ropes = [.. Ropes], Pack = new(Pack),
-        Warehouse = new(Warehouse), Solar = (bool?[])Solar.Clone(), Industry = Industry?.Copy()
+        Warehouse = new(Warehouse), Solar = (bool?[])Solar.Clone(), Industry = Industry?.Copy(),
+        Qol = Qol is null ? null : Qol with { FurnaceInput = new(Qol.FurnaceInput) }
     };
 
     public bool IsValid()
     {
         int height = Version < 3 ? DeepwellMap.OriginalHeight : Version < 5 ? DeepwellMap.PreviousHeight : Version == 5 ? DeepwellMap.IndustrialHeight : DeepwellMap.Height;
-        if (Version is not (1 or 2 or 3 or 4 or 5 or 6) || Version >= 5 && Industry is null || Version == 6 && Depths is null || Version >= 2 && Progress is null || Version >= 3 && Expedition is null || Map != DeepwellMap.Id || X is < 0 or >= DeepwellMap.Width
+        if (Version is not (1 or 2 or 3 or 4 or 5 or 6 or 7) || Version >= 5 && Industry is null || Version >= 6 && Depths is null || Version >= 2 && Progress is null || Version >= 3 && Expedition is null || Map != DeepwellMap.Id || X is < 0 or >= DeepwellMap.Width
             || Y < DeepwellMap.Surface || Y >= height || MaxDepth < Math.Max(0, Y + 1)
             || MaxDepth > height || Credits is < 0 or > 100_000
             || Pick < 0 || Pick > DeepwellMap.PickPrices.Count || PackLevel < 0 || PackLevel > DeepwellMap.PackPrices.Count
             || Winch < 0 || Winch > DeepwellMap.RopePrices.Count || Removed is null || Ropes is null
             || Pack is null || Warehouse is null || Solar?.Length != DeepwellMap.PanelSlots
+            || Version == 7 && (Qol is null || !Qol.IsValid(this))
             || TerrainVersion < 0
             || StorageLevel < 0 || StorageLevel > DeepwellMap.StoragePrices.Count
             || !ValidStock(Pack, rawOnly: Version < 4) || !ValidStock(Warehouse, rawOnly: false)
             || Version < 5 && (PackLevel > 3 || StorageLevel > 3)
             || Version >= 5 && (PackLevel > 3 || StorageLevel > 3) && !Industry!.Has("works")
             || (PackLevel > 5 || StorageLevel > 5) && (Version < 6 || Expedition?.HasRestored(3) != true)
-            || Pack.Values.Sum() > DeepwellMap.Capacity(PackLevel) || Ropes.Count > DeepwellMap.RopeCapacity(Winch) + (Version >= 3 ? Expedition!.RopeBonus : 0) + (Version >= 5 && Industry!.Has("works") ? 48 : 0) + (Version == 6 && Depths!.Focus ? 48 : 0))
+            || Pack.Values.Sum() > DeepwellMap.Capacity(PackLevel) || Ropes.Count > DeepwellMap.RopeCapacity(Winch) + (Version >= 3 ? Expedition!.RopeBonus : 0) + (Version >= 5 && Industry!.Has("works") ? 48 : 0) + (Version >= 6 && Depths!.Focus ? 48 : 0))
             return false;
 
         if (Removed.Any(cell => !Inside(cell, 0, height) || Read(cell) == '.'
@@ -75,13 +78,14 @@ public sealed record DeepwellSave
                 || Expedition?.Calibrated != true && (MaxDepth > DeepwellMap.PreviousHeight
                     || Ropes.Any(cell => cell >= DeepwellMap.Cell(0,DeepwellMap.PreviousHeight))
                     || Removed.Any(cell => cell >= DeepwellMap.Cell(0,DeepwellMap.PreviousHeight))))
-            || Version == 6 && (!Depths!.IsValid(this) || !Depths.Focus && !Before(DeepwellMap.IndustrialHeight)
+            || Version >= 6 && (!Depths!.IsValid(this) || !Depths.Focus && !Before(DeepwellMap.IndustrialHeight)
                 || Expedition?.HasRestored(3) != true && !Before(DeepwellFinale.ThermalStart)))
             return false;
 
         if (Job is null) return true;
         var recipe = DeepwellMap.Recipes.FirstOrDefault(r => r.Id == Job.Recipe && r.Id is "copper" or "iron");
-        return Furnace && recipe is not null && Job.Remaining > 0 && Job.Remaining <= recipe.Ticks;
+        return Furnace && recipe is not null && Job.Remaining > 0 && (!Job.Fast || Version >= 7 && Qol!.FurnaceUpgrade)
+            && Job.Remaining <= DeepwellMine.ConfigureRecipe(recipe,Job.Fast).Ticks;
 
         bool Before(int boundary) => MaxDepth <= boundary
             && !Removed.Any(cell => cell >= DeepwellMap.Cell(0,boundary))
@@ -92,7 +96,8 @@ public sealed record DeepwellSave
             var (x, y) = DeepwellMap.Position(cell);
             return Version < 4 ? DeepwellMap.LegacyTile(x, y) : DeepwellMap.Tile(x, y);
         }
-        bool Air(int cell) => Removed.Contains(cell) || Read(cell) == '.';
+        bool Air(int cell) => Removed.Contains(cell) || Read(cell) == '.'
+            || Version >= 7 && Industry?.Has("works") == true && cell == DeepwellMap.Cell(DeepwellIndustrial.ShaftX,0);
     }
 
     private static bool Inside(int cell, int minimumY, int height) =>
@@ -122,7 +127,7 @@ public sealed class DeepwellStore(string directory)
             if (stream.Length is 0 or > MaxBytes) return (DeepwellLoadStatus.Invalid, null);
             var save = JsonSerializer.Deserialize<DeepwellSave>(stream, Json);
             if (save?.IsValid() != true) return (DeepwellLoadStatus.Invalid, null);
-            return (DeepwellLoadStatus.Valid, save.Version < 6 ? Migrate(save) : save);
+            return (DeepwellLoadStatus.Valid, save.Version < 7 ? Migrate(save) : save);
         }
         catch (FileNotFoundException) { return (DeepwellLoadStatus.Empty, null); }
         catch (DirectoryNotFoundException) { return (DeepwellLoadStatus.Empty, null); }
@@ -133,6 +138,9 @@ public sealed class DeepwellStore(string directory)
 
     private static DeepwellSave Migrate(DeepwellSave save)
     {
+        if (save.Version == 6)
+            return save with { Version = 7, Qol = new(), Industry = save.Industry! with { Ride = null } };
+
         var progress = save.Version == 1 ? DeepwellProgress.FromLegacy(save) : save.Progress!;
         bool established = save.MaxDepth > 0 || progress.SoldRaw || save.Pick + save.PackLevel + save.Winch > 0;
         var expedition = save.Version >= 3 ? save.Expedition! : new DeepwellExpedition
@@ -147,7 +155,7 @@ public sealed class DeepwellStore(string directory)
             LegacyOre = progress.SoldIngot || save.Removed.Any(cell => DeepwellProgress.ReadCell(cell) is 'u' or 'i')
                 || DeepwellProgress.Stock(save,"copper") > 0 || DeepwellProgress.Stock(save,"iron") > 0
         };
-        var migrated = save with { Version = 6, Progress = progress, Expedition = expedition, Industry = industry,
+        var migrated = save with { Version = 7, Progress = progress, Expedition = expedition, Industry = industry with { Ride = null }, Qol = new(),
             Depths = new() { Migrated = true } };
         bool IsSurfaceScar(int cell)
         {

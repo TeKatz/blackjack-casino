@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {GoalBadge} from './DepthsPanels';
 import {DeepwellIcon, Parts, partsAvailable} from './DeepwellWorkshop';
 import type {StationPageProps} from './DeepwellStock';
@@ -37,20 +38,39 @@ function Grid({catalog,run,language}: Pick<StationPageProps,'catalog'|'run'|'lan
   </div>;
 }
 
+export function furnaceRecipe(recipe:Recipe, fast:boolean):Recipe {
+  return fast && (recipe.id === 'copper' || recipe.id === 'iron')
+    ? {...recipe,ticks:recipe.ticks/2,power:recipe.power+6} : recipe;
+}
+
+export function FurnaceMode({catalog,run,language,send}:StationPageProps) {
+  const t = copy(language);
+  if (!run.qol.furnaceUpgrade && !run.canBuyFurnaceUpgrade) return null;
+  return <div className="dw-industry-controls">
+    <strong>{t('High-output smelter','Hochleistungsofen')}</strong>
+    <small>{t('Next batches: half the time, copper 10 kW / iron 11 kW. The current batch keeps its mode.',
+      'Für neue Chargen: halbe Laufzeit, Kupfer 10 kW / Eisen 11 kW. Die laufende Charge behält ihren Modus.')}</small>
+    {run.qol.furnaceUpgrade ? <button type="button" aria-pressed={run.qol.fastMode} onClick={()=>send({command:'furnace-mode'})}>
+      {run.qol.fastMode ? t('Fast mode · switch to standard','Schnellmodus · zu Standard wechseln') : t('Standard mode · switch to fast','Standardmodus · zu Schnell wechseln')}</button> :
+      <button type="button" disabled={run.credits < catalog.furnaceUpgradePrice} onClick={()=>send({command:'buy',item:'furnaceSpeed'})}>
+        {t('Buy speed upgrade','Tempo-Upgrade kaufen')} · {catalog.furnaceUpgradePrice} dw</button>}
+  </div>;
+}
+
 export function IndustrialPanel({id,catalog,run,language,send,close}: StationPageProps & {id:string; close:()=>void}) {
   const t = copy(language);
   const industry = run.industry;
   if (id === 'lift') return <>
-    <p>{t('The cage follows a continuous excavated route. It needs 3 kW while moving.',
-      'Der Korb fährt durch einen durchgehend erschlossenen Stollen und braucht dabei 3 kW.')}</p>
-    <div className="dw-gear">{catalog.liftStops.filter(stop => stop.id !== run.nearbyLift && (stop.depot < 0 || (run.expedition.restored & (1 << stop.depot)) !== 0))
+    <p>{t('The cabin moves vertically in the left shaft. It needs 3 kW while moving.',
+      'Die Kabine fährt senkrecht durch den linken Schacht und braucht dabei 3 kW.')}</p>
+    <div className="dw-gear">{run.unlockedLiftStops.filter(stop => stop.id !== run.nearbyLift)
       .map(stop => {
         const linked = run.reachableLiftStops.includes(stop.id);
         return <article className="dw-upgrade" key={stop.id}>
           <div className="dw-part-title"><DeepwellIcon id={stop.depot < 0 ? 'lift' : depotIcons(stop.depot,true)}/><h3>{liftLabel(stop.id,language)}</h3></div>
-          <small>{stop.y+1} m</small>
+          <small>{stop.y+1} m{!linked && ` · ${run.liftBlocks[stop.id] ?? 0} ${t('blocks left','Blöcke übrig')}`}</small>
           <button type="button" disabled={!linked} onClick={()=>{send({command:'ride',item:stop.id});close();}}>
-            {linked ? t('Call lift','Lift rufen') : t('Shaft disconnected','Schacht unterbrochen')}</button>
+            {linked ? t('Ride to this landing','Zu dieser Landung fahren') : t('Shaft not cleared','Schacht nicht freigelegt')}</button>
         </article>;
       })}</div>
   </>;
@@ -71,8 +91,10 @@ export function IndustrialPanel({id,catalog,run,language,send,close}: StationPag
   const machine = industry.machines[id];
   const state = industry.plantStatus[id] ?? 'idle';
   const dispatch = (command:string,extra: {amount?:number; part?:string;slot?:number}={}) => send({command,item:id,...extra});
-  if (machine) return <Processor catalog={catalog} run={run} machine={machine} id={id} state={state}
-    language={language} dispatch={dispatch}/>;
+  if (machine) return <>
+    {id === 'industrialFurnace' && <FurnaceMode {...{catalog,run,language,send}}/>}
+    <Processor {...{catalog,run,machine,id,state,language,dispatch}}/>
+  </>;
 
   const seconds = (ticks:number)=> (ticks/catalog.ticksPerSecond).toFixed(1);
   return <>
@@ -111,25 +133,32 @@ export function IndustrialPanel({id,catalog,run,language,send,close}: StationPag
 
 type Dispatch = (command:string,extra?:{amount?:number;part?:string;slot?:number})=>void;
 
-function Processor({catalog,run,machine,id,state,language,dispatch}: {
+export function Processor({catalog,run,machine,id,state,language,dispatch}: {
   catalog:Catalog; run:Run; machine:Machine; id:string; state:string; language:Language; dispatch:Dispatch;
 }) {
   const t = copy(language), industry = run.industry;
   const localCount = Object.values(machine.input).reduce((a,b)=>a+b,0);
   const queuedCount = machine.queue.length + Number(machine.job !== null);
-  const recipes = catalog.recipes.filter(recipe => recipe.device === id && industry.recipes.includes(recipe.id));
-  const byId = (name:string) => recipes.find(recipe => recipe.id === name);
-  const active = machine.job && byId(machine.job.recipe);
+  const standard = id === 'furnace';
+  const limit = standard ? 1 : catalog.queueLimit;
+  const recipes = catalog.recipes.filter(recipe => recipe.device === (standard ? 'industrialFurnace' : id)
+    && (standard ? recipe.id === 'copper' || recipe.id === 'iron' : industry.recipes.includes(recipe.id)));
+  const byId = (name:string, fast = run.qol.fastMode) => {
+    const recipe = recipes.find(recipe=>recipe.id === name);
+    return recipe ? furnaceRecipe(recipe,fast) : null;
+  };
+  const active = machine.job && byId(machine.job.recipe,machine.job.fast);
   const next = active ?? (machine.queue.length > 0 ? byId(machine.queue[0]) : null);
   const remaining = machine.job?.remaining ?? 0;
   return <>
     <Grid catalog={catalog} run={run} language={language}/>
     <div className="dw-industry-controls">
       <h3>{stateLabel(state,language)}</h3>
-      <button type="button" aria-pressed={machine.running} onClick={()=>dispatch('plant-toggle')}>
-        {machine.running ? t('Pause machine','Maschine anhalten') : t('Start machine','Maschine starten')}</button>
-      <span>{t('Local input','Lokale Eingabe')} {localCount}/{catalog.inputLimit} · {t('Orders','Aufträge')} {queuedCount}/{catalog.queueLimit}</span>
-      {state === 'power' && next && <p>{t('Required','Benötigt')} {next.power} kW · {t('Missing after priority loads','Fehlt nach vorrangigem Verbrauch')} {industry.missingPower[id] ?? next.power} kW</p>}
+      {!standard && <button type="button" aria-pressed={machine.running} onClick={()=>dispatch('plant-toggle')}>
+        {machine.running ? t('Pause machine','Maschine anhalten') : t('Start machine','Maschine starten')}</button>}
+      <span>{t('Local input','Lokale Eingabe')} {localCount}/{catalog.inputLimit} · {t('Orders','Aufträge')} {queuedCount}/{limit}</span>
+      {state === 'power' && next && <p>{t('Required','Benötigt')} {next.power} kW · {t('Available','Verfügbar')} {Math.max(0,next.power-(industry.missingPower[id] ?? next.power))} kW</p>}
+      {state === 'input' && next && <p>{t('Missing','Fehlt')} {Math.max(0,next.quantity-(machine.input[next.input] ?? 0))} × {itemName(next.input,language)}</p>}
       {state === 'output-full' && <p>{t('Free space in shared crafting storage. Inputs have been reserved.',
         'Mach Platz im Werkstofflager. Die Eingabe ist reserviert.')}</p>}
     </div>
@@ -144,32 +173,48 @@ function Processor({catalog,run,machine,id,state,language,dispatch}: {
         <button type="button" onClick={()=>dispatch('plant-cancel',{part:order,slot:index})}>{t('Remove','Entfernen')}</button>
       </li>;
     })}</ol>}
-    <div className="dw-gear">{recipes.map(recipe => <RecipeCard key={recipe.id} recipe={recipe} catalog={catalog}
-      run={run} localCount={localCount} queuedCount={queuedCount} machine={machine} language={language} dispatch={dispatch}/>)}</div>
+    <div className="dw-gear">{recipes.map(recipe => <RecipeCard key={recipe.id} recipe={furnaceRecipe(recipe,run.qol.fastMode)} catalog={catalog}
+      run={run} localCount={localCount} slots={limit-queuedCount} machine={machine} language={language} dispatch={dispatch} standard={standard}/>)}</div>
   </>;
 }
 
-function RecipeCard({recipe,catalog,run,localCount,queuedCount,machine,language,dispatch}: {
-  recipe:Recipe; catalog:Catalog; run:Run; localCount:number; queuedCount:number; machine:Machine; language:Language; dispatch:Dispatch;
+function RecipeCard({recipe,catalog,run,localCount,slots,machine,language,dispatch,standard}: {
+  recipe:Recipe; catalog:Catalog; run:Run; localCount:number; slots:number; machine:Machine; language:Language; dispatch:Dispatch; standard:boolean;
 }) {
   const t = copy(language);
+  const [requested,setRequested] = useState(1);
   const carried = run.pack[recipe.input] ?? 0;
   const buffered = machine.input[recipe.input] ?? 0;
-  const deposit = Math.min(carried,catalog.inputLimit-localCount);
-  const take = Math.min(buffered,run.packCapacity-run.packUsed);
+  const reserved = machine.queue.filter(id=>id===recipe.id).length * recipe.quantity;
+  const legacy = standard ? run.warehouse[recipe.input] ?? 0 : 0;
+  const free = catalog.inputLimit-localCount;
+  const deposit = Math.min(carried,free);
+  const take = Math.max(0,Math.min(buffered-reserved,run.packCapacity-run.packUsed));
+  const available = Math.max(0,buffered+carried+legacy-reserved);
+  const supported = standard ? available : Math.max(0,buffered+Math.min(carried,free)-reserved);
+  const max = Math.min(slots,Math.floor(supported/recipe.quantity));
+  const amount = Math.min(requested,Math.max(1,max));
   return <article className="dw-recipe">
     <div className="dw-recipe-flow"><DeepwellIcon id={recipe.input}/><span>→</span><DeepwellIcon id={recipe.output}/></div>
+    <h3>{itemName(recipe.input,language)} → {itemName(recipe.output,language)}</h3>
     <GoalBadge run={run} id={recipe.input} language={language}/><GoalBadge run={run} id={recipe.output} language={language}/>
-    <h3>{recipe.quantity} × {itemName(recipe.input,language)} → {itemName(recipe.output,language)}</h3>
-    <small>{recipe.ticks/catalog.ticksPerSecond} s · {recipe.power} kW</small>
+    <small>{available}/{recipe.quantity*amount} {itemName(recipe.input,language)} · {recipe.ticks/catalog.ticksPerSecond} s · {recipe.power} kW · {amount} × {itemName(recipe.output,language)}</small>
     <small>{t('Backpack','Rucksack')} {carried} · {t('Input buffer','Eingabepuffer')} {buffered}</small>
     <div className="dw-transfer">
-      <button type="button" disabled={deposit === 0} onClick={()=>dispatch('plant-load',{part:recipe.id,amount:deposit})}>
-        {t('Load','Einlegen')} {deposit || '—'}</button>
-      <button type="button" disabled={take === 0} onClick={()=>dispatch('plant-unload',{part:recipe.id,amount:take})}>
-        {t('Take back','Entnehmen')} {take || '—'}</button>
+      {!standard && <label>{t('Batches','Chargen')} <select disabled={max<2} value={amount} onChange={event=>setRequested(Number(event.target.value))}>
+        {Array.from({length:Math.max(1,max)},(_,index)=><option key={index}>{index+1}</option>)}</select></label>}
+      <button type="button" className="dw-primary" disabled={max<1} onClick={()=>dispatch(standard?'smelt':'plant-start',{part:recipe.id,amount})}>
+        {standard || !machine.job && machine.queue.length === 0 && machine.running ? t('Start batch','Charge starten') : t('Queue batches','Chargen einreihen')}</button>
     </div>
-    <button type="button" disabled={queuedCount >= catalog.queueLimit} onClick={()=>dispatch('plant-queue',{part:recipe.id})}>
-      {t('Queue batch','Charge vormerken')}</button>
+    {max<1 && <small>{slots<=0 ? t('All order slots used','Alle Auftragsplätze belegt') : available<recipe.quantity
+      ? t('Missing','Fehlt')+' '+(recipe.quantity-available)+' × '+itemName(recipe.input,language)
+      : t('Make room in the input buffer','Mach Platz im Eingabepuffer')}</small>}
+    {run.estimatedSurplus<recipe.power && <small>{t('Pauses if the grid cannot supply','Pausiert bei weniger als')} {recipe.power} kW</small>}
+    <details><summary>{t('Manage input manually','Eingabe manuell verwalten')}</summary><div className="dw-transfer">
+      <button type="button" disabled={deposit === 0} onClick={()=>dispatch(standard?'furnace-load':'plant-load',{part:recipe.id,amount:deposit})}>
+        {t('Load','Einlegen')} {deposit || '—'}</button>
+      <button type="button" disabled={take === 0} onClick={()=>dispatch(standard?'furnace-unload':'plant-unload',{part:recipe.id,amount:take})}>
+        {t('Take back','Entnehmen')} {take || '—'}</button>
+    </div></details>
   </article>;
 }

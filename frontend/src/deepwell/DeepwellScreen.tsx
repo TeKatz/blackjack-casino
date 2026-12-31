@@ -6,7 +6,7 @@ import {DeepwellStation, MaterialIcon} from './DeepwellStation';
 import {currentGoal,journalEntry} from './journal';
 import {DeepwellWordmark,MenuPlaque,useMenuPlaques} from './DepthsMenuArt';
 import {Finale,GoalChecklist,NewBadge,UnlockCard,goalIcon} from './DepthsPanels';
-import {depotIcons} from './IndustrialPanel';
+import {depotIcons,furnaceRecipe} from './IndustrialPanel';
 import {ControlsEditor, defaults, keyAction, keyName, normalizeKey} from './controls';
 import type {Action} from './controls';
 import {ExpeditionJournal} from './ExpeditionJournal';
@@ -43,6 +43,25 @@ function cue(context: AudioContext, notice: Notice) {
     oscillator.start(start);
     oscillator.stop(start + .15);
   });
+}
+
+function playRelicHint(context:AudioContext,x:number,strength:number,crystal:boolean) {
+  if (context.state !== 'running') return;
+  const start = context.currentTime;
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  const pan = context.createStereoPanner();
+  pan.pan.value = Math.max(-1,Math.min(1,x/6));
+  oscillator.frequency.setValueAtTime(crystal ? 628 : 267,start);
+  oscillator.frequency.exponentialRampToValueAtTime(crystal ? 797 : 333,start+.27);
+  gain.gain.setValueAtTime(.0001,start);
+  gain.gain.exponentialRampToValueAtTime(.012*strength+.001,start+.08);
+  gain.gain.exponentialRampToValueAtTime(.0001,start+.32);
+  oscillator.connect(gain).connect(pan).connect(context.destination);
+  oscillator.start(start);
+  oscillator.stop(start+.34);
+  oscillator.onended = () => {oscillator.disconnect();gain.disconnect();pan.disconnect();};
+  return () => {gain.gain.cancelScheduledValues(context.currentTime);gain.gain.setValueAtTime(0,context.currentTime);};
 }
 
 export function DeepwellScreen({language, motionEnabled, onBack}: {language: Language; motionEnabled: boolean; onBack: () => void}) {
@@ -82,6 +101,8 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
   const renderer = useRef<MineRenderer | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const context = useRef<AudioContext | null>(null);
+  const lastRelicCue = useRef({id:'',time:-Infinity});
+  const stopRelicCue = useRef<(()=>void)|undefined>(undefined);
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
 
@@ -131,10 +152,20 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
       if (next.terrain) setTerrain(next.terrain);
       setSoundEnabled(result.soundEnabled);
       setSnapshot(next);
+      const hint = next.run?.relicHints[0];
+      if (!hint || next.muted || !result.soundEnabled || activePanel.current || isHidden.current) {
+        stopRelicCue.current?.();
+        stopRelicCue.current = undefined;
+      } else if (next.run && context.current && (hint.id !== lastRelicCue.current.id || performance.now()-lastRelicCue.current.time>3800)) {
+        stopRelicCue.current?.();
+        stopRelicCue.current = playRelicHint(context.current,hint.x-next.run.x,hint.strength,hint.id==='surveyRelicBlock');
+        lastRelicCue.current = {id:hint.id,time:performance.now()};
+      }
       if (command === 'save' && !next.saveFailed) setSaved(true);
       if (command === 'new' || command === 'continue' || command === 'menu') {
         setPanel(null);
         lastNotice.current = 0;
+        lastRelicCue.current = {id:'',time:-Infinity};
         setNotice(null);
       }
       if (next.run && next.run.notice.revision > lastNotice.current) {
@@ -169,13 +200,14 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
       const tile = point ? renderer.current?.point(point.x, point.y) ?? null : null;
       renderer.current?.target(blocked ? null : tile);
       const ropeMode = latest.current.run.ropeMode;
-      const target = !blocked && (ropeMode || pointerDown.current) && tile && tile.y >= (ropeMode ? -1 : 0) ? tile : null;
+      const target = !blocked && tile && tile.y >= (ropeMode ? -1 : 0) ? tile : null;
       post({
         command: 'tick', paused: blocked && !station, station,
         horizontal: blocked ? 0 : Number(down('right')) - Number(down('left')),
         vertical: blocked ? 0 : Number(down('down')) - Number(down('up')),
         jump: !blocked && (tap.current || down('jump')),
-        dig: !blocked && !ropeMode && (down('dig') || target !== null),
+        dig: !blocked && !ropeMode && (down('dig') || pointerDown.current && target !== null),
+        aimOnly:!ropeMode && !pointerDown.current,
         targetX: target?.x, targetY: target?.y,
       });
       tap.current = false;
@@ -329,7 +361,9 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
     send({command: 'menu'});
   };
   const run = snapshot?.run;
-  const batch = catalog?.recipes.find(recipe => recipe.id === run?.job?.recipe);
+  const baseBatch = catalog?.recipes.find(recipe => recipe.id === run?.job?.recipe);
+  const batch = baseBatch ? furnaceRecipe(baseBatch,Boolean(run?.job?.fast)) : null;
+  const scan = panel === null && run?.toolAim && !run.ropeMode ? renderer.current?.scan(run.toolAim) : null;
   const nearby = nearbySite(run);
   const goal = run && catalog ? currentGoal(run, catalog, language, bindings) : null;
   function siteText(target: Site) {
@@ -394,14 +428,19 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
         </div>
         <div><span>{t('Rope free', 'Freies Seil')}</span><strong>{run.ropeCapacity - run.ropesUsed} m</strong></div>
         <div data-metric="credits"><span>{t('Credits', 'Guthaben')}</span><strong className="dw-balance-value" key={run.credits}>{run.credits} dw</strong></div>
-        <div data-metric="power" data-low={Boolean(batch && run.power < batch.power) || run.smelterStorageBlocked}>
+        <div data-metric="power" data-low={Boolean(batch && run.industry.missingPower.furnace) || run.smelterStorageBlocked}>
           {run.solar.some(value => value !== null) ? <>
             <span>{run.industry.plantStatus.lift === 'running' && run.industry.riding ? t('Lift moving','Lift fährt')
               : run.smelterStorageBlocked ? t('Storage full','Lager voll')
-              : batch ? run.power < batch.power ? t('Smelter paused','Ofen pausiert') : t('Smelting','Schmilzt')
+              : batch ? run.industry.missingPower.furnace ? t('Smelter paused','Ofen pausiert') : t('Smelting','Schmilzt')
               : t('Grid / load','Netz / Last')}</span>
             <strong>{run.power + run.geothermalPower + run.industry.generatedPower}{run.expedition.calibrated ? ` / ${run.industry.load}` : batch ? ` / ${batch.power}` : ''} kW</strong>
           </> : <><span>{t('Gear', 'Ausrüstung')}</span><strong>{t('Pickaxe', 'Spitzhacke')} {run.pick + 1}</strong></>}
+        </div>
+        <div className="dw-scanner" data-scanned={Boolean(scan)}>
+          {run.qol.scanner && <><span>{t('Geoscanner','Geoscanner')}</span>
+            <strong><MaterialIcon id={scan?.id ?? 'geoScanner'}/>{scan ? itemName(scan.id,language) : '—'}</strong>
+            {scan && <small>{itemName(scan.tool,language)}</small>}</>}
         </div>
         <div className="dw-hud-tools">
           <button type="button" className="dw-hud-tool" data-tool="drill" disabled={!equipment?.drill}
@@ -502,6 +541,8 @@ export function DeepwellScreen({language, motionEnabled, onBack}: {language: Lan
           </>}
           {panel === 'journal' && run && catalog && <ExpeditionJournal run={run} catalog={catalog} language={language} bindings={bindings}/>}
           {panel === 'settings' && <>
+            {run && <button type="button" aria-pressed={run.qol.shaftGuide} onClick={()=>send({command:'shaft-guide'})}>
+              {run.qol.shaftGuide ? t('Hide shaft guide','Schachtmarkierung ausblenden') : t('Show shaft guide','Schachtmarkierung einblenden')}</button>}
             <p>{t('Deepwell uses the app language and motion preferences.', 'Deepwell übernimmt Sprache und Bewegungseinstellungen der App.')}</p>
             <button type="button" disabled={!snapshot || !soundEnabled || snapshot.status === 'invalid' || snapshot.status === 'unavailable'}
               aria-pressed={Boolean(snapshot?.muted)} onClick={() => send({command: 'mute'})}>

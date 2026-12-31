@@ -1,6 +1,6 @@
 namespace BlackjackCasino.Core.Deepwell;
 
-public readonly record struct DeepwellInput(int Horizontal, int Vertical, bool Jump, bool Dig, int? TargetX = null, int? TargetY = null);
+public readonly record struct DeepwellInput(int Horizontal, int Vertical, bool Jump, bool Dig, int? TargetX = null, int? TargetY = null, bool AimOnly = false);
 public sealed record DeepwellNotice(int Revision, string Code, string? Item, int Amount);
 
 public sealed partial class DeepwellMine(DeepwellSave save)
@@ -21,12 +21,13 @@ public sealed partial class DeepwellMine(DeepwellSave save)
     public int? DigY => work > 0 ? DeepwellMap.Position(digCell).Y : null;
     public double DigProgress => work > 0 ? (double)work / hardness : 0;
     public int PackCount => State.Pack.Values.Sum();
-    public int Power => State.Solar.Count(panel => panel == true) * DeepwellMap.PanelPower;
-    public DeepwellRecipe? ActiveRecipe => State.Job is { } job ? Recipe(job.Recipe) : null;
+    public int Power => Enumerable.Range(0, State.Solar.Length).Sum(slot => State.Solar[slot] == true ? PanelPower(slot) : 0);
+    public DeepwellRecipe? ActiveRecipe => State.Job is { } job && Recipe(job.Recipe) is { } recipe ? ConfigureRecipe(recipe,job.Fast) : null;
     public bool AtStation => State.Y == -1;
     public bool OnRope => HasRope(State.X, State.Y);
     public bool Grounded => HasGround(State.X, State.Y);
-    private bool HasGround(int x, int y) => Tile(x, y + 1) != '.' || DeepwellMap.HasDepotPlatform(x, y);
+    private bool HasGround(int x, int y) => Tile(x, y + 1) != '.' || DeepwellMap.HasDepotPlatform(x, y)
+        || x == DeepwellIndustrial.ShaftX && UnlockedLiftStops.Any(stop => stop.Y == y);
     public bool NearShop => Near(DeepwellMap.ShopX, DeepwellMap.ShopRange);
     public bool NearFurnace => State.Furnace && Near(DeepwellMap.FurnaceX, DeepwellMap.MachineRange);
     public int NearbySolar => Enumerable.Range(0, State.Solar.Length)
@@ -136,6 +137,7 @@ public sealed partial class DeepwellMine(DeepwellSave save)
             || y >= DeepwellMap.PreviousHeight && !Expedition.Calibrated
             || y >= DeepwellMap.IndustrialHeight && !Depths.Focus
             || y >= DeepwellFinale.ThermalStart && !LabRestored) return '#';
+        if (x == DeepwellIndustrial.ShaftX && y == 0 && Industry.Has("works")) return '.';
         return !DeepwellMap.IsProtected(x, y) && State.Removed.Contains(DeepwellMap.Cell(x, y)) ? '.' : DeepwellMap.Tile(x, y);
     }
 
@@ -154,12 +156,14 @@ public sealed partial class DeepwellMine(DeepwellSave save)
             ClearDig();
             jumpHeld = false;
         }
-        else UpdatePlayer(RopeMode ? input with { Dig = false } : input);
+        else if (RopeMode) UpdatePlayer(input with { Dig = false });
+        else UpdatePlayer(input.AimOnly ? input with { TargetX = null, TargetY = null } : input);
         AimRope(input.TargetX,input.TargetY);
+        ToolAim = !RopeMode && input.TargetX is int tx && input.TargetY is int ty ? new(tx,ty,ToolError(tx,ty)) : null;
         UpdateExpedition();
 
         if (Industry.Ride is { } ride) TravelLift(ride);
-        if (State.Job is { } job && ActiveRecipe is { } recipe && !SmelterStorageBlocked && SupplyPower(recipe.Power))
+        if (State.Job is { } job && ActiveRecipe is { } recipe && !SmelterStorageBlocked && SupplyPower(recipe.Power,"furnace"))
         {
             if (job.Remaining == 1)
             {
@@ -218,31 +222,12 @@ public sealed partial class DeepwellMine(DeepwellSave save)
             y = ty;
         }
 
-        if (y >= DeepwellMap.PreviousHeight && !Expedition.Calibrated)
-        { ClearDig(); Report("beacon-locked"); return; }
-        if (y >= DeepwellMap.IndustrialHeight && !Depths.Focus)
-        { ClearDig(); Report("focus-required"); return; }
-        if (y >= DeepwellFinale.ThermalStart && !LabRestored)
-        { ClearDig(); Report("lab-required"); return; }
-        char tile = Tile(x, y);
+        if (ToolError(x,y) is { } error)
+        { ClearDig(); Report(error); return; }
+        char tile = Tile(x,y);
         bool usingDrill = Expedition.Equipped;
-        if (tile is '#' or '.') { ClearDig(); Report("no-target"); return; }
-        if (!CanTarget(x, y, usingDrill ? Expedition.Reach : 1))
-        { ClearDig(); Report("out-of-reach"); return; }
-        if (DeepwellMap.IsProtected(x, y)) { ClearDig(); Report("surface-rock"); return; }
-        if (DeepwellMap.RequiresFocus(tile) && (!usingDrill || !Depths.Focus))
-        { ClearDig(); Report("focus-required"); return; }
-        if (!usingDrill && DeepwellMap.IsHard(tile)) { ClearDig(); Report("hard-rock"); return; }
-        if (usingDrill && Expedition.Energy < Expedition.Drain) { ClearDig(); Report("empty-drill"); return; }
-
         if (input.Horizontal == 0 && x != State.X) Facing = Math.Sign(x - State.X);
         var material = DeepwellMap.Material(tile);
-        if (material is not null && PackCount >= DeepwellMap.Capacity(State.PackLevel))
-        {
-            ClearDig();
-            Report("pack-full");
-            return;
-        }
 
         int cell = DeepwellMap.Cell(x, y);
         if (cell != digCell)
@@ -393,8 +378,9 @@ public sealed partial class DeepwellMine(DeepwellSave save)
             if (amount > 0) Transfer(item, amount, store: action == "store");
             return;
         }
+        if (action == "shaft-guide") { HandleQol(action,item,slot,amount); return; }
         if (Industry.Ride is not null) { Report("lift-moving"); return; }
-        if (HandleRope(action,targetX,targetY) || HandleDepths(action,item) || HandleIndustry(action,item,slot,amount,part) || HandleExpedition(action, item, slot)) return;
+        if (HandleQol(action,item,slot,amount) || HandleRope(action,targetX,targetY) || HandleDepths(action,item) || HandleIndustry(action,item,slot,amount,part) || HandleExpedition(action, item, slot)) return;
         bool inReach = action switch
         {
             "smelt" => NearFurnace,
@@ -514,12 +500,16 @@ public sealed partial class DeepwellMine(DeepwellSave save)
         if (recipe is null) { Report("no-recipe"); return; }
         int stored = State.Warehouse.GetValueOrDefault(recipe.Input);
         int carried = State.Pack.GetValueOrDefault(recipe.Input);
-        if (stored + carried < recipe.Quantity) { Report("short-ore", recipe.Input, recipe.Quantity); return; }
+        int buffered = Qol.FurnaceInput.GetValueOrDefault(recipe.Input);
+        if (buffered + stored + carried < recipe.Quantity) { Report("short-ore", recipe.Input, recipe.Quantity); return; }
 
-        int fromStorage = Math.Min(stored, recipe.Quantity);
+        int fromBuffer = Math.Min(buffered,recipe.Quantity);
+        int fromStorage = Math.Min(stored,recipe.Quantity - fromBuffer);
+        if (fromBuffer > 0) Add(Qol.FurnaceInput,recipe.Input,-fromBuffer);
         Add(State.Warehouse, recipe.Input, -fromStorage);
-        Add(State.Pack, recipe.Input, fromStorage - recipe.Quantity);
-        State.Job = new(recipe.Id, recipe.Ticks);
+        Add(State.Pack, recipe.Input, fromBuffer + fromStorage - recipe.Quantity);
+        bool fast = Qol.FastMode;
+        State.Job = new(recipe.Id, ConfigureRecipe(recipe,fast).Ticks,fast);
         Commit("started", recipe.Input, recipe.Quantity);
     }
 

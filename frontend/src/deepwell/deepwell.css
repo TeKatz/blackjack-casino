@@ -325,7 +325,7 @@ button.dw-hud-tool {
 .dw-rope-guide small[data-valid=true] { color:#c8ecb1 }
 .dw-world[data-rope-mode=true] canvas { cursor:cell }
 .dw-hud>div.dw-hud-tools { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.28em }
-.dw-hud { grid-template-columns:minmax(7em,1fr) repeat(5,minmax(5.25em,.8fr)) minmax(24em,2.65fr) auto }
+.dw-hud { grid-template-columns:minmax(7em,1fr) repeat(5,minmax(5.25em,.8fr)) minmax(8em,.9fr) minmax(24em,2.65fr) auto }
 
 .deepwell :is(.dw-scroll,.dw-tabs,.dw-menu,.dw-finale-content) { scrollbar-color:#b38a56 #242019; scrollbar-width:thin }
 @supports selector(::-webkit-scrollbar) {
@@ -352,7 +352,7 @@ button.dw-hud-tool {
 .dw-finale-content dd { margin:.16em 0 0; color:#ffe0a5; font-weight:700; font-variant-numeric:tabular-nums }
 .dw-finale-content button { justify-self:start }
 @media(max-width:1050px) {
-  .dw-hud { grid-template-columns:minmax(6em,1fr) repeat(5,minmax(4.3em,.73fr)) minmax(19em,2.2fr) auto }
+  .dw-hud { grid-template-columns:minmax(6em,1fr) repeat(5,minmax(4.3em,.73fr)) minmax(6em,.9fr) minmax(19em,2.2fr) auto }
   .dw-finale { grid-template-columns:minmax(0,1fr) .25fr }
 }
 @media(max-width:780px) {
@@ -362,3 +362,17 @@ button.dw-hud-tool {
   .dw-hud { grid-template-columns:repeat(3,minmax(0,1fr)) auto }
   .dw-finale { grid-template-columns:minmax(0,1fr) }
 }
+
+.dw-hud > .dw-scanner { min-height:2.75em; grid-template-rows:.85em 1.25em .85em; align-content:center }
+.dw-scanner strong { display:flex; align-items:center; min-width:0; gap:.26em; white-space:nowrap; font-size:.86em }
+.dw-scanner .dw-material-icon { width:1.4em; flex:none }
+.dw-scanner small { line-height:1 }
+.deepwell .dw-recipe:has(summary) details { color:var(--muted); font-size:.86em }
+.deepwell .dw-recipe summary { cursor:pointer }
+.deepwell .dw-recipe select { color:#ffe2ae; background:#28241a; border:1px solid #a07852; padding:.28em }
+
+@media(max-width:780px) {
+  .dw-hud > .dw-scanner { grid-row:2; grid-column:1 / 4; display:flex; justify-content:start; align-items:center; gap:.55em; min-height:0 }
+  .dw-hud > .dw-scanner:not(:has(strong)) { display:none }
+}
+@media(max-width:540px) { .dw-hud > .dw-scanner { grid-row:3; grid-column:1 / -1 } }

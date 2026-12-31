@@ -1,6 +1,7 @@
 import type {Language, Notice} from './protocol';
 
 const labels: Record<string, [string, string]> = {
+  geoScanner:['Geoscanner','Geoscanner'], furnaceSpeed:['Smelter speed upgrade','Ofen-Tempo-Upgrade'], solarUpgrade:['Solar panel upgrade','Solarmodul-Ausbau'],
   deepCrystal:['Deep Crystal','Tiefenkristall'], refinedCrystal:['Refined Crystal','Veredelter Kristall'],
   thermalOre:['Thermal Ore','Thermalerz'], thermalCeramic:['Thermal Ceramic','Thermokeramik'], thermalLens:['Thermal Lens','Thermallinse'],
   focusII:['Laser Focus II','Laserfokus II'], energyDistributor:['Energy Distributor','Energieverteiler'],
@@ -138,7 +139,7 @@ export function noticeText(notice: Notice, language: Language) {
     'short-ore': [`This recipe needs ${n} × ${name}.`, `Dieses Rezept benötigt ${n} × ${name}.`],
     'surface-rock': ['Use the starter shaft under the winch.', 'Nutze den Startschacht unter der Winde.'],
     'hard-rock': ['Hard rock. Equip the laser drill.', 'Hartes Gestein. Rüste den Laserbohrer aus.'],
-    'out-of-reach': ['Aim at a reachable rock face in a straight line.', 'Visiere erreichbaren Fels in gerader Linie an.'],
+    'out-of-reach': ['Aim at rock within reach and with a clear line of sight.', 'Visiere Fels in Reichweite mit freier Sicht an.'],
     'empty-drill': ['Drill empty. Approach a powered charging pylon.', 'Bohrer leer. Geh zu einer aktiven Ladesäule.'],
     'drill-on': ['Laser drill equipped.', 'Laserbohrer ausgerüstet.'],
     'pick-on': ['Pickaxe equipped.', 'Spitzhacke ausgerüstet.'],

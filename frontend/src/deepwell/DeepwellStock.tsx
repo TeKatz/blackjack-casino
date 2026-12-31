@@ -102,5 +102,12 @@ export function Equipment({catalog, run, language, send}: StationPageProps) {
     {prices[level] === undefined ? <strong>{t('Max level','Höchststufe')}</strong> :
       <button type="button" aria-label={`${t('Upgrade','Verbessere')} ${itemName(id,language)}`} disabled={run.credits < prices[level]}
         onClick={() => send({command:'buy',item:id})}>{prices[level]} dw</button>}
-  </article>)}</div>;
+  </article>)}
+    {(run.expedition.restored & 2) !== 0 && <article className="dw-upgrade">
+      <div className="dw-part-title"><DeepwellIcon id="geoScanner"/><h3>{itemName('geoScanner',language)}</h3></div>
+      <p>{t('Identifies visible rock when you point at it.','Zeigt den Rohstoff im sichtbaren Fels unter dem Mauszeiger.')}</p>
+      {run.qol.scanner ? <strong>{t('Installed','Installiert')}</strong> : <button type="button" disabled={run.credits < catalog.scannerPrice}
+        onClick={()=>send({command:'buy',item:'geoScanner'})}>{t('Buy geoscanner','Geoscanner kaufen')} · {catalog.scannerPrice} dw</button>}
+    </article>}
+  </div>;
 }

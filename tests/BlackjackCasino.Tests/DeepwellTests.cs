@@ -264,7 +264,7 @@ public sealed class DeepwellTests
             var store = new DeepwellStore(directory);
             store.Write(old);
             var save = Assert.IsType<DeepwellSave>(store.Load().Save);
-            Assert.Equal(6, save.Version);
+            Assert.Equal(7, save.Version);
             Assert.Equal(old.Credits, save.Credits);
             Assert.Equal(old.Removed.Count(cell => DeepwellMap.Position(cell).Y > 0), save.Removed.Count);
             Assert.True(save.Furnace);
@@ -299,7 +299,7 @@ public sealed class DeepwellTests
             var store = new DeepwellStore(directory);
             store.Write(old);
             var save = Assert.IsType<DeepwellSave>(store.Load().Save);
-            Assert.Equal(6, save.Version);
+            Assert.Equal(7, save.Version);
             Assert.Equal(-1, save.Y);
             Assert.DoesNotContain(scar, save.Removed);
             Assert.DoesNotContain(scar, save.Ropes);
@@ -741,7 +741,8 @@ public sealed class DeepwellTests
             Assert.True(mine.Industry.PumpOutput > 0);
             Assert.True(save.IsValid());
 
-            Walk(mine,7);
+            ClearFixedShaft(save,0,175);
+            save.X = DeepwellIndustrial.ShaftX;
             Assert.Contains("surface",mine.ReachableLiftStops);
             mine.Apply("ride","surface");
             Assert.NotNull(mine.Industry.Ride);
@@ -754,7 +755,7 @@ public sealed class DeepwellTests
             var resumed = new DeepwellMine(continued);
             Repeat(resumed,default,180);
             Assert.Null(resumed.Industry.Ride);
-            Assert.Equal((13,-1),(continued.X,continued.Y));
+            Assert.Equal((DeepwellIndustrial.ShaftX,-1),(continued.X,continued.Y));
             Assert.True(resumed.Industry.Rode);
             Assert.True(continued.IsValid());
 
@@ -1063,8 +1064,7 @@ public sealed class DeepwellTests
             Assert.True(mine.LabRestored);
             Assert.Equal(rope+88,mine.RopeCapacity);
             Assert.Equal(2,save.Warehouse["refinedCrystal"]);
-            Walk(mine,7);
-            Assert.Contains("oil",mine.ReachableLiftStops);
+            Assert.Contains(mine.UnlockedLiftStops,stop=>stop.Id == "lab");
             Walk(mine,20);
             Down(252);
             foreach (int x in new[]{19,18,21,22}) Dig(x,252);
@@ -1208,12 +1208,12 @@ public sealed class DeepwellTests
     }
 
     [Fact]
-    public void LargestExcavationAndLongConnectedLiftFitTheV6SaveBound()
+    public void LargestLegacyExcavationFitsAndResumesSafelyAfterShaftMigration()
     {
         string directory = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
         try
         {
-            var save = DeepwellSave.New();
+            var save = DeepwellSave.New() with { Version = 6, Qol = null };
             save.X = 0; save.Y = 1; save.MaxDepth = 288; save.Winch = 3;
             save.Furnace = true; save.Discovery = true;
             save.Expedition = new() { Drill=true,Relic=true,Calibrated=true,Visited=15,Restored=15 };
@@ -1235,11 +1235,182 @@ public sealed class DeepwellTests
             store.Write(save);
             Assert.True(new FileInfo(Path.Combine(directory,"deepwell.json")).Length > 65536);
             var continued = Assert.IsType<DeepwellSave>(store.Load().Save);
-            Assert.Equal(path.Count,continued.Industry!.Ride!.Path.Length);
+            Assert.Equal(7,continued.Version);
+            Assert.Null(continued.Industry!.Ride);
+            Assert.Equal((save.X,save.Y),(continued.X,continued.Y));
+            Assert.True(continued.IsValid());
             Assert.Equal(ropes,continued.Ropes.Count);
             Assert.Equal(save.Removed,continued.Removed);
         }
         finally { if(Directory.Exists(directory)) Directory.Delete(directory,recursive:true); }
+    }
+
+    [Fact]
+    public void LaserPreviewAndMiningUseCircularReachAndRejectBlockedCorners()
+    {
+        var save = DeepwellSave.New();
+        save.X = 15; save.Y = 3; save.MaxDepth = 4;
+        save.Expedition = new() { Drill = true, Equipped = true, Energy = 240 };
+        Open(15,3); Open(16,3); Open(15,4);
+        save.Ropes.Add(DeepwellMap.Cell(15,3));
+        var mine = new DeepwellMine(save);
+        mine.Tick(new(0,0,false,false,16,4,true));
+        Assert.Null(mine.ToolAim!.Error);
+        save.Removed.Remove(DeepwellMap.Cell(16,3));
+        mine.Tick(new(0,0,false,true,16,4));
+        Assert.Equal("out-of-reach",mine.ToolAim!.Error);
+        Assert.False(mine.Drilling);
+        Open(16,3);
+        mine.Tick(new(0,0,false,true,16,4));
+        Assert.True(mine.Drilling);
+        Assert.Equal(16,mine.BeamX);
+        Assert.Equal(4,mine.BeamY);
+        mine.Tick(new(0,0,false,false,17,4,true));
+        Assert.Equal("out-of-reach",mine.ToolAim!.Error);
+        Open(16,4); Open(17,3);
+        save.Expedition = save.Expedition with { Range = 1 };
+        mine.Tick(new(0,0,false,false,17,4,true));
+        Assert.Null(mine.ToolAim!.Error);
+        mine.Apply("tool");
+        mine.Tick(new(0,0,false,false,17,4,true));
+        Assert.Equal("out-of-reach",mine.ToolAim!.Error);
+
+        void Open(int x,int y)
+        {
+            if (DeepwellMap.Tile(x,y) != '.') save.Removed.Add(DeepwellMap.Cell(x,y));
+        }
+    }
+
+    [Fact]
+    public void FurnaceAndSolarUpgradesPreserveFastBatchesAndAtomicQueuedInputs()
+    {
+        var save = DeepwellSave.New();
+        save.X = DeepwellMap.FurnaceX;
+        save.Furnace = true;
+        save.Credits = 300;
+        save.Expedition = new() { Calibrated=true,Relic=true,Drill=true,Visited=2,Restored=2 };
+        save.MaxDepth = 112;
+        save.Removed.Add(DeepwellMap.Cell(DeepwellMap.RelicX,DeepwellMap.RelicY));
+        save.Industry = new() { FoundNickel=true };
+        save.Solar[0] = save.Solar[1] = save.Solar[2] = true;
+        save.Pack["copper"] = 2;
+        var mine = new DeepwellMine(save);
+        mine.Apply("buy","furnaceSpeed");
+        Assert.False(mine.Qol.FurnaceUpgrade);
+        mine.Apply("furnace-load","copper",amount:1);
+        Assert.Equal(1,mine.Qol.FurnaceInput["copper"]);
+        mine.Apply("smelt","copper");
+        Repeat(mine,default,110);
+        Assert.Equal(1,save.Warehouse["copperBar"]);
+        mine.Apply("buy","furnaceSpeed");
+        mine.Apply("furnace-mode");
+        save.Pack["iron"] = 2;
+        mine.Apply("smelt","iron");
+        Assert.Equal(80,save.Job!.Remaining);
+        Repeat(mine,default,6);
+        Assert.Equal(80,save.Job!.Remaining);
+        Assert.Equal(2,mine.MissingPower["furnace"]);
+
+        save.X = DeepwellMap.ShopX;
+        mine.Apply("buy","solarUpgrade",slot:1);
+        Assert.Equal(11,mine.Power);
+        Assert.Equal(5,mine.PanelPower(1));
+        save.X = DeepwellMap.FurnaceX;
+        save.Warehouse["ironBar"] = 2;
+        save.Pack["copper"] = 5;
+        mine.Apply("furnace-load","copper",amount:1);
+        mine.Apply("plant-build","industrialFurnace");
+        var upgraded = mine.Industry.Machines["industrialFurnace"];
+        Assert.True(upgraded.Job!.Fast);
+        Assert.Equal(80,upgraded.Job.Remaining);
+        Assert.Equal(1,upgraded.Input["copper"]);
+        mine.Apply("plant-start","industrialFurnace",amount:3,part:"copper");
+        Assert.Empty(upgraded.Queue);
+        Assert.Equal(4,save.Pack["copper"]);
+        mine.Apply("plant-start","industrialFurnace",amount:2,part:"copper");
+        Assert.Equal(2,upgraded.Queue.Count);
+        Assert.Equal(4,upgraded.Input["copper"]);
+        Assert.Equal(1,save.Pack["copper"]);
+        mine.Apply("plant-cancel","industrialFurnace",slot:1,part:"copper");
+        mine.Apply("plant-unload","industrialFurnace",amount:12,part:"copper");
+        Assert.Equal(2,upgraded.Input["copper"]);
+        Assert.Equal(3,save.Pack["copper"]);
+        Repeat(mine,default,135);
+        Assert.Null(mine.Industry.Machines["industrialFurnace"].Job);
+        Assert.Equal(1,save.Warehouse["copperBar"]);
+        Assert.Equal(1,save.Warehouse["ironBar"]);
+        Assert.Equal(123,save.Credits);
+    }
+
+    [Fact]
+    public void DisconnectedDeepLandingsCanOperateLocallyAndResumeWithPower()
+    {
+        var save = DeepwellSave.New();
+        save.X = DeepwellIndustrial.ShaftX; save.Y = 83; save.MaxDepth = 131;
+        save.Expedition = new() { Calibrated=true, Relic=true, Drill=true, Visited=3, Restored=3 };
+        save.Removed.Add(DeepwellMap.Cell(DeepwellMap.RelicX,DeepwellMap.RelicY));
+        save.Industry = new() { Installed=["works"] };
+        ClearFixedShaft(save,53,83);
+        var mine = new DeepwellMine(save);
+        Assert.Equal("lower",mine.NearbyLift);
+        Assert.Equal(0,mine.LiftBlocks["upper"]);
+        Assert.True(mine.LiftBlocks["surface"]>0);
+        mine.Apply("ride","surface");
+        Assert.Null(mine.Industry.Ride);
+        mine.Apply("ride","upper");
+        Assert.NotNull(mine.Industry.Ride);
+        Repeat(mine,default,3);
+        Assert.Equal(83,save.Y);
+        Assert.Equal("power",mine.PlantStatus["lift"]);
+        save.Solar[0] = true;
+        Repeat(mine,default,3);
+        Assert.Equal((2,74),(save.X,save.Y));
+        Assert.True(save.IsValid());
+        var resumed = new DeepwellMine(save);
+        Repeat(resumed,default,8);
+        Assert.Equal((2,53),(save.X,save.Y));
+        Assert.True(resumed.Industry.Rode);
+        Assert.Null(resumed.Industry.Ride);
+        save.X = DeepwellMap.ShopX; save.Y = -1; save.Credits = 100;
+        mine = new DeepwellMine(save);
+        mine.Apply("buy","geoScanner");
+        mine.Apply("shaft-guide");
+        Assert.True(mine.Qol.Scanner);
+        Assert.False(mine.Qol.ShaftGuide);
+        Assert.Equal(5,save.Credits);
+        Assert.True(save.IsValid());
+    }
+
+    [Fact]
+    public void RelicHintsAreLocalAndBothDisappearAfterExtraction()
+    {
+        var save = DeepwellSave.New();
+        var mine = new DeepwellMine(save);
+        Assert.Empty(mine.RelicHints);
+        save.X = 16; save.Y = 51; save.MaxDepth = 52;
+        save.Pick = 2;
+        save.Removed.Add(DeepwellMap.Cell(16,51));
+        save.Ropes.Add(DeepwellMap.Cell(16,51));
+        Assert.Equal("lanternHeartBlock",Assert.Single(mine.RelicHints).Id);
+        Repeat(mine,new(0,0,false,true,16,52),35);
+        Assert.True(save.Discovery);
+        Assert.Empty(mine.RelicHints);
+        save.X = 21; save.Y = 110; save.MaxDepth = 111;
+        save.Expedition = new() { Drill=true,Equipped=true,Energy=240 };
+        if (DeepwellMap.Tile(21,110) != '.') save.Removed.Add(DeepwellMap.Cell(21,110));
+        save.Ropes.Add(DeepwellMap.Cell(21,110));
+        Assert.Equal("surveyRelicBlock",Assert.Single(mine.RelicHints).Id);
+        Repeat(mine,new(0,0,false,true,21,111),35);
+        Assert.True(mine.Expedition.Relic);
+        Assert.Empty(mine.RelicHints);
+        Assert.DoesNotContain("survey",save.Pack);
+    }
+
+    private static void ClearFixedShaft(DeepwellSave save,int first,int last)
+    {
+        for (int y = Math.Max(1,first); y <= last; y++)
+            if (DeepwellMap.Tile(DeepwellIndustrial.ShaftX,y) != '.')
+                save.Removed.Add(DeepwellMap.Cell(DeepwellIndustrial.ShaftX,y));
     }
 
     private sealed class ManualClock : TimeProvider

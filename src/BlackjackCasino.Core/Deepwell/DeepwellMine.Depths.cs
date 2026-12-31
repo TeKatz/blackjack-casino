@@ -102,6 +102,8 @@ public sealed partial class DeepwellMine
     private int StagedGoalInput(string item)
     {
         var step = Goal;
+        if (step is "power" or "load" or "smelt" && !Industry.Has("industrialFurnace"))
+            return Qol.FurnaceInput.GetValueOrDefault(item);
         var recipe = step switch
         {
             "make-alloy" when item == "nickelOre" => "nickel",

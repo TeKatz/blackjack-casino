@@ -1,5 +1,6 @@
 import {objectStyle, objectFrames} from './art';
 import {atlasStyle, batteryFrames, deepRock, expeditionArt, stationFrames} from './expeditionArt';
+import {qolIcon} from './qolArt';
 import {depthIcon} from './depthArt';
 import {industrialIcon} from './industrialArt';
 import {itemName, itemPurpose} from './strings';
@@ -18,7 +19,7 @@ export function DeepwellIcon({id}: {id: string}) {
   const tile = rock[id as keyof typeof rock];
   const index = tile ? deepRock.indexOf(tile) : -1;
   const crafted = craftedIcons.indexOf(id);
-  const style = depthIcon(id) ?? industrialIcon(id) ?? (crafted >= 0 ? atlasStyle('/deepwell/art/equipment.png',704,528,
+  const style = qolIcon(id) ?? depthIcon(id) ?? industrialIcon(id) ?? (crafted >= 0 ? atlasStyle('/deepwell/art/equipment.png',704,528,
     [(crafted % 4) * 176,Math.floor(crafted / 4) * 176,176,176])
     : id in objectFrames ? objectStyle(id as keyof typeof objectFrames)
     : id in stationFrames ? atlasStyle(expeditionArt.station, 1448, 1086, stationFrames[id as keyof typeof stationFrames])

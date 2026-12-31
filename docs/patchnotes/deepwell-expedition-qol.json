@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "deepwell"
+  ],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Expedition lighting and relics",
+      "titleDe": "Expeditionslicht und Relikte",
+      "description": "The helmet lamp lights visible rock faces. Approach a relic to see its painted glow and hear a quiet directional cue. The laser now reaches diagonal rock with a clear line of sight.",
+      "descriptionDe": "Die Helmlampe beleuchtet sichtbare Felsflächen. Relikte geben in der Nähe einen gemalten Licht- und leisen Richtungshinweis. Der Laser erreicht diagonalen Fels bei freier Sicht."
+    },
+    {
+      "category": "feature",
+      "title": "Furnace upgrades and batch controls",
+      "titleDe": "Ofenausbau und Chargenbedienung",
+      "description": "Upgrade the smelter to halve copper and iron processing times, and raise individual solar panels from 3 to 5 kW. Start batches directly from the backpack and manage active and queued orders separately.",
+      "descriptionDe": "Halbiere mit dem Ofen-Upgrade die Laufzeit für Kupfer und Eisen und erweitere einzelne Solarmodule von 3 auf 5 kW. Starte Chargen aus dem Rucksack und verwalte laufende und wartende Aufträge getrennt."
+    },
+    {
+      "category": "feature",
+      "title": "Fixed shaft and geoscanner",
+      "titleDe": "Fester Schacht und Geoscanner",
+      "description": "Clear the optional left shaft to connect lift landings. Connected stretches can operate independently. The optional geoscanner identifies visible rock under the pointer.",
+      "descriptionDe": "Lege den optionalen linken Schacht frei und verbinde die Liftlandungen. Verbundene Abschnitte lassen sich unabhängig nutzen. Der Geoscanner erkennt sichtbaren Fels unter dem Mauszeiger."
+    }
+  ]
+}

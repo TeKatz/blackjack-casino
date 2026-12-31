@@ -42,3 +42,7 @@ The seven original PNGs in [Industrial](Industrial/README.md) come from the veri
 ## The Depths & UX Overhaul
 
 The five original PNGs in [Depths](Depths/README.md) come from the verified user-supplied `Deepwell_The_Depths_Art_Pack.zip` (12,280,613 bytes, SHA-256 `4701e2d5322325a0961eecdabdc1a0b526643813519bc62622324f98be68c11a`). The [atlas manifest](Depths/atlas-manifest.json) supplies the nonuniform regions and anchors for the laboratory, pylon, paired core states, modules and new strata. The menu runtime crops the supplied wordmark and three plaque regions. Nine-slice scaling preserves plaque corners and the labels remain accessible text. The [prompts](Depths/PROMPTS.md) document the original artwork. The previous scene paintings and atlases retain their source bytes.
+
+## Expedition QoL & Lighting
+
+The two original PNGs in [QoL](QoL/README.md) come from the verified user-supplied `Deepwell_QoL_Art_Pack.zip` (3,747,823 bytes, SHA-256 `7ce776fc03ee9e78c9b89bf24736731d488be0cd1d77d85720d23c28565ec250`). The [manifest](QoL/atlas-manifest.json) defines the exact crops and shaft-center anchors. The lift uses separate broken and restored towers, landings and a cabin. The equipment atlas supplies individual Lantern Heart, Survey Relic, scanner and solar-upgrade sprites. [Prompts](QoL/PROMPTS.md)

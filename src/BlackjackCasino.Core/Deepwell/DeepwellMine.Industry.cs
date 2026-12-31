@@ -11,7 +11,7 @@ public sealed partial class DeepwellMine
     private int unusedSolar;
     private int unusedFuelPower;
     private (int X,int Y,int Revision,int Restored) liftCacheKey = (-1,-1,-1,-1);
-    private string[] liftCache = [];
+    private Dictionary<string,int> liftCache = [];
     public IReadOnlyDictionary<string,int> MissingPower => missingPower;
     private readonly Dictionary<string,int> missingPower = new();
 
@@ -34,33 +34,38 @@ public sealed partial class DeepwellMine
     };
     public string? NearbyPlant => DeepwellIndustrial.Plants.Where(plant => IndustryRevealed(plant.Id)
         && PlantDistance(plant) <= 1).MinBy(PlantDistance)?.Id;
-    public string? NearbyLift => Industry.Has("works") ? DeepwellIndustrial.LiftStops.Where(stop => LiftOpen(stop)
-        && LiftDistance(stop) <= 1).MinBy(LiftDistance)?.Id : null;
+    public string? NearbyLift => State.X == DeepwellIndustrial.ShaftX ? UnlockedLiftStops
+        .FirstOrDefault(stop => stop.Y == State.Y && Tile(stop.X,stop.Y) == '.')?.Id : null;
     private int PlantDistance(DeepwellPlant plant) => Math.Abs(State.X - plant.X) + Math.Abs(State.Y - plant.Y);
-    private int LiftDistance(DeepwellLiftStop stop) => Math.Abs(State.X - stop.X) + Math.Abs(State.Y - stop.Y);
-    private bool LiftOpen(DeepwellLiftStop stop) => stop.Depot < 0 || Expedition.HasRestored(stop.Depot);
-    public string[] ReachableLiftStops
+    public DeepwellLiftStop[] UnlockedLiftStops => Industry.Has("works")
+        ? DeepwellIndustrial.LiftStops.Where(stop => stop.Depot < 0 || Expedition.HasRestored(stop.Depot)).ToArray() : [];
+    public IReadOnlyDictionary<string,int> LiftBlocks
     {
         get
         {
-            if (NearbyLift is not { } nearby) return [];
+            if (NearbyLift is not { } nearby) return new Dictionary<string,int>();
             var key = (State.X,State.Y,TerrainRevision,Expedition.Restored);
             if (key == liftCacheKey) return liftCache;
             liftCacheKey = key;
-            return liftCache = DeepwellIndustrial.LiftStops.Where(stop => stop.Id != nearby && LiftOpen(stop))
-                .Where(stop => FindRide(stop) is not null).Select(stop => stop.Id).ToArray();
+            return liftCache = UnlockedLiftStops.Where(stop => stop.Id != nearby).ToDictionary(stop => stop.Id,
+                stop => Enumerable.Range(Math.Min(State.Y,stop.Y),Math.Abs(State.Y - stop.Y) + 1)
+                    .Count(y => Tile(DeepwellIndustrial.ShaftX,y) != '.'));
         }
     }
+    public string[] ReachableLiftStops => LiftBlocks.Where(stop => stop.Value == 0).Select(stop => stop.Key).ToArray();
 
     private bool HandleIndustry(string action, string? item, int slot, int amount, string? part)
     {
         if (action == "ride")
         {
-            var destination = DeepwellIndustrial.LiftStops.FirstOrDefault(stop => stop.Id == item && LiftOpen(stop));
-            if (NearbyLift is null || destination is null || destination.Id == NearbyLift || FindRide(destination) is not { } path)
+            var destination = UnlockedLiftStops.FirstOrDefault(stop => stop.Id == item);
+            if (NearbyLift is null || destination is null || !LiftBlocks.TryGetValue(destination.Id,out int blocks) || blocks != 0)
                 Report("lift-unlinked");
             else
             {
+                int direction = Math.Sign(destination.Y - State.Y);
+                int[] path = Enumerable.Range(0,Math.Abs(destination.Y - State.Y)+1)
+                    .Select(step => DeepwellMap.Cell(DeepwellIndustrial.ShaftX,State.Y + step*direction)).ToArray();
                 jumpSteps = 0;
                 ClearDig();
                 State.Industry = Industry with { Ride = new(path, 0) };
@@ -69,7 +74,7 @@ public sealed partial class DeepwellMine
             return true;
         }
         if (action is not ("plant-build" or "plant-toggle" or "plant-load" or "plant-unload" or "plant-queue"
-            or "plant-cancel" or "pump-collect" or "fuel-load" or "fuel-feed")) return false;
+            or "plant-cancel" or "plant-start" or "pump-collect" or "fuel-load" or "fuel-feed")) return false;
 
         var plant = DeepwellIndustrial.Plant(item);
         if (plant is null || !IndustryRevealed(plant.Id) || PlantDistance(plant) > 1)
@@ -136,11 +141,13 @@ public sealed partial class DeepwellMine
             var machine = DeepwellMachine.New();
             if (plant.Id == "industrialFurnace")
             {
-                machine = machine with { Job = State.Job };
+                machine = machine with { Job = State.Job, Input = new(Qol.FurnaceInput) };
+                State.Qol = Qol with { FurnaceInput = [] };
                 State.Job = null;
             }
             Industry.Machines.Add(plant.Id,machine);
         }
+        if (plant.Id == "works") ChangeTerrain();
         Commit("plant-built",plant.Id);
     }
 
@@ -152,6 +159,25 @@ public sealed partial class DeepwellMine
             case "plant-toggle":
                 Industry.Machines[id] = machine with { Running = !machine.Running };
                 Commit("plant-switched");
+                break;
+            case "plant-start" when recipe is not null && KnowsRecipe(recipe.Id):
+                int slots = DeepwellIndustrial.QueueLimit - machine.Queue.Count - (machine.Job is null ? 0 : 1);
+                int required = recipe.Quantity * amount;
+                int committed = machine.Queue.Count(queued => queued == recipe.Id) * recipe.Quantity;
+                int transfer = Math.Max(0,required + committed - machine.Input.GetValueOrDefault(recipe.Input));
+                if (amount < 1 || amount > slots) Report("queue-full");
+                else if (transfer > State.Pack.GetValueOrDefault(recipe.Input)) Report("short-ore",recipe.Input,transfer - State.Pack.GetValueOrDefault(recipe.Input));
+                else if (transfer + machine.Input.Values.Sum() > DeepwellIndustrial.InputLimit) Report("input-unavailable");
+                else
+                {
+                    if (transfer > 0)
+                    {
+                        Add(State.Pack,recipe.Input,-transfer);
+                        Add(machine.Input,recipe.Input,transfer);
+                    }
+                    machine.Queue.AddRange(Enumerable.Repeat(recipe.Id,amount));
+                    Commit("queued",recipe.Output,amount);
+                }
                 break;
             case "plant-queue" when recipe is not null && KnowsRecipe(recipe.Id):
                 if (machine.Queue.Count + (machine.Job is null ? 0 : 1) >= DeepwellIndustrial.QueueLimit)
@@ -178,7 +204,8 @@ public sealed partial class DeepwellMine
                 }
                 break;
             case "plant-unload" when recipe is not null:
-                int returned = Math.Min(Math.Min(amount,machine.Input.GetValueOrDefault(recipe.Input)),
+                int reserved = machine.Queue.Count(order => order == recipe.Id) * recipe.Quantity;
+                int returned = Math.Min(Math.Min(amount,machine.Input.GetValueOrDefault(recipe.Input) - reserved),
                     DeepwellMap.Capacity(State.PackLevel)-PackCount);
                 if (returned <= 0) Report("input-unavailable");
                 else
@@ -282,6 +309,8 @@ public sealed partial class DeepwellMine
         if (!machine.Running) { plantStatus[id] = "paused"; return; }
         if (machine.Job is null && machine.Queue.Count == 0) { plantStatus[id] = "idle"; return; }
         var recipe = DeepwellIndustrial.RecipeFor(id,machine.Job?.Recipe ?? machine.Queue[0])!;
+        bool fast = machine.Job?.Fast ?? (id == "industrialFurnace" && Qol.FastMode && (recipe.Id is "copper" or "iron"));
+        recipe = ConfigureRecipe(recipe,fast);
         if (machine.Job is null && machine.Input.GetValueOrDefault(recipe.Input) < recipe.Quantity)
         { plantStatus[id] = "input"; return; }
         if (machine.Job?.Remaining == 1 && StorageUsed >= StorageCapacity)
@@ -293,7 +322,7 @@ public sealed partial class DeepwellMine
         {
             Add(machine.Input,recipe.Input,-recipe.Quantity);
             machine.Queue.RemoveAt(0);
-            machine = machine with { Job = new(recipe.Id,recipe.Ticks) };
+            machine = machine with { Job = new(recipe.Id,recipe.Ticks,fast) };
         }
         if (machine.Job.Remaining == 1)
         {
@@ -313,38 +342,6 @@ public sealed partial class DeepwellMine
             CrystalBatches = recipe.Id == "crystal" && Depths.CrystalBatches < int.MaxValue ? Depths.CrystalBatches + 1 : Depths.CrystalBatches };
         State.Progress = (State.Progress ?? new()) with { Produced = true };
         Commit("produced",recipe.Output,1);
-    }
-
-    private int[]? FindRide(DeepwellLiftStop stop)
-    {
-        if (State.Y < DeepwellMap.StartY || Tile(stop.X,stop.Y) != '.') return null;
-        int start = DeepwellMap.Cell(State.X,State.Y), target = DeepwellMap.Cell(stop.X,stop.Y);
-        int[] parents = new int[DeepwellMap.Width * (DeepwellMap.Height + 1)];
-        Array.Fill(parents,-1);
-        parents[start] = start;
-        var open = new Queue<int>();
-        open.Enqueue(start);
-        while (open.TryDequeue(out int current))
-        {
-            if (current == target)
-            {
-                var path = new List<int> { target };
-                while (current != start) { current = parents[current]; path.Add(current); }
-                path.Reverse();
-                return path.Count > 1 ? [.. path] : null;
-            }
-            var (x,y) = DeepwellMap.Position(current);
-            Visit(x,y-1); Visit(x,y+1); Visit(x-1,y); Visit(x+1,y);
-            void Visit(int nx,int ny)
-            {
-                if (ny < DeepwellMap.StartY || Tile(nx,ny) != '.') return;
-                int next = DeepwellMap.Cell(nx,ny);
-                if (parents[next] >= 0) return;
-                parents[next] = current;
-                open.Enqueue(next);
-            }
-        }
-        return null;
     }
 
     private void TravelLift(DeepwellRide ride)

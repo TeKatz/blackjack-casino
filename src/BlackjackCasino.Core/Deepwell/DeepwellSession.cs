@@ -92,7 +92,7 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 or "tool" or "repair" or "workshop" or "supply" or "ride" or "plant-build" or "plant-toggle"
                 or "plant-load" or "plant-unload" or "plant-queue" or "plant-cancel" or "pump-collect" or "fuel-load" or "fuel-feed"
                 or "core-module" or "core-start" or "finale-seen" or "unlock-open" or "unlock-notified"
-                or "rope-mode" or "rope-place" or "rope-remove":
+                or "rope-mode" or "rope-place" or "rope-remove" or "furnace-mode" or "furnace-load" or "furnace-unload" or "shaft-guide" or "plant-start":
                 if (mine is not null) Transaction(command, String(message, "item", 24), Number(message, "slot") ?? -1, Math.Clamp(Number(message, "amount") ?? 1, 0, 4096), String(message,"part",24), Number(message,"targetX"), Number(message,"targetY"));
                 break;
         }
@@ -145,7 +145,7 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
         var input = new DeepwellInput(Math.Clamp(Number(message, "horizontal") ?? 0, -1, 1),
             Math.Clamp(Number(message, "vertical") ?? 0, -1, 1), jump, Flag(message, "dig"),
             x is >= 0 and < DeepwellMap.Width && y is >= DeepwellMap.StartY and < DeepwellMap.Height ? x : null,
-            x is >= 0 and < DeepwellMap.Width && y is >= DeepwellMap.StartY and < DeepwellMap.Height ? y : null);
+            x is >= 0 and < DeepwellMap.Width && y is >= DeepwellMap.StartY and < DeepwellMap.Height ? y : null,Flag(message,"aimOnly"));
         bool station = Flag(message, "station");
         while (tickBudget >= TickMilliseconds)
         {
@@ -241,7 +241,9 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 active.Depths, active.NearCore, active.CorePowered, active.EstimatedSurplus, active.GeothermalPower,
                 active.RopeMode, active.RopeAim, active.RopeEffect, Excavated = state.Removed.Count,
                 RestoredStations = Enumerable.Range(0,DeepwellMap.Depots.Count).Count(active.Expedition.HasRestored),
-                Relics = (state.Discovery ? 1 : 0) + (active.Expedition.Relic ? 1 : 0) + (active.Depths.Lens ? 1 : 0), active.NearbyPlant, active.NearbyLift, active.ReachableLiftStops,
+                Relics = (state.Discovery ? 1 : 0) + (active.Expedition.Relic ? 1 : 0) + (active.Depths.Lens ? 1 : 0), active.NearbyPlant, active.NearbyLift, active.ReachableLiftStops, active.LiftBlocks, active.UnlockedLiftStops,
+                active.Qol, active.ToolAim, active.RelicHints, active.CanBuyFurnaceUpgrade,
+                PanelPower = Enumerable.Range(0,DeepwellMap.PanelSlots).Select(active.PanelPower).ToArray(),
                 Industry = new
                 {
                     active.Industry.Installed, active.Industry.Machines, active.Industry.PumpRunning, active.Industry.PumpTicks,
@@ -279,6 +281,7 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 DeepwellMap.TicksPerSecond, DeepwellMap.ShopX, DeepwellMap.FurnaceX, DeepwellMap.SolarX,
                 DeepwellMine.LowerCavernDepth, DeepwellMap.WorkshopX, DeepwellMap.Depots, DeepwellMap.Orders, DeepwellMap.PreviousHeight,
                 DeepwellIndustrial.Plants, DeepwellIndustrial.LiftStops, DeepwellIndustrial.QueueLimit,
+                DeepwellIndustrial.ShaftX, DeepwellMine.FurnaceUpgradePrice, DeepwellMine.SolarUpgradePrice, DeepwellMine.ScannerPrice,
                 DeepwellIndustrial.InputLimit, DeepwellIndustrial.PumpTray, DeepwellIndustrial.PumpDuration,
                 DeepwellIndustrial.GeneratorPower, DeepwellIndustrial.FuelDuration, DeepwellIndustrial.TankSize,
                 DeepwellIndustrial.BufferLimit, DeepwellIndustrial.BufferPower,

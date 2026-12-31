@@ -71,15 +71,19 @@ public sealed record DeepwellIndustry
                 || machine.Queue.Count + (machine.Job is null ? 0 : 1) > DeepwellIndustrial.QueueLimit
                 || machine.Queue.Any(recipe => DeepwellIndustrial.RecipeFor(id, recipe) is null)) return false;
             if (machine.Job is { } job && (DeepwellIndustrial.RecipeFor(id, job.Recipe) is not { } recipe
-                || job.Remaining < 1 || job.Remaining > recipe.Ticks)) return false;
+                || job.Remaining < 1 || job.Fast && (id != "industrialFurnace" || save.Version < 7 || save.Qol?.FurnaceUpgrade != true || job.Recipe is not ("copper" or "iron"))
+                || job.Remaining > DeepwellMine.ConfigureRecipe(recipe,job.Fast).Ticks)) return false;
         }
         if (Machines.Keys.Any(id => !DeepwellIndustrial.ProcessorIds.Contains(id))) return false;
         if (Ride is not { } ride) return true;
         if (!Has("works") || ride.Path is null || ride.Path.Length is < 2 or > DeepwellMap.Width * (DeepwellMap.Height + 1)
             || ride.Index < 0 || ride.Index >= ride.Path.Length - 1
             || ride.Path[ride.Index] != DeepwellMap.Cell(save.X, save.Y)
-            || !DeepwellIndustrial.LiftStops.Any(stop => DeepwellMap.Cell(stop.X, stop.Y) == ride.Path[^1]
+            || !DeepwellIndustrial.StopsFor(save.Version).Any(stop => DeepwellMap.Cell(stop.X, stop.Y) == ride.Path[^1]
                 && (stop.Depot < 0 || save.Expedition!.HasRestored(stop.Depot)))) return false;
+        if (save.Version >= 7 && !DeepwellIndustrial.LiftStops.Any(stop =>
+            DeepwellMap.Cell(stop.X,stop.Y) == ride.Path[0] && (stop.Depot < 0 || save.Expedition!.HasRestored(stop.Depot)))) return false;
+        int direction = Math.Sign(DeepwellMap.Position(ride.Path[^1]).Y - DeepwellMap.Position(ride.Path[0]).Y);
         for (int i = 0; i < ride.Path.Length; i++)
         {
             int cell = ride.Path[i];
@@ -87,11 +91,13 @@ public sealed record DeepwellIndustry
             var (x,y) = DeepwellMap.Position(cell);
             if (y >= DeepwellMap.Height || y >= DeepwellMap.IndustrialHeight && save.Depths?.Focus != true
                 || y >= DeepwellFinale.ThermalStart && save.Expedition?.HasRestored(3) != true) return false;
-            if (DeepwellMap.Tile(x,y) != '.' && !save.Removed.Contains(cell)) return false;
+            if (DeepwellMap.Tile(x,y) != '.' && !save.Removed.Contains(cell)
+                && !(save.Version >= 7 && x == DeepwellIndustrial.ShaftX && y == 0)) return false;
             if (i > 0)
             {
                 var (px,py) = DeepwellMap.Position(ride.Path[i-1]);
-                if (Math.Abs(px-x) + Math.Abs(py-y) != 1) return false;
+                if (Math.Abs(px-x) + Math.Abs(py-y) != 1 || save.Version >= 7 && (x != DeepwellIndustrial.ShaftX || px != x
+                    || Math.Sign(y-py) != direction)) return false;
             }
         }
         return true;
@@ -125,11 +131,16 @@ public static class DeepwellIndustrial
         new("refinery",12,175,35,[new("ironBar",1),new("copperBar",1)]),
         new("generator",16,175,45,[new("ironBar",1),new("wire",1)])
     ];
-    public static IReadOnlyList<DeepwellLiftStop> LiftStops { get; } =
+    public const int ShaftX = 2;
+    private static IReadOnlyList<DeepwellLiftStop> LegacyLiftStops { get; } =
     [
         new("surface",13,-1),new("upper",8,53,0),new("lower",29,83,1),
         new("works",25,130),new("oil",7,175,2),new("lab",7,231,3)
     ];
+    public static IReadOnlyList<DeepwellLiftStop> LiftStops { get; } =
+        LegacyLiftStops.Select(stop => stop with { X = ShaftX }).ToArray();
+    internal static IReadOnlyList<DeepwellLiftStop> StopsFor(int version) => version >= 7 ? LiftStops : LegacyLiftStops;
+
     public static DeepwellPlant? Plant(string? id) => Plants.FirstOrDefault(plant => plant.Id == id);
     public static DeepwellRecipe? RecipeFor(string device, string? id) =>
         DeepwellMap.Recipes.FirstOrDefault(recipe => recipe.Id == id && recipe.Device == device);

@@ -1,0 +1,165 @@
+{
+  "description": "Source PNG atlas sheets preserved; rect is [x,y,width,height]. opaqueBounds and anchor are atlas-pixel coordinates. For structures snap anchor (shaft center/base) to world placement. Block sprites overlay normal square tile (no texture bleed).",
+  "sheets": {
+    "lift-structures.png": {
+      "size": [
+        1312,
+        1199
+      ],
+      "sprites": {
+        "liftBroken": {
+          "rect": [
+            8,
+            4,
+            632,
+            611
+          ],
+          "opaqueBounds": [
+            24,
+            20,
+            600,
+            585
+          ],
+          "anchor": [
+            322,
+            601
+          ]
+        },
+        "liftRestored": {
+          "rect": [
+            660,
+            4,
+            649,
+            611
+          ],
+          "opaqueBounds": [
+            681,
+            18,
+            608,
+            587
+          ],
+          "anchor": [
+            925,
+            601
+          ]
+        },
+        "liftLanding": {
+          "rect": [
+            57,
+            710,
+            593,
+            455
+          ],
+          "opaqueBounds": [
+            75,
+            740,
+            545,
+            403
+          ],
+          "anchor": [
+            347,
+            1135
+          ]
+        },
+        "liftCabin": {
+          "rect": [
+            808,
+            618,
+            326,
+            569
+          ],
+          "opaqueBounds": [
+            839,
+            629,
+            255,
+            539
+          ],
+          "anchor": [
+            967,
+            1160
+          ]
+        }
+      }
+    },
+    "relics-equipment.png": {
+      "size": [
+        1312,
+        1199
+      ],
+      "sprites": {
+        "lanternHeartBlock": {
+          "rect": [
+            70,
+            36,
+            535,
+            535
+          ],
+          "opaqueBounds": [
+            85,
+            56,
+            506,
+            497
+          ],
+          "anchor": [
+            338,
+            552
+          ]
+        },
+        "surveyRelicBlock": {
+          "rect": [
+            677,
+            36,
+            565,
+            535
+          ],
+          "opaqueBounds": [
+            693,
+            56,
+            530,
+            498
+          ],
+          "anchor": [
+            958,
+            552
+          ]
+        },
+        "geoScanner": {
+          "rect": [
+            60,
+            606,
+            439,
+            560
+          ],
+          "opaqueBounds": [
+            83,
+            627,
+            394,
+            509
+          ],
+          "anchor": [
+            282,
+            1135
+          ]
+        },
+        "solarUpgraded": {
+          "rect": [
+            552,
+            612,
+            733,
+            556
+          ],
+          "opaqueBounds": [
+            574,
+            637,
+            675,
+            482
+          ],
+          "anchor": [
+            910,
+            1120
+          ]
+        }
+      }
+    }
+  }
+}

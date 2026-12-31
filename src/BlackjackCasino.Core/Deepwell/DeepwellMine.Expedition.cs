@@ -49,10 +49,21 @@ public sealed partial class DeepwellMine
     {
         if (x < 0 || y < 0 || x >= DeepwellMap.Width || y >= DeepwellMap.Height) return false;
         int dx = x - State.X, dy = y - State.Y;
-        int distance = Math.Abs(dx) + Math.Abs(dy);
-        if (distance < 1 || distance > reach || dx != 0 && dy != 0) return false;
-        for (int offset = 1; offset < distance; offset++)
-            if (Tile(State.X + Math.Sign(dx) * offset, State.Y + Math.Sign(dy) * offset) != '.') return false;
+        if (!Expedition.Equipped) return Math.Abs(dx) + Math.Abs(dy) == 1;
+        int square = dx*dx + dy*dy;
+        if (square == 0 || square > reach*reach) return false;
+
+        int ax = Math.Abs(dx), ay = Math.Abs(dy), sx = Math.Sign(dx), sy = Math.Sign(dy);
+        int cx = State.X, cy = State.Y, ix = 0, iy = 0;
+        while (ix < ax || iy < ay)
+        {
+            int acrossX = (2*ix+1)*ay, acrossY = (2*iy+1)*ax;
+            if (acrossX == acrossY && (Tile(cx+sx,cy) != '.' || Tile(cx,cy+sy) != '.'))
+                return false;
+            if (acrossX <= acrossY) { cx += sx; ix++; }
+            if (acrossY <= acrossX) { cy += sy; iy++; }
+            if ((cx != x || cy != y) && Tile(cx,cy) != '.') return false;
+        }
         return true;
     }
 

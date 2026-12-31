@@ -1,6 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {DeepwellIcon, Parts, partsAvailable, Workshop} from './DeepwellWorkshop';
-import {IndustrialPanel,depotIcons} from './IndustrialPanel';
+import {FurnaceMode,IndustrialPanel,Processor,depotIcons} from './IndustrialPanel';
 import {CorePanel,GoalBadge,NewBadge} from './DepthsPanels';
 import {Equipment, Storage, Trade} from './DeepwellStock';
 import type {StationPageProps} from './DeepwellStock';
@@ -111,7 +111,9 @@ function Infrastructure({catalog,run,language,send}: ServiceProps) {
       <p>{catalog.panelPower} kW · {t('Choose a fixed bay.','Wähle einen festen Platz.')}</p></div></div>
     <div className="dw-bays">{run.solar.map((panel,slot) => <article key={slot}>
       <strong>{t('Bay','Platz')} {slot + 1}</strong>
-      {panel !== null ? <small>{t('Installed','Installiert')}</small> : <button type="button"
+      {panel !== null ? <><small>{run.panelPower[slot]} kW</small>{run.panelPower[slot] < 5 &&
+        <button type="button" disabled={run.credits < catalog.solarUpgradePrice}
+          onClick={()=>send({command:'buy',item:'solarUpgrade',slot})}>{t('Upgrade to 5 kW','Auf 5 kW ausbauen')} · {catalog.solarUpgradePrice} dw</button>}</> : <button type="button"
         aria-label={`${t('Install solar in bay','Solar installieren auf Platz')} ${slot + 1}`}
         disabled={!run.solarUnlocked || run.credits < catalog.solarPrice}
         onClick={() => send({command:'buy',item:'solar',slot})}>{t('Install','Installieren')} · {catalog.solarPrice} dw</button>}
@@ -122,48 +124,21 @@ function Infrastructure({catalog,run,language,send}: ServiceProps) {
         disabled={!run.furnaceUnlocked || run.credits < catalog.furnacePrice}
         onClick={() => send({command:'buy',item:'furnace'})}>{t('Install smelter','Ofen installieren')} · {catalog.furnacePrice} dw</button>}
     </div>
+    {run.canBuyFurnaceUpgrade && <FurnaceMode {...{catalog,run,language,send}}/>}
   </>;
 }
 
 function Smelter({catalog, run, language, send}: ServiceProps) {
-  const t = (en: string, de: string) => language === 'de' ? de : en;
-  const batch = catalog.recipes.find(recipe => recipe.id === run.job?.recipe);
-  const inStock = (id: string) => (run.pack[id] ?? 0) + (run.warehouse[id] ?? 0);
-  const noPower = Boolean(batch && run.power < batch.power);
-  const stalled = run.smelterStorageBlocked || noPower;
-  const status = noPower ? t('Paused · insufficient power','Pausiert · zu wenig Strom')
-    : run.smelterStorageBlocked ? t('Paused · crafting storage full','Pausiert · Werkstofflager voll') : t('Smelting','Schmilzt');
-  return <div>
-    <div className="dw-power-summary" data-low={stalled}>
-      <strong>{run.power} kW {t('available', 'verfügbar')}</strong><span>{batch?.power ?? 0} kW {t('draw', 'Bedarf')}</span>
-    </div>
-    {batch && run.job ? <div className="dw-batch" data-low={stalled}>
-      <MaterialIcon id={batch.output} /><div>
-        <strong>{itemName(batch.output, language)} · {status}</strong>
-        <div className="dw-meter" role="progressbar" aria-label={t('Smelting progress', 'Schmelzfortschritt')} aria-valuemin={0}
-          aria-valuemax={batch.ticks} aria-valuenow={batch.ticks - run.job.remaining}>
-          <span style={{transform: `scaleX(${1 - run.job.remaining / batch.ticks})`}} /></div>
-        <small>{(run.job.remaining / catalog.ticksPerSecond).toFixed(1)} s · {noPower ? t('Connect another panel.', 'Schalte ein weiteres Modul zu.') : run.smelterStorageBlocked ? t('Free one storage slot to finish.', 'Mach einen Lagerplatz frei.') : t('Output goes to crafting storage.', 'Der Barren kommt ins Werkstofflager.')}</small>
-      </div>
-    </div> : <p className="dw-recipe-help">{t('Load ore from your backpack or warehouse. Ingots go to the warehouse.', 'Erz kommt aus Rucksack oder Lager. Fertige Barren gehen ins Lager.')}</p>}
-    {run.power < 6 && !run.job && !run.milestones.includes('power') &&
-      <p>{t('Connect two solar panels (6 kW) to unlock the first ingot recipes.',
-        'Schließe zwei Solarmodule mit zusammen 6 kW an, um die ersten Barrenrezepte freizuschalten.')}</p>}
-    <div className="dw-recipes">{(run.power >= 6 || run.job || run.milestones.includes('power') ? catalog.recipes : [])
-      .filter(recipe => recipe.id === 'copper' || recipe.id === 'iron').map(recipe => {
-      const stock = inStock(recipe.input);
-      const short = stock < recipe.quantity;
-      return <article className="dw-recipe" key={recipe.id}>
-        <div className="dw-recipe-flow"><MaterialIcon id={recipe.input} /><span>→</span><MaterialIcon id={recipe.output} /></div>
-        <h3>{recipe.quantity} × {itemName(recipe.input, language)} → {itemName(recipe.output, language)}</h3>
-        <GoalBadge run={run} id={recipe.input} language={language}/>
-        <small>{recipe.power} kW · {recipe.ticks / catalog.ticksPerSecond} s · {stock} {t('in stock', 'im Bestand')}</small>
-        {short && <p>{t('Missing', 'Fehlt')} {recipe.quantity - stock} × {itemName(recipe.input, language)}</p>}
-        {run.power < recipe.power && <p>{t('Needs more power to run.', 'Benötigt mehr Strom zum Schmelzen.')}</p>}
-        <button type="button" disabled={short || run.job !== null} onClick={() => send({command: 'smelt', item: recipe.id})}>{t('Load batch', 'Charge laden')}</button>
-      </article>;
-    })}</div>
-  </div>;
+  const t = (en:string,de:string) => language === 'de' ? de : en;
+  const machine = {running:true,job:run.job,input:run.qol.furnaceInput,queue:[]};
+  if (run.power < 6 && !run.job && !run.milestones.includes('power'))
+    return <p>{t('Connect two solar panels (6 kW) for the first recipes.','Schließe zwei Solarmodule (6 kW) für die ersten Rezepte an.')}</p>;
+  return <>
+    <FurnaceMode {...{catalog,run,language,send}}/>
+    <Processor {...{catalog,run,language,machine}} id="furnace"
+      state={run.smelterStorageBlocked ? 'output-full' : run.industry.missingPower.furnace ? 'power' : run.job ? 'running' : 'idle'}
+      dispatch={(command,extra)=>send({command,item:extra?.part,amount:extra?.amount})}/>
+  </>;
 }
 
 function Solar({catalog, run, language, send, slot}: ServiceProps & {slot: number}) {
@@ -172,8 +147,11 @@ function Solar({catalog, run, language, send, slot}: ServiceProps & {slot: numbe
   return <div className="dw-solar-inspect">
     <strong className="dw-power-summary" data-low={!connected}>
       <span>{connected ? t('Connected', 'Zugeschaltet') : t('Disconnected', 'Abgeschaltet')}</span>
-      <span>{connected ? catalog.panelPower : 0} / {catalog.panelPower} kW</span>
+      <span>{connected ? run.panelPower[slot] : 0} / {run.panelPower[slot]} kW</span>
     </strong>
+    <MaterialIcon id={run.panelPower[slot]===5 ? 'solarUpgraded' : 'solar'}/>
+    {run.panelPower[slot]===3 && <button type="button" disabled={run.credits < catalog.solarUpgradePrice}
+      onClick={()=>send({command:'buy',item:'solarUpgrade',slot})}>{t('Upgrade to 5 kW','Auf 5 kW ausbauen')} · {catalog.solarUpgradePrice} dw</button>}
     <p>{t('The panel feeds the station grid when connected.', 'Das Modul speist Strom ins Stationsnetz, sobald es zugeschaltet ist.')}</p>
     <button type="button" className="dw-primary" disabled={run.solar[slot] === null}
       onClick={() => send({command: 'solar', slot})}>{connected ? t('Disconnect panel', 'Modul abschalten') : t('Connect panel', 'Modul zuschalten')}</button>

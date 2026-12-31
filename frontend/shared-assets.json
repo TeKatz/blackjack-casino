@@ -1,5 +1,13 @@
 [
   {
+    "source": "src/BlackjackCasino.Assets/Deepwell/QoL/lift-structures.png",
+    "target": "frontend/public/deepwell/art/lift-structures.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/QoL/relics-equipment.png",
+    "target": "frontend/public/deepwell/art/relics-equipment.png"
+  },
+  {
     "source": "src/BlackjackCasino.Assets/Deepwell/Depths/depths-finale.png",
     "target": "frontend/public/deepwell/art/depths-finale.png"
   },
