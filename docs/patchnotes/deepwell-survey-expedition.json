@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    "deepwell"
+  ],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Five expedition slots",
+      "titleDe": "Fünf Expeditionsplätze",
+      "description": "Name and manage five independent expeditions per profile. Existing mines transfer to slot one. New expeditions open with a skippable in-engine camera shot.",
+      "descriptionDe": "Benenne und verwalte fünf unabhängige Expeditionen pro Profil. Bestehende Minen wechseln auf Platz eins. Neue Expeditionen beginnen mit einer überspringbaren Kamerafahrt in der Mine."
+    },
+    {
+      "category": "feature",
+      "title": "Atlas and operations",
+      "titleDe": "Atlas und Betriebsübersicht",
+      "description": "The calibrated beacon unlocks a painted map of surveyed ground with a personal pin. Inspect actual electricity allocation and material output from the live Operations overview.",
+      "descriptionDe": "Die kalibrierte Bake öffnet eine gemalte Karte des erkundeten Geländes mit eigener Markierung. Die Live-Betriebsübersicht zeigt Stromzuteilung und Produktionszahlen."
+    },
+    {
+      "category": "improvement",
+      "title": "Mine and workshop revisions",
+      "titleDe": "Verbesserungen in Mine und Werkstatt",
+      "description": "The helmet light is brighter, the laser can pass a corner with one open adjoining cell, and machine panels reserve a consistent space for active and queued orders.",
+      "descriptionDe": "Die Helmlampe leuchtet heller. Der Laser erreicht Ecken mit einer offenen Nachbarzelle. Maschinenfenster halten feste Bereiche für laufende und wartende Aufträge frei."
+    }
+  ]
+}

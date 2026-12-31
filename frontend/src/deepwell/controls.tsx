@@ -2,6 +2,7 @@ import {useState} from 'react';
 import type {DeepwellCommand, Language} from './protocol';
 
 const names = {
+  map:['Expedition map','Expeditionskarte'],
   ropeMode:['Rope mode','Seilmodus'], ropeRemove:['Retract marked rope','Markiertes Seil einziehen'],
   left: ['Walk left', 'Nach links laufen'], right: ['Walk right', 'Nach rechts laufen'],
   up: ['Climb up / aim up', 'Hochklettern / nach oben zielen'], down: ['Climb down / aim down', 'Hinabklettern / nach unten zielen'],
@@ -11,7 +12,7 @@ const names = {
 export type Action = keyof typeof names;
 export type Bindings = Record<Action, string>;
 export const defaults: Bindings = {
-  left:'a', right:'d', up:'w', down:'s', jump:'space', dig:'e', winch:'r', interact:'f', tool:'l', journal:'j', pause:'escape', ropeMode:'t', ropeRemove:'g',
+  left:'a', right:'d', up:'w', down:'s', jump:'space', dig:'e', winch:'r', interact:'f', tool:'l', journal:'j', pause:'escape', ropeMode:'t', ropeRemove:'g', map:'m',
 };
 const actions = Object.keys(names) as Action[];
 const arrows: Partial<Record<Action, string>> = {left:'arrowleft',right:'arrowright',up:'arrowup',down:'arrowdown'};

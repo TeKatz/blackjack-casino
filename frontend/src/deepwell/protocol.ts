@@ -70,18 +70,26 @@ export type Run = {
   qol:{furnaceUpgrade:boolean;fastMode:boolean;solarUpgrades:number;scanner:boolean;shaftGuide:boolean;furnaceInput:Record<string,number>};
   panelPower:number[]; canBuyFurnaceUpgrade:boolean; toolAim:(Cell & {error:string|null}) | null;
   relicHints:(Cell & {id:string;strength:number})[];
+  pin:MapPin|null; chart:{known:string; pin:MapPin|null}|null; operations:Operations|null;
   depths:Depths; nearCore:boolean; corePowered:boolean; estimatedSurplus:number; geothermalPower:number;
   ropeMode:boolean; ropeAim:RopeAim | null; ropeEffect:RopeEffect | null;
   goalLocation:Cell | null; goalMaterials:GoalMaterial[]; pendingUnlock:string | null; unseenUnlocks:string[];
   excavated:number; restoredStations:number; relics:number;
   drilling: boolean; charging: boolean; canCharge: boolean; beamX: number | null; beamY: number | null; rescueDepot: number;
 };
+export type SlotCard = {id:number; status:'empty'|'valid'|'invalid'|'unavailable'; name:string|null; savedAt:string|null;
+  maxDepth:number|null; activeTicks:number|null; partialTime:boolean; lastActive:boolean};
+export type MapPin = Cell & {name:string};
+export type Operations = {
+  powerAllocated:Record<string,number>; requested:Record<string,number>; gridAvailable:number; remainingGrid:number; gridDemand:number;
+  production:{partialProduction:boolean; items:{item:string; total:number; recent:number}[]};
+};
 export type Snapshot = {
-  version: 1; session: string; sequence: number; status: 'empty' | 'valid' | 'invalid' | 'unavailable';
+  version: 2; slots:SlotCard[]|null; activeSlot:number; intro:boolean; tutorialHidden:boolean; session: string; sequence: number; status: 'empty' | 'valid' | 'invalid' | 'unavailable';
   controls: Bindings; controlsNotice: string | null; saveSummary: {maxDepth:number; credits:number; goal:Goal; milestones:number; activated:boolean} | null; muted: boolean; saveFailed: boolean; run: Run | null; terrain: Terrain | null; catalog: Catalog | null;
 };
 export type DeepwellCommand = {
-  command: string; part?:string; amount?: number; key?: string; confirmed?: boolean; item?: string; slot?: number; horizontal?: number;
+  command: string; name?:string; expected?:string; chart?:boolean; overview?:boolean; part?:string; amount?: number; key?: string; confirmed?: boolean; item?: string; slot?: number; horizontal?: number;
   vertical?: number; jump?: boolean; dig?: boolean; targetX?: number; targetY?: number; paused?: boolean; station?: boolean; aimOnly?:boolean;
 };
 
@@ -100,13 +108,15 @@ function validCatalog(value: unknown): value is Catalog {
 export function readReply(message: unknown): {snapshot: Snapshot; soundEnabled: boolean} | null {
   if (!isRecord(message) || message.type !== 'lobby.deepwell.snapshot' || !isRecord(message.data)) return null;
   const {snapshot, soundEnabled} = message.data;
-  if (!isRecord(snapshot) || snapshot.version !== 1 || typeof snapshot.session !== 'string' ||
+  if (!isRecord(snapshot) || snapshot.version !== 2 || typeof snapshot.intro !== 'boolean' || typeof snapshot.tutorialHidden !== 'boolean'
+      || (snapshot.slots !== null && (!Array.isArray(snapshot.slots) || snapshot.slots.length !== 5 || snapshot.slots.some((slot,i)=>!isRecord(slot) || slot.id!==i+1))) || typeof snapshot.session !== 'string' ||
       !/^[a-f0-9]{32}$/.test(snapshot.session) || !Number.isSafeInteger(snapshot.sequence) ||
       !['valid', 'empty', 'invalid', 'unavailable'].includes(String(snapshot.status)) ||
       !readBindings(snapshot.controls) || typeof snapshot.saveFailed !== 'boolean' || typeof snapshot.muted !== 'boolean' || typeof soundEnabled !== 'boolean' ||
       (snapshot.run !== null && (!isRecord(snapshot.run) || !isRecord(snapshot.run.notice) || !goals.has(snapshot.run.goal) || !isRecord(snapshot.run.expedition) || !isRecord(snapshot.run.industry)
         || !Array.isArray(snapshot.run.industry.installed) || !Array.isArray(snapshot.run.industry.plants)
         || !isRecord(snapshot.run.qol) || !Array.isArray(snapshot.run.relicHints) || !Array.isArray(snapshot.run.unlockedLiftStops) || !Array.isArray(snapshot.run.panelPower)
+        || (snapshot.run.chart !== null && (!isRecord(snapshot.run.chart) || typeof snapshot.run.chart.known !== 'string' || !/^[A-Za-z0-9+/]{1540}[A-Za-z0-9+/]{2}==$/.test(snapshot.run.chart.known)))
         || !isRecord(snapshot.run.depths) || !Array.isArray(snapshot.run.goalMaterials)
         || !Array.isArray(snapshot.run.unseenUnlocks) || !Array.isArray(snapshot.run.milestones))) ||
       (snapshot.terrain !== null && (!isRecord(snapshot.terrain) || !Array.isArray(snapshot.terrain.removed) ||

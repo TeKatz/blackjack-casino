@@ -1,0 +1,83 @@
+{
+  "sheets": {
+    "survey-strata.png": {
+      "size": [
+        1448,
+        1086
+      ],
+      "regions": {
+        "soil": {
+          "rect": [
+            2,
+            2,
+            720,
+            268
+          ]
+        },
+        "slate": {
+          "rect": [
+            726,
+            2,
+            720,
+            268
+          ]
+        },
+        "basaltGranite": {
+          "rect": [
+            2,
+            274,
+            720,
+            267
+          ]
+        },
+        "obsidian": {
+          "rect": [
+            726,
+            274,
+            720,
+            267
+          ]
+        },
+        "works": {
+          "rect": [
+            2,
+            545,
+            720,
+            267
+          ]
+        },
+        "oil": {
+          "rect": [
+            726,
+            545,
+            720,
+            267
+          ]
+        },
+        "crystal": {
+          "rect": [
+            2,
+            816,
+            720,
+            268
+          ]
+        },
+        "thermal": {
+          "rect": [
+            726,
+            816,
+            720,
+            268
+          ]
+        }
+      }
+    },
+    "survey-interface.png": {
+      "size": [
+        1672,
+        941
+      ],
+      "usage": "decorative panel backdrop; keep readable central area and avoid stretching frame"
+    }
+  }
+}

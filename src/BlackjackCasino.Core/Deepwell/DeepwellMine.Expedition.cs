@@ -38,7 +38,9 @@ public sealed partial class DeepwellMine
         }
         Charging = false;
         if (!Expedition.Drill || Drilling || Expedition.Energy >= Expedition.Capacity || !NearCharger) return;
-        int charge = SupplyPower(3) ? 6 : LocalChargeReserve ? 6 : 0;
+        bool powered = SupplyPower(3,"charger");
+        if (!powered && LocalChargeReserve) missingPower.Remove("charger");
+        int charge = powered || LocalChargeReserve ? 6 : 0;
         if (charge == 0) return;
         Charging = true;
         State.Expedition = Expedition with { Energy = Math.Min(Expedition.Capacity, Expedition.Energy + charge) };
@@ -58,7 +60,7 @@ public sealed partial class DeepwellMine
         while (ix < ax || iy < ay)
         {
             int acrossX = (2*ix+1)*ay, acrossY = (2*iy+1)*ax;
-            if (acrossX == acrossY && (Tile(cx+sx,cy) != '.' || Tile(cx,cy+sy) != '.'))
+            if (acrossX == acrossY && (Tile(cx+sx,cy) != '.' && Tile(cx,cy+sy) != '.'))
                 return false;
             if (acrossX <= acrossY) { cx += sx; ix++; }
             if (acrossY <= acrossX) { cy += sy; iy++; }

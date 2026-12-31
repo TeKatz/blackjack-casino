@@ -92,7 +92,7 @@ export function IndustrialPanel({id,catalog,run,language,send,close}: StationPag
   const state = industry.plantStatus[id] ?? 'idle';
   const dispatch = (command:string,extra: {amount?:number; part?:string;slot?:number}={}) => send({command,item:id,...extra});
   if (machine) return <>
-    {id === 'industrialFurnace' && <FurnaceMode {...{catalog,run,language,send}}/>}
+    {id === 'industrialFurnace' && <div className="dw-furnace-mode-reserve"><FurnaceMode {...{catalog,run,language,send}}/></div>}
     <Processor {...{catalog,run,machine,id,state,language,dispatch}}/>
   </>;
 
@@ -150,32 +150,49 @@ export function Processor({catalog,run,machine,id,state,language,dispatch}: {
   const active = machine.job && byId(machine.job.recipe,machine.job.fast);
   const next = active ?? (machine.queue.length > 0 ? byId(machine.queue[0]) : null);
   const remaining = machine.job?.remaining ?? 0;
-  return <>
-    <Grid catalog={catalog} run={run} language={language}/>
-    <div className="dw-industry-controls">
-      <h3>{stateLabel(state,language)}</h3>
-      {!standard && <button type="button" aria-pressed={machine.running} onClick={()=>dispatch('plant-toggle')}>
-        {machine.running ? t('Pause machine','Maschine anhalten') : t('Start machine','Maschine starten')}</button>}
-      <span>{t('Local input','Lokale Eingabe')} {localCount}/{catalog.inputLimit} · {t('Orders','Aufträge')} {queuedCount}/{limit}</span>
-      {state === 'power' && next && <p>{t('Required','Benötigt')} {next.power} kW · {t('Available','Verfügbar')} {Math.max(0,next.power-(industry.missingPower[id] ?? next.power))} kW</p>}
-      {state === 'input' && next && <p>{t('Missing','Fehlt')} {Math.max(0,next.quantity-(machine.input[next.input] ?? 0))} × {itemName(next.input,language)}</p>}
-      {state === 'output-full' && <p>{t('Free space in shared crafting storage. Inputs have been reserved.',
-        'Mach Platz im Werkstofflager. Die Eingabe ist reserviert.')}</p>}
+  return <div className="dw-processor">
+    <section className="dw-processor-status">
+      <Grid catalog={catalog} run={run} language={language}/>
+      <div className="dw-industry-controls">
+        <strong>{stateLabel(state,language)}</strong>
+        {!standard && <button type="button" aria-pressed={machine.running} onClick={()=>dispatch('plant-toggle')}>
+          {machine.running ? t('Pause machine','Maschine anhalten') : t('Start machine','Maschine starten')}</button>}
+        <span>{t('Local input','Lokale Eingabe')} {localCount}/{catalog.inputLimit} · {t('Orders','Aufträge')} {queuedCount}/{limit}</span>
+      </div>
+      <p className="dw-machine-reason">
+        {state === 'power' && next ? `${t('Required','Benötigt')} ${next.power} kW · ${t('Available','Verfügbar')} ${Math.max(0,next.power-(industry.missingPower[id] ?? next.power))} kW`
+          : state === 'input' && next ? `${t('Missing','Fehlt')} ${Math.max(0,next.quantity-(machine.input[next.input] ?? 0))} × ${itemName(next.input,language)}`
+          : state === 'output-full' ? t('Free a crafting storage slot. Inputs are reserved.','Mach einen Werkstofflagerplatz frei. Eingabe ist reserviert.') : ' '}
+      </p>
+    </section>
+    <div className="dw-processor-body">
+      <div className="dw-process-jobs">
+        <section className="dw-active-region" data-active-region>
+          <h3>{t('Active batch','Laufende Charge')}</h3>
+          <div className="dw-batch">
+            <DeepwellIcon id={active?.output ?? id}/><div><strong>{active?`${itemName(active.output,language)} · ${(remaining/catalog.ticksPerSecond).toFixed(1)} s`:t('No batch running','Keine laufende Charge')}</strong>
+            <progress aria-label={t('Active batch','Laufende Charge')} value={active?active.ticks-remaining:0} max={active?.ticks??1}/></div>
+          </div>
+        </section>
+        <section className="dw-queue-region" data-queue-region>
+          <h3>{t('Queue','Warteschlange')} <small>{machine.queue.length}/{standard?0:limit}</small></h3>
+          <div className="dw-scroll dw-queue-scroll" tabIndex={0}>
+            {!machine.queue.length && <p>{t('No waiting orders','Keine wartenden Aufträge')}</p>}
+            <ol className="dw-machine-queue">{machine.queue.map((order,index)=>{
+              const recipe=byId(order);
+              return recipe && <li key={`${order}:${index}`}><span>{itemName(recipe.output,language)} · {recipe.ticks/catalog.ticksPerSecond} s</span>
+                <button type="button" onClick={()=>dispatch('plant-cancel',{part:order,slot:index})}>{t('Remove','Entfernen')}</button></li>;
+            })}</ol>
+          </div>
+        </section>
+      </div>
+      <section className="dw-processor-recipes" data-recipe-region>
+        <h3>{t('Recipes','Rezepte')}</h3>
+        <div className="dw-gear">{recipes.map(recipe=><RecipeCard key={recipe.id} recipe={furnaceRecipe(recipe,run.qol.fastMode)} catalog={catalog}
+          run={run} localCount={localCount} slots={limit-queuedCount} machine={machine} language={language} dispatch={dispatch} standard={standard}/>)}</div>
+      </section>
     </div>
-    {active && <div className="dw-batch">
-      <DeepwellIcon id={active.output}/><div><strong>{itemName(active.output,language)} · {(remaining/catalog.ticksPerSecond).toFixed(1)} s</strong>
-      <progress aria-label={t('Active batch','Laufende Charge')} value={active.ticks-remaining} max={active.ticks}/></div>
-    </div>}
-    {machine.queue.length > 0 && <ol className="dw-machine-queue">{machine.queue.map((order,index)=>{
-      const recipe = byId(order);
-      return recipe && <li key={`${order}:${index}`}>
-        <span>{itemName(recipe.output,language)} · {recipe.ticks/catalog.ticksPerSecond} s · {recipe.power} kW</span>
-        <button type="button" onClick={()=>dispatch('plant-cancel',{part:order,slot:index})}>{t('Remove','Entfernen')}</button>
-      </li>;
-    })}</ol>}
-    <div className="dw-gear">{recipes.map(recipe => <RecipeCard key={recipe.id} recipe={furnaceRecipe(recipe,run.qol.fastMode)} catalog={catalog}
-      run={run} localCount={localCount} slots={limit-queuedCount} machine={machine} language={language} dispatch={dispatch} standard={standard}/>)}</div>
-  </>;
+  </div>;
 }
 
 function RecipeCard({recipe,catalog,run,localCount,slots,machine,language,dispatch,standard}: {
@@ -206,10 +223,10 @@ function RecipeCard({recipe,catalog,run,localCount,slots,machine,language,dispat
       <button type="button" className="dw-primary" disabled={max<1} onClick={()=>dispatch(standard?'smelt':'plant-start',{part:recipe.id,amount})}>
         {standard || !machine.job && machine.queue.length === 0 && machine.running ? t('Start batch','Charge starten') : t('Queue batches','Chargen einreihen')}</button>
     </div>
-    {max<1 && <small>{slots<=0 ? t('All order slots used','Alle Auftragsplätze belegt') : available<recipe.quantity
+    <small className="dw-recipe-reason">{max>=1 ? ' ' : slots<=0 ? t('All order slots used','Alle Auftragsplätze belegt') : available<recipe.quantity
       ? t('Missing','Fehlt')+' '+(recipe.quantity-available)+' × '+itemName(recipe.input,language)
-      : t('Make room in the input buffer','Mach Platz im Eingabepuffer')}</small>}
-    {run.estimatedSurplus<recipe.power && <small>{t('Pauses if the grid cannot supply','Pausiert bei weniger als')} {recipe.power} kW</small>}
+      : t('Make room in the input buffer','Mach Platz im Eingabepuffer')}</small>
+    <small className="dw-recipe-reason">{run.estimatedSurplus<recipe.power ? `${t('Pauses if the grid cannot supply','Pausiert bei weniger als')} ${recipe.power} kW` : ' '}</small>
     <details><summary>{t('Manage input manually','Eingabe manuell verwalten')}</summary><div className="dw-transfer">
       <button type="button" disabled={deposit === 0} onClick={()=>dispatch(standard?'furnace-load':'plant-load',{part:recipe.id,amount:deposit})}>
         {t('Load','Einlegen')} {deposit || '—'}</button>

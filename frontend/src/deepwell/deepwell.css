@@ -376,3 +376,91 @@ button.dw-hud-tool {
   .dw-hud > .dw-scanner:not(:has(strong)) { display:none }
 }
 @media(max-width:540px) { .dw-hud > .dw-scanner { grid-row:3; grid-column:1 / -1 } }
+
+/* Expedition management and stable machine workspaces */
+.dw-station[data-wide=true],.dw-wide-panel,.dw-expedition-slots {
+  width:min(1440px,88vw); height:min(84dvh,56rem);
+}
+.dw-station[data-wide=true] { grid-template-rows:5.6rem minmax(0,1fr) }
+.dw-station[data-wide=true]>.dw-tabs { display:none }
+.dw-processor { display:grid; gap:.85rem }
+.dw-processor-status { min-height:9rem; border-bottom:1px solid #725c3e; padding-bottom:.45rem }
+.dw-processor-status .dw-industry-controls { display:flex; align-items:center; flex-wrap:wrap; min-height:2.7rem; gap:.7rem }
+.dw-machine-reason { min-height:2.15rem }
+.dw-furnace-mode-reserve { min-height:4rem }
+.dw-furnace-mode-reserve .dw-industry-controls { display:grid; grid-template-columns:minmax(9em,.7fr) minmax(12em,2fr) minmax(12em,1fr); align-items:center }
+.dw-processor-body { display:grid; grid-template-columns:minmax(14rem,1fr) minmax(0,2.1fr); align-items:start; gap:1.25rem }
+.dw-process-jobs { display:grid; grid-template-rows:8.2rem 11rem; gap:.85rem }
+.dw-active-region,.dw-queue-region,.dw-grid-report,.dw-map-aside {
+  background:#252b23; border:1px solid #826a48; border-radius:6px; padding:.75rem; min-width:0;
+}
+.dw-active-region .dw-batch { margin:.45rem 0 0; min-height:4.6rem }
+.dw-queue-region { display:grid; grid-template-rows:auto minmax(0,1fr); overflow:hidden }
+.dw-queue-region h3 { display:flex; justify-content:space-between; align-items:center }
+.dw-queue-scroll { overflow:auto; padding:0 .3rem 0 0 }
+.dw-queue-scroll .dw-machine-queue { margin:0; padding:0 }
+.dw-queue-scroll li { white-space:nowrap }
+.dw-processor-recipes>.dw-gear { grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); align-items:stretch; margin-top:.5em }
+.dw-processor-recipes .dw-recipe { display:grid; align-content:start; grid-template-rows:2.5em minmax(2.7em,auto) 2.8em 2em 3.1em 1.8em 1.8em auto }
+.dw-processor-recipes .dw-recipe .dw-goal-badge { position:relative; grid-column:1; grid-row:1; align-self:start; justify-self:end; max-width:52%; font-size:.67em; z-index:1 }
+.dw-processor-recipes .dw-recipe .dw-transfer { align-items:center; flex-wrap:nowrap }
+.dw-processor-recipes .dw-recipe button.dw-primary { flex:1 }
+.dw-recipe-reason { min-height:1.55em }
+.dw-hud .dw-hud-actions { display:flex; gap:.35em; padding:0; border:0 }
+.dw-hud [data-metric=power] { position:relative }
+.dw-grid-open { position:absolute; inset:0; border:0!important; background:transparent!important; box-shadow:none!important }
+.dw-grid-open:hover { outline:1px solid #c9aa71; outline-offset:-2px }
+.dw-intro-tools { position:absolute; inset:0; z-index:5; pointer-events:none; animation:dw-intro 1.05s ease-out both }
+.dw-intro-tools button { position:absolute; right:2.5vw; bottom:4vh; pointer-events:auto }
+.deepwell[data-intro=true] .dw-hud,.deepwell[data-intro=true] :is(.dw-objective,.dw-hover-site,.dw-cargo) { visibility:hidden }
+@keyframes dw-intro { from { background:#1c211c } to { background:transparent } }
+.dw-slot-cards { list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr)); gap:.8rem; padding:0 }
+.dw-slot-cards>li { min-height:12rem; align-content:start }
+.dw-slot-cards>li[data-last=true] { border-color:#f1c579; box-shadow:inset 0 0 0 1px #ce9d5890 }
+.dw-slot-cards dl { margin:.5em 0; display:grid; gap:.25em }
+.dw-slot-cards dl div { display:flex; justify-content:space-between; gap:.5em }
+.dw-slot-cards dt { color:var(--muted) }
+.dw-slot-cards dd { margin:0; text-align:right; font-variant-numeric:tabular-nums }
+.dw-slot-cards .dw-actions { margin-top:auto }
+.dw-slot-edit { position:sticky; bottom:0; background:#292b22; padding:1.1rem; border:1px solid #97774a; display:grid; gap:.72rem; border-radius:6px; z-index:1 }
+.deepwell :is(.dw-slot-edit,.dw-survey) input { background:#171e19; border:1px solid #9f835b; border-radius:4px; color:#f5e4c3; padding:.5em; font:inherit; max-width:100% }
+.dw-survey { background:linear-gradient(#121d19d8,#17221cd9),url('/deepwell/art/survey-interface.png') center/cover }
+.dw-map-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(15rem,23rem); min-height:0; padding:0 1rem 1rem; gap:.9rem }
+.dw-map-viewport.dw-scroll { padding:0; overflow:auto; background:#121c17; border:1px solid #ac8b5c; min-height:0 }
+.dw-map-viewport canvas { display:block; position:sticky; top:0 }
+.dw-map-viewport canvas:hover { cursor:crosshair }
+.dw-map-aside.dw-scroll { overflow:auto; display:grid; align-content:start; gap:.75rem }
+.dw-map-aside ul { list-style:none; padding:0; display:grid; gap:.4rem }
+.dw-map-aside li button { display:flex; align-items:center; gap:.45em; width:100%; text-align:left }
+.dw-map-aside li .dw-material-icon { width:2em; flex:none }
+.dw-map-aside form,.dw-map-aside label { display:grid; gap:.55rem }
+.dw-journal-pin { display:flex; align-items:center; gap:.5em; margin-bottom:1em!important }
+.dw-journal-pin .dw-material-icon { width:2em }
+.dw-operations { display:grid; gap:1rem; font-variant-numeric:tabular-nums }
+.dw-grid-report progress { width:100%; accent-color:#9ac69f }
+.dw-grid-report[data-grid=tight] progress { accent-color:#dab478 }
+.dw-grid-report[data-grid=short] progress { accent-color:#d4856d }
+.dw-grid-sources { display:flex; gap:.6em 1em; flex-wrap:wrap }
+.dw-grid-sources>span { display:flex; align-items:center; gap:.45em }
+.dw-operation-list,.dw-production-list { display:grid; gap:.45em; margin-top:.5em }
+.dw-operation,.dw-production-list>div { display:grid; grid-template-columns:2.4rem minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr); align-items:center; gap:.6em; padding:.55em .7em; background:#262b23; border:1px solid #6f654a; border-radius:5px; min-height:4em }
+.dw-operation small { display:block }
+.dw-operation[data-state=running] .dw-operation-status { color:#a9d9aa }
+.dw-operation[data-state=input] .dw-operation-status,.dw-operation[data-state=output-full] .dw-operation-status { color:#edb788 }
+.dw-operation[data-state=power] .dw-operation-status { color:#ffa48d }
+.dw-operation:not([data-state=running],[data-state=input],[data-state=output-full],[data-state=power]) .dw-operation-status { color:#c2bbae }
+@media(max-width:900px) {
+  .dw-station[data-wide=true],.dw-wide-panel,.dw-expedition-slots { width:94vw; height:89dvh }
+  .dw-processor-body { grid-template-columns:minmax(0,1fr) }
+  .dw-process-jobs { grid-template-columns:1fr 1fr; grid-template-rows:8.4rem }
+  .dw-map-layout { grid-template-columns:minmax(0,1fr) 13rem }
+}
+@media(max-width:580px) {
+  .dw-map-layout { grid-template-columns:1fr; grid-template-rows:minmax(0,1.3fr) minmax(0,1fr) }
+  .dw-furnace-mode-reserve .dw-industry-controls { grid-template-columns:1fr }
+}
+.dw-processor-recipes .dw-recipe .dw-transfer .dw-primary {
+  box-sizing:border-box; block-size:2.85em; line-height:1.12; padding:.35em .45em;
+}
+
+@media(min-width:1180px) { .dw-slot-cards { grid-template-columns:repeat(5,minmax(0,1fr)) } }

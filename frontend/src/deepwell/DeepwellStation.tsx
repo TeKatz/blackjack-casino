@@ -53,7 +53,7 @@ export function DeepwellStation({catalog, run, language, send, close, site}: Sta
     ids.filter(id=>run.unseenUnlocks.includes(id)).forEach(id=>send({command:'unlock-open',item:id}));
   },[pageKey]);
   const props = {catalog,run,language,send};
-  return <section className="dw-dialog dw-station" data-deepwell-site={site} role="dialog" aria-modal="true" aria-labelledby="dw-station-title">
+  return <section className="dw-dialog dw-station" data-deepwell-site={site} data-wide={Boolean(plant || site==='furnace' || typeof site==='number' || site==='core')} role="dialog" aria-modal="true" aria-labelledby="dw-station-title">
     <header className="dw-station-head">
       <MaterialIcon id={art}/>
       <div><h2 id="dw-station-title">{name}</h2><p>{status}</p></div>
@@ -134,7 +134,7 @@ function Smelter({catalog, run, language, send}: ServiceProps) {
   if (run.power < 6 && !run.job && !run.milestones.includes('power'))
     return <p>{t('Connect two solar panels (6 kW) for the first recipes.','Schließe zwei Solarmodule (6 kW) für die ersten Rezepte an.')}</p>;
   return <>
-    <FurnaceMode {...{catalog,run,language,send}}/>
+    <div className="dw-furnace-mode-reserve"><FurnaceMode {...{catalog,run,language,send}}/></div>
     <Processor {...{catalog,run,language,machine}} id="furnace"
       state={run.smelterStorageBlocked ? 'output-full' : run.industry.missingPower.furnace ? 'power' : run.job ? 'running' : 'idle'}
       dispatch={(command,extra)=>send({command,item:extra?.part,amount:extra?.amount})}/>

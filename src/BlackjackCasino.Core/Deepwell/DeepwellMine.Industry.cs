@@ -225,13 +225,17 @@ public sealed partial class DeepwellMine
     {
         Load = GeneratedPower = BufferFlow = 0;
         missingPower.Clear();
+        attemptedPower.Clear();
+        powerAllocated.Clear();
         unusedSolar = Power + GeothermalPower;
         unusedFuelPower = Industry.Has("generator") && Industry.GeneratorOn
             && FuelAvailable ? DeepwellIndustrial.GeneratorPower : 0;
+        GridAvailable = unusedSolar + unusedFuelPower + Math.Min(DeepwellIndustrial.BufferPower,Industry.Buffer);
     }
 
     private bool SupplyPower(int required, string? consumer = null)
     {
+        ObserveDemand(consumer,required);
         int solar = Math.Min(required,unusedSolar);
         int missing = required - solar;
         int buffered = Math.Min(missing,Math.Min(DeepwellIndustrial.BufferPower + BufferFlow,Industry.Buffer));
@@ -262,6 +266,7 @@ public sealed partial class DeepwellMine
             GeneratedPower = DeepwellIndustrial.GeneratorPower;
         }
         Load += required;
+        if (consumer is not null) powerAllocated[consumer] = required;
         return true;
     }
 
@@ -278,6 +283,7 @@ public sealed partial class DeepwellMine
             if (status == "running")
             {
                 int ticks = Industry.PumpTicks + 1;
+                if (ticks == DeepwellIndustrial.PumpDuration) RememberOutput("crudeOil");
                 State.Industry = ticks == DeepwellIndustrial.PumpDuration
                     ? Industry with { PumpOutput = Industry.PumpOutput + 1, PumpReserve = Industry.PumpReserve - 1, PumpTicks = 0 }
                     : Industry with { PumpTicks = ticks };
@@ -338,6 +344,7 @@ public sealed partial class DeepwellMine
     private void Produce(DeepwellRecipe recipe)
     {
         Add(State.Warehouse,recipe.Output,1);
+        RememberOutput(recipe.Output);
         State.Depths = Depths with { Production = Depths.Production < long.MaxValue ? Depths.Production + 1 : long.MaxValue,
             CrystalBatches = recipe.Id == "crystal" && Depths.CrystalBatches < int.MaxValue ? Depths.CrystalBatches + 1 : Depths.CrystalBatches };
         State.Progress = (State.Progress ?? new()) with { Produced = true };

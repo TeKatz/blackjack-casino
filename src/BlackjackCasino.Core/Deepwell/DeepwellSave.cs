@@ -30,35 +30,37 @@ public sealed record DeepwellSave
     public DeepwellExpedition? Expedition { get; set; }
     public DeepwellIndustry? Industry { get; set; }
     public DeepwellDepths? Depths { get; set; }
+    public DeepwellSurvey? Survey { get; set; }
     public DeepwellQol? Qol { get; set; }
 
     public static DeepwellSave New() => new()
     {
-        Version = 7, Map = DeepwellMap.Id, X = DeepwellMap.SpawnX, Y = DeepwellMap.StartY,
+        Version = 8, Map = DeepwellMap.Id, X = DeepwellMap.SpawnX, Y = DeepwellMap.StartY,
         MaxDepth = 0, Credits = 0, Pick = 0, PackLevel = 0, Winch = 0,
         Removed = [], Ropes = [DeepwellMap.Cell(DeepwellMap.SpawnX, -1), DeepwellMap.Cell(DeepwellMap.SpawnX, 0),
             DeepwellMap.Cell(DeepwellMap.SpawnX, 1), DeepwellMap.Cell(DeepwellMap.SpawnX, 2)],
         Pack = [], Warehouse = [], Solar = new bool?[DeepwellMap.PanelSlots], Furnace = false,
-        Job = null, Discovery = false, AutoRope = false, Muted = false, Progress = new(), Expedition = new(), Industry = new(), Depths = new(), Qol = new()
+        Job = null, Discovery = false, AutoRope = false, Muted = false, Progress = new(), Expedition = new(), Industry = new(), Depths = new(), Qol = new(), Survey = new()
     };
 
     internal DeepwellSave Copy() => this with
     {
         Removed = [.. Removed], Ropes = [.. Ropes], Pack = new(Pack),
-        Warehouse = new(Warehouse), Solar = (bool?[])Solar.Clone(), Industry = Industry?.Copy(),
+        Warehouse = new(Warehouse), Solar = (bool?[])Solar.Clone(), Industry = Industry?.Copy(), Survey = Survey?.Copy(),
         Qol = Qol is null ? null : Qol with { FurnaceInput = new(Qol.FurnaceInput) }
     };
 
     public bool IsValid()
     {
         int height = Version < 3 ? DeepwellMap.OriginalHeight : Version < 5 ? DeepwellMap.PreviousHeight : Version == 5 ? DeepwellMap.IndustrialHeight : DeepwellMap.Height;
-        if (Version is not (1 or 2 or 3 or 4 or 5 or 6 or 7) || Version >= 5 && Industry is null || Version >= 6 && Depths is null || Version >= 2 && Progress is null || Version >= 3 && Expedition is null || Map != DeepwellMap.Id || X is < 0 or >= DeepwellMap.Width
+        if (Version is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8) || Version >= 5 && Industry is null || Version >= 6 && Depths is null || Version >= 2 && Progress is null || Version >= 3 && Expedition is null || Map != DeepwellMap.Id || X is < 0 or >= DeepwellMap.Width
             || Y < DeepwellMap.Surface || Y >= height || MaxDepth < Math.Max(0, Y + 1)
             || MaxDepth > height || Credits is < 0 or > 100_000
             || Pick < 0 || Pick > DeepwellMap.PickPrices.Count || PackLevel < 0 || PackLevel > DeepwellMap.PackPrices.Count
             || Winch < 0 || Winch > DeepwellMap.RopePrices.Count || Removed is null || Ropes is null
             || Pack is null || Warehouse is null || Solar?.Length != DeepwellMap.PanelSlots
-            || Version == 7 && (Qol is null || !Qol.IsValid(this))
+            || Version >= 7 && (Qol is null || !Qol.IsValid(this))
+            || Version >= 8 && (Survey is null || !Survey.IsValid(this))
             || TerrainVersion < 0
             || StorageLevel < 0 || StorageLevel > DeepwellMap.StoragePrices.Count
             || !ValidStock(Pack, rawOnly: Version < 4) || !ValidStock(Warehouse, rawOnly: false)
@@ -111,12 +113,13 @@ public sealed record DeepwellSave
 
 public enum DeepwellLoadStatus { Empty, Valid, Invalid, Unavailable }
 
-public sealed class DeepwellStore(string directory)
+public sealed partial class DeepwellStore(string directory)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     // 9,248 cells per grid or lift path. Even three full four-digit lists
     // plus bounded stock and queues fit in 192 KiB.
     private const int MaxBytes = 196_608;
+    private readonly string profilePath = directory;
     private readonly string path = Path.Combine(directory, "deepwell.json");
 
     public (DeepwellLoadStatus Status, DeepwellSave? Save) Load()
@@ -127,13 +130,22 @@ public sealed class DeepwellStore(string directory)
             if (stream.Length is 0 or > MaxBytes) return (DeepwellLoadStatus.Invalid, null);
             var save = JsonSerializer.Deserialize<DeepwellSave>(stream, Json);
             if (save?.IsValid() != true) return (DeepwellLoadStatus.Invalid, null);
-            return (DeepwellLoadStatus.Valid, save.Version < 7 ? Migrate(save) : save);
+            return (DeepwellLoadStatus.Valid, Upgrade(save));
         }
         catch (FileNotFoundException) { return (DeepwellLoadStatus.Empty, null); }
         catch (DirectoryNotFoundException) { return (DeepwellLoadStatus.Empty, null); }
         catch (JsonException) { return (DeepwellLoadStatus.Invalid, null); }
         catch (IOException) { return (DeepwellLoadStatus.Unavailable, null); }
         catch (UnauthorizedAccessException) { return (DeepwellLoadStatus.Unavailable, null); }
+    }
+
+    internal static DeepwellSave Upgrade(DeepwellSave save)
+    {
+        if (save.Version < 7) save = Migrate(save);
+        if (save.Version >= 8) return save;
+        var upgraded = save with { Version = 8, Survey = new() { PartialProduction = true } };
+        new DeepwellMine(upgraded).RecoverSurvey();
+        return upgraded;
     }
 
     private static DeepwellSave Migrate(DeepwellSave save)
@@ -178,7 +190,7 @@ public sealed class DeepwellStore(string directory)
     {
         try
         {
-            var file = Path.Combine(directory, "deepwell-controls.json");
+            var file = Path.Combine(profilePath, "deepwell-controls.json");
             using var stream = File.OpenRead(file);
             if (stream.Length is > 0 and <= 2048)
             {
@@ -193,19 +205,23 @@ public sealed class DeepwellStore(string directory)
     }
 
     internal void WriteControls(Dictionary<string, string> controls) =>
-        WriteFile(Path.Combine(directory, "deepwell-controls.json"), controls);
+        WriteFile(Path.Combine(profilePath, "deepwell-controls.json"), controls);
 
     public void Write(DeepwellSave save) => WriteFile(path, save);
 
-    private void WriteFile<T>(string destination, T value)
+    private void WriteFile<T>(string destination, T value, bool overwrite = true)
     {
-        Directory.CreateDirectory(directory);
-        string temporary = destination + ".tmp";
-        using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+        Directory.CreateDirectory(profilePath);
+        string temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
         {
-            JsonSerializer.Serialize(stream, value, Json);
-            stream.Flush(flushToDisk: true);
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(stream, value, Json);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temporary, destination, overwrite);
         }
-        File.Move(temporary, destination, overwrite: true);
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 }

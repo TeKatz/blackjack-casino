@@ -22,19 +22,29 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
     private Dictionary<string, string> controls = DeepwellControls.Defaults();
     private string? controlsNotice;
     private object? saveSummary;
+    private int protocol = 2;
+    private int activeSlot;
+    private DeepwellSlotFile? activeFile;
+    private DeepwellSlotCard[] slots = [];
+    private bool intro;
+    private bool tutorialHidden;
+    private bool chartRequested;
+    private bool overviewRequested;
 
     public object? Handle(JsonElement message)
     {
-        if (Number(message, "version") != 1) return null;
+        if (message.ValueKind != JsonValueKind.Object || Number(message,"version") is not (1 or 2)) return null;
         string? command = String(message, "command", 24);
         if (command == "open")
         {
             if (Flush())
             {
-                mine = null;
-                ReadMenu();
+                protocol = Number(message,"version")!.Value;
+                Persist(store.AdoptLegacy);
+                LeaveMine();
             }
             controls = store.ReadControls();
+            tutorialHidden = store.HideTutorial();
             controlsNotice = null;
             token = Guid.NewGuid().ToString("N");
             sequence = 0;
@@ -42,65 +52,106 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
             return Snapshot(includeMap: true);
         }
         var incoming = Number(message, "sequence");
-        if (token.Length == 0 || String(message, "session", 32) != token || incoming is null
+        if (Number(message,"version") != protocol || token.Length == 0 || String(message, "session", 32) != token || incoming is null
             || incoming < 1 || incoming > sequence + 1) return null;
         if (incoming <= sequence) return Snapshot();
         sequence = incoming.Value;
 
         switch (command)
         {
-            case "new":
-                if (mine is not null || status == DeepwellLoadStatus.Unavailable) break;
-                if (status != DeepwellLoadStatus.Empty && !Flag(message, "confirmed")) break;
-                var fresh = DeepwellSave.New();
-                fresh.Muted = muted;
-                if (Write(fresh)) Enter(fresh);
+            case "new" or "continue" or "slot-rename" or "slot-delete":
+                if (mine is null) ManageSlot(command,message);
                 break;
-            case "continue":
-                if (mine is not null) break;
-                var result = store.Load();
-                status = result.Status;
-                if (result.Save is not null) Enter(result.Save);
+            case "intro-end":
+                intro = false;
+                timestamp = clock.GetTimestamp();
                 break;
             case "menu":
-                if (Flush())
-                {
-                    mine = null;
-                    ReadMenu();
-                }
+                if (Flush()) LeaveMine();
                 break;
             case "save":
                 Flush(force: true);
                 break;
+            case "tutorial":
+                Persist(() => { store.WriteTutorial(!tutorialHidden); tutorialHidden = !tutorialHidden; });
+                break;
             case "mute" when mine is null:
-                var existing = store.Load();
-                if (existing.Save is { } pausedSave)
+                int preferred = slots.FirstOrDefault(slot=>slot.LastActive)?.Id ?? 1;
+                if (store.ReadSlot(preferred).File is { Save: { } saved } existing)
                 {
-                    pausedSave.Muted = !muted;
-                    if (Write(pausedSave)) muted = pausedSave.Muted;
+                    saved.Muted = !muted;
+                    Persist(() => { store.WriteSlot(preferred,existing); muted = saved.Muted; });
                 }
-                else if (existing.Status == DeepwellLoadStatus.Empty) muted = !muted;
+                else muted = !muted;
                 break;
             case "bind":
             case "reset-controls":
                 ChangeControls(command, String(message, "item", 24), String(message, "key", 12));
                 break;
             case "tick":
+                chartRequested = Flag(message,"chart");
+                overviewRequested = Flag(message,"overview");
                 if (mine is not null) Update(message);
                 break;
             case "rope" or "rescue" or "rescue-surface" or "mute" or "store" or "withdraw" or "sell" or "sell-stock" or "sell-all" or "buy" or "solar" or "smelt"
                 or "tool" or "repair" or "workshop" or "supply" or "ride" or "plant-build" or "plant-toggle"
                 or "plant-load" or "plant-unload" or "plant-queue" or "plant-cancel" or "pump-collect" or "fuel-load" or "fuel-feed"
-                or "core-module" or "core-start" or "finale-seen" or "unlock-open" or "unlock-notified"
+                or "map-pin" or "map-clear" or "core-module" or "core-start" or "finale-seen" or "unlock-open" or "unlock-notified"
                 or "rope-mode" or "rope-place" or "rope-remove" or "furnace-mode" or "furnace-load" or "furnace-unload" or "shaft-guide" or "plant-start":
-                if (mine is not null) Transaction(command, String(message, "item", 24), Number(message, "slot") ?? -1, Math.Clamp(Number(message, "amount") ?? 1, 0, 4096), String(message,"part",24), Number(message,"targetX"), Number(message,"targetY"));
+                if (mine is not null && !intro) Transaction(command, String(message, "item", 24), Number(message, "slot") ?? -1, Math.Clamp(Number(message, "amount") ?? 1, 0, 4096), String(message,"part",command == "map-pin" ? DeepwellStore.NameLimit : 24), Number(message,"targetX"), Number(message,"targetY"));
                 break;
         }
         return Snapshot();
     }
 
-    private void Enter(DeepwellSave save)
+    private bool Persist(Action save)
     {
+        try { save(); saveFailed = false; return true; }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        { saveFailed = true; return false; }
+    }
+
+    private void ManageSlot(string action, JsonElement message)
+    {
+        int? requested = Number(message,"slot") ?? (protocol == 1 ? 1 : null);
+        if (requested is not (>= 1 and <= DeepwellStore.SlotCount)) return;
+        int id = requested.Value;
+        var current = store.ReadSlot(id);
+        if (current.Status == DeepwellLoadStatus.Unavailable) { saveFailed = true; return; }
+        var now = clock.GetUtcNow();
+        string? label = DeepwellStore.SlotName(String(message,"name",DeepwellStore.NameLimit));
+        switch (action)
+        {
+            case "new":
+                if (current.Status != DeepwellLoadStatus.Empty && !Flag(message,"confirmed")) return;
+                if (protocol == 2 && label is null) return;
+                var fresh = DeepwellSave.New();
+                fresh.Muted = muted;
+                var created = new DeepwellSlotFile(1,label ?? $"Expedition {id}",now,now,fresh);
+                if (Persist(()=>store.WriteSlot(id,created))) Enter(id,created,starting:protocol == 2);
+                break;
+            case "continue" when current.File is { Save: not null } file:
+                var opened = file with { OpenedAt = now };
+                if (Persist(()=>store.WriteSlot(id,opened))) Enter(id,opened,starting:false);
+                break;
+            case "slot-rename" when current.File is { Save: not null } file && label is not null:
+                Persist(()=>store.WriteSlot(id,file with { Name = label }));
+                ReadMenu();
+                break;
+            case "slot-delete" when current.Status != DeepwellLoadStatus.Empty && Flag(message,"confirmed"):
+                if (String(message,"expected",DeepwellStore.NameLimit) != (current.File?.Name ?? $"Expedition {id}")) return;
+                Persist(()=>store.DeleteSlot(id,current.File,now));
+                ReadMenu();
+                break;
+        }
+    }
+
+    private void Enter(int id, DeepwellSlotFile file, bool starting)
+    {
+        activeSlot = id;
+        activeFile = file;
+        intro = starting;
+        var save = file.Save!;
         mine = new(save);
         muted = save.Muted;
         status = DeepwellLoadStatus.Valid;
@@ -111,12 +162,22 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
         sentTerrain = -1;
     }
 
+    private void LeaveMine()
+    {
+        mine = null;
+        activeFile = null;
+        activeSlot = 0;
+        intro = chartRequested = overviewRequested = false;
+        ReadMenu();
+    }
+
     private void ReadMenu()
     {
-        var result = store.Load();
+        slots = store.SlotCards();
+        var result = store.ReadSlot(protocol == 1 ? 1 : slots.FirstOrDefault(slot=>slot.LastActive)?.Id ?? 1);
         status = result.Status;
-        if (result.Save is not null) muted = result.Save.Muted;
-        saveSummary = result.Save is { } stored ? new
+        if (result.File?.Save is { } saved) muted = saved.Muted;
+        saveSummary = result.File?.Save is { } stored ? new
         {
             stored.MaxDepth, stored.Credits, Goal = new DeepwellMine(stored).Goal,
             Milestones = new DeepwellMine(stored).Milestones.Length, Activated = stored.Depths?.Activated == true
@@ -128,7 +189,8 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
         long now = clock.GetTimestamp();
         double elapsed = Math.Clamp(clock.GetElapsedTime(timestamp, now).TotalMilliseconds, 0, 4 * TickMilliseconds);
         timestamp = now;
-        if (Flag(message, "paused"))
+        if (intro) return;
+        if (Flag(message, "paused") || chartRequested)
         {
             tickBudget = 0;
             jumpPending = false;
@@ -149,7 +211,7 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
         bool station = Flag(message, "station");
         while (tickBudget >= TickMilliseconds)
         {
-            mine!.Tick(input with { Jump = jump || jumpPending }, station);
+            mine!.Tick(input with { Jump = jump || jumpPending }, station, overviewRequested);
             jumpPending = false;
             tickBudget -= TickMilliseconds;
         }
@@ -204,14 +266,11 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
 
     private bool Write(DeepwellSave save)
     {
-        try
-        {
-            store.Write(save);
-            saveFailed = false;
-            return true;
-        }
-        catch (IOException) { saveFailed = true; return false; }
-        catch (UnauthorizedAccessException) { saveFailed = true; return false; }
+        if (activeFile is null || activeSlot == 0) return false;
+        var updated = activeFile with { Save = save, SavedAt = clock.GetUtcNow() };
+        if (!Persist(()=>store.WriteSlot(activeSlot,updated))) return false;
+        activeFile = updated;
+        return true;
     }
 
     private object Snapshot(bool includeMap = false)
@@ -242,7 +301,13 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
                 active.RopeMode, active.RopeAim, active.RopeEffect, Excavated = state.Removed.Count,
                 RestoredStations = Enumerable.Range(0,DeepwellMap.Depots.Count).Count(active.Expedition.HasRestored),
                 Relics = (state.Discovery ? 1 : 0) + (active.Expedition.Relic ? 1 : 0) + (active.Depths.Lens ? 1 : 0), active.NearbyPlant, active.NearbyLift, active.ReachableLiftStops, active.LiftBlocks, active.UnlockedLiftStops,
-                active.Qol, active.ToolAim, active.RelicHints, active.CanBuyFurnaceUpgrade,
+                active.Qol, active.Pin, active.ToolAim,
+                Chart = chartRequested ? active.SurveyChart : null,
+                Operations = overviewRequested ? new
+                {
+                    active.PowerAllocated, active.GridAvailable, active.RemainingGrid, active.GridDemand,
+                    Requested = active.PowerRequested, Production = active.ProductionReport()
+                } : null, active.RelicHints, active.CanBuyFurnaceUpgrade,
                 PanelPower = Enumerable.Range(0,DeepwellMap.PanelSlots).Select(active.PanelPower).ToArray(),
                 Industry = new
                 {
@@ -271,7 +336,7 @@ public sealed class DeepwellSession(string profileDirectory, TimeProvider? timeP
         }
         return new
         {
-            Version = 1, Session = token, Sequence = sequence, Status = status.ToString().ToLowerInvariant(),
+            Version = protocol, Slots = mine is null ? slots : null, ActiveSlot = activeSlot, Intro = intro, TutorialHidden = tutorialHidden, Session = token, Sequence = sequence, Status = status.ToString().ToLowerInvariant(),
             Muted = muted, SaveFailed = saveFailed, Controls = controls, ControlsNotice = controlsNotice, SaveSummary = mine is null ? saveSummary : null, Run = run, Terrain = terrain,
             Catalog = includeMap ? new
             {

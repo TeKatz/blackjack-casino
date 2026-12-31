@@ -1,5 +1,13 @@
 [
   {
+    "source": "src/BlackjackCasino.Assets/Deepwell/Survey/survey-interface.png",
+    "target": "frontend/public/deepwell/art/survey-interface.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/Deepwell/Survey/survey-strata.png",
+    "target": "frontend/public/deepwell/art/survey-strata.png"
+  },
+  {
     "source": "src/BlackjackCasino.Assets/Deepwell/QoL/lift-structures.png",
     "target": "frontend/public/deepwell/art/lift-structures.png"
   },

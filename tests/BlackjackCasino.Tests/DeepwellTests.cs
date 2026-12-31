@@ -200,19 +200,20 @@ public sealed class DeepwellTests
             id = Open(session).GetProperty("session").GetString()!;
             Assert.Null(Send(1, "new", true, "wrong"));
             Assert.NotNull(Send(1, "new"));
-            Assert.Equal(50, new DeepwellStore(first).Load().Save?.Credits);
+            Assert.Equal(50, new DeepwellStore(first).ReadSlot(1).File?.Save?.Credits);
             Assert.NotNull(Send(2, "continue"));
             Assert.NotNull(Send(3, "mute"));
             Assert.NotNull(Send(3, "mute"));
-            Assert.True(new DeepwellStore(first).Load().Save?.Muted);
+            Assert.True(new DeepwellStore(first).ReadSlot(1).File?.Save?.Muted);
             Assert.NotNull(Send(4, "menu"));
             Assert.NotNull(Send(5, "new", true));
-            Assert.Equal(0, new DeepwellStore(first).Load().Save?.Credits);
+            Assert.Equal(0, new DeepwellStore(first).ReadSlot(1).File?.Save?.Credits);
             Assert.False(File.Exists(Path.Combine(second, "deepwell.json")));
 
-            File.WriteAllText(Path.Combine(first, "deepwell.json"), "{\"version\":2}");
-            Assert.Equal(DeepwellLoadStatus.Invalid, new DeepwellStore(first).Load().Status);
-            Assert.Equal("invalid", Open(new DeepwellSession(first)).GetProperty("status").GetString());
+            Directory.CreateDirectory(second);
+            File.WriteAllText(Path.Combine(second, "deepwell.json"), "{\"version\":2}");
+            Assert.Equal(DeepwellLoadStatus.Invalid, new DeepwellStore(second).Load().Status);
+            Assert.Equal("invalid", Open(new DeepwellSession(second)).GetProperty("status").GetString());
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
     }
@@ -264,7 +265,7 @@ public sealed class DeepwellTests
             var store = new DeepwellStore(directory);
             store.Write(old);
             var save = Assert.IsType<DeepwellSave>(store.Load().Save);
-            Assert.Equal(7, save.Version);
+            Assert.Equal(8, save.Version);
             Assert.Equal(old.Credits, save.Credits);
             Assert.Equal(old.Removed.Count(cell => DeepwellMap.Position(cell).Y > 0), save.Removed.Count);
             Assert.True(save.Furnace);
@@ -299,7 +300,7 @@ public sealed class DeepwellTests
             var store = new DeepwellStore(directory);
             store.Write(old);
             var save = Assert.IsType<DeepwellSave>(store.Load().Save);
-            Assert.Equal(7, save.Version);
+            Assert.Equal(8, save.Version);
             Assert.Equal(-1, save.Y);
             Assert.DoesNotContain(scar, save.Removed);
             Assert.DoesNotContain(scar, save.Ropes);
@@ -575,6 +576,21 @@ public sealed class DeepwellTests
             var reset = Reply(session,new {version = 1, session = token, sequence = 5, command = "reset-controls"});
             Assert.Equal("r", reset.GetProperty("controls").GetProperty("winch").GetString());
 
+            string oldDirectory = Path.Combine(directory,"old-controls");
+            Directory.CreateDirectory(oldDirectory);
+            var oldKeys = reset.GetProperty("controls").Deserialize<Dictionary<string,string>>()!;
+            oldKeys.Remove("map");
+            oldKeys["winch"] = "m";
+            File.WriteAllText(Path.Combine(oldDirectory,"deepwell-controls.json"),JsonSerializer.Serialize(oldKeys));
+            var oldSession = new DeepwellSession(oldDirectory);
+            var migrated = Reply(oldSession,new { version=2,command="open" });
+            Assert.Equal("m",migrated.GetProperty("controls").GetProperty("winch").GetString());
+            Assert.NotEqual("m",migrated.GetProperty("controls").GetProperty("map").GetString());
+            var conflict = Reply(oldSession,new { version=2, command="bind", item="map", key="m", sequence=1,
+                session=migrated.GetProperty("session").GetString() });
+            Assert.Equal("key-conflict",conflict.GetProperty("controlsNotice").GetString());
+
+
             JsonElement Reply(DeepwellSession target, object request) =>
                 JsonSerializer.SerializeToElement(target.Handle(JsonSerializer.SerializeToElement(request)),options);
         }
@@ -848,17 +864,17 @@ public sealed class DeepwellTests
             var blocked = Reply(new {version=1,session=token,sequence=2,command="tick"});
             Assert.Equal("output-full",blocked.GetProperty("run").GetProperty("industry").GetProperty("plantStatus").GetProperty("refinery").GetString());
             Reply(new {version=1,session=token,sequence=3,command="tick",paused=true});
-            var held = Assert.IsType<DeepwellSave>(store.Load().Save);
+            var held = Assert.IsType<DeepwellSave>(store.ReadSlot(1).File!.Save);
             Assert.Equal(1,held.Industry!.Machines["refinery"].Job?.Remaining);
             Assert.Equal(2,held.Industry.Machines["refinery"].Input["crudeOil"]);
             Reply(new {version=1,session=token,sequence=4,command="withdraw",item="copperBar"});
             clock.Now += TimeSpan.FromMinutes(15).Ticks;
             Reply(new {version=1,session=token,sequence=5,command="tick",paused=true});
-            Assert.DoesNotContain("fuelCanister",store.Load().Save!.Warehouse);
+            Assert.DoesNotContain("fuelCanister",store.ReadSlot(1).File!.Save!.Warehouse);
             clock.Now += TimeSpan.FromMilliseconds(50).Ticks;
             Reply(new {version=1,session=token,sequence=6,command="tick"});
             Reply(new {version=1,session=token,sequence=7,command="save"});
-            var after = Assert.IsType<DeepwellSave>(store.Load().Save);
+            var after = Assert.IsType<DeepwellSave>(store.ReadSlot(1).File!.Save);
             Assert.Equal(1,after.Warehouse["fuelCanister"]);
             Assert.Equal(11,after.Warehouse["copperBar"]);
             Assert.Null(after.Industry!.Machines["refinery"].Job);
@@ -1235,7 +1251,7 @@ public sealed class DeepwellTests
             store.Write(save);
             Assert.True(new FileInfo(Path.Combine(directory,"deepwell.json")).Length > 65536);
             var continued = Assert.IsType<DeepwellSave>(store.Load().Save);
-            Assert.Equal(7,continued.Version);
+            Assert.Equal(8,continued.Version);
             Assert.Null(continued.Industry!.Ride);
             Assert.Equal((save.X,save.Y),(continued.X,continued.Y));
             Assert.True(continued.IsValid());
@@ -1258,6 +1274,10 @@ public sealed class DeepwellTests
         Assert.Null(mine.ToolAim!.Error);
         save.Removed.Remove(DeepwellMap.Cell(16,3));
         mine.Tick(new(0,0,false,true,16,4));
+        Assert.Null(mine.ToolAim!.Error);
+        Assert.True(mine.Drilling);
+        save.Removed.Remove(DeepwellMap.Cell(15,4));
+        mine.Tick(new(0,0,false,true,16,4));
         Assert.Equal("out-of-reach",mine.ToolAim!.Error);
         Assert.False(mine.Drilling);
         Open(16,3);
@@ -1271,6 +1291,10 @@ public sealed class DeepwellTests
         save.Expedition = save.Expedition with { Range = 1 };
         mine.Tick(new(0,0,false,false,17,4,true));
         Assert.Null(mine.ToolAim!.Error);
+        save.Removed.Remove(DeepwellMap.Cell(16,4));
+        mine.Tick(new(0,0,false,true,17,4));
+        Assert.Equal("out-of-reach",mine.ToolAim!.Error);
+        Open(16,4);
         mine.Apply("tool");
         mine.Tick(new(0,0,false,false,17,4,true));
         Assert.Equal("out-of-reach",mine.ToolAim!.Error);
@@ -1404,6 +1428,145 @@ public sealed class DeepwellTests
         Assert.True(mine.Expedition.Relic);
         Assert.Empty(mine.RelicHints);
         Assert.DoesNotContain("survey",save.Pack);
+    }
+
+    [Fact]
+    public void SlotAdoptionRetriesAnInterruptedWriteAndNeverResurrectsDeletedLegacy()
+    {
+        string root = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new DeepwellStore(root);
+            var old = DeepwellSave.New() with { Version = 7, Survey = null };
+            old.Credits = 96; old.Furnace = true;
+            old.Progress = new(true,true,true);
+            old.Qol = old.Qol! with { FurnaceUpgrade = true, FastMode = true, SolarUpgrades = 1 };
+            old.Solar[0] = true;
+            old.Job = new("copper",30,true);
+            old.Depths = old.Depths! with { ActiveTicks = 72400 };
+            old.Pack["iron"] = 4; old.Removed.Add(DeepwellMap.Cell(18,4));
+            Assert.True(old.IsValid());
+            store.Write(old);
+            string legacy = Path.Combine(root,"deepwell.json");
+            byte[] original = File.ReadAllBytes(legacy);
+            string slot = Path.Combine(root,"deepwell-slot-1.json");
+            Directory.CreateDirectory(slot);
+            store.AdoptLegacy();
+            Directory.Delete(slot);
+            Assert.Equal(original,File.ReadAllBytes(legacy));
+
+            store.AdoptLegacy();
+            var adopted = store.ReadSlot(1).File!;
+            Assert.Equal(8,adopted.Save!.Version);
+            Assert.Equal(96,adopted.Save.Credits);
+            Assert.Equal(old.Job,adopted.Save.Job);
+            Assert.Equal(old.Removed,adopted.Save.Removed);
+            Assert.Equal(old.Pack,adopted.Save.Pack);
+            Assert.Equal(72400,adopted.Save.Depths!.ActiveTicks);
+            Assert.True(adopted.Save.Survey!.PartialProduction);
+            store.WriteSlot(1,adopted with { Name = "Lantern run" });
+            store.AdoptLegacy();
+            Assert.Equal("Lantern run",store.ReadSlot(1).File!.Name);
+            store.DeleteSlot(1,adopted,DateTimeOffset.UtcNow);
+            store.AdoptLegacy();
+            Assert.Equal(DeepwellLoadStatus.Empty,store.ReadSlot(1).Status);
+            Assert.Equal(original,File.ReadAllBytes(legacy));
+        }
+        finally { if(Directory.Exists(root)) Directory.Delete(root,true); }
+    }
+
+    [Fact]
+    public void VersionTwoCommandsKeepFiveSlotsIndependentAndIntroDoesNotAdvanceTime()
+    {
+        string root=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        try
+        {
+            var clock=new ManualClock();
+            var active=new DeepwellSession(root,clock);
+            var web=new JsonSerializerOptions(JsonSerializerDefaults.Web);
+            string token=Reply(new{version=2,command="open"}).GetProperty("session").GetString()!;
+            int sequence=0;
+            var store=new DeepwellStore(root);
+            for(int slot=1;slot<=5;slot++)
+            {
+                var started=Send("new",slot,$"Crew {slot}");
+                Assert.Equal(slot,started.GetProperty("activeSlot").GetInt32());
+                Assert.True(started.GetProperty("intro").GetBoolean());
+                clock.Now+=TimeSpan.FromSeconds(2).Ticks;
+                Send("tick");
+                Assert.Equal(0,store.ReadSlot(slot).File!.Save!.Depths!.ActiveTicks);
+                Send("intro-end");
+                Send("slot-delete",slot,confirmed:true,expected:$"Crew {slot}");
+                Assert.Equal(DeepwellLoadStatus.Valid,store.ReadSlot(slot).Status);
+                if(slot==2) Send("mute");
+                Send("menu");
+            }
+            Assert.Equal(5,store.SlotCards().Count(card=>card.Status=="valid"));
+            Send("new",3,"Accidental replacement");
+            Assert.Equal("Crew 3",store.ReadSlot(3).File!.Name);
+            Send("slot-rename",1,"The Ridge");
+            Assert.Equal("The Ridge",store.ReadSlot(1).File!.Name);
+            var resumed=Send("continue",2);
+            Assert.False(resumed.GetProperty("intro").GetBoolean());
+            Assert.True(resumed.GetProperty("muted").GetBoolean());
+            Assert.False(store.ReadSlot(1).File!.Save!.Muted);
+            Send("menu");
+            Send("slot-delete",3,confirmed:true,expected:"Crew 2");
+            Assert.Equal(DeepwellLoadStatus.Valid,store.ReadSlot(3).Status);
+            Send("slot-delete",3,confirmed:true,expected:"Crew 3");
+            Assert.Equal(DeepwellLoadStatus.Empty,store.ReadSlot(3).Status);
+            Assert.Equal("Crew 2",store.ReadSlot(2).File!.Name);
+            Assert.All(new DeepwellStore(Path.Combine(root,"second")).SlotCards(),card=>Assert.Equal("empty",card.Status));
+            JsonElement Send(string command,int? slot=null,string? name=null,bool confirmed=false,string? expected=null) =>
+                Reply(new{version=2,session=token,sequence=++sequence,command,slot,name,confirmed,expected});
+            JsonElement Reply(object message)=>JsonSerializer.SerializeToElement(active.Handle(JsonSerializer.SerializeToElement(message)),web);
+        }
+        finally { if(Directory.Exists(root)) Directory.Delete(root,true); }
+    }
+
+    [Fact]
+    public void AtlasAndActiveProductionRoundTripWithoutSpoilersOrDuplicateOutputs()
+    {
+        string root=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        try
+        {
+            var save=DeepwellSave.New();
+            save.X=DeepwellMap.FurnaceX;
+            save.Furnace=true;save.Solar[0]=save.Solar[1]=true;
+            save.Expedition = new(){Drill=true,Relic=true,Visited=3,Restored=3,Calibrated=true,Energy=240};
+            save.MaxDepth=112;save.Removed.Add(DeepwellMap.Cell(DeepwellMap.RelicX,DeepwellMap.RelicY));
+            var mine=new DeepwellMine(save);
+            mine.Tick(default);
+            mine.Apply("map-pin",part:"Surface shop",targetX:save.X,targetY:-1);
+            Assert.Equal("Surface shop",mine.Pin!.Name);
+            mine.Apply("map-pin",part:"Undiscovered",targetX:10,targetY:111);
+            Assert.Equal("Surface shop",mine.Pin!.Name);
+            Assert.False(save.Survey!.Contains(DeepwellMap.Cell(10,111)));
+            save.Pack["copper"]=4;
+            for(int i=0;i<2;i++){mine.Apply("smelt","copper");Repeat(mine,default,110);}
+            Assert.Equal(2,save.Survey!.Totals["copperBar"]);
+            save.Job=new("iron",1);save.Solar[0]=save.Solar[1]=false;
+            Repeat(mine,default,4);
+            Assert.Equal(5,mine.MissingPower["furnace"]);
+            Assert.Equal(5,mine.GridDemand);
+            Assert.False(save.Survey.Totals.ContainsKey("ironBar"));
+            save.Warehouse["copperBar"]=12;
+            save.Solar[0]=save.Solar[1]=true;
+            mine.Tick(default);
+            Assert.False(save.Survey.Totals.ContainsKey("ironBar"));
+            save.Warehouse["copperBar"]=2;
+            mine.Tick(default);
+            Assert.Equal(1,save.Survey.Totals["ironBar"]);
+            var store=new DeepwellStore(root);
+            store.Write(save);
+            var restored=Assert.IsType<DeepwellSave>(store.Load().Save);
+            Assert.Equal(mine.Pin,restored.Survey!.Pin);
+            Assert.Equal(3,restored.Survey.Recent.Count);
+            Repeat(new DeepwellMine(restored),default,6001);
+            Assert.Empty(restored.Survey.Recent);
+            Assert.Equal(1,restored.Survey.Totals["ironBar"]);
+        }
+        finally { if(Directory.Exists(root)) Directory.Delete(root,true); }
     }
 
     private static void ClearFixedShaft(DeepwellSave save,int first,int last)

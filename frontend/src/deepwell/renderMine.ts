@@ -93,6 +93,7 @@ export class MineRenderer {
   private cursor: Point | null = null;
   private dirty = true;
   private suspended = false;
+  private intro?:{started:number;complete:()=>void};
   private cachedRopes = '';
 
   constructor(private canvas: HTMLCanvasElement, private catalog: Catalog, private motion: boolean) {}
@@ -193,6 +194,9 @@ export class MineRenderer {
     this.buildings.addChild(sprite);
     if (site !== null) this.sites.set(site, sprite);
   }
+
+  playIntro(complete:()=>void) { this.intro = {started:0,complete}; this.dirty = true; }
+  skipIntro() { this.intro = undefined; this.dirty = true; }
 
   setMotion(motion:boolean,suspended = false) { this.motion = motion; this.suspended = suspended; this.dirty = true; }
 
@@ -499,7 +503,7 @@ export class MineRenderer {
       && (plant.id === 'generator' ? run.industry.generatedPower > 0 : run.industry.plantStatus[plant.id] === 'running'));
     const ambient = this.motion && (surfaceVisible || run.digProgress > 0 || run.drilling || run.charging || glimmer || plantAnimation || run.industry.riding || run.corePowered || run.nearCore && run.depths.activated || run.relicHints.length > 0
       || this.ropeEffectAt > 0 && now-this.ropeEffectAt < 420);
-    if (!this.dirty && !ambient && this.particles.length === 0) { this.lastFrame = now; return; }
+    if (!this.intro && !this.dirty && !ambient && this.particles.length === 0) { this.lastFrame = now; return; }
     const dt = Math.min(50, now - (this.lastFrame || now));
     this.lastFrame = now;
     const duration = run.industry.riding ? 56 : this.lastStep.x ? 155 : 122;
@@ -508,8 +512,20 @@ export class MineRenderer {
     const target = this.cameraGoal(this.actor.y);
     this.camera = !this.motion || Math.abs(this.camera - target) < .4 ? target : this.camera + (target - this.camera) * (1 - Math.exp(-dt / 122));
     const height = this.viewportHeight / this.scale;
-    this.world.scale.set(this.scale);
-    this.world.y = -this.camera * this.scale;
+    let zoom = 1, cinema = 0;
+    if (this.intro) {
+      if (!this.intro.started) this.intro.started = now;
+      const progress = Math.min(1,(now-this.intro.started)/(this.motion ? 5100 : 550));
+      const ease = progress*progress*(3-2*progress);
+      if (this.motion) {
+        zoom += (1-ease)*.19;
+        cinema = (1-ease)*48;
+      }
+      if (progress===1) { const complete=this.intro.complete;this.skipIntro();complete(); }
+    }
+    this.world.scale.set(this.scale*zoom);
+    this.world.x = -(zoom-1)*this.viewportWidth*(.18+.32*(1-cinema/48));
+    this.world.y = -(this.camera-cinema)*this.scale*zoom;
 
     const first = Math.max(0, Math.floor(this.camera / CELL / CHUNK));
     const last = Math.min(Math.ceil(this.catalog.height / CHUNK) - 1, Math.floor((this.camera + height) / CELL / CHUNK));
@@ -584,7 +600,7 @@ export class MineRenderer {
 
   private updateLighting(run:Run,now:number,height:number) {
     const lights:Light[] = [{x:(this.actor.x+.5)*CELL+run.facing*10,y:(this.actor.y+.24)*CELL,
-      facing:run.facing,radius:260,strength:1.21,warmth:.33},
+      facing:run.facing,radius:260,strength:1.36,warmth:.33},
       {x:(this.actor.x+.5)*CELL,y:(this.actor.y+.42)*CELL,radius:89,strength:.34,warmth:.14}];
     const local = (x:number,y:number,radius:number,strength:number,warmth=.35) => {
       if (Math.abs(this.actor.y-y)<12) lights.push({x:(x+.5)*CELL,y:(y+.45)*CELL,radius,strength,warmth});

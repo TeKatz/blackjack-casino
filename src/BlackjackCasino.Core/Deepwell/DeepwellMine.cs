@@ -141,7 +141,7 @@ public sealed partial class DeepwellMine(DeepwellSave save)
         return !DeepwellMap.IsProtected(x, y) && State.Removed.Contains(DeepwellMap.Cell(x, y)) ? '.' : DeepwellMap.Tile(x, y);
     }
 
-    public void Tick(DeepwellInput input, bool stationOpen = false)
+    public void Tick(DeepwellInput input, bool stationOpen = false, bool blockMiner = false)
     {
         Drilling = false;
         BeamX = BeamY = null;
@@ -150,8 +150,9 @@ public sealed partial class DeepwellMine(DeepwellSave save)
             State.Depths = Depths with { ActiveTicks = Depths.ActiveTicks + 1 };
             Changed = true;
         }
+        State.Survey?.Recent.RemoveAll(entry=>entry.Tick <= Depths.ActiveTicks-DeepwellSurvey.Window);
         StartPowerTick();
-        if (Industry.Ride is not null || stationOpen && (AtStation || NearbyDepot >= 0 || NearbyPlant is not null || NearbyLift is not null || NearCore))
+        if (Industry.Ride is not null || blockMiner || stationOpen && (AtStation || NearbyDepot >= 0 || NearbyPlant is not null || NearbyLift is not null || NearCore))
         {
             ClearDig();
             jumpHeld = false;
@@ -174,6 +175,7 @@ public sealed partial class DeepwellMine(DeepwellSave save)
             Changed = true;
         }
         RunIndustry();
+        ObservePosition();
         if (!Industry.FoundWorks && Expedition.Calibrated
             && State.Y >= 125 && PlantDistance(DeepwellIndustrial.Plant("works")!) <= 12)
         {
@@ -378,6 +380,7 @@ public sealed partial class DeepwellMine(DeepwellSave save)
             if (amount > 0) Transfer(item, amount, store: action == "store");
             return;
         }
+        if (HandleSurvey(action,part,targetX,targetY)) return;
         if (action == "shaft-guide") { HandleQol(action,item,slot,amount); return; }
         if (Industry.Ride is not null) { Report("lift-moving"); return; }
         if (HandleQol(action,item,slot,amount) || HandleRope(action,targetX,targetY) || HandleDepths(action,item) || HandleIndustry(action,item,slot,amount,part) || HandleExpedition(action, item, slot)) return;
@@ -423,6 +426,7 @@ public sealed partial class DeepwellMine(DeepwellSave save)
     {
         State = prior;
         TerrainRevision = terrainRevision;
+        surveyedPosition = surveyedTerrain = surveyedRestored = -1;
         RopeEffect = null;
         RopeAim = null;
         Changed = changed;

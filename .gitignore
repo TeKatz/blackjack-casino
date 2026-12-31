@@ -755,3 +755,7 @@ frontend/.vite/
 # Deepwell Expedition QoL shared art aliases
 /frontend/public/deepwell/art/lift-structures.png
 /frontend/public/deepwell/art/relics-equipment.png
+
+# Deepwell Survey shared artwork
+/frontend/public/deepwell/art/survey-interface.png
+/frontend/public/deepwell/art/survey-strata.png

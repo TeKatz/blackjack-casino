@@ -46,3 +46,7 @@ The five original PNGs in [Depths](Depths/README.md) come from the verified user
 ## Expedition QoL & Lighting
 
 The two original PNGs in [QoL](QoL/README.md) come from the verified user-supplied `Deepwell_QoL_Art_Pack.zip` (3,747,823 bytes, SHA-256 `7ce776fc03ee9e78c9b89bf24736731d488be0cd1d77d85720d23c28565ec250`). The [manifest](QoL/atlas-manifest.json) defines the exact crops and shaft-center anchors. The lift uses separate broken and restored towers, landings and a cabin. The equipment atlas supplies individual Lantern Heart, Survey Relic, scanner and solar-upgrade sprites. [Prompts](QoL/PROMPTS.md)
+
+## Survey & Expedition Management
+
+The two original PNGs in [Survey](Survey/README.md) come from the verified user-supplied `Deepwell_Survey_Art_Pack.zip` (5,561,830 bytes, SHA-256 `05aaaf84b807978f157ed0a8e658e08bb8681aac44b80e68ce186ca574c3e8c3`). The [manifest](Survey/atlas-manifest.json) defines the eight strata swatches. They add surface texture only to surveyed rock on the map. The other source frames the interface, and existing world art depicts real landmark coordinates. [Prompts](Survey/PROMPTS.md)
