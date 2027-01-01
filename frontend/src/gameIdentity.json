@@ -166,6 +166,16 @@
     "routeAliases": []
   },
   {
+    "id": "curio-house",
+    "displayName": {
+      "en": "Curio House",
+      "de": "Curio House"
+    },
+    "category": "adventure",
+    "legacyNames": [],
+    "routeAliases": []
+  },
+  {
     "id": "deepwell",
     "displayName": {
       "en": "Deepwell",

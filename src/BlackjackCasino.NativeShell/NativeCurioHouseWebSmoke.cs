@@ -1,0 +1,54 @@
+using Microsoft.Web.WebView2.Core;
+
+namespace BlackjackCasino.NativeShell;
+
+internal static class NativeCurioHouseWebSmoke
+{
+    internal static async Task RunAsync(CoreWebView2 browser)
+    {
+        await Act("document.querySelector('.lobby-nav [data-nav-icon=adventure]')?.closest('button')?.click()");
+        await Until("""
+            (()=>{const tile=document.querySelector('[data-lobby-id=curio-house]:not([hidden])');
+            const art=tile?.querySelector('img.keyart-plate');
+            return !!tile?.querySelector('.lobby-gold-button') && art?.complete && art.naturalWidth>0;})()
+            """, "Curio House tile and packaged artwork");
+        await Click("[data-lobby-id=curio-house] .lobby-gold-button");
+        await Until("Boolean(document.querySelector('[data-curio-new]:not(:disabled)') && document.querySelector('.curio-canvas canvas')?.width>1)",
+            "profile menu and Pixi canvas");
+        await Click("[data-curio-new]");
+        await Until("Boolean(document.querySelector('[data-curio-begin]'))", "intro");
+        await Click("[data-curio-begin]");
+        await Until("Boolean(document.querySelector('[data-curio-hit=door]'))", "shop door");
+        await Click("[data-curio-hit=door]");
+        await Until("Boolean(document.querySelector('[data-curio-buy]'))", "first morning offer");
+        await Click("[data-curio-buy]");
+        await Until("Boolean(document.querySelector('[data-curio-hit=piece-10]'))", "stock on the bench");
+        await Act("window.dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true,cancelable:true}))");
+        await Until("document.querySelector('.curio-house')?.dataset.curioView==='bench'", "bench camera");
+        await Act("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+        await Until("Boolean(document.querySelector('[data-curio-save-menu]'))", "pause");
+        await Click("[data-curio-save-menu]");
+        await Until("Boolean(document.querySelector('[data-curio-continue]:not(:disabled)'))", "saved menu");
+        await Click("[data-curio-continue]");
+        await Until("Boolean(document.querySelector('[data-curio-hit=piece-10]'))", "continued stock");
+        await Act("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+        await Until("Boolean(document.querySelector('[data-curio-save-menu]'))", "continued pause");
+        await Click("[data-curio-save-menu]");
+        await Until("Boolean(document.querySelector('[data-curio-lobby]'))", "return button");
+        await Click("[data-curio-lobby]");
+        await Until("!document.querySelector('.curio-house')", "return to lobby");
+        Console.WriteLine("PASS: packaged Curio House tile, Pixi room, trade, camera, profile save and Continue.");
+
+        async Task Act(string script) => await browser.ExecuteScriptAsync(script);
+        async Task Click(string selector) => await Act($"document.querySelector('{selector}')?.click()");
+        async Task Until(string expression, string step)
+        {
+            for (int attempt = 0; attempt < 120; attempt++)
+            {
+                if (await browser.ExecuteScriptAsync(expression) == "true") return;
+                await Task.Delay(100);
+            }
+            throw new InvalidOperationException("Curio House WebView2 smoke did not reach " + step + ".");
+        }
+    }
+}

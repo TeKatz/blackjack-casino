@@ -1,5 +1,141 @@
 [
   {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/manifest.json",
+    "target": "frontend/public/curio-house/art/manifest.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/characters/collector_gesture.png",
+    "target": "frontend/public/curio-house/art/characters/collector_gesture.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/characters/collector_idle.png",
+    "target": "frontend/public/curio-house/art/characters/collector_idle.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/characters/collector_walk.png",
+    "target": "frontend/public/curio-house/art/characters/collector_walk.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/characters/dealer_idle.png",
+    "target": "frontend/public/curio-house/art/characters/dealer_idle.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/characters/dealer_wait.png",
+    "target": "frontend/public/curio-house/art/characters/dealer_wait.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/characters/dealer_walk.png",
+    "target": "frontend/public/curio-house/art/characters/dealer_walk.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/characters/visitor_idle.png",
+    "target": "frontend/public/curio-house/art/characters/visitor_idle.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/characters/visitor_offer.png",
+    "target": "frontend/public/curio-house/art/characters/visitor_offer.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/characters/visitor_stop.png",
+    "target": "frontend/public/curio-house/art/characters/visitor_stop.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/characters/visitor_wait.png",
+    "target": "frontend/public/curio-house/art/characters/visitor_wait.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/characters/visitor_walk_a.png",
+    "target": "frontend/public/curio-house/art/characters/visitor_walk_a.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/characters/visitor_walk_b.png",
+    "target": "frontend/public/curio-house/art/characters/visitor_walk_b.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/environment/candle_center.png",
+    "target": "frontend/public/curio-house/art/environment/candle_center.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/environment/candle_left.png",
+    "target": "frontend/public/curio-house/art/environment/candle_left.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/environment/candle_right.png",
+    "target": "frontend/public/curio-house/art/environment/candle_right.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/cleaning_brush.png",
+    "target": "frontend/public/curio-house/art/props/cleaning_brush.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/coin_tray.png",
+    "target": "frontend/public/curio-house/art/props/coin_tray.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/compass.png",
+    "target": "frontend/public/curio-house/art/props/compass.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/garnet_ring.png",
+    "target": "frontend/public/curio-house/art/props/garnet_ring.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/goblet.png",
+    "target": "frontend/public/curio-house/art/props/goblet.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/ink_and_quill.png",
+    "target": "frontend/public/curio-house/art/props/ink_and_quill.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/ledger_closed.png",
+    "target": "frontend/public/curio-house/art/props/ledger_closed.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/ledger_open.png",
+    "target": "frontend/public/curio-house/art/props/ledger_open.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/magnifier.png",
+    "target": "frontend/public/curio-house/art/props/magnifier.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/manuscript.png",
+    "target": "frontend/public/curio-house/art/props/manuscript.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/polish_cloth.png",
+    "target": "frontend/public/curio-house/art/props/polish_cloth.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/reliquary.png",
+    "target": "frontend/public/curio-house/art/props/reliquary.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/seal_matrix.png",
+    "target": "frontend/public/curio-house/art/props/seal_matrix.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/wax_blank.png",
+    "target": "frontend/public/curio-house/art/props/wax_blank.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/props/wax_stamped.png",
+    "target": "frontend/public/curio-house/art/props/wax_stamped.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/scenes/counter_foreground_dark.png",
+    "target": "frontend/public/curio-house/art/scenes/counter_foreground_dark.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/scenes/shop_front_dark.png",
+    "target": "frontend/public/curio-house/art/scenes/shop_front_dark.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/scenes/workbench_left_dark.png",
+    "target": "frontend/public/curio-house/art/scenes/workbench_left_dark.png"
+  },
+  {
     "source": "src/BlackjackCasino.Assets/Deepwell/Survey/survey-interface.png",
     "target": "frontend/public/deepwell/art/survey-interface.png"
   },

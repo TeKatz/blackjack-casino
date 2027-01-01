@@ -1,4 +1,10 @@
 {
+  "curio-house": {
+    "tile": "/curio-house/art/scenes/shop_front_dark.png",
+    "wide": "/curio-house/art/scenes/shop_front_dark.png",
+    "tileViewBox": "345 45 1000 750",
+    "wideViewBox": "218 100 1236 378"
+  },
   "deepwell": {
     "tile": "/lobby/art/lobby-industrial.png",
     "wide": "/lobby/art/lobby-industrial.png",

@@ -1,0 +1,57 @@
+import {isNonnegativeSafeInteger as integer, isRecord} from '../bridge/guards';
+
+export const CURIO_ID = 'curio-house';
+export const curioLobbyMode = (language: string) => ({
+  id: CURIO_ID, title: 'Curio House', category: language === 'de' ? 'Abenteuer' : 'Adventure',
+  enabled: true, secondary: false,
+  description: language === 'de'
+    ? 'Begutachte Raritäten und folge den Spuren des alten Ladenbesitzers.'
+    : 'Appraise rare goods and follow the trail left by the former shopkeeper.',
+});
+
+export const art = (file: string) => '/curio-house/art/' + file;
+export const pieceFiles = ['seal_matrix','garnet_ring','compass','reliquary','manuscript','goblet'] as const;
+export type Piece = {id:number; kind:number; cost:number; examined:boolean; condition:number|null; genuine:boolean|null; value:number|null};
+export type Bid = {item:number; partner:number|null; amount:number; counter:number};
+type Buyer = {kind:number; budget:number; bids:Bid[]};
+export type Run = {
+  day:number; week:number; rent:number; money:number; steps:number; lesson:number; phase:number; visits:number;
+  negotiated:boolean; story:'unknown'|'marked'|'kept'|'sold'; specialty:string;
+  checkCost:number; brushCost:number; clothCost:number; market:Piece[]; stock:Piece[]; buyer:Buyer|null;
+};
+export type Snapshot = {version:1; session:string; revision:number; status:'valid'|'empty'|'invalid'|'unavailable'; error:string; run:Run|null};
+export type Intent = {item?:number; partner?:number|null; choice?:string; confirmed?:boolean};
+
+function piece(value: unknown): value is Piece {
+  return isRecord(value) && integer(value.id) && integer(value.kind) && value.kind < pieceFiles.length &&
+    integer(value.cost) && typeof value.examined === 'boolean' &&
+    (value.examined ? integer(value.condition) && integer(value.value) && typeof value.genuine === 'boolean'
+      : value.condition === null && value.value === null && value.genuine === null);
+}
+
+function buyer(value: unknown): value is Buyer {
+  return isRecord(value) && integer(value.kind) && value.kind <= 2 && integer(value.budget) &&
+    Array.isArray(value.bids) && value.bids.every(bid => isRecord(bid) && integer(bid.item) &&
+      (bid.partner === null || integer(bid.partner)) && integer(bid.amount) && integer(bid.counter));
+}
+
+function run(value: unknown): value is Run {
+  return isRecord(value) && [
+    value.day, value.week, value.rent, value.money, value.steps, value.lesson, value.phase, value.visits,
+    value.checkCost, value.brushCost, value.clothCost,
+  ].every(integer) && typeof value.negotiated === 'boolean' && typeof value.specialty === 'string' &&
+    ['unknown','marked','kept','sold'].includes(String(value.story)) &&
+    Array.isArray(value.market) && value.market.length <= 4 && value.market.every(piece) &&
+    Array.isArray(value.stock) && value.stock.length <= 6 && value.stock.every(piece) &&
+    (value.buyer === null || buyer(value.buyer));
+}
+
+export function readSnapshot(message: unknown): Snapshot|null {
+  if (!isRecord(message) || message.type !== 'lobby.curio-house.snapshot' || !isRecord(message.data)) return null;
+  const data = message.data;
+  if (data.version !== 1 || typeof data.session !== 'string' || !/^[a-f0-9]{32}$/.test(data.session) ||
+      !integer(data.revision) || typeof data.error !== 'string' ||
+      !['valid','empty','invalid','unavailable'].includes(String(data.status)) ||
+      (data.run !== null && !run(data.run))) return null;
+  return data as Snapshot;
+}

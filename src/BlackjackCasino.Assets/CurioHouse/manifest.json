@@ -1,0 +1,1187 @@
+{
+  "version": "0.2.0",
+  "format": "Curio House first playable art, no executable code",
+  "coordinate_space": "actual source pixels; scene layout coordinates 1672x941; normalized pivots use image local dimensions",
+  "art": {
+    "props/ink_and_quill.png": {
+      "file": "props/ink_and_quill.png",
+      "size": [
+        474,
+        437
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        237.0,
+        218.5
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "note": "Unaltered pixel crop; center pivot.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "props/wax_blank.png": {
+      "file": "props/wax_blank.png",
+      "size": [
+        443,
+        442
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        221.5,
+        221.0
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "note": "Unaltered pixel crop; center pivot.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "props/ledger_closed.png": {
+      "file": "props/ledger_closed.png",
+      "size": [
+        377,
+        463
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        188.5,
+        231.5
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "note": "Unaltered pixel crop; center pivot.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "props/magnifier.png": {
+      "file": "props/magnifier.png",
+      "size": [
+        449,
+        461
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        224.5,
+        230.5
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "note": "Unaltered pixel crop; center pivot.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "props/wax_stamped.png": {
+      "file": "props/wax_stamped.png",
+      "size": [
+        442,
+        444
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        221.0,
+        222.0
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "note": "Unaltered pixel crop; center pivot.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "props/garnet_ring.png": {
+      "file": "props/garnet_ring.png",
+      "size": [
+        456,
+        306
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        228.0,
+        153.0
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "note": "Unaltered pixel crop; center pivot.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "props/coin_tray.png": {
+      "file": "props/coin_tray.png",
+      "size": [
+        471,
+        396
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        235.5,
+        198.0
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "note": "Unaltered pixel crop; center pivot.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "props/seal_matrix.png": {
+      "file": "props/seal_matrix.png",
+      "size": [
+        385,
+        449
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        192.5,
+        224.5
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "note": "Unaltered pixel crop; center pivot.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "props/ledger_open.png": {
+      "file": "props/ledger_open.png",
+      "size": [
+        493,
+        420
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        246.5,
+        210.0
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "note": "Unaltered pixel crop; center pivot.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "characters/visitor_wait.png": {
+      "file": "characters/visitor_wait.png",
+      "size": [
+        245,
+        512
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        122.5,
+        509
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.99414
+      ],
+      "note": "Unaltered pixel crop; pivot at sole/base for animated objects.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "characters/visitor_stop.png": {
+      "file": "characters/visitor_stop.png",
+      "size": [
+        243,
+        512
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        121.5,
+        508
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.99219
+      ],
+      "note": "Unaltered pixel crop; pivot at sole/base for animated objects.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "characters/visitor_offer.png": {
+      "file": "characters/visitor_offer.png",
+      "size": [
+        236,
+        512
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        118.0,
+        509
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.99414
+      ],
+      "note": "Unaltered pixel crop; pivot at sole/base for animated objects.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "characters/visitor_idle.png": {
+      "file": "characters/visitor_idle.png",
+      "size": [
+        223,
+        494
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        111.5,
+        490
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.9919
+      ],
+      "note": "Unaltered pixel crop; pivot at sole/base for animated objects.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "characters/visitor_walk_b.png": {
+      "file": "characters/visitor_walk_b.png",
+      "size": [
+        241,
+        503
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        120.5,
+        499
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.99205
+      ],
+      "note": "Unaltered pixel crop; pivot at sole/base for animated objects.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "characters/visitor_walk_a.png": {
+      "file": "characters/visitor_walk_a.png",
+      "size": [
+        232,
+        503
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        116.0,
+        499
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.99205
+      ],
+      "note": "Unaltered pixel crop; pivot at sole/base for animated objects.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "environment/candle_right.png": {
+      "file": "environment/candle_right.png",
+      "size": [
+        396,
+        432
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        198.0,
+        428
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.99074
+      ],
+      "note": "Unaltered pixel crop; pivot at sole/base for animated objects.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "environment/candle_left.png": {
+      "file": "environment/candle_left.png",
+      "size": [
+        393,
+        419
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        196.5,
+        415
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.99045
+      ],
+      "note": "Unaltered pixel crop; pivot at sole/base for animated objects.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "environment/candle_center.png": {
+      "file": "environment/candle_center.png",
+      "size": [
+        395,
+        446
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        197.5,
+        442
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.99103
+      ],
+      "note": "Unaltered pixel crop; pivot at sole/base for animated objects.",
+      "origin": "v1 generated original atlas, unchanged cutout"
+    },
+    "scenes/shop_front_dark.png": {
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "origin": "v2 generated"
+    },
+    "scenes/workbench_left_dark.png": {
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "origin": "v2 generated"
+    },
+    "scenes/counter_foreground_dark.png": {
+      "size": [
+        2068,
+        760
+      ],
+      "mode": "RGBA",
+      "origin": "v2 generated"
+    },
+    "props/compass.png": {
+      "size": [
+        351,
+        475
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        175.5,
+        237.5
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "origin": "v2 generated atlas, exact unaltered pixel crop",
+      "source_atlas_size": [
+        1536,
+        1024
+      ],
+      "source_rect": [
+        77,
+        21,
+        351,
+        475
+      ]
+    },
+    "props/reliquary.png": {
+      "size": [
+        430,
+        395
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        215.0,
+        197.5
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "origin": "v2 generated atlas, exact unaltered pixel crop",
+      "source_atlas_size": [
+        1536,
+        1024
+      ],
+      "source_rect": [
+        548,
+        57,
+        430,
+        395
+      ]
+    },
+    "props/manuscript.png": {
+      "size": [
+        418,
+        456
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        209.0,
+        228.0
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "origin": "v2 generated atlas, exact unaltered pixel crop",
+      "source_atlas_size": [
+        1536,
+        1024
+      ],
+      "source_rect": [
+        1095,
+        14,
+        418,
+        456
+      ]
+    },
+    "props/goblet.png": {
+      "size": [
+        229,
+        454
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        114.5,
+        227.0
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "origin": "v2 generated atlas, exact unaltered pixel crop",
+      "source_atlas_size": [
+        1536,
+        1024
+      ],
+      "source_rect": [
+        140,
+        541,
+        229,
+        454
+      ]
+    },
+    "props/polish_cloth.png": {
+      "size": [
+        445,
+        388
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        222.5,
+        194.0
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "origin": "v2 generated atlas, exact unaltered pixel crop",
+      "source_atlas_size": [
+        1536,
+        1024
+      ],
+      "source_rect": [
+        530,
+        585,
+        445,
+        388
+      ]
+    },
+    "props/cleaning_brush.png": {
+      "size": [
+        383,
+        391
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        191.5,
+        195.5
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "origin": "v2 generated atlas, exact unaltered pixel crop",
+      "source_atlas_size": [
+        1536,
+        1024
+      ],
+      "source_rect": [
+        1086,
+        575,
+        383,
+        391
+      ]
+    },
+    "characters/dealer_idle.png": {
+      "size": [
+        224,
+        496
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        112.0,
+        492
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.99194
+      ],
+      "origin": "v2 generated atlas, exact unaltered pixel crop",
+      "source_atlas_size": [
+        1536,
+        1024
+      ],
+      "source_rect": [
+        148,
+        1,
+        224,
+        496
+      ]
+    },
+    "characters/dealer_walk.png": {
+      "size": [
+        233,
+        504
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        116.5,
+        500
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.99206
+      ],
+      "origin": "v2 generated atlas, exact unaltered pixel crop",
+      "source_atlas_size": [
+        1536,
+        1024
+      ],
+      "source_rect": [
+        643,
+        1,
+        233,
+        504
+      ]
+    },
+    "characters/dealer_wait.png": {
+      "size": [
+        231,
+        498
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        115.5,
+        494
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.99197
+      ],
+      "origin": "v2 generated atlas, exact unaltered pixel crop",
+      "source_atlas_size": [
+        1536,
+        1024
+      ],
+      "source_rect": [
+        1137,
+        1,
+        231,
+        498
+      ]
+    },
+    "characters/collector_idle.png": {
+      "size": [
+        225,
+        508
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        112.5,
+        504
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.99213
+      ],
+      "origin": "v2 generated atlas, exact unaltered pixel crop",
+      "source_atlas_size": [
+        1536,
+        1024
+      ],
+      "source_rect": [
+        150,
+        512,
+        225,
+        508
+      ]
+    },
+    "characters/collector_walk.png": {
+      "size": [
+        229,
+        510
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        114.5,
+        506
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.99216
+      ],
+      "origin": "v2 generated atlas, exact unaltered pixel crop",
+      "source_atlas_size": [
+        1536,
+        1024
+      ],
+      "source_rect": [
+        645,
+        512,
+        229,
+        510
+      ]
+    },
+    "characters/collector_gesture.png": {
+      "size": [
+        267,
+        510
+      ],
+      "mode": "RGBA",
+      "pivot_px": [
+        133.5,
+        506
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.99216
+      ],
+      "origin": "v2 generated atlas, exact unaltered pixel crop",
+      "source_atlas_size": [
+        1536,
+        1024
+      ],
+      "source_rect": [
+        1134,
+        512,
+        267,
+        510
+      ]
+    }
+  },
+  "animations": {
+    "visitor_approach": {
+      "frames": [
+        "characters/visitor_walk_a.png",
+        "characters/visitor_idle.png",
+        "characters/visitor_walk_b.png",
+        "characters/visitor_idle.png"
+      ],
+      "durations_ms": [
+        110,
+        80,
+        110,
+        80
+      ],
+      "loop": true,
+      "note": "Pose stepping; after approach stop, offer, wait. Keep scene movement and pose timing independent. Approximate poses, check pivot against actual deployment."
+    },
+    "visitor_trade": {
+      "frames": [
+        "characters/visitor_stop.png",
+        "characters/visitor_offer.png",
+        "characters/visitor_wait.png"
+      ],
+      "durations_ms": [
+        180,
+        380,
+        220
+      ],
+      "loop": false,
+      "note": "Offer pose holds an approximate brass token, not exact seal design; use stop/wait and separate moving seal in playable proof, or regenerate offer pose after style approval."
+    },
+    "candle_idle": {
+      "frames": [
+        "environment/candle_left.png",
+        "environment/candle_center.png",
+        "environment/candle_right.png",
+        "environment/candle_center.png"
+      ],
+      "durations_ms": [
+        120,
+        100,
+        120,
+        100
+      ],
+      "loop": true,
+      "note": "Keep base anchored. Candle sprite frame timing may be stepped, separate smooth lighting intensity."
+    },
+    "seal_impression": {
+      "frames": [
+        "props/wax_blank.png",
+        "props/wax_stamped.png"
+      ],
+      "note": "Blank and completed wax impression are state sprites; player tool movement is not quantized."
+    },
+    "ledger": {
+      "frames": [
+        "props/ledger_closed.png",
+        "props/ledger_open.png"
+      ],
+      "note": "Closed/open state sprite, smooth camera and fade transition; dynamic text localized separately."
+    },
+    "dealer_walk": {
+      "frames": [
+        "characters/dealer_idle.png",
+        "characters/dealer_walk.png",
+        "characters/dealer_idle.png"
+      ],
+      "durations_ms": [
+        100,
+        130,
+        100
+      ],
+      "loop": true
+    },
+    "dealer_interaction": {
+      "frames": [
+        "characters/dealer_idle.png",
+        "characters/dealer_wait.png"
+      ],
+      "durations_ms": [
+        180,
+        300
+      ],
+      "loop": false
+    },
+    "collector_walk": {
+      "frames": [
+        "characters/collector_idle.png",
+        "characters/collector_walk.png",
+        "characters/collector_idle.png"
+      ],
+      "durations_ms": [
+        100,
+        130,
+        100
+      ],
+      "loop": true
+    },
+    "collector_interaction": {
+      "frames": [
+        "characters/collector_idle.png",
+        "characters/collector_gesture.png"
+      ],
+      "durations_ms": [
+        180,
+        300
+      ],
+      "loop": false
+    }
+  },
+  "layout": {
+    "front": {
+      "background": "scenes/shop_front_dark.png",
+      "counter": "scenes/counter_foreground_dark.png",
+      "layers": [
+        "background",
+        "visitor",
+        "counter",
+        "ambient candle",
+        "weather/light/shadow according to depth",
+        "context interaction"
+      ],
+      "window_glass_bottom_rows": [
+        [
+          524,
+          233,
+          623,
+          348
+        ],
+        [
+          639,
+          233,
+          733,
+          348
+        ],
+        [
+          747,
+          233,
+          844,
+          348
+        ],
+        [
+          524,
+          357,
+          623,
+          466
+        ],
+        [
+          639,
+          357,
+          733,
+          466
+        ],
+        [
+          747,
+          357,
+          844,
+          466
+        ],
+        [
+          524,
+          477,
+          623,
+          527
+        ],
+        [
+          639,
+          477,
+          733,
+          527
+        ],
+        [
+          747,
+          477,
+          844,
+          527
+        ]
+      ],
+      "window_top_arch_approx_polygons": [
+        [
+          [
+            525,
+            218
+          ],
+          [
+            525,
+            172
+          ],
+          [
+            535,
+            141
+          ],
+          [
+            552,
+            125
+          ],
+          [
+            575,
+            114
+          ],
+          [
+            598,
+            125
+          ],
+          [
+            615,
+            144
+          ],
+          [
+            623,
+            174
+          ],
+          [
+            623,
+            218
+          ]
+        ],
+        [
+          [
+            640,
+            218
+          ],
+          [
+            640,
+            169
+          ],
+          [
+            653,
+            140
+          ],
+          [
+            671,
+            123
+          ],
+          [
+            689,
+            116
+          ],
+          [
+            711,
+            128
+          ],
+          [
+            728,
+            151
+          ],
+          [
+            733,
+            175
+          ],
+          [
+            733,
+            218
+          ]
+        ],
+        [
+          [
+            748,
+            218
+          ],
+          [
+            748,
+            171
+          ],
+          [
+            760,
+            141
+          ],
+          [
+            779,
+            125
+          ],
+          [
+            797,
+            116
+          ],
+          [
+            820,
+            129
+          ],
+          [
+            837,
+            150
+          ],
+          [
+            844,
+            173
+          ],
+          [
+            844,
+            218
+          ]
+        ]
+      ],
+      "note": "Window rectangles exclude major mullions. Top polygons approximate glass; refine mask for diamond leadwork using visual inspection. Rain must stay inside glass.",
+      "preview_composition": {
+        "characters/visitor_wait.png": {
+          "anchor_px": [
+            1030,
+            805
+          ],
+          "scale": 1.14,
+          "top_left_px": [
+            890,
+            225
+          ],
+          "display_size_px": [
+            279,
+            584
+          ]
+        },
+        "scenes/counter_foreground_dark.png": {
+          "top_left_px": [
+            -50,
+            605
+          ],
+          "scale": 0.8568665377176016,
+          "display_size_px": [
+            1772,
+            651
+          ]
+        },
+        "environment/candle_center.png": {
+          "anchor_px": [
+            253,
+            687
+          ],
+          "scale": 0.32,
+          "top_left_px": [
+            190,
+            546
+          ],
+          "display_size_px": [
+            126,
+            143
+          ]
+        }
+      }
+    },
+    "bench": {
+      "background": "scenes/workbench_left_dark.png",
+      "worktop_polygon": [
+        [
+          132,
+          629
+        ],
+        [
+          1504,
+          629
+        ],
+        [
+          1670,
+          764
+        ],
+        [
+          1670,
+          798
+        ],
+        [
+          2,
+          798
+        ],
+        [
+          2,
+          749
+        ]
+      ],
+      "window_glass_strip_approx": [
+        1634,
+        17,
+        1671,
+        541
+      ],
+      "note": "Use worktop as physical hit surface; focused close-up can zoom the camera smoothly for inspection. Window edge visible on far right, refine rain clip.",
+      "preview_composition": {
+        "props/ledger_open.png": {
+          "anchor_px": [
+            260,
+            703
+          ],
+          "scale": 0.35,
+          "top_left_px": [
+            174,
+            630
+          ],
+          "display_size_px": [
+            173,
+            147
+          ]
+        },
+        "props/ink_and_quill.png": {
+          "anchor_px": [
+            421,
+            662
+          ],
+          "scale": 0.19,
+          "top_left_px": [
+            376,
+            620
+          ],
+          "display_size_px": [
+            90,
+            83
+          ]
+        },
+        "props/cleaning_brush.png": {
+          "anchor_px": [
+            563,
+            716
+          ],
+          "scale": 0.24,
+          "top_left_px": [
+            517,
+            669
+          ],
+          "display_size_px": [
+            92,
+            94
+          ]
+        },
+        "props/polish_cloth.png": {
+          "anchor_px": [
+            653,
+            752
+          ],
+          "scale": 0.22,
+          "top_left_px": [
+            604,
+            709
+          ],
+          "display_size_px": [
+            98,
+            85
+          ]
+        },
+        "props/seal_matrix.png": {
+          "anchor_px": [
+            834,
+            701
+          ],
+          "scale": 0.27,
+          "top_left_px": [
+            782,
+            640
+          ],
+          "display_size_px": [
+            104,
+            121
+          ]
+        },
+        "props/wax_stamped.png": {
+          "anchor_px": [
+            978,
+            742
+          ],
+          "scale": 0.24,
+          "top_left_px": [
+            925,
+            689
+          ],
+          "display_size_px": [
+            106,
+            107
+          ]
+        },
+        "props/magnifier.png": {
+          "anchor_px": [
+            1140,
+            700
+          ],
+          "scale": 0.28,
+          "top_left_px": [
+            1077,
+            635
+          ],
+          "display_size_px": [
+            126,
+            129
+          ]
+        },
+        "props/garnet_ring.png": {
+          "anchor_px": [
+            1290,
+            748
+          ],
+          "scale": 0.13,
+          "top_left_px": [
+            1260,
+            728
+          ],
+          "display_size_px": [
+            59,
+            40
+          ]
+        },
+        "environment/candle_center.png": {
+          "anchor_px": [
+            1440,
+            711
+          ],
+          "scale": 0.36,
+          "top_left_px": [
+            1369,
+            552
+          ],
+          "display_size_px": [
+            142,
+            161
+          ]
+        }
+      }
+    }
+  },
+  "counts": {
+    "new_generated_sources": 5,
+    "visitor_poses": 12,
+    "candle_frames": 3,
+    "individual_props": 15,
+    "scene_images": 3
+  }
+}

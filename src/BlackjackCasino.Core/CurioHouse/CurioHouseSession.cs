@@ -1,0 +1,140 @@
+using System.Text.Json;
+
+namespace BlackjackCasino.Core.CurioHouse;
+
+public sealed class CurioHouseSession(string profileDirectory)
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private readonly string path = Path.Combine(profileDirectory, "curio-house-v1.json");
+    private CurioHouseRun? saved;
+    private CurioHouseRun? run;
+    private string status = "empty";
+    private string error = "";
+    private string session = "";
+    private int revision;
+
+    public object? Handle(JsonElement message)
+    {
+        if (Number(message, "version") != 1) return null;
+        string? command = Text(message, "command", 16);
+        if (command == "open")
+        {
+            session = Guid.NewGuid().ToString("N");
+            revision = 0;
+            error = "";
+            run = null;
+            Load();
+            return Snapshot();
+        }
+
+        if (session.Length == 0 || Text(message, "session", 32) != session ||
+            Number(message, "expectedRevision") is not int expected || expected < 0 ||
+            !Guid.TryParseExact(Text(message, "requestId", 36), "D", out _))
+            return null;
+        if (expected != revision) return Snapshot();
+
+        revision++;
+        error = "";
+        switch (command)
+        {
+            case "new" when run is null || run.Phase >= 4:
+                if ((status == "empty" || (status == "valid" && Flag(message, "confirmed"))) &&
+                    Write(CurioHouseRun.Start(Random.Shared.Next())))
+                    run = saved;
+                break;
+            case "continue" when run is null:
+                if (status == "valid") run = saved;
+                break;
+            case "save" when run is not null:
+                Write(run);
+                break;
+            case "menu" when run is not null:
+                if (Write(run)) run = null;
+                break;
+            default:
+                if (run is null || command is null) break;
+                var next = run.Apply(command, Number(message, "item") ?? -1, Number(message, "partner"),
+                    Text(message, "choice", 16));
+                if (!ReferenceEquals(next, run) && Write(next)) run = saved;
+                break;
+        }
+        return Snapshot();
+    }
+
+    private object Snapshot() => new
+    {
+        Version = 1, Session = session, Revision = revision, Status = status, Error = error,
+        Run = run is null ? null : new
+        {
+            run.Day, run.Week, run.Rent, run.Money, run.Steps, run.Lesson, run.Phase, run.Visits,
+            run.Negotiated, run.Story, run.Specialty, run.CheckCost, run.BrushCost, run.ClothCost,
+            Market = run.Market.Select(Piece), Stock = run.Stock.Select(Piece),
+            Buyer = run.Phase == 1 ? run.Buyer() : null
+        }
+    };
+
+    private static object Piece(CurioPiece item) => new
+    {
+        item.Id, item.Kind, item.Cost, item.Examined,
+        Condition = item.Examined ? item.Condition : (int?)null,
+        Genuine = item.Examined ? item.Genuine : (bool?)null,
+        Value = item.Examined ? CurioHouseRun.Value(item) : (int?)null
+    };
+
+    private void Load()
+    {
+        saved = null;
+        try
+        {
+            using var stream = File.OpenRead(path);
+            if (stream.Length is > 0 and <= 32768 &&
+                JsonSerializer.Deserialize<CurioHouseRun>(stream, Json) is { } data && data.IsValid())
+                saved = data;
+            status = saved is null ? "invalid" : "valid";
+        }
+        catch (FileNotFoundException) { status = "empty"; }
+        catch (DirectoryNotFoundException) { status = "empty"; }
+        catch (JsonException) { status = "invalid"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { status = "unavailable"; }
+    }
+
+    private bool Write(CurioHouseRun next)
+    {
+        string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            Directory.CreateDirectory(profileDirectory);
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(stream, next, Json);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temporary, path, overwrite: status == "valid");
+            status = "valid";
+            saved = next;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            error = "save";
+            return false;
+        }
+        finally
+        {
+            try { File.Delete(temporary); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    private static JsonElement Field(JsonElement root, string key) =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty(key, out var value) ? value : default;
+
+    private static string? Text(JsonElement root, string key, int limit) =>
+        Field(root, key) is { ValueKind: JsonValueKind.String } element &&
+        element.GetString() is { } text && text.Length <= limit ? text : null;
+
+    private static int? Number(JsonElement root, string key) =>
+        Field(root, key) is { ValueKind: JsonValueKind.Number } element && element.TryGetInt32(out int value) ? value : null;
+
+    private static bool Flag(JsonElement root, string key) => Field(root, key).ValueKind == JsonValueKind.True;
+}

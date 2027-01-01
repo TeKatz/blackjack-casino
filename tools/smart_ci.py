@@ -28,6 +28,12 @@ SMOKE_AREAS = {"billiards", "pinball", "singularity"}
 SMOKE_MARKER = re.compile(r"\s*// SMART-CI (BEGIN|END) ([a-z]+)\s*")
 DEEPWELL_ART = "src/BlackjackCasino.Assets/Deepwell/"
 DEEPWELL_ALIASES = "frontend/public/deepwell/art/"
+CURIO_ART = "src/BlackjackCasino.Assets/CurioHouse/"
+CURIO_ALIASES = "frontend/public/curio-house/art/"
+CURIO_NATIVE = {
+    "src/BlackjackCasino.NativeShell/NativeCasinoRuntime.CurioHouse.cs",
+    "src/BlackjackCasino.NativeShell/NativeCurioHouseWebSmoke.cs",
+}
 ASSET_MAP = "frontend/shared-assets.json"
 IGNORE = ".gitignore"
 ART_FILE = re.compile(r"\.(?:png|jpe?g|webp|svg|gif|wav|ogg|mp3|obj|mtl|gltf|glb)$", re.I)
@@ -37,11 +43,11 @@ SLOTS = {"reels", "ruby", "neonvault", "ninelives", "manor"}
 LOUNGE = {"jewels", "chess", "sudoku", "solitaire", "wordsearch", "memory",
           "jigsaw", "minesweeper", "puzzles", "adventure", "towerdefense", "singularity",
           "billiards", "pinball"}
-FRONT_DIRS = {"blackjack": "blackjack", "deepwell": "deepwell", "dice": "dice", "empire": "empire",
+FRONT_DIRS = {"curioHouse": "curio-house", "blackjack": "blackjack", "deepwell": "deepwell", "dice": "dice", "empire": "empire",
               "hotline": "hotline", "indianRuby": "ruby", "merge": "merge",
               "neonVault": "neonvault", "nineLives": "ninelives", "poker": "poker",
               "reels": "reels", "roulette": "roulette"}
-CORE_DIRS = {"Adventure": "adventure", "Chess": "chess", "Deepwell": "deepwell", "Empire": "empire",
+CORE_DIRS = {"CurioHouse": "curio-house", "Adventure": "adventure", "Chess": "chess", "Deepwell": "deepwell", "Empire": "empire",
              "Gambit": "gambit", "Jewels": "jewels", "Jigsaw": "jigsaw",
              "Kniffel": "dice", "LoungePuzzles": "puzzles", "Manor": "slots",
              "Memory": "memory", "MidnightMerge": "merge", "Minesweeper": "minesweeper",
@@ -59,6 +65,7 @@ CORE_FILES = {"BlackjackHand.cs": "tables", "BlackjackRound.cs": "tables",
 # Shared protocol, economy, profile, progression, and unknown tests remain baseline.
 # The static reverse-reference scan still selects affected tests outside their owner.
 FRONT_TEST_OWNERS = {
+    "frontend/tests/curioHouseBridge.test.ts": "curio-house",
     "frontend/tests/adventureBridge.test.ts": "adventure",
     "frontend/tests/blackjackBridge.test.ts": "blackjack",
     "frontend/tests/diceBridge.test.ts": "dice",
@@ -112,7 +119,7 @@ TEST_PREFIXES = {
     "adventure": ("adventure", "deadmanshand", "modernadventure"),
     "towerdefense": ("towerdefense",), "singularity": ("singularity",),
     "billiards": ("billiards",), "pinball": ("pinball",),
-    "scratchcards": ("scratchcard",), "deepwell": ("deepwell",),
+    "curio-house": ("curiohouse",), "scratchcards": ("scratchcard",), "deepwell": ("deepwell",),
 }
 BASELINE_WORDS = ("challenge", "progression", "economy", "profile", "persistence",
                   "transaction", "audio", "bankroll", "recovery", "collection",
@@ -144,7 +151,7 @@ def source_group(path):
     if path.startswith("frontend/src/"):
         rest = path[len("frontend/src/"):]
         folder, _, name = rest.partition("/")
-        if folder == "deepwell" and not name.endswith((".ts", ".tsx", ".css")):
+        if folder in {"deepwell", "curioHouse"} and not name.endswith((".ts", ".tsx", ".css")):
             return None
         if folder in FRONT_DIRS and name:
             return FRONT_DIRS[folder]
@@ -182,12 +189,18 @@ def source_group(path):
         rest = path[len(CORE):]
         folder, sep, _ = rest.partition("/")
         if sep:
-            if folder == "Deepwell" and not rest.endswith(".cs"):
+            if folder in {"Deepwell", "CurioHouse"} and not rest.endswith(".cs"):
                 return None
             return CORE_DIRS.get(folder)
         return CORE_FILES.get(rest)
     if path.startswith("games/manor-bonus-3d/"):
         return "manor"
+    if path in CURIO_NATIVE:
+        return "curio-house"
+    if path.startswith(CURIO_ART):
+        local = path.removeprefix(CURIO_ART)
+        if curio_art_file(local) or local in {"README.md", "PROMPTS.txt"}:
+            return "curio-house"
     if path.startswith(DEEPWELL_ART):
         name = PurePosixPath(path).name
         if ART_FILE.search(path) or name in {"atlas-manifest.json", "README.md", "PROMPTS.md"}:
@@ -226,7 +239,7 @@ def metadata(path):
 
 def changed_group(path, reviewed=None):
     if reviewed and path in reviewed:
-        return "deepwell"
+        return alias_target_group(next(iter(reviewed[path])))
     # A test can remain mandatory for every build while having clear ownership
     # when edited (e.g. districtEconomy.test.ts). Do not use its baseline status
     # as a reason to run every unrelated game. Cross-domain/unknown tests still
@@ -344,7 +357,27 @@ def local_deepwell_alias(entry):
             and PurePosixPath(entry["source"]).suffix.lower() == PurePosixPath(entry["target"]).suffix.lower())
 
 
-def deepwell_asset_impact(paths, before, after):
+def curio_art_file(path):
+    return path == "manifest.json" or bool(re.fullmatch(
+        r"(?:characters|environment|props|scenes)/[a-z][a-z0-9_]*\.png", path))
+
+
+def alias_target_group(target):
+    if target.startswith(DEEPWELL_ALIASES):
+        return "deepwell"
+    if target.startswith(CURIO_ALIASES):
+        return "curio-house"
+    return None
+
+
+def local_curio_alias(entry):
+    source, target = entry["source"], entry["target"]
+    return (source.startswith(CURIO_ART) and target.startswith(CURIO_ALIASES)
+            and source.removeprefix(CURIO_ART) == target.removeprefix(CURIO_ALIASES)
+            and curio_art_file(source.removeprefix(CURIO_ART)))
+
+
+def leaf_asset_impact(paths, before, after):
     """Review global asset metadata only from the exact compared Git objects.
 
     Returning no ownership sends questionable global changes through fallback.
@@ -367,11 +400,11 @@ def deepwell_asset_impact(paths, before, after):
                 ["git", "show", f"{ref}:{path}"], cwd=ROOT).decode("utf-8")
 
         old_tree = tree(before, ASSET_MAP, IGNORE)
-        new_tree = tree(after, ASSET_MAP, IGNORE, DEEPWELL_ART, DEEPWELL_ALIASES)
+        new_tree = tree(after, ASSET_MAP, IGNORE, DEEPWELL_ART, DEEPWELL_ALIASES, CURIO_ART, CURIO_ALIASES)
         old_aliases = asset_entries(read(before, ASSET_MAP, old_tree))
         new_aliases = asset_entries(read(after, ASSET_MAP, new_tree))
         tracked_targets = {path.casefold() for path in new_tree}
-        verified = {entry["target"] for entry in new_aliases if local_deepwell_alias(entry)
+        verified = {entry["target"] for entry in new_aliases if (local_deepwell_alias(entry) or local_curio_alias(entry))
                     and new_tree.get(entry["source"]) == "100644" and entry["target"].casefold() not in tracked_targets}
         if (ASSET_MAP not in candidates and old_aliases != new_aliases):
             return {}
@@ -402,10 +435,16 @@ def deepwell_asset_impact(paths, before, after):
             if not ignores:
                 return {}
             reviewed[IGNORE] = ignores
+        # Keep a mixed or ambiguous edit to the shared map on full CI.
+        if len({alias_target_group(target) for targets in reviewed.values() for target in targets}) != 1:
+            return {}
         return reviewed
     except (OSError, ValueError, subprocess.CalledProcessError):
         return {}
 
+
+# Keep the existing workflow import when adding other reviewed asset leaves.
+deepwell_asset_impact = leaf_asset_impact
 
 def validation_flags(paths, full, reviewed=None):
     """Independent expensive gates. Full test selection alone is not a reason
@@ -576,7 +615,7 @@ def plan(paths, force_full=False, smoke_areas=None, reviewed=None):
     # Removed/renamed source may invalidate a dependency edge. Do not select.
     if any(p not in files and not metadata(p) for p in paths):
         return plan(paths, True)
-    if any(p.startswith(DEEPWELL_ART) and ((ROOT / p).is_symlink() or not (ROOT / p).is_file()) for p in paths):
+    if any(p.startswith((DEEPWELL_ART, CURIO_ART)) and ((ROOT / p).is_symlink() or not (ROOT / p).is_file()) for p in paths):
         return plan(paths, True)
     alias_targets = set().union(*(reviewed or {}).values())
     affected = front_dependencies(files, set(paths) | alias_targets)
@@ -659,7 +698,7 @@ def restore_cache(cache, target, key):
         raise ValueError("Restored export failed checksum verification")
 
 
-def deepwell_asset_self_test(root):
+def leaf_asset_self_test(root, group, source, target):
     """Exercise actual Git blobs, including rejected global or missing diffs."""
     from unittest.mock import patch
 
@@ -678,8 +717,6 @@ def deepwell_asset_self_test(root):
         return git("rev-parse", "HEAD")
 
     git("init", "--quiet")
-    source = DEEPWELL_ART + "QoL/panel.png"
-    target = DEEPWELL_ALIASES + "panel.png"
     shared = {"source": "src/BlackjackCasino.Assets/Empire/button.png",
               "target": "frontend/public/empire/button.png"}
     alias = {"source": source, "target": target}
@@ -693,29 +730,29 @@ def deepwell_asset_self_test(root):
 
     with patch(__name__ + ".ROOT", root):
         both = [ASSET_MAP, IGNORE]
-        accepted = deepwell_asset_impact(both, base, good)
+        accepted = leaf_asset_impact(both, base, good)
         assert accepted == {ASSET_MAP: {target}, IGNORE: {target}}
-        assert groups_for(both, reviewed=accepted)[0] == {"deepwell"}
+        assert groups_for(both, reviewed=accepted)[0] == {group}
         assert validation_flags(both, False, accepted) == (False, False, False, False)
-        assert not deepwell_asset_impact(both, "HEAD", good)
-        assert not deepwell_asset_impact(both, good, base)
-        assert not deepwell_asset_impact(both, good, "c" * 40)
+        assert not leaf_asset_impact(both, "HEAD", good)
+        assert not leaf_asset_impact(both, good, base)
+        assert not leaf_asset_impact(both, good, "c" * 40)
 
         put(ASSET_MAP, json.dumps([alias, {**shared, "target": "frontend/public/empire/new.png"}]))
-        assert not deepwell_asset_impact([ASSET_MAP], good, commit())
+        assert not leaf_asset_impact([ASSET_MAP], good, commit())
         put(ASSET_MAP, json.dumps([alias, shared, {**alias, "target": target.upper()}]))
-        assert not deepwell_asset_impact([ASSET_MAP], good, commit())
+        assert not leaf_asset_impact([ASSET_MAP], good, commit())
         put(ASSET_MAP, '{"source":"invalid"}')
-        assert not deepwell_asset_impact([ASSET_MAP], good, commit())
+        assert not leaf_asset_impact([ASSET_MAP], good, commit())
         put(ASSET_MAP, json.dumps([alias, shared]))
         put(IGNORE, "/other/generated.png\n/" + target + "\n/frontend/public/deepwell/art/*.png\n")
-        assert not deepwell_asset_impact(both, base, commit())
+        assert not leaf_asset_impact(both, base, commit())
         put(IGNORE, "/other/generated.png\n/" + target + "\n!" + target + "\n")
-        assert not deepwell_asset_impact(both, base, commit())
+        assert not leaf_asset_impact(both, base, commit())
         put(IGNORE, "/" + target + "\n")
-        assert not deepwell_asset_impact(both, base, commit())
+        assert not leaf_asset_impact(both, base, commit())
         (root / source).unlink()
-        assert not deepwell_asset_impact([ASSET_MAP], base, commit())
+        assert not leaf_asset_impact([ASSET_MAP], base, commit())
 
         deepwell_source = CORE + "Deepwell/DeepwellSave.cs"
         put(deepwell_source, "public class DeepwellSave { }")
@@ -776,7 +813,32 @@ def self_test():
         assert groups_for(deepwell_paths + [global_path])[0] is None, global_path
     assert plan([CORE + "Deepwell/RemovedSource.cs"])["mode"] == "full"
     with tempfile.TemporaryDirectory() as tmp:
-        deepwell_asset_self_test(Path(tmp))
+        leaf_asset_self_test(Path(tmp), "deepwell", DEEPWELL_ART + "QoL/panel.png", DEEPWELL_ALIASES + "panel.png")
+    with tempfile.TemporaryDirectory() as tmp:
+        leaf_asset_self_test(Path(tmp), "curio-house", CURIO_ART + "manifest.json", CURIO_ALIASES + "manifest.json")
+    curio_paths = [CORE + "CurioHouse/CurioHouseSession.cs", "frontend/src/curioHouse/renderRoom.ts",
+                   CURIO_ART + "manifest.json", DOTNET_DIR + "CurioHouseTests.cs",
+                   "frontend/tests/curioHouseBridge.test.ts",
+                   "src/BlackjackCasino.NativeShell/NativeCurioHouseWebSmoke.cs",
+                   "docs/games/curio-house.md", "docs/patchnotes/curio-house.json"]
+    assert groups_for(curio_paths)[0] == {"curio-house"}
+    for unclassified in ("frontend/src/curioHouse/unknown.config", CURIO_ART + "unknown.json",
+                         CORE + "CurioHouse/unknown.config", "frontend/src/lobby/main.tsx",
+                         "src/BlackjackCasino.NativeShell/NativeShellForm.Bridge.cs", ASSET_MAP):
+        assert groups_for(curio_paths + [unclassified])[0] is None
+    assert documentation_only("docs/games/curio-house.md")
+    if set(curio_paths) <= tracked_files():
+        selection = plan(curio_paths)
+        assert selection["mode"] == "selective" and selection["groups"] == ["curio-house"], selection
+        assert native_unit_required(curio_paths, selection)
+        assert "tests/curioHouseBridge.test.ts" in selection["frontend"]
+        assert "tests/protocol.test.ts" in selection["frontend"]
+        assert "tests/diceBridge.test.ts" not in selection["frontend"]
+        assert "BlackjackCasino.Tests.CurioHouseTests." not in selection["dotnet_filter"]
+        assert "BlackjackCasino.Tests.GambitTests." in selection["dotnet_filter"]
+        print("Smart CI Curio House replay:", selection["groups"],
+              "frontend files:", len(selection["frontend"]),
+              "excluded .NET classes:", selection["excluded_dotnet_classes"])
     # Mixed real-world content changes must not turn a known leaf into full CI.
     district_content = [
         "docs/games/midnight-district.md",

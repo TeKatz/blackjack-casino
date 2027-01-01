@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "areas": ["curio-house"],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Open Curio House",
+      "titleDe": "Eröffne Curio House",
+      "description": "Trade, examine and restore rare goods in a rain-darkened shop. Pay the weekly rent and follow the mark the former shopkeeper left in the ledger.",
+      "descriptionDe": "Handle, begutachte und restauriere Raritäten in einem verregneten Laden. Bezahle die Wochenmiete und folge dem Zeichen des Vorbesitzers im Geschäftsbuch."
+    }
+  ]
+}

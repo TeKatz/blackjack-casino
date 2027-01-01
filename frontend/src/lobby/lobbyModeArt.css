@@ -24,3 +24,8 @@
 .keyart-ruby svg{width:100%;height:100%;max-width:none;max-height:none;filter:none}
 .keyart-tile .keyart-ruby{left:25%;width:50%;height:63%;top:1%}
 .keyart-wide .keyart-ruby{left:66%;width:23%;height:83%;top:6%}
+
+.keyart-curio-house .keyart-plate {
+  object-position:47% 47%;
+  filter:brightness(1.33) saturate(.88);
+}
