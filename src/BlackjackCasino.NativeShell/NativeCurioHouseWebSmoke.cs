@@ -16,7 +16,8 @@ internal static class NativeCurioHouseWebSmoke
         await Until("Boolean(document.querySelector('[data-curio-new]:not(:disabled)') && document.querySelector('.curio-canvas canvas')?.width>1)",
             "profile menu and Pixi canvas");
         await Click("[data-curio-new]");
-        await Until("Boolean(document.querySelector('[data-curio-begin]'))", "intro");
+        await Until("Boolean(document.querySelector('[data-curio-begin]') && document.querySelector('.curio-letter .curio-paper')?.naturalWidth>0)",
+            "inherited letter and packaged artwork");
         await Click("[data-curio-begin]");
         await Until("Boolean(document.querySelector('[data-curio-hit=door]'))", "shop door");
         await Click("[data-curio-hit=door]");
@@ -25,6 +26,12 @@ internal static class NativeCurioHouseWebSmoke
         await Until("Boolean(document.querySelector('[data-curio-hit=piece-10]'))", "stock on the bench");
         await Act("window.dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true,cancelable:true}))");
         await Until("document.querySelector('.curio-house')?.dataset.curioView==='bench'", "bench camera");
+        await Until("getComputedStyle(document.querySelector('[data-curio-hit=piece-10]')).visibility==='visible'", "bench interaction");
+        await Click("[data-curio-hit=piece-10]");
+        await Click("[data-curio-hit=inspect]");
+        await Until("Boolean(document.querySelector('.curio-detail h2'))", "separate magnifier view");
+        await Act("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+        await Until("!document.querySelector('.curio-detail') && document.querySelector('.curio-house')?.dataset.curioView==='bench'", "magnifier closes at the bench");
         await Act("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
         await Until("Boolean(document.querySelector('[data-curio-save-menu]'))", "pause");
         await Click("[data-curio-save-menu]");
@@ -37,7 +44,7 @@ internal static class NativeCurioHouseWebSmoke
         await Until("Boolean(document.querySelector('[data-curio-lobby]'))", "return button");
         await Click("[data-curio-lobby]");
         await Until("!document.querySelector('.curio-house')", "return to lobby");
-        Console.WriteLine("PASS: packaged Curio House tile, Pixi room, trade, camera, profile save and Continue.");
+        Console.WriteLine("PASS: packaged Curio House tile, inherited letter, bench inspection, trade, profile save and Continue.");
 
         async Task Act(string script) => await browser.ExecuteScriptAsync(script);
         async Task Click(string selector) => await Act($"document.querySelector('{selector}')?.click()");

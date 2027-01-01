@@ -1,28 +1,69 @@
 import type {Piece} from './protocol';
-import {pieceFiles} from './protocol';
+import {pieceFiles,refinement} from './protocol';
 
 export const WIDTH = 1672;
 export const HEIGHT = 941;
 export type View = 'front'|'bench';
 export type Tool = 'inspect'|'brush'|'cloth';
 export type Point = {x:number; y:number};
-export type Prop = Point & {id:string; file:string; width:number; height:number; tool?:Tool; piece?:Piece};
-export type Drag = {prop:Prop; start:Point; point:Point; moved:boolean};
+export type Placement = {u:number; v:number};
+export type Prop = {
+  id:string; file:string; cm:number; heightCm:number; size:[number,number]; anchor:[number,number];
+  placement:Placement; tool?:Tool; piece?:Piece;
+};
+export type Drag = {prop:Prop; start:Point; point:Point; moved:boolean; lift?:number};
 export const propFile = (name:string) => 'props/' + name + '.png';
-export const pieceFile = (piece:Piece) => propFile(pieceFiles[piece.kind]);
-export const workCenter = {x:852, y:711};
-export const waxCenter = {x:1016, y:755};
+export const pieceFile = (piece:Piece) => (piece.kind===0 ? propFile : (name:string)=>refinement(propFile(name)))(pieceFiles[piece.kind]);
+const prop = (id:string, name:string, cm:number, heightCm:number, size:[number,number], anchor:[number,number],
+  u:number,v:number, tool?:Tool):Prop =>
+  ({id,file:refinement(propFile(name)),cm,heightCm,size,anchor,placement:{u,v},tool});
+
+// Reference pixels follow the painted front and back edges of the bench.
+export function surface({u,v}:Placement):Point {
+  const depth = v/1000;
+  const left = 148-120*depth;
+  const right = 1487+149*depth;
+  return {x:left+(right-left)*u/1000,y:631+157*depth};
+}
+
+export function toPlacement(point:Point):Placement {
+  const v = (point.y-631)/157;
+  const left = 148-120*v;
+  return {u:Math.round((point.x-left)/(1339+269*v)*1000),v:Math.round(v*1000)};
+}
+
+export function canPlace({u,v}:Placement) {
+  return u>=0 && u<=1000 && v>=0 && v<=1000;
+}
+
+export function geometry(object:Prop, placement=object.placement) {
+  const foot = surface(placement);
+  const width = object.cm*(4.9+2.1*Math.max(0,Math.min(1,placement.v/1000)));
+  return {...foot,width,height:width*object.size[1]/object.size[0]};
+}
+
 export const tools = {
-  inspect:{id:'inspect', file:propFile('magnifier'), x:1161, y:718, width:127, height:130, tool:'inspect'},
-  brush:{id:'brush', file:propFile('cleaning_brush'), x:565, y:723, width:101, height:99, tool:'brush'},
-  cloth:{id:'cloth', file:propFile('polish_cloth'), x:661, y:755, width:113, height:94, tool:'cloth'},
-} as const satisfies Record<Tool,Prop>;
-export const ledger = {id:'ledger', file:propFile('ledger_closed'), x:255, y:715, width:134, height:164};
-export const quill = {id:'quill', file:propFile('ink_and_quill'), x:405, y:679, width:106, height:98};
-export const wax = {id:'wax', file:propFile('wax_blank'), ...waxCenter, width:86, height:86};
-export const shelf = (piece:Piece, index:number):Prop =>
-  ({id:'piece-'+piece.id, file:pieceFile(piece), x:211+155*index, y:510, width:94, height:88, piece});
-export const workPiece = (piece:Piece):Prop =>
-  ({id:'work-'+piece.id, file:pieceFile(piece), ...workCenter, width:173, height:145, piece});
-export const isNear = (a:Point, b:Point, dx:number, dy:number) =>
-  Math.abs(a.x-b.x) <= dx && Math.abs(a.y-b.y) <= dy;
+  inspect:prop('inspect','magnifier',17,2.8,[405,315],[.48,.78],742,735,'inspect'),
+  brush:prop('brush','cleaning_brush',12,3,[433,305],[.48,.82],282,535,'brush'),
+  cloth:prop('cloth','polish_cloth',14,3,[448,358],[.49,.88],410,860,'cloth'),
+};
+export const ledger = prop('ledger','ledger_closed',23,5,[461,412],[.50,.87],130,740);
+export const quill = prop('quill','ink_and_quill',19,9,[444,386],[.43,.73],204,290);
+export const candle = prop('candle','candle_unlit',14,14,[415,352],[.48,.90],906,510);
+export const wax = {...prop('wax','wax_blank',8,1,[443,442],[.51,.76],646,465),file:propFile('wax_blank')};
+
+const items = [
+  [9,7,[385,449],[.53,.77]], [2.4,1.8,[293,172],[.52,.83]], [7,3,[384,364],[.45,.80]],
+  [17,12,[428,366],[.50,.87]], [22,4,[475,353],[.50,.85]], [8,15,[256,426],[.49,.93]],
+] satisfies [number,number,[number,number],[number,number]][];
+const tray:Placement[] = [
+  {u:480,v:530},{u:340,v:340},{u:557,v:250},{u:675,v:190},{u:795,v:350},{u:540,v:895},
+];
+
+export function tablePiece(piece:Piece,index:number):Prop {
+  const [cm,heightCm,size,anchor] = items[piece.kind];
+  const placement = piece.benchU===null || piece.benchV===null ? tray[index] : {u:piece.benchU,v:piece.benchV};
+  return {id:'piece-'+piece.id,file:pieceFile(piece),piece,cm,heightCm,size,anchor,placement};
+}
+
+export const isNear = (a:Point,b:Point,dx:number,dy:number) => Math.abs(a.x-b.x)<=dx && Math.abs(a.y-b.y)<=dy;

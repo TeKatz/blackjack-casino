@@ -17,8 +17,8 @@ public sealed class CurioHouseTests
             .Apply("inspect", 10, null, null)
             .Apply("brush", 10, null, null)
             .Apply("stamp", 10, null, null);
-        Assert.Equal(39, stamped.Money);
-        Assert.Equal(1, stamped.Steps);
+        Assert.Equal(41, stamped.Money);
+        Assert.Equal(345, stamped.Minutes);
         Assert.Equal(61, Assert.Single(stamped.Stock).Condition);
         Assert.Equal("marked", stamped.Story);
         var trade = stamped.Apply("read", -1, null, null).Apply("buyers", -1, null, null);
@@ -31,7 +31,7 @@ public sealed class CurioHouseTests
         Assert.Same(negotiated, negotiated.Apply("haggle", 10, null, null));
         var sold = negotiated.Apply("sell", 10, null, null);
         Assert.Equal("sold", sold.Story);
-        Assert.Equal(39 + negotiated.Buyer().Bids.Single().Counter, sold.Money);
+        Assert.Equal(41 + negotiated.Buyer().Bids.Single().Counter, sold.Money);
         Assert.Empty(sold.Stock);
         Assert.Equal(2, sold.Phase);
     }
@@ -66,8 +66,8 @@ public sealed class CurioHouseTests
         var next = paid.Apply("specialize", -1, null, "scholar");
         Assert.Equal(8, next.Day);
         Assert.Equal(97, next.Rent);
-        Assert.Equal(0, next.CheckCost);
-        Assert.Equal(3, next.Steps);
+        Assert.Equal(20, next.RepairMinutes);
+        Assert.Equal(360, next.Minutes);
         Assert.NotEmpty(next.Market);
     }
 
@@ -106,6 +106,68 @@ public sealed class CurioHouseTests
         finally
         {
             if (Directory.Exists(profile)) Directory.Delete(profile, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void HandlingIsFreeAndAnAfternoonCanAccommodateSeveralRepairs()
+    {
+        var shop = CurioHouseRun.Start(12) with
+        {
+            Lesson = 7, Phase = 2, Money = 60,
+            Stock = [new(10, 0, 16, 43, true, false), new(11, 1, 13, 50, true, false)]
+        };
+        shop = shop.Apply("place", 10, null, null, 340, 680).Apply("place-tool", -1, null, "brush", 420, 300);
+        Assert.Equal(340, shop.Stock[0].BenchU);
+        Assert.Equal(new CurioPlacement(420, 300), shop.Tools["brush"]);
+        Assert.Same(shop, shop.Apply("place", 10, null, null, -1, 530));
+        shop = shop.Apply("inspect", 10, null, null).Apply("inspect", 11, null, null);
+        Assert.Equal(360, shop.Minutes);
+        Assert.Equal(60, shop.Money);
+        shop = shop.Apply("brush", 10, null, null).Apply("brush", 11, null, null);
+        Assert.Same(shop, shop.Apply("brush", 10, null, null));
+        shop = shop.Apply("cloth", 10, null, null).Apply("cloth", 11, null, null);
+        Assert.Equal(270, shop.Minutes);
+        Assert.Equal(44, shop.Money);
+        Assert.Equal(91, shop.Stock[0].Condition);
+        var shortDay = shop with { Minutes = 29 };
+        Assert.Same(shortDay, shortDay.Apply("cloth", 10, null, null));
+        var tomorrow = shop.Apply("night", -1, null, null);
+        Assert.Equal(2, tomorrow.Day);
+        Assert.Equal(360, tomorrow.Minutes);
+        Assert.Equal(shop.Stock, tomorrow.Stock);
+    }
+
+    [Fact]
+    public void LegacyProfileRetainsItsPiecesFinancesAndStoryWhenUpgraded()
+    {
+        string profile = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(profile);
+        try
+        {
+            string path = Path.Combine(profile, "curio-house-v1.json");
+            File.WriteAllText(path, """
+                {"version":1,"seed":21,"day":5,"money":47,"steps":1,"lesson":6,"phase":1,"visits":0,
+                "negotiated":true,"haggleItem":10,"story":"marked","specialty":"restorer","market":[],
+                "stock":[{"id":10,"kind":0,"cost":16,"condition":61,"genuine":true,"examined":true}]}
+                """);
+            var session = new CurioHouseSession(profile);
+            var opened = Message(session, new { version = 1, command = "open" });
+            var token = opened.GetProperty("session").GetString()!;
+            var resumed = Message(session, Intent("continue", token, 0)).GetProperty("run");
+            Assert.Equal(300, resumed.GetProperty("minutes").GetInt32());
+            Assert.Equal(47, resumed.GetProperty("money").GetInt32());
+            Assert.Equal(5, resumed.GetProperty("day").GetInt32());
+            Assert.True(resumed.GetProperty("negotiated").GetBoolean());
+            Assert.Equal("marked", resumed.GetProperty("story").GetString());
+            Assert.Equal(61, resumed.GetProperty("stock")[0].GetProperty("condition").GetInt32());
+            Message(session, Intent("save", token, 1));
+            using var saved = JsonDocument.Parse(File.ReadAllText(path));
+            Assert.Equal(2, saved.RootElement.GetProperty("version").GetInt32());
+        }
+        finally
+        {
+            Directory.Delete(profile, recursive: true);
         }
     }
 

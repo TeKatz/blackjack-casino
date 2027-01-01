@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "areas": ["curio-house"],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Curio House workbench and shop rhythms",
+      "titleDe": "Curio House mit neuer Werkbank und ruhigerem Ladenrhythmus",
+      "description": "Place and examine goods on the workbench, budget restoration time, and greet callers at the door. Read the inherited letter and ledger under revised candlelight.",
+      "descriptionDe": "Lege Waren frei ab, begutachte sie, plane die Restaurierungszeit und empfange Besucher an der Tür. Brief und Geschäftsbuch haben eigene Leseflächen."
+    }
+  ]
+}

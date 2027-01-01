@@ -2,9 +2,9 @@ import {describe, expect, it} from 'vitest';
 import {readSnapshot} from '../src/curioHouse/protocol';
 
 const run = {
-  day:1, week:1, rent:75, money:44, steps:3, lesson:2, phase:0, visits:0,
-  negotiated:false, story:'unknown', specialty:'', checkCost:2, brushCost:3, clothCost:5,
-  market:[], stock:[{id:10,kind:0,cost:16,examined:false,condition:null,genuine:null,value:null}], buyer:null,
+  day:1, week:1, rent:75, money:44, minutes:360, lesson:2, phase:0, visits:0,
+  negotiated:false, story:'unknown', specialty:'', tools:{}, brushMinutes:15, repairMinutes:30, brushCost:3, clothCost:5,
+  market:[], stock:[{id:10,kind:0,cost:16,examined:false,wear:51,benchU:null,benchV:null,condition:null,genuine:null,value:null}], buyer:null,
 };
 const snapshot = {
   version:1, revision:3, session:'a'.repeat(32), status:'valid', error:'', run,

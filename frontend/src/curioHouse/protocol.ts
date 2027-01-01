@@ -10,21 +10,22 @@ export const curioLobbyMode = (language: string) => ({
 });
 
 export const art = (file: string) => '/curio-house/art/' + file;
+export const refinement = (file: string) => 'Refinement/' + file;
 export const pieceFiles = ['seal_matrix','garnet_ring','compass','reliquary','manuscript','goblet'] as const;
-export type Piece = {id:number; kind:number; cost:number; examined:boolean; condition:number|null; genuine:boolean|null; value:number|null};
+export type Piece = {id:number; kind:number; cost:number; examined:boolean; wear:number; benchU:number|null; benchV:number|null; condition:number|null; genuine:boolean|null; value:number|null};
 export type Bid = {item:number; partner:number|null; amount:number; counter:number};
 type Buyer = {kind:number; budget:number; bids:Bid[]};
 export type Run = {
-  day:number; week:number; rent:number; money:number; steps:number; lesson:number; phase:number; visits:number;
+  day:number; week:number; rent:number; money:number; minutes:number; lesson:number; phase:number; visits:number;
   negotiated:boolean; story:'unknown'|'marked'|'kept'|'sold'; specialty:string;
-  checkCost:number; brushCost:number; clothCost:number; market:Piece[]; stock:Piece[]; buyer:Buyer|null;
+  tools:Partial<Record<"inspect"|"brush"|"cloth",{u:number;v:number}>>; brushMinutes:number; repairMinutes:number; brushCost:number; clothCost:number; market:Piece[]; stock:Piece[]; buyer:Buyer|null;
 };
 export type Snapshot = {version:1; session:string; revision:number; status:'valid'|'empty'|'invalid'|'unavailable'; error:string; run:Run|null};
-export type Intent = {item?:number; partner?:number|null; choice?:string; confirmed?:boolean};
+export type Intent = {item?:number; partner?:number|null; choice?:string; confirmed?:boolean; u?:number; v?:number};
 
 function piece(value: unknown): value is Piece {
   return isRecord(value) && integer(value.id) && integer(value.kind) && value.kind < pieceFiles.length &&
-    integer(value.cost) && typeof value.examined === 'boolean' &&
+    integer(value.cost) && integer(value.wear) && value.wear <= 65 && [value.benchU,value.benchV].every(n=>n===null || integer(n) && n<=1000) && typeof value.examined === 'boolean' &&
     (value.examined ? integer(value.condition) && integer(value.value) && typeof value.genuine === 'boolean'
       : value.condition === null && value.value === null && value.genuine === null);
 }
@@ -37,9 +38,11 @@ function buyer(value: unknown): value is Buyer {
 
 function run(value: unknown): value is Run {
   return isRecord(value) && [
-    value.day, value.week, value.rent, value.money, value.steps, value.lesson, value.phase, value.visits,
-    value.checkCost, value.brushCost, value.clothCost,
-  ].every(integer) && typeof value.negotiated === 'boolean' && typeof value.specialty === 'string' &&
+    value.day, value.week, value.rent, value.money, value.minutes, value.lesson, value.phase, value.visits,
+    value.brushMinutes, value.repairMinutes, value.brushCost, value.clothCost,
+  ].every(integer) && isRecord(value.tools) && Object.entries(value.tools).every(([key,point])=>
+      ['inspect','brush','cloth'].includes(key) && isRecord(point) && integer(point.u) && point.u<=1000 && integer(point.v) && point.v<=1000)
+    && typeof value.negotiated === 'boolean' && typeof value.specialty === 'string' &&
     ['unknown','marked','kept','sold'].includes(String(value.story)) &&
     Array.isArray(value.market) && value.market.length <= 4 && value.market.every(piece) &&
     Array.isArray(value.stock) && value.stock.length <= 6 && value.stock.every(piece) &&

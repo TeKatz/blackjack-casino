@@ -43,7 +43,8 @@ public sealed class CurioHouseSession(string profileDirectory)
                     run = saved;
                 break;
             case "continue" when run is null:
-                if (status == "valid") run = saved;
+                if (status == "valid" && saved is { } existing)
+                    run = existing.Lesson == 0 ? existing.Apply("intro", -1, null, null) : existing;
                 break;
             case "save" when run is not null:
                 Write(run);
@@ -54,7 +55,7 @@ public sealed class CurioHouseSession(string profileDirectory)
             default:
                 if (run is null || command is null) break;
                 var next = run.Apply(command, Number(message, "item") ?? -1, Number(message, "partner"),
-                    Text(message, "choice", 16));
+                    Text(message, "choice", 16), Number(message, "u"), Number(message, "v"));
                 if (!ReferenceEquals(next, run) && Write(next)) run = saved;
                 break;
         }
@@ -66,8 +67,8 @@ public sealed class CurioHouseSession(string profileDirectory)
         Version = 1, Session = session, Revision = revision, Status = status, Error = error,
         Run = run is null ? null : new
         {
-            run.Day, run.Week, run.Rent, run.Money, run.Steps, run.Lesson, run.Phase, run.Visits,
-            run.Negotiated, run.Story, run.Specialty, run.CheckCost, run.BrushCost, run.ClothCost,
+            run.Day, run.Week, run.Rent, run.Money, run.Minutes, run.Lesson, run.Phase, run.Visits,
+            run.Negotiated, run.Story, run.Specialty, run.Tools, run.BrushCost, run.ClothCost, run.RepairMinutes, BrushMinutes = CurioHouseRun.BrushMinutes,
             Market = run.Market.Select(Piece), Stock = run.Stock.Select(Piece),
             Buyer = run.Phase == 1 ? run.Buyer() : null
         }
@@ -75,7 +76,7 @@ public sealed class CurioHouseSession(string profileDirectory)
 
     private static object Piece(CurioPiece item) => new
     {
-        item.Id, item.Kind, item.Cost, item.Examined,
+        item.Id, item.Kind, item.Cost, item.Examined, item.Wear, item.BenchU, item.BenchV,
         Condition = item.Examined ? item.Condition : (int?)null,
         Genuine = item.Examined ? item.Genuine : (bool?)null,
         Value = item.Examined ? CurioHouseRun.Value(item) : (int?)null
@@ -89,7 +90,7 @@ public sealed class CurioHouseSession(string profileDirectory)
             using var stream = File.OpenRead(path);
             if (stream.Length is > 0 and <= 32768 &&
                 JsonSerializer.Deserialize<CurioHouseRun>(stream, Json) is { } data && data.IsValid())
-                saved = data;
+                saved = data.Upgrade();
             status = saved is null ? "invalid" : "valid";
         }
         catch (FileNotFoundException) { status = "empty"; }

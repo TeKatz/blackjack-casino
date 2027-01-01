@@ -199,7 +199,7 @@ def source_group(path):
         return "curio-house"
     if path.startswith(CURIO_ART):
         local = path.removeprefix(CURIO_ART)
-        if curio_art_file(local) or local in {"README.md", "PROMPTS.txt"}:
+        if curio_art_file(local) or local in {"README.md", "PROMPTS.txt", "Refinement/README.md", "Refinement/PROMPTS.md"}:
             return "curio-house"
     if path.startswith(DEEPWELL_ART):
         name = PurePosixPath(path).name
@@ -358,6 +358,10 @@ def local_deepwell_alias(entry):
 
 
 def curio_art_file(path):
+    if path.startswith("Refinement/"):
+        local = path.removeprefix("Refinement/")
+        return local == "manifest.json" or bool(re.fullmatch(
+            r"(?:props|passerby|reading)/[a-z][a-z0-9_]*\.png", local))
     return path == "manifest.json" or bool(re.fullmatch(
         r"(?:characters|environment|props|scenes)/[a-z][a-z0-9_]*\.png", path))
 
@@ -822,6 +826,9 @@ def self_test():
                    "src/BlackjackCasino.NativeShell/NativeCurioHouseWebSmoke.cs",
                    "docs/games/curio-house.md", "docs/patchnotes/curio-house.json"]
     assert groups_for(curio_paths)[0] == {"curio-house"}
+    assert local_curio_alias({"source": CURIO_ART + "Refinement/reading/ledger_reading.png",
+                             "target": CURIO_ALIASES + "Refinement/reading/ledger_reading.png"})
+    assert not curio_art_file("Refinement/reading/unknown.js")
     for unclassified in ("frontend/src/curioHouse/unknown.config", CURIO_ART + "unknown.json",
                          CORE + "CurioHouse/unknown.config", "frontend/src/lobby/main.tsx",
                          "src/BlackjackCasino.NativeShell/NativeShellForm.Bridge.cs", ASSET_MAP):

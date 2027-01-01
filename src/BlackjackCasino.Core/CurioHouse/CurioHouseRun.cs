@@ -1,6 +1,13 @@
 namespace BlackjackCasino.Core.CurioHouse;
 
-public sealed record CurioPiece(int Id, int Kind, int Cost, int Condition, bool Genuine, bool Examined);
+public sealed record CurioPiece(int Id, int Kind, int Cost, int Condition, bool Genuine, bool Examined)
+{
+    public int? Soil { get; init; }
+    public int Wear => Soil ?? Math.Clamp(104 - Condition, 0, 65);
+    public int? BenchU { get; init; }
+    public int? BenchV { get; init; }
+}
+public sealed record CurioPlacement(int U, int V);
 public sealed record CurioBid(int Item, int? Partner, int Amount, int Counter);
 public sealed record CurioBuyer(int Kind, int Budget, CurioBid[] Bids);
 
@@ -9,7 +16,12 @@ public sealed record CurioHouseRun(
     bool Negotiated, string Story, string Specialty, CurioPiece[] Market, CurioPiece[] Stock)
 {
     public const int Capacity = 6;
-    public const int DailySteps = 3;
+    private const int LegacyDailySteps = 3;
+    public const int DailyMinutes = 360;
+    public const int BrushMinutes = 15;
+    public int RepairMinutes => Specialty == "scholar" ? 20 : 30;
+    public int Minutes { get; init; } = DailyMinutes;
+    public Dictionary<string, CurioPlacement> Tools { get; init; } = [];
     private static readonly int[] Values = [34, 41, 54, 60, 39, 49];
 
     public int? HaggleItem { get; init; }
@@ -17,12 +29,11 @@ public sealed record CurioHouseRun(
 
     public int Week => (Day - 1) / 7 + 1;
     public int Rent => 75 + (Week - 1) * 22 - (Story == "kept" && Week > 1 ? 8 : 0);
-    public int CheckCost => Specialty == "scholar" ? 0 : 2;
     public int BrushCost => Specialty == "restorer" ? 1 : 3;
     public int ClothCost => Specialty == "restorer" ? 2 : 5;
 
     public static CurioHouseRun Start(int seed) =>
-        new(1, seed, 1, 60, DailySteps, 0, 0, 0, false, "unknown", "", [new(10, 0, 16, 43, true, false)], []);
+        new(2, seed, 1, 60, 0, 0, 0, 0, false, "unknown", "", [new(10, 0, 16, 43, true, false)], []);
 
     private int Draw(int index, int range)
     {
@@ -83,7 +94,7 @@ public sealed record CurioHouseRun(
 
     private static bool IsSet(int a, int b) => (Math.Min(a, b), Math.Max(a, b)) is (2, 4) or (1, 3);
 
-    public CurioHouseRun Apply(string action, int item, int? partner, string? choice)
+    public CurioHouseRun Apply(string action, int item, int? partner, string? choice, int? u = null, int? v = null)
     {
         var owned = Stock.FirstOrDefault(piece => piece.Id == item);
         return action switch
@@ -91,22 +102,29 @@ public sealed record CurioHouseRun(
             "intro" when Lesson == 0 => this with { Lesson = 1 },
             "buy" when Phase == 0 && Lesson >= 1 && (Lesson == 1 || Lesson >= 7) && Stock.Length < Capacity
                 => Buy(item),
-            "inspect" when Phase < 2 && owned is { Examined: false } && Lesson >= 2 && Steps > 0 && Money >= CheckCost
-                => Work(owned with { Examined = true }, CheckCost, 2),
-            "brush" when Phase < 2 && owned is { Examined: true, Condition: < 100 } && Lesson >= 3 && Steps > 0 && Money >= BrushCost
-                => Work(owned with { Condition = Math.Min(100, owned.Condition + 18) }, BrushCost, 3),
-            "cloth" when Phase < 2 && owned is { Examined: true, Condition: < 100 } && Lesson >= 7 && Steps > 0 && Money >= ClothCost
-                => Work(owned with { Condition = Math.Min(100, owned.Condition + 30) }, ClothCost, 0),
-            "stamp" when Lesson == 4 && owned is { Kind: 0 } => this with { Lesson = 5, Story = "marked" },
+            "place" when Phase < 3 && owned is not null && u is >= 0 and <= 1000 && v is >= 0 and <= 1000
+                && (u != owned.BenchU || v != owned.BenchV)
+                => Update(owned with { BenchU = u, BenchV = v }),
+            "place-tool" when Phase < 3 && choice is "inspect" or "brush" or "cloth"
+                && u is >= 0 and <= 1000 && v is >= 0 and <= 1000 =>
+                this with { Tools = new(Tools) { [choice] = new(u.Value, v.Value) } },
+            "inspect" when Phase < 3 && owned is { Examined: false } && Lesson >= 2
+                => Update(owned with { Examined = true }) with { Lesson = Math.Max(3, Lesson) },
+            "brush" when Phase < 3 && owned is { Examined: true, Wear: > 0 } && Minutes >= BrushMinutes && Money >= BrushCost
+                => Work(owned with { Condition = Math.Min(100, owned.Condition + 18), Soil = 0 }, BrushCost, BrushMinutes),
+            "cloth" when Phase < 3 && owned is { Examined: true, Wear: 0, Condition: < 100 } && Minutes >= RepairMinutes && Money >= ClothCost
+                => Work(owned with { Condition = Math.Min(100, owned.Condition + 30) }, ClothCost, RepairMinutes),
+            "stamp" when Lesson >= 3 && Story == "unknown" && owned is { Kind: 0, Examined: true }
+                => this with { Lesson = Lesson < 7 ? 5 : Lesson, Story = "marked" },
             "read" when Lesson == 5 => this with { Lesson = 6 },
-            "buyers" when Phase == 0 && Lesson >= 6 => this with { Phase = 1 },
+            "buyers" when Phase == 0 && Lesson >= 3 => this with { Phase = 1, Lesson = Lesson == 5 ? 6 : Lesson },
             "haggle" when Phase == 1 && !Negotiated && Buyer().Bids.Any(bid => bid.Item == item && bid.Partner == partner)
                 => this with { Negotiated = true, HaggleItem = item, HagglePartner = partner },
             "sell" when Phase == 1 => Sell(item, partner),
-            "keep" when Phase == 1 && Lesson == 6 && owned is { Kind: 0 } => this with
-                { Lesson = 7, Story = "kept", Stock = Stock.Where(piece => piece.Id != item).ToArray(), Phase = 2 },
-            "pass" when Phase == 1 && Lesson >= 7 => NextBuyer(),
-            "night" when Lesson >= 7 && Phase < 3 => EndDay(),
+            "keep" when Phase == 1 && Story == "marked" && owned is { Kind: 0 } => this with
+                { Lesson = 7, Story = "kept", Stock = Stock.Where(piece => piece.Id != item).ToArray(), Phase = 2, Negotiated = false, HaggleItem = null, HagglePartner = null },
+            "pass" when Phase == 1 && Lesson >= 3 => NextBuyer(),
+            "night" when Lesson >= 3 && Phase < 3 => EndDay(),
             "specialize" when Phase == 3 && choice is "restorer" or "dealer" or "scholar"
                 => (this with { Specialty = choice }).NextDay(),
             _ => this
@@ -121,11 +139,16 @@ public sealed record CurioHouseRun(
             Stock = [.. Stock, offer], Lesson = Lesson == 1 ? 2 : Lesson };
     }
 
-    private CurioHouseRun Work(CurioPiece item, int cost, int lesson) => this with
+    private CurioHouseRun Update(CurioPiece item) =>
+        this with { Stock = Stock.Select(piece => piece.Id == item.Id ? item : piece).ToArray() };
+
+    private CurioHouseRun Work(CurioPiece item, int cost, int minutes) =>
+        Update(item) with { Money = Money - cost, Minutes = Minutes - minutes };
+
+    internal CurioHouseRun Upgrade() => Version == 1 ? this with
     {
-        Money = Money - cost, Steps = Steps - 1, Lesson = Lesson == lesson ? Lesson + 1 : Lesson,
-        Stock = Stock.Select(piece => piece.Id == item.Id ? item : piece).ToArray()
-    };
+        Version = 2, Minutes = DailyMinutes - (LegacyDailySteps - Steps) * 30, Steps = 0
+    } : this;
 
     private CurioHouseRun Sell(int item, int? partner)
     {
@@ -135,14 +158,14 @@ public sealed record CurioHouseRun(
         {
             Stock = Stock.Where(piece => piece.Id != item && piece.Id != partner).ToArray(),
             Money = Money + (Negotiated ? bid.Counter : bid.Amount),
-            Story = Lesson == 6 ? "sold" : Story,
+            Story = Story == "marked" && Stock.Any(piece => piece.Kind == 0 && (piece.Id == item || piece.Id == partner)) ? "sold" : Story,
             Lesson = Math.Max(7, Lesson)
         };
     }
 
     private CurioHouseRun NextBuyer() => this with
     {
-        Visits = Visits + 1, Negotiated = false, HaggleItem = null, HagglePartner = null, Phase = Lesson == 6 || Visits == 1 ? 2 : 1
+        Visits = Visits + 1, Negotiated = false, HaggleItem = null, HagglePartner = null, Phase = Lesson < 7 || Visits == 1 ? 2 : 1
     };
 
     private CurioHouseRun EndDay()
@@ -154,15 +177,16 @@ public sealed record CurioHouseRun(
 
     private CurioHouseRun NextDay()
     {
-        var morning = this with { Day = Day + 1, Steps = DailySteps, Phase = 0, Visits = 0, Negotiated = false, HaggleItem = null, HagglePartner = null };
+        var morning = this with { Day = Day + 1, Minutes = DailyMinutes, Phase = 0, Visits = 0, Negotiated = false, HaggleItem = null, HagglePartner = null };
         return morning with { Market = morning.Offers() };
     }
 
     internal bool IsValid() =>
-        Version == 1 && Day is >= 1 and <= 700 && Money is >= 0 and <= 1_000_000 &&
-        Lesson is >= 0 and <= 7 && Steps is >= 0 and <= DailySteps && Phase is >= 0 and <= 5 && Visits is >= 0 and <= 2 &&
+        (Version == 1 && Steps is >= 0 and <= LegacyDailySteps || Version == 2 && Minutes is >= 0 and <= DailyMinutes) && Day is >= 1 and <= 700 && Money is >= 0 and <= 1_000_000 &&
+        Lesson is >= 0 and <= 7 && Phase is >= 0 and <= 5 && Visits is >= 0 and <= 2 &&
         Story is "unknown" or "marked" or "kept" or "sold" && Specialty is "" or "restorer" or "dealer" or "scholar" &&
         Market is { Length: <= 4 } && Stock is { Length: <= Capacity } &&
-        Market.Concat(Stock).All(piece => piece is { Id: > 0 and <= 7003, Kind: >= 0 and < 6, Cost: > 0 and <= 100, Condition: >= 0 and <= 100 }) &&
+        Market.Concat(Stock).All(piece => piece is { Id: > 0 and <= 7003, Kind: >= 0 and < 6, Cost: > 0 and <= 100, Condition: >= 0 and <= 100, Soil: null or (>= 0 and <= 65), BenchU: null or (>= 0 and <= 1000), BenchV: null or (>= 0 and <= 1000) }
+            && piece.BenchU.HasValue == piece.BenchV.HasValue) &&
         Market.Concat(Stock).Select(piece => piece.Id).Distinct().Count() == Market.Length + Stock.Length;
 }

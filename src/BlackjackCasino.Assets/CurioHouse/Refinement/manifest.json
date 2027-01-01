@@ -1,0 +1,301 @@
+{
+  "version": 3,
+  "purpose": "Targeted replacements; keep room backgrounds and existing visitor assets.",
+  "reading": {
+    "ledger_reading": {
+      "path": "reading/ledger_reading.png",
+      "size": [
+        1536,
+        1024
+      ],
+      "safe_text_page_rects_normalized": {
+        "left": [
+          0.155,
+          0.1,
+          0.305,
+          0.69
+        ],
+        "right": [
+          0.54,
+          0.1,
+          0.305,
+          0.69
+        ]
+      }
+    },
+    "inheritance_letter": {
+      "path": "reading/inheritance_letter.png",
+      "size": [
+        1086,
+        1448
+      ],
+      "safe_text_rect_normalized": [
+        0.12,
+        0.1,
+        0.76,
+        0.76
+      ]
+    }
+  },
+  "props": {
+    "seal_matrix_alternate": {
+      "path": "props/seal_matrix_alternate.png",
+      "size": [
+        403,
+        335
+      ],
+      "source_rect": [
+        54,
+        101,
+        457,
+        436
+      ],
+      "approx_physical_width_cm": 7,
+      "note": "Use original matching seal/wax pair for story seal: alternate changes emblem."
+    },
+    "garnet_ring": {
+      "path": "props/garnet_ring.png",
+      "size": [
+        293,
+        172
+      ],
+      "source_rect": [
+        619,
+        195,
+        912,
+        367
+      ],
+      "approx_physical_width_cm": 2.4,
+      "note": "Scale by physical width and worktop depth; anchor to base/contact footprint, not alpha rectangle."
+    },
+    "compass": {
+      "path": "props/compass.png",
+      "size": [
+        384,
+        364
+      ],
+      "source_rect": [
+        1083,
+        83,
+        1467,
+        447
+      ],
+      "approx_physical_width_cm": 7,
+      "note": "Scale by physical width and worktop depth; anchor to base/contact footprint, not alpha rectangle."
+    },
+    "reliquary": {
+      "path": "props/reliquary.png",
+      "size": [
+        428,
+        366
+      ],
+      "source_rect": [
+        57,
+        582,
+        485,
+        948
+      ],
+      "approx_physical_width_cm": 17,
+      "note": "Scale by physical width and worktop depth; anchor to base/contact footprint, not alpha rectangle."
+    },
+    "manuscript": {
+      "path": "props/manuscript.png",
+      "size": [
+        475,
+        353
+      ],
+      "source_rect": [
+        540,
+        593,
+        1015,
+        946
+      ],
+      "approx_physical_width_cm": 22,
+      "note": "Scale by physical width and worktop depth; anchor to base/contact footprint, not alpha rectangle."
+    },
+    "goblet": {
+      "path": "props/goblet.png",
+      "size": [
+        256,
+        426
+      ],
+      "source_rect": [
+        1150,
+        549,
+        1406,
+        975
+      ],
+      "approx_physical_width_cm": 8,
+      "note": "Scale by physical width and worktop depth; anchor to base/contact footprint, not alpha rectangle."
+    },
+    "ledger_closed": {
+      "path": "props/ledger_closed.png",
+      "size": [
+        461,
+        412
+      ],
+      "source_rect": [
+        39,
+        58,
+        500,
+        470
+      ],
+      "approx_physical_width_cm": 23,
+      "note": "Scale by physical width and worktop depth; anchor to base/contact footprint, not alpha rectangle."
+    },
+    "magnifier": {
+      "path": "props/magnifier.png",
+      "size": [
+        405,
+        315
+      ],
+      "source_rect": [
+        560,
+        110,
+        965,
+        425
+      ],
+      "approx_physical_width_cm": 17,
+      "note": "Scale by physical width and worktop depth; anchor to base/contact footprint, not alpha rectangle."
+    },
+    "cleaning_brush": {
+      "path": "props/cleaning_brush.png",
+      "size": [
+        433,
+        305
+      ],
+      "source_rect": [
+        1065,
+        110,
+        1498,
+        415
+      ],
+      "approx_physical_width_cm": 12,
+      "note": "Scale by physical width and worktop depth; anchor to base/contact footprint, not alpha rectangle."
+    },
+    "polish_cloth": {
+      "path": "props/polish_cloth.png",
+      "size": [
+        448,
+        358
+      ],
+      "source_rect": [
+        39,
+        610,
+        487,
+        968
+      ],
+      "approx_physical_width_cm": 14,
+      "note": "Scale by physical width and worktop depth; anchor to base/contact footprint, not alpha rectangle."
+    },
+    "ink_and_quill": {
+      "path": "props/ink_and_quill.png",
+      "size": [
+        444,
+        386
+      ],
+      "source_rect": [
+        557,
+        582,
+        1001,
+        968
+      ],
+      "approx_physical_width_cm": 19,
+      "note": "Scale by physical width and worktop depth; anchor to base/contact footprint, not alpha rectangle."
+    },
+    "candle_unlit": {
+      "path": "props/candle_unlit.png",
+      "size": [
+        415,
+        352
+      ],
+      "source_rect": [
+        1076,
+        608,
+        1491,
+        960
+      ],
+      "approx_physical_width_cm": 14,
+      "note": "Scale by physical width and worktop depth; anchor to base/contact footprint, not alpha rectangle."
+    }
+  },
+  "passerby": {
+    "facing": "right",
+    "frame_duration_ms": 150,
+    "frames": [
+      {
+        "path": "passerby/walk_01.png",
+        "size": [
+          392,
+          706
+        ],
+        "foot_y": 674,
+        "suggested_anchor": [
+          0.5,
+          0.9547
+        ]
+      },
+      {
+        "path": "passerby/walk_02.png",
+        "size": [
+          270,
+          706
+        ],
+        "foot_y": 674,
+        "suggested_anchor": [
+          0.5,
+          0.9547
+        ]
+      },
+      {
+        "path": "passerby/walk_03.png",
+        "size": [
+          258,
+          706
+        ],
+        "foot_y": 673,
+        "suggested_anchor": [
+          0.5,
+          0.9533
+        ]
+      },
+      {
+        "path": "passerby/walk_04.png",
+        "size": [
+          398,
+          706
+        ],
+        "foot_y": 675,
+        "suggested_anchor": [
+          0.5,
+          0.9561
+        ]
+      },
+      {
+        "path": "passerby/walk_05.png",
+        "size": [
+          288,
+          706
+        ],
+        "foot_y": 674,
+        "suggested_anchor": [
+          0.5,
+          0.9547
+        ]
+      },
+      {
+        "path": "passerby/walk_06.png",
+        "size": [
+          304,
+          706
+        ],
+        "foot_y": 674,
+        "suggested_anchor": [
+          0.5,
+          0.9547
+        ]
+      }
+    ],
+    "note": "Align every frame by foot baseline and consistent physical height. Translate cycle in world units synchronized to footfalls; soft window mask and slight atmospheric tint only. If feet slide perceptibly, remove until fixed."
+  }
+}

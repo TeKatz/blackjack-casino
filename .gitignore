@@ -795,3 +795,25 @@ frontend/.vite/
 /frontend/public/curio-house/art/scenes/shop_front_dark.png
 /frontend/public/curio-house/art/scenes/workbench_left_dark.png
 /frontend/public/curio-house/art/manifest.json
+
+# Curio House refinement artwork
+/frontend/public/curio-house/art/Refinement/manifest.json
+/frontend/public/curio-house/art/Refinement/passerby/walk_01.png
+/frontend/public/curio-house/art/Refinement/passerby/walk_02.png
+/frontend/public/curio-house/art/Refinement/passerby/walk_03.png
+/frontend/public/curio-house/art/Refinement/passerby/walk_04.png
+/frontend/public/curio-house/art/Refinement/passerby/walk_05.png
+/frontend/public/curio-house/art/Refinement/passerby/walk_06.png
+/frontend/public/curio-house/art/Refinement/props/candle_unlit.png
+/frontend/public/curio-house/art/Refinement/props/cleaning_brush.png
+/frontend/public/curio-house/art/Refinement/props/compass.png
+/frontend/public/curio-house/art/Refinement/props/garnet_ring.png
+/frontend/public/curio-house/art/Refinement/props/goblet.png
+/frontend/public/curio-house/art/Refinement/props/ink_and_quill.png
+/frontend/public/curio-house/art/Refinement/props/ledger_closed.png
+/frontend/public/curio-house/art/Refinement/props/magnifier.png
+/frontend/public/curio-house/art/Refinement/props/manuscript.png
+/frontend/public/curio-house/art/Refinement/props/polish_cloth.png
+/frontend/public/curio-house/art/Refinement/props/reliquary.png
+/frontend/public/curio-house/art/Refinement/reading/inheritance_letter.png
+/frontend/public/curio-house/art/Refinement/reading/ledger_reading.png
