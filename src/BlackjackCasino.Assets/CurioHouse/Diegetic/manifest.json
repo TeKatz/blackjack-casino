@@ -1,0 +1,288 @@
+{
+  "version": 5,
+  "cat": {
+    "frames": [
+      {
+        "file": "cat/look_out.png",
+        "sourceRect": [
+          164,
+          0,
+          400,
+          342
+        ],
+        "anchorPixels": [
+          118,
+          338
+        ],
+        "referenceBodyHeightPixels": 325,
+        "coreAlphaBounds": [
+          187,
+          13,
+          378,
+          338
+        ]
+      },
+      {
+        "file": "cat/ear_flick.png",
+        "sourceRect": [
+          616,
+          0,
+          852,
+          342
+        ],
+        "anchorPixels": [
+          118,
+          338
+        ],
+        "referenceBodyHeightPixels": 325,
+        "coreAlphaBounds": [
+          128,
+          12,
+          315,
+          338
+        ]
+      },
+      {
+        "file": "cat/ear_return.png",
+        "sourceRect": [
+          1093,
+          0,
+          1329,
+          342
+        ],
+        "anchorPixels": [
+          118,
+          338
+        ],
+        "referenceBodyHeightPixels": 325,
+        "coreAlphaBounds": [
+          93,
+          13,
+          281,
+          338
+        ]
+      },
+      {
+        "file": "cat/tail_lift.png",
+        "sourceRect": [
+          164,
+          342,
+          400,
+          680
+        ],
+        "anchorPixels": [
+          118,
+          334
+        ],
+        "referenceBodyHeightPixels": 325,
+        "coreAlphaBounds": [
+          187,
+          11,
+          378,
+          334
+        ]
+      },
+      {
+        "file": "cat/tail_curl.png",
+        "sourceRect": [
+          616,
+          342,
+          852,
+          680
+        ],
+        "anchorPixels": [
+          118,
+          334
+        ],
+        "referenceBodyHeightPixels": 325,
+        "coreAlphaBounds": [
+          128,
+          11,
+          323,
+          334
+        ]
+      },
+      {
+        "file": "cat/tail_return.png",
+        "sourceRect": [
+          1093,
+          342,
+          1329,
+          680
+        ],
+        "anchorPixels": [
+          118,
+          334
+        ],
+        "referenceBodyHeightPixels": 325,
+        "coreAlphaBounds": [
+          93,
+          11,
+          284,
+          334
+        ]
+      },
+      {
+        "file": "cat/head_turn.png",
+        "sourceRect": [
+          164,
+          682,
+          400,
+          1020
+        ],
+        "anchorPixels": [
+          118,
+          334
+        ],
+        "referenceBodyHeightPixels": 325,
+        "coreAlphaBounds": [
+          188,
+          5,
+          379,
+          334
+        ]
+      },
+      {
+        "file": "cat/look_at_player.png",
+        "sourceRect": [
+          616,
+          682,
+          852,
+          1020
+        ],
+        "anchorPixels": [
+          118,
+          334
+        ],
+        "referenceBodyHeightPixels": 325,
+        "coreAlphaBounds": [
+          127,
+          4,
+          319,
+          334
+        ]
+      },
+      {
+        "file": "cat/pet_eyes_closed.png",
+        "sourceRect": [
+          1093,
+          682,
+          1329,
+          1020
+        ],
+        "anchorPixels": [
+          118,
+          334
+        ],
+        "referenceBodyHeightPixels": 325,
+        "coreAlphaBounds": [
+          94,
+          2,
+          291,
+          334
+        ]
+      }
+    ],
+    "placement": "Keep the existing front windowsill position from v4, world-space seated anchor at x745 y556, approximate visible body height 120px in 1672x941 scene. All frames share one logical anchor. Use a single preloaded atlas/sprite; stable brightness, do not mix old and new frames in the same animation.",
+    "sequences": {
+      "idle": [
+        "look_out",
+        "ear_flick",
+        "ear_return",
+        "look_out",
+        "tail_lift",
+        "tail_curl",
+        "tail_return",
+        "look_out"
+      ],
+      "pet": [
+        "look_out",
+        "head_turn",
+        "look_at_player",
+        "pet_eyes_closed",
+        "look_at_player",
+        "head_turn",
+        "look_out"
+      ]
+    }
+  },
+  "props": [
+    {
+      "file": "props/wall_calendar.png",
+      "sourceRect": [
+        64,
+        0,
+        490,
+        611
+      ],
+      "labelRectPixels": [
+        68,
+        205,
+        353,
+        535
+      ],
+      "size": [
+        426,
+        611
+      ]
+    },
+    {
+      "file": "props/menu_large.png",
+      "sourceRect": [
+        532,
+        61,
+        1520,
+        598
+      ],
+      "labelRectPixels": [
+        60,
+        78,
+        927,
+        463
+      ],
+      "size": [
+        988,
+        537
+      ]
+    },
+    {
+      "file": "props/menu_small.png",
+      "sourceRect": [
+        17,
+        665,
+        765,
+        991
+      ],
+      "labelRectPixels": [
+        58,
+        55,
+        686,
+        278
+      ],
+      "size": [
+        748,
+        326
+      ]
+    },
+    {
+      "file": "props/trade_tag.png",
+      "sourceRect": [
+        786,
+        697,
+        1519,
+        948
+      ],
+      "labelRectPixels": [
+        93,
+        40,
+        687,
+        202
+      ],
+      "size": [
+        733,
+        251
+      ]
+    }
+  ],
+  "projection": "Use runtime projective transform for table cards and tags, geometry based on actual tabletop corner coordinates. Calendar stays wall-mounted; label areas are dynamic localized text."
+}

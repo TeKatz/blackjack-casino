@@ -12,6 +12,7 @@ export const curioLobbyMode = (language: string) => ({
 export const art = (file: string) => '/curio-house/art/' + file;
 export const refinement = (file: string) => 'Refinement/' + file;
 export const restoration = (file:string) => 'Restoration/' + file;
+export const diegetic = (file:string) => 'Diegetic/' + file;
 export const pieceFiles = ['seal_matrix','garnet_ring','compass','reliquary','manuscript','goblet'] as const;
 export type WorkAction = 'brush'|'cloth';
 export type Block = 'closed'|'unexamined'|'finished'|'dirty'|'resources'|'money'|'time';

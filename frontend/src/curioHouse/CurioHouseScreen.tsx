@@ -1,19 +1,24 @@
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import type {CSSProperties, PointerEvent, ReactNode} from 'react';
 import {sendVersionedIntent, subscribeWebViewMessage} from '../bridge/transport';
 import {art,readSnapshot,refinement} from './protocol';
 import type {Bid, Intent, Piece, Run, Snapshot} from './protocol';
 import type {RoomState} from './renderRoom';
+import type {DiegeticArt} from './cat';
+import {MenuCards,MorningCounter,WallCalendar} from './counter';
+import type {CounterPiece} from './renderCounter';
 import {Workshop} from './workshop';
 import type {WorkGesture} from './workshop';
 import type {Rect,Refinement} from './effects';
-import {HEIGHT, WIDTH, candle, candleBlocks, canPlace, doorShape, geometry, isNear, ledger, pieceFile, propFile, quill, surface, tablePiece, toPlacement, tools, wax} from './sceneLayout';
+import {HEIGHT, WIDTH, candle, candleBlocks, canPlace, doorShape, geometry, isNear, ledger, marketPiece, pieceFile, propFile, quill, surface, tablePiece, toPlacement, tools, wax} from './sceneLayout';
 import type {Drag, Placement, Point, Prop, View} from './sceneLayout';
 import {curioText} from './text';
 import type {Copy} from './text';
 import './curioHouse.css';
 
 type Overlay = 'settings'|'credits'|'replace'|'pause'|'market'|'trade'|'night'|'ledger'|'letter'|'detail'|null;
+const emptyCounter:readonly CounterPiece[]=[];
+
 type Props = {language:string; motionEnabled:boolean; onBack:()=>void};
 
 function useCurioSession() {
@@ -102,11 +107,13 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
   const [overlay,setOverlay] = useState<Overlay>(null);
   const [view,setView] = useState<View>('front');
   const [hovering,setHovering] = useState<string|null>(null);
+  const pendingGesture=useRef<{revision:number;id:number;action:WorkGesture['action']}|null>(null);
   const [gesture,setGesture] = useState<WorkGesture|null>(null);
   const [pet,setPet] = useState(0);
   const [page,setPage] = useState(0);
   const [bidIndex,setBidIndex] = useState(0);
   const [detail,setDetail] = useState<number|null>(null);
+  const [diegeticArt,setDiegeticArt] = useState<DiegeticArt|null>(null);
   const [reading,setReading] = useState<Refinement['reading']|null>(null);
   const [visited,setVisited] = useState('');
   const [drop,setDrop] = useState<{id:string; placement:Placement; revision:number}|null>(null);
@@ -152,8 +159,16 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
       return placement?{...prop,placement}:prop;
     }).sort((a,b)=>geometry(a).y-geometry(b).y);
   },[run,drop]);
-  const scene=useRef<RoomState>({view,motion,customer:visitor,props,drag:null,darkness:0,knock,restoring:null,hovering:null,pet:0});
-  scene.current={...scene.current,view,motion,customer:visitor,props,drag:drag.current,knock,
+  const slots=useRef<{day:number;items:Map<number,number>}>({day:0,items:new Map()});
+  const displays=useMemo(()=>{
+    if(!run || effective!=='market' || run.phase!==0)return emptyCounter;
+    if(slots.current.day!==run.day)slots.current={day:run.day,items:new Map()};
+    const items=slots.current.items;
+    for(const piece of run.market)if(!items.has(piece.id))items.set(piece.id,items.size);
+    return run.market.map(piece=>marketPiece(piece,items.get(piece.id)!));
+  },[run,effective]);
+  const scene=useRef<RoomState>({view,motion,customer:visitor,props,market:emptyCounter,drag:null,darkness:0,knock,restoring:null,hovering:null,pet:0});
+  scene.current={...scene.current,view,motion,customer:visitor,props,market:displays,knock,
     restoring:effective==='detail' && specimen ? {piece:specimen,gesture}:null,hovering,pet};
 
   useEffect(()=>{
@@ -163,7 +178,7 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
   useEffect(()=>{
     const controller = new AbortController();
     const refs = {display:display.current!,front:front.current!,bench:bench.current!};
-    void import('./renderRoom').then(module=>module.renderRoom(refs,()=>scene.current,controller.signal,setReading)).then(()=>{
+    void import('./renderRoom').then(module=>module.renderRoom(refs,()=>scene.current,controller.signal,(book,pack)=>{setReading(book);setDiegeticArt(pack);})).then(()=>{
       if (!controller.signal.aborted) setReady(true);
     }).catch(()=>{
       if (!controller.signal.aborted) setSceneError(true);
@@ -219,6 +234,7 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
   function close() {
     setOverlay(null);
     setDetail(null);
+    pendingGesture.current=null;
     setGesture(null);
     setHovering(null);
   }
@@ -289,8 +305,15 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
 
   function work(action:WorkGesture['action']) {
     if(!specimen || pending || lost)return;
-    if(send(action,{item:specimen.id}))setGesture({key:performance.now(),action});
+    if(snapshot && send(action,{item:specimen.id}))pendingGesture.current={revision:snapshot.revision+1,id:specimen.id,action};
   }
+
+  useLayoutEffect(()=>{
+    const work=pendingGesture.current;
+    if(!work || !snapshot || snapshot.revision<work.revision)return;
+    pendingGesture.current=null;
+    if(!snapshot.error && effective==='detail' && detail===work.id)setGesture({key:performance.now(),action:work.action});
+  },[snapshot,effective,detail]);
 
   function petCat() {
     if(!pet || performance.now()-pet>2700){
@@ -429,6 +452,7 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
               (doorShape[2*i]-921)/3+'% '+(doorShape[2*i+1]-121)/4.82+'%').join(',')+')'}}
             onHover={on=>setHovering(on?'door':null)} onClick={door}/>
           <Hit id="cat" label={t.cat} className="curio-cat-hit" style={coords({x:746,y:501},137,127)} onClick={petCat}/>
+          {diegeticArt && <WallCalendar layout={diegeticArt} t={t} day={run.day} motion={motion} changing={transition?.phase==='hold'} onClick={openLedger}/>}
         </>}
       </div>
       <div className="curio-plane" ref={bench} inert={blockRoom || view!=='bench'} onPointerMove={moveDrag}
@@ -452,22 +476,21 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
       {notice && <p className="curio-toast" role="status">{notice}</p>}
       {snapshot?.error && <p className="curio-toast" role="alert">{t.saveError}</p>}
       {lost && run && <p className="curio-toast" role="alert">{t.replyError} <button onClick={onBack}>{t.lobby}</button></p>}
-      {!run && !effective && <section className="curio-title" role="dialog" aria-label="Curio House" tabIndex={-1}>
-        <p className="curio-kicker">{t.kicker}</p><h1>Curio<br/>House</h1><p className="curio-tagline">{t.subtitle}</p>
-        <div className="curio-menu">
-          <button data-curio-new onClick={()=>snapshot?.status==='valid' ? show('replace') : fresh()}
-            disabled={!ready || pending || lost || !['valid','empty'].includes(snapshot?.status??'')}>{t.newGame}</button>
-          <button data-curio-continue onClick={()=>{setView('front');setVisited('');send('continue');}}
-            disabled={!ready || pending || lost || snapshot?.status!=='valid'}>{t.continue}</button>
-          <button onClick={()=>show('settings')}>{t.settings}</button>
-          <button onClick={()=>show('credits')}>{t.credits}</button>
-          <button data-curio-lobby onClick={onBack}>{t.lobby}</button>
+      {!run && <section className="curio-title-screen" role={effective?undefined:'dialog'} aria-label="Curio House" tabIndex={-1} inert={Boolean(effective)}>
+        <div className="curio-title">
+          <p className="curio-kicker">{t.kicker}</p><h1>Curio<br/>House</h1><p className="curio-tagline">{t.subtitle}</p>
+          {(!ready && !sceneError) && <small role="status">{t.loadRoom}</small>}
+          {lost && <small role="alert">{t.unavailable}</small>}
+          {sceneError && <small role="alert">{language==='de'?'Die Kulisse konnte nicht geladen werden.':'The room artwork could not be loaded.'}</small>}
+          {snapshot && ['invalid','unavailable'].includes(snapshot.status) && <small role="alert">{t.badSave}</small>}
         </div>
-        {(!ready && !sceneError) && <small role="status">{t.loadRoom}</small>}
-        {lost && <small role="alert">{t.unavailable}</small>}
-        {sceneError && <small role="alert">{language==='de'?'Die Kulisse konnte nicht geladen werden.':'The room artwork could not be loaded.'}</small>}
-        {snapshot && ['invalid','unavailable'].includes(snapshot.status) && <small role="alert">{t.badSave}</small>}
+        {diegeticArt && <MenuCards layout={diegeticArt} t={t} newDisabled={!ready || pending || lost || !['valid','empty'].includes(snapshot?.status??'')}
+          continueDisabled={!ready || pending || lost || snapshot?.status!=='valid'}
+          create={()=>snapshot?.status==='valid'?show('replace'):fresh()}
+          load={()=>{setView('front');setVisited('');send('continue');}} settings={()=>show('settings')} credits={()=>show('credits')} lobby={onBack}/>}
+        {!diegeticArt && sceneError && <button className="curio-scene-exit" onClick={onBack}>{t.lobby}</button>}
       </section>}
+
       {reading && ((run?.lesson===0 && !effective) || effective==='letter') && <Letter data={reading.inheritance_letter} t={t}
         begin={effective!=='letter'} pending={pending} onAction={()=>effective==='letter'?setOverlay('ledger'):send('intro')}/>}
       {effective==='detail' && specimen && run && <Workshop piece={specimen} run={run} t={t} disabled={pending || lost} onAction={work} onPick={pickWork} onClose={close}/>}
@@ -490,33 +513,15 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
         </div>
         {savedRevision!==null && snapshot?.revision===savedRevision && !snapshot.error && <p role="status">{t.saved}</p>}
       </Words>}
-      {effective==='market' && run && <Words title={run.phase===2?t.emptyCounter:t.market} onClose={close} closeLabel={t.close} place="side">
-        {run.phase===0 && <>
-          <p className="curio-kicker">{t.people[run.lesson<7?0:1]}</p>
-          <p><q>{run.stock.length===0 && run.lesson<7 ? t.morningLines[0] : run.market.length?t.morningLines[1]:t.noOffers}</q></p>
-          {run.market.length>0 && <div className="curio-offers">{run.market.map(piece=><article key={piece.id}>
-            <PieceImage piece={piece}/>
-            <div><strong>{t.names[piece.kind]} · {piece.cost} {t.coin}</strong><p>{t.origins[piece.kind]}</p><small>{t.risks[piece.risk]}</small>
-            <div>
-              <button data-curio-buy={piece.kind} aria-label={t.buy+' '+t.names[piece.kind]}
-                disabled={pending || lost || run.money<piece.cost || run.stock.length>=6}
-                onClick={()=>{if(send('buy',{item:piece.id}) && run.lesson===1){close();message(t.firstPurchase);}}}>{t.buy}</button>
-              <button data-curio-decline={piece.kind} disabled={pending || lost} onClick={()=>send('decline',{item:piece.id})}>{t.decline}</button>
-            </div>
-            {run.money<piece.cost && <small>{t.noMoney}</small>}
-            {run.stock.length>=6 && <small>{t.stock} 6/6</small>}</div>
-          </article>)}</div>}
-          <p className="curio-meta">{t.cash} {run.money} · {t.stock} {run.stock.length}/6</p>
-        </>}
-        {run.lesson>=2 && run.stock.length>0 && run.phase===0 && <button data-curio-buyers onClick={()=>{
-          if (send('buyers')) { setBidIndex(0);setOverlay('trade'); }
-        }} disabled={pending || lost}>{t.buyers}</button>}
-        {run.lesson>=1 && <button onClick={()=>setOverlay('night')}>{t.closeDay}</button>}
-      </Words>}
+      {effective==='market' && run && diegeticArt && <MorningCounter layout={diegeticArt} t={t} run={run} offers={displays} busy={pending || lost}
+        close={close} night={()=>setOverlay('night')}
+        buy={piece=>{if(send('buy',{item:piece.id}) && run.lesson===1){close();message(t.firstPurchase);}}}
+        decline={piece=>send('decline',{item:piece.id})}
+        buyers={()=>{if(send('buyers')){setBidIndex(0);setOverlay('trade');}}}/>}
       {effective==='trade' && run?.buyer && <Words title={t.people[run.buyer.kind]} onClose={close} closeLabel={t.close} place="side">
         <p><q>{t.interests[run.buyer.kind]}</q></p><p className="curio-meta">{t.budget} {run.buyer.budget} {t.coin}</p>
         {bid ? <>
-          <div className="curio-bid" key={bid.item+'-'+bid.partner}>
+          <div className="curio-bid">
             <div className="curio-bid-art">{bidItems.map(piece=><PieceImage key={piece.id} piece={piece}/>)}</div>
             <strong>{bidItems.map(piece=>t.names[piece.kind]).join(' + ')}</strong>
             <p>{bid.partner!==null?t.set:bid.interested?t.preferred:t.ordinary}</p>

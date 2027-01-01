@@ -1,5 +1,61 @@
 [
   {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/manifest.json",
+    "target": "frontend/public/curio-house/art/Diegetic/manifest.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/cat/ear_flick.png",
+    "target": "frontend/public/curio-house/art/Diegetic/cat/ear_flick.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/cat/ear_return.png",
+    "target": "frontend/public/curio-house/art/Diegetic/cat/ear_return.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/cat/head_turn.png",
+    "target": "frontend/public/curio-house/art/Diegetic/cat/head_turn.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/cat/look_at_player.png",
+    "target": "frontend/public/curio-house/art/Diegetic/cat/look_at_player.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/cat/look_out.png",
+    "target": "frontend/public/curio-house/art/Diegetic/cat/look_out.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/cat/pet_eyes_closed.png",
+    "target": "frontend/public/curio-house/art/Diegetic/cat/pet_eyes_closed.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/cat/tail_curl.png",
+    "target": "frontend/public/curio-house/art/Diegetic/cat/tail_curl.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/cat/tail_lift.png",
+    "target": "frontend/public/curio-house/art/Diegetic/cat/tail_lift.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/cat/tail_return.png",
+    "target": "frontend/public/curio-house/art/Diegetic/cat/tail_return.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/props/menu_large.png",
+    "target": "frontend/public/curio-house/art/Diegetic/props/menu_large.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/props/menu_small.png",
+    "target": "frontend/public/curio-house/art/Diegetic/props/menu_small.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/props/trade_tag.png",
+    "target": "frontend/public/curio-house/art/Diegetic/props/trade_tag.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/props/wall_calendar.png",
+    "target": "frontend/public/curio-house/art/Diegetic/props/wall_calendar.png"
+  },
+  {
     "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/cat/idle_ear_tail.png",
     "target": "frontend/public/curio-house/art/Restoration/cat/idle_ear_tail.png"
   },

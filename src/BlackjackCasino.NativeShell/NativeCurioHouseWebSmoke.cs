@@ -19,9 +19,11 @@ internal static class NativeCurioHouseWebSmoke
         await Until("Boolean(document.querySelector('[data-curio-begin]') && document.querySelector('.curio-letter .curio-paper')?.naturalWidth>0)",
             "inherited letter and packaged artwork");
         await Click("[data-curio-begin]");
-        await Until("Boolean(document.querySelector('[data-curio-hit=door]'))", "shop door");
+        await Until("Boolean(document.querySelector('[data-curio-hit=door]') && document.querySelector('[data-curio-calendar-day=\"1\"]'))", "shop door and wall calendar");
         await Click("[data-curio-hit=door]");
-        await Until("Boolean(document.querySelector('[data-curio-buy]'))", "first morning offer");
+        await Until("Boolean(document.querySelector('[data-curio-offer]'))", "first offer on the counter");
+        await Click("[data-curio-offer]");
+        await Until("Boolean(document.querySelector('[data-curio-buy]'))", "price tag and purchase decision");
         await Click("[data-curio-buy]");
         await Until("Boolean(document.querySelector('[data-curio-hit=piece-10]'))", "stock on the bench");
         await Act("window.dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true,cancelable:true}))");

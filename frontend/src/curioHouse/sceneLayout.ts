@@ -87,3 +87,24 @@ export function candleBlocks(prop:Prop,from:Point,to:Point) {
   const distance=norm?Math.max(0,Math.min(1,-(a.x*dx+a.y*dy)/norm)):0;
   return (a.x+dx*distance)**2+(a.y+dy*distance)**2<1;
 }
+
+// Corners on the visible front counter, before its front lip.
+export const counterCorners = [{x:113,y:611},{x:1540,y:611},{x:1670,y:910},{x:2,y:910}] as const;
+
+export function counterPoint(u:number,v:number):Point {
+  const [a,b,c,d]=counterCorners;
+  // A straight tabletop in perspective has a reciprocal depth scale.
+  const near=(b.x-a.x)/(c.x-d.x);
+  const t=v*near/(1-v+v*near);
+  return {x:a.x+(d.x-a.x)*t+(b.x-a.x+((c.x-d.x)-(b.x-a.x))*t)*u,y:a.y+(d.y-a.y)*t};
+}
+
+const marketSlots:Placement[]=[{u:340,v:310},{u:670,v:310},{u:440,v:660},{u:765,v:660}];
+
+export function marketPiece(piece:Piece,index:number) {
+  const prop=tablePiece(piece,index);
+  const {u,v}=marketSlots[index];
+  const foot=counterPoint(u/1000,v/1000);
+  const width=Math.max(33,prop.cm*(6+2.4*v/1000));
+  return {...prop,...foot,placement:{u,v},width,height:width*prop.size[1]/prop.size[0]};
+}

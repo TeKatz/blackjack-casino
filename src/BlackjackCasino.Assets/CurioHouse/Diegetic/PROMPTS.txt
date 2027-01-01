@@ -1,0 +1,2 @@
+Built-in ImageGen: consistent 3x3 seated black cat sheet using V4 cat as identity reference, same paw/rump anchor, muted cool window lighting, small ear/tail/head motions, genuine transparent background.
+Built-in ImageGen: 2x2 prop atlas using shop scene as material reference; blank medieval wood/brass calendar, large parchment card, small parchment card and price tag, true transparent background, front-on for runtime perspective warp.

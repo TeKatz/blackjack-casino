@@ -1,5 +1,5 @@
 import {Container, Graphics, Sprite, Texture} from 'pixi.js';
-import {HEIGHT, WIDTH, surface, toPlacement} from './sceneLayout';
+import {HEIGHT, WIDTH, counterCorners, surface, toPlacement} from './sceneLayout';
 import type {Point, View} from './sceneLayout';
 
 export type Rect = [number, number, number, number];
@@ -18,10 +18,6 @@ export type Refinement = {
   passerby:{frame_duration_ms:number;frames:{path:string;foot_y:number; suggested_anchor:[number,number]}[]};
 };
 
-export type RestorationArt = {
-  cat:{frontSillAnchorPixels:[number,number]; suggestedRenderBodyHeightPixels:number;
-    frames:{file:string;anchorPixels:[number,number];referenceBodyHeightPixels:number}[]};
-};
 export const mirrorGlass=[410,257,426,261,440,274,448,294,451,322,448,351,438,373,424,383,
   408,387,392,382,379,366,370,348,367,322,372,295,381,274,394,262];
 
@@ -131,11 +127,11 @@ export function rainLayer(parent:Container, manifest:Manifest, frames:Texture[],
   };
 }
 
-export type Caster = {x:number;y:number;width:number;height:number;lift:number};
+export type Caster = {x:number;y:number;width:number;height:number;lift:number;opacity?:number};
 type Lamp = Point & {baseY:number; strength:number};
 const TABLE_MASK:Record<View,number[]> = {
   bench:[145,632,1521,632,1671,760,1671,807,0,807,0,751],
-  front:[115,611,1543,611,1652,789,25,789],
+  front:counterCorners.flatMap(({x,y})=>[x,y]),
 };
 const WALL_MASK:Record<View,number[]> = {
   bench:[1197,195,1551,195,1551,629,1197,629],
@@ -160,22 +156,29 @@ function castOnTable(ctx:CanvasRenderingContext2D, lamp:Lamp, object:Caster, vie
     const here=toPlacement({x,y}), origin=toPlacement(base);
     return surface({u:here.u+(here.u-origin.u)*spread,v:here.v+(here.v-origin.v)*spread});
   };
-  const half=object.width*.29;
-  const a=project(object.x-half,object.y-3);
-  const b=project(object.x+half,object.y+3);
-  const distance=Math.hypot(object.x-base.x,(object.y-base.y)*2.2);
-  const opacity=Math.max(0,1-distance/700)*lamp.strength;
-  ctx.filter='blur('+(1.1+distance*.0035+object.lift*.075)+'px)';
+  const dx=object.x-base.x,dy=(object.y-base.y)*2.2;
+  const distance=Math.hypot(dx,dy);
+  const half=Math.max(6,object.width*.36);
+  // The width of the occluder lies across the ray. A horizontal edge would
+  // collapse into a nearly invisible line for objects beside the flame.
+  const sideX=-dy/Math.max(1,distance)*half;
+  const sideY=dx/Math.max(1,distance)*half/2.2;
+  const nearA={x:object.x+sideX,y:object.y+sideY};
+  const nearB={x:object.x-sideX,y:object.y-sideY};
+  const a=project(nearA.x,nearA.y);
+  const b=project(nearB.x,nearB.y);
+  const opacity=Math.max(.30,1-distance/1270)*lamp.strength*(object.opacity??1);
+  ctx.filter='blur('+(2.4+distance*.0032+object.lift*.10)+'px)';
   const shade=ctx.createLinearGradient(object.x,object.y,(a.x+b.x)*.5+1,(a.y+b.y)*.5+1);
-  shade.addColorStop(0,'rgba(8,5,4,'+(.72*opacity)+')');
-  shade.addColorStop(.57,'rgba(12,8,6,'+(.55*opacity)+')');
-  shade.addColorStop(1,'rgba(16,11,8,'+(.10*opacity)+')');
+  shade.addColorStop(0,'rgba(8,5,4,'+(.87*opacity)+')');
+  shade.addColorStop(.66,'rgba(10,7,5,'+(.73*opacity)+')');
+  shade.addColorStop(1,'rgba(16,11,8,'+(.24*opacity)+')');
   ctx.fillStyle=shade;
   ctx.beginPath();
-  ctx.moveTo(object.x-half,object.y-3);
+  ctx.moveTo(nearA.x,nearA.y);
   ctx.lineTo(a.x,a.y);
   ctx.lineTo(b.x,b.y);
-  ctx.lineTo(object.x+half,object.y+3);
+  ctx.lineTo(nearB.x,nearB.y);
   ctx.fill();
 }
 
@@ -222,13 +225,13 @@ export function lighting(parent:Container, view:View) {
       for(const obj of objects) {
         castOnTable(ctx,lamp,obj,view);
         ctx.filter='none';
-        const rx=Math.max(3,obj.width*.37)+obj.lift*.22;
-        const ry=Math.max(2,obj.width*.065)+obj.lift*.15;
+        const rx=Math.max(6,obj.width*.47)+obj.lift*.22;
+        const ry=Math.max(4,obj.width*.115)+obj.lift*.15;
         const gradient=ctx.createRadialGradient(0,0,.08,0,0,1);
-        gradient.addColorStop(0,'rgba(15,10,8,'+(.44-obj.lift*.012)+')');
+        gradient.addColorStop(0,'rgba(15,10,8,'+Math.max(0,(.67-obj.lift*.015)*(obj.opacity??1))+')');
         gradient.addColorStop(1,'rgba(15,10,8,0)');
         ctx.save();
-        ctx.translate(obj.x,obj.y+2);
+        ctx.translate(obj.x,obj.y+4);
         ctx.scale(rx,ry);
         ctx.fillStyle=gradient;
         ctx.fillRect(-1,-1,2,2);

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "areas": ["curio-house"],
+  "entries": [
+    {
+      "category": "improvement",
+      "title": "Trade across the Curio House counter",
+      "titleDe": "Handel am Tresen von Curio House",
+      "description": "Inspect the merchant’s wares directly on the counter, open the ledger from the wall calendar, and preview restoration costs before committing. Parchment menu cards, candle shadows and a new windowsill cat animation are part of the shop scene.",
+      "descriptionDe": "Prüfe Händlerware direkt am Tresen, öffne das Geschäftsbuch über den Wandkalender und sieh die Restaurierungskosten vor der Buchung. Pergamentkarten, Kerzenschatten und eine neue Animation der Fensterkatze gehören zur Ladenszene."
+    }
+  ]
+}

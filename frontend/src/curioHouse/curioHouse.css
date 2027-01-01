@@ -365,28 +365,6 @@
 .curio-door-status--workshop {right:10%;top:7%}
 .curio-door-status i {width:.37em;height:.37em;border-radius:50%;background:#bb9263}
 .curio-door-status span {background:#1c150fc9;padding:.2em .42em;border-radius:2px}
-.curio-offers {
-  display:grid;
-  gap:.55em;
-  max-height:39cqh;
-  overflow:auto;
-  padding-right:.3em;
-  scrollbar-width:thin;
-  scrollbar-color:#94704d #251a12;
-}
-.curio-offers article {
-  display:grid;
-  align-items:center;
-  grid-template-columns:22% 1fr;
-  gap:.64em;
-  padding:.44em;
-  border:1px solid #a6845a4d;
-  background:#2a2019;
-  font-size:.82em;
-}
-.curio-offers article img {width:100%;height:4.3em;object-fit:contain}
-.curio-offers article p {margin:.24em 0}
-.curio-offers article small {display:block;color:#d8bf9a;margin-bottom:.37em}
 .curio-trade-math {display:grid;grid-template-columns:1fr auto;gap:.28em .7em;text-align:left;margin:.45em 0}
 .curio-trade-math dd {margin:0;font-weight:bold;color:#e7c48c}
 .curio-trade-math dd[data-curio-profit^="-"] {color:#e5a492}
@@ -469,3 +447,82 @@
 .curio-workshop-stock img {width:3.6em;height:2.55em;object-fit:contain}
 .curio-workshop-stock span {font-size:.79em;line-height:1.14;text-align:center}
 .curio-house[data-curio-motion=false] .curio-appraisal-values dd {animation:none}
+
+/* The tabletop controls share the painted 1672 × 941 reference frame. */
+.curio-title-screen,.curio-morning {position:absolute;inset:0;outline:none;pointer-events:none}
+.curio-title-screen .curio-title {bottom:34%}
+.curio-table-scale {position:absolute;inset:0 auto auto 0;transform-origin:top left;pointer-events:none;font:22px/1.22 Georgia,serif}
+.curio-table-scale button,.curio-calendar,.curio-scene-exit {pointer-events:auto}
+.curio-scene-exit {position:absolute;left:8%;bottom:20%}
+.curio-house button.curio-table-menu-card {
+  position:absolute;transform-origin:top left;border:0;padding:0;color:#332116;background:none;
+  font-size:29px;white-space:nowrap;isolation:isolate;
+}
+.curio-house button.curio-table-menu-large {font-size:36px}
+.curio-table-menu-card::before {
+  content:'';position:absolute;inset:7% 3% -8%;z-index:-1;
+  background:radial-gradient(ellipse at 54% 62%,#070403ce 12%,#0b0603a0 57%,transparent 78%);
+  filter:blur(5px);transition:transform 180ms;
+}
+.curio-table-menu-card img,.curio-counter-price img,.curio-calendar img {width:100%;height:100%;display:block;pointer-events:none}
+.curio-table-menu-card img,.curio-table-menu-card .curio-paper-label {transition:translate 180ms,filter 180ms}
+.curio-table-menu-card img {filter:brightness(var(--paper-light,.88)) saturate(.76)}
+.curio-table-menu-card:is(:hover,:focus-visible):not(:disabled) :is(img,.curio-paper-label) {translate:0 -6px}
+.curio-table-menu-card:is(:hover,:focus-visible):not(:disabled) img {filter:brightness(1.03) saturate(.81)}
+.curio-table-menu-card:is(:hover,:focus-visible)::before {transform:translateY(4px) scale(.98)}
+.curio-house button.curio-table-menu-card:disabled {opacity:1;color:#583e2d;cursor:default}
+.curio-table-menu-card:disabled img {filter:brightness(.62) saturate(.55)}
+.curio-house button.curio-table-menu-card:focus-visible {outline:none}
+.curio-table-menu-card:focus-visible .curio-paper-label {outline:2px solid #61401e;outline-offset:-7px}
+.curio-paper-label {position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;gap:.38em;pointer-events:none}
+.curio-house button.curio-calendar {
+  position:absolute;left:73.15%;top:24%;width:4.9%;height:12.2%;color:#3f291b;background:none;border:0;padding:0;
+  filter:brightness(.83) drop-shadow(3px 5px 3px #080503c4);
+}
+.curio-house button.curio-calendar:is(:hover,:focus-visible) {filter:brightness(1) drop-shadow(3px 5px 3px #080503c4)}
+.curio-calendar .curio-paper-label {flex-direction:column;gap:0;font-size:clamp(10px,1.12cqw,26px);line-height:1}
+.curio-calendar strong {font-size:1.36em;display:block;font-weight:600}
+.curio-counter-speaker {
+  position:absolute;left:320px;top:563px;width:1150px;color:#fae7c9;text-align:center;
+  text-shadow:0 2px 4px #0b0604,0 1px 9px #0c0604,0 0 16px #070403;
+  display:grid;justify-items:center;gap:3px;font-size:24px
+}
+.curio-counter-speaker strong {font-size:16px;letter-spacing:.13em;text-transform:uppercase;color:#e1b481}
+.curio-house button.curio-counter-hit {position:absolute;background:transparent;border:0;border-radius:50%;padding:0}
+.curio-house button.curio-counter-hit:is(:focus-visible,:hover,[aria-expanded=true]) {
+  border:1px solid #ecc38586;outline:none;background:radial-gradient(ellipse,#fbd08e19,transparent 67%);
+}
+.curio-counter-tag {
+  width:320px;position:absolute;outline:none;text-align:center;color:#f9e6ca;
+  text-shadow:0 1px 3px #20130a;pointer-events:none;
+}
+.curio-counter-tag.is-open {pointer-events:auto;z-index:1}
+.curio-counter-price {height:74px;position:relative;transform-origin:top left;text-shadow:none;color:#3d261a}
+.curio-counter-price .curio-paper-label {font-size:20px;gap:2px;flex-direction:column;line-height:1}
+.curio-counter-price .curio-paper-label span {font-size:17px}
+.curio-counter-description {
+  position:relative;margin:-10px 10px 0;padding:13px 12px 9px;
+  border:1px solid #a77d4d6e;border-radius:3px;background:#1e130ef5;font-size:17px;
+  box-shadow:0 6px 16px #080503a3;
+}
+.curio-counter-description p {margin:0 0 4px}
+.curio-counter-description small {font-size:15px;color:#efd0a4}
+.curio-counter-choices {display:flex;justify-content:center;gap:7px;margin-top:8px}
+.curio-counter-footer {
+  position:absolute;left:204px;right:124px;bottom:25px;display:flex;align-items:center;justify-content:space-between;gap:15px;
+  font-size:20px;text-shadow:0 2px 4px #0b0604;color:#f1d6aa;
+}
+.curio-counter-footer div {display:flex;gap:8px}
+.curio-counter-footer > span {padding:6px 9px;background:#20140dc4;border-radius:2px}
+.curio-house :is(.curio-counter-footer,.curio-counter-choices) button {
+  color:#f2dbb1;background:#261810f2;border:1px solid #a97a4f80;border-radius:3px;padding:.25em .58em
+}
+.curio-house :is(.curio-counter-footer,.curio-counter-choices) button:hover:not(:disabled) {background:#4c3221}
+.curio-counter-block {color:#ffc78c;font-size:15px;padding-top:6px}
+.curio-house[data-curio-motion=false] .curio-table-menu-card :is(img,.curio-paper-label) {transition:none}
+.curio-workshop-budget {display:flex;gap:.18em;align-items:baseline;white-space:nowrap;font-variant-numeric:tabular-nums}
+.curio-workshop-budget > span:not([aria-hidden]) {display:inline-flex;align-items:baseline;margin:0}
+.curio-workshop-budget b,.curio-work-delta {display:inline-block;min-width:2.8ch;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.curio-workshop-budget b {color:#ffae70}
+.curio-work-delta {color:#3a632d}
+.curio-treatment:focus-visible {outline:1px solid #d0a473;outline-offset:2px}

@@ -834,3 +834,19 @@ frontend/.vite/
 /frontend/public/curio-house/art/Restoration/restoration/seal_matrix.png
 /frontend/public/curio-house/art/Restoration/scenes/convex_mirror_interior.png
 /frontend/public/curio-house/art/Restoration/scenes/workbench_left_consistent.png
+
+# Curio House diegetic artwork aliases
+/frontend/public/curio-house/art/Diegetic/manifest.json
+/frontend/public/curio-house/art/Diegetic/cat/ear_flick.png
+/frontend/public/curio-house/art/Diegetic/cat/ear_return.png
+/frontend/public/curio-house/art/Diegetic/cat/head_turn.png
+/frontend/public/curio-house/art/Diegetic/cat/look_at_player.png
+/frontend/public/curio-house/art/Diegetic/cat/look_out.png
+/frontend/public/curio-house/art/Diegetic/cat/pet_eyes_closed.png
+/frontend/public/curio-house/art/Diegetic/cat/tail_curl.png
+/frontend/public/curio-house/art/Diegetic/cat/tail_lift.png
+/frontend/public/curio-house/art/Diegetic/cat/tail_return.png
+/frontend/public/curio-house/art/Diegetic/props/menu_large.png
+/frontend/public/curio-house/art/Diegetic/props/menu_small.png
+/frontend/public/curio-house/art/Diegetic/props/trade_tag.png
+/frontend/public/curio-house/art/Diegetic/props/wall_calendar.png

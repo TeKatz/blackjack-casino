@@ -1,16 +1,19 @@
 import {Application, Assets, Container, Graphics, Sprite, Texture} from 'pixi.js';
-import {art,refinement,restoration,pieceFiles} from './protocol';
+import {art,diegetic,refinement,restoration,pieceFiles} from './protocol';
 import {patina} from './patina';
 import {catLayer} from './cat';
+import type {DiegeticArt} from './cat';
+import {counterLayer} from './renderCounter';
+import type {CounterPiece} from './renderCounter';
 import {workshopLayer} from './renderWorkshop';
 import type {RestorationView} from './renderWorkshop';
 import {flame,lighting,rainLayer} from './effects';
-import type {Manifest,Refinement,RestorationArt} from './effects';
+import type {Manifest,Refinement} from './effects';
 import {HEIGHT, WIDTH, candle, doorShape, geometry, toPlacement} from './sceneLayout';
 import type {Drag, Prop, View} from './sceneLayout';
 
 export type RoomState = {
-  view:View; motion:boolean; customer:{kind:number; key:string}|null; props:Prop[];
+  view:View; motion:boolean; customer:{kind:number; key:string}|null; props:Prop[]; market:readonly CounterPiece[];
   drag:Drag|null; darkness:number; knock:boolean; restoring:RestorationView|null; hovering:string|null; pet:number;
 };
 type Refs = {display:HTMLDivElement; front:HTMLDivElement; bench:HTMLDivElement};
@@ -19,19 +22,20 @@ const leftWall = -Math.PI/2;
 const ease = (n:number) => n*n*(3-2*n);
 const blend = (from:number,to:number,t:number) => from+(to-from)*t;
 
-export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSignal,onReading:(meta:Refinement['reading'])=>void) {
+export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSignal,onMetadata:(reading:Refinement['reading'],pack:DiegeticArt)=>void) {
   async function metadata<T>(file:string):Promise<T> {
     const response=await fetch(art(file),{signal});
     if(!response.ok) throw new Error('Curio House scene manifest failed to load');
     return response.json();
   }
-  const [manifest,pack,v4]=await Promise.all([
-    metadata<Manifest>('manifest.json'),metadata<Refinement>(refinement('manifest.json')),metadata<RestorationArt>(restoration('manifest.json')),
+  const [manifest,pack,v5]=await Promise.all([
+    metadata<Manifest>('manifest.json'),metadata<Refinement>(refinement('manifest.json')),metadata<DiegeticArt>(diegetic('manifest.json')),
   ]);
   const files=[
     'scenes/shop_front_dark.png','scenes/counter_foreground_dark.png',
     restoration('scenes/workbench_left_consistent.png'),restoration('scenes/convex_mirror_interior.png'),
-    ...v4.cat.frames.map(frame=>restoration(frame.file)),
+    ...v5.cat.frames.map(frame=>diegetic(frame.file)),
+    ...v5.props.map(prop=>diegetic(prop.file)),
     ...pieceFiles.map(name=>restoration('restoration/'+name+'.png')),
     ...poses.map(name=>'characters/'+name+'.png'),'props/seal_matrix.png','props/wax_blank.png','props/wax_stamped.png',
     ...['candle_unlit','ledger_closed','ink_and_quill','magnifier','cleaning_brush','polish_cloth',
@@ -60,7 +64,7 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
   });
   sizeObserver.observe(refs.display);
   cleanups.push(()=>sizeObserver.disconnect());
-  onReading(pack.reading);
+  onMetadata(pack.reading,v5);
 
   function image(file:string,x:number,y:number,width:number,height:number) {
     const sprite=new Sprite(texture(file));
@@ -82,7 +86,8 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
 
   const bench=room('bench',restoration('scenes/workbench_left_consistent.png'));
   const front=room('front','scenes/shop_front_dark.png');
-  const cat=catLayer(front.scenery,v4.cat.frames.map(frame=>texture(restoration(frame.file))),v4.cat);
+  const cat=catLayer(front.scenery,v5.cat.frames.map(frame=>texture(diegetic(frame.file))),v5.cat);
+  const showCounter=counterLayer(front.props,texture);
   const visitor=new Sprite();
   const doorGlow=new Graphics();
   front.objects.addChild(doorGlow,visitor,image('scenes/counter_foreground_dark.png',-50,605,1772,651));
@@ -110,7 +115,7 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
   let elapsed=0;
   let heading=0,headingStart=0,headingTarget=0,panElapsed=470;
   let lastRain=-1;
-  let doorFade=0;
+  let doorFade=0,drawnDoorFade=-1;
   let lastLighting=-1;
   let previous:RoomState|null=null;
 
@@ -181,8 +186,9 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
     layer.group.scale.set(width/WIDTH,height/HEIGHT);
     layer.group.x=offset*width/WIDTH;
     layer.scenery.x=offset*.22;
-    node.style.transform='translateX('+offset*width/WIDTH+'px)';
-    node.style.visibility=interactive?'visible':'hidden';
+    const shift='translateX('+offset*width/WIDTH+'px)',visibility=interactive?'visible':'hidden';
+    if(node.style.transform!==shift)node.style.transform=shift;
+    if(node.style.visibility!==visibility)node.style.visibility=visibility;
   }
 
   app.ticker.add(ticker=>{
@@ -200,15 +206,16 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
     const towardBench=heading/leftWall;
     place(front,refs.front,590*Math.sin(-heading),1-towardBench,target===0&&towardBench<.05,width,height);
     place(bench,refs.bench,-640*Math.sin(heading-leftWall),towardBench,target===leftWall&&towardBench>.95,width,height);
-    const update=previous?.props!==state.props || previous?.drag!==state.drag || previous?.darkness!==state.darkness
+    const frontLamp=flame(elapsed,state.darkness,holder.x-8,holder.y-75,holder.y);
+    const merchantCasters=showCounter(state.market,frontLamp,now,state.motion);
+    const update=previous?.market!==state.market || previous?.props!==state.props || previous?.drag!==state.drag || previous?.darkness!==state.darkness
       || previous?.hovering!==state.hovering || previous?.view!==state.view || previous?.knock!==state.knock || previous?.customer?.key!==state.customer?.key;
     if(previous?.props!==state.props)setProps(state.props);
     if(elapsed-lastRain>=41 || lastRain<0 || previous?.hovering!==state.hovering || previous?.view!==state.view){
       if(front.group.visible)front.rain?.(elapsed+3300,state.motion,flame(elapsed,state.darkness,holder.x-8,holder.y-75,holder.y).strength);
       lastRain=elapsed;
     }
-    if(update || elapsed-lastLighting>45 || panElapsed<470){
-      const frontLamp=flame(elapsed,state.darkness,holder.x-8,holder.y-75,holder.y);
+    if(update || merchantCasters.length || elapsed-lastLighting>45 || panElapsed<470){
       const benchFoot=geometry(candle);
       const benchLamp=flame(elapsed+230,state.darkness,benchFoot.x-benchFoot.width*.077,benchFoot.y-benchFoot.height*.86,benchFoot.y);
       outline.clear();
@@ -238,7 +245,7 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
       drawFlame(benchFlame,benchLamp);
       holderLight.alpha=.23*frontLamp.strength;
       const figure=visit(state);
-      if(front.group.visible)frontLight.render(frontLamp,[{x:holder.x,y:holder.y,width:holder.width,height:18,lift:0}],figure);
+      if(front.group.visible)frontLight.render(frontLamp,[{x:holder.x,y:holder.y,width:holder.width,height:18,lift:0},...merchantCasters],figure);
       if(bench.group.visible)benchLight.render(benchLamp,casterList,null);
       lastLighting=elapsed;
     }
@@ -246,9 +253,12 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
       cat(elapsed,now,state.pet,state.motion);
       const target=state.hovering==='door'?1:0;
       doorFade=blend(doorFade,target,Math.min(1,dt/105));
-      doorGlow.clear();
-      if(doorFade>.01)doorGlow.poly([...doorShape]).fill({color:0xe5c28a,alpha:.052*doorFade})
+      if(Math.abs(doorFade-drawnDoorFade)>.009){
+        doorGlow.clear();
+        drawnDoorFade=doorFade;
+        if(doorFade>.01)doorGlow.poly([...doorShape]).fill({color:0xe5c28a,alpha:.052*doorFade})
         .stroke({color:0xd2aa76,width:1.4,alpha:.42*doorFade});
+      }
     }
     workshop.render(state.restoring,now,state.motion,width,height);
     previous={...state};

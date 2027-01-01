@@ -3,6 +3,7 @@ import type {Piece} from './protocol';
 import {patina} from './patina';
 import {detailFile, propFile, tools} from './sceneLayout';
 import type {WorkGesture} from './workshop';
+import {route,routePoint} from './workMotion';
 
 export type RestorationView={piece:Piece;gesture:WorkGesture|null};
 
@@ -35,13 +36,12 @@ export function workshopLayer(parent:Container,texture:(file:string)=>Texture) {
   const backdrop=workshopBackdrop();
   const backing=new Sprite(backdrop);
   backing.position.set(436,125);
-  const previous=new Sprite(), object=new Sprite(),tool=new Sprite(), reveal=new Graphics();
-  object.mask=reveal;
-  for(const sprite of [previous,object,tool])sprite.anchor.set(.5);
+  const previous=new Sprite(),object=new Sprite(),tool=new Sprite(),wax=new Sprite(),reveal=new Graphics();
+  for(const sprite of [previous,object,tool,wax])sprite.anchor.set(.5);
   previous.position.set(835,477);object.position.copyFrom(previous.position);
-  room.addChild(backing,previous,reveal,object,tool);
+  room.addChild(backing,previous,reveal,object,wax,tool);
   parent.addChild(room);
-  let signature='',currentId=0,start=0,changed=0;
+  let signature='',currentId=0,start=0,changed=0,revealed=-1;
   let old:Texture|null=null,fresh:Texture|null=null;
   return {
     render(state:RestorationView|null,now:number,motion:boolean,width:number,height:number) {
@@ -61,26 +61,53 @@ export function workshopLayer(parent:Container,texture:(file:string)=>Texture) {
           const scale=Math.min(456/original.width,420/original.height);
           previous.width=object.width=original.width*scale;
           previous.height=object.height=original.height*scale;
-          currentId=piece.id;signature=key;changed=now;
+          currentId=piece.id;signature=key;changed=now;revealed=-1;
         }
         const opening=Math.min(1,(now-start)/(motion?425:1));
         room.alpha=opening;
         room.position.set(0,(1-opening)**2*27*height/941);
-        const age=gesture ? now-gesture.key:Infinity;
+        const age=gesture?now-gesture.key:Infinity;
         const action=gesture?.action;
-        const working=motion && age>=0 && age<800;
-        const progress=Math.min(1,(now-changed)/(motion && old && working?510:1));
-        previous.visible=progress<1 && Boolean(old);
-        reveal.clear().rect(540,220,590*progress,525).fill(0xffffff);
+        const path=action?route(piece.kind,action):null;
+        const working=Boolean(motion && path && age>=0 && age<path.duration);
+        const treatment=working && (action==='brush' || action==='cloth') && old && now-changed<path!.duration;
+        previous.visible=Boolean(treatment);
+        const mask=treatment?reveal:null;
+        if(object.mask!==mask)object.mask=mask;
+        reveal.visible=Boolean(treatment);
         tool.visible=working;
-        if(tool.visible && action) {
-          tool.texture=texture(action==='stamp'?propFile('wax_stamped'):tools[action].file);
-          const scale=150/tool.texture.width;
-          tool.scale.set(scale);
-          const p=age/800;
-          tool.position.set(1015-347*p,581+(1-p)*18-Math.sin(p*Math.PI*5)*25);
-          tool.rotation=-(1-p)*.33+Math.sin(p*Math.PI*2)*.28;
-          tool.alpha=Math.min(1,p*9,(1-p)*6);
+        wax.visible=working && action==='stamp';
+        if(path && action && working){
+          const p=Math.min(.999,age/path.duration);
+          const {points}=path;
+          const {x,y,angle,segment}=routePoint(points,p);
+          const left=object.x-object.width/2,top=object.y-object.height/2;
+          const localX=left+x*object.width,localY=top+y*object.height;
+          if(treatment && Math.floor(p*120)!==revealed){
+            revealed=Math.floor(p*120);
+            const radius=path.width*object.width*(1+5*Math.max(0,(p-.76)/.24)**2);
+            reveal.clear().moveTo(left+points[0][0]*object.width,top+points[0][1]*object.height);
+            for(let i=1;i<=segment;i++)reveal.lineTo(left+points[i][0]*object.width,top+points[i][1]*object.height);
+            reveal.lineTo(localX+.01,localY).stroke({width:radius*2,cap:'round',join:'round',color:0xffffff});
+          }
+          const origin=texture(action==='stamp'?propFile('seal_matrix'):tools[action].file);
+          if(tool.texture!==origin)tool.texture=origin;
+          const size=action==='inspect'?155:action==='stamp'?125:action==='brush'?139:155;
+          tool.scale.set(size/origin.width);
+          const stroke=action==='brush'?Math.sin(p*(piece.kind===1?10:7)*Math.PI)*8:action==='cloth'?Math.sin(p*6*Math.PI)*5:0;
+          const turn=action==='stamp'?-.17:action==='inspect'?.23:Math.sin(angle)*.33;
+          const stampY=object.y+object.height*.39+50;
+          const stampX=object.x-object.width*.22;
+          tool.position.set(action==='stamp'?stampX:localX+31,action==='stamp'?stampY-45-70*Math.abs(p-.55):localY-24+stroke);
+          tool.rotation=turn+stroke*.018;
+          tool.alpha=Math.min(1,p*9,(1-p)*7);
+          if(wax.visible){
+            const impression=texture(propFile(p>.53?'wax_stamped':'wax_blank'));
+            if(wax.texture!==impression)wax.texture=impression;
+            wax.scale.set(106/impression.width);
+            wax.position.set(stampX,stampY+5);
+            wax.alpha=Math.min(1,p*8,(1-p)*8);
+          }
         }
       }else room.visible=false;
       room.scale.set(width/1672,height/941);
