@@ -1,17 +1,21 @@
 import {Application, Assets, Container, Graphics, Sprite, Texture} from 'pixi.js';
-import {art,refinement} from './protocol';
+import {art,refinement,restoration,pieceFiles} from './protocol';
 import {patina} from './patina';
+import {catLayer} from './cat';
+import {workshopLayer} from './renderWorkshop';
+import type {RestorationView} from './renderWorkshop';
 import {flame,lighting,rainLayer} from './effects';
-import type {Manifest,Refinement} from './effects';
-import {HEIGHT, WIDTH, candle, geometry, toPlacement} from './sceneLayout';
+import type {Manifest,Refinement,RestorationArt} from './effects';
+import {HEIGHT, WIDTH, candle, doorShape, geometry, toPlacement} from './sceneLayout';
 import type {Drag, Prop, View} from './sceneLayout';
 
 export type RoomState = {
   view:View; motion:boolean; customer:{kind:number; key:string}|null; props:Prop[];
-  drag:Drag|null; darkness:number; knock:boolean;
+  drag:Drag|null; darkness:number; knock:boolean; restoring:RestorationView|null; hovering:string|null; pet:number;
 };
 type Refs = {display:HTMLDivElement; front:HTMLDivElement; bench:HTMLDivElement};
 const poses = ['visitor_wait','dealer_idle','collector_idle'];
+const leftWall = -Math.PI/2;
 const ease = (n:number) => n*n*(3-2*n);
 const blend = (from:number,to:number,t:number) => from+(to-from)*t;
 
@@ -21,11 +25,14 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
     if(!response.ok) throw new Error('Curio House scene manifest failed to load');
     return response.json();
   }
-  const [manifest,pack]=await Promise.all([
-    metadata<Manifest>('manifest.json'),metadata<Refinement>(refinement('manifest.json')),
+  const [manifest,pack,v4]=await Promise.all([
+    metadata<Manifest>('manifest.json'),metadata<Refinement>(refinement('manifest.json')),metadata<RestorationArt>(restoration('manifest.json')),
   ]);
   const files=[
-    'scenes/shop_front_dark.png','scenes/workbench_left_dark.png','scenes/counter_foreground_dark.png',
+    'scenes/shop_front_dark.png','scenes/counter_foreground_dark.png',
+    restoration('scenes/workbench_left_consistent.png'),restoration('scenes/convex_mirror_interior.png'),
+    ...v4.cat.frames.map(frame=>restoration(frame.file)),
+    ...pieceFiles.map(name=>restoration('restoration/'+name+'.png')),
     ...poses.map(name=>'characters/'+name+'.png'),'props/seal_matrix.png','props/wax_blank.png','props/wax_stamped.png',
     ...['candle_unlit','ledger_closed','ink_and_quill','magnifier','cleaning_brush','polish_cloth',
       'garnet_ring','compass','goblet','manuscript','reliquary'].map(name=>refinement('props/'+name+'.png')),
@@ -45,6 +52,14 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
   if(signal.aborted){dispose();return;}
   signal.addEventListener('abort',dispose,{once:true});
   refs.display.append(app.canvas);
+  // A viewport change can arrive before CSS has sized the letterboxed room.
+  // Observe the actual play surface so Pixi and the HTML hit targets stay aligned.
+  const sizeObserver=new ResizeObserver(()=>{
+    const {clientWidth,clientHeight}=refs.display;
+    if(clientWidth>0 && clientHeight>0 && (app.screen.width!==clientWidth || app.screen.height!==clientHeight)) app.resize();
+  });
+  sizeObserver.observe(refs.display);
+  cleanups.push(()=>sizeObserver.disconnect());
   onReading(pack.reading);
 
   function image(file:string,x:number,y:number,width:number,height:number) {
@@ -58,14 +73,16 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
     const group=new Container(), scenery=new Container(), objects=new Container();
     const props=new Container({sortableChildren:true});
     scenery.addChild(image(file,0,0,WIDTH,HEIGHT));
-    const rain=rainLayer(scenery,view,manifest,pack.passerby.frames.map(frame=>texture(refinement(frame.path))),pack.passerby);
+    const rain=view==='front' ? rainLayer(scenery,manifest,pack.passerby.frames.map(frame=>texture(refinement(frame.path))),
+      pack.passerby,texture(restoration('scenes/convex_mirror_interior.png'))) : null;
     group.addChild(scenery,objects,props);
     app.stage.addChild(group);
     return {group,scenery,objects,props,rain};
   }
 
-  const bench=room('bench','scenes/workbench_left_dark.png');
+  const bench=room('bench',restoration('scenes/workbench_left_consistent.png'));
   const front=room('front','scenes/shop_front_dark.png');
+  const cat=catLayer(front.scenery,v4.cat.frames.map(frame=>texture(restoration(frame.file))),v4.cat);
   const visitor=new Sprite();
   const doorGlow=new Graphics();
   front.objects.addChild(doorGlow,visitor,image('scenes/counter_foreground_dark.png',-50,605,1772,651));
@@ -78,7 +95,11 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
   holderLight.tint=0xf5bc78;
   holderLight.blendMode='add';
   front.props.addChild(holder,holderLight);
-  const frontFlame=new Graphics(),benchFlame=new Graphics();
+  const frontFlame=new Graphics(),benchFlame=new Graphics(), outline=new Graphics();
+  outline.zIndex=949;
+  bench.props.addChild(outline);
+  const workshop=workshopLayer(app.stage,texture);
+  cleanups.push(workshop.destroy);
   frontFlame.zIndex=1000;benchFlame.zIndex=1000;
   front.props.addChild(frontFlame);bench.props.addChild(benchFlame);
 
@@ -87,8 +108,9 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
   let lastCustomer='';
   let arrival=0;
   let elapsed=0;
-  let pan=0,panStart=0,panTarget=0,panElapsed=470;
+  let heading=0,headingStart=0,headingTarget=0,panElapsed=470;
   let lastRain=-1;
+  let doorFade=0;
   let lastLighting=-1;
   let previous:RoomState|null=null;
 
@@ -166,26 +188,30 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
   app.ticker.add(ticker=>{
     const state=getState();
     const dt=ticker.elapsedMS;
+    const now=performance.now();
     if(state.motion) elapsed+=dt;
-    const target=state.view==='bench'?1:0;
-    if(target!==panTarget){panStart=pan;panTarget=target;panElapsed=0;}
+    const target=state.view==='bench'?leftWall:0;
+    if(target!==headingTarget){headingStart=heading;headingTarget=target;panElapsed=0;}
     panElapsed=state.motion?Math.min(470,panElapsed+dt):470;
-    pan=blend(panStart,panTarget,ease(panElapsed/470));
+    heading=blend(headingStart,headingTarget,ease(panElapsed/470));
     const {width,height}=app.screen;
-    place(front,refs.front,pan*590,1-pan,target===0&&pan<.05,width,height);
-    place(bench,refs.bench,(pan-1)*640,pan,target===1&&pan>.95,width,height);
+    // The two painted sightlines are perpendicular. Project their centres in
+    // opposite directions while handing off the visible wall toward its normal.
+    const towardBench=heading/leftWall;
+    place(front,refs.front,590*Math.sin(-heading),1-towardBench,target===0&&towardBench<.05,width,height);
+    place(bench,refs.bench,-640*Math.sin(heading-leftWall),towardBench,target===leftWall&&towardBench>.95,width,height);
     const update=previous?.props!==state.props || previous?.drag!==state.drag || previous?.darkness!==state.darkness
-      || previous?.view!==state.view || previous?.knock!==state.knock || previous?.customer?.key!==state.customer?.key;
+      || previous?.hovering!==state.hovering || previous?.view!==state.view || previous?.knock!==state.knock || previous?.customer?.key!==state.customer?.key;
     if(previous?.props!==state.props)setProps(state.props);
-    if(elapsed-lastRain>=41 || lastRain<0 || previous?.view!==state.view){
-      if(front.group.visible)front.rain(elapsed+3300,state.motion);
-      if(bench.group.visible)bench.rain(elapsed+3300,state.motion);
+    if(elapsed-lastRain>=41 || lastRain<0 || previous?.hovering!==state.hovering || previous?.view!==state.view){
+      if(front.group.visible)front.rain?.(elapsed+3300,state.motion,flame(elapsed,state.darkness,holder.x-8,holder.y-75,holder.y).strength);
       lastRain=elapsed;
     }
     if(update || elapsed-lastLighting>45 || panElapsed<470){
       const frontLamp=flame(elapsed,state.darkness,holder.x-8,holder.y-75,holder.y);
       const benchFoot=geometry(candle);
       const benchLamp=flame(elapsed+230,state.darkness,benchFoot.x-benchFoot.width*.077,benchFoot.y-benchFoot.height*.86,benchFoot.y);
+      outline.clear();
       const casterList=state.props.map(prop=>{
         const sprites=propSprites.get(prop.id)!;
         const held=state.drag?.moved && state.drag.prop.id===prop.id?state.drag:null;
@@ -202,21 +228,29 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
           sprite.width=g.width*(1+lift*.0025);sprite.height=g.height*(1+lift*.0025);
           sprite.zIndex=(held?920:g.y)+index*.2;
         }
+        if(held || !state.drag && state.hovering===prop.id) {
+          outline.ellipse(g.x,g.y-2,Math.max(11,g.width*.53),Math.max(5,g.width*.14))
+            .stroke({width:1.25,color:held?.blocked?0xb5755b:0xd1aa6d,alpha:held ? .82 : .44});
+        }
         return {x:g.x,y:g.y,width:g.width,height:prop.heightCm*(g.width/prop.cm)*.68,lift};
       });
       drawFlame(frontFlame,frontLamp);
       drawFlame(benchFlame,benchLamp);
       holderLight.alpha=.23*frontLamp.strength;
       const figure=visit(state);
-      doorGlow.clear();
-      if(state.knock){
-        doorGlow.roundRect(927,145,218,459,104).fill({color:0xf1ca8f,alpha:.045})
-          .ellipse(969,403,26,27).fill({color:0xe4c393,alpha:.11});
-      }
       if(front.group.visible)frontLight.render(frontLamp,[{x:holder.x,y:holder.y,width:holder.width,height:18,lift:0}],figure);
       if(bench.group.visible)benchLight.render(benchLamp,casterList,null);
       lastLighting=elapsed;
     }
+    if(front.group.visible){
+      cat(elapsed,now,state.pet,state.motion);
+      const target=state.hovering==='door'?1:0;
+      doorFade=blend(doorFade,target,Math.min(1,dt/105));
+      doorGlow.clear();
+      if(doorFade>.01)doorGlow.poly([...doorShape]).fill({color:0xe5c28a,alpha:.052*doorFade})
+        .stroke({color:0xd2aa76,width:1.4,alpha:.42*doorFade});
+    }
+    workshop.render(state.restoring,now,state.motion,width,height);
     previous={...state};
   });
 }

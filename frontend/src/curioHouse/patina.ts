@@ -3,11 +3,11 @@ import type {Piece} from './protocol';
 
 // Build a small surface variant once per condition change. The original alpha
 // channel remains the edge of the object, even when the piece is lifted.
-export function patina(source:Texture,piece:Piece):Texture|null {
+export function patina(source:Texture,piece:Piece,resolution=192):Texture|null {
   const image=source.source.resource;
   if(!(image instanceof HTMLImageElement || image instanceof ImageBitmap))return null;
   const canvas=document.createElement('canvas');
-  canvas.width=192;
+  canvas.width=resolution;
   canvas.height=Math.round(canvas.width*source.height/source.width);
   const ctx=canvas.getContext('2d')!;
   const w=canvas.width,h=canvas.height;

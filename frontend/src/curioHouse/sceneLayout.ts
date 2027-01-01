@@ -1,5 +1,5 @@
 import type {Piece} from './protocol';
-import {pieceFiles,refinement} from './protocol';
+import {pieceFiles,refinement,restoration} from './protocol';
 
 export const WIDTH = 1672;
 export const HEIGHT = 941;
@@ -11,8 +11,9 @@ export type Prop = {
   id:string; file:string; cm:number; heightCm:number; size:[number,number]; anchor:[number,number];
   placement:Placement; tool?:Tool; piece?:Piece;
 };
-export type Drag = {prop:Prop; start:Point; point:Point; moved:boolean; lift?:number};
+export type Drag = {prop:Prop; start:Point; point:Point; moved:boolean; lift?:number; blocked?:boolean};
 export const propFile = (name:string) => 'props/' + name + '.png';
+export const detailFile=(piece:Piece)=>restoration('restoration/'+pieceFiles[piece.kind]+'.png');
 export const pieceFile = (piece:Piece) => (piece.kind===0 ? propFile : (name:string)=>refinement(propFile(name)))(pieceFiles[piece.kind]);
 const prop = (id:string, name:string, cm:number, heightCm:number, size:[number,number], anchor:[number,number],
   u:number,v:number, tool?:Tool):Prop =>
@@ -21,15 +22,16 @@ const prop = (id:string, name:string, cm:number, heightCm:number, size:[number,n
 // Reference pixels follow the painted front and back edges of the bench.
 export function surface({u,v}:Placement):Point {
   const depth = v/1000;
-  const left = 148-120*depth;
-  const right = 1487+149*depth;
-  return {x:left+(right-left)*u/1000,y:631+157*depth};
+  const left = Math.max(0,145-212*depth);
+  const right = Math.min(1671,1521+205*depth);
+  return {x:left+(right-left)*u/1000,y:632+175*depth};
 }
 
 export function toPlacement(point:Point):Placement {
-  const v = (point.y-631)/157;
-  const left = 148-120*v;
-  return {u:Math.round((point.x-left)/(1339+269*v)*1000),v:Math.round(v*1000)};
+  const v = (point.y-632)/175;
+  const left = Math.max(0,145-212*v);
+  const right = Math.min(1671,1521+205*v);
+  return {u:Math.round((point.x-left)/(right-left)*1000),v:Math.round(v*1000)};
 }
 
 export function canPlace({u,v}:Placement) {
@@ -67,3 +69,21 @@ export function tablePiece(piece:Piece,index:number):Prop {
 }
 
 export const isNear = (a:Point,b:Point,dx:number,dy:number) => Math.abs(a.x-b.x)<=dx && Math.abs(a.y-b.y)<=dy;
+
+export const doorShape=[922,303,929,258,947,211,978,170,1016,137,1062,121,1103,130,1140,150,
+  1175,183,1202,228,1216,276,1220,603,923,603] as const;
+
+export function candleBlocks(prop:Prop,from:Point,to:Point) {
+  const lamp=geometry(candle),size=geometry(prop);
+  const rx=lamp.width*.46+size.width*.37;
+  const ry=15+size.width*.12;
+  const a={x:(from.x-lamp.x)/rx,y:(from.y-lamp.y)/ry};
+  const b={x:(to.x-lamp.x)/rx,y:(to.y-lamp.y)/ry};
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const norm=dx*dx+dy*dy;
+  const start=a.x*a.x+a.y*a.y;
+  const end=b.x*b.x+b.y*b.y;
+  if(start<1)return end<start;
+  const distance=norm?Math.max(0,Math.min(1,-(a.x*dx+a.y*dy)/norm)):0;
+  return (a.x+dx*distance)**2+(a.y+dy*distance)**2<1;
+}

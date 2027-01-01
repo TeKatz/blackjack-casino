@@ -4,9 +4,11 @@ import {sendVersionedIntent, subscribeWebViewMessage} from '../bridge/transport'
 import {art,readSnapshot,refinement} from './protocol';
 import type {Bid, Intent, Piece, Run, Snapshot} from './protocol';
 import type {RoomState} from './renderRoom';
+import {Workshop} from './workshop';
+import type {WorkGesture} from './workshop';
 import type {Rect,Refinement} from './effects';
-import {HEIGHT, WIDTH, candle, canPlace, geometry, isNear, ledger, pieceFile, propFile, quill, surface, tablePiece, toPlacement, tools, wax} from './sceneLayout';
-import type {Drag, Placement, Point, Prop, Tool, View} from './sceneLayout';
+import {HEIGHT, WIDTH, candle, candleBlocks, canPlace, doorShape, geometry, isNear, ledger, pieceFile, propFile, quill, surface, tablePiece, toPlacement, tools, wax} from './sceneLayout';
+import type {Drag, Placement, Point, Prop, View} from './sceneLayout';
 import {curioText} from './text';
 import type {Copy} from './text';
 import './curioHouse.css';
@@ -65,12 +67,13 @@ const coords = (point:Point, width:number, height:number):CSSProperties => ({
   left:100*point.x/WIDTH+'%',top:100*point.y/HEIGHT+'%',width:100*width/WIDTH+'%',height:100*height/HEIGHT+'%',
 });
 
-function Hit({id,label,style,onClick,onDrag,className=''}:{
+function Hit({id,label,style,onClick,onDrag,onHover,focusHover=true,className=''}:{
   id:string; label:string; style:CSSProperties; onClick:()=>void;
-  onDrag?:(event:PointerEvent<HTMLButtonElement>)=>void; className?:string;
+  onDrag?:(event:PointerEvent<HTMLButtonElement>)=>void; onHover?:(value:boolean)=>void; focusHover?:boolean; className?:string;
 }) {
   return <button type="button" className={'curio-hit '+className} style={style} aria-label={label} data-curio-hit={id}
-    onClick={onClick} onPointerDown={onDrag}><span aria-hidden="true">{label}</span></button>;
+    onClick={onClick} onPointerDown={onDrag} onPointerEnter={()=>onHover?.(true)} onPointerLeave={()=>onHover?.(false)}
+    onFocus={focusHover?()=>onHover?.(true):undefined} onBlur={focusHover?()=>onHover?.(false):undefined}><span aria-hidden="true">{label}</span></button>;
 }
 
 function PieceImage({piece}:{piece:Piece}) {
@@ -98,7 +101,9 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
   const run = snapshot?.run ?? null;
   const [overlay,setOverlay] = useState<Overlay>(null);
   const [view,setView] = useState<View>('front');
-  const [selected,setSelected] = useState<number|null>(null);
+  const [hovering,setHovering] = useState<string|null>(null);
+  const [gesture,setGesture] = useState<WorkGesture|null>(null);
+  const [pet,setPet] = useState(0);
   const [page,setPage] = useState(0);
   const [bidIndex,setBidIndex] = useState(0);
   const [detail,setDetail] = useState<number|null>(null);
@@ -122,16 +127,15 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
   const targetFocus = useRef<string|null>(null);
   const lastTrigger = useRef<HTMLElement|null>(null);
   const motion = motionEnabled && !motionOverride;
-  const item=run?.stock.find(piece=>piece.id===selected);
   const specimen=run?.stock.find(piece=>piece.id===detail);
   const active=Boolean(run && run.lesson>0 && run.phase<3);
   const effective=overlay==='trade' && run?.phase===2?null:overlay;
   const blockRoom=!active || effective!==null || !ready || transition!==null;
-  const seller=!!run && run.phase===0 && (run.lesson===1 || run.lesson>=7 && run.market.length>0 && visited!==run.day+'-seller');
+  const seller=!!run && run.phase===0 && (run.lesson===1 || run.day>1 && run.market.length>0 && visited!==run.day+'-seller');
   const arrival=run && (seller ? run.day+'-seller' :
-    run.phase===1 || run.phase===0 && run.lesson>=3 && run.stock.some(piece=>piece.examined)
+    run.phase===1 || run.phase===0 && run.lesson>=2 && run.stock.length>0
       ? run.day+'-buyer-'+run.visits : '');
-  const knock=Boolean(active && !effective && arrival && arrival!==visited && !transition);
+  const knock=Boolean(active && (!effective || effective==='detail') && arrival && arrival!==visited && !transition);
   const visitor=run && view==='front' && (effective==='market' && run.phase===0 || effective==='trade' && run.buyer) ? {
     kind:effective==='market'?(run.lesson<7?0:1):run.buyer!.kind,
     key:run.day+'-'+run.visits+'-'+effective,
@@ -148,8 +152,9 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
       return placement?{...prop,placement}:prop;
     }).sort((a,b)=>geometry(a).y-geometry(b).y);
   },[run,drop]);
-  const scene=useRef<RoomState>({view,motion,customer:visitor,props,drag:null,darkness:0,knock});
-  scene.current={...scene.current,view,motion,customer:visitor,props,drag:drag.current,knock};
+  const scene=useRef<RoomState>({view,motion,customer:visitor,props,drag:null,darkness:0,knock,restoring:null,hovering:null,pet:0});
+  scene.current={...scene.current,view,motion,customer:visitor,props,drag:drag.current,knock,
+    restoring:effective==='detail' && specimen ? {piece:specimen,gesture}:null,hovering,pet};
 
   useEffect(()=>{
     if(drop && ((snapshot?.revision??0)>=drop.revision || lost))setDrop(null);
@@ -191,8 +196,8 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
 
   function changeView(next:View, focus=false) {
     if (blockRoom || next===view || !run || run.lesson<2) return;
-    setSelected(null);
-    if (focus) targetFocus.current = next==='bench' ? (run.lesson===2 && !item ? 'stock' : 'ledger') : 'door';
+    setHovering(null);
+    if (focus) targetFocus.current = next==='bench' ? (run.lesson===2 ? 'stock' : 'ledger') : 'door';
     setView(next);
   }
   useEffect(()=>{
@@ -214,7 +219,8 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
   function close() {
     setOverlay(null);
     setDetail(null);
-    setSelected(null);
+    setGesture(null);
+    setHovering(null);
   }
 
   useEffect(()=>{
@@ -224,6 +230,7 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
       if (event.key==='Escape') {
         event.preventDefault();
         event.stopImmediatePropagation();
+        if(drag.current){drag.current=null;scene.current.drag=null;setHovering(null);return;}
         if (effective) close();
         else if (run && run.phase<3) show('pause');
         else if (!run || lost) onBack();
@@ -257,51 +264,39 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
     if (!run || pending || run.lesson===0) return;
     if (arrival) setVisited(arrival);
     if (run.phase===1) show('trade');
-    else if (seller || run.phase===2 || run.lesson<3 || !run.stock.length) show('market');
+    else if (seller || run.phase===2 || run.lesson<2 || !run.stock.length) show('market');
     else if (send('buyers')) { setBidIndex(0);show('trade'); }
   }
 
   function openLedger() {
-    setSelected(null);
+    setHovering(null);
     setPage(run?.lesson===5?2:0);
     show('ledger');
   }
 
-  function tool(name:Tool,piece=item) {
-    if(!run || pending || lost)return;
-    if(!piece){message(t.targetPiece);return;}
-    if(name==='inspect'){
-      if(piece.examined || send('inspect',{item:piece.id})){
-        setDetail(piece.id);
-        setSelected(null);
-        show('detail');
-      }
-      return;
-    }
-    if(!piece.examined){message(t.inspectFirst);return;}
-    if(name==='brush' && piece.wear===0 || name==='cloth' && piece.condition===100){
-      message(t.alreadyDone);return;
-    }
-    if(name==='cloth' && piece.wear>0){message(t.cleanFirst);return;}
-    const minutes=name==='brush'?run.brushMinutes:run.repairMinutes;
-    const cost=name==='brush'?run.brushCost:run.clothCost;
-    if(run.minutes<minutes){message(t.noTime+' · '+t.minuteLine(minutes));return;}
-    if(run.money<cost){message(t.noMoney);return;}
-    if(send(name,{item:piece.id}))message((name==='brush'?t.cleaned:t.repaired)+' · '+t.minuteLine(minutes));
-  }
-
-  function stamp(piece=item) {
-    if(run?.story==='unknown' && piece?.kind===0 && piece.examined){
-      if(send('stamp',{item:piece.id}))message(t.waxHint);
-    } else message(t.stampHint);
+  function pickWork(id:number) {
+    setDetail(id);
+    setGesture(null);
+    setHovering(null);
   }
 
   function useProp(prop:Prop) {
     if(ignoreClick.current){ignoreClick.current=false;return;}
-    if(prop.tool)tool(prop.tool);
+    if(prop.piece){pickWork(prop.piece.id);show('detail');}
     else if(prop.id==='ledger')openLedger();
-    else if(prop.id==='wax')stamp();
-    else if(prop.piece)setSelected(value=>value===prop.piece!.id?null:prop.piece!.id);
+    else message(t.targetPiece);
+  }
+
+  function work(action:WorkGesture['action']) {
+    if(!specimen || pending || lost)return;
+    if(send(action,{item:specimen.id}))setGesture({key:performance.now(),action});
+  }
+
+  function petCat() {
+    if(!pet || performance.now()-pet>2700){
+      setPet(performance.now());
+      message(t.catDone);
+    }
   }
 
   function localPoint(event:PointerEvent):Point {
@@ -324,10 +319,9 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
 
   function atPointer(current:Drag,pointer:Point):Drag {
     const foot=surface(current.prop.placement);
-    return {...current,
-      point:{x:foot.x+pointer.x-current.start.x,y:foot.y+pointer.y-current.start.y},
-      moved:current.moved || !isNear(pointer,current.start,6,6),
-    };
+    const point={x:foot.x+pointer.x-current.start.x,y:foot.y+pointer.y-current.start.y};
+    const blocked=candleBlocks(current.prop,current.point,point);
+    return {...current,point:blocked?current.point:point,blocked,moved:current.moved || !isNear(pointer,current.start,6,6)};
   }
 
   function returnProp(current:Drag) {
@@ -352,18 +346,9 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
     if(!current.moved)return;
     ignoreClick.current=true;
     window.setTimeout(()=>{ignoreClick.current=false;},0);
-    setSelected(null);
+    setHovering(null);
     const prop=current.prop;
-    if(commit){
-      const nearby=[...props].reverse().find(candidate=>{
-        if(!candidate.piece || candidate.id===prop.id)return false;
-        const obj=geometry(candidate);
-        return isNear(pointer,{x:obj.x,y:obj.y-obj.height*.31},Math.max(23,obj.width*.55),Math.max(21,obj.height*.52));
-      });
-      if(prop.tool && nearby?.piece){tool(prop.tool,nearby.piece);return;}
-      if(prop.piece?.kind===0 && props.some(candidate=>candidate.id==='wax') && isNear(pointer,surface(wax.placement),31,31)){
-        stamp(prop.piece);return;
-      }
+    if(commit && !current.blocked){
       const placement=toPlacement(current.point);
       if(canPlace(placement) && snapshot && (prop.piece || prop.tool)){
         if(send(prop.piece?'place':'place-tool',{item:prop.piece?.id,choice:prop.tool,...placement}))
@@ -420,6 +405,8 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
 
   const bids = run?.buyer?.bids ?? [];
   const bid = bids[Math.min(bidIndex,bids.length-1)];
+  const price = bid ? (run?.negotiated?bid.counter:bid.amount):0;
+  const profit=bid?price-bid.costBasis:0;
   const bidItems = bid ? run!.stock.filter(piece=>piece.id===bid.item || piece.id===bid.partner) : [];
   function deal(command:'haggle'|'sell', offer:Bid) {
     if (send(command,{item:offer.item,partner:offer.partner}) && command==='sell') {
@@ -428,7 +415,7 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
   }
 
   return <main className="curio-house" lang={language} data-curio-view={view} data-curio-motion={motion} data-curio-night-stage={transition?.phase}
-    onPointerDown={event=>{if(!blockRoom && view==='bench' && !(event.target as Element).closest('button'))setSelected(null);}}>
+    onPointerDown={event=>{if(!blockRoom && view==='bench' && !(event.target as Element).closest('button'))setHovering(null);}}>
     {transition && <div className={'curio-nightfall curio-nightfall--'+transition.phase} key={transition.phase} aria-hidden="true"/>}
     <div className="curio-room" ref={room} inert={transition!==null}>
       <div className="curio-canvas" ref={display} aria-hidden="true"/>
@@ -436,32 +423,32 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
       <div className="curio-plane" ref={front} inert={blockRoom || view!=='front'}>
         {run && run.lesson>=2 && <Hit id="turn-left" className="curio-edge curio-edge--left" label={t.bench} style={coords({x:57,y:453},114,670)}
           onClick={()=>changeView('bench',true)}/>}
-        {run && (run.lesson>=1) && <Hit id="door" label={t.door} style={coords({x:1090,y:388},308,507)} className={knock?'curio-door-knock':undefined} onClick={door}/>}
+        {run && run.lesson>=1 && <>
+          <Hit id="door" label={t.door} className="curio-arched-door" style={{...coords({x:1071,y:362},300,482),
+            clipPath:'polygon('+Array.from({length:doorShape.length/2},(_,i)=>
+              (doorShape[2*i]-921)/3+'% '+(doorShape[2*i+1]-121)/4.82+'%').join(',')+')'}}
+            onHover={on=>setHovering(on?'door':null)} onClick={door}/>
+          <Hit id="cat" label={t.cat} className="curio-cat-hit" style={coords({x:746,y:501},137,127)} onClick={petCat}/>
+        </>}
       </div>
       <div className="curio-plane" ref={bench} inert={blockRoom || view!=='bench'} onPointerMove={moveDrag}
         onPointerUp={event=>endDrag(event,true)} onPointerCancel={event=>endDrag(event,false)} onLostPointerCapture={event=>endDrag(event,false)}>
         <Hit id="turn-right" className="curio-edge curio-edge--right" label={t.front} style={coords({x:1615,y:453},114,670)}
           onClick={()=>changeView('front',true)}/>
-        <div className="curio-bench-surface" onPointerDown={()=>setSelected(null)} aria-hidden="true"/>
+        <div className="curio-bench-surface" onPointerDown={()=>setHovering(null)} aria-hidden="true"/>
         {props.filter(prop=>!['quill','candle'].includes(prop.id)).map(prop=>{
           const g=geometry(prop);
           const location={x:g.x+(.5-prop.anchor[0])*g.width,y:g.y+(.5-prop.anchor[1])*g.height};
-          const work=prop.tool==='brush'?t.minuteLine(run!.brushMinutes)+' · '+run!.brushCost+' '+t.coin:
-            prop.tool==='cloth'?t.minuteLine(run!.repairMinutes)+' · '+run!.clothCost+' '+t.coin:'';
           return <Hit key={prop.id} id={prop.id}
-            label={prop.piece?t.names[prop.piece.kind]:t[prop.id as 'ledger'|'inspect'|'brush'|'cloth'|'wax']+(work?' · '+work:'')}
-            className={prop.piece?.id===selected?'curio-selected':undefined}
-            style={coords(location,Math.max(37,g.width+12),Math.max(36,g.height+10))}
-            onClick={()=>useProp(prop)} onDrag={prop.piece || prop.tool?event=>beginDrag(event,prop):undefined}/>;
+            label={prop.piece?t.names[prop.piece.kind]:t[prop.id as 'ledger'|'inspect'|'brush'|'cloth'|'wax']}
+            className="curio-prop-hit" focusHover={false} style={coords(location,Math.max(37,g.width+12),Math.max(36,g.height+10))}
+            onClick={()=>useProp(prop)} onHover={on=>setHovering(on?prop.id:null)}
+            onDrag={prop.piece || prop.tool?event=>beginDrag(event,prop):undefined}/>;
         })}
       </div>
-      {active && !effective && <>
-        <button className="curio-room-pause" aria-label={t.settings} onClick={()=>show('pause')}>Esc</button>
-        {knock && <button className={'curio-knock curio-knock--'+view} aria-label={t.knock}
-          data-curio-knock onClick={()=>view==='bench'?changeView('front',true):door()}>
-          <span aria-hidden="true">◆</span><small>{t.knock}</small>
-        </button>}
-      </>}
+      {active && !effective && <button className="curio-room-pause" aria-label={t.settings} onClick={()=>show('pause')}>Esc</button>}
+      {knock && <div className={'curio-door-status curio-door-status--'+(effective==='detail'?'workshop':view)}
+        data-curio-knock role="status" title={t.knock}><i aria-hidden="true"/><span>{t.knock}</span></div>}
       {notice && <p className="curio-toast" role="status">{notice}</p>}
       {snapshot?.error && <p className="curio-toast" role="alert">{t.saveError}</p>}
       {lost && run && <p className="curio-toast" role="alert">{t.replyError} <button onClick={onBack}>{t.lobby}</button></p>}
@@ -483,7 +470,7 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
       </section>}
       {reading && ((run?.lesson===0 && !effective) || effective==='letter') && <Letter data={reading.inheritance_letter} t={t}
         begin={effective!=='letter'} pending={pending} onAction={()=>effective==='letter'?setOverlay('ledger'):send('intro')}/>}
-      {effective==='detail' && specimen && run && <Specimen piece={specimen} run={run} t={t} close={close}/>}
+      {effective==='detail' && specimen && run && <Workshop piece={specimen} run={run} t={t} disabled={pending || lost} onAction={work} onPick={pickWork} onClose={close}/>}
       {effective==='settings' && <Words title={t.settings} onClose={close} closeLabel={t.close}>
         <label className="curio-check"><input type="checkbox" checked={motionOverride || !motionEnabled} disabled={!motionEnabled}
           onChange={event=>setMotionOverride(event.target.checked)}/>{t.reduce}</label><p>{t.keyboard}</p>
@@ -507,18 +494,24 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
         {run.phase===0 && <>
           <p className="curio-kicker">{t.people[run.lesson<7?0:1]}</p>
           <p><q>{run.stock.length===0 && run.lesson<7 ? t.morningLines[0] : run.market.length?t.morningLines[1]:t.noOffers}</q></p>
-          {run.market.length>0 && <div className="curio-lots">{run.market.map(piece=><button key={piece.id} data-curio-buy={piece.kind}
-            aria-label={t.buy+" "+t.names[piece.kind]+" · "+piece.cost+" "+t.coin}
-            disabled={pending || lost || run.money<piece.cost || run.stock.length>=6 || (run.lesson!==1 && run.lesson<7)}
-            onClick={()=>{if(send('buy',{item:piece.id}) && run.lesson===1){close();message(t.firstPurchase);}}}>
-            <PieceImage piece={piece}/><strong>{t.names[piece.kind]}</strong><span>{piece.cost} {t.coin}</span>
-          </button>)}</div>}
+          {run.market.length>0 && <div className="curio-offers">{run.market.map(piece=><article key={piece.id}>
+            <PieceImage piece={piece}/>
+            <div><strong>{t.names[piece.kind]} · {piece.cost} {t.coin}</strong><p>{t.origins[piece.kind]}</p><small>{t.risks[piece.risk]}</small>
+            <div>
+              <button data-curio-buy={piece.kind} aria-label={t.buy+' '+t.names[piece.kind]}
+                disabled={pending || lost || run.money<piece.cost || run.stock.length>=6}
+                onClick={()=>{if(send('buy',{item:piece.id}) && run.lesson===1){close();message(t.firstPurchase);}}}>{t.buy}</button>
+              <button data-curio-decline={piece.kind} disabled={pending || lost} onClick={()=>send('decline',{item:piece.id})}>{t.decline}</button>
+            </div>
+            {run.money<piece.cost && <small>{t.noMoney}</small>}
+            {run.stock.length>=6 && <small>{t.stock} 6/6</small>}</div>
+          </article>)}</div>}
           <p className="curio-meta">{t.cash} {run.money} · {t.stock} {run.stock.length}/6</p>
         </>}
-        {run.lesson>=3 && run.phase===0 && <button data-curio-buyers onClick={()=>{
+        {run.lesson>=2 && run.stock.length>0 && run.phase===0 && <button data-curio-buyers onClick={()=>{
           if (send('buyers')) { setBidIndex(0);setOverlay('trade'); }
         }} disabled={pending || lost}>{t.buyers}</button>}
-        {run.lesson>=3 && <button onClick={()=>setOverlay('night')}>{t.closeDay}</button>}
+        {run.lesson>=1 && <button onClick={()=>setOverlay('night')}>{t.closeDay}</button>}
       </Words>}
       {effective==='trade' && run?.buyer && <Words title={t.people[run.buyer.kind]} onClose={close} closeLabel={t.close} place="side">
         <p><q>{t.interests[run.buyer.kind]}</q></p><p className="curio-meta">{t.budget} {run.buyer.budget} {t.coin}</p>
@@ -526,7 +519,11 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
           <div className="curio-bid" key={bid.item+'-'+bid.partner}>
             <div className="curio-bid-art">{bidItems.map(piece=><PieceImage key={piece.id} piece={piece}/>)}</div>
             <strong>{bidItems.map(piece=>t.names[piece.kind]).join(' + ')}</strong>
-            <p>{bid.partner!==null && <span>{t.set} · </span>}{run.negotiated?t.counter:t.pays} {run.negotiated?bid.counter:bid.amount} {t.coin}</p>
+            <p>{bid.partner!==null?t.set:bid.interested?t.preferred:t.ordinary}</p>
+            <dl className="curio-trade-math"><dt>{run.negotiated?t.counter:t.pays}</dt><dd>{price} {t.coin}</dd>
+              <dt>{t.holdingCost}</dt><dd>{bid.costBasis} {t.coin}</dd>
+              <dt>{profit>0?t.profit:profit<0?t.loss:t.even}</dt><dd data-curio-profit={profit}>{!bid.costHistoryKnown?'≈ ':''}{profit>0?'+':''}{profit} {t.coin}</dd></dl>
+            {!bid.costHistoryKnown && <small>{t.legacyCost}</small>}
           </div>
           {bids.length>1 && <div className="curio-bid-nav">
             <button aria-label={t.previousPage} onClick={()=>setBidIndex((bidIndex+bids.length-1)%bids.length)}>‹</button>
@@ -537,7 +534,7 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
           <button data-curio-haggle onClick={()=>deal('haggle',bid)} disabled={pending || lost || run.negotiated}>{t.haggle}</button>
         </> : <p>{t.noStock}</p>}
         {run.story==='marked' && bid?.partner===null && bidItems[0]?.kind===0 && <button data-curio-keep onClick={()=>send('keep',{item:bid?.item})} disabled={pending || lost}>{t.keepSeal}</button>}
-        {run.lesson>=3 && <button data-curio-pass onClick={()=>{if(send('pass')) setBidIndex(0);}} disabled={pending || lost}>{t.pass}</button>}
+        {run.lesson>=2 && <button data-curio-pass onClick={()=>{if(send('pass')) setBidIndex(0);}} disabled={pending || lost}>{t.keepGoods}</button>}
       </Words>}
       {effective==='night' && <Words title={t.closeDay} onClose={close} closeLabel={t.close}>
         <p>{t.nightConfirm}</p><button data-curio-night onClick={night} disabled={pending || lost}>{t.closeDay}</button>
@@ -574,23 +571,6 @@ function Letter({data,t,begin,pending,onAction}:{
   </section>;
 }
 
-function Specimen({piece,run,t,close}:{piece:Piece;run:Run;t:Copy;close:()=>void}) {
-  const file=art(pieceFile(piece));
-  const style={'--piece-mask':'url("'+file+'")','--soil':piece.wear/65,'--scratches':(100-(piece.condition??64))/100} as CSSProperties;
-  const work=piece.wear>0?t.brush+' · '+t.minuteLine(run.brushMinutes)+' · '+run.brushCost+' '+t.coin:
-    (piece.condition??100)<100?t.cloth+' · '+t.minuteLine(run.repairMinutes)+' · '+run.clothCost+' '+t.coin:t.noWork;
-  return <section className="curio-detail" role="dialog" aria-modal="true" aria-label={t.inspect} tabIndex={-1}>
-    <button className="curio-detail-close" aria-label={t.close} onClick={close}>×</button>
-    <div className="curio-detail-object" style={style}><img src={file} alt={t.names[piece.kind]}/><i/><b/></div>
-    <div className="curio-detail-notes">
-      <p className="curio-kicker">{t.inspect}</p><h2>{t.names[piece.kind]}</h2>
-      <Details piece={piece} t={t}/>
-      {piece.examined && <p>{work}</p>}
-      {piece.kind===0 && piece.examined && run.story==='unknown' && <p>{t.stampHint}</p>}
-    </div>
-  </section>;
-}
-
 function Ledger({data,run,t,page,setPage,close,pending,onRead,onNight,onLetter}:{
   data:Refinement['reading']['ledger_reading'];run:Run; t:Copy;page:number;setPage:(page:number)=>void;
   close:()=>void;pending:boolean;onRead:()=>void;onNight:()=>void;onLetter:()=>void;
@@ -612,7 +592,7 @@ function Ledger({data,run,t,page,setPage,close,pending,onRead,onNight,onLetter}:
     <div className="curio-reading-page" style={rectStyle(data.safe_text_page_rects_normalized.right)}>
       {page===0 && <><h3>{t.stock} · {run.stock.length}/6</h3><p>{t.setsNote}</p>
         <p>{run.minutes<run.brushMinutes?t.noTime:run.minutes<run.repairMinutes?t.repairTooLate:t.workBudget}</p>
-        {run.lesson>=3 && <button onClick={onNight}>{t.closeDay}</button>}</>}
+        {run.lesson>=1 && <button onClick={onNight}>{t.closeDay}</button>}</>}
       {page===1 && <><h3>{run.stock.length} / 6</h3>
         <ul>{run.stock.slice(3).map(piece=><li key={piece.id}><strong>{t.names[piece.kind]}</strong><Details piece={piece} t={t}/></li>)}</ul></>}
       {page===2 && <>

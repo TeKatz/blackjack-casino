@@ -163,12 +163,50 @@ public sealed class CurioHouseTests
             Assert.Equal(61, resumed.GetProperty("stock")[0].GetProperty("condition").GetInt32());
             Message(session, Intent("save", token, 1));
             using var saved = JsonDocument.Parse(File.ReadAllText(path));
-            Assert.Equal(2, saved.RootElement.GetProperty("version").GetInt32());
+            Assert.Equal(3, saved.RootElement.GetProperty("version").GetInt32());
         }
         finally
         {
             Directory.Delete(profile, recursive: true);
         }
+    }
+
+    [Fact]
+    public void SellerCanBeDeclinedAndBuyerCanTakeUnexaminedGoods()
+    {
+        var morning = CurioHouseRun.Start(10).Apply("intro", -1, null, null);
+        var declined = morning.Apply("decline", 10, null, null);
+        Assert.Empty(declined.Market);
+        Assert.Equal(60, declined.Money);
+        Assert.NotEmpty(declined.Apply("night", -1, null, null).Market);
+
+        var bought = morning.Apply("buy", 10, null, null).Apply("buyers", -1, null, null);
+        var bid = Assert.Single(bought.Buyer().Bids);
+        Assert.Equal(16, bid.CostBasis);
+        Assert.True(bid.Interested);
+        Assert.Empty(bought.Apply("sell", 10, null, null).Stock);
+    }
+
+    [Fact]
+    public void TreatmentQuoteAndCommitAgreeAndTrackCostsForProfit()
+    {
+        var shop = CurioHouseRun.Start(10).Apply("intro", -1, null, null).Apply("buy", 10, null, null);
+        Assert.Equal("unexamined", shop.Treatment("brush", shop.Stock[0]).Block);
+        shop = shop.Apply("inspect", 10, null, null);
+        Assert.Equal("dirty", shop.Treatment("cloth", shop.Stock[0]).Block);
+        var quote = shop.Treatment("brush", shop.Stock[0]);
+        Assert.Null(quote.Block);
+        var cleaned = shop.Apply("brush", 10, null, null);
+        var piece = Assert.Single(cleaned.Stock);
+        Assert.Equal(quote.Condition, piece.Condition);
+        Assert.Equal(quote.Wear, piece.Wear);
+        Assert.Equal(quote.Value, CurioHouseRun.Value(piece));
+        Assert.Equal(quote.Cost, piece.RestorationCost);
+        Assert.Equal(shop.Minutes - quote.Minutes, cleaned.Minutes);
+        Assert.Equal("finished", cleaned.Treatment("brush", piece).Block);
+        Assert.Equal("time", (cleaned with { Minutes = 0 }).Treatment("cloth", piece).Block);
+        Assert.Equal("money", (cleaned with { Money = 0 }).Treatment("cloth", piece).Block);
+        Assert.Equal(piece.Cost + quote.Cost, Assert.Single(cleaned.Buyer().Bids).CostBasis);
     }
 
     private static object Intent(string command, string session, int expectedRevision, int? item = null) =>

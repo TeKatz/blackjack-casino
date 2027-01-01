@@ -1,5 +1,65 @@
 [
   {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/cat/idle_ear_tail.png",
+    "target": "frontend/public/curio-house/art/Restoration/cat/idle_ear_tail.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/cat/idle_look_out.png",
+    "target": "frontend/public/curio-house/art/Restoration/cat/idle_look_out.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/cat/idle_rest.png",
+    "target": "frontend/public/curio-house/art/Restoration/cat/idle_rest.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/cat/look_at_player.png",
+    "target": "frontend/public/curio-house/art/Restoration/cat/look_at_player.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/cat/pet_eyes_closed.png",
+    "target": "frontend/public/curio-house/art/Restoration/cat/pet_eyes_closed.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/cat/turn_half.png",
+    "target": "frontend/public/curio-house/art/Restoration/cat/turn_half.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/manifest.json",
+    "target": "frontend/public/curio-house/art/Restoration/manifest.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/restoration/compass.png",
+    "target": "frontend/public/curio-house/art/Restoration/restoration/compass.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/restoration/garnet_ring.png",
+    "target": "frontend/public/curio-house/art/Restoration/restoration/garnet_ring.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/restoration/goblet.png",
+    "target": "frontend/public/curio-house/art/Restoration/restoration/goblet.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/restoration/manuscript.png",
+    "target": "frontend/public/curio-house/art/Restoration/restoration/manuscript.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/restoration/reliquary.png",
+    "target": "frontend/public/curio-house/art/Restoration/restoration/reliquary.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/restoration/seal_matrix.png",
+    "target": "frontend/public/curio-house/art/Restoration/restoration/seal_matrix.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/scenes/convex_mirror_interior.png",
+    "target": "frontend/public/curio-house/art/Restoration/scenes/convex_mirror_interior.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Restoration/scenes/workbench_left_consistent.png",
+    "target": "frontend/public/curio-house/art/Restoration/scenes/workbench_left_consistent.png"
+  },
+  {
     "source": "src/BlackjackCasino.Assets/CurioHouse/Refinement/manifest.json",
     "target": "frontend/public/curio-house/art/Refinement/manifest.json"
   },

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "areas": ["curio-house"],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "Restore and trade at the Curio House workbench",
+      "titleDe": "Restaurieren und handeln in Curio House",
+      "description": "Read merchants’ claims, examine goods, and compare repair costs and buyer offers. The shop has a rebuilt workbench view, a reflected window and a cat on the sill.",
+      "descriptionDe": "Prüfe Händlerangaben und Waren, vergleiche Restaurierungskosten und Käuferangebote. Der Laden hat eine neue Werkbankansicht, ein Fenster im Spiegel und eine Katze auf dem Sims."
+    }
+  ]
+}

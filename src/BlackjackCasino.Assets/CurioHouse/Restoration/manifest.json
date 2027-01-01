@@ -1,0 +1,301 @@
+{
+  "version": 4,
+  "sceneReference": {
+    "front": "existing shop_front_dark.png, 1672x941 unchanged",
+    "workbench": "scenes/workbench_left_consistent.png, 1672x941",
+    "worktopPolygonPixels": [
+      [
+        145,
+        632
+      ],
+      [
+        1521,
+        632
+      ],
+      [
+        1671,
+        760
+      ],
+      [
+        1671,
+        807
+      ],
+      [
+        0,
+        807
+      ],
+      [
+        0,
+        751
+      ]
+    ],
+    "mirror": "scenes/convex_mirror_interior.png, 1254x1254",
+    "mirrorNote": "Use as static interior base inside existing mirror glass only; match actual oval/rotation, preserve brass frame, composite shared rain/passers and light using reflected coordinates and pane clipping. Reflected window is near left edge."
+  },
+  "cat": {
+    "frames": [
+      {
+        "file": "cat/idle_look_out.png",
+        "sourceRect": [
+          0,
+          0,
+          512,
+          496
+        ],
+        "anchorPixels": [
+          254,
+          481
+        ],
+        "referenceBodyHeightPixels": 466
+      },
+      {
+        "file": "cat/idle_ear_tail.png",
+        "sourceRect": [
+          512,
+          0,
+          1024,
+          496
+        ],
+        "anchorPixels": [
+          222,
+          481
+        ],
+        "referenceBodyHeightPixels": 466
+      },
+      {
+        "file": "cat/idle_rest.png",
+        "sourceRect": [
+          1024,
+          0,
+          1536,
+          496
+        ],
+        "anchorPixels": [
+          191,
+          481
+        ],
+        "referenceBodyHeightPixels": 466
+      },
+      {
+        "file": "cat/turn_half.png",
+        "sourceRect": [
+          0,
+          496,
+          512,
+          1024
+        ],
+        "anchorPixels": [
+          254,
+          497
+        ],
+        "referenceBodyHeightPixels": 466
+      },
+      {
+        "file": "cat/look_at_player.png",
+        "sourceRect": [
+          512,
+          496,
+          1024,
+          1024
+        ],
+        "anchorPixels": [
+          222,
+          497
+        ],
+        "referenceBodyHeightPixels": 466
+      },
+      {
+        "file": "cat/pet_eyes_closed.png",
+        "sourceRect": [
+          1024,
+          496,
+          1536,
+          1024
+        ],
+        "anchorPixels": [
+          191,
+          497
+        ],
+        "referenceBodyHeightPixels": 466
+      }
+    ],
+    "frontSillAnchorPixels": [
+      745,
+      556
+    ],
+    "suggestedRenderBodyHeightPixels": 120,
+    "layer": "above glass/rain/front window sill, below foreground counter; natural contact shadow; consistent seated pivot, never drag"
+  },
+  "restoration": [
+    {
+      "file": "restoration/garnet_ring.png",
+      "sourceRect": [
+        53,
+        98,
+        620,
+        448
+      ],
+      "visualSize": [
+        567,
+        350
+      ],
+      "note": "High-detail aged/intact base; state-dependent masked grime/wear and restoration."
+    },
+    {
+      "file": "restoration/compass.png",
+      "sourceRect": [
+        687,
+        0,
+        1234,
+        528
+      ],
+      "visualSize": [
+        547,
+        528
+      ],
+      "note": "High-detail aged/intact base; state-dependent masked grime/wear and restoration."
+    },
+    {
+      "file": "restoration/goblet.png",
+      "sourceRect": [
+        130,
+        524,
+        522,
+        1189
+      ],
+      "visualSize": [
+        392,
+        665
+      ],
+      "note": "High-detail aged/intact base; state-dependent masked grime/wear and restoration."
+    },
+    {
+      "file": "restoration/seal_matrix.png",
+      "sourceRect": [
+        683,
+        529,
+        1234,
+        1167
+      ],
+      "visualSize": [
+        551,
+        638
+      ],
+      "note": "High-detail aged/intact base, use state-dependent masked grime, wear and repairs; keep story seal crescent + 3 rays."
+    },
+    {
+      "file": "restoration/manuscript.png",
+      "sourceRect": [
+        6,
+        103,
+        929,
+        812
+      ],
+      "visualSize": [
+        923,
+        709
+      ],
+      "note": "High-detail aged/intact base; state-dependent masked grime/wear and restoration."
+    },
+    {
+      "file": "restoration/reliquary.png",
+      "sourceRect": [
+        957,
+        61,
+        1767,
+        802
+      ],
+      "visualSize": [
+        810,
+        741
+      ],
+      "note": "High-detail aged/intact base; state-dependent masked grime/wear and restoration."
+    }
+  ],
+  "files": {
+    "cat/idle_ear_tail.png": {
+      "width": 512,
+      "height": 496,
+      "mode": "RGBA",
+      "sha256": "f5bd2b166e088c8bae286973a8bbceab32a2a6500100df818fb6405205679f12"
+    },
+    "cat/idle_look_out.png": {
+      "width": 512,
+      "height": 496,
+      "mode": "RGBA",
+      "sha256": "0d6101c19f826ef01c4bdd1cb8cbe8ad745cf406053759590394af5dbcc5aafe"
+    },
+    "cat/idle_rest.png": {
+      "width": 512,
+      "height": 496,
+      "mode": "RGBA",
+      "sha256": "6445ebdcaed74fc8cc86dad5992b6620c71139bb21e61d0ea420e1ab2f41e411"
+    },
+    "cat/look_at_player.png": {
+      "width": 512,
+      "height": 528,
+      "mode": "RGBA",
+      "sha256": "17c50ed6d12190e279828639cfdd1a73a8566e55350ef403a803bebf11d1b954"
+    },
+    "cat/pet_eyes_closed.png": {
+      "width": 512,
+      "height": 528,
+      "mode": "RGBA",
+      "sha256": "f31e0aeb38498061225e3ac05d7bb5f047cad64392e4f5f47a43b1d019c10f1b"
+    },
+    "cat/turn_half.png": {
+      "width": 512,
+      "height": 528,
+      "mode": "RGBA",
+      "sha256": "3bae98db6fc997ae1b16d1957b939a891a4519de53a2598b997d3aa6ac95ab81"
+    },
+    "restoration/compass.png": {
+      "width": 547,
+      "height": 528,
+      "mode": "RGBA",
+      "sha256": "fb0fce7fa539e67ca3c426c3b407b2d968cb3465316c49dfbb9d5bdb18b85e74"
+    },
+    "restoration/garnet_ring.png": {
+      "width": 567,
+      "height": 350,
+      "mode": "RGBA",
+      "sha256": "97834c866e159c7b59d1b275d100e91db60cf776d9d7b166d860929b9145a9ff"
+    },
+    "restoration/goblet.png": {
+      "width": 392,
+      "height": 665,
+      "mode": "RGBA",
+      "sha256": "980f84faab18e7303bb925a873fe09982107e1fd94bf37fda08d09d6a9562f25"
+    },
+    "restoration/manuscript.png": {
+      "width": 923,
+      "height": 709,
+      "mode": "RGBA",
+      "sha256": "62928cc900595a723ddba07c267622f79f017e87463a7a2f7d2df8a5cdb4f0bc"
+    },
+    "restoration/reliquary.png": {
+      "width": 810,
+      "height": 741,
+      "mode": "RGBA",
+      "sha256": "a020c7b262f2aad1f7fec7ce0cec17938d5842edea0a6e9512f4efc051cf0165"
+    },
+    "restoration/seal_matrix.png": {
+      "width": 551,
+      "height": 638,
+      "mode": "RGBA",
+      "sha256": "2fafc815d544e58c9ee7b5ae9aec1d1078d39c89108e6c4ed7a5b3c12c2a1949"
+    },
+    "scenes/convex_mirror_interior.png": {
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGB",
+      "sha256": "0d51b635590f661f0bea431887d80a903e391e4882f30286024d751f5c5b612f"
+    },
+    "scenes/workbench_left_consistent.png": {
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB",
+      "sha256": "bddf40a85e6a8f53b3a829ebb5ab429577c527128ce21cbbe3e8d2a09aa55ad8"
+    }
+  }
+}

@@ -28,10 +28,11 @@ internal static class NativeCurioHouseWebSmoke
         await Until("document.querySelector('.curio-house')?.dataset.curioView==='bench'", "bench camera");
         await Until("getComputedStyle(document.querySelector('[data-curio-hit=piece-10]')).visibility==='visible'", "bench interaction");
         await Click("[data-curio-hit=piece-10]");
-        await Click("[data-curio-hit=inspect]");
-        await Until("Boolean(document.querySelector('.curio-detail h2'))", "separate magnifier view");
+        await Until("Boolean(document.querySelector('.curio-workshop h2'))", "dedicated restoration view");
+        await Click("[data-curio-appraise]");
+        await Until("Boolean(document.querySelector('[data-curio-treatment=brush]:not(:disabled)'))", "authoritative treatment quote");
         await Act("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
-        await Until("!document.querySelector('.curio-detail') && document.querySelector('.curio-house')?.dataset.curioView==='bench'", "magnifier closes at the bench");
+        await Until("!document.querySelector('.curio-workshop') && document.querySelector('.curio-house')?.dataset.curioView==='bench'", "magnifier closes at the bench");
         await Act("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
         await Until("Boolean(document.querySelector('[data-curio-save-menu]'))", "pause");
         await Click("[data-curio-save-menu]");

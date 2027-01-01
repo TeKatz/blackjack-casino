@@ -23,7 +23,7 @@
   font-size:clamp(13px,1.3cqw,38px);
 }
 .curio-canvas,.curio-plane,.curio-frame {position:absolute;inset:0}
-.curio-canvas canvas {display:block}
+.curio-canvas canvas {display:block;width:100%;height:100%}
 .curio-frame {
   box-shadow:inset 0 0 10cqw 2cqw #0906059e;
   pointer-events:none;
@@ -246,28 +246,6 @@
 .curio-house .curio-door-knock:is(:hover,:focus-visible) {
   background:radial-gradient(ellipse,#d5b47e14,transparent 68%);
 }
-.curio-knock {
-  position:absolute;
-  top:44%;
-  right:2%;
-  display:flex;
-  align-items:center;
-  gap:.6em;
-  padding:.4em .53em;
-  color:#e1c08b;
-  background:#16110ede;
-  border:1px solid #84633e84;
-  border-radius:2px;
-  font-size:.72em !important;
-  box-shadow:0 0 14px #eac37520;
-}
-.curio-knock--front {right:24%;top:45%;border:0;background:#120d09a8}
-.curio-knock small {font-size:.91em}
-.curio-knock--bench:not(:hover,:focus-visible) small {
-  position:absolute;
-  clip-path:inset(100%);
-  white-space:nowrap;
-}
 .curio-nightfall {
   position:absolute;
   inset:0;
@@ -362,52 +340,132 @@
 .curio-letter p {font-style:italic;margin:.55em 0}
 .curio-letter p:last-child {text-align:right;font-size:1.13em}
 .curio-letter .curio-paper-action {right:5%;bottom:1%;padding:.42em .7em}
-.curio-detail {
-  position:absolute;
-  z-index:5;
-  inset:11% 19% 13%;
-  display:grid;
-  place-items:center;
-  grid-template-columns:1.23fr 1fr;
-  gap:5%;
-  padding:5.5%;
-  color:#e8d7bc;
-  background:radial-gradient(ellipse at 29% 46%,#463826,#251c16 47%,#15110d 78%);
-  box-shadow:0 1.5cqw 4cqw #000a;
-  border:1px solid #826346;
-  outline:none;
+
+.curio-house button.curio-hit:is(.curio-arched-door,.curio-prop-hit,.curio-cat-hit):is(:hover,:focus-visible) {
+  background:transparent;
+  border-color:transparent;
 }
-.curio-detail h2 {font-size:1.7em;font-weight:400;margin:0 0 .52em}
-.curio-detail-notes {line-height:1.48}
-.curio-detail-notes span {color:#e2c794}
-.curio-detail-object {position:relative;width:100%;aspect-ratio:1}
-.curio-detail-object img,.curio-detail-object i,.curio-detail-object b {
+.curio-house button.curio-prop-hit:focus-visible {outline:none}
+.curio-prop-hit:focus-visible span {border-color:#e6bc84}
+.curio-arched-door span,.curio-cat-hit span {bottom:16%;max-width:95%}
+.curio-arched-door:not(:focus-visible):not(:hover) span {display:none}
+.curio-door-status {
+  position:absolute;
+  pointer-events:none;
+  z-index:6;
+  display:flex;
+  gap:.36em;
+  align-items:center;
+  color:#d5be97;
+  font-size:clamp(10px,.76cqw,18px);
+  text-shadow:0 1px 5px #000;
+}
+.curio-door-status--front {left:56%;top:47%}
+.curio-door-status--bench {right:2.5%;top:47%}
+.curio-door-status--workshop {right:10%;top:7%}
+.curio-door-status i {width:.37em;height:.37em;border-radius:50%;background:#bb9263}
+.curio-door-status span {background:#1c150fc9;padding:.2em .42em;border-radius:2px}
+.curio-offers {
+  display:grid;
+  gap:.55em;
+  max-height:39cqh;
+  overflow:auto;
+  padding-right:.3em;
+  scrollbar-width:thin;
+  scrollbar-color:#94704d #251a12;
+}
+.curio-offers article {
+  display:grid;
+  align-items:center;
+  grid-template-columns:22% 1fr;
+  gap:.64em;
+  padding:.44em;
+  border:1px solid #a6845a4d;
+  background:#2a2019;
+  font-size:.82em;
+}
+.curio-offers article img {width:100%;height:4.3em;object-fit:contain}
+.curio-offers article p {margin:.24em 0}
+.curio-offers article small {display:block;color:#d8bf9a;margin-bottom:.37em}
+.curio-trade-math {display:grid;grid-template-columns:1fr auto;gap:.28em .7em;text-align:left;margin:.45em 0}
+.curio-trade-math dd {margin:0;font-weight:bold;color:#e7c48c}
+.curio-trade-math dd[data-curio-profit^="-"] {color:#e5a492}
+
+.curio-workshop {
   position:absolute;
   inset:0;
-  width:100%;height:100%;
-  object-fit:contain;
+  z-index:5;
+  isolation:isolate;
+  outline:none;
+  animation:curio-workshop-arrive 425ms ease-out both;
+  font-size:clamp(10px,1.11cqw,29px);
+  color:#f2dfc1;
 }
-.curio-detail-object img {filter:drop-shadow(0 .8cqw .9cqw #100c09d9)}
-.curio-detail-object i,.curio-detail-object b {mask:var(--piece-mask) center / contain no-repeat;pointer-events:none}
-.curio-detail-object i {
-  opacity:calc(.73 * var(--soil));
-  mix-blend-mode:multiply;
-  background:radial-gradient(ellipse at 34% 54%,#634727 4%,transparent 27%),
-    radial-gradient(ellipse at 64% 38%,#756248aa 8%,transparent 26%),
-    radial-gradient(ellipse at 58% 66%,#5d492c 4%,transparent 23%);
+.curio-house[data-curio-motion=false] .curio-workshop {animation:none}
+@keyframes curio-workshop-arrive {from{opacity:0;translate:0 1.3%}to{opacity:1;translate:0 0}}
+.curio-workshop-head {
+  position:absolute;inset:5% 5% auto;
+  display:flex;align-items:flex-start;justify-content:space-between;
+  text-shadow:0 2px 12px #090603;
 }
-.curio-detail-object b {
-  opacity:calc(.58 * var(--scratches));
-  background:linear-gradient(134deg,transparent 44%,#eccba8 44.13%,transparent 44.4%),
-    linear-gradient(27deg,transparent 57%,#ddc1a2 57.16%,transparent 57.38%),
-    linear-gradient(151deg,transparent 65%,#a9916e 65.1%,transparent 65.32%);
+.curio-workshop-head h2 {font-weight:400;line-height:1.1;font-size:2.12em;margin:.12em 0}
+.curio-workshop-close {
+  width:1.8em;height:1.8em;line-height:1;
+  font-size:1.4em!important;
+  color:#e3be89!important;
+  background:#201710;border:1px solid #896441;
 }
-.curio-detail .curio-detail-close {
-  position:absolute;
-  top:4%;
+.curio-appraisal,.curio-workshop-tools {
+  position:absolute;top:21%;bottom:17%;width:22.5%;
+  padding:1.16em;
+  overflow:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#a38053 #231812;
+  border-radius:3px;
+}
+.curio-appraisal {
+  left:4%;
+  color:#302319;
+  background:radial-gradient(ellipse at 32% 20%,#e7cfa4,#c9a777 88%);
+  border:1px solid #bd9863;
+  box-shadow:0 6px 24px #120d09b0,inset 0 0 0 4px #8d60472d;
+}
+.curio-appraisal h3,.curio-workshop-tools h3 {font-size:1.24em;margin:0 0 .65em}
+.curio-appraisal-values {display:grid;grid-template-columns:1fr auto;gap:.43em .55em;margin:.34em 0}
+.curio-appraisal-values dt,.curio-appraisal-values dd {border-bottom:1px solid #79513236;padding:.3em 0}
+.curio-appraisal-values dd {text-align:right;margin:0;font-weight:bold;animation:curio-ink-update 410ms ease-out}
+@keyframes curio-ink-update {from{color:#8b411d}to{color:inherit}}
+.curio-appraisal-note {font-style:italic;line-height:1.42;margin:.88em 0}
+.curio-workshop-tools {
   right:4%;
-  background:none;
-  border:0;
-  color:#e6c28e;
-  font-size:1.55em;
+  color:#f1dec0;
+  background:linear-gradient(138deg,#3f3023,#241a15 75%);
+  border:1px solid #977246;
+  box-shadow:0 6px 24px #130c09c9,inset 0 0 0 4px #c6945922;
 }
+.curio-workshop-budget {color:#ddbc8b;margin:0 0 .7em;font-size:.84em;letter-spacing:.03em}
+.curio-workshop-budget span {margin:0 .2em}
+.curio-workshop .curio-tool-card {
+  display:grid;grid-template-columns:2.6em 1fr;gap:.17em .55em;
+  width:100%;padding:.44em;text-align:left;
+  background:#302319;border:1px solid #9b72465c;
+  transition:background 180ms,border-color 180ms;
+}
+.curio-tool-card img {grid-column:1;grid-row:1/4;width:100%;height:2.7em;object-fit:contain}
+.curio-tool-card strong,.curio-tool-card span,.curio-tool-card small {grid-column:2}
+.curio-tool-card span,.curio-tool-card small,.curio-treatment-result {font-size:.82em;color:#ddc4a0;line-height:1.28}
+.curio-workshop .curio-tool-card:disabled {opacity:.75}
+.curio-tool-card:hover:not(:disabled),.curio-workshop-close:hover {background:#4d3525;border-color:#d6a777}
+.curio-treatment-result {margin:.38em 0 .78em;min-height:2.35em}
+.curio-workshop-stock {
+  position:absolute;left:19%;right:19%;bottom:5%;
+  display:flex;justify-content:center;gap:.38em;
+}
+.curio-workshop-stock button {
+  flex:1 1 0;max-width:9.6em;min-width:0;display:grid;justify-items:center;align-content:center;
+  background:#2b1d16;border:1px solid #855f3e;padding:.31em .42em;
+}
+.curio-workshop-stock button[aria-pressed=true] {border-color:#e2b781;background:#483225}
+.curio-workshop-stock img {width:3.6em;height:2.55em;object-fit:contain}
+.curio-workshop-stock span {font-size:.79em;line-height:1.14;text-align:center}
+.curio-house[data-curio-motion=false] .curio-appraisal-values dd {animation:none}

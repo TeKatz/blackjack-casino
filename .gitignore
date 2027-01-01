@@ -817,3 +817,20 @@ frontend/.vite/
 /frontend/public/curio-house/art/Refinement/props/reliquary.png
 /frontend/public/curio-house/art/Refinement/reading/inheritance_letter.png
 /frontend/public/curio-house/art/Refinement/reading/ledger_reading.png
+
+# Curio House restoration artwork
+/frontend/public/curio-house/art/Restoration/cat/idle_ear_tail.png
+/frontend/public/curio-house/art/Restoration/cat/idle_look_out.png
+/frontend/public/curio-house/art/Restoration/cat/idle_rest.png
+/frontend/public/curio-house/art/Restoration/cat/look_at_player.png
+/frontend/public/curio-house/art/Restoration/cat/pet_eyes_closed.png
+/frontend/public/curio-house/art/Restoration/cat/turn_half.png
+/frontend/public/curio-house/art/Restoration/manifest.json
+/frontend/public/curio-house/art/Restoration/restoration/compass.png
+/frontend/public/curio-house/art/Restoration/restoration/garnet_ring.png
+/frontend/public/curio-house/art/Restoration/restoration/goblet.png
+/frontend/public/curio-house/art/Restoration/restoration/manuscript.png
+/frontend/public/curio-house/art/Restoration/restoration/reliquary.png
+/frontend/public/curio-house/art/Restoration/restoration/seal_matrix.png
+/frontend/public/curio-house/art/Restoration/scenes/convex_mirror_interior.png
+/frontend/public/curio-house/art/Restoration/scenes/workbench_left_consistent.png

@@ -18,10 +18,16 @@ export type Refinement = {
   passerby:{frame_duration_ms:number;frames:{path:string;foot_y:number; suggested_anchor:[number,number]}[]};
 };
 
-export function rainLayer(parent:Container, view:View, manifest:Manifest, frames:Texture[], walk:Refinement['passerby']) {
+export type RestorationArt = {
+  cat:{frontSillAnchorPixels:[number,number]; suggestedRenderBodyHeightPixels:number;
+    frames:{file:string;anchorPixels:[number,number];referenceBodyHeightPixels:number}[]};
+};
+export const mirrorGlass=[410,257,426,261,440,274,448,294,451,322,448,351,438,373,424,383,
+  408,387,392,382,379,366,370,348,367,322,372,295,381,274,394,262];
+
+export function rainLayer(parent:Container, manifest:Manifest, frames:Texture[], walk:Refinement['passerby'], mirror:Texture) {
   const mask = new Graphics();
-  const windows:Rect[] = view==='front' ? manifest.layout.front.window_glass_bottom_rows :
-    [[1642,200,1670,345],[1636,358,1670,465],[1636,479,1670,539]];
+  const windows=manifest.layout.front.window_glass_bottom_rows;
   for (const [x,y,right,bottom] of windows) mask.rect(x+3,y+3,right-x-6,bottom-y-6).fill(0xffffff);
   const layer = new Container({mask});
   const walker = new Sprite(frames[0]);
@@ -31,12 +37,44 @@ export function rainLayer(parent:Container, view:View, manifest:Manifest, frames
   layer.addChild(walker,streams);
   parent.addChild(mask,layer);
 
+  const glass=new Graphics().poly(mirrorGlass).fill(0xffffff);
+  const reflection=new Container({mask:glass});
+  const interior=new Sprite(mirror);
+  interior.position.set(363,254);interior.width=91;interior.height=137;
+  const mirrorPixel=(x:number,y:number)=>({x:363+x*91/1254,y:254+y*137/1254});
+  const reflectedPane=new Graphics();
+  // Pane corners measured on the interior plate. The narrow gaps are the mullions.
+  const interiors=[
+    [[35,149],[71,184],[51,303],[5,272]], [[76,190],[109,221],[111,329],[57,306]],
+    [[115,228],[148,261],[153,348],[117,333]], [[3,284],[50,314],[51,455],[12,460]],
+    [[58,319],[109,343],[118,453],[63,457]], [[118,348],[151,363],[159,447],[125,452]],
+  ];
+  for (const pane of interiors) reflectedPane.poly(pane.flatMap(([x,y])=>{
+    const p=mirrorPixel(x,y+260);
+    return [p.x,p.y];
+  })).fill(0xffffff);
+  const weather=new Container({mask:reflectedPane});
+  const reverseWalker=new Sprite(frames[0]);
+  reverseWalker.tint=walker.tint;
+  reverseWalker.alpha=.52;
+  const mirroredDrops=new Graphics();
+  const lampBounce=new Graphics().ellipse(422,321,27,44).fill({color:0xd2a473,alpha:.04});
+  weather.addChild(reverseWalker,mirroredDrops);
+  reflection.addChild(interior,reflectedPane,weather,lampBounce);
+  parent.addChild(glass,reflection);
+
+  // One sample per source event, projected into the narrower curved reflected pane.
+  function reflected(x:number,y:number) {
+    const u=(x-529)/310,v=(y-235)/293;
+    return mirrorPixel(151-u*138+Math.sin(v*Math.PI)*17,429+v*270+(1-u)*45+v*v*14);
+  }
+
   const random = (n:number) => {
     const p = Math.sin(n*93.731+5.846)*18453.2;
     return p-Math.floor(p);
   };
   const paths = windows.flatMap(([x,top,right,bottom],pane)=>
-    Array.from({length:view==='front'?7:4},(_,i)=>{
+    Array.from({length:7},(_,i)=>{
       const branch=i===1;
       const seed=pane*97+(branch?0:i*13);
       const sink=x+13+random(seed)*(right-x-25);
@@ -45,12 +83,14 @@ export function rainLayer(parent:Container, view:View, manifest:Manifest, frames
       return {lane,sink,head,bottom,branch,confluence:i<2,phase:random(seed+2)*9000,cycle:5700+random(seed+3)*6900,
         reach:Math.min(bottom-head-3,22+random(seed+4)*51),width:.6+random(seed+5)*1.4};
     }));
-  return (time:number, motion:boolean) => {
+  return (time:number, motion:boolean, light:number) => {
     const crossing = time % 79400 - 21100;
     const speed = .036;
     const distance = crossing*speed;
     const scale = .124;
-    walker.visible = motion && view==='front' && distance>=0 && distance<425;
+    walker.visible = motion && distance>=0 && distance<425;
+    reverseWalker.visible=walker.visible;
+    lampBounce.alpha=light;
     if (walker.visible) {
       const index = Math.floor(crossing/walk.frame_duration_ms)%frames.length;
       const pose = walk.frames[index];
@@ -58,8 +98,14 @@ export function rainLayer(parent:Container, view:View, manifest:Manifest, frames
       walker.anchor.set(...pose.suggested_anchor);
       walker.scale.set(scale);
       walker.position.set(477+distance,507);
+      const pos=reflected(walker.x,walker.y);
+      reverseWalker.texture=frames[index];
+      reverseWalker.anchor.set(...pose.suggested_anchor);
+      reverseWalker.scale.set(-.020,.020);
+      reverseWalker.position.set(pos.x,pos.y);
     }
     streams.clear();
+    mirroredDrops.clear();
     for (const drop of paths) {
       const age = (time+drop.phase)%drop.cycle;
       if (age>3900) continue;
@@ -71,10 +117,15 @@ export function rainLayer(parent:Container, view:View, manifest:Manifest, frames
       const opacity=Math.min(1,age/480,(3900-age)/1300);
       streams.moveTo(drop.lane,drop.head).quadraticCurveTo(drop.lane-1,(drop.head+y)/2,tailX,y)
         .stroke({width:drop.width*.54,color:0xaac5d0,alpha:.21*opacity});
+      const from=reflected(drop.lane,drop.head),to=reflected(tailX,y);
+      const control=reflected(drop.lane-1,(drop.head+y)/2);
+      mirroredDrops.moveTo(from.x,from.y).quadraticCurveTo(control.x,control.y,to.x,to.y)
+        .stroke({width:.36,color:0xbcd7e1,alpha:.40*opacity});
       if(progress<1 && !(drop.branch && progress>=.62)){
         const joined=drop.confluence && progress>=.62?1.29:1;
         streams.ellipse(tailX,y,drop.width*.59*joined,drop.width*(1.25+progress*.8)*joined)
           .fill({color:0xc7dbe0,alpha:.47*opacity});
+        mirroredDrops.ellipse(to.x,to.y,.32,.49*joined).fill({color:0xd5e7ed,alpha:.57*opacity});
       }
     }
   };
@@ -83,7 +134,7 @@ export function rainLayer(parent:Container, view:View, manifest:Manifest, frames
 export type Caster = {x:number;y:number;width:number;height:number;lift:number};
 type Lamp = Point & {baseY:number; strength:number};
 const TABLE_MASK:Record<View,number[]> = {
-  bench:[148,631,1487,631,1638,789,28,789],
+  bench:[145,632,1521,632,1671,760,1671,807,0,807,0,751],
   front:[115,611,1543,611,1652,789,25,789],
 };
 const WALL_MASK:Record<View,number[]> = {
@@ -114,8 +165,12 @@ function castOnTable(ctx:CanvasRenderingContext2D, lamp:Lamp, object:Caster, vie
   const b=project(object.x+half,object.y+3);
   const distance=Math.hypot(object.x-base.x,(object.y-base.y)*2.2);
   const opacity=Math.max(0,1-distance/700)*lamp.strength;
-  ctx.filter='blur(1px)';
-  ctx.fillStyle='rgba(14,10,7,'+(.32*opacity)+')';
+  ctx.filter='blur('+(1.1+distance*.0035+object.lift*.075)+'px)';
+  const shade=ctx.createLinearGradient(object.x,object.y,(a.x+b.x)*.5+1,(a.y+b.y)*.5+1);
+  shade.addColorStop(0,'rgba(8,5,4,'+(.72*opacity)+')');
+  shade.addColorStop(.57,'rgba(12,8,6,'+(.55*opacity)+')');
+  shade.addColorStop(1,'rgba(16,11,8,'+(.10*opacity)+')');
+  ctx.fillStyle=shade;
   ctx.beginPath();
   ctx.moveTo(object.x-half,object.y-3);
   ctx.lineTo(a.x,a.y);

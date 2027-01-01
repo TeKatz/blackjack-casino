@@ -69,14 +69,16 @@ public sealed class CurioHouseSession(string profileDirectory)
         {
             run.Day, run.Week, run.Rent, run.Money, run.Minutes, run.Lesson, run.Phase, run.Visits,
             run.Negotiated, run.Story, run.Specialty, run.Tools, run.BrushCost, run.ClothCost, run.RepairMinutes, BrushMinutes = CurioHouseRun.BrushMinutes,
-            Market = run.Market.Select(Piece), Stock = run.Stock.Select(Piece),
+            Market = run.Market.Select(piece => Piece(run, piece)), Stock = run.Stock.Select(piece => Piece(run, piece)),
             Buyer = run.Phase == 1 ? run.Buyer() : null
         }
     };
 
-    private static object Piece(CurioPiece item) => new
+    private static object Piece(CurioHouseRun current, CurioPiece item) => new
     {
-        item.Id, item.Kind, item.Cost, item.Examined, item.Wear, item.BenchU, item.BenchV,
+        item.Id, item.Kind, item.Cost, item.Examined, item.Wear, item.BenchU, item.BenchV, item.RestorationCost,
+        Risk = item.Wear >= 50 ? "surface" : item.Id % 3 == 0 ? "papers" : "unverified",
+        Treatments = item.Examined ? new[] { current.Treatment("brush", item), current.Treatment("cloth", item) } : Array.Empty<CurioTreatment>(),
         Condition = item.Examined ? item.Condition : (int?)null,
         Genuine = item.Examined ? item.Genuine : (bool?)null,
         Value = item.Examined ? CurioHouseRun.Value(item) : (int?)null
