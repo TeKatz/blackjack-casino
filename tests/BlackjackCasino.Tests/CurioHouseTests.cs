@@ -163,7 +163,7 @@ public sealed class CurioHouseTests
             Assert.Equal(61, resumed.GetProperty("stock")[0].GetProperty("condition").GetInt32());
             Message(session, Intent("save", token, 1));
             using var saved = JsonDocument.Parse(File.ReadAllText(path));
-            Assert.Equal(3, saved.RootElement.GetProperty("version").GetInt32());
+            Assert.Equal(4, saved.RootElement.GetProperty("version").GetInt32());
         }
         finally
         {
@@ -207,6 +207,151 @@ public sealed class CurioHouseTests
         Assert.Equal("time", (cleaned with { Minutes = 0 }).Treatment("cloth", piece).Block);
         Assert.Equal("money", (cleaned with { Money = 0 }).Treatment("cloth", piece).Block);
         Assert.Equal(piece.Cost + quote.Cost, Assert.Single(cleaned.Buyer().Bids).CostBasis);
+    }
+
+    [Fact]
+    public void AntiquitiesAppearOnDayThreeAndEquipmentSlotsGrowOnDayEight()
+    {
+        var first = CurioHouseRun.Start(21).Apply("intro", -1, null, null);
+        var second = first.Apply("night", -1, null, null);
+        Assert.All(second.Market, piece => Assert.True(piece.Kind < CurioHouseRun.Loupe));
+        Assert.Equal(0, second.EquipmentLimit);
+        var third = second.Apply("night", -1, null, null);
+        Assert.Contains(third.Market, piece => piece.Kind == CurioHouseRun.Casket);
+        Assert.Contains(third.Market, piece => piece.Kind == CurioHouseRun.Loupe);
+        Assert.Equal(2, third.EquipmentLimit);
+        Assert.Equal(3, (third with { Day = 8 }).EquipmentLimit);
+    }
+
+    [Fact]
+    public void EquipReplaceAndSellOnlyChangeTheClockAllowanceAtDayStart()
+    {
+        var clock = Restored(1, CurioHouseRun.Clock);
+        var replacement = Restored(2, CurioHouseRun.Pliers);
+        var loupe = Restored(3, CurioHouseRun.Loupe);
+        var dupe = Restored(4, CurioHouseRun.Loupe);
+        var run = Antiquities(3, clock, replacement, loupe, dupe);
+        run = run.Apply("equip", 1, null, null).Apply("equip", 3, null, null);
+        Assert.Equal("duplicate", run.EquipBlock(dupe));
+        Assert.Equal("slots", run.EquipBlock(replacement));
+        var swapped = run.Apply("equip", 2, 1, null);
+        Assert.True(swapped.HasEquipment(CurioHouseRun.Pliers));
+        Assert.False(swapped.HasEquipment(CurioHouseRun.Clock));
+        Assert.Equal(360, swapped.Apply("night", -1, null, null).Minutes);
+        var tomorrow = run.Apply("night", -1, null, null);
+        Assert.Equal(390, tomorrow.Minutes);
+        var sold = (tomorrow with { Phase = 1, Minutes = 350 }).Apply("sell", 1, null, null);
+        Assert.False(sold.HasEquipment(CurioHouseRun.Clock));
+        Assert.Equal(350, sold.Minutes);
+        Assert.Equal(360, sold.Apply("night", -1, null, null).Minutes);
+    }
+
+    [Fact]
+    public void CapacityConflictsRetainAllStockAndSaleRemovesEquipmentAtomically()
+    {
+        var travel = Restored(1, CurioHouseRun.TravelCase) with { Equipped = true };
+        var fillers = Enumerable.Range(2, 7).Select(id => Restored(id, 0)).ToArray();
+        var run = Antiquities(8, [travel, .. fillers]) with { Phase = 1 };
+        Assert.Equal(8, run.StockCapacity);
+        Assert.Equal("capacity", run.EquipBlock(travel));
+        Assert.True(run.Buyer().Bids.Single(bid => bid.Item == 1).CapacityBlocked);
+        Assert.Same(run, run.Apply("sell", 1, null, null));
+        Assert.Same(run, run.Apply("equip", 1, null, null));
+        var sold = run.Apply("sell", 2, null, null).Apply("sell", 1, null, null);
+        Assert.Equal(6, sold.Stock.Length);
+        Assert.Equal(6, sold.StockCapacity);
+    }
+
+    [Fact]
+    public void DamageCapsAndRewardsArePersistentAcrossEveryTreatment()
+    {
+        var box = Restored(1, CurioHouseRun.Casket) with { Condition = 90, Soil = 12 };
+        var journal = Restored(2, CurioHouseRun.Journal);
+        var plate = Restored(3, CurioHouseRun.Plate) with { Equipped = true };
+        var run = Antiquities(8, box, journal, plate);
+        Assert.Same(run, run.Apply("force-casket", 1, null, null));
+        var opened = run.Apply("force-casket", 1, null, "confirm");
+        Assert.Equal(85, opened.Stock[0].Maximum);
+        Assert.Equal(75, opened.Stock[0].Condition);
+        Assert.Equal(run.Money + 12, opened.Money);
+        Assert.Same(opened, opened.Apply("force-casket", 1, null, "confirm"));
+        var restored = opened.Apply("brush", 1, null, null);
+        Assert.Equal(85, restored.Stock[0].Condition);
+        Assert.Same(restored, restored.Apply("cloth", 1, null, null));
+        Assert.True(CurioHouseRun.Value(restored.Stock[0]) < CurioHouseRun.Value(box with { Condition = 85 }));
+        var unsealed = restored.Apply("open-journal", 2, null, "confirm");
+        Assert.Equal(90, unsealed.Stock[1].Maximum);
+        Assert.Equal("open-journal", unsealed.Stock[1].State);
+        Assert.True(unsealed.Clues.HasFlag(CurioClue.Key));
+    }
+
+    [Fact]
+    public void KeyRouteGobletPuzzleMirrorAndFallbackYieldIndependentEvidence()
+    {
+        var run = Antiquities(6, Restored(1, CurioHouseRun.Goblet), Restored(2, CurioHouseRun.Medallion),
+            Restored(3, CurioHouseRun.Mirror), Restored(4, CurioHouseRun.Casket));
+        Assert.Same(run, run.Apply("align", 2, null, "200"));
+        var discovered = run.Apply("open-goblet", 1, null, null).Apply("align", 2, null, "203")
+            .Apply("reveal-mirror", 3, null, null).Apply("unlock-casket", 4, null, null);
+        Assert.Equal(345, discovered.Minutes);
+        Assert.All(discovered.Stock, piece => Assert.Equal(100, piece.Maximum));
+        Assert.Equal("unlock-casket", discovered.Stock[3].State);
+        Assert.True(discovered.Clues.HasFlag(CurioClue.Crest | CurioClue.Cipher | CurioClue.Mirror | CurioClue.Letter));
+        var returned = discovered.Apply("caravan", 1, null, "return");
+        Assert.Equal("returned", returned.Caravan);
+        Assert.Equal(discovered.Money + discovered.EvidenceReward, returned.Money);
+        Assert.DoesNotContain(returned.Stock, piece => piece.Id == 1);
+        Assert.Same(returned, returned.Apply("caravan", 2, null, "sell"));
+        var fallback = Antiquities(6).Apply("rumor", -1, null, null);
+        Assert.True(fallback.CanResolve);
+        Assert.Equal("reported", fallback.Apply("caravan", -1, null, "report").Caravan);
+    }
+
+    [Fact]
+    public void EquippedTreatmentsApplyOnlyToTheRelevantMaterial()
+    {
+        var run = Antiquities(8, Restored(1, CurioHouseRun.Pliers) with { Equipped = true },
+            Restored(2, CurioHouseRun.Plate) with { Equipped = true }, Restored(3, CurioHouseRun.Goblet) with { Condition = 50 },
+            Restored(4, CurioHouseRun.Journal) with { Condition = 50, Soil = 12 });
+        Assert.Equal(25, run.Treatment("cloth", run.Stock[2]).Minutes);
+        Assert.Equal(30, run.Treatment("cloth", run.Stock[3]).Minutes);
+        Assert.Equal(73, run.Treatment("brush", run.Stock[3]).Condition);
+    }
+
+    private static CurioPiece Restored(int id, int kind) => new(id, kind, 12, 85, true, true) { Soil = 0 };
+    private static CurioHouseRun Antiquities(int day, params CurioPiece[] stock) =>
+        CurioHouseRun.Start(21) with { Day = day, Phase = 0, Lesson = 7, Money = 150, Stock = stock, Market = [] };
+
+    [Fact]
+    public void VersionThreeProfileKeepsMoneyBenchPositionAndKnownTreatmentSpending()
+    {
+        string folder = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var original = Antiquities(7, Restored(21, 0) with
+            {
+                BenchU = 523, BenchV = 654, RestorationCost = 7, CostHistoryKnown = true
+            }) with { Version = 3, Minutes = 197, Money = 131, Story = "marked" };
+            string save = Path.Combine(folder, "curio-house-v1.json");
+            File.WriteAllText(save, JsonSerializer.Serialize(original, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+            var session = new CurioHouseSession(folder);
+            var opened = Message(session, new { version = 1, command = "open" });
+            string token = opened.GetProperty("session").GetString()!;
+            var resumed = Message(session, Intent("continue", token, 0)).GetProperty("run");
+            Assert.Equal(131, resumed.GetProperty("money").GetInt32());
+            Assert.Equal(197, resumed.GetProperty("minutes").GetInt32());
+            Assert.Equal("marked", resumed.GetProperty("story").GetString());
+            var piece = resumed.GetProperty("stock")[0];
+            Assert.Equal(523, piece.GetProperty("benchU").GetInt32());
+            Assert.Equal(7, piece.GetProperty("restorationCost").GetInt32());
+            Message(session, Intent("save", token, 1));
+            using var saved = JsonDocument.Parse(File.ReadAllText(save));
+            Assert.Equal(4, saved.RootElement.GetProperty("version").GetInt32());
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     private static object Intent(string command, string session, int expectedRevision, int? item = null) =>

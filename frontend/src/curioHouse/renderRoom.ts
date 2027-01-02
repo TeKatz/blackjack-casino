@@ -1,5 +1,6 @@
 import {Application, Assets, Container, Graphics, Sprite, Texture} from 'pixi.js';
 import {art,diegetic,refinement,restoration,pieceFiles} from './protocol';
+import {antiquityFiles} from './antiquityArt';
 import {patina} from './patina';
 import {catLayer} from './cat';
 import type {DiegeticArt} from './cat';
@@ -35,8 +36,9 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
     'scenes/shop_front_dark.png','scenes/counter_foreground_dark.png',
     restoration('scenes/workbench_left_consistent.png'),restoration('scenes/convex_mirror_interior.png'),
     ...v5.cat.frames.map(frame=>diegetic(frame.file)),
+    ...antiquityFiles,
     ...v5.props.map(prop=>diegetic(prop.file)),
-    ...pieceFiles.map(name=>restoration('restoration/'+name+'.png')),
+    ...pieceFiles.slice(0,6).map(name=>restoration('restoration/'+name+'.png')),
     ...poses.map(name=>'characters/'+name+'.png'),'props/seal_matrix.png','props/wax_blank.png','props/wax_stamped.png',
     ...['candle_unlit','ledger_closed','ink_and_quill','magnifier','cleaning_brush','polish_cloth',
       'garnet_ring','compass','goblet','manuscript','reliquary'].map(name=>refinement('props/'+name+'.png')),
@@ -142,6 +144,8 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
       const variant=prop.file+'-'+prop.piece?.wear+'-'+prop.piece?.condition;
       if(sprites.variant!==variant){
         const finish=prop.piece?patina(original,prop.piece):null;
+        sprites.base.anchor.set(...prop.anchor);
+        sprites.lit.anchor.set(...prop.anchor);
         sprites.base.texture=finish??original;
         sprites.lit.texture=finish??original;
         sprites.weathered?.destroy(true);
@@ -239,7 +243,7 @@ export async function renderRoom(refs:Refs,getState:()=>RoomState,signal:AbortSi
           outline.ellipse(g.x,g.y-2,Math.max(11,g.width*.53),Math.max(5,g.width*.14))
             .stroke({width:1.25,color:held?.blocked?0xb5755b:0xd1aa6d,alpha:held ? .82 : .44});
         }
-        return {x:g.x,y:g.y,width:g.width,height:prop.heightCm*(g.width/prop.cm)*.68,lift};
+        return {x:g.x,y:g.y,width:g.width,height:prop.heightCm*(g.width/prop.cm)*.68,lift,shelf:Boolean(prop.fixed && g.y<632)};
       });
       drawFlame(frontFlame,frontLamp);
       drawFlame(benchFlame,benchLamp);

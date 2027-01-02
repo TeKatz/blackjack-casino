@@ -1,0 +1,293 @@
+{
+  "version": 6,
+  "assets": [
+    {
+      "path": "items/goldsmith_loupe.png",
+      "width": 445,
+      "height": 376,
+      "source_atlas": "490da8d3-ab1c-495e-9b5a-ef374603d375",
+      "crop": [
+        42,
+        96,
+        487,
+        472
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "items/astronomical_clock.png",
+      "width": 341,
+      "height": 491,
+      "source_atlas": "490da8d3-ab1c-495e-9b5a-ef374603d375",
+      "crop": [
+        598,
+        7,
+        939,
+        498
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "items/watchmaker_pliers.png",
+      "width": 464,
+      "height": 338,
+      "source_atlas": "490da8d3-ab1c-495e-9b5a-ef374603d375",
+      "crop": [
+        1045,
+        127,
+        1509,
+        465
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "items/alchemical_polishing_plate.png",
+      "width": 474,
+      "height": 350,
+      "source_atlas": "490da8d3-ab1c-495e-9b5a-ef374603d375",
+      "crop": [
+        25,
+        588,
+        499,
+        938
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "items/collectors_travel_case.png",
+      "width": 447,
+      "height": 346,
+      "source_atlas": "490da8d3-ab1c-495e-9b5a-ef374603d375",
+      "crop": [
+        550,
+        592,
+        997,
+        938
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "clues/caravan_letter.png",
+      "width": 483,
+      "height": 415,
+      "source_atlas": "490da8d3-ab1c-495e-9b5a-ef374603d375",
+      "crop": [
+        1039,
+        542,
+        1522,
+        957
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "items/ebony_casket.png",
+      "width": 424,
+      "height": 416,
+      "source_atlas": "5df655e5-b9d7-4fd0-be3f-896743daacc4",
+      "crop": [
+        62,
+        28,
+        486,
+        444
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "items/double_wall_goblet.png",
+      "width": 295,
+      "height": 461,
+      "source_atlas": "5df655e5-b9d7-4fd0-be3f-896743daacc4",
+      "crop": [
+        624,
+        10,
+        919,
+        471
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "items/star_medallion.png",
+      "width": 434,
+      "height": 431,
+      "source_atlas": "5df655e5-b9d7-4fd0-be3f-896743daacc4",
+      "crop": [
+        1066,
+        23,
+        1500,
+        454
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "items/sealed_travel_journal.png",
+      "width": 466,
+      "height": 501,
+      "source_atlas": "5df655e5-b9d7-4fd0-be3f-896743daacc4",
+      "crop": [
+        32,
+        502,
+        498,
+        1003
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "items/antique_hand_mirror.png",
+      "width": 364,
+      "height": 507,
+      "source_atlas": "5df655e5-b9d7-4fd0-be3f-896743daacc4",
+      "crop": [
+        615,
+        499,
+        979,
+        1006
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "clues/star_flower_key.png",
+      "width": 370,
+      "height": 395,
+      "source_atlas": "5df655e5-b9d7-4fd0-be3f-896743daacc4",
+      "crop": [
+        1110,
+        547,
+        1480,
+        942
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "states/ebony_casket_forced.png",
+      "width": 401,
+      "height": 473,
+      "source_atlas": "405674c1-8af2-4922-b015-b88908c0c4f5",
+      "crop": [
+        67,
+        0,
+        468,
+        473
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "states/double_wall_goblet_open.png",
+      "width": 398,
+      "height": 411,
+      "source_atlas": "405674c1-8af2-4922-b015-b88908c0c4f5",
+      "crop": [
+        557,
+        29,
+        955,
+        440
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "states/star_medallion_aligned.png",
+      "width": 425,
+      "height": 421,
+      "source_atlas": "405674c1-8af2-4922-b015-b88908c0c4f5",
+      "crop": [
+        1059,
+        25,
+        1484,
+        446
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "states/sealed_travel_journal_open.png",
+      "width": 588,
+      "height": 442,
+      "source_atlas": "405674c1-8af2-4922-b015-b88908c0c4f5",
+      "crop": [
+        20,
+        522,
+        608,
+        964
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "states/antique_hand_mirror_revealed.png",
+      "width": 370,
+      "height": 534,
+      "source_atlas": "405674c1-8af2-4922-b015-b88908c0c4f5",
+      "crop": [
+        608,
+        478,
+        978,
+        1012
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "path": "states/ebony_casket_key_open.png",
+      "width": 412,
+      "height": 499,
+      "source_atlas": "405674c1-8af2-4922-b015-b88908c0c4f5",
+      "crop": [
+        1057,
+        460,
+        1469,
+        959
+      ],
+      "suggested_pivot": [
+        0.5,
+        1.0
+      ]
+    }
+  ]
+}

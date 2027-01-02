@@ -49,7 +49,7 @@ export function workshopLayer(parent:Container,texture:(file:string)=>Texture) {
         if(!room.visible || !signature)start=now;
         room.visible=true;
         const {piece,gesture}=state;
-        const key=[piece.id,piece.wear,piece.condition].join(':');
+        const key=[piece.id,piece.state,piece.wear,piece.condition].join(':');
         if(key!==signature) {
           const original=texture(detailFile(piece));
           old?.destroy(true);

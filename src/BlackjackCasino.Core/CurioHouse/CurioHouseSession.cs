@@ -68,7 +68,8 @@ public sealed class CurioHouseSession(string profileDirectory)
         Run = run is null ? null : new
         {
             run.Day, run.Week, run.Rent, run.Money, run.Minutes, run.Lesson, run.Phase, run.Visits,
-            run.Negotiated, run.Story, run.Specialty, run.Tools, run.BrushCost, run.ClothCost, run.RepairMinutes, BrushMinutes = CurioHouseRun.BrushMinutes,
+            run.Negotiated, run.Story, run.StockCapacity, run.EquipmentLimit, run.EquippedCount, run.DayMinuteLimit,
+            Clues = (int)run.Clues, run.Caravan, run.CanHearRumor, run.CanResolve, run.EvidenceReward, run.Specialty, run.Tools, run.BrushCost, run.ClothCost, run.RepairMinutes, BrushMinutes = CurioHouseRun.BrushMinutes,
             Market = run.Market.Select(piece => Piece(run, piece)), Stock = run.Stock.Select(piece => Piece(run, piece)),
             Buyer = run.Phase == 1 ? run.Buyer() : null
         }
@@ -76,7 +77,13 @@ public sealed class CurioHouseSession(string profileDirectory)
 
     private static object Piece(CurioHouseRun current, CurioPiece item) => new
     {
-        item.Id, item.Kind, item.Cost, item.Examined, item.Wear, item.BenchU, item.BenchV, item.RestorationCost,
+        item.Id, item.Kind, item.Cost, item.Examined, item.Wear, item.BenchU, item.BenchV, item.RestorationCost, item.Equipped, item.State, item.Maximum,
+        EquipBlock = item.Examined && item.Kind is >= CurioHouseRun.Loupe and <= CurioHouseRun.TravelCase ? current.EquipBlock(item) : null,
+        Claim = current.IsCaravanClaim(item), ClaimOffer = current.IsCaravanClaim(item) ? current.CaravanOffer(item) : 0,
+        Discoveries = new[] { "force-casket", "unlock-casket", "open-goblet", "align", "open-journal", "reveal-mirror" }
+            .Select(action => current.Discovery(action, item)).OfType<CurioDiscovery>(),
+        JewelryDetail = item.Examined && item.Kind is 1 or CurioHouseRun.Medallion && current.HasEquipment(CurioHouseRun.Loupe)
+            ? item.Genuine ? "original" : "replacement" : null,
         Risk = item.Wear >= 50 ? "surface" : item.Id % 3 == 0 ? "papers" : "unverified",
         Treatments = item.Examined ? new[] { current.Treatment("brush", item), current.Treatment("cloth", item) } : Array.Empty<CurioTreatment>(),
         Condition = item.Examined ? item.Condition : (int?)null,

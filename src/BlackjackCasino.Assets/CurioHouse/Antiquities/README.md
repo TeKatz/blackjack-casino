@@ -1,0 +1,8 @@
+# Curio House V6 – Antiquities
+18 original transparent PNGs from three built-in image-generated prop atlases: ten unique items, two clue props, six state variants. Preserve their alpha, aspect ratios and colors. Use each own silhouette on trade, inventory and restoration; don't substitute generic prior item graphics. State changes use the supplied opened/revealed variants, with smooth transition and updated hit box. The lettering on letters, journals and revealed clues must be live readable localized text, never generated lettering.
+## Equipment placement
+Five unique fixed poses inside the ACTUAL workshop scene: loupe at investigation tabletop; clock upright on free wall shelf; pliers at a dedicated holder; polishing plate near cleaning station on tabletop; travel case in a free compartment below the workbench, or on lowest free shelf if drawers obscure it. Transform and scale per real perspective, contact shadows, avoid existing tools/stock. Only equipped specimens display; use live hover/click affordances and world-space hit boxes. Manifest pivot is a baseline suggestion, not a normalized screen location. All art is cropped with native alpha preserved; runtime visual tests still necessary.
+## Art mapping
+items: goldsmith_loupe, astronomical_clock, watchmaker_pliers, alchemical_polishing_plate, collectors_travel_case, ebony_casket, double_wall_goblet, star_medallion, sealed_travel_journal, antique_hand_mirror.
+states: ebony_casket_forced / ebony_casket_key_open, double_wall_goblet_open, star_medallion_aligned, sealed_travel_journal_open, antique_hand_mirror_revealed.
+clues: caravan_letter, star_flower_key. The star-flower motif links the loot without revealing all details. No new room background required.

@@ -850,3 +850,24 @@ frontend/.vite/
 /frontend/public/curio-house/art/Diegetic/props/menu_small.png
 /frontend/public/curio-house/art/Diegetic/props/trade_tag.png
 /frontend/public/curio-house/art/Diegetic/props/wall_calendar.png
+
+# Curio House antiquities artwork aliases
+/frontend/public/curio-house/art/Antiquities/manifest.json
+/frontend/public/curio-house/art/Antiquities/clues/caravan_letter.png
+/frontend/public/curio-house/art/Antiquities/clues/star_flower_key.png
+/frontend/public/curio-house/art/Antiquities/items/alchemical_polishing_plate.png
+/frontend/public/curio-house/art/Antiquities/items/antique_hand_mirror.png
+/frontend/public/curio-house/art/Antiquities/items/astronomical_clock.png
+/frontend/public/curio-house/art/Antiquities/items/collectors_travel_case.png
+/frontend/public/curio-house/art/Antiquities/items/double_wall_goblet.png
+/frontend/public/curio-house/art/Antiquities/items/ebony_casket.png
+/frontend/public/curio-house/art/Antiquities/items/goldsmith_loupe.png
+/frontend/public/curio-house/art/Antiquities/items/sealed_travel_journal.png
+/frontend/public/curio-house/art/Antiquities/items/star_medallion.png
+/frontend/public/curio-house/art/Antiquities/items/watchmaker_pliers.png
+/frontend/public/curio-house/art/Antiquities/states/antique_hand_mirror_revealed.png
+/frontend/public/curio-house/art/Antiquities/states/double_wall_goblet_open.png
+/frontend/public/curio-house/art/Antiquities/states/ebony_casket_forced.png
+/frontend/public/curio-house/art/Antiquities/states/ebony_casket_key_open.png
+/frontend/public/curio-house/art/Antiquities/states/sealed_travel_journal_open.png
+/frontend/public/curio-house/art/Antiquities/states/star_medallion_aligned.png

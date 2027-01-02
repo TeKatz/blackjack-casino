@@ -29,3 +29,22 @@ The wall calendar shows the current day and opens the ledger. Close the shop fro
 and rises in later weeks. Paying it unlocks a choice of specialty. Restoration
 lowers material costs, trade reduces purchase prices, and scholarship makes
 repairs faster. Earlier profile saves retain their progress, stock and finances.
+
+From day three, the merchant adds antiquities. Examined, clean equipment with
+at least 70% condition can be installed at the bench. Two effects can be
+active from day three and three from day eight. The clock adds time at the
+next opening. The travel case adds two stock spaces. Make room before taking
+it off the bench or selling it if the remaining items will no longer fit.
+
+Examined antiques can reveal a hidden compartment, seal or inscription.
+Forcing the casket or breaking the journal seal requires confirmation and
+permanently lowers the repair ceiling. The starflower key can open an
+unforced casket. The medallion’s rings and a restored mirror offer other
+ways to find evidence. The ledger keeps the discoveries and caravan letter.
+
+Ask about the caravan at the counter. Mara, the traveller and the collector
+offer different accounts. The traveller can recover the letter from day
+five if the casket never reached the bench. From day six you can set aside
+a documented piece, take the collector’s offer, return it for a finder’s
+fee, or give the traveller your records. The shop keeps that decision and
+the resulting response across saves.

@@ -1,4 +1,7 @@
+import {antiquityEnglish,antiquityGerman} from './antiquityCopy';
+
 const en = {
+  antiquity:antiquityEnglish,
   kicker:'A shop on Lantern Lane', subtitle:'The rain remembers.',
   newGame:'New Game', continue:'Continue', settings:'Settings', credits:'Credits', lobby:'Back to lobby',
   close:'Close', resume:'Resume', save:'Save', saved:'The ledger is up to date.',
@@ -11,7 +14,7 @@ const en = {
   bench:'Look left · A / ←', front:'Face the door · D / →', door:'Speak at the door', ledger:'Open the ledger',
   inspect:'Magnifying glass', brush:'Cleaning brush', cloth:'Repair cloth', wax:'Seal wax',
   market:'Morning trade', noStock:'The buyer eyes your empty counter and pulls their purse shut.',
-  buyers:'Call the buyers', purchaseMoney:'There are not enough coins for this piece.', stockFull:'All six stock spaces are occupied.',
+  buyers:'Call the buyers', purchaseMoney:'There are not enough coins for this piece.', stockFull:'All stock spaces are occupied.',
   noOffers:'That is all I brought through the rain today.', emptyCounter:'The street is quiet. Time to write up the day.',
   accept:'Accept', buy:'Buy', haggle:'Haggle once', keepSeal:'Keep the seal and close the sale',
   closeDay:'Close the shop for the night', pass:'Let this buyer go', clearBench:'Put away',
@@ -35,7 +38,7 @@ const en = {
   noClue:'The former keeper crossed out a line, then pressed the page flat. You can still see the groove.',
   setsNote:'The courier values a genuine compass and manuscript together. The broker pays extra for a genuine ring and reliquary.',
   storyRead:'Read the crossed-out entry',
-  names:['Brass Seal','Garnet Ring','Mariner’s Compass','Silver Reliquary','Illuminated Manuscript','Pewter Goblet'],
+  names:['Brass Seal','Garnet Ring','Mariner’s Compass','Silver Reliquary','Illuminated Manuscript','Pewter Goblet', ...antiquityEnglish.names],
   people:['The Courier','Mara, the Broker','The Collector'],
   interests:['Maps, instruments and anything a traveller can carry.','Rings and reliquaries. Small things with good workmanship.','Old hallmarks, seals and drinking vessels.'],
   morningLines:['The old keeper said you would know where to put this. I only know what he owed me.',
@@ -61,8 +64,7 @@ const en = {
   origins:[
     'The courier claims it came from an old guild chest.','Mara says it belonged to a river merchant.',
     'The dealer says a shipwright carried it on the coast.','The dealer claims it came from a private chapel.',
-    'The seller claims it came from a workshop by the bridge.','The dealer says it came from a closed inn.',
-  ],
+    'The seller claims it came from a workshop by the bridge.','The dealer says it came from a closed inn.', ...antiquityEnglish.origins],
   blocks:{closed:'The workshop is closed.',unexamined:'Examine the piece first.',finished:'This tool would make no further improvement.',
     dirty:'Clean away the grime before repairing.',resources:'Too little money and workshop time.',money:'Too few coins for the materials.',time:'Too little workshop time today.'},
   letter:[
@@ -75,6 +77,7 @@ const en = {
 };
 
 const de:typeof en = {
+  antiquity:antiquityGerman,
   kicker:'Ein Laden in der Laternengasse', subtitle:'Der Regen vergisst nichts.',
   newGame:'Neues Spiel', continue:'Fortsetzen', settings:'Einstellungen', credits:'Mitwirkende', lobby:'Zur Lobby',
   close:'Schließen', resume:'Weiterspielen', save:'Speichern', saved:'Das Geschäftsbuch ist auf dem neuesten Stand.',
@@ -87,7 +90,7 @@ const de:typeof en = {
   bench:'Nach links schauen · A / ←', front:'Zur Tür schauen · D / →', door:'An der Tür sprechen', ledger:'Geschäftsbuch öffnen',
   inspect:'Lupe', brush:'Reinigungsbürste', cloth:'Reparaturtuch', wax:'Siegellack',
   market:'Morgenhandel', noStock:'Der Käufer sieht den leeren Tresen und bindet seinen Beutel wieder zu.',
-  buyers:'Käufer hereinbitten', purchaseMoney:'Für dieses Stück fehlen Münzen.', stockFull:'Alle sechs Lagerplätze sind belegt.',
+  buyers:'Käufer hereinbitten', purchaseMoney:'Für dieses Stück fehlen Münzen.', stockFull:'Alle Lagerplätze sind belegt.',
   noOffers:'Mehr habe ich heute nicht durch den Regen getragen.', emptyCounter:'Draußen ist es still. Zeit für den Tagesabschluss.',
   accept:'Annehmen', buy:'Kaufen', haggle:'Einmal handeln', keepSeal:'Siegel behalten und Handel beenden',
   closeDay:'Laden für die Nacht schließen', pass:'Käufer gehen lassen', clearBench:'Weglegen',
@@ -111,7 +114,7 @@ const de:typeof en = {
   noClue:'Der Vorbesitzer strich eine Zeile durch und drückte das Papier glatt. Die Rille ist noch zu sehen.',
   setsNote:'Der Bote bevorzugt echte Kompasse mit Manuskript. Die Händlerin zahlt mehr für einen echten Ring mit Reliquiar.',
   storyRead:'Den durchgestrichenen Eintrag lesen',
-  names:['Messingsiegel','Granatring','Schiffskompass','Silberreliquiar','Bilderhandschrift','Zinnkelch'],
+  names:['Messingsiegel','Granatring','Schiffskompass','Silberreliquiar','Bilderhandschrift','Zinnkelch', ...antiquityGerman.names],
   people:['Der Bote','Mara, die Händlerin','Der Sammler'],
   interests:['Karten und Instrumente. Alles, was ins Reisegepäck passt.','Ringe und Reliquiare. Kleinigkeiten mit sauberer Arbeit.','Alte Punzen, Siegel und Trinkgefäße.'],
   morningLines:['Der Alte meinte, du würdest wissen, wohin das gehört. Ich weiß nur, was er mir schuldete.',
@@ -137,8 +140,7 @@ const de:typeof en = {
   origins:[
     'Der Bote sagt, es stamme aus einer alten Zunfttruhe.','Mara sagt, er habe einem Flusshändler gehört.',
     'Laut Händler trug ihn ein Schiffsbauer an der Küste.','Die Händlerin behauptet, es stamme aus einer Privatkapelle.',
-    'Laut Verkäufer stammt sie aus einer Werkstatt an der Brücke.','Der Händler sagt, er stamme aus einem geschlossenen Gasthaus.',
-  ],
+    'Laut Verkäufer stammt sie aus einer Werkstatt an der Brücke.','Der Händler sagt, er stamme aus einem geschlossenen Gasthaus.', ...antiquityGerman.origins],
   blocks:{closed:'Die Werkstatt ist geschlossen.',unexamined:'Begutachte das Stück zuerst.',finished:'Mit diesem Werkzeug ist keine Verbesserung mehr möglich.',
     dirty:'Entferne vor der Reparatur den Schmutz.',resources:'Münzen und Werkstattzeit reichen nicht.',money:'Für das Material fehlen Münzen.',time:'Heute bleibt zu wenig Werkstattzeit.'},
   letter:[

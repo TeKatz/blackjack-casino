@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "areas": ["curio-house"],
+  "entries": [
+    {
+      "category": "feature",
+      "title": "The Ash Hounds and the missing antiquities",
+      "titleDe": "Die Aschenhunde und die verschwundenen Antiquitäten",
+      "description": "Fit specialist equipment to the bench, examine hidden compartments and inscriptions, and follow the caravan clues in the ledger. Decide whether to keep, sell or return a recovered piece.",
+      "descriptionDe": "Rüste Spezialwerkzeuge an der Werkbank aus, untersuche Geheimfächer und Inschriften und verfolge die Karawanenhinweise im Geschäftsbuch. Entscheide, ob du ein Fundstück behältst, verkaufst oder zurückgibst."
+    }
+  ]
+}

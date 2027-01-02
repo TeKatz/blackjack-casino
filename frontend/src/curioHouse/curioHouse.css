@@ -526,3 +526,60 @@
 .curio-workshop-budget b {color:#ffae70}
 .curio-work-delta {color:#3a632d}
 .curio-treatment:focus-visible {outline:1px solid #d0a473;outline-offset:2px}
+
+.curio-counter-price img {transform:perspective(560px) rotateX(30deg) rotateZ(-2deg)}
+.curio-counter-price .curio-paper-label {rotate:-2deg;letter-spacing:.015em}
+.curio-counter-price .curio-paper-label strong {font-size:22px}
+.curio-counter-price .curio-paper-label span {font-size:19px}
+.curio-counter-footer {left:136px;right:80px}
+.curio-counter-footer div {gap:6px}
+.curio-equipment,.curio-discovery-action {border-bottom:1px solid #ae86534d;padding:.54em 0;margin-bottom:.35em}
+.curio-equipment p {margin:.35em 0;font-size:.83em}
+.curio-equipment small,.curio-discovery-action small {display:block;color:#edbf8b;margin:.28em 0}
+.curio-house :is(.curio-equipment,.curio-discovery-action,.curio-medallion-controls,.curio-appraisal) button {
+  background:#352519;color:#f2d9ad;border:1px solid #9f7649;border-radius:2px;padding:.25em .52em;margin:.12em .2em .12em 0;
+}
+.curio-damage-confirm {border-left:3px solid #b96d43;padding-left:.45em;margin-top:.3em}
+.curio-medallion {position:absolute;width:25%;aspect-ratio:1;left:50%;top:50.6%;translate:-50% -50%;pointer-events:none;color:#f6d79e}
+.curio-house button.curio-medallion-ring {
+  position:absolute;inset:6%;pointer-events:auto;aspect-ratio:1;touch-action:none;
+  border:1px solid #e5c382;border-radius:100%;background:transparent;
+  color:#ffe3ab;text-shadow:0 1px 4px #110908;box-shadow:inset 0 0 7px #140a05,0 0 4px #110908;
+}
+.curio-house button.curio-medallion-ring.ring-1 {inset:17%}
+.curio-house button.curio-medallion-ring.ring-2 {inset:28%}
+.curio-medallion-ring span {position:absolute;top:-.45em;left:50%;translate:-50% 0;padding:.06em .25em;background:#352215;border-radius:3px}
+.curio-medallion-controls {position:absolute;top:97%;left:-12%;width:124%;text-align:center;pointer-events:auto;text-shadow:0 1px 6px #080503}
+.curio-medallion-controls p {margin:.14em 0;font-size:.8em}
+.curio-medallion-controls small {font-size:.7em;display:block}
+.curio-medallion-glow {position:absolute;left:50%;top:50.4%;width:6%;aspect-ratio:1;translate:-50% -50%;pointer-events:none;
+  background:radial-gradient(circle,#a4eff5ad 0%,#83cbd977 26%,#eac77329 54%,transparent 68%);mix-blend-mode:screen}
+.curio-mirror-act {position:absolute;inset:30% 32% 22%;pointer-events:none}
+.curio-mirror-act small {position:absolute;bottom:0;left:0;right:0;text-align:center;text-shadow:0 1px 5px #080503}
+.curio-mirror-grab {position:absolute;inset:10% 30% 16%;border:0;background:none;pointer-events:auto;touch-action:none;cursor:grab!important}
+.curio-mirror-grab img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.curio-mirror-candle {position:absolute;right:0;bottom:28%;width:19%;height:26%;display:grid;align-items:end;justify-items:center}
+.curio-mirror-candle img {width:100%;height:auto}
+.curio-mirror-candle i {position:absolute;top:0;width:22%;height:47%;border-radius:70% 40%;background:#ffe1a0;
+  box-shadow:0 0 16px 6px #fcab675d,0 0 42px 15px #ad632c51}
+.curio-evidence-prop {float:left;max-width:25%;max-height:4em;object-fit:contain;margin:0 .45em .3em 0}
+.curio-caravan-talk nav {display:flex;flex-wrap:wrap}
+.curio-caravan-talk nav [aria-pressed=true] {background:#503622}
+.curio-caravan-claim article {display:grid;grid-template-columns:2.5em 1fr;align-items:center;gap:.22em .55em;margin:.6em 0}
+.curio-caravan-claim article img {height:2.5em;width:2.5em;object-fit:contain}
+.curio-caravan-claim article button {grid-column:2;width:max-content;max-width:100%;text-align:left}
+.curio-hit span.curio-hit-with-effect {width:max-content;max-width:16em;white-space:normal;text-align:center}
+.curio-hit-with-effect small {display:block;color:#e0bd8d;font-size:.86em;line-height:1.2;margin-top:.24em}
+.curio-medallion-engraving {
+  position:absolute;inset:0;pointer-events:none;border-radius:50%;
+  background:url('/curio-house/art/Antiquities/items/star_medallion.png') center / 114% 114% no-repeat;
+  mask-image:radial-gradient(circle closest-side,transparent 69%,#000 74% 95%,transparent 100%)
+}
+.ring-1 .curio-medallion-engraving {background-size:152% 152%}
+.ring-2 .curio-medallion-engraving {background-size:227% 227%}
+.curio-mirror-inscription {
+  position:absolute;top:41%;left:51.5%;translate:-50% -50%;rotate:-24deg;pointer-events:none;
+  display:grid;justify-items:center;color:#f5d99bbd;text-shadow:0 0 .65em #cca369,0 1px 3px #292111;
+  letter-spacing:.1em;font-size:.68em;font-variant:small-caps
+}
+.curio-mirror-inscription span {font-size:1.55em;line-height:1}

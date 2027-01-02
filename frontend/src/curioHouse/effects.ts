@@ -127,7 +127,7 @@ export function rainLayer(parent:Container, manifest:Manifest, frames:Texture[],
   };
 }
 
-export type Caster = {x:number;y:number;width:number;height:number;lift:number;opacity?:number};
+export type Caster = {x:number;y:number;width:number;height:number;lift:number;opacity?:number;shelf?:boolean};
 type Lamp = Point & {baseY:number; strength:number};
 const TABLE_MASK:Record<View,number[]> = {
   bench:[145,632,1521,632,1671,760,1671,807,0,807,0,751],
@@ -222,7 +222,7 @@ export function lighting(parent:Container, view:View) {
       ctx.save();
       clip(ctx,TABLE_MASK[view]);
       pool(345,.115);
-      for(const obj of objects) {
+      for(const obj of objects.filter(object=>!object.shelf)) {
         castOnTable(ctx,lamp,obj,view);
         ctx.filter='none';
         const rx=Math.max(6,obj.width*.47)+obj.lift*.22;
@@ -238,6 +238,17 @@ export function lighting(parent:Container, view:View) {
         ctx.restore();
       }
       ctx.restore();
+      for(const obj of objects.filter(object=>object.shelf)){
+        ctx.save();
+        ctx.translate(obj.x,obj.y+1);
+        ctx.scale(obj.width*.52,6);
+        const shadow=ctx.createRadialGradient(0,0,0,0,0,1);
+        shadow.addColorStop(0,'rgba(8,5,3,.79)');
+        shadow.addColorStop(1,'rgba(8,5,3,0)');
+        ctx.fillStyle=shadow;
+        ctx.fillRect(-1,-1,2,2);
+        ctx.restore();
+      }
       texture.source.update();
     },
   };

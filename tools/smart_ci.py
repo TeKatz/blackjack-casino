@@ -199,7 +199,7 @@ def source_group(path):
         return "curio-house"
     if path.startswith(CURIO_ART):
         local = path.removeprefix(CURIO_ART)
-        if curio_art_file(local) or local in {"README.md", "PROMPTS.txt", "Refinement/README.md", "Refinement/PROMPTS.md", "Restoration/README.md", "Restoration/PROMPTS.txt", "Diegetic/README.md", "Diegetic/PROMPTS.txt"}:
+        if curio_art_file(local) or local in {"README.md", "PROMPTS.txt", "Refinement/README.md", "Refinement/PROMPTS.md", "Restoration/README.md", "Restoration/PROMPTS.txt", "Diegetic/README.md", "Diegetic/PROMPTS.txt", "Antiquities/README.md", "Antiquities/PROMPTS.txt"}:
             return "curio-house"
     if path.startswith(DEEPWELL_ART):
         name = PurePosixPath(path).name
@@ -358,6 +358,10 @@ def local_deepwell_alias(entry):
 
 
 def curio_art_file(path):
+    if path.startswith("Antiquities/"):
+        local = path.removeprefix("Antiquities/")
+        return local == "manifest.json" or bool(re.fullmatch(
+            r"(?:items|states|clues)/[a-z][a-z0-9_]*\.png", local))
     if path.startswith("Diegetic/"):
         local = path.removeprefix("Diegetic/")
         return local == "manifest.json" or bool(re.fullmatch(
@@ -843,6 +847,9 @@ def self_test():
     assert local_curio_alias({"source": CURIO_ART + "Diegetic/props/trade_tag.png",
                              "target": CURIO_ALIASES + "Diegetic/props/trade_tag.png"})
     assert not curio_art_file("Diegetic/unknown/menu_large.png")
+    assert local_curio_alias({"source": CURIO_ART + "Antiquities/states/ebony_casket_forced.png",
+                             "target": CURIO_ALIASES + "Antiquities/states/ebony_casket_forced.png"})
+    assert not curio_art_file("Antiquities/unreviewed/ebony_casket.png")
     for unclassified in ("frontend/src/curioHouse/unknown.config", CURIO_ART + "unknown.json",
                          CORE + "CurioHouse/unknown.config", "frontend/src/lobby/main.tsx",
                          "src/BlackjackCasino.NativeShell/NativeShellForm.Bridge.cs", ASSET_MAP):

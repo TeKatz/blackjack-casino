@@ -20,8 +20,12 @@ export const surfaces:Surface[]=[
     repair:[[.32,.26],[.48,.3],[.71,.26],[.68,.4],[.6,.49]],examine:[[.59,.29],[.48,.52],[.64,.81]],width:.14},
 ];
 
+export function materialSurface(kind:number) {
+  return surfaces[kind]??surfaces[[1,2,1,2,3,3,5,1,4,2][kind-6]];
+}
+
 export function route(kind:number,action:WorkGesture['action']) {
-  const item=surfaces[kind];
+  const item=materialSurface(kind);
   if(action==='brush')return {points:item.clean,width:item.width,duration:kind===4?1250:1030};
   if(action==='cloth')return {points:item.repair,width:item.width*.85,duration:kind===5?1160:960};
   if(action==='inspect')return {points:item.examine,width:item.width,duration:920};

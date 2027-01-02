@@ -1,6 +1,6 @@
 import {Texture} from 'pixi.js';
 import type {Piece} from './protocol';
-import {surfaces} from './workMotion';
+import {materialSurface} from './workMotion';
 
 // Build a small surface variant once per condition change. The original alpha
 // channel remains the edge of the object, even when the piece is lifted.
@@ -16,7 +16,7 @@ export function patina(source:Texture,piece:Piece,resolution=192):Texture|null {
   ctx.globalCompositeOperation='source-atop';
   const soil=piece.wear/65;
   const damage=(100-(piece.condition??64))/100;
-  const surface=surfaces[piece.kind];
+  const surface=materialSurface(piece.kind);
   for(const [index,[u,v]] of surface.clean.entries()){
     const r=surface.width*(index%2?.82:1);
     const x=u*w,y=v*h,radius=r*w;

@@ -7,6 +7,7 @@ import type {RoomState} from './renderRoom';
 import type {DiegeticArt} from './cat';
 import {MenuCards,MorningCounter,WallCalendar} from './counter';
 import type {CounterPiece} from './renderCounter';
+import {CaravanTalk,Evidence} from './caravan';
 import {Workshop} from './workshop';
 import type {WorkGesture} from './workshop';
 import type {Rect,Refinement} from './effects';
@@ -16,7 +17,7 @@ import {curioText} from './text';
 import type {Copy} from './text';
 import './curioHouse.css';
 
-type Overlay = 'settings'|'credits'|'replace'|'pause'|'market'|'trade'|'night'|'ledger'|'letter'|'detail'|null;
+type Overlay = 'settings'|'credits'|'replace'|'pause'|'market'|'trade'|'night'|'ledger'|'letter'|'detail'|'caravan'|null;
 const emptyCounter:readonly CounterPiece[]=[];
 
 type Props = {language:string; motionEnabled:boolean; onBack:()=>void};
@@ -72,13 +73,15 @@ const coords = (point:Point, width:number, height:number):CSSProperties => ({
   left:100*point.x/WIDTH+'%',top:100*point.y/HEIGHT+'%',width:100*width/WIDTH+'%',height:100*height/HEIGHT+'%',
 });
 
-function Hit({id,label,style,onClick,onDrag,onHover,focusHover=true,className=''}:{
-  id:string; label:string; style:CSSProperties; onClick:()=>void;
+function Hit({id,label,description,style,onClick,onDrag,onHover,focusHover=true,className=''}:{
+  id:string; label:string; description?:string; style:CSSProperties; onClick:()=>void;
   onDrag?:(event:PointerEvent<HTMLButtonElement>)=>void; onHover?:(value:boolean)=>void; focusHover?:boolean; className?:string;
 }) {
-  return <button type="button" className={'curio-hit '+className} style={style} aria-label={label} data-curio-hit={id}
+  return <button type="button" className={'curio-hit '+className} style={style} aria-label={label} aria-description={description} data-curio-hit={id}
     onClick={onClick} onPointerDown={onDrag} onPointerEnter={()=>onHover?.(true)} onPointerLeave={()=>onHover?.(false)}
-    onFocus={focusHover?()=>onHover?.(true):undefined} onBlur={focusHover?()=>onHover?.(false):undefined}><span aria-hidden="true">{label}</span></button>;
+    onFocus={focusHover?()=>onHover?.(true):undefined} onBlur={focusHover?()=>onHover?.(false):undefined}>
+    <span aria-hidden="true" className={description?'curio-hit-with-effect':undefined}>{label}{description && <small>{description}</small>}</span>
+  </button>;
 }
 
 function PieceImage({piece}:{piece:Piece}) {
@@ -110,6 +113,7 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
   const pendingGesture=useRef<{revision:number;id:number;action:WorkGesture['action']}|null>(null);
   const [gesture,setGesture] = useState<WorkGesture|null>(null);
   const [pet,setPet] = useState(0);
+  const [speaker,setSpeaker]=useState(1);
   const [page,setPage] = useState(0);
   const [bidIndex,setBidIndex] = useState(0);
   const [detail,setDetail] = useState<number|null>(null);
@@ -143,9 +147,9 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
     run.phase===1 || run.phase===0 && run.lesson>=2 && run.stock.length>0
       ? run.day+'-buyer-'+run.visits : '');
   const knock=Boolean(active && (!effective || effective==='detail') && arrival && arrival!==visited && !transition);
-  const visitor=run && view==='front' && (effective==='market' && run.phase===0 || effective==='trade' && run.buyer) ? {
-    kind:effective==='market'?(run.lesson<7?0:1):run.buyer!.kind,
-    key:run.day+'-'+run.visits+'-'+effective,
+  const visitor=run && view==='front' && (effective==='market' && run.phase===0 || effective==='trade' && run.buyer || effective==='caravan') ? {
+    kind:effective==='caravan'?speaker:effective==='market'?(run.lesson<7?0:1):run.buyer!.kind,
+    key:run.day+'-'+run.visits+'-'+effective+'-'+speaker,
   } : null;
   const props=useMemo(()=>{
     if(!run || run.lesson<2) return [candle];
@@ -465,9 +469,10 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
           const location={x:g.x+(.5-prop.anchor[0])*g.width,y:g.y+(.5-prop.anchor[1])*g.height};
           return <Hit key={prop.id} id={prop.id}
             label={prop.piece?t.names[prop.piece.kind]:t[prop.id as 'ledger'|'inspect'|'brush'|'cloth'|'wax']}
+            description={prop.piece?.equipped?t.antiquity.effects[prop.piece.kind-6]:undefined}
             className="curio-prop-hit" focusHover={false} style={coords(location,Math.max(37,g.width+12),Math.max(36,g.height+10))}
             onClick={()=>useProp(prop)} onHover={on=>setHovering(on?prop.id:null)}
-            onDrag={prop.piece || prop.tool?event=>beginDrag(event,prop):undefined}/>;
+            onDrag={(prop.piece && !prop.fixed) || prop.tool?event=>beginDrag(event,prop):undefined}/>;
         })}
       </div>
       {active && !effective && <button className="curio-room-pause" aria-label={t.settings} onClick={()=>show('pause')}>Esc</button>}
@@ -493,7 +498,10 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
 
       {reading && ((run?.lesson===0 && !effective) || effective==='letter') && <Letter data={reading.inheritance_letter} t={t}
         begin={effective!=='letter'} pending={pending} onAction={()=>effective==='letter'?setOverlay('ledger'):send('intro')}/>}
-      {effective==='detail' && specimen && run && <Workshop piece={specimen} run={run} t={t} disabled={pending || lost} onAction={work} onPick={pickWork} onClose={close}/>}
+      {effective==='detail' && specimen && run && <Workshop piece={specimen} run={run} t={t} disabled={pending || lost} onAction={work} onPick={pickWork} onClose={close}
+        onDiscover={(action,choice)=>send(action,{item:specimen.id,choice})}
+        onEquip={(id,partner)=>send('equip',{item:id,partner})}
+        onFinds={()=>{setPage(3);setOverlay('ledger');}}/>}
       {effective==='settings' && <Words title={t.settings} onClose={close} closeLabel={t.close}>
         <label className="curio-check"><input type="checkbox" checked={motionOverride || !motionEnabled} disabled={!motionEnabled}
           onChange={event=>setMotionOverride(event.target.checked)}/>{t.reduce}</label><p>{t.keyboard}</p>
@@ -514,10 +522,14 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
         {savedRevision!==null && snapshot?.revision===savedRevision && !snapshot.error && <p role="status">{t.saved}</p>}
       </Words>}
       {effective==='market' && run && diegeticArt && <MorningCounter layout={diegeticArt} t={t} run={run} offers={displays} busy={pending || lost}
-        close={close} night={()=>setOverlay('night')}
+        close={close} night={()=>setOverlay('night')} caravan={()=>{setSpeaker(1);setOverlay('caravan');}}
         buy={piece=>{if(send('buy',{item:piece.id}) && run.lesson===1){close();message(t.firstPurchase);}}}
         decline={piece=>send('decline',{item:piece.id})}
         buyers={()=>{if(send('buyers')){setBidIndex(0);setOverlay('trade');}}}/>}
+      {effective==='caravan' && run && <Words title={t.antiquity.encounter} onClose={close} closeLabel={t.close} place="side">
+        <CaravanTalk run={run} t={t} speaker={speaker} setSpeaker={setSpeaker} busy={pending || lost} send={send}
+          onRead={()=>{setPage(3);setOverlay('ledger');}}/>
+      </Words>}
       {effective==='trade' && run?.buyer && <Words title={t.people[run.buyer.kind]} onClose={close} closeLabel={t.close} place="side">
         <p><q>{t.interests[run.buyer.kind]}</q></p><p className="curio-meta">{t.budget} {run.buyer.budget} {t.coin}</p>
         {bid ? <>
@@ -535,10 +547,12 @@ export function CurioHouseScreen({language,motionEnabled,onBack}:Props) {
             <span>{bidIndex+1} / {bids.length}</span>
             <button aria-label={t.nextPage} onClick={()=>setBidIndex((bidIndex+1)%bids.length)}>›</button>
           </div>}
-          <button data-curio-sell onClick={()=>deal('sell',bid)} disabled={pending || lost}>{t.accept}</button>
+          <button data-curio-sell onClick={()=>deal('sell',bid)} disabled={pending || lost || bid.capacityBlocked}>{t.accept}</button>
+          {bid.capacityBlocked && <p className="curio-counter-block">{t.antiquity.block.capacity}</p>}
           <button data-curio-haggle onClick={()=>deal('haggle',bid)} disabled={pending || lost || run.negotiated}>{t.haggle}</button>
         </> : <p>{t.noStock}</p>}
         {run.story==='marked' && bid?.partner===null && bidItems[0]?.kind===0 && <button data-curio-keep onClick={()=>send('keep',{item:bid?.item})} disabled={pending || lost}>{t.keepSeal}</button>}
+        {run.day>=3 && <button onClick={()=>{setSpeaker(run.buyer!.kind);setOverlay('caravan');}}>{t.antiquity.encounter}</button>}
         {run.lesson>=2 && <button data-curio-pass onClick={()=>{if(send('pass')) setBidIndex(0);}} disabled={pending || lost}>{t.keepGoods}</button>}
       </Words>}
       {effective==='night' && <Words title={t.closeDay} onClose={close} closeLabel={t.close}>
@@ -580,7 +594,8 @@ function Ledger({data,run,t,page,setPage,close,pending,onRead,onNight,onLetter}:
   data:Refinement['reading']['ledger_reading'];run:Run; t:Copy;page:number;setPage:(page:number)=>void;
   close:()=>void;pending:boolean;onRead:()=>void;onNight:()=>void;onLetter:()=>void;
 }) {
-  const title=[t.accounts,t.stock,t.notes][page];
+  const title=[t.accounts,t.stock,t.notes,t.antiquity.page][page];
+  const pages=run.day>=3?4:3;
   return <section className="curio-ledger curio-reading" role="dialog" aria-modal="true" aria-label={t.ledger} tabIndex={-1}>
     <img className="curio-paper" src={art(refinement(data.path))} alt=""/>
     <button className="curio-ledger-close" aria-label={t.close} onClick={close}>×</button>
@@ -589,17 +604,19 @@ function Ledger({data,run,t,page,setPage,close,pending,onRead,onNight,onLetter}:
       {page===0 && <dl>
         <dt>{t.cash}</dt><dd>{run.money} {t.coin}</dd>
         <dt>{t.rent}</dt><dd>{run.rent} {t.coin} · {t.day} {run.week*7}</dd>
-        <dt>{t.remaining}</dt><dd>{t.minuteLine(run.minutes)}</dd>
+        <dt>{t.remaining}</dt><dd>{t.minuteLine(run.minutes)} / {run.dayMinuteLimit}</dd>
       </dl>}
-      {page===1 && <ul>{run.stock.slice(0,3).map(piece=><li key={piece.id}><strong>{t.names[piece.kind]}</strong><Details piece={piece} t={t}/></li>)}</ul>}
+      {page===1 && <ul>{run.stock.slice(0,4).map(piece=><li key={piece.id}><strong>{t.names[piece.kind]}</strong><Details piece={piece} t={t}/></li>)}</ul>}
+      {page===3 && <Evidence run={run} t={t}/>}
       {page===2 && (run.story==='unknown'?<p>{t.noClue}</p>:<><p><s>{t.archive}</s></p><p>{t.mark}</p></>)}
     </div>
     <div className="curio-reading-page" style={rectStyle(data.safe_text_page_rects_normalized.right)}>
-      {page===0 && <><h3>{t.stock} · {run.stock.length}/6</h3><p>{t.setsNote}</p>
+      {page===0 && <><h3>{t.stock} · {run.stock.length}/{run.stockCapacity}</h3><p>{t.setsNote}</p>
         <p>{run.minutes<run.brushMinutes?t.noTime:run.minutes<run.repairMinutes?t.repairTooLate:t.workBudget}</p>
         {run.lesson>=1 && <button onClick={onNight}>{t.closeDay}</button>}</>}
-      {page===1 && <><h3>{run.stock.length} / 6</h3>
-        <ul>{run.stock.slice(3).map(piece=><li key={piece.id}><strong>{t.names[piece.kind]}</strong><Details piece={piece} t={t}/></li>)}</ul></>}
+      {page===1 && <><h3>{run.stock.length} / {run.stockCapacity}</h3>
+        <ul>{run.stock.slice(4).map(piece=><li key={piece.id}><strong>{t.names[piece.kind]}</strong><Details piece={piece} t={t}/></li>)}</ul></>}
+      {page===3 && <Evidence run={run} t={t} letter={false}/>}
       {page===2 && <>
         {run.story!=='unknown' && <img className="curio-ledger-stamp" src={art(propFile('wax_stamped'))} alt={t.wax}/>}
         {run.lesson===5 && <button data-curio-read disabled={pending} onClick={onRead}>{t.storyRead}</button>}
@@ -608,9 +625,9 @@ function Ledger({data,run,t,page,setPage,close,pending,onRead,onNight,onLetter}:
       </>}
     </div>
     <nav aria-label={t.ledger}>
-      <button onClick={()=>setPage((page+2)%3)} aria-label={t.previousPage}>‹</button>
-      <span>{page+1} / 3</span>
-      <button onClick={()=>setPage((page+1)%3)} aria-label={t.nextPage}>›</button>
+      <button onClick={()=>setPage((page+pages-1)%pages)} aria-label={t.previousPage}>‹</button>
+      <span>{page+1} / {pages}</span>
+      <button onClick={()=>setPage((page+1)%pages)} aria-label={t.nextPage}>›</button>
     </nav>
   </section>;
 }

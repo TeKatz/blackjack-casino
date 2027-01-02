@@ -82,9 +82,9 @@ export function WallCalendar({layout,t,day,motion,changing,onClick}:{layout:Dieg
   </button>;
 }
 
-export function MorningCounter({layout,t,run,offers,busy,close,buy,decline,buyers,night}:{
+export function MorningCounter({layout,t,run,offers,busy,close,buy,decline,buyers,night,caravan}:{
   layout:DiegeticArt;t:Copy;run:Run;offers:readonly CounterPiece[];busy:boolean;close:()=>void;
-  buy:(piece:Piece)=>void;decline:(piece:Piece)=>void;buyers:()=>void;night:()=>void;
+  buy:(piece:Piece)=>void;decline:(piece:Piece)=>void;buyers:()=>void;night:()=>void;caravan:()=>void;
 }) {
   const [hint,setHint]=useState<number|null>(null);
   const [selected,setSelected]=useState<number|null>(null);
@@ -101,7 +101,7 @@ export function MorningCounter({layout,t,run,offers,busy,close,buy,decline,buyer
     }
   },[open,selected,busy]);
   const unaffordable=piece && run.money<piece.cost;
-  const full=run.stock.length>=6;
+  const full=run.stock.length>=run.stockCapacity;
   const title=run.phase===2?t.emptyCounter:t.market;
   const line=run.phase===2?t.emptyCounter:run.stock.length===0 && run.lesson<7?t.morningLines[0]:offers.length?t.morningLines[1]:t.noOffers;
   const select=(id:number)=>{setSelected(id);setHint(null);};
@@ -120,8 +120,8 @@ export function MorningCounter({layout,t,run,offers,busy,close,buy,decline,buyer
           onFocus={()=>setHint(item.id)} onBlur={()=>setHint(null)} onClick={()=>select(item.id)}/>;
       })}
       {current && piece && <div className={'curio-counter-tag '+(open?'is-open':'')} key={piece.id} tabIndex={open?-1:undefined} ref={decision}
-        style={{left:Math.max(300,Math.min(1310,current.x+(current.x>WIDTH*.55?25:-335))),top:Math.max(635,Math.min(657,current.y-38))}}>
-        <div className="curio-counter-price" style={{transform:paperProjection(.45,.3,.234,.245,320,104).transform}}>
+        style={{left:WIDTH/2-160,top:644}}>
+        <div className="curio-counter-price">
           <Paper name="trade_tag" layout={layout}><strong>{t.names[piece.kind]}</strong><span>{piece.cost} {t.coin}</span></Paper>
         </div>
         <div className="curio-counter-description">
@@ -135,9 +135,10 @@ export function MorningCounter({layout,t,run,offers,busy,close,buy,decline,buyer
         </div>
       </div>}
       <footer className="curio-counter-footer">
-        <span>{t.cash} {run.money} · {t.stock} {run.stock.length}/6</span>
+        <span>{t.cash} {run.money} · {t.stock} {run.stock.length}/{run.stockCapacity}</span>
         <div>
           {run.lesson>=2 && run.stock.length>0 && run.phase===0 && <button type="button" data-curio-buyers disabled={busy} onClick={buyers}>{t.buyers}</button>}
+          {run.day>=3 && <button type="button" data-curio-caravan onClick={caravan}>{t.antiquity.encounter}</button>}
           <button type="button" onClick={night}>{t.closeDay}</button>
           <button type="button" onClick={close}>{t.close}</button>
         </div>

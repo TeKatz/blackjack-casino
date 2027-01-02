@@ -1,5 +1,81 @@
 [
   {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/manifest.json",
+    "target": "frontend/public/curio-house/art/Antiquities/manifest.json"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/clues/caravan_letter.png",
+    "target": "frontend/public/curio-house/art/Antiquities/clues/caravan_letter.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/clues/star_flower_key.png",
+    "target": "frontend/public/curio-house/art/Antiquities/clues/star_flower_key.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/items/alchemical_polishing_plate.png",
+    "target": "frontend/public/curio-house/art/Antiquities/items/alchemical_polishing_plate.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/items/antique_hand_mirror.png",
+    "target": "frontend/public/curio-house/art/Antiquities/items/antique_hand_mirror.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/items/astronomical_clock.png",
+    "target": "frontend/public/curio-house/art/Antiquities/items/astronomical_clock.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/items/collectors_travel_case.png",
+    "target": "frontend/public/curio-house/art/Antiquities/items/collectors_travel_case.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/items/double_wall_goblet.png",
+    "target": "frontend/public/curio-house/art/Antiquities/items/double_wall_goblet.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/items/ebony_casket.png",
+    "target": "frontend/public/curio-house/art/Antiquities/items/ebony_casket.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/items/goldsmith_loupe.png",
+    "target": "frontend/public/curio-house/art/Antiquities/items/goldsmith_loupe.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/items/sealed_travel_journal.png",
+    "target": "frontend/public/curio-house/art/Antiquities/items/sealed_travel_journal.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/items/star_medallion.png",
+    "target": "frontend/public/curio-house/art/Antiquities/items/star_medallion.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/items/watchmaker_pliers.png",
+    "target": "frontend/public/curio-house/art/Antiquities/items/watchmaker_pliers.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/states/antique_hand_mirror_revealed.png",
+    "target": "frontend/public/curio-house/art/Antiquities/states/antique_hand_mirror_revealed.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/states/double_wall_goblet_open.png",
+    "target": "frontend/public/curio-house/art/Antiquities/states/double_wall_goblet_open.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/states/ebony_casket_forced.png",
+    "target": "frontend/public/curio-house/art/Antiquities/states/ebony_casket_forced.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/states/ebony_casket_key_open.png",
+    "target": "frontend/public/curio-house/art/Antiquities/states/ebony_casket_key_open.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/states/sealed_travel_journal_open.png",
+    "target": "frontend/public/curio-house/art/Antiquities/states/sealed_travel_journal_open.png"
+  },
+  {
+    "source": "src/BlackjackCasino.Assets/CurioHouse/Antiquities/states/star_medallion_aligned.png",
+    "target": "frontend/public/curio-house/art/Antiquities/states/star_medallion_aligned.png"
+  },
+  {
     "source": "src/BlackjackCasino.Assets/CurioHouse/Diegetic/manifest.json",
     "target": "frontend/public/curio-house/art/Diegetic/manifest.json"
   },
